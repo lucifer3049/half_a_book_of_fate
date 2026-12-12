@@ -10,6 +10,7 @@ Load each document when its branch applies — do not guess or rely on memory:
   - Authority order: Constitution > approved `spec.md` > `plan.md` > `tasks.md` > code.
   - `NON-NEGOTIABLE` (no exemptions): Principles II, V, VI, and Principle VII core security baselines.
 - **Domain rules & redlines** (`專案素材/` is authoritative for domain logic and ethical redlines; product proposals inside only enter scope when adopted in `spec.md`):
+  - Calendar foundation (曆法：節氣、農曆、干支曆、時區、真太陽時；calendar facts take precedence here) → `專案素材/li-fa-he-xin.md`
   - BaZi (八字) → `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md`
   - Zi Wei Dou Shu (紫微斗數) → `專案素材/zi-wei-dou-shu-kai-fa-gui-ge.md`
   - Yuan Chen Gong (元辰宮) → `專案素材/yuan-chen-gong-kai-fa-gui-ge-shu.md`
