@@ -1,6 +1,6 @@
 # 程式內介面契約：`hbof.calendar`（FR-033）
 
-**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Data Model**: [../data-model.md](../data-model.md) | **HTTP 契約**: [openapi.yaml](./openapi.yaml)
+**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Data Model**: [../data-model.md](../data-model.md) | **HTTP 契約**: [openapi.json](./openapi.json)
 
 本文件定義同一後端內的排盤模組（`002` 八字、後續的紫微）直接呼叫曆法層的介面。曆法能力**只有一份實作**（憲法 VIII）：HTTP router 與其他模組都呼叫同一個 `CalendarService`（FR-034）。本文只列出公開簽章與行為約定，不含實作。
 

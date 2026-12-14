@@ -237,7 +237,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | 請求大小 | 4 KiB 上限，超過回 413 `API_PAYLOAD_TOO_LARGE` | 無 | — |
 | TLS | TLS 在部署邊緣（反向代理或負載平衡器）終止；應用程式容器只在私有網路監聽 HTTP。正式模式（`HBOF_ENV=production`）下，**HTTPS guard** 只接受受信任代理標示為 `https` 的請求，否則回 403 `API_HTTPS_REQUIRED`；回應加 `Strict-Transport-Security`。本機開發與測試以 ASGI 直接呼叫或 localhost，只使用合成資料 | 無 | uvicorn 直接掛憑證：憑證輪替與管理留在應用層，不利維運；兩者皆可，留待正式上線關卡定案 |
 | 安全標頭 | `Cache-Control: no-store`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` | 無 | — |
-| API 文件頁 | 正式環境關閉 `/docs`、`/redoc`（Swagger UI 會從 CDN 載入 JS）；契約以 repo 中的 `contracts/openapi.yaml` 為準 | 無 | — |
+| API 文件頁 | 正式環境關閉 `/docs`、`/redoc`（Swagger UI 會從 CDN 載入 JS）；契約以 repo 中的 `contracts/openapi.json` 為準 | 無 | — |
 | HTTP 方法 | 含出生資料的查詢一律 **POST＋JSON body**：URL 與 query string 常被代理、存取日誌與瀏覽器歷史記錄，用 GET 傳出生時刻會讓 SC-008 難以保證。只含年份等非敏感參數的查詢用 GET | 無 | GET＋query：違反 FR-032 的風險高 |
 | 日誌與遮蔽 | 標準庫 `logging`＋自寫 JSON formatter，**白名單欄位**：`ts, level, event, request_id, method, route（路由樣板，非實際路徑）, status, duration_ms, error_code`。關閉 uvicorn 預設 access log（它會記錄完整路徑與 query），改用自寫的 access log middleware。例外處理器只記錄例外類型與 `request_id`，**不記錄** `str(exc)`（部分例外訊息會帶入輸入值）。時區名稱也視為出生地資訊，不記錄 | 無 | structlog：新增依賴，白名單 formatter 約 30 行即可 |
 | SC-008 驗證 | 整合測試使用**可辨識的合成金絲雀值**（例：出生 1987-06-05 04:32、經度 123.4567、時區 `Asia/Kolkata`），對所有錯誤碼與成功路徑擷取 caplog、stderr 與回應 body，斷言金絲雀字串出現 0 次 | 無 | — |
@@ -269,11 +269,11 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `Asia/Ho_Chi_Minh`：在 +07／+08／+09 之間多次切換。
 - **當地標準偏移**：`std_offset = utcoffset() − dst()`。CPython 的 `zoneinfo` 對 `dst()` 的值是依 TZif 的 isdst 旗標與前後偏移推算的；在少數時區（例如負 DST、雙重夏令時間）可能是近似值〔一般性已知限制，本次未逐一查證〕。本功能的測試至少涵蓋 `Asia/Taipei`、`Asia/Shanghai`、`Asia/Seoul`、`America/New_York` 的已知轉換。
 - **1970 年前資料的限制**：IANA tz 專案說明 1970 年前的資料可靠度較低〔本次抓取 tz-link 頁遇到轉址，未取得原文〕。本功能以 `Asia/Taipei` 的已知史實為驗收（與素材一致），其他地區的 1970 年前結果在 limitation 中提示「歷史時區資料以 IANA tzdb {版本} 為準」。
-- **「當地曆表可能不同」的時區清單**（規則版本的一部分）：`Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`，以及 tzdb backward 連結 `Asia/Saigon`。只能依時區判定國別（因為輸入沒有國別欄位），屬已知限制；日本（`Asia/Tokyo`）不在 spec 的最低要求內，暫不納入，留待專案負責人決定。
+- **「當地曆表可能不同」的時區清單**（規則版本的一部分）：`Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`，以及 tzdb backward 連結 `Asia/Saigon`。只能依時區判定國別（因為輸入沒有國別欄位），屬已知限制；日本（`Asia/Tokyo`）不納入（2026-12-14 tasks 階段決議，專案負責人核准）：素材 `li-fa-he-xin.md` §10 只列越南與韓國，而且日本自 1873 年起官方改用公曆。
 
 ## R-12 均時差的獨立參考
 
-- 參考來源：NOAA Solar Calculator（Meeus 演算法，與 JPL 星曆相互獨立）的 Equation of Time 欄位，以及 HM Nautical Almanac Office／美國《Astronomical Almanac》。各取 12 個月 × 每月 1 天、至少 3 個年份，存成 fixture〔NOAA 計算器與資料的使用條款本次未查證；美國政府著作原則上屬公有領域，實作前確認〕。
+- 參考來源（2026-12-14 tasks 階段決議，專案負責人核准）：以 **PyEphem**（MIT，已隨 OD-06 核准；libastro 的 VSOP87，不依賴 JPL DE）計算均時差，由 `tools/build_eot_reference.py` 產生 fixture，各取 12 個月 × 每月 1 天、至少 3 個年份。NOAA Solar Calculator 的使用條款未查證，只在本機人工比對，不提交其資料。
 - 容差：|EoT_ours − EoT_ref| ≤ 30 秒。理由：spec 假設「精確到分鐘級即可」，而 30 秒保證四捨五入後到分鐘的總校正量與參考值最多差 1 分鐘。
 - 經度修正量（台北 121.6 → +6.4、首爾 127.0 → −32.0、烏魯木齊 87.6 → −129.6 分鐘）是純算術，以素材 §8.6 的值驗收。
 
@@ -314,7 +314,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 這些時刻再經官方來源（USNO 二分二至 1700–2100、CWA 2026–2028 全 24 節氣）核對；
   - 兩者合起來符合「經獨立天文權威來源核對」的要求。
   
-  因此**官方抽樣比對 `MUST` 列為必過測試**，不得只當參考。任何來源之間相差超過 1 分鐘，`MUST` 停止並提報專案負責人，不得放寬容差（R-04）。
+  因此**官方抽樣比對 `MUST` 列為必過測試**，不得只當參考。USNO 的細部規則（2026-12-14 tasks 階段決議，專案負責人核准）：≤ 2026 年必須相差 ≤ 60 秒；> 2026 年 USNO 採預測 ΔT，與 D-TIME 不同，差異 `MUST` 能由兩者的 ΔT 假設差解釋（記入 provenance 與測試報告），無法解釋時測試失敗。CWA 2026–2028 一律必須相差 ≤ 60 秒。任何來源之間相差超過 1 分鐘，`MUST` 停止並提報專案負責人，不得放寬容差（R-04）。
 - **授權風險**（不構成法律意見）：
   - 寿星原始碼的上游沒有明確授權，`lunar_python` 以 MIT 發布，授權鏈可能有疑慮。
   - .NET 表的資料源自 Calendrical Calculations 的計算結果與汪建民的著作；CC 程式本身的授權未查證。
@@ -362,7 +362,10 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | 容器映像掃描（main／發版關卡） | Trivy image | 否 |
 | E2E | 本功能沒有前端，依憲法「尚無對應前端……不偽造通過」暫不啟用 | — |
 
-## R-17 未採用的測試依賴
+## R-17 測試依賴
+
+- **契約測試不新增依賴**（2026-12-14 tasks 階段決議，專案負責人核准）：契約檔改存為 `contracts/openapi.json`，以標準庫 `json` 讀取。契約測試做兩件事：① 比對 FastAPI 產生的 `app.openapi()` 與 `contracts/openapi.json`（正規化後相等），確保實作與契約一致；② 以 Pydantic 回應模型驗證每個回應 body 與錯誤碼。不需要 PyYAML 或 jsonschema。
+- **請求 schema 只檢查型別**（2026-12-14 tasks 階段決議，專案負責人核准）：月份、日期、時分、時辰、流派設定值等範圍與合法性由領域層驗證，回傳 spec 規定的 `CAL_*` 錯誤碼（FR-012、FR-031），不在 schema 層回 400 `API_REQUEST_MALFORMED`。回應 schema 保留完整範圍限制。
 
 - **httpx 0.29.0**（BSD-3-Clause，2026-11-26）：Starlette `TestClient` 需要 httpx〔依 Starlette 一貫的文件說明；實作時確認 starlette 1.10 仍然如此〕。契約與整合測試需要它，屬新依賴，**需核准**（只在 dev group）。
 - **lunar_python**（MIT）、**ephem**（PyEphem，MIT）：只用於 `backend/tests/reference/tools/` 的 fixture 產生腳本，放在獨立的 `tools` dependency group。屬新依賴，OD-06 一併核准（2026-12-14）。版本在 Setup 任務查證並鎖定。

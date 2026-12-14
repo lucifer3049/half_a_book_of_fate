@@ -2,7 +2,7 @@
 
 **Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Plan**: [plan.md](./plan.md) | **Research**: [research.md](./research.md)
 
-本文件定義核心領域模型（純資料、語言中立）。本功能無狀態、不持久化（FR-032），所以沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/calendar/domain/`。HTTP 層的 Pydantic schema（`calendar/api/schemas.py`）與 [contracts/openapi.yaml](./contracts/openapi.yaml) 一一對應，由應用服務轉換。
+本文件定義核心領域模型（純資料、語言中立）。本功能無狀態、不持久化（FR-032），所以沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/calendar/domain/`。HTTP 層的 Pydantic schema（`calendar/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應，由應用服務轉換。
 
 ## 0. 通用約定
 
@@ -109,7 +109,7 @@
 | `LATE_ZI_ADVANCE_POSSIBLE` | 等級 C、D 且 `late_zi_day = advance`：若實際出生於 23:00–24:00，日柱與有效農曆日期將進為次日 |
 | `TRANSITION_WITHIN_WINDOW` | 候選時段內跨過「節」交接（含立春），年／月柱並列候選 |
 | `TRUE_SOLAR_TIME_NOT_APPLIED` | 等級 B、C、D 要求真太陽時，但缺少精確分鐘，因此未校正 |
-| `HOUR_AMBIGUOUS_UNDER_DST` | 等級 B 的時辰（鐘錶時間）換成標準時刻後跨兩個時辰，時柱不可唯一判定（待 OD-09 確認） |
+| `HOUR_AMBIGUOUS_UNDER_DST` | 等級 B 的時辰（鐘錶時間）換成標準時刻後跨兩個時辰，時柱不可唯一判定（OD-09 已核准） |
 | `HISTORICAL_TZ_DATA_BASIS` | 出生日期早於 1970 年且時區不是 `Asia/Taipei`：歷史時區以 IANA tzdb {版本} 為準 |
 
 ## 2. 實體
@@ -128,7 +128,7 @@
 | `date_uncertain` | bool，預設 `false` | 否 | `true` 代表等級 F → `CAL_INSUFFICIENT_INPUT` |
 | `settings` | `CalendarRuleSettings`（部分欄位） | 否 | 見 §1.3 |
 
-- **農曆輸入的日期語意**（待 OD-09 確認）：`lunar_date` 代表出生當地的**民用日期**（鐘錶日期）對應的農曆日期，不是晚子時進位後的日期。換算後走與公曆輸入相同的路徑（FR-005）。
+- **農曆輸入的日期語意**（OD-09 已核准）：`lunar_date` 代表出生當地的**民用日期**（鐘錶日期）對應的農曆日期，不是晚子時進位後的日期。換算後走與公曆輸入相同的路徑（FR-005）。
 - **支援範圍**：公曆輸入日期（或農曆換算後的公曆日期）`MUST` 落在 `1900-01-01`～`2100-12-31`，否則 `CAL_YEAR_OUT_OF_RANGE`。晚子時進位或真太陽時校正後落到 1899-12-31 或 2101-01-01 屬合法（spec Assumptions 的緩衝年）。
 - **錯誤優先序**：見 research R-10，一次只回一個錯誤。
 

@@ -1,0 +1,2130 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Half a Book of Fate — Shared Calendar Foundation API",
+    "version": "1.0.0",
+    "summary": "公開唯讀曆法查詢端點（Feature 001，FR-034–FR-036）",
+    "description": "共用曆法基礎層的公開唯讀 HTTP 契約，是契約的單一真相來源（憲法「契約、資料與跨模組工程標準」）。\n每個端點都呼叫後端程式介面 `CalendarService` 的同一份實作（FR-033、FR-034），不另寫計算邏輯。\n\n- 無狀態：不保存任何輸入或結果（FR-032）。\n- 含出生資料的查詢一律使用 POST＋JSON body，避免出生時刻出現在 URL 與存取日誌（research R-09）。\n- 所有錯誤回應採一致格式 `ErrorResponse`；`message` 為固定英文開發者訊息，不內插任何輸入值。\n- 速率限制：以來源 IP 計（token bucket，預設每分鐘 60 次、突發 20 次），超過回 429 `CAL_RATE_LIMITED`。\n- CORS：只允許設定中明列的 origin，不使用萬用字元；帶不允許的 `Origin` 標頭的請求回 403 `API_ORIGIN_NOT_ALLOWED`。\n- 只透過 TLS 提供服務；正式環境下非 HTTPS 請求回 403 `API_HTTPS_REQUIRED`。\n- 時刻字串為 RFC 3339；`Z` 代表本系統定義的絕對時刻（1972 年前為 UT1，之後為 UTC；最後已知閏秒之後固定 TAI−37 s，見 research D-TIME）。\n",
+    "license": {
+      "name": "Proprietary (project internal)"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://{host}",
+      "variables": {
+        "host": {
+          "default": "api.example.invalid",
+          "description": "部署主機（TLS only）"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "calendar",
+      "description": "曆法查詢"
+    },
+    {
+      "name": "ops",
+      "description": "健康檢查"
+    }
+  ],
+  "paths": {
+    "/api/v1/calendar/birth-moment": {
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "resolveBirthMoment",
+        "summary": "出生時刻曆法查詢（User Story 1、2、3、5；含農曆輸入 Story 4",
+        "description": "將公曆或農曆出生資料正規化，回傳節區間、立春前後、四組干支、時辰、農曆日期、資料品質等級、\n候選結果、邊界敏感旗標、限制說明、證據中間值與規則版本。\n等級 B、C、D 的合法部分結果回 200，`is_partial = true`。\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthMomentRequest"
+              },
+              "examples": {
+                "gradeA_lichun_after": {
+                  "summary": "2024-02-04 17:00 Asia/Taipei（立春後）",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 2024,
+                      "month": 2,
+                      "day": 4
+                    },
+                    "time": {
+                      "precision": "minute",
+                      "hour": 17,
+                      "minute": 0
+                    },
+                    "timezone": "Asia/Taipei"
+                  }
+                },
+                "gradeC_unknown_hour": {
+                  "summary": "1996-06-18 時辰不詳（阿哲）",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 1996,
+                      "month": 6,
+                      "day": 18
+                    },
+                    "time": {
+                      "precision": "unknown"
+                    },
+                    "timezone": "Asia/Taipei"
+                  }
+                },
+                "gradeB_lunar_shichen": {
+                  "summary": "農曆輸入＋時辰",
+                  "value": {
+                    "calendar": "lunar",
+                    "lunar_date": {
+                      "year": 2025,
+                      "month": 6,
+                      "is_leap_month": true,
+                      "day": 8
+                    },
+                    "time": {
+                      "precision": "shichen",
+                      "branch": 4
+                    },
+                    "timezone": "Asia/Taipei"
+                  }
+                },
+                "tst_on": {
+                  "summary": "啟用真太陽時（等級 A）",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 2024,
+                      "month": 5,
+                      "day": 1
+                    },
+                    "time": {
+                      "precision": "minute",
+                      "hour": 13,
+                      "minute": 2
+                    },
+                    "timezone": "Asia/Taipei",
+                    "longitude": 121.6,
+                    "settings": {
+                      "true_solar_time": "on"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "計算結果（含部分結果）",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "領域輸入錯誤（不產出任何部分結果，FR-031）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "timezoneMissing": {
+                    "value": {
+                      "error": {
+                        "code": "CAL_TIMEZONE_MISSING",
+                        "message": "Timezone is required.",
+                        "details": {},
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  },
+                  "ambiguous": {
+                    "summary": "重複時刻：候選只以偏移表達，不含日期時刻（FR-004 與 FR-032 的折衷，OD-09 已核准）",
+                    "value": {
+                      "error": {
+                        "code": "CAL_AMBIGUOUS_LOCAL_TIME",
+                        "message": "Local time occurs twice; specify occurrence.",
+                        "details": {
+                          "candidates": [
+                            {
+                              "occurrence": "first",
+                              "utc_offset": "+09:00",
+                              "is_dst": true
+                            },
+                            {
+                              "occurrence": "second",
+                              "utc_offset": "+08:00",
+                              "is_dst": false
+                            }
+                          ]
+                        },
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  },
+                  "nonexistent": {
+                    "value": {
+                      "error": {
+                        "code": "CAL_NONEXISTENT_LOCAL_TIME",
+                        "message": "Local time does not exist due to a clock change.",
+                        "details": {
+                          "offset_before": "+08:00",
+                          "offset_after": "+09:00",
+                          "gap_minutes": 60
+                        },
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "x-error-codes": [
+              "CAL_TIMEZONE_MISSING",
+              "CAL_TIMEZONE_INVALID",
+              "CAL_INVALID_DATETIME",
+              "CAL_YEAR_OUT_OF_RANGE",
+              "CAL_NONEXISTENT_LOCAL_TIME",
+              "CAL_AMBIGUOUS_LOCAL_TIME",
+              "CAL_INVALID_LUNAR_DATE",
+              "CAL_UNKNOWN_RULE_SETTING",
+              "CAL_LONGITUDE_REQUIRED",
+              "CAL_LONGITUDE_INVALID",
+              "CAL_ZI_HOUR_UNSPECIFIED",
+              "CAL_INSUFFICIENT_INPUT"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/solar-terms/{year}": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "getSolarTerms",
+        "summary": "指定公曆年份的二十四節氣（User Story 1",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "公曆年份，支援 1900–2100；非整數回 400，超出範圍回 422 `CAL_YEAR_OUT_OF_RANGE`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "該年 24 個節氣，依時間排序（小寒 → 冬至）",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolarTermsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "年份超出支援範圍",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CAL_YEAR_OUT_OF_RANGE"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/lunar/from-gregorian": {
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "convertGregorianToLunar",
+        "summary": "公曆日期 → 農曆日期（User Story 4）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GregorianToLunarRequest"
+              },
+              "examples": {
+                "leapSix2025": {
+                  "value": {
+                    "date": "2025-08-01"
+                  }
+                },
+                "seoul": {
+                  "summary": "帶時區以判定「當地曆表可能不同」旗標",
+                  "value": {
+                    "date": "2025-08-01",
+                    "timezone": "Asia/Seoul"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "換算結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LunarConversionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "領域輸入錯誤",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CAL_INVALID_DATETIME",
+              "CAL_YEAR_OUT_OF_RANGE",
+              "CAL_UNKNOWN_RULE_SETTING",
+              "CAL_TIMEZONE_INVALID"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/lunar/to-gregorian": {
+      "post": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "convertLunarToGregorian",
+        "summary": "農曆日期（含閏月標記）→ 公曆日期（User Story 4）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LunarToGregorianRequest"
+              },
+              "examples": {
+                "leapSix": {
+                  "value": {
+                    "lunar_date": {
+                      "year": 2025,
+                      "month": 6,
+                      "is_leap_month": true,
+                      "day": 8
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "換算結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LunarConversionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "不存在的農曆日期等",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CAL_INVALID_LUNAR_DATE",
+              "CAL_YEAR_OUT_OF_RANGE",
+              "CAL_UNKNOWN_RULE_SETTING",
+              "CAL_TIMEZONE_INVALID"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/lunar/years/{lunar_year}": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "operationId": "getLunarYearInfo",
+        "summary": "農曆年資訊：正月初一、閏月、各月大小（FR-011）",
+        "parameters": [
+          {
+            "name": "lunar_year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "農曆年編號（正月初一所在的公曆年）；支援與 1900-01-01～2100-12-31 有交集的農曆年，即 1899–2100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "農曆年資訊",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LunarYearInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "超出範圍",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CAL_YEAR_OUT_OF_RANGE"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "operationId": "health",
+        "summary": "健康檢查（不受速率限制；不含任何個資）",
+        "responses": {
+          "200": {
+            "description": "服務可用（星曆已載入且 checksum 驗證通過）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status",
+                    "calendar_rule_version"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "calendar_rule_version": {
+                      "type": "string",
+                      "examples": [
+                        "1.0.0"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "星曆或時區資料未就緒",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "X-Request-Id": {
+        "description": "伺服器產生的隨機請求識別碼（不含任何輸入資訊）",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cache-Control": {
+        "description": "一律 `no-store`",
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      },
+      "Retry-After": {
+        "description": "建議重試前等待的秒數",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "responses": {
+      "Malformed": {
+        "description": "請求格式錯誤（非 JSON、型別錯誤、未知欄位、路徑參數非整數）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_REQUEST_MALFORMED"
+        ]
+      },
+      "Forbidden": {
+        "description": "來源不被允許，或正式環境下非 HTTPS",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_ORIGIN_NOT_ALLOWED",
+          "API_HTTPS_REQUIRED"
+        ]
+      },
+      "PayloadTooLarge": {
+        "description": "請求本文超過 4 KiB",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_PAYLOAD_TOO_LARGE"
+        ]
+      },
+      "RateLimited": {
+        "description": "超過速率限制（FR-035）",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "code": "CAL_RATE_LIMITED",
+                "message": "Rate limit exceeded.",
+                "details": {},
+                "request_id": "01JEXAMPLE"
+              }
+            }
+          }
+        },
+        "x-error-codes": [
+          "CAL_RATE_LIMITED"
+        ]
+      },
+      "Internal": {
+        "description": "未預期錯誤；不含任何細節",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_INTERNAL_ERROR"
+        ]
+      }
+    },
+    "schemas": {
+      "ErrorCode": {
+        "type": "string",
+        "description": "語言中立錯誤碼。`CAL_*` 為 FR-031 的領域錯誤；`API_*` 為傳輸層補充錯誤（spec 寫明「至少包含」）。\nHTTP 對應：CAL_RATE_LIMITED→429；其他 CAL_*→422；API_REQUEST_MALFORMED→400；API_ORIGIN_NOT_ALLOWED、API_HTTPS_REQUIRED→403；\nAPI_NOT_FOUND→404；API_METHOD_NOT_ALLOWED→405；API_PAYLOAD_TOO_LARGE→413；API_INTERNAL_ERROR→500；API_SERVICE_UNAVAILABLE→503。\n",
+        "enum": [
+          "CAL_TIMEZONE_MISSING",
+          "CAL_TIMEZONE_INVALID",
+          "CAL_INVALID_DATETIME",
+          "CAL_YEAR_OUT_OF_RANGE",
+          "CAL_NONEXISTENT_LOCAL_TIME",
+          "CAL_AMBIGUOUS_LOCAL_TIME",
+          "CAL_INVALID_LUNAR_DATE",
+          "CAL_UNKNOWN_RULE_SETTING",
+          "CAL_LONGITUDE_REQUIRED",
+          "CAL_LONGITUDE_INVALID",
+          "CAL_ZI_HOUR_UNSPECIFIED",
+          "CAL_INSUFFICIENT_INPUT",
+          "CAL_RATE_LIMITED",
+          "API_REQUEST_MALFORMED",
+          "API_PAYLOAD_TOO_LARGE",
+          "API_ORIGIN_NOT_ALLOWED",
+          "API_HTTPS_REQUIRED",
+          "API_NOT_FOUND",
+          "API_METHOD_NOT_ALLOWED",
+          "API_INTERNAL_ERROR",
+          "API_SERVICE_UNAVAILABLE"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message",
+              "details",
+              "request_id"
+            ],
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              "message": {
+                "type": "string",
+                "description": "固定的英文開發者訊息，依 code 查表；不含任何輸入值"
+              },
+              "details": {
+                "type": "object",
+                "description": "只含白名單欄位，不含出生時刻、日期或經緯度（FR-032）。\nCAL_AMBIGUOUS_LOCAL_TIME：candidates[{occurrence, utc_offset, is_dst}]；\nCAL_NONEXISTENT_LOCAL_TIME：offset_before、offset_after、gap_minutes；\nCAL_UNKNOWN_RULE_SETTING：field、allowed_values；\nAPI_REQUEST_MALFORMED：fields（欄位路徑清單，不含值）。\n",
+                "properties": {
+                  "candidates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "occurrence",
+                        "utc_offset",
+                        "is_dst"
+                      ],
+                      "properties": {
+                        "occurrence": {
+                          "$ref": "#/components/schemas/Occurrence"
+                        },
+                        "utc_offset": {
+                          "$ref": "#/components/schemas/UtcOffset"
+                        },
+                        "is_dst": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "offset_before": {
+                    "$ref": "#/components/schemas/UtcOffset"
+                  },
+                  "offset_after": {
+                    "$ref": "#/components/schemas/UtcOffset"
+                  },
+                  "gap_minutes": {
+                    "type": "integer"
+                  },
+                  "field": {
+                    "type": "string"
+                  },
+                  "allowed_values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "request_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "UtcOffset": {
+        "type": "string",
+        "pattern": "^[+-]\\d{2}:\\d{2}(:\\d{2})?$"
+      },
+      "InstantUtc": {
+        "type": "string",
+        "format": "date-time",
+        "description": "RFC 3339，以 Z 結尾"
+      },
+      "LocalDateTime": {
+        "type": "string",
+        "description": "無時區的當地日期時刻 `YYYY-MM-DDTHH:MM:SS`",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+      },
+      "Occurrence": {
+        "type": "string",
+        "enum": [
+          "first",
+          "second"
+        ]
+      },
+      "GanZhi": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stem",
+          "branch",
+          "index"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "地支（子=0）"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59,
+            "description": "甲子序號（甲子=0）"
+          }
+        }
+      },
+      "CalendarRuleSettingsInput": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "未提供的欄位採預設；未知欄位或值回 CAL_UNKNOWN_RULE_SETTING。schema 只檢查型別，值與欄位名稱由領域驗證（2026-12-14 決議）",
+        "properties": {
+          "year_boundary": {
+            "type": "string",
+            "description": "允許值 ['lichun', 'lunar_new_year']；其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "late_zi_day": {
+            "type": "string",
+            "description": "允許值 ['advance', 'no_advance']；其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "late_zi_hour_stem_basis": {
+            "type": "string",
+            "description": "允許值 ['follow_day_pillar', 'next_day', 'original_day']；其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "true_solar_time": {
+            "type": "string",
+            "description": "允許值 ['off', 'on']；其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "lunar_table_basis": {
+            "type": "string",
+            "description": "允許值 ['utc_plus_8']；其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          }
+        }
+      },
+      "CalendarRuleSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year_boundary",
+          "late_zi_day",
+          "late_zi_hour_stem_basis",
+          "true_solar_time",
+          "lunar_table_basis"
+        ],
+        "properties": {
+          "year_boundary": {
+            "type": "string",
+            "enum": [
+              "lichun",
+              "lunar_new_year"
+            ]
+          },
+          "late_zi_day": {
+            "type": "string",
+            "enum": [
+              "advance",
+              "no_advance"
+            ]
+          },
+          "late_zi_hour_stem_basis": {
+            "type": "string",
+            "enum": [
+              "follow_day_pillar",
+              "next_day",
+              "original_day"
+            ]
+          },
+          "true_solar_time": {
+            "type": "string",
+            "enum": [
+              "off",
+              "on"
+            ]
+          },
+          "lunar_table_basis": {
+            "type": "string",
+            "enum": [
+              "utc_plus_8"
+            ]
+          }
+        }
+      },
+      "RuleManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "calendar_rule_version",
+          "version_summary_code",
+          "sensitivity_window_minutes",
+          "tzdb_version",
+          "ephemeris",
+          "astronomy_engine",
+          "time_scale_policy",
+          "lunar_override_table_version"
+        ],
+        "properties": {
+          "calendar_rule_version": {
+            "type": "string",
+            "examples": [
+              "1.0.0"
+            ]
+          },
+          "version_summary_code": {
+            "type": "string",
+            "examples": [
+              "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+            ]
+          },
+          "sensitivity_window_minutes": {
+            "type": "integer",
+            "examples": [
+              30
+            ]
+          },
+          "tzdb_version": {
+            "type": "string",
+            "examples": [
+              "2026f"
+            ]
+          },
+          "ephemeris": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sha256"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "examples": [
+                  "DE440s"
+                ]
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "astronomy_engine": {
+            "type": "string",
+            "examples": [
+              "skyfield 1.55"
+            ]
+          },
+          "time_scale_policy": {
+            "type": "string",
+            "examples": [
+              "UT1<1972|UTC|UTC_FROZEN_TAI-37"
+            ]
+          },
+          "lunar_override_table_version": {
+            "type": "string"
+          }
+        }
+      },
+      "GregorianDateParts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "缺月或缺日視為等級 E，回 CAL_INSUFFICIENT_INPUT；非法日期回 CAL_INVALID_DATETIME",
+        "required": [
+          "year"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "day": {
+            "type": "integer"
+          }
+        }
+      },
+      "LunarDateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year",
+          "month",
+          "is_leap_month",
+          "day"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "description": "1–12；超出範圍回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "integer",
+            "description": "1–30；超出範圍或該月不存在此日回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          }
+        }
+      },
+      "TimeInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "precision",
+              "hour",
+              "minute"
+            ],
+            "properties": {
+              "precision": {
+                "const": "minute"
+              },
+              "hour": {
+                "type": "integer",
+                "description": "0–23；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+              },
+              "minute": {
+                "type": "integer",
+                "description": "0–59；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "precision",
+              "branch"
+            ],
+            "properties": {
+              "precision": {
+                "const": "shichen"
+              },
+              "branch": {
+                "type": "integer",
+                "description": "時辰地支；0–11；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+              },
+              "zi_part": {
+                "type": "string",
+                "description": "branch=0（子時）時必填，缺少回 CAL_ZI_HOUR_UNSPECIFIED；early 或 late；branch=0 時必填，缺少回 CAL_ZI_HOUR_UNSPECIFIED；其他值回 CAL_INVALID_DATETIME（領域驗證）"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "precision"
+            ],
+            "properties": {
+              "precision": {
+                "const": "unknown"
+              }
+            }
+          }
+        ],
+        "discriminator": {
+          "propertyName": "precision"
+        }
+      },
+      "BirthMomentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "敏感個資：不保存、不記錄（FR-032）。`timezone` 在 schema 中為選填，以便缺少時回 CAL_TIMEZONE_MISSING（而非 400）。\n範圍外的時分（例如 hour=24）回 CAL_INVALID_DATETIME。\n",
+        "required": [
+          "calendar",
+          "time"
+        ],
+        "properties": {
+          "calendar": {
+            "type": "string",
+            "enum": [
+              "gregorian",
+              "lunar"
+            ]
+          },
+          "gregorian_date": {
+            "$ref": "#/components/schemas/GregorianDateParts"
+          },
+          "lunar_date": {
+            "$ref": "#/components/schemas/LunarDateInput"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "IANA 時區名稱"
+          },
+          "occurrence": {
+            "$ref": "#/components/schemas/Occurrence"
+          },
+          "longitude": {
+            "type": "number",
+            "description": "−180～180；超出回 CAL_LONGITUDE_INVALID"
+          },
+          "date_uncertain": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 代表等級 F，回 CAL_INSUFFICIENT_INPUT"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/CalendarRuleSettingsInput"
+          }
+        }
+      },
+      "NormalizedMoment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "utc_offset",
+          "standard_offset",
+          "is_dst",
+          "tzdb_version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "window"
+            ]
+          },
+          "clock_local": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "鐘錶時刻（含偏移），kind=instant 時提供"
+          },
+          "instant_utc": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window_start_utc": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window_end_utc": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "不含"
+          },
+          "local_standard": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "utc_offset": {
+            "$ref": "#/components/schemas/UtcOffset"
+          },
+          "standard_offset": {
+            "$ref": "#/components/schemas/UtcOffset"
+          },
+          "is_dst": {
+            "type": "boolean"
+          },
+          "occurrence": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Occurrence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tzdb_version": {
+            "type": "string"
+          }
+        }
+      },
+      "TrueSolarTimeCorrection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "applied"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "not_applied_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "PRECISION_INSUFFICIENT",
+              null
+            ]
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "longitude_correction_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "equation_of_time_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "total_correction_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "longitude_correction_minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "equation_of_time_minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total_correction_minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "corrected_local": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SolarTermCode": {
+        "type": "string",
+        "enum": [
+          "xiaohan",
+          "dahan",
+          "lichun",
+          "yushui",
+          "jingzhe",
+          "chunfen",
+          "qingming",
+          "guyu",
+          "lixia",
+          "xiaoman",
+          "mangzhong",
+          "xiazhi",
+          "xiaoshu",
+          "dashu",
+          "liqiu",
+          "chushu",
+          "bailu",
+          "qiufen",
+          "hanlu",
+          "shuangjiang",
+          "lidong",
+          "xiaoxue",
+          "daxue",
+          "dongzhi"
+        ]
+      },
+      "SolarTerm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "kind",
+          "longitude_deg",
+          "instant_utc"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/SolarTermCode"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "jie",
+              "zhongqi"
+            ]
+          },
+          "longitude_deg": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 345,
+            "multipleOf": 15
+          },
+          "instant_utc": {
+            "$ref": "#/components/schemas/InstantUtc"
+          }
+        }
+      },
+      "JieInterval": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start_jie",
+          "end_jie",
+          "month_branch",
+          "zhongqi"
+        ],
+        "properties": {
+          "start_jie": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "end_jie": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "month_branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "zhongqi": {
+            "$ref": "#/components/schemas/SolarTerm"
+          }
+        }
+      },
+      "ShichenResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "branch",
+          "zi_part",
+          "judgment_basis",
+          "judgment_date",
+          "late_zi_advanced",
+          "effective_date",
+          "hour_stem_basis_day"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "late_zi",
+              "early_zi",
+              "chou",
+              "yin",
+              "mao",
+              "chen",
+              "si",
+              "wu",
+              "wei",
+              "shen",
+              "you",
+              "xu",
+              "hai"
+            ]
+          },
+          "branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "zi_part": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "early",
+              "late",
+              null
+            ]
+          },
+          "judgment_basis": {
+            "type": "string",
+            "enum": [
+              "local_standard",
+              "true_solar_time",
+              "clock_shichen_input"
+            ]
+          },
+          "judgment_local": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judgment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "late_zi_advanced": {
+            "type": "boolean"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hour_stem_basis_day": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "LunarDate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lunar_year",
+          "month",
+          "is_leap_month",
+          "day",
+          "table_basis",
+          "year_ganzhi"
+        ],
+        "properties": {
+          "lunar_year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "table_basis": {
+            "type": "string",
+            "enum": [
+              "utc_plus_8"
+            ]
+          },
+          "year_ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          }
+        }
+      },
+      "YearPillarByBoundary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lichun",
+          "lunar_new_year"
+        ],
+        "properties": {
+          "lichun": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_new_year": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CandidateSet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "transition",
+          "year_pillar_by_boundary",
+          "month_pillar"
+        ],
+        "properties": {
+          "condition": {
+            "type": "string",
+            "enum": [
+              "before_transition",
+              "after_transition"
+            ]
+          },
+          "transition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "term_code",
+              "instant_utc"
+            ],
+            "properties": {
+              "term_code": {
+                "$ref": "#/components/schemas/SolarTermCode"
+              },
+              "instant_utc": {
+                "$ref": "#/components/schemas/InstantUtc"
+              }
+            }
+          },
+          "year_pillar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_pillar_by_boundary": {
+            "$ref": "#/components/schemas/YearPillarByBoundary"
+          },
+          "month_pillar": {
+            "$ref": "#/components/schemas/GanZhi"
+          }
+        }
+      },
+      "BoundaryFlag": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "affected_fields"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NEAR_JIE_TRANSITION",
+              "NEAR_SHICHEN_BOUNDARY",
+              "LATE_ZI_HOUR",
+              "YEAR_BOUNDARY_DIFFERS",
+              "DST_IN_EFFECT",
+              "TRUE_SOLAR_TIME_SENSITIVE",
+              "LEAP_MONTH",
+              "LOCAL_LUNAR_TABLE_MAY_DIFFER"
+            ]
+          },
+          "affected_fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "distance_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reference_instant_utc": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "related_setting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Limitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "affected_fields"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "HOUR_UNKNOWN",
+              "MINUTE_UNKNOWN",
+              "LATE_ZI_ADVANCE_POSSIBLE",
+              "TRANSITION_WITHIN_WINDOW",
+              "TRUE_SOLAR_TIME_NOT_APPLIED",
+              "HOUR_AMBIGUOUS_UNDER_DST",
+              "HISTORICAL_TZ_DATA_BASIS"
+            ]
+          },
+          "affected_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "utc_offset",
+          "standard_offset",
+          "is_dst",
+          "late_zi_advanced",
+          "lunar_month_source",
+          "day_pillar_anchor"
+        ],
+        "properties": {
+          "jie_interval": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "start_term": {
+                "$ref": "#/components/schemas/SolarTermCode"
+              },
+              "start_instant_utc": {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              "end_term": {
+                "$ref": "#/components/schemas/SolarTermCode"
+              },
+              "end_instant_utc": {
+                "$ref": "#/components/schemas/InstantUtc"
+              }
+            }
+          },
+          "lichun_instant_utc": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_new_year_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "utc_offset": {
+            "$ref": "#/components/schemas/UtcOffset"
+          },
+          "standard_offset": {
+            "$ref": "#/components/schemas/UtcOffset"
+          },
+          "is_dst": {
+            "type": "boolean"
+          },
+          "true_solar_time": {
+            "$ref": "#/components/schemas/TrueSolarTimeCorrection"
+          },
+          "late_zi_advanced": {
+            "type": "boolean"
+          },
+          "lunar_month_source": {
+            "type": "string",
+            "enum": [
+              "astronomical",
+              "authority_override"
+            ]
+          },
+          "day_pillar_anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "date",
+              "index"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "const": "1949-10-01"
+              },
+              "index": {
+                "type": "integer",
+                "const": 0
+              }
+            }
+          }
+        }
+      },
+      "CalendarResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "同一輸入、設定與規則版本，本物件逐位元組相同（FR-029）；不含計算時間或 request id",
+        "required": [
+          "input_calendar",
+          "data_quality_grade",
+          "is_partial",
+          "undetermined_fields",
+          "moment",
+          "true_solar_time",
+          "year_pillar_by_boundary",
+          "judgment_date",
+          "effective_date",
+          "candidates",
+          "boundary_flags",
+          "limitations",
+          "evidence",
+          "settings_applied",
+          "rule"
+        ],
+        "properties": {
+          "input_calendar": {
+            "type": "string",
+            "enum": [
+              "gregorian",
+              "lunar"
+            ]
+          },
+          "original_lunar_input": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LunarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_quality_grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "undetermined_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moment": {
+            "$ref": "#/components/schemas/NormalizedMoment"
+          },
+          "true_solar_time": {
+            "$ref": "#/components/schemas/TrueSolarTimeCorrection"
+          },
+          "shichen": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ShichenResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jie_interval": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JieInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_after_lichun": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "year_pillar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_pillar_by_boundary": {
+            "$ref": "#/components/schemas/YearPillarByBoundary"
+          },
+          "month_pillar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_pillar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hour_pillar": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judgment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lunar_date_original": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LunarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_date_effective": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LunarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/CandidateSet"
+            }
+          },
+          "boundary_flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoundaryFlag"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Limitation"
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "settings_applied": {
+            "$ref": "#/components/schemas/CalendarRuleSettings"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          }
+        }
+      },
+      "SolarTermsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year",
+          "terms",
+          "rule"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "terms": {
+            "type": "array",
+            "minItems": 24,
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/SolarTerm"
+            }
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          }
+        }
+      },
+      "GregorianToLunarRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "1900-01-01～2100-12-31；非法日期回 CAL_INVALID_DATETIME；格式 YYYY-MM-DD；非法日期回 CAL_INVALID_DATETIME，超出範圍回 CAL_YEAR_OUT_OF_RANGE（領域驗證）"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "選填；只用於判定 LOCAL_LUNAR_TABLE_MAY_DIFFER"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/CalendarRuleSettingsInput"
+          }
+        }
+      },
+      "LunarToGregorianRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lunar_date"
+        ],
+        "properties": {
+          "lunar_date": {
+            "$ref": "#/components/schemas/LunarDateInput"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "settings": {
+            "$ref": "#/components/schemas/CalendarRuleSettingsInput"
+          }
+        }
+      },
+      "LunarMonth": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "is_leap_month",
+          "start_date",
+          "days",
+          "source"
+        ],
+        "properties": {
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "enum": [
+              29,
+              30
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "astronomical",
+              "authority_override"
+            ]
+          }
+        }
+      },
+      "LunarYearInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lunar_year",
+          "first_day_date",
+          "leap_month",
+          "months",
+          "table_basis",
+          "rule"
+        ],
+        "properties": {
+          "lunar_year": {
+            "type": "integer"
+          },
+          "first_day_date": {
+            "type": "string",
+            "format": "date",
+            "description": "正月初一"
+          },
+          "leap_month": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 12
+          },
+          "months": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 13,
+            "items": {
+              "$ref": "#/components/schemas/LunarMonth"
+            }
+          },
+          "table_basis": {
+            "type": "string",
+            "enum": [
+              "utc_plus_8"
+            ]
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          }
+        }
+      },
+      "LunarConversionResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gregorian_date",
+          "lunar_date",
+          "lunar_year_info",
+          "boundary_flags",
+          "rule"
+        ],
+        "properties": {
+          "gregorian_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "lunar_date": {
+            "$ref": "#/components/schemas/LunarDate"
+          },
+          "lunar_year_info": {
+            "$ref": "#/components/schemas/LunarYearInfo"
+          },
+          "boundary_flags": {
+            "type": "array",
+            "description": "只可能含 LEAP_MONTH、LOCAL_LUNAR_TABLE_MAY_DIFFER",
+            "items": {
+              "$ref": "#/components/schemas/BoundaryFlag"
+            }
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          }
+        }
+      }
+    }
+  }
+}

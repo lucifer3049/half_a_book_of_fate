@@ -54,7 +54,7 @@ uv run pytest                     # 全部（perf 預設排除）
 | `tests/reference/test_lunar_daily_reference.py` | 1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
 | `tests/reference/test_material_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.5、§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
 | `tests/reference/test_boundaries_reference.py` | 每個「節」的參考交接分鐘 T 的 T−1／T+1；中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（例：2024 立春 16:27 → 交接後＋旗標） | SC-005 |
-| `tests/contract/` | 回應符合 `contracts/openapi.yaml`；FR-031 的 13 個錯誤碼與 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
+| `tests/contract/` | 回應符合 `contracts/openapi.json`；FR-031 的 13 個錯誤碼與 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
 | `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
 | `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr 與錯誤回應中出現 0 次 | SC-008 |
 | `tests/integration/test_http_security.py` | 超限 100% 回 429＋`Retry-After`；非允許 Origin 100% 回 403 且無 `Access-Control-Allow-Origin`；預檢請求被拒；正式模式下非 HTTPS 回 403 | SC-010、FR-035 |
@@ -155,10 +155,19 @@ docker run --rm -p 8000:8000 -e HBOF_ENV=development -e HBOF_CORS_ALLOWED_ORIGIN
 ## 7. 參考 fixture 的更新（只在資料來源或規則升版時）
 
 ```powershell
-uv run python tests/reference/tools/fetch_hko_lunar.py      # 下載原始檔到 .cache/reference-raw/（git-ignored）
-uv run python tests/reference/tools/build_lunar_fixture.py  # 產生 lunar_month_starts.csv＋provenance
-uv run python tests/reference/tools/fetch_horizons_terms.py # 產生 solar_terms.csv＋provenance
+uv sync --group tools                                          # 只在重新產生 fixture 時需要（lunar_python、ephem）
+uv run python tests/reference/tools/build_lunar_dotnet.py      # .NET 農曆表（主要）
+uv run python tests/reference/tools/build_lunar_shouxing.py    # 寿星農曆（交叉）
+uv run python tests/reference/tools/fetch_cwa_calendar.py      # CWA 官方抽樣（農曆、節氣）
+uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要）
+uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉）
+uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）
+uv run python tests/reference/tools/fetch_gsfc_moon_phases.py  # GSFC 朔時刻（輔助）
+uv run python tests/reference/tools/build_eot_reference.py     # PyEphem 均時差
 ```
+
+- HKO、中研院、JPL Horizons 的資料不提交、不在 CI 使用（OD-06）。原始下載檔放在 git-ignored 的 `.cache/reference-raw/`。
+- 以上腳本名稱以 tasks.md 為準，實作後由 T166 核對。
 
 - `tools/` 內的腳本 `MUST NOT` import `hbof`（由 `tests/reference/test_tools_independence.py` 檢查），避免以被測系統產生基準（憲法 V）。
 - fixture 變更 `MUST` 在 PR 說明來源、取得日期與差異，並經審查；`MUST NOT` 為了讓測試通過而修改預期值。

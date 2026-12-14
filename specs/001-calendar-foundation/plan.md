@@ -6,7 +6,7 @@
 
 **Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
-**Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.yaml](./contracts/openapi.yaml)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
+**Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
 > **進入 `/speckit-tasks` 的前提**：下方「Owner Decisions」中標記「阻擋 tasks」的項目，`MUST` 由專案負責人填寫核准狀態與日期。`TODO(CALENDAR_LIB)` 只有在 OD-01 核准後才算結案。**核准狀態（2026-12-14）**：OD-01～OD-11 已全部由專案負責人在對話中核准，AI 依負責人指示代填核准紀錄；沒有任何項目由 AI 自行判定核准。`TODO(CALENDAR_LIB)` 已隨 OD-01 結案。
 
@@ -142,7 +142,7 @@
 | 穩定且受維護的版本＋lockfile | MUST | ✅ | ✅ | 全部採最新穩定版並以 `uv.lock` 鎖定；不採用 pre-release |
 | LLM 抽象、Mock 與降級 | MUST | N/A | N/A | 不使用 LLM |
 | 語言中立模型與 API 代碼 | MUST | ✅ | ✅ | 干支用索引，節氣、設定、旗標用代碼（data-model §0–§1） |
-| OpenAPI 單一真相；強型別；一致錯誤格式 | MUST | ✅ | ✅ | `contracts/openapi.yaml`；Pydantic 模型；`ErrorResponse` 統一格式 |
+| OpenAPI 單一真相；強型別；一致錯誤格式 | MUST | ✅ | ✅ | `contracts/openapi.json`；Pydantic 模型；`ErrorResponse` 統一格式 |
 | 資料庫遷移與三層資料 | MUST | N/A | N/A | 沒有資料庫 |
 | 重要狀態不只以顏色傳達；前端驗收 | MUST | N/A | N/A | 沒有前端 |
 | 流程：Constitution Check 通過才進 tasks | MUST | ⏳ | ⏳ | 條款已全數核對；仍待 OD-01～OD-06 核准 |
@@ -165,7 +165,7 @@
 | OD-02 | 新增測試用依賴 **httpx 0.29.0**（BSD-3-Clause，只在 dev group） | 核准 | Starlette TestClient 需要它；契約與整合測試的必要條件（R-17） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
 | OD-03 | **1929 年前的農曆處理**（1899–1928） | **選項 H**：以現代 GB/T 規則計算，對與權威歷史曆表（.NET 表 1901–1928、寿星 1899–1928；R-13）不一致的月首，以版本化覆寫表對齊；每一列都須查證並經核准 | 已查證：HKO 的 1914-11-17、1916-02-03、1920-11-10 依歷史曆書，現代規則會各晚一天；GB/T 33661 指出 1912–2017 的資料應參照紫金山天文台曆書；SC-002 要求與權威曆表 100% 一致（R-06）。替代選項 M（全部用現代規則）須修改 spec 的 SC-002／FR-013 | 是 | Approved 2026-12-14 — 專案負責人（對話核准）：選項 H。權威曆表為 .NET＋寿星（OD-06） |
 | OD-04 | **遠期近午夜的朔**（2057-09、2089-09、2097-08） | 若本系統計算與權威表不一致，以覆寫表對齊權威表，並在 evidence 標示 `authority_override`。權威表依 OD-06 為 .NET；預計只有 2097-08 需要覆寫（R-06） | SC-002 以 HKO 為權威；遠期兩者都只是預測，沒有一方更正確。替代方案：保留計算值，並修改 SC-002 接受這三個月的差異 | 是 | Approved 2026-12-14 — 專案負責人（對話核准）。權威表為 .NET（OD-06） |
-| OD-05 | **民用時間尺度政策 D-TIME**：1972 年前為 UT1；1972 年後為 UTC（依閏秒）；最後已知閏秒之後固定 TAI−37 s，不假設新閏秒 | 核准 | 遠期節氣與朔的結果不再依賴 ΔT 預測，Skyfield 升版不會改變遠期結果；與停止閏秒的國際方向一致；遠期的 SC-001 改以 TT 輸出的獨立來源（Horizons）＋定義式換算作為基準（R-04） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
+| OD-05 | **民用時間尺度政策 D-TIME**：1972 年前為 UT1；1972 年後為 UTC（依閏秒）；最後已知閏秒之後固定 TAI−37 s，不假設新閏秒 | 核准 | 遠期節氣與朔的結果不再依賴 ΔT 預測，Skyfield 升版不會改變遠期結果；與停止閏秒的國際方向一致；遠期的 SC-001 改以寿星換回 TT 後依定義式換算作為基準（R-04、R-13） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
 | OD-06 | **參考資料的授權與儲存**（2026-12-14 修訂為開放授權來源） | 農曆：.NET 表（MIT）為主、寿星（`lunar_python`，MIT）交叉、CWA 2022–2050 官方抽樣；節氣：寿星為主、PyEphem（MIT）交叉、USNO 二分二至與 CWA 2026–2028 官方抽樣（必過）。只提交衍生事實表與 `THIRD_PARTY_NOTICES.md`，不提交原始檔；HKO、中研院資料不提交、不在 CI 使用。新增 `tools` group 依賴 `lunar_python`、`ephem`。並認可原則 V 的適用解讀（R-13） | 負責人要求允許商業轉散布；HKO 商業用途需書面授權；開源來源實測與 HKO 2,474 個月首只差 1 個（R-06、R-13） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
 | OD-07 | 依賴漏洞掃描工具 | 優先用 Trivy `fs`（已在憲法工具鏈）；若它不支援 `uv.lock`，改用 **pip-audit 2.10.1**（Apache-2.0）——後者是新依賴 | 不新增依賴優先 | 否（可在 Setup 任務前決定） | Approved 2026-12-14 — 專案負責人（對話核准） |
 | OD-08 | SAST 工具 | Ruff `S` 規則（必用）；repo 若公開，或具 GitHub Advanced Security，另加 CodeQL | 憲法要求依 repo 可見性與授權條件選定 | 否 | Approved 2026-12-14 — 專案負責人（對話核准）：repo 將公開 → Ruff `S` 規則＋CodeQL |
@@ -190,9 +190,21 @@
 | pip-audit（備案） | 2.10.1（2026-06-10） | Apache-2.0 | dev／CI | 依賴漏洞掃描 | 只在 Trivy 不支援 `uv.lock` 時才需要 | Trivy fs | 低 | OD-07 Approved 2026-12-14 |
 | opentelemetry-api | 1.46.1 | Apache-2.0 | runtime（FastAPI 0.168 的強制遞移依賴） | — | 由已鎖定的 FastAPI 帶入，本功能不使用 | 降版 FastAPI（與「採用受維護的穩定版本」衝突） | 不啟用 exporter；只是額外的程式碼面 | 不屬本計畫新增（隨 FastAPI 而來），列出供知悉 |
 
-**明確不採用**：slowapi、limits、Redis、structlog、pydantic-settings、hypothesis、pytest-cov、pytest-socket、astropy、PyEphem、pyswisseph、lunar-python、zhdate（理由見 research R-09、R-17）。
+**明確不採用**：slowapi、limits、Redis、structlog、pydantic-settings、hypothesis、pytest-cov、pytest-socket、PyYAML、jsonschema、astropy、pyswisseph、zhdate、cnLunar、ICU（理由見 research R-09、R-13、R-17）。PyEphem（`ephem`）與 `lunar_python` 只在 `tools` group 用於產生參考 fixture（OD-06），不進 runtime。
 
-## Spec 問題（未修改 spec.md；待 OD-09 或 `/speckit-clarify`）
+## Tasks 階段決議（2026-12-14，專案負責人核准）
+
+`/speckit-tasks` 發現的設計落差，負責人依建議裁決：
+
+| # | 落差 | 決議 |
+|---|---|---|
+| TD-1 | 契約對請求欄位設範圍，會回 400 而不是 spec 規定的 `CAL_*` 錯誤碼 | 請求 schema 只檢查型別，範圍與合法性由領域層驗證（R-17）。回應 schema 不變 |
+| TD-2 | 契約測試需要 YAML 解析器，但沒有核准的依賴 | 契約改存 `contracts/openapi.json`，以標準庫讀取；不新增依賴（R-17） |
+| TD-3 | 均時差參考來源 NOAA 的授權未查證 | 改用已核准的 PyEphem 產生均時差參考；NOAA 只做本機比對（R-12） |
+| TD-4 | USNO 遠期資料是否必過 | ≤ 2026 年必過；> 2026 年差異須能由 ΔT 假設差解釋（R-13） |
+| TD-5 | `Asia/Tokyo` 是否觸發「當地曆表可能不同」 | 不納入（R-07 附近的時區清單） |
+
+## Spec 問題（未修改 spec.md；暫定設計已隨 OD-09 核准）
 
 | ID | 位置 | 問題 | 本計畫的暫定設計 |
 |---|---|---|---|
@@ -214,7 +226,7 @@ specs/001-calendar-foundation/
 ├── data-model.md        # Phase 1：代碼表、實體、計算流程
 ├── quickstart.md        # Phase 1：驗證與執行指南
 ├── contracts/
-│   ├── openapi.yaml         # 公開 HTTP 契約（OpenAPI 3.1）
+│   ├── openapi.json         # 公開 HTTP 契約（OpenAPI 3.1）
 │   └── python-interface.md  # 程式內介面契約（FR-033）
 ├── checklists/          # 既有（/speckit-specify 產出）
 └── tasks.md             # Phase 2（/speckit-tasks 產出，本指令不建立）
