@@ -118,11 +118,11 @@
 
 | 欄位 | 型別 | 必填 | 驗證 |
 |---|---|---|---|
-| `calendar` | `gregorian` \| `lunar` | 是 | — |
+| `calendar` | `gregorian` \| `lunar`（請求 schema 只檢查為字串） | 是 | 其他值 → `CAL_INVALID_DATETIME`（優先序見 research R-10） |
 | `gregorian_date` | `{year:int, month:int, day:int}` | `calendar=gregorian` 時 | 合法公曆日期，否則 `CAL_INVALID_DATETIME`；缺月或缺日 → `CAL_INSUFFICIENT_INPUT` |
 | `lunar_date` | `{year:int, month:1–12, is_leap_month:bool, day:1–30}` | `calendar=lunar` 時 | 不存在的農曆日期 → `CAL_INVALID_LUNAR_DATE` |
 | `time` | 三選一：`{"precision":"minute","hour":0–23,"minute":0–59}`、`{"precision":"shichen","branch":0–11,"zi_part":"early"\|"late"}`、`{"precision":"unknown"}` | 是 | 非法時分 → `CAL_INVALID_DATETIME`；`branch=0` 且缺 `zi_part` → `CAL_ZI_HOUR_UNSPECIFIED` |
-| `timezone` | IANA 名稱字串，長度 ≤ 64 | 是 | 缺少 → `CAL_TIMEZONE_MISSING`；不在鎖定 tzdata 的 `available_timezones()` 內 → `CAL_TIMEZONE_INVALID`。`MUST NOT` 預設任何時區 |
+| `timezone` | IANA 名稱字串（schema 不設長度上限；請求大小由 4 KiB 上限控制） | 是 | 缺少 → `CAL_TIMEZONE_MISSING`；不在鎖定 tzdata 的 `available_timezones()` 內（含過長字串）→ `CAL_TIMEZONE_INVALID`。`MUST NOT` 預設任何時區 |
 | `occurrence` | `first` \| `second` | 否 | 只用於 DST 結束的重複時刻；重複時刻未指定 → `CAL_AMBIGUOUS_LOCAL_TIME` |
 | `longitude` | float，`−180 ≤ x ≤ 180` | 否 | 超出範圍或非有限數 → `CAL_LONGITUDE_INVALID` |
 | `date_uncertain` | bool，預設 `false` | 否 | `true` 代表等級 F → `CAL_INSUFFICIENT_INPUT` |

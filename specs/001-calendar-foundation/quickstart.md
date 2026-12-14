@@ -50,11 +50,14 @@ uv run pytest                     # 全部（perf 預設排除）
 
 | 測試目錄 | 驗證內容 | 成功標準 |
 |---|---|---|
-| `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘 | SC-001 |
-| `tests/reference/test_lunar_daily_reference.py` | 1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
-| `tests/reference/test_material_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.5、§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
-| `tests/reference/test_boundaries_reference.py` | 每個「節」的參考交接分鐘 T 的 T−1／T+1；中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（例：2024 立春 16:27 → 交接後＋旗標） | SC-005 |
-| `tests/contract/` | 回應符合 `contracts/openapi.json`；FR-031 的 13 個錯誤碼與 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
+| `tests/reference/test_fixture_cross_source.py` | 參考 fixture 之間的交叉一致（寿星 vs PyEphem、CWA、USNO；.NET vs 寿星、CWA），不使用產品程式碼 | SC-001、SC-002 的基準可信度 |
+| `tests/reference/test_material_vs_independent.py` | 素材四柱基準案例 vs 寿星獨立 fixture（`sexagenary_cases.csv`），不使用產品程式碼 | SC-003（憲法 V-3） |
+| `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘；USNO > 2026 年依 TD-4 量化公式 | SC-001 |
+| `tests/reference/test_lunar_core_spot.py`、`test_lunar_daily_reference.py` | 月表核心抽查；1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
+| `tests/reference/test_material_tz_cases.py`、`test_material_bazi_cases.py`、`test_material_partial_cases.py`、`test_material_lunar_cases.py`、`test_material_tst_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
+| `tests/reference/test_boundaries_jie_reference.py`、`test_boundaries_pillars_reference.py` | 每個「節」的參考交接分鐘 T 的 T−1／T+1（捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08）；中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（只在非模糊者測試） | SC-005 |
+| `tests/reference/test_equation_of_time_reference.py` | 均時差與 PyEphem 參考相差 ≤ 30 秒 | FR-024 |
+| `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；FR-031 的 13 個錯誤碼與 8 個 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
 | `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
 | `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr 與錯誤回應中出現 0 次 | SC-008 |
 | `tests/integration/test_http_security.py` | 超限 100% 回 429＋`Retry-After`；非允許 Origin 100% 回 403 且無 `Access-Control-Allow-Origin`；預檢請求被拒；正式模式下非 HTTPS 回 403 | SC-010、FR-035 |
@@ -126,7 +129,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/calendar/lunar/years/2033
 預期：
 
 - 2025-08-01 → `lunar_date.month = 6`、`is_leap_month = true`；`boundary_flags` 含 `LEAP_MONTH`。
-- 2033 年資訊 → `leap_month = 11`（2033-11-22 與 2033-12-22 都是十一月；HKO、.NET 均如此）。
+- 2033 年資訊 → `leap_month = 11`（2033-11-22 與 2033-12-22 都是十一月；以 .NET 表與寿星的參考 fixture 為準）。
 - 不存在的日期（例：該年沒有的閏月）→ 422 `CAL_INVALID_LUNAR_DATE`。
 
 ### 5.7 錯誤與安全
@@ -161,7 +164,9 @@ uv run python tests/reference/tools/build_lunar_shouxing.py    # 寿星農曆（
 uv run python tests/reference/tools/fetch_cwa_calendar.py      # CWA 官方抽樣（農曆、節氣）
 uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要）
 uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉）
-uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）
+uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）＋GSFC 各年 ΔT（TD-4 公式）
+uv run python tests/reference/tools/dump_skyfield_delta_t.py   # Skyfield ΔT 紀錄（不作測試基準）
+uv run python tests/reference/tools/build_sexagenary_cases_shouxing.py  # 寿星干支：素材基準案例交叉核對
 uv run python tests/reference/tools/fetch_gsfc_moon_phases.py  # GSFC 朔時刻（輔助）
 uv run python tests/reference/tools/build_eot_reference.py     # PyEphem 均時差
 ```

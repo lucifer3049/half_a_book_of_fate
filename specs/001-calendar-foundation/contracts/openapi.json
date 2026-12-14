@@ -1084,10 +1084,7 @@
         "properties": {
           "calendar": {
             "type": "string",
-            "enum": [
-              "gregorian",
-              "lunar"
-            ]
+            "description": "允許值 ['gregorian', 'lunar']；schema 只檢查型別，其他值回 CAL_INVALID_DATETIME（領域驗證，優先序見 research R-10；2026-12-14 決議）"
           },
           "gregorian_date": {
             "$ref": "#/components/schemas/GregorianDateParts"
@@ -1100,8 +1097,7 @@
           },
           "timezone": {
             "type": "string",
-            "maxLength": 64,
-            "description": "IANA 時區名稱"
+            "description": "IANA 時區名稱；schema 不設長度上限，非法或過長名稱回 CAL_TIMEZONE_INVALID（領域驗證）"
           },
           "occurrence": {
             "$ref": "#/components/schemas/Occurrence"
@@ -1979,7 +1975,6 @@
           },
           "timezone": {
             "type": "string",
-            "maxLength": 64,
             "description": "選填；只用於判定 LOCAL_LUNAR_TABLE_MAY_DIFFER"
           },
           "settings": {
@@ -1998,8 +1993,7 @@
             "$ref": "#/components/schemas/LunarDateInput"
           },
           "timezone": {
-            "type": "string",
-            "maxLength": 64
+            "type": "string"
           },
           "settings": {
             "$ref": "#/components/schemas/CalendarRuleSettingsInput"
