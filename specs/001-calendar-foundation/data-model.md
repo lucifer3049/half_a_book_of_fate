@@ -1,0 +1,361 @@
+# Data Model：共用曆法基礎層（001-calendar-foundation）
+
+**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Plan**: [plan.md](./plan.md) | **Research**: [research.md](./research.md)
+
+本文件定義核心領域模型（純資料、語言中立）。本功能無狀態、不持久化（FR-032），所以沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/calendar/domain/`。HTTP 層的 Pydantic schema（`calendar/api/schemas.py`）與 [contracts/openapi.yaml](./contracts/openapi.yaml) 一一對應，由應用服務轉換。
+
+## 0. 通用約定
+
+| 項目 | 約定 |
+|---|---|
+| 天干 | 整數 0–9（甲=0 … 癸=9），依八字素材 §17 |
+| 地支 | 整數 0–11（子=0 … 亥=11） |
+| 甲子序號 | 整數 0–59（甲子=0）；`stem = i % 10`、`branch = i % 12` |
+| 絕對時刻 | 時區感知的 `datetime`（UTC），對外為 RFC 3339 字串，例：`2024-02-04T08:27:00Z`。定義依 research D-TIME（1972 年前為 UT1；1972 年後為 UTC；最後已知閏秒之後固定 TAI−37 s） |
+| 民用日期 | `date`（ISO 8601 `YYYY-MM-DD`） |
+| 偏移 | 字串 `±HH:MM` 或 `±HH:MM:SS`（LMT 帶秒時） |
+| 代碼 | 全部為語言中立的小寫 snake_case 或大寫常數；中文僅在展示層轉換 |
+| 解析度 | 輸入到分鐘；內部計算保留秒；對外的節氣時刻四捨五入到分鐘（research R-08） |
+
+## 1. 代碼表
+
+### 1.1 二十四節氣 `SolarTermCode`
+
+| code | 中文 | 視黃經 | 類別 `kind` | 「節」開始的月支 |
+|---|---|---:|---|---|
+| `xiaohan` | 小寒 | 285 | `jie` | 1（丑） |
+| `dahan` | 大寒 | 300 | `zhongqi` | — |
+| `lichun` | 立春 | 315 | `jie` | 2（寅） |
+| `yushui` | 雨水 | 330 | `zhongqi` | — |
+| `jingzhe` | 驚蟄 | 345 | `jie` | 3（卯） |
+| `chunfen` | 春分 | 0 | `zhongqi` | — |
+| `qingming` | 清明 | 15 | `jie` | 4（辰） |
+| `guyu` | 穀雨 | 30 | `zhongqi` | — |
+| `lixia` | 立夏 | 45 | `jie` | 5（巳） |
+| `xiaoman` | 小滿 | 60 | `zhongqi` | — |
+| `mangzhong` | 芒種 | 75 | `jie` | 6（午） |
+| `xiazhi` | 夏至 | 90 | `zhongqi` | — |
+| `xiaoshu` | 小暑 | 105 | `jie` | 7（未） |
+| `dashu` | 大暑 | 120 | `zhongqi` | — |
+| `liqiu` | 立秋 | 135 | `jie` | 8（申） |
+| `chushu` | 處暑 | 150 | `zhongqi` | — |
+| `bailu` | 白露 | 165 | `jie` | 9（酉） |
+| `qiufen` | 秋分 | 180 | `zhongqi` | — |
+| `hanlu` | 寒露 | 195 | `jie` | 10（戌） |
+| `shuangjiang` | 霜降 | 210 | `zhongqi` | — |
+| `lidong` | 立冬 | 225 | `jie` | 11（亥） |
+| `xiaoxue` | 小雪 | 240 | `zhongqi` | — |
+| `daxue` | 大雪 | 255 | `jie` | 0（子） |
+| `dongzhi` | 冬至 | 270 | `zhongqi` | — |
+
+依 `li-fa-he-xin.md` §2.3、§3.1。公曆年 Y 的 24 節氣依時間排序為小寒（約 1 月 5 日）到冬至（約 12 月 22 日）。
+
+### 1.2 時辰 `ShichenCode`
+
+判定用時刻的時與分，區間一律 `[開始, 結束)`（FR-018）。
+
+| code | 地支 | 區間 |
+|---|---:|---|
+| `late_zi` | 0 | `[23:00, 24:00)`（晚子時） |
+| `early_zi` | 0 | `[00:00, 01:00)`（早子時） |
+| `chou` | 1 | `[01:00, 03:00)` |
+| `yin` | 2 | `[03:00, 05:00)` |
+| `mao` | 3 | `[05:00, 07:00)` |
+| `chen` | 4 | `[07:00, 09:00)` |
+| `si` | 5 | `[09:00, 11:00)` |
+| `wu` | 6 | `[11:00, 13:00)` |
+| `wei` | 7 | `[13:00, 15:00)` |
+| `shen` | 8 | `[15:00, 17:00)` |
+| `you` | 9 | `[17:00, 19:00)` |
+| `xu` | 10 | `[19:00, 21:00)` |
+| `hai` | 11 | `[21:00, 23:00)` |
+
+時辰邊界（供 `NEAR_SHICHEN_BOUNDARY` 使用）：00:00、01:00、03:00、05:00 … 21:00、23:00。
+
+### 1.3 流派設定值 `CalendarRuleSettings`
+
+| 欄位 | 值 | 預設 | 摘要代碼片段 |
+|---|---|---|---|
+| `year_boundary` | `lichun`、`lunar_new_year` | `lichun` | `YB:LICHUN`、`YB:LUNAR_NEW_YEAR` |
+| `late_zi_day` | `advance`（進一日）、`no_advance`（不進日） | `advance` | `LZ:ADVANCE`、`LZ:NO_ADVANCE` |
+| `late_zi_hour_stem_basis` | `follow_day_pillar`（跟隨日柱日干）、`next_day`（次日日干）、`original_day`（原日干） | `follow_day_pillar` | `LZS:FOLLOW_DAY_PILLAR`、`LZS:NEXT_DAY`、`LZS:ORIGINAL_DAY` |
+| `true_solar_time` | `off`、`on` | `off` | `TST:OFF`、`TST:ON` |
+| `lunar_table_basis` | `utc_plus_8`（唯一接受值） | `utc_plus_8` | `LT:UTC8` |
+
+- 未知的欄位名稱或欄位值 → `CAL_UNKNOWN_RULE_SETTING`（FR-014、FR-027）。`lunar_table_basis` 給其他值同樣回這個錯誤，`MUST NOT` 改用東八區代替。
+- 預設值依 `li-fa-he-xin.md` §10 與八字素材 §6.7。紫微模組在自己的 Feature 傳入自己的設定（憲法 III），曆法層不提供紫微預設。
+
+### 1.4 邊界敏感旗標 `BoundaryFlagCode`（FR-023）
+
+| code | 觸發條件 | 預設的「可能受影響欄位」（實際值由反事實重算得出，research R-08） |
+|---|---|---|
+| `NEAR_JIE_TRANSITION` | 原絕對時刻與最近一個「節」交接分鐘的差距 ≤ 敏感區間（含相等） | `month_pillar`；若該節是立春，另含 `year_pillar`（立春界） |
+| `NEAR_SHICHEN_BOUNDARY` | 判定用時刻與最近一個時辰邊界的差距 ≤ 敏感區間 | `shichen`、`hour_pillar`；跨 23:00／00:00 時可能含 `day_pillar`、`effective_date`、`lunar_date_effective` |
+| `LATE_ZI_HOUR` | 判定用時刻落在 `[23:00, 24:00)` | 依設定反事實：`day_pillar`、`hour_pillar`、`effective_date`、`lunar_date_effective`、`year_pillar`（農曆年界時） |
+| `YEAR_BOUNDARY_DIFFERS` | 立春界與農曆年界的年干支不同 | `year_pillar` |
+| `DST_IN_EFFECT` | 出生時刻處於夏令時間 | `local_standard_time` 與其下游欄位（說明用途，提醒鐘錶時間已扣回 1 小時） |
+| `TRUE_SOLAR_TIME_SENSITIVE` | 有提供經度（等級 A），且校正與否會使時辰、日期或日柱不同 | 反事實比對結果 |
+| `LEAP_MONTH` | 有效或原始農曆月份為閏月 | `lunar_date_effective`／`lunar_date_original` |
+| `LOCAL_LUNAR_TABLE_MAY_DIFFER` | 時區屬於有自身農曆曆表傳統的地區（research R-11 清單），而結果採用東八區曆表 | `lunar_date_*`；`year_pillar`（農曆年界時） |
+
+每個旗標 `MUST` 附 `affected_fields`（非空）與相關數值（`distance_minutes`、`reference_instant` 等）。
+
+### 1.5 限制說明 `LimitationCode`（FR-022）
+
+| code | 情境 |
+|---|---|
+| `HOUR_UNKNOWN` | 等級 C、D：不知時辰；時柱與時辰不可判定 |
+| `MINUTE_UNKNOWN` | 等級 B：只知時辰 |
+| `LATE_ZI_ADVANCE_POSSIBLE` | 等級 C、D 且 `late_zi_day = advance`：若實際出生於 23:00–24:00，日柱與有效農曆日期將進為次日 |
+| `TRANSITION_WITHIN_WINDOW` | 候選時段內跨過「節」交接（含立春），年／月柱並列候選 |
+| `TRUE_SOLAR_TIME_NOT_APPLIED` | 等級 B、C、D 要求真太陽時，但缺少精確分鐘，因此未校正 |
+| `HOUR_AMBIGUOUS_UNDER_DST` | 等級 B 的時辰（鐘錶時間）換成標準時刻後跨兩個時辰，時柱不可唯一判定（待 OD-09 確認） |
+| `HISTORICAL_TZ_DATA_BASIS` | 出生日期早於 1970 年且時區不是 `Asia/Taipei`：歷史時區以 IANA tzdb {版本} 為準 |
+
+## 2. 實體
+
+### 2.1 `BirthMomentInput`（出生時刻輸入）— 敏感個資，不保存、不記錄
+
+| 欄位 | 型別 | 必填 | 驗證 |
+|---|---|---|---|
+| `calendar` | `gregorian` \| `lunar` | 是 | — |
+| `gregorian_date` | `{year:int, month:int, day:int}` | `calendar=gregorian` 時 | 合法公曆日期，否則 `CAL_INVALID_DATETIME`；缺月或缺日 → `CAL_INSUFFICIENT_INPUT` |
+| `lunar_date` | `{year:int, month:1–12, is_leap_month:bool, day:1–30}` | `calendar=lunar` 時 | 不存在的農曆日期 → `CAL_INVALID_LUNAR_DATE` |
+| `time` | 三選一：`{"precision":"minute","hour":0–23,"minute":0–59}`、`{"precision":"shichen","branch":0–11,"zi_part":"early"\|"late"}`、`{"precision":"unknown"}` | 是 | 非法時分 → `CAL_INVALID_DATETIME`；`branch=0` 且缺 `zi_part` → `CAL_ZI_HOUR_UNSPECIFIED` |
+| `timezone` | IANA 名稱字串，長度 ≤ 64 | 是 | 缺少 → `CAL_TIMEZONE_MISSING`；不在鎖定 tzdata 的 `available_timezones()` 內 → `CAL_TIMEZONE_INVALID`。`MUST NOT` 預設任何時區 |
+| `occurrence` | `first` \| `second` | 否 | 只用於 DST 結束的重複時刻；重複時刻未指定 → `CAL_AMBIGUOUS_LOCAL_TIME` |
+| `longitude` | float，`−180 ≤ x ≤ 180` | 否 | 超出範圍或非有限數 → `CAL_LONGITUDE_INVALID` |
+| `date_uncertain` | bool，預設 `false` | 否 | `true` 代表等級 F → `CAL_INSUFFICIENT_INPUT` |
+| `settings` | `CalendarRuleSettings`（部分欄位） | 否 | 見 §1.3 |
+
+- **農曆輸入的日期語意**（待 OD-09 確認）：`lunar_date` 代表出生當地的**民用日期**（鐘錶日期）對應的農曆日期，不是晚子時進位後的日期。換算後走與公曆輸入相同的路徑（FR-005）。
+- **支援範圍**：公曆輸入日期（或農曆換算後的公曆日期）`MUST` 落在 `1900-01-01`～`2100-12-31`，否則 `CAL_YEAR_OUT_OF_RANGE`。晚子時進位或真太陽時校正後落到 1899-12-31 或 2101-01-01 屬合法（spec Assumptions 的緩衝年）。
+- **錯誤優先序**：見 research R-10，一次只回一個錯誤。
+
+### 2.2 `DataQualityGrade`（FR-021）
+
+| 等級 | 判定 |
+|---|---|
+| `A` | 日期完整（公曆，或可唯一換算的農曆）＋`time.precision=minute`＋時區 |
+| `B` | 日期完整＋`time.precision=shichen`（子時已指明早／晚）＋時區 |
+| `C` | 公曆日期完整＋`time.precision=unknown`＋時區 |
+| `D` | 農曆日期完整＋`time.precision=unknown`＋時區 |
+| `E`、`F` | 日期不完整，或 `date_uncertain=true` → 不受理，`CAL_INSUFFICIENT_INPUT` |
+
+### 2.3 `NormalizedMoment`（正規化時刻）
+
+| 欄位 | 說明 |
+|---|---|
+| `clock_local` | 輸入的鐘錶時刻（含偏移），例：`1979-08-15T07:30:00+09:00` |
+| `instant_utc` | 絕對時刻 |
+| `utc_offset` | 當時生效的總偏移（含 DST） |
+| `standard_offset` | `utc_offset − dst` |
+| `is_dst` | 是否處於夏令時間 |
+| `dst_offset` | DST 量（通常 `+01:00` 或 `+00:00`） |
+| `local_standard` | `instant_utc + standard_offset`（FR-003） |
+| `occurrence` | 重複時刻時實際採用的 `first`／`second`；其他情況為 `null` |
+| `tzdb_version` | 例：`2026f` |
+
+等級 B／C／D 沒有單一時刻，改以 `MomentWindow` 表示：`{window_start_utc, window_end_utc（不含）, local_standard_start, local_standard_end}`。窗口由鐘錶時間的區間（時辰或整日）經時區換算得出。
+
+### 2.4 `TrueSolarTimeCorrection`（FR-024–FR-026）
+
+| 欄位 | 說明 |
+|---|---|
+| `applied` | bool |
+| `not_applied_reason` | `null` 或 `PRECISION_INSUFFICIENT`（等級 B／C／D） |
+| `longitude` | 經度 |
+| `longitude_correction_seconds` | `round(longitude × 240) − standard_offset_seconds`（例：台北 121.6 → +384 s ≈ +6.4 分鐘） |
+| `equation_of_time_seconds` | 該絕對時刻的均時差（整數秒，四捨五入） |
+| `total_correction_seconds` | 上兩者之和 |
+| `*_minutes` | 上列三者以分鐘表示（小數 1 位），供展示 |
+| `corrected_local` | `instant_utc + round(longitude × 240) s + EoT` 得到的「判定用時刻」（無時區的當地時刻） |
+
+FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_correction + EoT`。有 DST 時，因為以 `instant_utc` 為基準，DST 的一小時不會被重複計入或遺漏。
+
+### 2.5 `SolarTerm`（節氣）
+
+| 欄位 | 說明 |
+|---|---|
+| `code` | §1.1 |
+| `kind` | `jie` \| `zhongqi` |
+| `longitude_deg` | 0–345，15 的倍數 |
+| `instant_utc` | 交接時刻，四捨五入到分鐘（對外與比較用，FR-006） |
+| `instant_utc_exact` | 內部用的精確時刻（秒以下），只供農曆編排，不對外輸出 |
+
+驗證規則：同一公曆年 24 個，依時間嚴格遞增；相鄰兩個的間隔落在 14–16.5 天之間（防呆斷言）。
+
+### 2.6 `JieInterval`（節區間，FR-007）
+
+| 欄位 | 說明 |
+|---|---|
+| `start_jie` | `SolarTerm`（kind=jie），`start_jie.instant_utc ≤ t` |
+| `end_jie` | 下一個「節」，`t < end_jie.instant_utc` |
+| `month_branch` | `start_jie` 對應的月支（§1.1） |
+| `zhongqi` | 區間內的中氣（`SolarTerm`） |
+
+不變條件：中氣永遠不改變節區間；立春同時切換年界（立春界）與寅月（FR-008）。
+
+### 2.7 `GanZhi`（干支）
+
+| 欄位 | 說明 |
+|---|---|
+| `stem` | 0–9 |
+| `branch` | 0–11 |
+| `index` | 0–59 |
+
+不變條件：`index % 10 == stem` 且 `index % 12 == branch`。
+
+推算規則：
+
+- **年（立春界）**：`index = (Y_lichun − 4) mod 60`，`Y_lichun` 是「已過立春」的公曆年份。驗證：1984 立春後為甲子（0），2024 立春後為甲辰（40）。
+- **年（農曆年界）**：`index = (Y_lunar − 4) mod 60`，`Y_lunar` 是有效農曆日期所屬的農曆年。
+- **月**：月支取 `JieInterval.month_branch`。寅月干依五虎遁由**立春界年干**推得：甲己 → 丙（2）、乙庚 → 戊（4）、丙辛 → 庚（6）、丁壬 → 壬（8）、戊癸 → 甲（0），再依月支順推：`month_stem = (yin_stem + (month_branch − 2) mod 12) mod 10`。
+- **日**：`index = (effective_date − 1949-10-01).days mod 60`（FR-017；驗證 2000-01-01 → 54 戊午）。
+- **時**：時支取 `ShichenResult.branch`。子時干依五鼠遁由「依據日干」推得：甲己 → 甲（0）、乙庚 → 丙（2）、丙辛 → 戊（4）、丁壬 → 庚（6）、戊癸 → 壬（8），再加時支序：`hour_stem = (zi_stem + branch) mod 10`。
+
+### 2.8 `ShichenResult`（時辰判定，FR-018、FR-019）
+
+| 欄位 | 說明 |
+|---|---|
+| `code` | §1.2 |
+| `branch` | 0–11 |
+| `zi_part` | `early` \| `late` \| `null` |
+| `judgment_basis` | `local_standard` \| `true_solar_time` \| `clock_shichen_input`（等級 B：時辰由輸入給定） |
+| `judgment_local` | 判定用時刻（等級 B 為 `null`） |
+| `judgment_date` | 判定用當地日期（原始） |
+| `late_zi_advanced` | bool：是否因晚子時進一日 |
+| `effective_date` | 套用晚子時規則後的有效日期（日柱、有效農曆日期、農曆年界都用它） |
+| `hour_stem_basis_day` | 實際用來推時干的日期（依 `late_zi_hour_stem_basis` 決定） |
+
+晚子時時干依據的語意（spec Clarifications）：
+
+| `late_zi_day` | `late_zi_hour_stem_basis` | 日柱用 | 時干依據日 |
+|---|---|---|---|
+| `advance` | `follow_day_pillar` | 次日 | 次日 |
+| `no_advance` | `follow_day_pillar` | 當日 | 當日 |
+| 任意 | `next_day` | 依 `late_zi_day` | 次日 |
+| 任意 | `original_day` | 依 `late_zi_day` | 當日 |
+
+非晚子時的時辰，時干依據日一律等於 `effective_date`（也就是 `judgment_date`）。
+
+### 2.9 `LunarDate`、`LunarMonth`、`LunarYearInfo`（FR-010–FR-014）
+
+`LunarDate`
+
+| 欄位 | 說明 |
+|---|---|
+| `lunar_year` | 農曆年（正月初一所在的公曆年編號） |
+| `month` | 1–12 |
+| `is_leap_month` | bool |
+| `day` | 1–30 |
+| `table_basis` | `utc_plus_8` |
+| `year_ganzhi` | `GanZhi`，`(lunar_year − 4) mod 60` |
+
+`LunarMonth`：`{month, is_leap_month, start_date, days (29|30), source: "astronomical"|"authority_override"}`
+
+`LunarYearInfo`：`{lunar_year, first_day_date（正月初一）, leap_month: int|null, months: [LunarMonth]（12 或 13 個）, table_basis}`
+
+驗證規則：
+
+- 月首日期嚴格遞增；`days ∈ {29, 30}`；一年 12 或 13 個月；閏年恰好一個閏月。
+- 公曆 → 農曆：對任一支援日期是全函數。
+- 農曆 → 公曆：合法時是單射；不存在時 → `CAL_INVALID_LUNAR_DATE`。
+- 往返一致：`to_lunar(to_gregorian(L)) == L`；`to_gregorian(to_lunar(d)) == d`。
+- `source = authority_override` 的月份來自版本化覆寫表（須 OD-03／OD-04 核准）。
+
+### 2.10 `BoundaryFlag`（FR-023）
+
+`{code: BoundaryFlagCode, affected_fields: [str]（非空）, distance_minutes: int|null, reference_instant_utc: str|null, related_setting: str|null, note_code: str|null}`
+
+`affected_fields` 使用 `CalendarResult` 的欄位路徑名稱，例如 `"month_pillar"`、`"year_pillar"`、`"day_pillar"`、`"hour_pillar"`、`"shichen"`、`"effective_date"`、`"lunar_date_effective"`。
+
+### 2.11 `CandidateSet`（等級 B／C／D 的候選，FR-022）
+
+`{condition: "before_transition"|"after_transition", transition: {term_code, instant_utc}, year_pillar: GanZhi|null, year_pillar_by_boundary: {lichun, lunar_new_year}, month_pillar: GanZhi}`
+
+只在候選窗口內跨過「節」交接時出現，而且一定是兩組並列；`MUST NOT` 選其中一組當答案。
+
+### 2.12 `Evidence`（可核對的中間值，FR-028）
+
+| 欄位 | 說明 |
+|---|---|
+| `jie_interval` | `{start_term, start_instant_utc, end_term, end_instant_utc}` |
+| `lichun_instant_utc` | 決定年界的那一個立春 |
+| `lunar_new_year_date` | 有效農曆日期所屬農曆年的正月初一 |
+| `utc_offset`、`standard_offset`、`is_dst` | 同 §2.3 |
+| `true_solar_time` | `TrueSolarTimeCorrection` |
+| `late_zi_advanced` | bool |
+| `lunar_month_source` | `astronomical` \| `authority_override` |
+| `day_pillar_anchor` | 固定 `{"date":"1949-10-01","index":0}` |
+
+### 2.13 `RuleManifest`（隨結果回傳，FR-027、FR-030）
+
+`{calendar_rule_version: "1.0.0", version_summary_code, sensitivity_window_minutes: 30, tzdb_version, ephemeris: {name: "DE440s", sha256}, astronomy_engine: "skyfield 1.55", time_scale_policy: "UT1<1972|UTC|UTC_FROZEN_TAI-37", lunar_override_table_version}`
+
+`version_summary_code` 格式見 research R-07。
+
+### 2.14 `CalendarResult`（曆法結果）
+
+| 欄位 | 說明 |
+|---|---|
+| `input_calendar` | `gregorian` \| `lunar` |
+| `original_lunar_input` | 農曆輸入時的原始值（FR-005）；否則 `null` |
+| `data_quality_grade` | `A`–`D` |
+| `is_partial` | 等級 B／C／D 有欄位不可判定時為 `true` |
+| `undetermined_fields` | 例：`["hour_pillar","shichen"]` |
+| `moment` | `NormalizedMoment` 或 `MomentWindow` |
+| `true_solar_time` | `TrueSolarTimeCorrection` |
+| `shichen` | `ShichenResult` 或 `null` |
+| `jie_interval` | `JieInterval` 或 `null`（有候選時） |
+| `is_after_lichun` | bool 或 `null` |
+| `year_pillar` | 依採用的年界；有候選時為 `null` |
+| `year_pillar_by_boundary` | `{lichun: GanZhi\|null, lunar_new_year: GanZhi\|null}`（FR-015，兩者都列） |
+| `month_pillar`、`day_pillar`、`hour_pillar` | `GanZhi` 或 `null` |
+| `judgment_date`、`effective_date` | 原判定用當地日期、有效日期 |
+| `lunar_date_original`、`lunar_date_effective` | `LunarDate`（FR-019） |
+| `candidates` | `[CandidateSet]`（0 或 2 個） |
+| `boundary_flags` | `[BoundaryFlag]` |
+| `limitations` | `[{code: LimitationCode, affected_fields: [str]}]` |
+| `evidence` | `Evidence` |
+| `settings_applied` | 完整的 `CalendarRuleSettings`（含預設值） |
+| `rule` | `RuleManifest` |
+
+不變條件：
+
+1. **確定性**（FR-029、SC-004）：同一輸入、設定與 `calendar_rule_version`，序列化結果逐位元組相同。結果**不含**計算時間或 request id（這兩者只出現在 HTTP header）。
+2. 錯誤時不產出 `CalendarResult`（FR-031）。
+3. 不含藏干、十神、納音、長生、大運或任何紫微欄位（FR-020）。
+
+## 3. 計算流程（狀態轉換）
+
+`CalendarService.resolve_birth_moment(input)` 為純函式管線，沒有持久狀態：
+
+```text
+輸入驗證（優先序 R-10）
+  → 等級判定（§2.2）
+  → [農曆輸入] 農曆 → 公曆民用日期（失敗：CAL_INVALID_LUNAR_DATE）
+  → 支援範圍檢查（CAL_YEAR_OUT_OF_RANGE）
+  → 時區解析：鐘錶時刻／窗口 → 絕對時刻（失敗：CAL_NONEXISTENT_LOCAL_TIME／CAL_AMBIGUOUS_LOCAL_TIME）
+  → 當地標準時刻（FR-003）
+  → [等級 A 且 TST=on] 真太陽時校正（缺經度：CAL_LONGITUDE_REQUIRED）
+  → 時辰判定與晚子時 → effective_date
+  → 節氣：節區間、立春前後（以 instant_utc）
+  → 干支：年（兩種年界）、月、日、時
+  → 農曆：原始與有效日期（以 effective_date 查東八區表）
+  → 旗標（反事實重算）、限制說明、候選
+  → 組裝 CalendarResult＋RuleManifest
+```
+
+其他入口（同一 service）：
+
+- `solar_terms(year)` → `[SolarTerm] × 24`
+- `gregorian_to_lunar(date, settings?, timezone?)` → `LunarDate`（含 `LunarYearInfo`）
+- `lunar_to_gregorian(lunar_date, settings?, timezone?)` → `date`
+- `lunar_year_info(lunar_year)` → `LunarYearInfo`
+
+詳見 [contracts/python-interface.md](./contracts/python-interface.md)。
+
+## 4. 錯誤模型
+
+`CalendarError(code: CalendarErrorCode, details: Mapping[str, str | int | bool | list])`：領域例外，由 API 層轉成 HTTP 錯誤格式（research R-10）。`details` 只可放白名單欄位（偏移、欄位名稱、允許值清單），`MUST NOT` 放任何輸入值或由輸入推得的日期時刻（FR-032）。

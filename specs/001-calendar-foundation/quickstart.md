@@ -1,0 +1,164 @@
+# Quickstart／驗證指南：共用曆法基礎層（001-calendar-foundation）
+
+**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Plan**: [plan.md](./plan.md)
+
+本文件說明實作完成後，如何在本機與 CI 驗證本功能端到端可用。它是**驗證與執行指南**，不含實作程式碼。指令以 Windows PowerShell 為主（專案工作環境），CI 為 Linux。路徑與目錄見 [plan.md](./plan.md)「Project Structure」。
+
+> 前提：`/speckit-tasks` 與實作完成，`backend/` 已建立。本文件的指令在實作前**不可執行**；實作階段若有指令或路徑變更，`MUST` 同步更新本文件。
+
+## 1. 先決條件
+
+| 項目 | 要求 |
+|---|---|
+| uv | 0.11.x 以上（本機已有 0.11.32） |
+| Python | 3.14（由 `uv python install 3.14` 安裝，不使用系統 Python） |
+| 網路 | 只有「下載星曆」與「產生參考 fixture」兩個準備步驟需要；測試本身全程離線 |
+| 磁碟 | 星曆約 32 MB（`backend/.cache/ephemeris/de440s.bsp`，不進 Git） |
+| Docker | 選用，用於驗證容器映像 |
+
+## 2. 安裝與準備
+
+```powershell
+Set-Location backend
+uv sync --locked                       # 依 uv.lock 安裝（含 dev group）
+uv run python scripts/fetch_ephemeris.py   # 下載 DE440s 並驗證 SHA-256；不符即刪檔並失敗
+$env:HBOF_EPHEMERIS_PATH = (Resolve-Path .cache/ephemeris/de440s.bsp)
+```
+
+預期：fetch 腳本印出 `sha256 OK c1c7feea…49f2`（完整值見 `ephemeris_manifest.json`）。checksum 不符時，程式以非零碼結束，且不留下檔案。
+
+## 3. 靜態檢查
+
+```powershell
+uv run ruff format --check .
+uv run ruff check .          # 含 S（bandit）規則
+uv run pyright               # strict，範圍 src/
+```
+
+預期：三者都以 0 結束。`MUST NOT` 以關閉規則或加 `# noqa`／`# type: ignore` 的方式讓它們通過（憲法 V）。
+
+## 4. 測試分層與對應的成功標準
+
+```powershell
+uv run pytest tests/unit          # 領域純函式：干支、時辰、晚子時、GB/T 置閏、捨入與同分鐘規則、旗標反事實
+uv run pytest tests/reference     # 獨立權威參考：SC-001、SC-002、SC-003、SC-005、SC-006
+uv run pytest tests/contract      # OpenAPI 契約：每個端點、每個錯誤碼（FR-036、SC-007）
+uv run pytest tests/integration   # HTTP↔service 一致（SC-010）、限流、CORS／Origin guard、日誌遮蔽（SC-008）、確定性（SC-004）
+uv run pytest tests/perf -m perf  # SC-009 延遲量測（CI 只記錄並在 p95 > 1 s 時失敗）
+uv run pytest                     # 全部（perf 預設排除）
+```
+
+| 測試目錄 | 驗證內容 | 成功標準 |
+|---|---|---|
+| `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘 | SC-001 |
+| `tests/reference/test_lunar_daily_reference.py` | 1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
+| `tests/reference/test_material_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.5、§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
+| `tests/reference/test_boundaries_reference.py` | 每個「節」的參考交接分鐘 T 的 T−1／T+1；中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（例：2024 立春 16:27 → 交接後＋旗標） | SC-005 |
+| `tests/contract/` | 回應符合 `contracts/openapi.yaml`；FR-031 的 13 個錯誤碼與 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
+| `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
+| `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr 與錯誤回應中出現 0 次 | SC-008 |
+| `tests/integration/test_http_security.py` | 超限 100% 回 429＋`Retry-After`；非允許 Origin 100% 回 403 且無 `Access-Control-Allow-Origin`；預檢請求被拒；正式模式下非 HTTPS 回 403 | SC-010、FR-035 |
+| `tests/integration/test_http_service_parity.py` | 同一輸入下 HTTP 回應 body == service 結果序列化 | SC-010、FR-034 |
+
+**網路隔離**：`tests/conftest.py` 以 autouse fixture 封鎖 socket 連線。任何測試試圖連網都會失敗，確保 CI 確定性。
+
+**Red 驗證**（憲法 V）：每個使用者故事的測試在實作前執行一次，`MUST` 因「尚未實作」而失敗（不能因為語法錯誤或 import 錯誤而失敗），並在 tasks.md 記錄 Red 結果。
+
+## 5. 啟動服務並手動驗證
+
+```powershell
+$env:HBOF_ENV = "development"
+$env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
+uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+> 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production`（啟用 HTTPS guard 與 HSTS）。
+
+### 5.1 健康檢查
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/healthz
+```
+
+預期：`status = ok`、`calendar_rule_version = 1.0.0`。
+
+### 5.2 立春邊界（User Story 1 #1、#2）
+
+```powershell
+$body = @{ calendar="gregorian"; gregorian_date=@{year=2024;month=2;day=4};
+           time=@{precision="minute";hour=17;minute=0}; timezone="Asia/Taipei" } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/calendar/birth-moment `
+  -ContentType "application/json" -Body $body
+```
+
+預期：
+
+- `moment.instant_utc = 2024-02-04T09:00:00Z`、`is_after_lichun = true`。
+- `jie_interval.start_jie.code = lichun`，其 `instant_utc = 2024-02-04T08:27:00Z`（台灣時間 16:27）。
+- 年柱甲辰（index 40）、月柱丙寅（2）、日柱戊戌（34）、時柱辛酉（57）（八字素材 §19 案例 5）。
+
+改成 16:00：`is_after_lichun = false`，年柱癸卯（39），月柱乙丑（1），月支為丑。
+
+### 5.3 晚子時（User Story 2 #1、#3）
+
+- 2024-02-10 23:30 `Asia/Taipei`，預設設定 → 甲辰（40）丙寅（2）乙巳（41）丙子（12）；`shichen.code = late_zi`、`late_zi_advanced = true`。
+- 同一輸入加上 `settings.late_zi_day = "no_advance"` → 日柱甲辰（40）、時柱甲子（0）。
+- 再加上 `late_zi_hour_stem_basis = "next_day"` → 日柱甲辰（40）、時柱丙子（12）。
+
+### 5.4 時辰不詳（User Story 3 #1、#2）
+
+- 1996-06-18、`time.precision = unknown` → 等級 `C`；年柱丙子、月柱甲午、日柱丙戌；`hour_pillar = null`；`lunar_date_original` 為 1996 年五月初三；`limitations` 含 `HOUR_UNKNOWN` 與 `LATE_ZI_ADVANCE_POSSIBLE`。
+- 2024-02-04、`unknown` → `candidates` 兩組（癸卯年乙丑月／甲辰年丙寅月），`year_pillar = null`，`limitations` 含 `TRANSITION_WITHIN_WINDOW`。
+
+### 5.5 夏令時間與歷史時區（User Story 1 #5、#6）
+
+- 1979-08-15 07:30 `Asia/Taipei` → `is_dst = true`、`moment.local_standard = 1979-08-15T06:30:00`、時辰卯；`boundary_flags` 含 `DST_IN_EFFECT`。
+- 1940-05-01 12:00 `Asia/Taipei` → `utc_offset = +09:00`、`standard_offset = +09:00`、`instant_utc = 1940-05-01T03:00:00Z`。
+
+### 5.6 農曆（User Story 4）
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/calendar/lunar/from-gregorian `
+  -ContentType "application/json" -Body '{"date":"2025-08-01"}'
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/calendar/lunar/years/2033
+```
+
+預期：
+
+- 2025-08-01 → `lunar_date.month = 6`、`is_leap_month = true`；`boundary_flags` 含 `LEAP_MONTH`。
+- 2033 年資訊 → `leap_month = 11`（2033-11-22 與 2033-12-22 都是十一月；HKO、.NET 均如此）。
+- 不存在的日期（例：該年沒有的閏月）→ 422 `CAL_INVALID_LUNAR_DATE`。
+
+### 5.7 錯誤與安全
+
+| 操作 | 預期 |
+|---|---|
+| 省略 `timezone` | 422 `CAL_TIMEZONE_MISSING` |
+| `timezone = "Mars/Olympus"` | 422 `CAL_TIMEZONE_INVALID` |
+| `gregorian_date = 2023-02-30` | 422 `CAL_INVALID_DATETIME` |
+| 1899-12-31 | 422 `CAL_YEAR_OUT_OF_RANGE` |
+| `time = {precision: shichen, branch: 0}` | 422 `CAL_ZI_HOUR_UNSPECIFIED` |
+| `settings.lunar_table_basis = "utc_plus_9"` | 422 `CAL_UNKNOWN_RULE_SETTING` |
+| `Origin: https://evil.example` | 403 `API_ORIGIN_NOT_ALLOWED`，無 `Access-Control-Allow-Origin` |
+| 短時間內送出超過限額的請求 | 429 `CAL_RATE_LIMITED`＋`Retry-After` |
+| 任一錯誤回應 | body 不含輸入的日期時刻或經度；伺服器日誌只見 `route`、`status`、`error_code` 等白名單欄位 |
+
+## 6. 容器驗證（選用）
+
+```powershell
+docker build -f backend/Dockerfile -t hbof-calendar:dev backend
+docker run --rm -p 8000:8000 -e HBOF_ENV=development -e HBOF_CORS_ALLOWED_ORIGINS=http://localhost:5173 hbof-calendar:dev
+```
+
+預期：映像建置階段下載並驗證星曆（checksum 不符即建置失敗）；容器以非 root 使用者執行，執行期不連網；`/healthz` 回 `ok`。main 分支 CI 另以 Trivy 掃描映像。
+
+## 7. 參考 fixture 的更新（只在資料來源或規則升版時）
+
+```powershell
+uv run python tests/reference/tools/fetch_hko_lunar.py      # 下載原始檔到 .cache/reference-raw/（git-ignored）
+uv run python tests/reference/tools/build_lunar_fixture.py  # 產生 lunar_month_starts.csv＋provenance
+uv run python tests/reference/tools/fetch_horizons_terms.py # 產生 solar_terms.csv＋provenance
+```
+
+- `tools/` 內的腳本 `MUST NOT` import `hbof`（由 `tests/reference/test_tools_independence.py` 檢查），避免以被測系統產生基準（憲法 V）。
+- fixture 變更 `MUST` 在 PR 說明來源、取得日期與差異，並經審查；`MUST NOT` 為了讓測試通過而修改預期值。
