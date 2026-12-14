@@ -62,8 +62,8 @@
 
 - 支援公曆 1900-01-01～2100-12-31，內部資料涵蓋 1899–2101 的緩衝。
 - 5 個公開端點＋健康檢查。
-- 13 個領域錯誤碼＋8 個傳輸層錯誤碼。
-- 參考 fixture 規模：約 552 筆節氣、約 2,500 個農曆月首（展開後約 73,000 個逐日比對）。
+- 13 個 `CAL_*` 錯誤碼（其中 12 個屬領域層，`CAL_RATE_LIMITED` 屬 HTTP 層）＋8 個 `API_*` 傳輸層錯誤碼。
+- 參考 fixture 規模：節氣約 2,700 筆（SC-001 抽樣 23 年 × 24 ＝ 552 筆，加上 SC-005 其餘年份 1900–2100 的「節」約 2,136 筆與區間端點）、約 2,500 個農曆月首（展開後約 73,000 個逐日比對）。
 
 ## Constitution Check
 
@@ -75,7 +75,7 @@
 
 圖例：✅ 符合（附設計依據；依賴負責人決策者附核准日期）｜N/A 本功能不觸及（附理由）
 
-- [x] **Principle I (Spec-Driven & Authority)**：所有設計皆可追溯到 FR／SC。曆法事實依 `li-fa-he-xin.md`，流派預設依八字素材 §6.7。未擴張範圍：新增的 `API_*` 錯誤碼與旗標或限制代碼都在 spec「至少包含」的授權內。發現的 spec 疑義已列入「Spec 問題」，沒有自行改寫 spec。
+- [x] **Principle I (Spec-Driven & Authority)**：所有設計皆可追溯到 FR／SC。曆法事實依 `li-fa-he-xin.md`，流派預設依八字素材 §6.7。未擴張範圍：新增的 `API_*` 錯誤碼與旗標或限制代碼都在 spec「至少包含」的授權內。發現的 spec 疑義已列入「Spec 問題」，經負責人核准回寫 spec（Clarifications 2026-12-14、2026-12-15），AI 沒有未經核准自行改寫 spec。
 - [x] **Principle II (Deterministic Core & Separation — NON-NEGOTIABLE)**：純函式核心、全部在後端、無 AI。依歷史 tzdb 處理標準時與 DST。節氣以天文時刻求根計算到分鐘。農曆依 GB/T 規則＋權威曆表逐日驗證。
 - [x] **Principle III (Parameterized Schools & Versions)**：5 個具名設定，連同規則版本與版本摘要代碼隨結果回傳。曆法層不替紫微決定預設。規則版本採 SemVer，資料升級也必須升版。
 - [x] **Principle IV (Evidence & Explicit Uncertainty)**：evidence 提供中間值。跨節交接時並列兩組候選。`limitations` 與 `undetermined_fields` 明示缺漏。錯誤以結構化錯誤碼回傳，且不產出部分盤面。
@@ -109,11 +109,11 @@
 | IV-2 信心不足時並列候選 | MUST／MUST NOT | ✅ | ✅ | 跨節交接一定兩組並列，`year_pillar = null`（data-model §2.11） |
 | IV-3 資料不足明示缺少項目，不捏造 | MUST／MUST NOT | ✅ | ✅ | `limitations`、`undetermined_fields`；等級 C／D 不並列次日候選，但加註說明（FR-022） |
 | IV-4 引用使用者原話為原文 | MUST | N/A | N/A | 沒有自由文字 |
-| IV-5 非法輸入回結構化錯誤碼，不產出錯誤盤面 | MUST | ✅ | ✅ | 13＋8 個錯誤碼、優先序（R-10）；錯誤時沒有任何結果 |
+| IV-5 非法輸入回結構化錯誤碼，不產出錯誤盤面 | MUST | ✅ | ✅ | 13 個 `CAL_*`（12 個領域層＋`CAL_RATE_LIMITED`）＋8 個 `API_*` 錯誤碼、優先序（R-10）；錯誤時沒有任何結果 |
 | V-1 TDD：tasks 測試在前，先 Red 後 Green | MUST | ✅ | ✅ | 交由 tasks 範本強制；quickstart §4 規定 Red 紀錄 |
 | V-2 素材基準案例與全查表轉為自動化測試 | MUST | ✅ | ✅ | §19 案例 1–6、§8、§11；五虎遁與五鼠遁 10×12 全表；60 甲子全表 |
-| V-3 基準案例以至少一個獨立外部來源交叉核對；不一致先查證 | MUST | ✅ | ✅ | 農曆：.NET 表＋寿星（兩條獨立算法傳承）＋CWA 官方抽樣；節氣：寿星＋PyEphem（不依賴 JPL DE）＋USNO、CWA 官方抽樣（必過）。原則 V 的適用解讀經負責人 2026-12-14 認可（R-13）；不一致時停止並提報（R-04、R-06）。**素材四柱基準案例**（八字素材 §19 案例 1–6、`li-fa-he-xin.md` §8.1–§8.3、spec US2 #2、#3、#6、US3 #2 與「春節在立春之後」案例）另以寿星（`lunar_python` 的 `EightChar`，依各案例設定明確指定晚子時 sect）產生獨立 fixture `sexagenary_cases.csv`，並以只比對 fixture 與素材的測試交叉核對（不經產品程式碼）；不一致時停止，先查證並修正素材（R-13，2026-12-14 補正） |
-| V-4 節氣邊界測試用經獨立權威核對的參考時刻 ±1 分鐘；不以被測系統輸出當基準 | MUST／MUST NOT | ✅ | ✅ | fixture 由獨立腳本取自外部來源；`tools/` 禁止 import `hbof`（R-13） |
+| V-3 基準案例以至少一個獨立外部來源交叉核對；不一致先查證 | MUST | ✅ | ✅ | 農曆：.NET 表＋寿星（兩條獨立算法傳承）＋CWA 官方抽樣；節氣：寿星＋PyEphem（不依賴 JPL DE）＋USNO、CWA 官方抽樣（必過）。原則 V 的適用解讀經負責人 2026-12-14 認可（R-13）；不一致時停止並提報（R-04、R-06）。**素材四柱基準案例**（八字素材 §19 案例 1–6、`li-fa-he-xin.md` §8.1–§8.3、spec US2 #2、#3、#6、US3 #2 與「春節在立春之後」案例；2026-12-15 補入 §11.3 六個時刻（含日柱）、2024-02-29 與 2000-02-29 四柱、1900-01-01 己亥年柱、2100-12-31 23:30 晚子時進日、除夕 2024-02-09 23:30、US3 #3 與 #5 的候選年月柱）另以寿星（`lunar_python` 的 `EightChar`，依各案例設定明確指定晚子時 sect）產生獨立 fixture `sexagenary_cases.csv`，並以只比對 fixture 與素材的測試交叉核對（不經產品程式碼）；不一致時停止，先查證並修正素材（R-13，2026-12-14 補正）。無法以寿星表達的案例或欄位，產品測試（tasks T106、T120）的預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103；2026-12-15 補正） |
+| V-4 節氣邊界測試用經獨立權威核對的參考時刻 ±1 分鐘；不以被測系統輸出當基準 | MUST／MUST NOT | ✅ | ✅ | fixture 由獨立腳本取自外部來源；`tools/` 禁止 import `hbof`（R-13）。SC-005 涵蓋 1900–2100 全部「節」（約 2,412 個，D2）；參考分鐘捨入有歧義者依 TD-6（2026-12-15 修訂）斷言，仍為 ±1 分鐘 |
 | V-5 涵蓋錯誤輸入、閏月、跨日、DST 與例外；Bug 先寫回歸測試 | MUST | ✅ | ✅ | Edge Cases 每項都有測試（quickstart §4、§5.7） |
 | V-6 API 有契約與整合測試；確定性引擎有重跑一致測試 | MUST | ✅ | ✅ | `tests/contract`、`tests/integration`、SC-004 的 1,000 次重跑 |
 | V-7 驗證誠信：不降低標準、不捏造結果 | MUST NOT | ✅ | ✅ | ΔT 或時間尺度差異以政策決策處理（OD-05），不放寬 ±1 分鐘；覆寫須核准，不得用來遷就測試 |
@@ -131,7 +131,7 @@
 | VII-6 不收集身分證、住址、電話 | MUST NOT | ✅ | ✅ | schema 沒有這些欄位，且禁止額外欄位（`settings` 的未知欄位一律回 `CAL_UNKNOWN_RULE_SETTING`，不被使用或保存） |
 | VII-7 持久化時的 IDOR、一鍵刪除、保存期限 | MUST | N/A | N/A | 不持久化 |
 | VII-8 Prompt Injection 隔離；AI 供應商不訓練 | MUST | N/A | N/A | 不使用 AI |
-| VII-9 公開 API 限流與濫用防護；XSS；CORS 嚴格；高危漏洞限期修補 | MUST | ✅ | ✅ | token bucket＋429、請求大小上限、CORS 允許清單＋Origin guard、CSP 與 `nosniff`；Trivy／pip-audit 掃描（✅ OD-07 已於 2026-12-14 核准） |
+| VII-9 公開 API 限流與濫用防護；XSS；CORS 嚴格；高危漏洞限期修補 | MUST | ✅ | ✅ | token bucket＋429、請求大小上限、CORS 允許清單＋Origin guard、CSP 與 `nosniff`；Trivy／pip-audit 掃描（✅ OD-07 已於 2026-12-14 核准），PR 觸發＋每週排程（cron）；修補時限 Critical 7 日、High 30 日（見下方「依賴漏洞修補政策」，D3，2026-12-15 核准） |
 | VIII-1 前後端分離、模組化單體 | — | ✅ | ✅ | `backend/src/hbof/<module>` |
 | VIII-2 共用單一曆法基礎層 | MUST | ✅ | ✅ | `hbof.calendar` 是唯一實作；HTTP 也呼叫同一個 service（FR-033、FR-034） |
 | VIII-3 核心領域不依賴 UI、HTTP 或資料庫 | MUST NOT | ✅ | ✅ | `domain/` 不 import FastAPI、Skyfield 或 zoneinfo I/O；以 import 檢查測試強制 |
@@ -153,7 +153,7 @@
 | 流程：Git、Docker 可重現；環境隔離；未授權不部署 | MUST | ✅ | ✅ | 本功能不部署正式環境；`HBOF_ENV` 區分開發、測試與正式 |
 | 流程：正式上線關卡（健康檢查、無個資日誌、回滾） | MUST | ✅ | ✅ | 提供 `/healthz` 與白名單日誌；回滾與正式部署屬上線關卡，不在本功能範圍 |
 | 流程：素材升版時列出受影響 spec 與測試 | MUST | ✅ | ✅ | fixture provenance 記錄素材章節；本功能不修改素材 |
-| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法、spec 或素材 |
+| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法或素材；spec 只經負責人核准回寫（Clarifications 2026-12-14、2026-12-15） |
 
 ## Owner Decisions（專案負責人 2026-12-14 核准；AI 依指示代填）
 
@@ -192,9 +192,15 @@
 
 **明確不採用**：slowapi、limits、Redis、structlog、pydantic-settings、hypothesis、pytest-cov、pytest-socket、PyYAML、jsonschema、astropy、pyswisseph、zhdate、cnLunar、ICU（理由見 research R-09、R-13、R-17）。PyEphem（`ephem`）與 `lunar_python` 只在 `tools` group 用於產生參考 fixture（OD-06），不進 runtime。
 
+### 依賴漏洞修補政策（憲法 VII「限期修補」；D3，專案負責人 2026-12-15 核准）
+
+- **修補時限**：自漏洞揭露或偵測之日起，Critical `MUST` 於 7 日內修補，High `MUST` 於 30 日內修補（升級、替換或移除受影響依賴）。依賴版本變更依 R-07 升規則版本 PATCH 並重跑全部參考測試。
+- **掃描頻率**：CI 依賴漏洞掃描（Trivy fs 或 pip-audit，OD-07）除 PR 觸發外，另以每週排程（cron）執行，讓沒有新 PR 時也能偵測新揭露的漏洞（research R-16、tasks T019）。
+- 合併前審查（tasks T172）確認沒有逾期未修補的 Critical／High 漏洞。
+
 ## Tasks 階段決議（2026-12-14，專案負責人核准）
 
-`/speckit-tasks` 發現的設計落差（TD-1～TD-5），以及 `/speckit-analyze` 補正時新增的規則（TD-4 量化公式、TD-6），負責人依建議裁決：
+`/speckit-tasks` 發現的設計落差（TD-1～TD-5），以及 `/speckit-analyze` 補正時新增的規則（TD-4 量化公式、TD-6；TD-6 於 2026-12-15 第二次 analyze 修訂），負責人依建議裁決：
 
 | # | 落差 | 決議 |
 |---|---|---|
@@ -203,7 +209,18 @@
 | TD-3 | 均時差參考來源 NOAA 的授權未查證 | 改用已核准的 PyEphem 產生均時差參考；NOAA 只做本機比對（R-12） |
 | TD-4 | USNO 遠期資料是否必過 | ≤ 2026 年必過（\|Δ\| ≤ 60 秒）；> 2026 年差異須能由 ΔT 假設差解釋（R-13）。**量化公式 2026-12-14**（專案負責人核准）：`\|(t_ours_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)\| ≤ 60 秒`，`ΔT_GSFC(y)` 取 NASA GSFC（Espenak）頁面公布的該年 ΔT（已列為輔助來源），來源 URL、版本與取得日期記入 provenance（R-04、R-13） |
 | TD-5 | `Asia/Tokyo` 是否觸發「當地曆表可能不同」 | 不納入（research R-11 的時區清單） |
-| TD-6 | 參考交接時刻的秒數接近 :30 時，不同來源四捨五入可能差 1 分鐘，造成 ±1 分鐘邊界測試與同分鐘規則測試誤判 | **捨入模糊政策**（2026-12-14 專案負責人核准）：參考時刻秒數滿足 `\|sec − 30\| ≤ 20 秒` 者標為 `rounding_ambiguous`（20 秒 ≥ 實測來源間最大差異約 17 秒；門檻屬規則版本的一部分）。fixture 帶 `rounding_ambiguous`、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）。模糊者斷言 `T_low − 1` 分鐘為交接前、`T_high + 1` 分鐘為交接後、本系統捨入後的交接分鐘 ∈ {`T_low`, `T_high`}；同分鐘規則只在非模糊者上測試；非模糊者維持 T−1／T／T+1 斷言。不放寬 ±1 分鐘（R-08） |
+| TD-6（2026-12-15 修訂） | 參考交接時刻的秒數接近 :30 時，參考來源與本系統四捨五入可能差 1 分鐘，造成 ±1 分鐘邊界測試與同分鐘規則測試誤判 | **捨入模糊政策**（2026-12-14 專案負責人核准；**2026-12-15 修訂，D1**）：以主要參考（寿星）的精確秒數判定，`\|sec − 30\| ≤ 5 秒` 者標為 `rounding_ambiguous`（5 秒＝實測寿星與 Skyfield 最大差約 3 秒〔R-13〕加餘裕；預期占比約 1/6）。原 20 秒門檻依 PyEphem 的約 17 秒差異訂定，會讓約 2/3 的交接被列為模糊、削弱 ±1 分鐘斷言，因此廢止；PyEphem 只用於 SC-001 的 ±60 秒交叉核對，不參與模糊判定。門檻屬**測試政策**，以測試政策版本記入 fixture provenance，**不屬**曆法規則版本，也不納入規則指紋（R-07）。測試報告 `MUST` 列出模糊占比。fixture 帶 `rounding_ambiguous`、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）。模糊者斷言 `T_low − 1` 分鐘為交接前、`T_high + 1` 分鐘為交接後、本系統捨入後的交接分鐘 ∈ {`T_low`, `T_high`}；同分鐘規則只在非模糊者上測試；非模糊者維持 T−1／T／T+1 斷言。不放寬 ±1 分鐘（R-08） |
+
+### 第二次 `/speckit-analyze` 決議（2026-12-15，專案負責人核准）
+
+| # | 決議 | 落實位置 |
+|---|---|---|
+| D1 | 修訂 TD-6：模糊門檻改為主要參考（寿星）`\|sec − 30\| ≤ 5 秒`；PyEphem 不參與模糊判定；門檻屬測試政策（記入 fixture provenance），不屬規則版本與規則指紋 | 上表 TD-6；spec Clarifications 2026-12-15；research R-07、R-08、R-13；tasks T024、T043、T044、T092、T102、T107 |
+| D2 | SC-005 涵蓋 1900–2100 全部「節」交接（約 2,412 個）；寿星的「節」fixture 延伸到全範圍；PyEphem 交叉與官方抽樣仍只用於 SC-001 抽樣年份 | spec SC-005；research R-13；tasks T043、T092、T107 |
+| D3 | 依賴漏洞修補時限 Critical 7 日、High 30 日；依賴掃描另以每週排程執行 | 上方「依賴漏洞修補政策」；Constitution Check VII-9；research R-16；tasks T019、T172 |
+| D4 | research 層級的決定寫入 spec：農曆編排用精確時刻（FR-011）、1900-01-01～1901-02-18 以寿星為主要參考（FR-013）、USNO ΔT 來源須查證（SC-001）、均時差參考與容差、`date_uncertain`、`calendar` 非法值、SC-009 量測條件 | spec Clarifications 2026-12-15 與對應 FR／SC／Assumptions |
+
+同次決議的其他補正（錯誤回應不回顯未知欄位名稱、旗標 `affected_fields` 的兩類定義、`LunarConversion` 實體、契約 404／405 回應元件等）見 research R-08、R-10、R-17，data-model §1.4、§2.9、§3、§4，以及 tasks 對應任務。
 
 ## Spec 問題（暫定設計已隨 OD-09 核准；2026-12-14 已寫回 spec.md Clarifications Session 2026-12-14）
 
@@ -230,7 +247,8 @@ specs/001-calendar-foundation/
 │   ├── openapi.json         # 公開 HTTP 契約（OpenAPI 3.1）
 │   └── python-interface.md  # 程式內介面契約（FR-033）
 ├── checklists/          # 既有（/speckit-specify 產出）
-└── tasks.md             # Phase 2（/speckit-tasks 產出，本指令不建立）
+├── tasks.md             # Phase 2（/speckit-tasks 產出，本指令不建立）
+└── lunar-override-review.md  # 實作期產出（tasks T138、T139）：農曆月首差異與覆寫候選，供 T140 逐列核准
 ```
 
 ### Source Code (repository root)
@@ -328,6 +346,8 @@ compose.yaml                        # 選用：本機以容器啟動單一服務
 | 寿星上游授權不明確；.NET 表資料源自 Calendrical Calculations 與汪建民著作 | 參考 fixture 的授權鏈 | 只提交衍生的日期與時刻事實；商業化前建議諮詢律師（R-13，不構成法律意見） |
 | Skyfield 未宣告支援 3.14；寿星 1899–1900 修正表未與中研院逐月核對；Trivy 是否支援 `uv.lock`；Starlette 1.10 的 TestClient 是否仍需 httpx | 實作時可能需要調整 | 列為 Setup／Foundational 任務的驗證項，並把結果寫回 research.md |
 | 浮點運算的跨平台差異 | 理論上只在交接時刻恰好落在 :30 秒附近時影響捨入 | 鎖定版本、以 Docker 為準；確定性測試在 CI 容器中執行 |
+| USNO API 實際採用的 ΔT 是否等於 NASA GSFC 公布值未查證（TD-4 公式的前提） | USNO > 2026 年的必過斷言可能以錯誤前提判定 | tasks T045 查明並寫回 R-04；有實質差異或無法確認時停止並提報（D4／U3，2026-12-15） |
+| TD-6 的 5 秒門檻依 TT 實測差（約 3 秒）訂定；1972 年前的民用時刻另含寿星與 Skyfield 的 ΔT 模型差 | 非模糊參考時刻仍可能與本系統差 1 分鐘 | 依停止規則提報（T102），`MUST NOT` 自行擴大門檻；門檻變更屬測試政策變更，須負責人核准並重產 fixture |
 | 單 worker 的行程內限流 | 水平擴充時限額會倍增 | OD-10；正式上線前在邊緣加限流 |
 | 真太陽時在遠期使用 UTC 而非 UT1 | 2035 年後可能與真正的視太陽時相差數十秒到數分鐘 | 依 FR-025 的公式實作，並在 research 記錄為已知限制 |
 | 時區只能推定國別（「當地曆表可能不同」） | 漏判或誤判旗標 | 清單屬規則版本的一部分；日本（`Asia/Tokyo`）依 TD-5 不納入 |

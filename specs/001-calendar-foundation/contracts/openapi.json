@@ -4,7 +4,7 @@
     "title": "Half a Book of Fate — Shared Calendar Foundation API",
     "version": "1.0.0",
     "summary": "公開唯讀曆法查詢端點（Feature 001，FR-034–FR-036）",
-    "description": "共用曆法基礎層的公開唯讀 HTTP 契約，是契約的單一真相來源（憲法「契約、資料與跨模組工程標準」）。\n每個端點都呼叫後端程式介面 `CalendarService` 的同一份實作（FR-033、FR-034），不另寫計算邏輯。\n\n- 無狀態：不保存任何輸入或結果（FR-032）。\n- 含出生資料的查詢一律使用 POST＋JSON body，避免出生時刻出現在 URL 與存取日誌（research R-09）。\n- 所有錯誤回應採一致格式 `ErrorResponse`；`message` 為固定英文開發者訊息，不內插任何輸入值。\n- 速率限制：以來源 IP 計（token bucket，預設每分鐘 60 次、突發 20 次），超過回 429 `CAL_RATE_LIMITED`。\n- CORS：只允許設定中明列的 origin，不使用萬用字元；帶不允許的 `Origin` 標頭的請求回 403 `API_ORIGIN_NOT_ALLOWED`。\n- 只透過 TLS 提供服務；正式環境下非 HTTPS 請求回 403 `API_HTTPS_REQUIRED`。\n- 時刻字串為 RFC 3339；`Z` 代表本系統定義的絕對時刻（1972 年前為 UT1，之後為 UTC；最後已知閏秒之後固定 TAI−37 s，見 research D-TIME）。\n",
+    "description": "共用曆法基礎層的公開唯讀 HTTP 契約，是契約的單一真相來源（憲法「契約、資料與跨模組工程標準」）。\n每個端點都呼叫後端程式介面 `CalendarService` 的同一份實作（FR-033、FR-034），不另寫計算邏輯。\n\n- 無狀態：不保存任何輸入或結果（FR-032）。\n- 含出生資料的查詢一律使用 POST＋JSON body，避免出生時刻出現在 URL 與存取日誌（research R-09）。\n- 所有錯誤回應採一致格式 `ErrorResponse`；`message` 為固定英文開發者訊息，不內插任何輸入值。\n- 速率限制：以來源 IP 計（token bucket，預設每分鐘 60 次、突發 20 次），超過回 429 `CAL_RATE_LIMITED`。\n- CORS：只允許設定中明列的 origin，不使用萬用字元；帶不允許的 `Origin` 標頭的請求回 403 `API_ORIGIN_NOT_ALLOWED`。\n- 只透過 TLS 提供服務；正式環境下非 HTTPS 請求回 403 `API_HTTPS_REQUIRED`。\n- 全域錯誤：未定義的路徑回 404 `API_NOT_FOUND`、未定義的方法回 405 `API_METHOD_NOT_ALLOWED`，定義於 `components/responses` 的 `NotFound`、`MethodNotAllowed`，不逐一掛到各 path（research R-17）。\n- 時刻字串為 RFC 3339；`Z` 代表本系統定義的絕對時刻（1972 年前為 UT1，之後為 UTC；最後已知閏秒之後固定 TAI−37 s，見 research D-TIME）。\n",
     "license": {
       "name": "Proprietary (project internal)"
     }
@@ -652,6 +652,32 @@
         "x-error-codes": [
           "API_INTERNAL_ERROR"
         ]
+      },
+      "NotFound": {
+        "description": "全域回應：任何未定義的路徑都回 404 `API_NOT_FOUND`。由框架統一處理，不掛到個別 path（research R-17，2026-12-15）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_NOT_FOUND"
+        ]
+      },
+      "MethodNotAllowed": {
+        "description": "全域回應：已定義的路徑收到未定義的 HTTP 方法時回 405 `API_METHOD_NOT_ALLOWED`。由框架統一處理，不掛到個別 path（research R-17，2026-12-15）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_METHOD_NOT_ALLOWED"
+        ]
       }
     },
     "schemas": {
@@ -708,7 +734,7 @@
               },
               "details": {
                 "type": "object",
-                "description": "只含白名單欄位，不含出生時刻、日期或經緯度（FR-032）。\nCAL_AMBIGUOUS_LOCAL_TIME：candidates[{occurrence, utc_offset, is_dst}]；\nCAL_NONEXISTENT_LOCAL_TIME：offset_before、offset_after、gap_minutes；\nCAL_UNKNOWN_RULE_SETTING：field、allowed_values；\nAPI_REQUEST_MALFORMED：fields（欄位路徑清單，不含值）。\n",
+                "description": "只含白名單欄位，不含出生時刻、日期或經緯度（FR-032），也不回顯使用者送來的未知欄位名稱。\nCAL_AMBIGUOUS_LOCAL_TIME：candidates[{occurrence, utc_offset, is_dst}]；\nCAL_NONEXISTENT_LOCAL_TIME：offset_before、offset_after、gap_minutes；\nCAL_UNKNOWN_RULE_SETTING：field、allowed_values。已知欄位的值不合法時，field 為該已知欄位名稱、allowed_values 為允許值；未知欄位名稱時，field 固定為 \"<unknown>\"、allowed_values 為已知設定欄位名稱；\nAPI_REQUEST_MALFORMED：fields（欄位路徑清單，不含值）。每個路徑段只能是契約已知的欄位名稱、已知的 discriminator 值或陣列索引，其他路徑段（例如未知鍵）一律以 \"<unknown>\" 取代（2026-12-15，research R-10）。\n",
                 "properties": {
                   "candidates": {
                     "type": "array",
@@ -743,7 +769,8 @@
                     "type": "integer"
                   },
                   "field": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "已知欄位名稱，或固定代碼 \"<unknown>\"；不回顯使用者送來的欄位名稱"
                   },
                   "allowed_values": {
                     "type": "array",
@@ -753,6 +780,7 @@
                   },
                   "fields": {
                     "type": "array",
+                    "description": "欄位路徑清單；未知的路徑段以 \"<unknown>\" 取代",
                     "items": {
                       "type": "string"
                     }

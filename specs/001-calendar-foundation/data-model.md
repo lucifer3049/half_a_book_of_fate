@@ -83,22 +83,33 @@
 | `lunar_table_basis` | `utc_plus_8`（唯一接受值） | `utc_plus_8` | `LT:UTC8` |
 
 - 未知的欄位名稱或欄位值 → `CAL_UNKNOWN_RULE_SETTING`（FR-014、FR-027）。`lunar_table_basis` 給其他值同樣回這個錯誤，`MUST NOT` 改用東八區代替。
+- 錯誤 `details`（FR-032，2026-12-15 補正）：已知欄位的值不合法時，`field` 為該已知欄位名稱、`allowed_values` 為允許值；未知欄位名稱時，`field` 固定為 `"<unknown>"`、`allowed_values` 為上表五個已知欄位名稱，`MUST NOT` 回顯使用者送來的欄位名稱（§4）。
 - 預設值依 `li-fa-he-xin.md` §10 與八字素材 §6.7。紫微模組在自己的 Feature 傳入自己的設定（憲法 III），曆法層不提供紫微預設。
 
 ### 1.4 邊界敏感旗標 `BoundaryFlagCode`（FR-023）
 
-| code | 觸發條件 | 預設的「可能受影響欄位」（實際值由反事實重算得出，research R-08） |
-|---|---|---|
-| `NEAR_JIE_TRANSITION` | 原絕對時刻與最近一個「節」交接分鐘的差距 ≤ 敏感區間（含相等） | `month_pillar`；若該節是立春，另含 `year_pillar`（立春界） |
-| `NEAR_SHICHEN_BOUNDARY` | 判定用時刻與最近一個時辰邊界的差距 ≤ 敏感區間 | `shichen`、`hour_pillar`；跨 23:00／00:00 時可能含 `day_pillar`、`effective_date`、`lunar_date_effective` |
-| `LATE_ZI_HOUR` | 判定用時刻落在 `[23:00, 24:00)` | 依設定反事實：`day_pillar`、`hour_pillar`、`effective_date`、`lunar_date_effective`、`year_pillar`（農曆年界時） |
-| `YEAR_BOUNDARY_DIFFERS` | 立春界與農曆年界的年干支不同 | `year_pillar` |
-| `DST_IN_EFFECT` | 出生時刻處於夏令時間 | `local_standard_time` 與其下游欄位（說明用途，提醒鐘錶時間已扣回 1 小時） |
-| `TRUE_SOLAR_TIME_SENSITIVE` | 有提供經度（等級 A），且校正與否會使時辰、日期或日柱不同 | 反事實比對結果 |
-| `LEAP_MONTH` | 有效或原始農曆月份為閏月 | `lunar_date_effective`／`lunar_date_original` |
-| `LOCAL_LUNAR_TABLE_MAY_DIFFER` | 時區屬於有自身農曆曆表傳統的地區（research R-11 清單），而結果採用東八區曆表 | `lunar_date_*`；`year_pillar`（農曆年界時） |
+旗標分兩類（research R-08，2026-12-15 補正）：**時刻類與設定類**的 `affected_fields` 由反事實重算得出；**事實類**沒有可重算的「另一側」或「另一個設定值」，`affected_fields` 依下方固定對照表給出。
 
-每個旗標 `MUST` 附 `affected_fields`（非空）與相關數值（`distance_minutes`、`reference_instant` 等）。
+| code | 類別 | 觸發條件 | 「可能受影響欄位」 |
+|---|---|---|---|
+| `NEAR_JIE_TRANSITION` | 時刻類（反事實） | 原絕對時刻與最近一個「節」交接分鐘的差距 ≤ 敏感區間（含相等） | 預期：`month_pillar`；若該節是立春，另含 `year_pillar`（立春界）。實際值由反事實重算得出 |
+| `NEAR_SHICHEN_BOUNDARY` | 時刻類（反事實） | 判定用時刻與最近一個時辰邊界的差距 ≤ 敏感區間 | 預期：`shichen`、`hour_pillar`；跨 23:00／00:00 時可能含 `day_pillar`、`effective_date`、`lunar_date_effective`。實際值由反事實重算得出 |
+| `LATE_ZI_HOUR` | 設定類（反事實） | 判定用時刻落在 `[23:00, 24:00)` | 依設定反事實：`day_pillar`、`hour_pillar`、`effective_date`、`lunar_date_effective`、`year_pillar`（農曆年界時） |
+| `YEAR_BOUNDARY_DIFFERS` | 設定類（反事實） | 立春界與農曆年界的年干支不同 | `year_pillar` |
+| `TRUE_SOLAR_TIME_SENSITIVE` | 設定類（反事實） | 有提供經度（等級 A），且校正與否會使時辰、日期或日柱不同 | 反事實比對結果 |
+| `DST_IN_EFFECT` | 事實類（固定表） | 出生時刻處於夏令時間 | 見下方固定對照表 |
+| `LEAP_MONTH` | 事實類（固定表） | 有效或原始農曆月份為閏月 | 見下方固定對照表 |
+| `LOCAL_LUNAR_TABLE_MAY_DIFFER` | 事實類（固定表） | 時區屬於有自身農曆曆表傳統的地區（research R-11 清單），而結果採用東八區曆表 | 見下方固定對照表 |
+
+**事實類旗標的 `affected_fields` 固定對照表**（欄位路徑以 openapi 為準）：
+
+| code | 出生時刻查詢（`CalendarResult`） | 公農曆互轉（`LunarConversion`） |
+|---|---|---|
+| `DST_IN_EFFECT` | `["moment.local_standard"]`（提醒鐘錶時間已扣回夏令時間；下游欄位皆由它推得） | 不會出現 |
+| `LEAP_MONTH` | 屬閏月的那一個或兩個：`lunar_date_original`、`lunar_date_effective`（依此順序列出） | `["lunar_date"]` |
+| `LOCAL_LUNAR_TABLE_MAY_DIFFER` | `["lunar_date_original", "lunar_date_effective", "year_pillar_by_boundary.lunar_new_year"]`；`settings_applied.year_boundary = lunar_new_year` 時另附 `"year_pillar"` | `["lunar_date", "lunar_year_info"]` |
+
+每個旗標 `MUST` 附 `affected_fields`（非空）與相關數值（`distance_minutes`、`reference_instant_utc` 等）。
 
 ### 1.5 限制說明 `LimitationCode`（FR-022）
 
@@ -239,7 +250,7 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 
 非晚子時的時辰，時干依據日一律等於 `effective_date`（也就是 `judgment_date`）。
 
-### 2.9 `LunarDate`、`LunarMonth`、`LunarYearInfo`（FR-010–FR-014）
+### 2.9 `LunarDate`、`LunarMonth`、`LunarYearInfo`、`LunarConversion`（FR-010–FR-014）
 
 `LunarDate`
 
@@ -254,7 +265,19 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 
 `LunarMonth`：`{month, is_leap_month, start_date, days (29|30), source: "astronomical"|"authority_override"}`
 
-`LunarYearInfo`：`{lunar_year, first_day_date（正月初一）, leap_month: int|null, months: [LunarMonth]（12 或 13 個）, table_basis}`
+`LunarYearInfo`：`{lunar_year, first_day_date（正月初一）, leap_month: int|null, months: [LunarMonth]（12 或 13 個）, table_basis, rule: RuleManifest}`（`rule` 為必填，與 openapi `LunarYearInfo` 一致；巢狀在 `LunarConversion` 內時同樣帶 `rule`）
+
+`LunarConversion`（公農曆互轉的回傳；對應 openapi `LunarConversionResult`，2026-12-15 補正）：
+
+| 欄位 | 說明 |
+|---|---|
+| `gregorian_date` | 民用公曆日期 |
+| `lunar_date` | `LunarDate` |
+| `lunar_year_info` | `LunarYearInfo`（該農曆年的正月初一、閏月與各月大小，FR-011） |
+| `boundary_flags` | `[BoundaryFlag]`，只可能含 `LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER`（`affected_fields` 見 §1.4 固定對照表） |
+| `rule` | `RuleManifest` |
+
+`gregorian_to_lunar` 與 `lunar_to_gregorian` 都回傳 `LunarConversion`：前者由 `gregorian_date` 求 `lunar_date`，後者反之，回傳形狀相同。
 
 驗證規則：
 
@@ -268,7 +291,7 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 
 `{code: BoundaryFlagCode, affected_fields: [str]（非空）, distance_minutes: int|null, reference_instant_utc: str|null, related_setting: str|null, note_code: str|null}`
 
-`affected_fields` 使用 `CalendarResult` 的欄位路徑名稱，例如 `"month_pillar"`、`"year_pillar"`、`"day_pillar"`、`"hour_pillar"`、`"shichen"`、`"effective_date"`、`"lunar_date_effective"`。
+`affected_fields` 使用回傳物件（`CalendarResult` 或 `LunarConversion`）的欄位路徑名稱，巢狀欄位以 `.` 連接，例如 `"month_pillar"`、`"year_pillar"`、`"day_pillar"`、`"hour_pillar"`、`"shichen"`、`"effective_date"`、`"lunar_date_effective"`、`"moment.local_standard"`、`"year_pillar_by_boundary.lunar_new_year"`。
 
 ### 2.11 `CandidateSet`（等級 B／C／D 的候選，FR-022）
 
@@ -350,12 +373,14 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 其他入口（同一 service）：
 
 - `solar_terms(year)` → `[SolarTerm] × 24`
-- `gregorian_to_lunar(date, settings?, timezone?)` → `LunarDate`（含 `LunarYearInfo`）
-- `lunar_to_gregorian(lunar_date, settings?, timezone?)` → `date`
-- `lunar_year_info(lunar_year)` → `LunarYearInfo`
+- `gregorian_to_lunar(date, settings?, timezone?)` → `LunarConversion`（含 `LunarDate`、`LunarYearInfo`、旗標與 `rule`）
+- `lunar_to_gregorian(lunar_date, settings?, timezone?)` → `LunarConversion`（`gregorian_date` 為換算結果）
+- `lunar_year_info(lunar_year)` → `LunarYearInfo`（含 `rule`）
 
 詳見 [contracts/python-interface.md](./contracts/python-interface.md)。
 
 ## 4. 錯誤模型
 
 `CalendarError(code: CalendarErrorCode, details: Mapping[str, str | int | bool | list])`：領域例外，由 API 層轉成 HTTP 錯誤格式（research R-10）。`details` 只可放白名單欄位（偏移、欄位名稱、允許值清單），`MUST NOT` 放任何輸入值或由輸入推得的日期時刻（FR-032）。
+
+- **欄位名稱也不回顯使用者可控字串**（2026-12-15 補正，spec FR-032）：`details.field` 只能是已知欄位名稱或固定代碼 `"<unknown>"`（未知欄位名稱時，見 §1.3）；HTTP 層 `API_REQUEST_MALFORMED` 的 `details.fields` 中，每個路徑段只能是契約已知的欄位名稱、已知的 discriminator 值或陣列索引，其他路徑段一律以 `"<unknown>"` 取代（research R-10）。

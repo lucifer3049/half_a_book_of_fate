@@ -55,11 +55,11 @@ uv run pytest                     # 全部（perf 預設排除）
 | `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘；USNO > 2026 年依 TD-4 量化公式 | SC-001 |
 | `tests/reference/test_lunar_core_spot.py`、`test_lunar_daily_reference.py` | 月表核心抽查；1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
 | `tests/reference/test_material_tz_cases.py`、`test_material_bazi_cases.py`、`test_material_partial_cases.py`、`test_material_lunar_cases.py`、`test_material_tst_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
-| `tests/reference/test_boundaries_jie_reference.py`、`test_boundaries_pillars_reference.py` | 每個「節」的參考交接分鐘 T 的 T−1／T+1（捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08）；中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（只在非模糊者測試） | SC-005 |
+| `tests/reference/test_boundaries_jie_reference.py`、`test_boundaries_pillars_reference.py` | 1900–2100 全部「節」（約 2,412 個）的參考交接分鐘 T 的 T−1／T+1（主要參考秒數與 :30 相差 ≤ 5 秒的捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08）；抽樣年份的中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（只在非模糊者測試）；報告列出模糊占比 | SC-005 |
 | `tests/reference/test_equation_of_time_reference.py` | 均時差與 PyEphem 參考相差 ≤ 30 秒 | FR-024 |
-| `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；FR-031 的 13 個錯誤碼與 8 個 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
+| `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；FR-031 的 13 個 `CAL_*` 碼（12 個領域層＋`CAL_RATE_LIMITED`）與 8 個 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
 | `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
-| `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr 與錯誤回應中出現 0 次 | SC-008 |
+| `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr、回應 header 與錯誤回應 body 中出現 0 次（成功回應 body 本來就會回傳輸入衍生值，不檢查）；金絲雀作為未知欄位名稱時同樣不被回顯 | SC-008 |
 | `tests/integration/test_http_security.py` | 超限 100% 回 429＋`Retry-After`；非允許 Origin 100% 回 403 且無 `Access-Control-Allow-Origin`；預檢請求被拒；正式模式下非 HTTPS 回 403 | SC-010、FR-035 |
 | `tests/integration/test_http_service_parity.py` | 同一輸入下 HTTP 回應 body == service 結果序列化 | SC-010、FR-034 |
 
@@ -162,9 +162,9 @@ uv sync --group tools                                          # 只在重新產
 uv run python tests/reference/tools/build_lunar_dotnet.py      # .NET 農曆表（主要）
 uv run python tests/reference/tools/build_lunar_shouxing.py    # 寿星農曆（交叉）
 uv run python tests/reference/tools/fetch_cwa_calendar.py      # CWA 官方抽樣（農曆、節氣）
-uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要）
-uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉）
-uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）＋GSFC 各年 ΔT（TD-4 公式）
+uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要；抽樣年份全 24 節氣＋1900–2100 全部「節」）
+uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉；只限 SC-001 抽樣年份）
+uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）＋GSFC 各年 ΔT（TD-4 公式；USNO ΔT 來源查證見 R-04）
 uv run python tests/reference/tools/dump_skyfield_delta_t.py   # Skyfield ΔT 紀錄（不作測試基準）
 uv run python tests/reference/tools/build_sexagenary_cases_shouxing.py  # 寿星干支：素材基準案例交叉核對
 uv run python tests/reference/tools/fetch_gsfc_moon_phases.py  # GSFC 朔時刻（輔助）

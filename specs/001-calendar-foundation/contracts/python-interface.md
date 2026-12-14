@@ -68,13 +68,15 @@ class CalendarService:
 | `lunar_to_gregorian` | FR-010–FR-012、FR-014 | `INVALID_LUNAR_DATE`、`YEAR_OUT_OF_RANGE`、`UNKNOWN_RULE_SETTING`、`TIMEZONE_INVALID` |
 | `lunar_year_info` | FR-011 | `YEAR_OUT_OF_RANGE`（1899–2100 以外） |
 
-`CalendarErrorCode` 的值就是 HTTP 錯誤碼字串，例如 `CalendarErrorCode.TIMEZONE_MISSING.value == "CAL_TIMEZONE_MISSING"`。`CAL_RATE_LIMITED` 與 `API_*` 屬 HTTP 層，不會出現在程式內介面。
+`CalendarErrorCode` 的值就是 HTTP 錯誤碼字串，例如 `CalendarErrorCode.TIMEZONE_MISSING.value == "CAL_TIMEZONE_MISSING"`。FR-031 共 13 個 `CAL_*` 錯誤碼，其中 12 個屬領域層（即 `CalendarErrorCode` 的全部成員），`CAL_RATE_LIMITED` 屬 HTTP 層；`CAL_RATE_LIMITED` 與 8 個 `API_*` 都不會出現在程式內介面。
+
+`gregorian_to_lunar`、`lunar_to_gregorian` 回傳的 `LunarConversion` 與 `lunar_year_info` 回傳的 `LunarYearInfo`，欄位定義見 data-model §2.9（對應 openapi `LunarConversionResult`、`LunarYearInfo`）。
 
 ## 4. 行為約定
 
 1. **純函式與確定性**（FR-029、SC-004）：相同輸入（含設定）在同一 `rule_version` 下回傳相等（`==`）的不可變物件；不讀取系統時鐘、不讀取環境時區（`TZ`）、不使用隨機數。
 2. **錯誤即無結果**（FR-031）：拋出 `CalendarError` 時不回傳任何部分結果。等級 B／C／D 的部分結果**不是**錯誤，以 `CalendarResult.is_partial` 表示。
-3. **錯誤不含個資**（FR-032）：`CalendarError.details` 只含白名單欄位（偏移、欄位名稱、允許值清單）；`str(error)` 只會是錯誤碼與固定訊息。呼叫端記錄日誌時只記 `error.code`。
+3. **錯誤不含個資**（FR-032）：`CalendarError.details` 只含白名單欄位（偏移、欄位名稱、允許值清單）；欄位名稱只能是已知欄位名稱或固定代碼 `"<unknown>"`，不回顯呼叫端送來的未知欄位名稱（data-model §4）；`str(error)` 只會是錯誤碼與固定訊息。呼叫端記錄日誌時只記 `error.code`。
 4. **設定**：`settings=None` 或欄位缺省時採預設（FR-027）。回傳結果的 `settings_applied` 一律為完整設定。**紫微模組 `MUST` 明確傳入自己的設定**（例如 `year_boundary=lunar_new_year`），不得依賴曆法層的預設（憲法 III）。
 5. **範圍**：只負責曆法層；`MUST NOT` 期待曆法層提供藏干、十神、納音、長生、大運或紫微欄位（FR-020）。紫微的閏月分界法由紫微模組依 `LunarDate.is_leap_month` 與 `day` 自行處理。
 6. **執行緒安全**：service 不可變；年度快取使用 `functools.lru_cache`，在 CPython 下可安全並行讀取。

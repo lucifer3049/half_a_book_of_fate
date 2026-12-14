@@ -39,8 +39,9 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - TD-3：均時差參考改用 PyEphem。
   - TD-4：USNO ≤ 2026 年必過；> 2026 年的 ΔT 量化公式。
   - TD-5：`Asia/Tokyo` 不納入當地曆表旗標。
-  - TD-6：參考時刻捨入模糊政策（R-08）。
-  - spec.md Clarifications Session 2026-12-14 與 plan、research 的一致性；素材基準案例的獨立交叉核對（T049a、T049b）。
+  - TD-6：參考時刻捨入模糊政策（R-08；2026-12-15 修訂為寿星秒數 ≤ 5 秒、屬測試政策、不入規則指紋）。
+  - 第二次 `/speckit-analyze` 決議 D1～D4 與同次補正（2026-12-15 核准；plan「第二次 `/speckit-analyze` 決議」）：SC-005 全範圍「節」、依賴漏洞修補時限與每週掃描、research 層級決定寫回 spec、旗標 `affected_fields` 兩類定義、錯誤不回顯未知欄位名稱、`LunarConversion` 實體、契約 404／405 回應元件。
+  - spec.md Clarifications Session 2026-12-14、2026-12-15 與 plan、research 的一致性；素材基準案例的獨立交叉核對（T049a、T049b）。
   報告位置依 `sdd-review` 的審查設定檔
 - [ ] T002 🔒 專案負責人審閱 T001 報告：P0／P1 全部處理完畢（需要改 spec 時走 `/speckit-clarify`；需要改 plan／contracts／tasks 時修訂後重新審查），並在本節下方記錄「設計定案核准：Approved YYYY-MM-DD」。未核准前不得開始 Phase 1
 
@@ -97,7 +98,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - test job：以 manifest SHA-256 為 key 的 `actions/cache`；cache miss 時，在測試前的獨立 step 執行 `scripts/fetch_ephemeris.py`。之後依序跑 `pytest tests/unit`、`tests/reference`、`tests/contract`、`tests/integration`，測試 step 不連網。
   - perf job：執行並記錄結果，p95 > 1 秒時失敗。
   - secrets job：Gitleaks binary 掃描完整歷史。
-  - deps job：依 T009 結果執行 Trivy fs 或 pip-audit。
+  - deps job：依 T009 結果執行 Trivy fs 或 pip-audit。觸發條件除 PR 外，另加每週排程（`on: schedule` cron），讓沒有新 PR 時也能偵測新揭露的漏洞；發現的 Critical／High 漏洞依 plan「依賴漏洞修補政策」限期修補（Critical 7 日、High 30 日，D3）。
 - [ ] T020 [P] 建立 `.github/workflows/codeql.yml`（Python；PR、push main、排程），依 OD-08
 
 **Checkpoint**：`uv sync --locked` 成功；ruff、pyright 對空骨架通過；網路隔離測試 Green；研究驗證項（T006–T011、T013）全部寫回 research.md
@@ -120,17 +121,18 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `GanZhi` 不變條件（`index % 10 == stem`、`index % 12 == branch`）。
   - `BoundaryFlagCode`、`LimitationCode` 的值與 openapi enum 一致。
 - [ ] T022 [P] 撰寫 `backend/tests/unit/calendar/test_errors.py`：
-  - `CalendarErrorCode` 恰為 12 個領域碼（`CAL_RATE_LIMITED` 屬 HTTP 層），值等於 HTTP 錯誤碼字串。
+  - `CalendarErrorCode` 恰為 12 個領域碼（FR-031 共 13 個 `CAL_*`，其中 `CAL_RATE_LIMITED` 屬 HTTP 層），值等於 HTTP 錯誤碼字串。
   - `str(CalendarError)` 只含錯誤碼與固定訊息。
-  - `details` 只接受白名單欄位，拒絕日期時刻、經度等輸入值（FR-031、FR-032、data-model §4）。
+  - `details` 只接受白名單欄位，拒絕日期時刻、經度等輸入值；`details.field` 只接受已知欄位名稱或固定代碼 `"<unknown>"`（FR-031、FR-032、data-model §4）。
 - [ ] T023 [P] 撰寫 `backend/tests/unit/calendar/test_settings.py`：
   - 預設值（FR-027）。
   - 各合法值。
   - 未知欄位或未知值 → `CAL_UNKNOWN_RULE_SETTING`；`lunar_table_basis = utc_plus_9` 同樣回這個錯誤，不改用東八區（FR-014）。
+  - `details`：已知欄位的值不合法時 `field` 為該欄位名稱、`allowed_values` 為允許值；未知欄位名稱（以合成金絲雀字串當鍵名）時 `field == "<unknown>"`，且金絲雀字串不出現在 `details` 與 `str(error)` 中（FR-032、data-model §1.3）。
   - 全部 24 種設定組合的 `version_summary_code` 符合 R-07 格式。
 - [ ] T024 [P] 撰寫 `backend/tests/unit/calendar/test_rule_version.py`：
   - `CALENDAR_RULE_VERSION == "1.0.0"`（SemVer）；`RuleManifest` 欄位齊全（data-model §2.13）。
-  - **規則指紋測試**：對規則相關常數計算確定性指紋，並與該版本登記的指紋比對。這些常數包括：敏感區間 30、節氣捨入與同分鐘規則、參考捨入模糊門檻 20 秒（TD-6）、時辰區間、預設設定、D-TIME 政策、覆寫表版本與雜湊、「當地曆表可能不同」時區清單、星曆 SHA-256、skyfield 版本、tzdb 版本。任何變更若沒有升版並登記新指紋，測試失敗（FR-030、R-07）。
+  - **規則指紋測試**：對規則相關常數計算確定性指紋，並與該版本登記的指紋比對。這些常數包括：敏感區間 30、節氣捨入與同分鐘規則、時辰區間、預設設定、D-TIME 政策、覆寫表版本與雜湊、「當地曆表可能不同」時區清單、星曆 SHA-256、skyfield 版本、tzdb 版本。任何變更若沒有升版並登記新指紋，測試失敗（FR-030、R-07）。參考時刻的捨入模糊門檻屬測試政策（TD-6，2026-12-15 修訂），記錄在 fixture provenance，**不**納入規則指紋。
   - **1.0.0 定版前的草稿程序**（R-07）：T165 定版前，本測試只檢查指紋結構（欄位齊全、同輸入可重現、登記表每次更新都附任務編號與原因），不比對精確值；只有 T058、T124、T141 可更新登記值。T165 定版後改為比對精確值，此後任何變更都 `MUST` 依 FR-030 升版。
 - [ ] T025 [P] 撰寫 `backend/tests/unit/test_architecture_boundaries.py`，以 AST 掃描強制：
   - `hbof/calendar/domain/**` 不 import fastapi、starlette、pydantic、skyfield、jplephem、numpy、zoneinfo、tzdata，也不使用 `datetime.now`、`time.time`、`random`、`os.environ`（憲法 II、VIII；python-interface §4）。
@@ -176,16 +178,20 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T041 [P] 建立 `backend/tests/reference/tools/_provenance.py`（寫出 `*.provenance.json`：來源、URL、查詢參數、取得時間、原始檔 SHA-256、腳本版本、`time_scale`、`rounding`、授權與出處聲明）與 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 骨架
 - [ ] T042 [P] 撰寫 `backend/tests/reference/_fixtures.py`（CSV 載入器）與 `backend/tests/reference/test_fixture_provenance.py`：每個 fixture CSV 都有 provenance，必要欄位齊全；每個來源都出現在 `THIRD_PARTY_NOTICES.md`
 - [ ] T043 [P] 撰寫並執行 `backend/tests/reference/tools/build_solar_terms_shouxing.py`（`lunar_python` 的 `Lunar.getJieQiTable()`），產生 `backend/tests/reference/fixtures/solar_terms.csv`＋provenance：
-  - 年份：1900、1910……2100 與 2024、2025，共 23 年 × 24 筆；另含 1899 冬至至 1900 年初、2100 年末至 2101 年初的節。
-  - ≤ 2026 年以來源自身 UT 記錄（`time_scale=UT1`）。
+  - SC-001 抽樣年份：1900、1910……2100 與 2024、2025，共 23 年 × 24 筆（`sc001_sample = true`）。
+  - SC-005 全範圍（D2，2026-12-15）：其餘年份 1900–2100 的全部「節」，使全範圍合計約 2,412 個「節」；另含區間端點 1899-12 的大雪（與 1899 冬至）及 2101-01 的小寒。
+  - ≤ 2026 年以來源自身 UT 記錄（`time_scale=UT1`；寿星以自身 ΔT 換算）。1972 年前所需的 ΔT 一律取自來源自身，`MUST NOT` 使用 Skyfield 的 ΔT（R-04）。
   - > 2026 年以 `ShouXingUtil.dtT` 換回 TT，再以定義式 `UTC = TT − 69.184 s` 產生民用欄位（R-04）。
-  - 欄位依 R-13，含捨入模糊欄位 `rounding_ambiguous`（秒數 `|sec − 30| ≤ 20` 秒）、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）（R-08、plan TD-6）。
+  - 欄位依 R-13，含捨入模糊欄位 `rounding_ambiguous`（**只依寿星精確秒數** `|sec − 30| ≤ 5` 秒判定）、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）（R-08、plan TD-6，2026-12-15 修訂）。provenance 記錄測試政策版本（例：`rounding-ambiguity@2026-12-15`）與門檻 5 秒，並統計模糊筆數與占比（預期約 1/6）。
 - [ ] T044 [P] 撰寫並執行 `backend/tests/reference/tools/build_solar_terms_pyephem.py`，產生 `fixtures/solar_terms_pyephem.csv`＋provenance：
+  - 只涵蓋 SC-001 抽樣年份（與 T043 的 `sc001_sample = true` 相同）。
   - 在 tools 內自寫 15° 倍數求根。
   - 以 `ephem.delta_t` 換回 TT。
   - 民用欄位依 D-TIME：1972 年前用來源 UT；1972 年後依 tools 內的閏秒字面表；最後閏秒之後為 TT − 69.184 s。
-  - 同樣輸出 `rounding_ambiguous`、`T_low`、`T_high`（依本來源自身秒數，供紀錄與交叉檢查；邊界測試以 T043 主要參考的欄位為準）。
-- [ ] T045 [P] 撰寫並執行 `backend/tests/reference/tools/fetch_usno_seasons.py`：以 USNO `/api/seasons` 取得 T043 年份的春分、夏至、秋分、冬至（UT1、分鐘），產生 `fixtures/solar_terms_usno.csv`＋provenance。同一腳本另取 NASA GSFC（Espenak）公布的 > 2026 年各 USNO 年份 ΔT，產生 `fixtures/delta_t_gsfc.csv`＋provenance（來源 URL、頁面版本、取得日期），供 TD-4 量化公式使用（T051、T091）
+  - **不**輸出捨入模糊欄位：PyEphem 只用於 SC-001 的 ±60 秒交叉核對，不參與模糊判定（R-08、plan TD-6，2026-12-15 修訂）。
+- [ ] T045 [P] 撰寫並執行 `backend/tests/reference/tools/fetch_usno_seasons.py`：以 USNO `/api/seasons` 取得 T043 年份的春分、夏至、秋分、冬至（UT1、分鐘），產生 `fixtures/solar_terms_usno.csv`＋provenance。同一腳本另取 NASA GSFC（Espenak）公布的 > 2026 年各 USNO 年份 ΔT，產生 `fixtures/delta_t_gsfc.csv`＋provenance（來源 URL、頁面版本、取得日期），供 TD-4 量化公式使用（T051、T091）。
+  - **ΔT 來源查證**（2026-12-15 核准，U3）：TD-4 公式假設 USNO API 採用的 ΔT 等於 NASA GSFC 公布值。查明並記錄 USNO API 實際使用的 ΔT 來源（API 文件、回應欄位或官方說明），寫入 provenance 與 research.md R-04「查證結果」。
+  - ⛔ 若與 GSFC 公布值有實質差異或無法確認，停止並提報專案負責人；在負責人裁決前，不得實作 T051、T091 的 USNO > 2026 年斷言，`MUST NOT` 自行改用其他 ΔT 或放寬容差
 - [ ] T046 [P] 撰寫並執行 `backend/tests/reference/tools/fetch_cwa_calendar.py`：下載 data.gov.tw 資料集 157677，產生 `fixtures/cwa_solar_terms_2026_2028.csv`（全 24 節氣，UTC+8 分鐘）與 `fixtures/cwa_lunar_2022_2050.csv`（月首），各附 provenance。顯名依政府資料開放授權條款第 1 版附件格式
 - [ ] T047 [P] 撰寫並執行 `backend/tests/reference/tools/build_lunar_dotnet.py`：從釘選 commit 的 dotnet/runtime `ChineseLunisolarCalendar` `.cs` 原始碼解析 `s_yinfo`，產生 `fixtures/lunar_month_starts_dotnet.csv`（公曆 1901-02-19～2101-01-28（2101-01-29 為下一個正月初一））＋provenance（含 commit SHA）
 - [ ] T048 [P] 撰寫並執行 `backend/tests/reference/tools/build_lunar_shouxing.py`：產生 `fixtures/lunar_month_starts_shouxing.csv`（含 1898 年冬至所在月起至 2101 年之後的緩衝）＋provenance
@@ -193,16 +199,24 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T049a [P] 撰寫並執行 `backend/tests/reference/tools/build_sexagenary_cases_shouxing.py`（憲法 V-3；R-13「素材基準案例交叉核對」），產生 `backend/tests/reference/fixtures/sexagenary_cases.csv`＋`sexagenary_cases.provenance.json`：
   - `MUST NOT` import `hbof`；以 `lunar_python` 的 `EightChar` 計算，並依各案例的晚子時設定**明確指定** sect（不依賴預設值）；輸入為 UTC+8 民用時刻。
   - 案例：八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1 阿哲 1996-06-18（時辰不詳）、§8.2 2024-02-04 16:00／17:00（同時代表 US3 #2 立春交接日前後兩組候選）、§8.3 2025-01-30 12:00；spec US2 #2（1949-10-01 12:00、2000-01-01 12:00）、US2 #3（2024-02-10 23:30 的 `no_advance` 與 `no_advance`＋`next_day` 變體）；「春節在立春之後」2024-02-05 12:00。
+  - 2026-12-15 補入（C2；R-13）：
+    - US2 #4（§11.3）：22:59、23:00、23:59、00:00、00:59、01:00 六個時刻的時柱與日柱（預設設定）；日期選一個非節交接的連續兩日，記入 provenance。
+    - 2024-02-29、2000-02-29 的四柱（Edge Case 閏年 2 月 29 日）。
+    - 1900-01-01（1900 立春前）的年柱己亥；2100-12-31 23:30 晚子時進日（日柱為 2101-01-01 的日柱）。
+    - 除夕 2024-02-09 23:30（預設設定）：四柱與原農曆日期（癸卯年十二月三十）；有效農曆日期若無法以 `lunar_python` 直接表達，標為 `not_covered`。
+    - US3 #3（只知辰時，分別取時辰內有節交接與沒有節交接的日期）與 US3 #5（等級 D，「節」交接日）：候選年柱與月柱，以 `lunar_python` 在候選窗口的起點與終點各算一次取得（辰時 07:00 與 08:59、整日 00:00 與 23:59）。
   - 欄位依 R-13：立春界與農曆年界的年柱、月柱、日柱、時柱、農曆日期。時辰不詳的案例只輸出年、月、日柱（與農曆日期），時柱留空。
   - 某設定組合無法以 `lunar_python` 的 sect 直接表達時（先查證各 sect 對晚子時日柱與時干的語意），該欄位標為 `not_covered` 並在 provenance 寫明原因；`MUST NOT` 在 tools 內以自寫規則補算。
 - [ ] T049b 撰寫並執行 `backend/tests/reference/test_material_vs_independent.py`（只比對 `sexagenary_cases.csv` 與素材的預期值，不使用任何產品程式碼）：
-  - 素材預期值以字面量表格撰寫，並註明出處章節（§19 案例 1–6、§8.1–§8.3、spec US2 #2、#3、#6、US3 #2、Clarifications 2026-12-14 的春節在立春之後案例）。
+  - 素材預期值以字面量表格撰寫，並註明出處章節（§19 案例 1–6、§8.1–§8.3、§11.3、spec US2 #2、#3、#4、#6、US3 #2、#3、#5、Edge Cases 的閏年 2 月 29 日、範圍邊界與除夕晚子時、Clarifications 2026-12-14 的春節在立春之後案例）。
   - 逐欄比對；`not_covered` 欄位列入測試報告，不得當作通過，改由 T105 的字面量規則測試涵蓋。
+  - 素材與 spec 沒有給出字面預期值的案例（例如 2024-02-29、2000-02-29 的四柱、§11.3 六個時刻的干支），不在本測試比對；fixture 值直接作為 T106、T120 的獨立預期值。
   - ⛔ 任何不一致：停止並提報專案負責人，先查證並修正素材（憲法原則 V），再更新測試；`MUST NOT` 修改 fixture 值或改寫預期值來遷就。結果記入 research.md R-13（依賴 T049a）
 - [ ] T050 補齊 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`：.NET（MIT）、`lunar_python`（MIT）、PyEphem（MIT）的授權聲明；CWA 顯名；USNO 出處說明；GSFC 要求的 acknowledgment（ΔT，T045）（依賴 T043–T048、T049a）
 - [ ] T051 撰寫 `backend/tests/reference/test_fixture_cross_source.py`（只比對 fixture 之間，不用產品程式碼）：
   - 節氣：寿星 vs PyEphem（TT）、寿星 vs CWA 2026–2028，時間尺度依 R-04 處理，|Δ| ≤ 60 秒。
-  - 寿星 vs USNO：≤ 2026 年 |Δ| ≤ 60 秒；> 2026 年依 TD-4 量化公式 `|(t_寿星_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`（`ΔT_GSFC(y)` 取 NASA GSFC／Espenak 公布的該年 ΔT，來源與版本記入 provenance；R-04、R-13）。
+  - 只比對 SC-001 抽樣年份（`sc001_sample = true`）；寿星全範圍的其餘「節」沒有交叉來源，以 T040 的工具獨立性與 T043 的 provenance 確保來源獨立。
+  - 寿星 vs USNO：≤ 2026 年 |Δ| ≤ 60 秒；> 2026 年（須 T045 的 ΔT 來源查證未觸發停止規則）依 TD-4 量化公式 `|(t_寿星_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`（`ΔT_GSFC(y)` 取 NASA GSFC／Espenak 公布的該年 ΔT，來源與版本記入 provenance；R-04、R-13）。
   - 農曆：.NET vs 寿星（1901-02-19～2101-01-28）、.NET vs CWA（2022–2050），月首與閏月完全一致。
 - [ ] T052 執行 T040、T042、T051。⛔ 任何來源間相差超過 1 分鐘（USNO > 2026 年改以 TD-4 量化公式判定，公式成立者不觸發），或農曆月首不一致時，停止並提報專案負責人；`MUST NOT` 放寬容差或修改 fixture 值。結果記入 research.md R-13
 
@@ -238,7 +252,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 > **RED GATE**：T060–T069 先寫，T070 確認 Red
 
 - [ ] T060 [P] 撰寫 `backend/tests/unit/shared/test_config.py`：
-  - `HBOF_CORS_ALLOWED_ORIGINS` 解析：含 `*`、含路徑或非 https 時拒絕啟動；開發環境只允許明列的 `http://localhost:*`；空值代表不允許任何跨來源。
+  - `HBOF_CORS_ALLOWED_ORIGINS` 解析：含 `*`、含路徑或非 https 時拒絕啟動；開發環境只接受明列的完整 origin，例如 `http://localhost:5173`（埠號萬用等任何萬用字元一律拒絕，FR-035）；空值代表不允許任何跨來源。
   - `HBOF_ENV` 的合法值。
   - 限流預設：每分鐘 60 次、突發 20 次（OD-10）。
   - 受信任代理清單。
@@ -246,7 +260,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `ErrorResponse` 格式 `{error:{code,message,details,request_id}}`。
   - 21 個錯誤碼與 HTTP 狀態碼的對應（openapi `ErrorCode`）。
   - `message` 依錯誤碼查表，不內插輸入值。
-  - `RequestValidationError` → 400 `API_REQUEST_MALFORMED`，`details.fields` 只列欄位路徑，不回顯輸入。
+  - `RequestValidationError` → 400 `API_REQUEST_MALFORMED`，`details.fields` 只列欄位路徑，不回顯輸入；未知鍵等不屬契約的路徑段一律以 `"<unknown>"` 取代（research R-10）。
   - 未處理例外 → 500 `API_INTERNAL_ERROR`，不含細節；404 → `API_NOT_FOUND`；405 → `API_METHOD_NOT_ALLOWED`。
 - [ ] T062 [P] 撰寫 `backend/tests/unit/shared/test_logging.py`：
   - JSON formatter 只輸出白名單欄位（`ts, level, event, request_id, method, route, status, duration_ms, error_code`），丟棄其他 extra。
@@ -297,9 +311,9 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T082 [P] 撰寫 `backend/tests/unit/calendar/test_public_interface.py`：`hbof.calendar` 的匯出名稱與 python-interface §1 完全一致；import `hbof.calendar` 不會載入 fastapi
 - [ ] T082a [P] 撰寫 `backend/tests/integration/test_log_redaction.py` 骨架（SC-008、FR-032；T156 補齊）：
   - 在 `backend/tests/conftest.py` 定義合成金絲雀：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`。
-  - 以真實 app（`create_app()`）對此階段已可觸發的錯誤路徑送出帶金絲雀的請求：`API_REQUEST_MALFORMED`（型別錯誤的本文）、`API_PAYLOAD_TOO_LARGE`、`API_NOT_FOUND`（金絲雀放在路徑）、`API_ORIGIN_NOT_ALLOWED`、`API_INTERNAL_ERROR`（例外訊息含金絲雀）。曆法端點尚未實作，需要請求本文或注入失敗的案例以測試內掛在 `create_app()` 實例上的探針路由觸發（同 T082b）。
-  - 擷取 caplog、stderr、回應 body 與 header，斷言金絲雀字串（含各種格式化形式）出現 0 次。
-  - 只放此階段能轉 Green 的案例；`MUST NOT` 以 `skip`／`xfail` 預留後續案例。
+  - 以真實 app（`create_app()`）對此階段已可觸發的錯誤路徑送出帶金絲雀的請求：`API_REQUEST_MALFORMED`（型別錯誤的本文）、`API_PAYLOAD_TOO_LARGE`、`API_NOT_FOUND`（金絲雀放在路徑）、`API_ORIGIN_NOT_ALLOWED`、`API_INTERNAL_ERROR`（例外訊息含金絲雀）。另加「金絲雀作為鍵名」案例：以金絲雀字串當作請求本文的未知欄位名稱觸發 `API_REQUEST_MALFORMED`，斷言 `details.fields` 以 `"<unknown>"` 取代該路徑段、金絲雀不出現（U2，research R-10）。曆法端點尚未實作，需要請求本文或注入失敗的案例以測試內掛在 `create_app()` 實例上的探針路由觸發（同 T082b）。
+  - 擷取 caplog、stderr、回應 body 與 header，斷言金絲雀字串（含各種格式化形式）出現 0 次（本階段只有錯誤路徑；成功路徑的規則見 T156）。
+  - 只放此階段能轉 Green 的案例；`MUST NOT` 以 `skip`／`xfail` 預留後續案例。各使用者故事以 T094a、T108a、T121a、T133a、T149a 逐步加入該故事的 `CAL_*` 錯誤路徑（G2）。
 - [ ] T082b [P] 撰寫 `backend/tests/contract/test_error_code_matrix.py` 骨架（SC-007、FR-031、FR-036；使用 T011 的工具；T158 補齊）：
   - 建立「錯誤碼 → 觸發方式 → HTTP 狀態碼」的參數化矩陣與共用斷言（`ErrorResponse` schema、`details` 只含白名單欄位、沒有任何部分結果）。
   - 先放 8 個 `API_*` 碼，全部經 HTTP 觸發：`API_REQUEST_MALFORMED`、`API_PAYLOAD_TOO_LARGE`、`API_ORIGIN_NOT_ALLOWED`、`API_HTTPS_REQUIRED`（正式模式）、`API_NOT_FOUND`、`API_METHOD_NOT_ALLOWED`、`API_INTERNAL_ERROR`（注入未預期例外）、`API_SERVICE_UNAVAILABLE`（未就緒的 service 經 `/healthz`）。
@@ -326,7 +340,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 ### Tests for User Story 1（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：只使用合成或參考 fixture（不使用真實使用者 PII）。T088–T095、T095a 執行後 `MUST` 因尚未實作而失敗
+> **RED GATE**：只使用合成或參考 fixture（不使用真實使用者 PII）。T088–T095、T094a、T095a 執行後 `MUST` 因尚未實作而失敗
 
 - [ ] T088 [P] [US1] 撰寫 `backend/tests/unit/calendar/test_timezone_resolver.py`。預期值取自素材與 R-11 的 tzdb 史實，不由被測程式產生：
   - 鐘錶時刻 → 絕對時刻；`standard_offset = utcoffset − dst`。
@@ -353,16 +367,17 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 多重錯誤時依 R-10 優先序只回一個錯誤。
   - 錯誤 `details` 不含輸入值。
 - [ ] T091 [P] [US1] 撰寫 `backend/tests/reference/test_solar_terms_reference.py`（SC-001；fixture 來自 T043–T046）：
-  - 23 年 × 24 節氣，`service.solar_terms(year)` 的分鐘值與 `solar_terms.csv` 相差 ≤ 60 秒，且與 `solar_terms_pyephem.csv` 相差 ≤ 60 秒。
-  - **官方抽樣 MUST-PASS**：USNO（≤ 2026 年的二分二至）與 CWA 2026–2028 全 24 節氣，相差 ≤ 60 秒。USNO > 2026 年依 TD-4 量化公式斷言（同樣必過）：`|(t_ours_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`，`ΔT_GSFC(y)` 取自 `delta_t_gsfc.csv`（T045）；公式成立時把差異記入測試報告，不成立時測試失敗（R-04）。
+  - 23 年 × 24 節氣（`solar_terms.csv` 中 `sc001_sample = true` 的列），`service.solar_terms(year)` 的分鐘值與 `solar_terms.csv` 相差 ≤ 60 秒，且與 `solar_terms_pyephem.csv` 相差 ≤ 60 秒。
+  - **官方抽樣 MUST-PASS**：USNO（≤ 2026 年的二分二至）與 CWA 2026–2028 全 24 節氣，相差 ≤ 60 秒。USNO > 2026 年依 TD-4 量化公式斷言（同樣必過；前提是 T045 的 USNO ΔT 來源查證沒有觸發停止規則）：`|(t_ours_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`，`ΔT_GSFC(y)` 取自 `delta_t_gsfc.csv`（T045）；公式成立時把差異記入測試報告，不成立時測試失敗（R-04）。
   - 2024 立春 = `2024-02-04T08:27:00Z`（素材 §8.2）。
   - 回傳 24 個節氣，依時間排序，含代碼、類別、視黃經與分鐘時刻（US1 #8）。
 - [ ] T092 [P] [US1] 撰寫 `backend/tests/reference/test_boundaries_jie_reference.py`（SC-005 節的部分；US1 #3、#4）：
-  - 參考時刻依 R-08 捨入模糊政策（plan TD-6）分兩類，欄位取自 `solar_terms.csv`（T043）。
+  - 範圍（D2，2026-12-15）：1900–2100 的**全部**「節」交接（約 2,412 個，取自 T043 的全範圍 fixture），不只抽樣年份；區間端點使用 1899-12 大雪與 2101-01 小寒。
+  - 參考時刻依 R-08 捨入模糊政策（plan TD-6，2026-12-15 修訂：只依寿星秒數 `|sec − 30| ≤ 5` 秒）分兩類，欄位取自 `solar_terms.csv`（T043）。
   - **非模糊者**（`rounding_ambiguous = false`）：對每個「節」的**參考**交接分鐘 T（不得使用系統自己算出的時刻），查詢 T−1 與 T+1 分鐘：兩者落在相鄰的節區間；立春時 `is_after_lichun` 同步切換。`t == T` 算交接後（同分鐘規則只在這一類測試）。
   - **模糊者**（`rounding_ambiguous = true`）：出生於 `T_low − 1` 分鐘 ⇒ 交接前；出生於 `T_high + 1` 分鐘 ⇒ 交接後；本系統捨入後的交接分鐘 ∈ {`T_low`, `T_high`}。
-  - 每個「中氣」：非模糊者 T±1 分鐘、模糊者 `T_low − 1`／`T_high + 1` 分鐘，節區間不變。
-  - 涵蓋 1900 年初與 2100 年末。
+  - 每個「中氣」（SC-001 抽樣年份）：非模糊者 T±1 分鐘、模糊者 `T_low − 1`／`T_high + 1` 分鐘，節區間不變。
+  - 測試報告 `MUST` 列出模糊者的筆數與占比（R-08）。
 - [ ] T093 [P] [US1] 撰寫 `backend/tests/reference/test_material_tz_cases.py`（真實 service）：
   - US1 #1：2024-02-04 16:00 → 立春前、小寒→立春區間（丑），附立春交接時刻。
   - US1 #2：17:00 → `2024-02-04T09:00:00Z`、立春後、寅。
@@ -375,13 +390,14 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `GET /api/v1/calendar/solar-terms/{year}` 的回應符合 `SolarTermsResponse`；非整數年份 → 400 `API_REQUEST_MALFORMED`；超出範圍 → 422 `CAL_YEAR_OUT_OF_RANGE`。
   - `POST /api/v1/calendar/birth-moment` 等級 A 的回應符合 `CalendarResult`。
   - `CAL_TIMEZONE_MISSING`、`CAL_TIMEZONE_INVALID`、`CAL_INVALID_DATETIME`、`CAL_YEAR_OUT_OF_RANGE`、`CAL_NONEXISTENT_LOCAL_TIME`、`CAL_AMBIGUOUS_LOCAL_TIME` 都回 422 且符合 `ErrorResponse`。
+- [ ] T094a [P] [US1] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US1 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以帶金絲雀的請求經正式端點觸發 `CAL_TIMEZONE_MISSING`、`CAL_TIMEZONE_INVALID`（金絲雀時區）、`CAL_INVALID_DATETIME`（含 `calendar` 非法值）、`CAL_YEAR_OUT_OF_RANGE`、`CAL_NONEXISTENT_LOCAL_TIME`、`CAL_AMBIGUOUS_LOCAL_TIME`，斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
 - [ ] T095 [P] [US1] 撰寫 `backend/tests/integration/test_http_service_parity.py`（SC-010）：對同一輸入，`serialize(service.resolve_birth_moment(x)) == POST /birth-moment` 的 body；`solar_terms(y)` 與 `GET /solar-terms/{y}` 同理
 - [ ] T095a [P] [US1] 撰寫 `backend/tests/integration/test_determinism.py` 骨架（SC-004、FR-029；T155 補齊）：
   - 等級 A 公曆輸入（含一個 DST 期間與一個立春交接分鐘的輸入）與 `solar_terms(year)` 各重複 1,000 次，序列化結果逐位元組相同。
   - 冷快取與熱快取、新建 service 實例之間結果相同。
   - 只放 US1 完成後能轉 Green 的案例；`MUST NOT` 以 `skip`／`xfail` 預留後續案例。
 
-- [ ] T096 [US1] 建立 `backend/src/hbof/calendar/timezone/resolver.py`、`backend/src/hbof/calendar/domain/solar_terms.py`、`backend/src/hbof/calendar/api/schemas.py` 介面樁與 service／router 方法樁，執行 T088–T095、T095a 確認 Red
+- [ ] T096 [US1] 建立 `backend/src/hbof/calendar/timezone/resolver.py`、`backend/src/hbof/calendar/domain/solar_terms.py`、`backend/src/hbof/calendar/api/schemas.py` 介面樁與 service／router 方法樁，執行 T088–T095、T094a、T095a 確認 Red
 
 ### Implementation for User Story 1
 
@@ -396,7 +412,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `calendar` 只檢查為字串（其他值由領域回 `CAL_INVALID_DATETIME`）；`timezone` 不設長度上限（非法名稱由領域回 `CAL_TIMEZONE_INVALID`）（R-10）。
   - `settings` 值、時分範圍、日期合法性、農曆月日範圍改由領域驗證，回傳 `CAL_*` 錯誤碼，不在 schema 層回 400（plan TD-1：請求 schema 只檢查型別）。
 - [ ] T101 [US1] 在 `backend/src/hbof/calendar/api/router.py` 實作 `POST /api/v1/calendar/birth-moment` 與 `GET /api/v1/calendar/solar-terms/{year}`，只呼叫 `CalendarService`（FR-034）
-- [ ] T102 [US1] 執行 T088–T095、T095a 確認 Green，並在 Python 3.14 上跑完整參考測試，結果補記 research.md R-01。⛔ SC-001 或 SC-005 有任何參考時刻相差超過 1 分鐘時，停止並提報；不得放寬容差或修改預期值。依 R-08 捨入模糊政策處理的模糊參考時刻（本系統交接分鐘 ∈ {`T_low`, `T_high`}），以及依 TD-4 量化公式成立的 USNO > 2026 年差異，不屬停止條件；其他任何超過 1 分鐘的差異仍觸發停止
+- [ ] T102 [US1] 執行 T088–T095、T094a、T095a 確認 Green，並在 Python 3.14 上跑完整參考測試，結果補記 research.md R-01；SC-005 測試報告列出模糊參考時刻的筆數與占比（R-08）。⛔ SC-001 或 SC-005 有任何參考時刻相差超過 1 分鐘時，停止並提報；不得放寬容差或修改預期值。依 R-08 捨入模糊政策處理的模糊參考時刻（寿星秒數 `|sec − 30| ≤ 5` 秒，且本系統交接分鐘 ∈ {`T_low`, `T_high`}），以及依 TD-4 量化公式成立的 USNO > 2026 年差異，不屬停止條件；其他任何超過 1 分鐘的差異，以及非模糊者的系統交接分鐘 ≠ 參考分鐘，仍觸發停止；`MUST NOT` 自行擴大模糊門檻（門檻變更須負責人核准）
 
 **Checkpoint**：US1 可單獨驗收（MVP）
 
@@ -410,7 +426,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 ### Tests for User Story 2（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T103–T108 執行後 `MUST` 失敗
+> **RED GATE**：T103–T108、T108a 執行後 `MUST` 失敗
 
 - [ ] T103 [P] [US2] 撰寫 `backend/tests/unit/calendar/test_sexagenary.py`。全部以字面量表格撰寫：
   - 60 甲子全表；五虎遁 10 年干 × 12 月支全表；五鼠遁 10 日干 × 12 時支全表。
@@ -431,6 +447,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 結果不含藏干、十神、納音、長生、大運或任何紫微欄位（FR-020）。
 - [ ] T106 [P] [US2] 撰寫 `backend/tests/reference/test_material_bazi_cases.py`（真實 service）：
   - 凡屬 `sexagenary_cases.csv`（T049a）收錄的案例，預期值一律取自該 fixture（已經 T049b 與素材交叉核對）；`not_covered` 欄位改以字面量預期值，並註明由 T105 的規則測試涵蓋。
+  - 2026-12-15 起，§11.3 六個時刻（含日柱）、2024-02-29 與 2000-02-29 四柱、1900-01-01 己亥年柱、2100-12-31 23:30 進日、除夕 2024-02-09 23:30 都已收錄於 T049a 的 fixture（C2）。fixture 無法表達的案例或欄位（`not_covered`，例如除夕的有效農曆日期），預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103）。
   - SC-003：八字素材 §19 案例 1–6。
   - US2 #2：1949-10-01、2000-01-01。
   - US2 #3：2024-02-10 23:30 `no_advance` → 日柱甲辰、時柱甲子；加上 `next_day` → 時柱丙子。
@@ -444,14 +461,17 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 2024-02-29、2000-02-29 的四柱。
   - 範圍邊界：1900-01-01 → 1900 立春前，年柱己亥（35）；2100-12-31 23:30 晚子時進為 2101-01-01，屬合法緩衝。
 - [ ] T107 [P] [US2] 撰寫 `backend/tests/reference/test_boundaries_pillars_reference.py`（SC-005；依 R-08 捨入模糊政策，同 T092）：
+  - 範圍：1900–2100 全部「節」交接（約 2,412 個，D2，2026-12-15）；模糊判定只依寿星秒數 `|sec − 30| ≤ 5` 秒（TD-6 修訂）。
   - 非模糊的「節」：參考 T±1 分鐘月柱切換；立春時年柱與月柱同步切換。模糊的「節」：`T_low − 1` 分鐘為交接前的月柱（與年柱），`T_high + 1` 分鐘為交接後；同分鐘規則只在非模糊者測試。
-  - 每個中氣：非模糊者 T±1 分鐘、模糊者 `T_low − 1`／`T_high + 1` 分鐘，月柱不變。
+  - 每個中氣（SC-001 抽樣年份）：非模糊者 T±1 分鐘、模糊者 `T_low − 1`／`T_high + 1` 分鐘，月柱不變。
   - 以真實 service 驗證時辰交界 ±1 分鐘的時柱切換。
+  - 測試報告列出模糊者的筆數與占比（R-08）。
 - [ ] T108 [P] [US2] 撰寫 `backend/tests/contract/test_contract_birth_moment_pillars.py`：
   - 回應含 `ShichenResult`、四柱、`year_pillar_by_boundary`、`settings_applied`、`rule`，並符合 schema。
-  - `settings` 未知欄位或值 → 422 `CAL_UNKNOWN_RULE_SETTING`（不是 400）。
+  - `settings` 未知欄位或值 → 422 `CAL_UNKNOWN_RULE_SETTING`（不是 400）；未知欄位時 `details.field == "<unknown>"`，已知欄位的非法值時 `details.field` 為該欄位名稱（research R-10）。
+- [ ] T108a [P] [US2] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US2 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：`CAL_UNKNOWN_RULE_SETTING` 分別以金絲雀字串作為 `settings` 的未知欄位名稱與作為已知欄位的值觸發，斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次，且未知欄位時 `details.field == "<unknown>"`（U2）
 
-- [ ] T109 [US2] 建立 `backend/src/hbof/calendar/domain/{sexagenary,shichen}.py` 介面樁，執行 T103–T108 確認 Red
+- [ ] T109 [US2] 建立 `backend/src/hbof/calendar/domain/{sexagenary,shichen}.py` 介面樁，執行 T103–T108、T108a 確認 Red
 
 ### Implementation for User Story 2
 
@@ -462,7 +482,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 以 `effective_date` 查東八區月表，得出原與有效農曆日期（FR-010）。
   - `settings_applied`、`RuleManifest`。
 - [ ] T113 [US2] 更新 `backend/src/hbof/calendar/api/schemas.py` 的回應欄位與 settings 輸入轉換
-- [ ] T114 [US2] 執行 T103–T108 確認 Green
+- [ ] T114 [US2] 執行 T103–T108、T108a 確認 Green；SC-005 測試報告列出模糊參考時刻的筆數與占比
 
 **Checkpoint**：US1、US2 都能單獨驗收
 
@@ -476,7 +496,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 ### Tests for User Story 3（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T115–T121 執行後 `MUST` 失敗
+> **RED GATE**：T115–T121、T121a 執行後 `MUST` 失敗
 
 - [ ] T115 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_data_quality.py`：
   - 等級 A／B／C／D 的判定（FR-021）。
@@ -493,7 +513,9 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `NEAR_JIE_TRANSITION`、`NEAR_SHICHEN_BOUNDARY`、`LATE_ZI_HOUR`、`YEAR_BOUNDARY_DIFFERS`、`DST_IN_EFFECT`、`LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER` 各自的觸發與不觸發。
   - 差距 30 分鐘觸發、31 分鐘不觸發。
   - 同分鐘 `t == T` 觸發 `NEAR_JIE_TRANSITION` 且 `distance_minutes = 0`（Clarification）。
-  - `affected_fields` 非空，並由反事實重算得出（R-08）。
+  - `affected_fields` 一律非空，並依旗標類別驗證（R-08、data-model §1.4，2026-12-15 補正）：
+    - **時刻類與設定類**（`NEAR_JIE_TRANSITION`、`NEAR_SHICHEN_BOUNDARY`、`LATE_ZI_HOUR`、`YEAR_BOUNDARY_DIFFERS`）：`affected_fields` 由反事實重算得出；測試以合成 provider 構造情境，預期欄位以字面量撰寫，不由被測程式產生。
+    - **事實類**（`DST_IN_EFFECT`、`LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER`）：`affected_fields` 等於 data-model §1.4 固定對照表的字面值，例如 `DST_IN_EFFECT` → `["moment.local_standard"]`；`LEAP_MONTH` 依原始與有效農曆日期哪一個是閏月；`LOCAL_LUNAR_TABLE_MAY_DIFFER` 在 `year_boundary = lunar_new_year` 時另含 `year_pillar`。
   - `LOCAL_LUNAR_TABLE_MAY_DIFFER` 對 `Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`、`Asia/Saigon` 觸發，對 `Asia/Taipei`、`Asia/Tokyo` 不觸發（FR-014）。
 - [ ] T118 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_limitations.py`：
   - `HOUR_UNKNOWN`、`MINUTE_UNKNOWN`、`TRANSITION_WITHIN_WINDOW`。
@@ -509,24 +531,26 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T120 [P] [US3] 撰寫 `backend/tests/reference/test_material_partial_cases.py`（真實 service；US3 #1 的年月日柱與農曆日期、US3 #2 兩組候選的年月柱，預期值取自 `sexagenary_cases.csv`（T049a，已經 T049b 與素材交叉核對））：
   - US3 #1（§8.1 阿哲）：等級 C；丙子、甲午、丙戌；1996 年五月初三；時柱不可判定；含 `LATE_ZI_ADVANCE_POSSIBLE`。
   - US3 #2：2024-02-04 時辰不詳 → 癸卯乙丑／甲辰丙寅兩組候選。
-  - US3 #3：只知辰時，分別取時辰內有節交接與沒有節交接的日期（取自 fixture）。
+  - US3 #3：只知辰時，分別取時辰內有節交接與沒有節交接的日期（取自 fixture）；候選年月柱預期值取自 `sexagenary_cases.csv`（T049a，C2）。
   - US3 #4：子時未指明 → 錯誤。
-  - US3 #5：等級 D，取一個「節」交接日的農曆日期 → 月柱兩組候選。
-  - US3 #6：各旗標情境與 `affected_fields`。
+  - US3 #5：等級 D，取一個「節」交接日的農曆日期 → 月柱兩組候選；候選年月柱預期值取自 `sexagenary_cases.csv`（T049a，C2）。
+  - US3 #6：各旗標情境與 `affected_fields`（時刻與設定類依反事實、事實類依 data-model §1.4 固定對照表）。
+  - fixture 無法表達的案例或欄位，預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103）。
 - [ ] T121 [P] [US3] 撰寫 `backend/tests/contract/test_contract_birth_moment_partial.py`：
   - 等級 B／C／D 回 200、`is_partial = true`，`candidates` 與 `limitations` 符合 schema。
   - `CAL_ZI_HOUR_UNSPECIFIED`、`CAL_INSUFFICIENT_INPUT`、`CAL_INVALID_LUNAR_DATE` 回 422。
+- [ ] T121a [P] [US3] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US3 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以帶金絲雀日期的公曆或農曆輸入觸發 `CAL_ZI_HOUR_UNSPECIFIED`、`CAL_INSUFFICIENT_INPUT`（含 `date_uncertain = true`）、`CAL_INVALID_LUNAR_DATE`（農曆輸入），斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
 
-- [ ] T122 [US3] 建立 `backend/src/hbof/calendar/domain/{data_quality,flags}.py`、`backend/src/hbof/calendar/data/local_lunar_table_regions.py` 介面樁，執行 T115–T121 確認 Red
+- [ ] T122 [US3] 建立 `backend/src/hbof/calendar/domain/{data_quality,flags}.py`、`backend/src/hbof/calendar/data/local_lunar_table_regions.py` 介面樁，執行 T115–T121、T121a 確認 Red
 
 ### Implementation for User Story 3
 
 - [ ] T123 [P] [US3] 實作 `backend/src/hbof/calendar/domain/data_quality.py`（等級、窗口、E／F 拒絕）
 - [ ] T124 [P] [US3] 實作 `backend/src/hbof/calendar/data/local_lunar_table_regions.py`（R-11 時區清單；屬規則版本的一部分，納入 T024 的指紋）。依 R-07 草稿程序更新規則指紋登記值，並在登記表記錄「T124：建立時區清單」
-- [ ] T125 [US3] 實作 `backend/src/hbof/calendar/domain/flags.py`（7 個旗標、反事實重算 `affected_fields`、敏感區間取自 `RuleManifest`）
+- [ ] T125 [US3] 實作 `backend/src/hbof/calendar/domain/flags.py`（7 個旗標；時刻類與設定類以反事實重算 `affected_fields`，事實類依 data-model §1.4 固定對照表；敏感區間取自 `RuleManifest`）
 - [ ] T126 [US3] 在 `backend/src/hbof/calendar/application/service.py` 串接等級判定、窗口計算、候選、限制說明、旗標，以及農曆輸入路徑（農曆 → 公曆民用日期 → 相同管線）
 - [ ] T127 [US3] 更新 `backend/src/hbof/calendar/api/schemas.py`：`TimeInput` 以 `precision` 為 discriminator，加入 `lunar_date`、`date_uncertain`、`occurrence`
-- [ ] T128 [US3] 執行 T115–T121 確認 Green
+- [ ] T128 [US3] 執行 T115–T121、T121a 確認 Green
 
 **Checkpoint**：US1–US3 都能單獨驗收
 
@@ -544,7 +568,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 ### Tests for User Story 4（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T130–T134 執行後 `MUST` 失敗
+> **RED GATE**：T130–T134、T133a 執行後 `MUST` 失敗
 
 - [ ] T130 [P] [US4] 撰寫 `backend/tests/reference/test_lunar_daily_reference.py`（SC-002、FR-013）：
   - 1900-01-01～2100-12-31 每一天的 `gregorian_to_lunar`，與參考月首展開的逐日表 100% 一致：1901-02-19 起比對 .NET，之前比對寿星。
@@ -561,17 +585,19 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - R-06 歷史月首 1914-11-17、1916-02-03、1920-11-10（經覆寫對齊）。
 - [ ] T132 [P] [US4] 撰寫 `backend/tests/unit/calendar/test_lunar_conversion_service.py`：
   - `gregorian_to_lunar`、`lunar_to_gregorian`、`lunar_year_info` 的回傳（`LunarConversion` 含 `LunarYearInfo`：正月初一、閏月、各月大小，FR-011）。
-  - US4 #7：`Asia/Seoul`、`Asia/Ho_Chi_Minh` 仍以東八區換算，結果標明基準並帶 `LOCAL_LUNAR_TABLE_MAY_DIFFER`。
-  - 閏月帶 `LEAP_MONTH`。
+  - US4 #7：`Asia/Seoul`、`Asia/Ho_Chi_Minh` 仍以東八區換算，結果標明基準並帶 `LOCAL_LUNAR_TABLE_MAY_DIFFER`（`affected_fields == ["lunar_date", "lunar_year_info"]`，data-model §1.4）。
+  - 閏月帶 `LEAP_MONTH`（`affected_fields == ["lunar_date"]`）。
+  - `LunarConversion` 與 `LunarYearInfo` 都帶 `rule`（data-model §2.9）。
   - US4 #8：其他 `lunar_table_basis` → `CAL_UNKNOWN_RULE_SETTING`。
   - 非法時區 → `CAL_TIMEZONE_INVALID`。
   - 範圍：公曆 1900–2100；`lunar_year_info` 1899–2100。
 - [ ] T133 [P] [US4] 撰寫 `backend/tests/contract/test_contract_lunar.py`：
   - `POST /lunar/from-gregorian`、`POST /lunar/to-gregorian`、`GET /lunar/years/{lunar_year}` 的回應符合 schema。
   - 各端點 `x-error-codes` 列出的每個錯誤碼都回 422 與 `ErrorResponse`。
+- [ ] T133a [P] [US4] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US4 三個農曆端點的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以帶金絲雀的請求觸發 `CAL_INVALID_LUNAR_DATE`、`CAL_INVALID_DATETIME`、`CAL_YEAR_OUT_OF_RANGE`、`CAL_TIMEZONE_INVALID`、`CAL_UNKNOWN_RULE_SETTING`（含金絲雀作為未知欄位名稱），斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
 - [ ] T134 [P] [US4] 在 `backend/tests/integration/test_http_service_parity.py` 加入三個農曆端點的 parity 案例（SC-010）
 
-- [ ] T135 [US4] 建立 service 農曆方法與 router 端點介面樁，執行 T130–T134 確認 Red
+- [ ] T135 [US4] 建立 service 農曆方法與 router 端點介面樁，執行 T130–T134、T133a 確認 Red
 
 ### Implementation for User Story 4
 
@@ -580,6 +606,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T138 [US4] 執行 T130、T131，把所有月首差異整理成 `specs/001-calendar-foundation/lunar-override-review.md`：
   - 每列列出：農曆年月與閏月、本系統精確朔時刻（UTC+8）、.NET 值、寿星值、CWA 值（有的話）、GSFC 輔助值（有的話）、建議的覆寫值與理由。
   - 依 OD-03／OD-04，預期差異只在 1899–1928 與 2097-08。
+  - 1901-02-19 之前（.NET 表範圍外）以寿星為主要參考（spec FR-013，2026-12-15）；這段的覆寫候選同樣逐列送 T140 核准，並註明證據來源（含 T139 的人工查核結果，不提交中研院資料）。
   - ⛔ 其他年份出現差異時，停止並提報，不得列為覆寫候選。
 - [ ] T139 [US4] 人工查核：以中研院「兩千年中西曆轉換」逐月比對 1898-12～1901-02（這段只有寿星一個開放來源），結果記入 `lunar-override-review.md`（不提交中研院資料，R-06）
 - [ ] T140 [US4] 🔒 專案負責人**逐列**核准 `lunar-override-review.md` 的覆寫候選：
@@ -588,7 +615,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 有任何列被拒時，依 OD-03 說明另行處理，可能需要修改 spec。
   - 本檢查點只阻擋 T141、T142；US5 與 Polish 中不依賴農曆全範圍結果的任務可以繼續。
 - [ ] T141 [US4] 只把 T140 核准的列加入 `backend/src/hbof/calendar/data/lunar_authority_overrides.csv`，每列附 source、url、retrieved_at、reason、approved_by、approved_date，並更新 `lunar_override_table_version`；依 R-07 草稿程序更新規則指紋登記值，並在登記表記錄「T141：加入 T140 核准的覆寫列」。`MUST NOT` 為了讓測試通過而新增未核准或未查證的覆寫
-- [ ] T142 [US4] 執行 T130–T134 確認 Green（SC-002 100%）
+- [ ] T142 [US4] 執行 T130–T134、T133a 確認 Green（SC-002 100%）
 
 **Checkpoint**：US1–US4 都能單獨驗收
 
@@ -607,7 +634,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 ### Tests for User Story 5（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T145–T149 執行後 `MUST` 失敗
+> **RED GATE**：T145–T149、T149a 執行後 `MUST` 失敗
 
 - [ ] T145 [P] [US5] 撰寫 `backend/tests/unit/calendar/test_true_solar_time.py`：
   - 公式 `corrected = instant_utc + round(lon × 240) s + EoT`（FR-025）。
@@ -626,15 +653,16 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 經度超出 −180～180、NaN 或 inf → `CAL_LONGITUDE_INVALID`。
   - US5 #6：未啟用真太陽時但提供經度，且校正與否會讓時辰不同 → `TRUE_SOLAR_TIME_SENSITIVE`，附 `affected_fields`。
 - [ ] T149 [P] [US5] 撰寫 `backend/tests/contract/test_contract_birth_moment_tst.py`：`TrueSolarTimeCorrection` 符合 schema；`CAL_LONGITUDE_REQUIRED`、`CAL_LONGITUDE_INVALID` 回 422；`TRUE_SOLAR_TIME_SENSITIVE` 旗標符合 schema
+- [ ] T149a [P] [US5] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US5 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以金絲雀經度（123.4567 與超出範圍的變體）與金絲雀出生時刻觸發 `CAL_LONGITUDE_REQUIRED`、`CAL_LONGITUDE_INVALID`，斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
 
-- [ ] T150 [US5] 建立 `backend/src/hbof/calendar/astronomy/equation_of_time.py`、`backend/src/hbof/calendar/domain/true_solar_time.py` 介面樁，執行 T145–T149 確認 Red
+- [ ] T150 [US5] 建立 `backend/src/hbof/calendar/astronomy/equation_of_time.py`、`backend/src/hbof/calendar/domain/true_solar_time.py` 介面樁，執行 T145–T149、T149a 確認 Red
 
 ### Implementation for User Story 5
 
 - [ ] T151 [P] [US5] 實作 `backend/src/hbof/calendar/astronomy/equation_of_time.py`（`EoT = GAST − RA☉ + 12h − UT1`，正規化）
 - [ ] T152 [P] [US5] 實作 `backend/src/hbof/calendar/domain/true_solar_time.py`（純函式公式與明細，輸入為均時差）
 - [ ] T153 [US5] 在 `backend/src/hbof/calendar/domain/flags.py` 加入 `TRUE_SOLAR_TIME_SENSITIVE`（反事實）。在 `backend/src/hbof/calendar/application/service.py` 串接：等級 A 且啟用時，以 `judgment_basis = true_solar_time` 判定日期、時辰與晚子時；節氣仍以原絕對時刻比較
-- [ ] T154 [US5] 執行 T145–T149 確認 Green
+- [ ] T154 [US5] 執行 T145–T149、T149a 確認 Green
 
 **Checkpoint**：五個使用者故事都能單獨驗收
 
@@ -648,16 +676,18 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 代表性輸入（等級 A、B、C、D、農曆輸入、啟用真太陽時、候選、旗標）各重複 1,000 次，序列化結果逐位元組相同。
   - 冷快取與熱快取、新建 service 實例之間結果相同。
   - 經 HTTP 重複時 body 相同；`X-Request-Id` 只在 header。
-- [ ] T156 [P] 補齊並執行 `backend/tests/integration/test_log_redaction.py`（SC-008、FR-032；骨架與金絲雀為 T082a）：
-  - 擴充到所有錯誤碼（含全部 `CAL_*`）與五個端點的成功路徑；探針路由改用正式端點。
-  - 擷取 caplog、stderr、回應 body 與 header，斷言金絲雀字串（含各種格式化形式）出現 0 次。
+- [ ] T156 [P] 補齊並執行 `backend/tests/integration/test_log_redaction.py`（SC-008、FR-032；骨架與金絲雀為 T082a，各故事已由 T094a、T108a、T121a、T133a、T149a 逐步擴充）：
+  - 補齊尚未涵蓋的錯誤碼（目標：全部 13 個 `CAL_*` 與 8 個 `API_*`），並加入五個端點的成功路徑；探針路由改用正式端點。
+  - **錯誤路徑**：擷取 caplog、stderr、回應 header 與回應 body，斷言金絲雀字串（含各種格式化形式）出現 0 次。
+  - **成功路徑**：只擷取 caplog、stderr 與回應 header 斷言 0 次；**不**斷言回應 body，因為成功回應本來就會合法回傳輸入衍生值（例如 `moment.clock_local`、`true_solar_time.longitude`），與 SC-008（只約束日誌與錯誤回應）及 quickstart §4 一致（I1，2026-12-15）。
+  - 「金絲雀作為鍵名」：以金絲雀字串作為請求本文的未知欄位名稱（`API_REQUEST_MALFORMED`）與 `settings` 的未知欄位名稱（`CAL_UNKNOWN_RULE_SETTING`），斷言錯誤回應以 `"<unknown>"` 表示、金絲雀出現 0 次（U2）。
 - [ ] T157 [P] 撰寫並執行 `backend/tests/integration/test_http_security.py`（SC-010、FR-035），以真實 app 對 5 個端點驗證：
   - 超過限額的請求 100% 回 429＋`Retry-After`＋`CAL_RATE_LIMITED`。
   - 不允許的 Origin 100% 回 403，且沒有 `Access-Control-Allow-Origin`；不允許來源的預檢被拒。
   - 正式模式下非 HTTPS 回 403 `API_HTTPS_REQUIRED` 並附 HSTS。
   - `/healthz` 不受限流。
 - [ ] T158 [P] 補齊並執行 `backend/tests/contract/test_error_code_matrix.py`（SC-007、FR-031、FR-036；骨架與 8 個 `API_*` 案例為 T082b）：
-  - 13 個 `CAL_*`＋8 個 `API_*` 錯誤碼經 HTTP 各至少觸發一次；T082b 的探針路由改用正式端點。`API_INTERNAL_ERROR` 以 dependency override 注入失敗；`API_SERVICE_UNAVAILABLE` 以未就緒的 service 觸發；`API_NOT_FOUND`、`API_METHOD_NOT_ALLOWED`、`API_PAYLOAD_TOO_LARGE`、`API_REQUEST_MALFORMED`、`API_ORIGIN_NOT_ALLOWED`、`API_HTTPS_REQUIRED` 都要涵蓋。
+  - 13 個 `CAL_*`（12 個領域層＋`CAL_RATE_LIMITED`）＋8 個 `API_*` 錯誤碼經 HTTP 各至少觸發一次；`API_NOT_FOUND`、`API_METHOD_NOT_ALLOWED` 的回應對照契約 `components/responses` 的 `NotFound`、`MethodNotAllowed`（全域回應，不掛個別 path；research R-17）；T082b 的探針路由改用正式端點。`API_INTERNAL_ERROR` 以 dependency override 注入失敗；`API_SERVICE_UNAVAILABLE` 以未就緒的 service 觸發；`API_NOT_FOUND`、`API_METHOD_NOT_ALLOWED`、`API_PAYLOAD_TOO_LARGE`、`API_REQUEST_MALFORMED`、`API_ORIGIN_NOT_ALLOWED`、`API_HTTPS_REQUIRED` 都要涵蓋。
   - spec Edge Cases 的每種錯誤情境都逐條列為案例。
   - 斷言 HTTP 狀態碼對應、`ErrorResponse` schema、`details` 只含白名單欄位、沒有任何部分結果。
 - [ ] T159 [P] 撰寫並執行 `backend/tests/perf/test_latency.py`（marker `perf`；SC-009），量測條件依 R-14：
@@ -692,7 +722,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 - [ ] T169 以獨立 agent 執行 `sdd-review`（`code` 角色）：審查實作與 spec、plan、contracts、tasks 的符合性、架構邊界、TDD 紀錄與 Red／Green 紀錄
 - [ ] T170 [P] 以**另一個**獨立 agent 執行 `sdd-review`（`qa` 角色）：QA 與資安測試，包括限流、CORS／Origin、日誌遮蔽、輸入驗證、錯誤回應不含個資、依賴與容器掃描結果
 - [ ] T171 以獨立 agent 執行 `sdd-review`（`coordinator` 角色），整合 T169、T170 的報告並裁決
-- [ ] T172 🔒 專案負責人確認：P0／P1 全部處理完畢、CI 全綠（含 CodeQL、Gitleaks、依賴掃描）、T140 覆寫核准紀錄完整，並記錄「合併核准：Approved YYYY-MM-DD」後才可合併到 `main`
+- [ ] T172 🔒 專案負責人確認：P0／P1 全部處理完畢、CI 全綠（含 CodeQL、Gitleaks、依賴掃描）、沒有逾期未修補的 Critical（7 日）／High（30 日）依賴漏洞（plan「依賴漏洞修補政策」，D3）、T140 覆寫核准紀錄完整，並記錄「合併核准：Approved YYYY-MM-DD」後才可合併到 `main`
 
 ---
 
@@ -709,11 +739,11 @@ Phase 0（T001–T002 🔒）
         2C（T040–T052，含 T049a、T049b；可與 2A、2B 平行；T055 需要 T047）
         2E（T060–T080，只需要 Phase 1）
         2F（T081–T087，含 T082a、T082b；需要 2A、2B、2D、2E）
-      → US1（T088–T102，含 T095a）
-        → US2（T103–T114）
-          → US3（T115–T128）
-            → US4（T129–T142；T140 🔒 只阻擋 T141、T142）
-            → US5（T143–T154；需要 US2，flags 需要 US3；可與 US4 平行）
+      → US1（T088–T102，含 T094a、T095a）
+        → US2（T103–T114，含 T108a）
+          → US3（T115–T128，含 T121a）
+            → US4（T129–T142，含 T133a；T140 🔒 只阻擋 T141、T142）
+            → US5（T143–T154，含 T149a；需要 US2，flags 需要 US3；可與 US4 平行）
               → Phase 8 Polish（T155–T168；T165 需要 T141）
                 → Phase 9 合併前審查（T169–T172 🔒）
 ```
@@ -725,7 +755,8 @@ Phase 0（T001–T002 🔒）
 - **US5**：依賴 US2（時辰與日柱）、US3（旗標框架）；與 US4 互不依賴，可以平行。
 - **契約測試**（T082b、T094、T108、T121、T133、T149、T158）：另外依賴 T011 的工具決策。
 - **素材基準案例**：T106、T120 的預期值取自 T049a 的 fixture，且 T049b 必須通過（未觸發停止規則）。
-- **跨切面骨架**：T155、T156、T158 分別補齊 T095a、T082a、T082b 的骨架。
+- **跨切面骨架**：T155、T156、T158 分別補齊 T095a、T082a、T082b 的骨架。日誌遮蔽測試（T082a）在各故事由 T094a、T108a、T121a、T133a、T149a 逐步加入該故事的 `CAL_*` 錯誤路徑（同 T134 擴充 parity 的模式），T156 只補齊剩餘案例與成功路徑。這五個任務與 T082a 編輯同一檔案，跨故事依序進行。
+- **USNO > 2026 年斷言**：T051、T091 的 > 2026 年部分另外依賴 T045 的 ΔT 來源查證（未觸發停止規則）。
 
 ### Within Each Phase
 
@@ -741,9 +772,10 @@ Phase 0（T001–T002 🔒）
 | T002 | 🔒 設計定案核准 | Phase 1 之後全部 |
 | T008 | ⛔ tools 套件無法安裝 | 2C 相關 fixture |
 | T013 | ⛔ DE440s checksum 不一致 | T014 之後的星曆相關工作 |
+| T045 | ⛔ USNO API 採用的 ΔT 與 NASA GSFC 公布值有實質差異或無法確認（U3，2026-12-15） | T051、T091 的 USNO > 2026 年斷言 |
 | T049b | ⛔ 素材四柱基準案例與獨立來源（寿星）不一致 | T106、T120 與相關素材的修正（先查證並修正素材） |
 | T052 | ⛔ 參考來源間相差超過 1 分鐘（USNO > 2026 年依 TD-4 公式判定）或月首不一致 | 使用該 fixture 的測試 |
-| T102 | ⛔ SC-001／SC-005 超過 1 分鐘（R-08 捨入模糊政策與 TD-4 公式成立者除外） | US1 驗收 |
+| T102 | ⛔ SC-001／SC-005 超過 1 分鐘，或非模糊參考時刻的系統交接分鐘 ≠ 參考分鐘（R-08 捨入模糊政策〔寿星秒數 ≤ 5 秒〕與 TD-4 公式成立者除外；不得自行擴大門檻） | US1 驗收 |
 | T138 | ⛔ 出現 OD-03／OD-04 範圍以外的農曆差異 | US4 驗收 |
 | T140 | 🔒 覆寫表逐列核准 | T141、T142、T165 |
 | T172 | 🔒 合併核准 | 合併到 `main` |
@@ -768,6 +800,7 @@ T091 tests/reference/test_solar_terms_reference.py
 T092 tests/reference/test_boundaries_jie_reference.py
 T093 tests/reference/test_material_tz_cases.py
 T094 tests/contract/test_contract_solar_terms.py ＋ test_contract_birth_moment_basic.py
+T094a tests/integration/test_log_redaction.py（US1 的 CAL_* 錯誤路徑）
 T095 tests/integration/test_http_service_parity.py
 T095a tests/integration/test_determinism.py（骨架）
 # T096 確認 Red 後，可平行實作：
@@ -777,7 +810,7 @@ T098 domain/solar_terms.py   ∥   T100 api/schemas.py
 ## Parallel Example: User Story 2
 
 ```text
-T103 test_sexagenary.py ∥ T104 test_shichen.py ∥ T105 test_pillars.py ∥ T106 test_material_bazi_cases.py ∥ T107 test_boundaries_pillars_reference.py ∥ T108 test_contract_birth_moment_pillars.py
+T103 test_sexagenary.py ∥ T104 test_shichen.py ∥ T105 test_pillars.py ∥ T106 test_material_bazi_cases.py ∥ T107 test_boundaries_pillars_reference.py ∥ T108 test_contract_birth_moment_pillars.py ∥ T108a test_log_redaction.py（US2 錯誤路徑）
 # T109 Red 後：
 T110 domain/sexagenary.py ∥ T111 domain/shichen.py
 ```
@@ -785,7 +818,7 @@ T110 domain/sexagenary.py ∥ T111 domain/shichen.py
 ## Parallel Example: User Story 3
 
 ```text
-T115 test_data_quality.py ∥ T116 test_candidates.py ∥ T117 test_flags.py ∥ T118 test_limitations.py ∥ T119 test_lunar_input_path.py ∥ T120 test_material_partial_cases.py ∥ T121 test_contract_birth_moment_partial.py
+T115 test_data_quality.py ∥ T116 test_candidates.py ∥ T117 test_flags.py ∥ T118 test_limitations.py ∥ T119 test_lunar_input_path.py ∥ T120 test_material_partial_cases.py ∥ T121 test_contract_birth_moment_partial.py ∥ T121a test_log_redaction.py（US3 錯誤路徑）
 # T122 Red 後：
 T123 domain/data_quality.py ∥ T124 data/local_lunar_table_regions.py
 ```
@@ -794,14 +827,14 @@ T123 domain/data_quality.py ∥ T124 data/local_lunar_table_regions.py
 
 ```text
 T129 fetch_gsfc_moon_phases.py（fixture）
-T130 test_lunar_daily_reference.py ∥ T131 test_material_lunar_cases.py ∥ T132 test_lunar_conversion_service.py ∥ T133 test_contract_lunar.py ∥ T134 parity 擴充
+T130 test_lunar_daily_reference.py ∥ T131 test_material_lunar_cases.py ∥ T132 test_lunar_conversion_service.py ∥ T133 test_contract_lunar.py ∥ T133a test_log_redaction.py（US4 錯誤路徑） ∥ T134 parity 擴充
 # 等待 T140 🔒 期間，可平行進行 US5（T143 之後）
 ```
 
 ## Parallel Example: User Story 5
 
 ```text
-T145 test_true_solar_time.py ∥ T146 test_equation_of_time.py ∥ T147 test_equation_of_time_reference.py ∥ T148 test_material_tst_cases.py ∥ T149 test_contract_birth_moment_tst.py
+T145 test_true_solar_time.py ∥ T146 test_equation_of_time.py ∥ T147 test_equation_of_time_reference.py ∥ T148 test_material_tst_cases.py ∥ T149 test_contract_birth_moment_tst.py ∥ T149a test_log_redaction.py（US5 錯誤路徑）
 # T150 Red 後：
 T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 ```
@@ -862,19 +895,19 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 | FR-029 確定性 | T024、T095a、T155 | T084（純函式快取） |
 | FR-030 規則變更升版＋回歸測試 | T024 | T030、T165 |
 | FR-031 一致錯誤碼、錯誤時無部分結果；請求只檢查型別 | T022、T061、T082b、T090、T108、T158 | T028、T072、T100 |
-| FR-032 無狀態、日誌與錯誤不含個資 | T022、T061、T062、T068、T081、T082a、T156 | T073、T079、T084 |
+| FR-032 無狀態、日誌與錯誤不含個資；不回顯未知欄位名稱 | T022、T023、T061、T062、T068、T081、T082a、T094a、T108a、T121a、T133a、T149a、T156 | T028、T072、T073、T079、T084 |
 | FR-033 程式內介面、單一實作 | T081、T082 | T084、T085 |
 | FR-034 公開唯讀端點呼叫同一實作 | T095、T134 | T101、T137 |
 | FR-035 限流、CORS、後端驗證、TLS | T060、T063–T067、T157 | T071、T074–T078、T086、T161 |
 | FR-036 契約與整合測試涵蓋每個錯誤碼 | T011、T082b、T094、T108、T121、T133、T149、T158 | — |
-| SC-001 節氣 ±1 分鐘（23 年 × 24；USNO > 2026 年依 TD-4 公式） | T091（fixture：T043–T046、T051） | T038、T098 |
+| SC-001 節氣 ±1 分鐘（23 年 × 24；USNO > 2026 年依 TD-4 公式，前提由 T045 查證） | T091（fixture：T043–T046、T051） | T038、T098 |
 | SC-002 農曆逐日 100% | T130（fixture：T046–T048、T051） | T057、T058、T138–T141 |
 | SC-003 §19 案例 1–6；§8.1–§8.5、§8.7 | T106、T093、T120、T131（獨立交叉核對：T049a、T049b） | T110–T112 |
 | SC-004 1,000 次重跑一致 | T095a、T155 | — |
-| SC-005 節與時辰交界 ±1 分鐘（捨入模糊政策 TD-6） | T092、T104、T107（fixture 欄位：T043） | T098、T111 |
+| SC-005 1900–2100 全部「節」與時辰交界 ±1 分鐘（捨入模糊政策 TD-6，2026-12-15 修訂；D2） | T092、T104、T107（全範圍 fixture 與模糊欄位：T043） | T098、T111 |
 | SC-006 §11.1–§11.4 範圍內案例 | T092、T104、T106、T093、T131（範圍外項目見下方說明） | — |
 | SC-007 Edge Case 錯誤碼且無部分結果 | T082b、T090、T158 | — |
-| SC-008 日誌與錯誤回應不含個資 | T062、T068、T082a、T156 | T073、T079 |
+| SC-008 日誌與錯誤回應不含個資 | T062、T068、T082a、T094a、T108a、T121a、T133a、T149a、T156 | T073、T079 |
 | SC-009 p95 < 1 秒（量測條件見 R-14） | T159 | T084（年度快取） |
 | SC-010 parity、限流、CORS | T063、T064、T095、T134、T157 | T074、T075、T101、T137 |
 
@@ -904,6 +937,8 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 
 | Red 任務 | 執行日期 | 失敗數／總數 | 失敗原因摘要（須為 NotImplementedError 或斷言） | Green 任務 | 執行日期 | 結果 |
 |---|---|---|---|---|---|---|
+| T016（執行 T015） | | | | T016 | | |
+| T018（執行 T017） | | | | T018 | | |
 | T026 | | | | T031 | | |
 | T035 | | | | T039 | | |
 | T056 | | | | T059 | | |

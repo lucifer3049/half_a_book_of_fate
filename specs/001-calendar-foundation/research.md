@@ -118,11 +118,14 @@
 - **風險**：若參考來源在遠期採 UT1（以它自己的 ΔT 外推），它與本系統的 UTC（固定）會相差 `ΔT_ref(年) − 69.184 s`。2100 年可能超過 60 秒，直接違反 SC-001。這不是本系統算錯，而是**時間尺度的定義不同**。
 - **處理（不降低驗收標準）**：
   1. 參考 fixture `MUST` 記錄來源的時間尺度（`time_scale: TT | UT1 | UTC`）與捨入方式（`rounding: nearest | truncate`）。
-  2. 未來年份（> 2026）的節氣基準以 **TT** 記錄：寿星（`lunar_python`）的時刻以它自己的 `ShouXingUtil.dtT` 換回 TT（屬參考來源自身的換算），再由 fixture 產生腳本以**定義式** `UTC = TT − 69.184 s` 換成 UTC。這是 D-TIME 的定義常數，不是被測系統的計算，因此不構成循環驗證。PyEphem 的交叉值同樣以 `ephem.delta_t` 換回 TT 後比較。
+  2. ≤ 2026 年的節氣基準直接採寿星自身輸出的 UT（寿星以它自己的 ΔT 由 TT 換算；1972 年前即 UT1，1972–2026 年與 UTC 相差 < 0.9 秒，對分鐘級比較可忽略）。1972 年前換成 UT1 所需的 ΔT `MUST` 取自參考來源自身（寿星 `ShouXingUtil.dtT`、PyEphem `ephem.delta_t`），`MUST NOT` 取自 Skyfield（被測系統），否則構成循環驗證（2026-12-15 補正，I2）。
+     未來年份（> 2026）的節氣基準以 **TT** 記錄：寿星（`lunar_python`）的時刻以它自己的 `ShouXingUtil.dtT` 換回 TT（屬參考來源自身的換算），再由 fixture 產生腳本以**定義式** `UTC = TT − 69.184 s` 換成 UTC。這是 D-TIME 的定義常數，不是被測系統的計算，因此不構成循環驗證。PyEphem 的交叉值同樣以 `ephem.delta_t` 換回 TT 後比較。
   3. 官方來源的斷言方式（plan TD-4，2026-12-14 核准）：
      - CWA 2026–2028 全 24 節氣：一律 `|Δ| ≤ 60 秒`（必過）。
      - USNO 二分二至 ≤ 2026 年：`|Δ| ≤ 60 秒`（必過）。
      - USNO > 2026 年：USNO 以預測 ΔT 輸出 UT，與 D-TIME 不同，改以**量化公式**斷言（必過）：`|(t_ours_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`。`ΔT_GSFC(y)` 取 NASA GSFC（Espenak）頁面公布的該年 ΔT（R-13 已列為輔助來源）；來源 URL、頁面版本與取得日期 `MUST` 記入 provenance。公式成立時差異記入 SC-001 報告的「差異說明」；不成立時測試失敗。USNO > 2026 年的值不作為逐筆主要基準（主要基準為寿星，見第 2 點）。
+     - **公式前提待查證**（2026-12-15 核准，U3）：上式假設 USNO API 採用的 ΔT 等於 NASA GSFC 公布的 ΔT，這點尚未查證。tasks T045 `MUST` 查明並記錄 USNO API 實際使用的 ΔT 來源（API 文件、回應欄位或官方說明），結果寫回本節。若與 GSFC 公布值有實質差異或無法確認，`MUST` 在實作 T051、T091 的 > 2026 年斷言前停止並提報專案負責人，`MUST NOT` 自行改用其他 ΔT 或放寬容差。
+     - 查證結果：〔待 T045 填寫〕
   4. 若採 D-TIME 後仍有參考時刻相差超過 1 分鐘，`MUST` 停止並提報專案負責人，`MUST NOT` 放寬容差或改寫預期值（憲法原則 V）。
 
 ## R-05 星曆檔的取得、鎖定、快取與離線測試
@@ -152,7 +155,7 @@
 5. 大小月由相鄰兩次朔所在日期的天數差決定（29 或 30）。
 6. 天文精度：GB/T 要求節氣與朔時刻精確到約 1 秒（ytliu0 整理）；本系統求根容差 ≤ 0.01 秒（星曆本身精度遠高於此）。
 
-> **捨入規則的區分**：農曆編排與中氣歸屬一律使用**精確時刻**；「節氣交接時刻四捨五入至最近分鐘」（FR-006）只用於**出生時刻 vs 節氣**的比較與對外輸出。兩者分開，原因是 GB/T 以秒級精度定曆，而出生時刻只有分鐘解析度。例：1979 年大寒的精確時刻為 1979-01-20 23:59:54（UT1+8，Liu），四捨五入後顯示為 01-21 00:00，但農曆編排用的是 01-20。
+> **捨入規則的區分**：農曆編排與中氣歸屬一律使用**精確時刻**；「節氣交接時刻四捨五入至最近分鐘」（FR-006）只用於**出生時刻 vs 節氣**的比較與對外輸出。兩者分開，原因是 GB/T 以秒級精度定曆，而出生時刻只有分鐘解析度。例：1979 年大寒的精確時刻為 1979-01-20 23:59:54（UT1+8，Liu），四捨五入後顯示為 01-21 00:00，但農曆編排用的是 01-20。（已寫回 spec FR-011，2026-12-15。）
 
 ### 歷史差異（1900–1928）：已查證的事實
 
@@ -198,7 +201,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 
 ### 參考曆表來源與覆蓋
 
-依 OD-06（2026-12-14 核准），只採用允許商業轉散布的開放授權來源，詳見 R-13。
+依 OD-06（2026-12-14 核准），只採用允許商業轉散布的開放授權來源，詳見 R-13。1900-01-01～1901-02-18 以寿星為主要參考、覆寫同樣須逐列核准並註明證據來源，已寫回 spec FR-013（2026-12-15）。
 
 | 範圍 | 主要參考 | 交叉參考 | 官方抽樣與人工查核 |
 |---|---|---|---|
@@ -213,7 +216,8 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - MINOR：新增可選設定值或新旗標，但不改變既有輸入的輸出。
   - PATCH：資料更新（tzdata、Skyfield、星曆、覆寫表）。即使預期不改變結果也 `MUST` 升 PATCH，並重跑全部參考測試。
   - 敏感區間、預設值變更屬 FR-030 範圍，至少升 MINOR。
-- **規則版本內容清單**（`rule_manifest`，隨結果回傳一個精簡版；完整內容在 data-model.md）：敏感區間 30 分鐘、節氣捨入與同分鐘規則、參考時刻捨入模糊門檻 20 秒（R-08、plan TD-6）、時辰區間、晚子時定義、東八區曆表、D-TIME 時間尺度政策、D-LUNAR 覆寫表版本、「當地曆表可能不同」的時區清單、星曆檔與 SHA-256、Skyfield 版本、tzdb 版本。
+- **規則版本內容清單**（`rule_manifest`，隨結果回傳一個精簡版；完整內容在 data-model.md）：敏感區間 30 分鐘、節氣捨入與同分鐘規則、時辰區間、晚子時定義、東八區曆表、D-TIME 時間尺度政策、D-LUNAR 覆寫表版本、「當地曆表可能不同」的時區清單、星曆檔與 SHA-256、Skyfield 版本、tzdb 版本。
+  - **不屬規則版本**：參考時刻的捨入模糊門檻（R-08、plan TD-6）是**測試政策**，只決定參考 fixture 怎麼斷言，不影響本系統任何輸出；它以測試政策版本記入 fixture provenance，不列入 `rule_manifest`，也不納入規則指紋（2026-12-15 修訂，D1；原 2026-12-14 版本曾列入，已移除）。
 - **同一規則版本 ⇒ 同一結果（FR-029）**：資料依賴升版必然伴隨規則版本升版，不會出現「同版本不同結果」。
 - **規則指紋**：對上述規則內容清單（含時區清單與覆寫表雜湊）計算確定性指紋，登記於 `rule_version.py` 的登記表；測試比對登記值（tasks T024）。
 - **1.0.0 定版前的草稿程序**（2026-12-14 補正，專案負責人核准）：規則指紋在 T030 首次登記時，時區清單與覆寫表尚未建立。因此在 T165 定版 `calendar_rule_version = 1.0.0` 之前：
@@ -229,17 +233,22 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - **節氣捨入**：精確時刻（秒以下）以「四捨五入到最近分鐘」得到交接分鐘 `T_min`；剛好 30.000… 秒時進位（half-up）。
 - **比較**：以絕對時刻（UTC）比較。出生絕對時刻 `t ≥ T_min` 為「交接後」（左閉右開）。出生時刻的分鐘解析度保證 `t` 落在整分；唯一例外是 LMT 偏移含秒的時區（例如 1901 年前的 `Asia/Shanghai` 偏移 +8:05:43），此時 `t` 帶秒，仍以同一不等式比較，結果確定。
 - **同分鐘**：`t == T_min` ⇒ 交接後，並且必定觸發 `NEAR_JIE_TRANSITION`（差距 0 ≤ 30）。
-- **參考時刻的捨入模糊政策**（plan TD-6，2026-12-14 專案負責人核准；R-13 引用）：
-  - 參考來源各自的精確秒數不同（實測來源間最大差異約 17 秒，R-13），當參考時刻的秒數接近 :30 時，不同來源四捨五入可能落在相鄰兩個分鐘。
-  - 定義：參考交接時刻的秒數 `sec` 滿足 `|sec − 30| ≤ 20 秒`（即 :10～:50）時，標為 `rounding_ambiguous`。門檻 20 秒取自「≥ 實測來源間最大差異約 17 秒」，屬規則版本的一部分（R-07），變更須升版。
-  - fixture 欄位：`rounding_ambiguous`（布林）、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）；以主要參考（寿星）的精確秒數判定。
+- **參考時刻的捨入模糊政策**（plan TD-6，2026-12-14 專案負責人核准；**2026-12-15 修訂，D1**；R-13 引用）：
+  - 主要參考（寿星）與本系統（Skyfield＋DE440s）的精確秒數不同（實測最大差約 3 秒，R-13）。當主要參考時刻的秒數接近 :30 時，兩者四捨五入可能落在相鄰兩個分鐘。
+  - 定義：主要參考（寿星）交接時刻的精確秒數 `sec` 滿足 `|sec − 30| ≤ 5 秒`（即 :25～:35）時，標為 `rounding_ambiguous`。5 秒＝實測寿星與 Skyfield 的最大差約 3 秒再加餘裕；預期約 1/6 的交接屬此類。
+  - **PyEphem 不參與模糊判定**：PyEphem 與其他來源的差異約 17 秒，只用於 SC-001 的 ±60 秒交叉核對（R-13）。2026-12-14 版本依此 17 秒訂出 20 秒門檻，會讓約 2/3 的交接被列為模糊、削弱 ±1 分鐘斷言，已廢止。
+  - **屬測試政策，不屬規則版本**：門檻只決定參考 fixture 的斷言方式，不影響本系統輸出；以測試政策版本（例：`rounding-ambiguity@2026-12-15`，門檻 5 秒）記入 `solar_terms.csv` 的 provenance，不列入 `rule_manifest`、不納入規則指紋（R-07）。變更門檻 `MUST` 經專案負責人核准，並升測試政策版本、重新產生 fixture。
+  - fixture 欄位：`rounding_ambiguous`（布林）、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）；只以主要參考（寿星）的精確秒數判定。
+  - 測試報告 `MUST` 列出模糊者的筆數與占比（SC-005）。
   - 模糊者的邊界斷言：出生於 `T_low − 1` 分鐘 ⇒ 交接前；出生於 `T_high + 1` 分鐘 ⇒ 交接後；本系統捨入後的交接分鐘 ∈ {`T_low`, `T_high`}。
   - 「同分鐘算交接後」的規則只在非模糊者上以參考時刻測試（模糊者的同分鐘規則仍由合成事件的單元測試涵蓋）。
   - 非模糊者維持原本的 T−1／T／T+1 斷言。
-  - 本政策只處理「參考分鐘本身不唯一」的情況，**不放寬 ±1 分鐘**：任何不屬此政策、相差超過 1 分鐘的情況仍觸發停止規則。
+  - 本政策只處理「參考分鐘本身不唯一」的情況，**不放寬 ±1 分鐘**：任何不屬此政策、相差超過 1 分鐘的情況仍觸發停止規則。非模糊者若出現本系統捨入分鐘 ≠ 參考分鐘（例如 1972 年前民用時刻另含 ΔT 模型差），同樣依停止規則提報，`MUST NOT` 自行擴大門檻。
 - **時辰**：以判定用時刻（標準時刻或真太陽時校正後時刻）的時與分判定，區間為 `[開始整點, 結束整點)`。真太陽時校正量帶秒時，以帶秒時刻判定（例如 10:59:40 屬巳時）。
 - **敏感區間**：`|差距| ≤ 30 分鐘`（含等號）。差距以分鐘計，取 `|t − T_min|`。
-- **受影響欄位的計算**：以**反事實重算**取得。對時刻類旗標，把時刻移到邊界另一側（邊界時刻本身或邊界前 1 分鐘）重算；對設定類旗標（晚子時、年界、真太陽時），以另一個設定值重算。兩次結果逐欄比對，得出 `affected_fields`。這是純函式、可重現，而且不需要為每種旗標手寫規則。
+- **受影響欄位的計算**（2026-12-15 補正，U1）：旗標分兩類。
+  - **時刻類與設定類**（`NEAR_JIE_TRANSITION`、`NEAR_SHICHEN_BOUNDARY`、`LATE_ZI_HOUR`、`YEAR_BOUNDARY_DIFFERS`、`TRUE_SOLAR_TIME_SENSITIVE`）：以**反事實重算**取得。對時刻類旗標，把時刻移到邊界另一側（邊界時刻本身或邊界前 1 分鐘）重算；對設定類旗標（晚子時、年界、真太陽時），以另一個設定值重算。兩次結果逐欄比對，得出 `affected_fields`。這是純函式、可重現，而且不需要為每種旗標手寫規則。
+  - **事實類**（`DST_IN_EFFECT`、`LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER`）：沒有「另一側」或「另一個設定值」可以重算，`affected_fields` 依 data-model §1.4 的**固定對照表**給出。
 
 ## R-09 公開端點安全（FR-035、SC-008、SC-010）
 
@@ -248,7 +257,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | 速率限制 | **自寫** ASGI middleware：以來源 IP 為 key 的 token bucket（預設容量 20、每分鐘補 60）。時鐘可注入，測試完全確定。超限回 **429**＋`Retry-After`＋`CAL_RATE_LIMITED`。追蹤的 key 有上限（預設 10,000，LRU 淘汰）；IPv6 以 /64 前綴為 key，避免換位址繞過 | 無 | slowapi 0.1.10（MIT，2026-06-13）：多一層 `limits` 依賴，而預設後端同樣是行程內記憶體，沒有額外價值；上一版發布於 2024-02，維護節奏慢 |
 | 來源 IP | 只信任設定中列出的反向代理 IP 所帶的 `X-Forwarded-For`（uvicorn `--proxy-headers --forwarded-allow-ips`）；其他情況以 socket peer 為準 | 無 | — |
 | 多 worker／多實例 | 行程內限流在多 worker 時會變成「每 worker 各自計數」。本功能部署為**單 worker 容器**；水平擴充時，於正式上線關卡另加邊緣層限流（反向代理 `limit_req` 等，屬縱深防禦） | 無 | Redis 共享計數：新增基礎設施（違反 YAGNI／憲法 VIII） |
-| CORS | Starlette `CORSMiddleware`（FastAPI 內建），允許來源由 `HBOF_CORS_ALLOWED_ORIGINS`（逗號分隔的完整 origin）設定。啟動時驗證：含 `*`、含路徑或非 https（開發環境允許 `http://localhost:*` 的明列值）即拒絕啟動。空值＝不允許任何跨來源 | 無 | — |
+| CORS | Starlette `CORSMiddleware`（FastAPI 內建），允許來源由 `HBOF_CORS_ALLOWED_ORIGINS`（逗號分隔的完整 origin）設定。啟動時驗證：含 `*`、含路徑或非 https（開發環境例外：只接受明列的完整 origin，例如 `http://localhost:5173`；不接受任何萬用字元，含埠號萬用）即拒絕啟動。空值＝不允許任何跨來源 | 無 | — |
 | 非允許來源的請求 | CORS 只能擋瀏覽器讀取回應，不能擋伺服器處理。為達成 SC-010「100% 不被放行」，另加 **Origin guard**：請求帶 `Origin` 且不在允許清單時，直接回 **403** `API_ORIGIN_NOT_ALLOWED`，不進入計算；不帶 `Origin` 的非瀏覽器客戶端照常服務 | 無 | 只靠 CORS header：瀏覽器的 simple request 仍會被伺服器處理 |
 | 輸入驗證 | Pydantic v2 模型，`strict=True`，請求 schema 只檢查型別（plan TD-1、R-17）。`extra="forbid"` 適用於所有請求模型，**唯一例外是流派設定輸入模型 `CalendarRuleSettingsInput`**：允許額外欄位（與 openapi `additionalProperties: true` 一致），未知欄位與值由領域驗證回 `CAL_UNKNOWN_RULE_SETTING`（FR-014、FR-027），不在 schema 層回 400。`timezone` 等字串不在 schema 設長度上限（請求大小已由 4 KiB 上限控制），非法或過長的時區名稱一律由領域回 `CAL_TIMEZONE_INVALID`。自訂 `RequestValidationError` handler，**不回傳 `input` 欄位**（FastAPI 預設的 422 會回顯使用者輸入，違反 FR-032） | 無 | — |
 | 請求大小 | 4 KiB 上限，超過回 413 `API_PAYLOAD_TOO_LARGE` | 無 | — |
@@ -257,7 +266,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | API 文件頁 | 正式環境關閉 `/docs`、`/redoc`（Swagger UI 會從 CDN 載入 JS）；契約以 repo 中的 `contracts/openapi.json` 為準 | 無 | — |
 | HTTP 方法 | 含出生資料的查詢一律 **POST＋JSON body**：URL 與 query string 常被代理、存取日誌與瀏覽器歷史記錄，用 GET 傳出生時刻會讓 SC-008 難以保證。只含年份等非敏感參數的查詢用 GET | 無 | GET＋query：違反 FR-032 的風險高 |
 | 日誌與遮蔽 | 標準庫 `logging`＋自寫 JSON formatter，**白名單欄位**：`ts, level, event, request_id, method, route（路由樣板，非實際路徑）, status, duration_ms, error_code`。關閉 uvicorn 預設 access log（它會記錄完整路徑與 query），改用自寫的 access log middleware。例外處理器只記錄例外類型與 `request_id`，**不記錄** `str(exc)`（部分例外訊息會帶入輸入值）。時區名稱也視為出生地資訊，不記錄 | 無 | structlog：新增依賴，白名單 formatter 約 30 行即可 |
-| SC-008 驗證 | 整合測試使用**可辨識的合成金絲雀值**（例：出生 1987-06-05 04:32、經度 123.4567、時區 `Asia/Kolkata`），對所有錯誤碼與成功路徑擷取 caplog、stderr 與回應 body，斷言金絲雀字串出現 0 次 | 無 | — |
+| SC-008 驗證 | 整合測試使用**可辨識的合成金絲雀值**（例：出生 1987-06-05 04:32、經度 123.4567、時區 `Asia/Kolkata`），斷言金絲雀字串出現 0 次。錯誤路徑（所有錯誤碼）檢查 caplog、stderr、回應 header 與回應 body；成功路徑只檢查 caplog、stderr 與回應 header，因為成功回應本來就會合法回傳輸入衍生的值（例如 `moment.clock_local`、`true_solar_time.longitude`），不檢查 body（2026-12-15 補正，I1）。另以金絲雀字串作為**未知欄位名稱**送出，確認錯誤回應不回顯（R-10，U2） | 無 | — |
 | OpenTelemetry | FastAPI 0.168 強制帶入 `opentelemetry-api`（只有 API，沒有 SDK／exporter）。本功能**不啟用** tracing exporter。若日後啟用，屬另一個 Feature，且 span attribute 同樣不得含個資 | 遞移依賴 | 降版 FastAPI 以避開：與「採用仍受維護的穩定版本」衝突 |
 
 ## R-10 錯誤格式與錯誤碼
@@ -267,13 +276,16 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   {"error": {"code": "CAL_INVALID_DATETIME", "message": "Date does not exist in the Gregorian calendar.", "details": {}, "request_id": "01J..."}}
   ```
   `message` 是固定的英文開發者訊息，依錯誤碼查表，**不內插任何輸入值**。展示層依 `code` 在地化。
-- **領域錯誤碼**：FR-031 全部 13 個，見 contracts。
+- **`CAL_*` 錯誤碼**：FR-031 共 13 個，其中 12 個屬領域層（`CalendarErrorCode`，由 `CalendarService` 拋出），`CAL_RATE_LIMITED` 屬 HTTP 層（由限流 middleware 回傳），見 contracts。
+- **錯誤 `details` 不回顯使用者可控字串**（2026-12-15 補正，U2；spec FR-032）：
+  - `CAL_UNKNOWN_RULE_SETTING`：已知設定欄位的值不合法時，`details.field` 為該已知欄位名稱、`details.allowed_values` 為允許值；`settings` 含未知欄位名稱時，`details.field` 固定為 `"<unknown>"`，`details.allowed_values` 為五個已知設定欄位名稱。未知欄位名稱本身 `MUST NOT` 出現在回應或日誌中。
+  - `API_REQUEST_MALFORMED`：`details.fields` 為欄位路徑清單；每個路徑段只能是契約已知的欄位名稱、已知的 discriminator 值或陣列索引，其他路徑段（例如 `extra="forbid"` 擋下的未知鍵）一律以 `"<unknown>"` 取代。
 - **傳輸層錯誤碼**（spec 寫明「至少包含」，以下為補充，前綴 `API_` 以區分）：`API_REQUEST_MALFORMED`（400：非 JSON、型別錯、未知欄位）、`API_PAYLOAD_TOO_LARGE`（413）、`API_ORIGIN_NOT_ALLOWED`（403）、`API_HTTPS_REQUIRED`（403）、`API_NOT_FOUND`（404）、`API_METHOD_NOT_ALLOWED`（405）、`API_INTERNAL_ERROR`（500，不含任何細節）、`API_SERVICE_UNAVAILABLE`（503，只用於健康檢查：星曆或時區資料未就緒）。
 - **FR-004 與 FR-032 的張力**：FR-004 要求 `CAL_AMBIGUOUS_LOCAL_TIME`「附兩個候選」絕對時刻、`CAL_NONEXISTENT_LOCAL_TIME`「附偏移變化」；FR-032 要求錯誤回應 `MUST NOT` 含出生時刻明文。**設計解法**：候選只以「偏移」表達，不含日期時刻：
   - 重複時刻：`details.candidates = [{"occurrence": "first", "utc_offset": "+09:00", "is_dst": true}, {"occurrence": "second", "utc_offset": "+08:00", "is_dst": false}]`。呼叫端已知鐘錶時刻，`絕對時刻 = 鐘錶時刻 − utc_offset`，資訊等價。
   - 不存在時刻：`details.offset_before = "+08:00"`、`details.offset_after = "+09:00"`、`details.gap_minutes = 60`。
   - 此解讀已由專案負責人核准（OD-09，2026-12-14），並寫回 spec FR-004。
-- **多重錯誤的優先序**（確定性；一次只回一個錯誤）：`API_REQUEST_MALFORMED` → `CAL_TIMEZONE_MISSING` → `CAL_TIMEZONE_INVALID` → `CAL_UNKNOWN_RULE_SETTING` →（`calendar` 值不合法時的 `CAL_INVALID_DATETIME`）→ `CAL_INSUFFICIENT_INPUT` → `CAL_ZI_HOUR_UNSPECIFIED` → `CAL_INVALID_LUNAR_DATE`／`CAL_INVALID_DATETIME` → `CAL_YEAR_OUT_OF_RANGE` → `CAL_LONGITUDE_INVALID` → `CAL_LONGITUDE_REQUIRED` → `CAL_NONEXISTENT_LOCAL_TIME`／`CAL_AMBIGUOUS_LOCAL_TIME`。
+- **多重錯誤的優先序**（確定性；一次只回一個錯誤）：`API_REQUEST_MALFORMED` → `CAL_TIMEZONE_MISSING` → `CAL_TIMEZONE_INVALID` → `CAL_UNKNOWN_RULE_SETTING` →（`calendar` 值不合法時的 `CAL_INVALID_DATETIME`，已寫入 spec FR-031）→ `CAL_INSUFFICIENT_INPUT` → `CAL_ZI_HOUR_UNSPECIFIED` → `CAL_INVALID_LUNAR_DATE`／`CAL_INVALID_DATETIME` → `CAL_YEAR_OUT_OF_RANGE` → `CAL_LONGITUDE_INVALID` → `CAL_LONGITUDE_REQUIRED` → `CAL_NONEXISTENT_LOCAL_TIME`／`CAL_AMBIGUOUS_LOCAL_TIME`。
 - **`calendar` 值不合法**（2026-12-14 補正）：請求 schema 的 `calendar` 只檢查為字串（TD-1）；值不是 `gregorian`／`lunar` 時回 `CAL_INVALID_DATETIME`（輸入的日期無法依任何已知曆法解讀；FR-031 沒有更貼切的碼，且不新增錯誤碼）。因為等級判定需要已知的輸入曆法，這項檢查排在 `CAL_UNKNOWN_RULE_SETTING` 之後、`CAL_INSUFFICIENT_INPUT` 之前。
 - **時區名稱**：請求 schema 不設長度上限；缺少 → `CAL_TIMEZONE_MISSING`；任何不在鎖定 tzdata `available_timezones()` 內的字串（含過長字串）→ `CAL_TIMEZONE_INVALID`。
 
@@ -293,7 +305,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 ## R-12 均時差的獨立參考
 
 - 參考來源（2026-12-14 tasks 階段決議，專案負責人核准）：以 **PyEphem**（MIT，已隨 OD-06 核准；libastro 的 VSOP87，不依賴 JPL DE）計算均時差，由 `tools/build_eot_reference.py` 產生 fixture，各取 12 個月 × 每月 1 天、至少 3 個年份。NOAA Solar Calculator 的使用條款未查證，只在本機人工比對，不提交其資料。
-- 容差：|EoT_ours − EoT_ref| ≤ 30 秒。理由：spec 假設「精確到分鐘級即可」，而 30 秒保證四捨五入後到分鐘的總校正量與參考值最多差 1 分鐘。
+- 容差：|EoT_ours − EoT_ref| ≤ 30 秒（參考來源與容差已寫入 spec Assumptions「均時差」，2026-12-15）。理由：spec 假設「精確到分鐘級即可」，而 30 秒保證四捨五入後到分鐘的總校正量與參考值最多差 1 分鐘。
 - 經度修正量（台北 121.6 → +6.4、首爾 127.0 → −32.0、烏魯木齊 87.6 → −129.6 分鐘）是純算術，以素材 §8.6 的值驗收。
 
 ## R-13 獨立參考 fixture：來源、產生、儲存與授權
@@ -306,9 +318,9 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | SC-002 農曆 | 交叉 | **寿星萬年曆**（`lunar_python`，6tail，版本鎖定）。1960 年前為低精度算法加史表修正，1960 年後為 VSOP87／ELP 截斷算法；不使用 JPL DE | 日期 | 1899–2101 以後，逐日 | lunar_python 為 MIT；上游寿星原作者只寫「开放所有源代码，供爱好者学习参考」，沒有明確授權（見下方「授權風險」） |
 | SC-002 農曆 | 官方抽樣 | **CWA（中央氣象署）國農曆對照**，data.gov.tw 資料集 157677 | 日期 | 2022–2050 逐日 | 政府資料開放授權條款第 1 版：允許任何目的利用與散布，**必須顯名**；與 CC BY 4.0 相容 |
 | SC-002 農曆 1899–1900 | 人工查核 | 中央研究院「兩千年中西曆轉換」 | 日期 | 1898-12～1900-12 | 頁面未載明條款；只做人工查核並記錄結果，**不提交其資料** |
-| SC-001／SC-005 節氣 | 主要 | **寿星**（`lunar_python` 的 `Lunar.getJieQiTable()`）。以它自己的 `ShouXingUtil.dtT` 換回 TT 後記錄 | TT（反推）→ D-TIME 定義式換 UTC；秒 | 1899–2101 全期。fixture 至少涵蓋 1900、1910……2100（21 年）＋2024、2025，共 552 筆；另加 1899 冬至至 1900 年初、2100 年末至 2101 年初的節 | 同上 |
-| SC-001 節氣 | 交叉 | **PyEphem**（`ephem`，libastro 的 VSOP87；不使用 JPL DE），自寫求根找黃經 15° 倍數 | UT 加 `ephem.delta_t` 換回 TT；秒 | 同上 | MIT（libastro 與 Python 包裝） |
-| SC-001 節氣 | 官方抽樣 | **USNO API** `/api/seasons`（只有春分、夏至、秋分、冬至） | UT1，分鐘 | 1700–2100，取上述年份 | 美國政府網站，頁面沒有授權聲明；聯邦政府著作原則上不受著作權保護〔未逐字查證〕 |
+| SC-001／SC-005 節氣 | 主要 | **寿星**（`lunar_python` 的 `Lunar.getJieQiTable()`）。> 2026 年以它自己的 `ShouXingUtil.dtT` 換回 TT 後記錄 | ≤ 2026 年：來源自身的 UT（寿星以自身 ΔT 換算；1972 年前即 UT1）；> 2026 年：以寿星 `dtT` 換回 TT，再依 D-TIME 定義式 `UTC = TT − 69.184 s`；秒。所需 ΔT 一律取自來源自身，`MUST NOT` 取自 Skyfield（R-04，2026-12-15 補正 I2） | 1899–2101 全期。fixture 涵蓋：① SC-001 抽樣 1900、1910……2100（21 年）＋2024、2025 的全 24 節氣，共 552 筆；② SC-005 其餘年份 1900–2100 的全部「節」（全範圍合計約 2,412 個「節」，D2，2026-12-15）；③ 區間端點 1899-12 的大雪（與 1899 冬至）及 2101-01 的小寒 | 同上 |
+| SC-001 節氣 | 交叉 | **PyEphem**（`ephem`，libastro 的 VSOP87；不使用 JPL DE），自寫求根找黃經 15° 倍數 | UT 加 `ephem.delta_t` 換回 TT；秒 | 只限 SC-001 抽樣年份（不參與 SC-005 與捨入模糊判定） | MIT（libastro 與 Python 包裝） |
+| SC-001 節氣 | 官方抽樣 | **USNO API** `/api/seasons`（只有春分、夏至、秋分、冬至） | UT1（ΔT 來源待 T045 查證，R-04），分鐘 | 1700–2100，取 SC-001 抽樣年份 | 美國政府網站，頁面沒有授權聲明；聯邦政府著作原則上不受著作權保護〔未逐字查證〕 |
 | SC-001 節氣 | 官方抽樣 | **CWA 節氣與朔望**（data.gov.tw 資料集 157677） | UTC+8，分鐘 | 2026–2028，全部 24 節氣 | 政府資料開放授權條款第 1 版（顯名） |
 | 朔時刻（說明近午夜爭議）；各年 ΔT（USNO > 2026 年的量化公式，R-04） | 輔助 | **NASA GSFC（Espenak）月相表**（Meeus 算法；不使用 JPL DE） | UT，分鐘，附各年 ΔT | 前 1999～4000 年 | 頁面原文：「Permission is freely granted to reproduce this data when accompanied by an acknowledgment」 |
 | 節氣（選用） | 第三方輔助 | JPL Horizons（DE441，與本系統同族星曆，只能抓坐標框架、章動、光行差的實作錯誤） | TT | 任意 | 沒找到授權條款；只在本機比對，不提交 |
@@ -335,9 +347,11 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 兩者合起來符合「經獨立天文權威來源核對」的要求。
   
   因此**官方抽樣比對 `MUST` 列為必過測試**，不得只當參考。USNO 的細部規則（2026-12-14 tasks 階段決議 TD-4，量化公式同日核准）：≤ 2026 年必須相差 ≤ 60 秒；> 2026 年 USNO 採預測 ΔT，與 D-TIME 不同，差異 `MUST` 滿足 `|(t_ours_UTC − t_USNO_UT) − (ΔT_GSFC(y) − 69.184 s)| ≤ 60 秒`（`ΔT_GSFC(y)` 取 NASA GSFC／Espenak 頁面公布的該年 ΔT，來源與版本記入 provenance；成立時差異記入測試報告），不成立時測試失敗。CWA 2026–2028 一律必須相差 ≤ 60 秒。除上述 USNO > 2026 年的公式情況與 R-08 捨入模糊政策處理的情況外，任何來源之間相差超過 1 分鐘，`MUST` 停止並提報專案負責人，不得放寬容差（R-04）。
-- **參考時刻的捨入模糊**：秒數接近 :30 的參考交接時刻依 R-08「捨入模糊政策」（plan TD-6）處理；節氣 fixture `MUST` 帶 `rounding_ambiguous`、`T_low`、`T_high` 欄位。
+- **參考時刻的捨入模糊**：主要參考（寿星）秒數與 :30 相差 ≤ 5 秒的交接時刻依 R-08「捨入模糊政策」（plan TD-6，2026-12-15 修訂）處理；寿星節氣 fixture `MUST` 帶 `rounding_ambiguous`、`T_low`、`T_high` 欄位，provenance 記錄測試政策版本與門檻。PyEphem fixture 不帶這些欄位，也不參與判定。
 - **素材基準案例交叉核對**（憲法 V-3；2026-12-14 補正，專案負責人核准）：
   - 素材所列的預期四柱（八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1 阿哲 1996-06-18 → 丙子年／甲午月／丙戌日，時辰不詳；§8.2 2024-02-04 16:00／17:00；§8.3 2025-01-30）與 spec 驗收案例（US2 #2 的 1949-10-01、2000-01-01；US2 #3 的晚子時設定變體；US3 #2 的立春交接日前後兩組候選；「春節在立春之後」2024-02-05 12:00）原本只與本系統比對。
+  - **2026-12-15 補入**（C2）：§11.3 的 22:59、23:00、23:59、00:00、00:59、01:00 六個時刻（含日柱；日期由 T049a 選一個非節交接的連續兩日並記入 provenance）；2024-02-29、2000-02-29 的四柱；1900-01-01 的己亥年柱（1900 立春前）；2100-12-31 23:30 晚子時進日（日柱為 2101-01-01）；除夕 2024-02-09 23:30（四柱與原農曆日期）；US3 #3（只知辰時，時辰內有節交接與沒有節交接的日期）與 US3 #5（等級 D，「節」交接日）的候選年月柱。候選年月柱以 `lunar_python` 在候選窗口的起點與終點各算一次取得（例如辰時 07:00 與 08:59、整日 00:00 與 23:59），這是查詢來源本身的結果，不是在 tools 內自寫規則。
+  - 無法以 `lunar_python` 表達的案例或欄位（例如除夕的有效農曆日期若無對應 API），產品測試（tasks T106、T120）的預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103）。
   - `tools/build_sexagenary_cases_shouxing.py`（`MUST NOT` import `hbof`）以 `lunar_python` 的 `EightChar` 計算上述案例，依各案例設定明確指定晚子時 sect；時辰不詳的案例只輸出年、月、日柱。產生 `fixtures/sexagenary_cases.csv`＋provenance。
   - 若某案例的設定組合無法以 `lunar_python` 的 sect 直接表達（〔實作時查證〕各 sect 對晚子時日柱與時干的語意），該欄位在 fixture 標為 `not_covered` 並在 provenance 列出原因，`MUST NOT` 在 tools 內以自寫規則補算；該欄位改由字面量規則測試（tasks T105）涵蓋，並列入測試報告。
   - `test_material_vs_independent.py` 只比對 fixture 與素材值，不使用產品程式碼。任何不一致 ⇒ 停止並提報專案負責人，先查證並修正素材（憲法原則 V），再更新測試。
@@ -350,7 +364,8 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 產生腳本放在 `backend/tests/reference/tools/`，**禁止 import 產品程式碼**（以一個測試掃描 `tools/` 的 import 來強制），避免被測系統參與產生基準（憲法原則 V）。
   - 原始下載檔放在 git-ignored 的 `backend/.cache/reference-raw/`，並在 provenance 記錄 SHA-256。
 - **儲存格式**：
-  - `backend/tests/reference/fixtures/solar_terms.csv`：`year, term_code, longitude_deg, instant_utc（到秒）, rounded_minute_utc, rounding_ambiguous, T_low, T_high, source, time_scale, rounding`（後三個捨入模糊欄位見 R-08）。
+  - `backend/tests/reference/fixtures/solar_terms.csv`（寿星）：`year, term_code, longitude_deg, sc001_sample, instant_utc（到秒）, rounded_minute_utc, rounding_ambiguous, T_low, T_high, source, time_scale, rounding`。`sc001_sample` 標示是否屬 SC-001 抽樣年份（抽樣年份含全 24 節氣，其他年份只含「節」，D2）；`rounding_ambiguous`、`T_low`、`T_high` 見 R-08，provenance 記錄測試政策版本與門檻（5 秒）。
+  - `solar_terms_pyephem.csv`：只含 SC-001 抽樣年份，不含捨入模糊欄位。
   - `lunar_month_starts.csv`：`lunar_year, month, is_leap, start_date, days, source`。逐日比對時由月首展開，資訊與逐日表等價，但檔案只有約 2,500 列。
   - `sexagenary_cases.csv`：`case_id, material_ref, local_datetime（UTC+8 民用，時辰不詳者只到日）, settings, year_pillar_lichun, year_pillar_lunar_new_year, month_pillar, day_pillar, hour_pillar, lunar_date, coverage_notes`（`not_covered` 欄位見上方「素材基準案例交叉核對」）。
   - `equation_of_time.csv` 等。
@@ -369,7 +384,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - 冷請求的最壞情況：需要相鄰兩年的節氣（約 48 次求根）和一個農曆年（約 15 次朔＋中氣），預估 0.1–0.5 秒〔未實測，實作時以 `tests/perf` 量測〕。
 - 可選的啟動暖身：`HBOF_WARMUP_YEARS` 預先計算指定範圍；預設關閉，避免拖慢測試啟動。
 - 驗證：`tests/perf/test_latency.py` 以 1,000 筆隨機合成輸入（固定 seed）量測行程內 p95 < 1 秒；HTTP 層另做 smoke 量測。CI 主機效能差異大，所以 CI 只執行並記錄結果；p95 > 1 秒時標記失敗。
-- **SC-009 量測條件**（2026-12-14 補正，專案負責人核准）：
+- **SC-009 量測條件**（2026-12-14 補正，專案負責人核准；2026-12-15 由 spec SC-009 引用）：
   - 單一 worker 行程。
   - 啟動並完成星曆載入（暖身）之後才開始計時；年度快取分別量測**冷**（新建 service、快取為空）與**熱**（同一批輸入已跑過一次）兩種狀態，兩者的 p95 都 `MUST` < 1 秒。
   - 1,000 筆**依序**送出的請求，輸入為固定 seed 產生的合成資料（涵蓋等級 A–D、農曆輸入、啟用真太陽時，年份分散於 1900–2100）。
@@ -392,9 +407,11 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | 測試 | `pytest`：unit、contract、integration、reference、determinism；網路隔離 | 否 |
 | SAST（進階） | GitHub CodeQL（公開 repo 免費；私有 repo 需 GitHub Advanced Security）。依 repo 可見性決定（OD-08） | 否（GitHub 服務） |
 | 密鑰掃描 | Gitleaks（直接執行 binary；`gitleaks-action` 對組織帳號需要授權金鑰〔一般性已知事項，未逐字查證〕） | 否（建議工具鏈） |
-| 依賴漏洞 | Trivy `fs` 掃描 lockfile〔Trivy 是否支援 `uv.lock` 本次未查證〕；不支援時改用 **pip-audit 2.10.1**（Apache-2.0，2026-06-10，PyPA）掃 `uv export` 的需求檔 | pip-audit 為備案（OD-07 已於 2026-12-14 核准） |
+| 依賴漏洞 | Trivy `fs` 掃描 lockfile〔Trivy 是否支援 `uv.lock` 本次未查證〕；不支援時改用 **pip-audit 2.10.1**（Apache-2.0，2026-06-10，PyPA）掃 `uv export` 的需求檔。觸發：PR，以及每週排程（`schedule` cron）；修補時限見下方 | pip-audit 為備案（OD-07 已於 2026-12-14 核准） |
 | 容器映像掃描（main／發版關卡） | Trivy image | 否 |
 | E2E | 本功能沒有前端，依憲法「尚無對應前端……不偽造通過」暫不啟用 | — |
+
+- **依賴漏洞修補時限**（憲法 VII「第三方依賴之高危漏洞 `MUST` 納入治理並限期修補」；D3，專案負責人 2026-12-15 核准；plan「依賴漏洞修補政策」）：自漏洞揭露或偵測之日起，Critical 於 7 日內、High 於 30 日內修補。依賴掃描除 PR 外每週排程執行一次，確保沒有新 PR 時也能發現新揭露的漏洞。依賴升版依 R-07 升規則版本 PATCH 並重跑全部參考測試。
 
 ## R-17 測試依賴
 
@@ -404,6 +421,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 比對內容：(a) `(path, method)` 集合完全相同；(b) 每個 component schema 的屬性名稱集合、`required`、`type`、`enum`、`const`、`oneOf`／`discriminator` 結構，以及 `$ref` 目標完全相同。
   - 忽略：`description`、`examples`、`example`、`summary`、`title`，以及所有 `x-*` 擴充鍵（例如 `x-error-codes`；錯誤碼另由錯誤碼矩陣測試驗證）。
   - 任何不在忽略清單內的差異都使測試失敗，並列出差異路徑。
+  - **全域 404／405 回應**（2026-12-15 補正，U5）：`API_NOT_FOUND`（404）與 `API_METHOD_NOT_ALLOWED`（405）由框架對任何未定義的路徑或方法回傳，不屬任何單一端點。契約在 `components/responses` 定義 `NotFound`、`MethodNotAllowed`（皆引用 `ErrorResponse`）供文件與錯誤碼矩陣測試引用，但**不**掛到各 path 的 `responses`。比對規則 (a)、(b) 只涵蓋 `(path, method)` 與 component **schemas**，`components/responses` 不在比對範圍內，所以 FastAPI 產生的 `app.openapi()` 不需要輸出這兩個回應元件，契約相等仍可成立；兩者的行為由錯誤碼矩陣測試（tasks T082b、T158）驗證。
 - **請求 schema 只檢查型別**（2026-12-14 tasks 階段決議，專案負責人核准）：月份、日期、時分、時辰、流派設定值等範圍與合法性由領域層驗證，回傳 spec 規定的 `CAL_*` 錯誤碼（FR-012、FR-031），不在 schema 層回 400 `API_REQUEST_MALFORMED`。回應 schema 保留完整範圍限制。
 
 - **httpx 0.29.0**（BSD-3-Clause，2026-11-26）：Starlette `TestClient` 需要 httpx〔依 Starlette 一貫的文件說明；實作時確認 starlette 1.10 仍然如此〕。契約與整合測試需要它，屬新依賴，已核准（OD-02，2026-12-14；只在 dev group）。
