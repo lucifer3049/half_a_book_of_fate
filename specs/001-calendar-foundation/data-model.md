@@ -111,6 +111,18 @@
 
 每個旗標 `MUST` 附 `affected_fields`（非空）與相關數值（`distance_minutes`、`reference_instant_utc` 等）。
 
+**等級 B／C／D（窗口）的適用方式**（T001 審查 SPEC-010；專案負責人 2026-12-15 核准，plan R10）：窗口沒有單一時刻，各旗標依下表處理；窗口內的不確定性改以 §1.5 的限制說明表達。
+
+| code | 等級 A | 等級 B／C／D（窗口） |
+|---|---|---|
+| `NEAR_JIE_TRANSITION` | 依上表 | **不輸出**。窗口內有「節」交接時以 `TRANSITION_WITHIN_WINDOW`＋兩組 `CandidateSet` 表達；窗口外的交接不影響可判定的欄位 |
+| `NEAR_SHICHEN_BOUNDARY` | 依上表 | **不輸出**（時辰由輸入給定或未知）；窗口換成標準時刻後跨兩個時辰時以 `HOUR_AMBIGUOUS_UNDER_DST` 表達 |
+| `LATE_ZI_HOUR` | 依上表 | 等級 B 且時辰（含 DST 處理後）唯一判定為晚子時時輸出，反事實依設定重算；等級 C、D 不輸出，改以 `LATE_ZI_ADVANCE_POSSIBLE` 表達 |
+| `YEAR_BOUNDARY_DIFFERS` | 依上表 | `year_pillar_by_boundary` 兩者都可判定且不同時輸出；有候選時不在頂層輸出（差異由各 `CandidateSet.year_pillar_by_boundary` 表達） |
+| `TRUE_SOLAR_TIME_SENSITIVE` | 依上表 | 不輸出（不套用真太陽時，見 `TRUE_SOLAR_TIME_NOT_APPLIED`） |
+| `DST_IN_EFFECT` | 出生時刻處於 DST | 窗口（§2.3 的實際時刻集合）**任一部分**處於 DST 時輸出；窗口沒有 `local_standard`，`affected_fields` 固定為 `["moment.window_start_utc", "moment.window_end_utc"]` |
+| `LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER` | 依上表 | 同等級 A（只依日期與時區判定） |
+
 ### 1.5 限制說明 `LimitationCode`（FR-022）
 
 | code | 情境 |
@@ -131,10 +143,10 @@
 |---|---|---|---|
 | `calendar` | `gregorian` \| `lunar`（請求 schema 只檢查為字串） | 是 | 其他值 → `CAL_INVALID_DATETIME`（優先序見 research R-10） |
 | `gregorian_date` | `{year:int, month:int, day:int}` | `calendar=gregorian` 時 | 合法公曆日期，否則 `CAL_INVALID_DATETIME`；缺月或缺日 → `CAL_INSUFFICIENT_INPUT` |
-| `lunar_date` | `{year:int, month:1–12, is_leap_month:bool, day:1–30}` | `calendar=lunar` 時 | 不存在的農曆日期 → `CAL_INVALID_LUNAR_DATE` |
-| `time` | 三選一：`{"precision":"minute","hour":0–23,"minute":0–59}`、`{"precision":"shichen","branch":0–11,"zi_part":"early"\|"late"}`、`{"precision":"unknown"}` | 是 | 非法時分 → `CAL_INVALID_DATETIME`；`branch=0` 且缺 `zi_part` → `CAL_ZI_HOUR_UNSPECIFIED` |
+| `lunar_date` | `LunarDateParts`：`{year:int, month?:1–12, is_leap_month?:bool, day?:1–30}`（只有 `year` 必填，與 `gregorian_date` 一致；openapi `LunarDateParts`） | `calendar=lunar` 時 | 缺 `month`、`day` 或 `is_leap_month` → `CAL_INSUFFICIENT_INPUT`（等級 E，2026-12-15，plan R9）；不存在的農曆日期 → `CAL_INVALID_LUNAR_DATE` |
+| `time` | 三選一：`{"precision":"minute","hour":0–23,"minute":0–59}`、`{"precision":"shichen","branch":0–11,"zi_part":"early"\|"late"}`、`{"precision":"unknown"}` | 是 | 非法時分 → `CAL_INVALID_DATETIME`；`branch=0` 且缺 `zi_part` → `CAL_ZI_HOUR_UNSPECIFIED`；`branch ≠ 0` 時的 `zi_part` 忽略（值仍須合法，不回顯；plan R9） |
 | `timezone` | IANA 名稱字串（schema 不設長度上限；請求大小由 4 KiB 上限控制） | 是 | 缺少 → `CAL_TIMEZONE_MISSING`；不在鎖定 tzdata 的 `available_timezones()` 內（含過長字串）→ `CAL_TIMEZONE_INVALID`。`MUST NOT` 預設任何時區 |
-| `occurrence` | `first` \| `second` | 否 | 只用於 DST 結束的重複時刻；重複時刻未指定 → `CAL_AMBIGUOUS_LOCAL_TIME` |
+| `occurrence` | `first` \| `second` | 否 | 只用於等級 A 的重複時刻；重複時刻未指定 → `CAL_AMBIGUOUS_LOCAL_TIME`。等級 A 非重複時刻與等級 B／C／D 一律忽略（不報錯、不回顯；結果 `moment.occurrence = null`；plan R2、R9） |
 | `longitude` | float，`−180 ≤ x ≤ 180` | 否 | 超出範圍或非有限數 → `CAL_LONGITUDE_INVALID` |
 | `date_uncertain` | bool，預設 `false` | 否 | `true` 代表等級 F → `CAL_INSUFFICIENT_INPUT` |
 | `settings` | `CalendarRuleSettings`（部分欄位） | 否 | 見 §1.3 |
@@ -151,23 +163,29 @@
 | `B` | 日期完整＋`time.precision=shichen`（子時已指明早／晚）＋時區 |
 | `C` | 公曆日期完整＋`time.precision=unknown`＋時區 |
 | `D` | 農曆日期完整＋`time.precision=unknown`＋時區 |
-| `E`、`F` | 日期不完整，或 `date_uncertain=true` → 不受理，`CAL_INSUFFICIENT_INPUT` |
+| `E`、`F` | 日期不完整（公曆缺月或缺日；農曆缺月、缺日或缺閏月標記），或 `date_uncertain=true` → 不受理，`CAL_INSUFFICIENT_INPUT` |
 
 ### 2.3 `NormalizedMoment`（正規化時刻）
 
-| 欄位 | 說明 |
-|---|---|
-| `clock_local` | 輸入的鐘錶時刻（含偏移），例：`1979-08-15T07:30:00+09:00` |
-| `instant_utc` | 絕對時刻 |
-| `utc_offset` | 當時生效的總偏移（含 DST） |
-| `standard_offset` | `utc_offset − dst` |
-| `is_dst` | 是否處於夏令時間 |
-| `dst_offset` | DST 量（通常 `+01:00` 或 `+00:00`） |
-| `local_standard` | `instant_utc + standard_offset`（FR-003） |
-| `occurrence` | 重複時刻時實際採用的 `first`／`second`；其他情況為 `null` |
-| `tzdb_version` | 例：`2026f` |
+形狀與 openapi `NormalizedMoment` 完全一致（openapi 為單一真相來源；2026-12-15 對齊，T001 審查 SPEC-007，plan R7）：以 `kind` 區分等級 A 的單一時刻（`instant`）與等級 B／C／D 的窗口（`window`），不另設 `MomentWindow` 實體。
 
-等級 B／C／D 沒有單一時刻，改以 `MomentWindow` 表示：`{window_start_utc, window_end_utc（不含）, local_standard_start, local_standard_end}`。窗口由鐘錶時間的區間（時辰或整日）經時區換算得出。
+| 欄位 | `kind = instant`（等級 A） | `kind = window`（等級 B／C／D） |
+|---|---|---|
+| `kind` | `instant` | `window` |
+| `clock_local` | 輸入的鐘錶時刻（含偏移），例：`1979-08-15T07:30:00+09:00` | `null` |
+| `instant_utc` | 絕對時刻 | `null` |
+| `window_start_utc` | `null` | 窗口時刻集合的最早時刻 |
+| `window_end_utc` | `null` | 窗口時刻集合最晚時刻的上界（不含） |
+| `local_standard` | `instant_utc + standard_offset`（FR-003） | `null`（等級 B 的時辰判定見 §2.8 `judgment_basis = clock_shichen_input` 與 `HOUR_AMBIGUOUS_UNDER_DST`） |
+| `utc_offset` | 當時生效的總偏移（含 DST） | 窗口起點（`window_start_utc`）的總偏移 |
+| `standard_offset` | `utc_offset − dst` | 窗口起點的標準偏移 |
+| `is_dst` | 是否處於夏令時間 | 窗口起點是否處於夏令時間（窗口任一部分處於 DST 時另以 `DST_IN_EFFECT` 旗標表示，§1.4） |
+| `occurrence` | 重複時刻時實際採用的 `first`／`second`；其他情況為 `null` | `null`（不適用） |
+| `tzdb_version` | 例：`2026f` | 同左 |
+
+DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移相減得出。
+
+**窗口的定義**（T001 審查 SPEC-002；專案負責人 2026-12-15 核准，plan R2；spec FR-022；research R-11）：窗口是「當地鐘錶讀數落在窗口（時辰 `[開始整點, 結束整點)` 或整個民用日）內的所有真實時刻」的集合。夏令時間開始或偏移變更時被跳過的鐘錶分鐘不產生時刻（排除）；重複的鐘錶分鐘產生兩個時刻（都納入）。窗口計算 `MUST NOT` 拋出 `CAL_AMBIGUOUS_LOCAL_TIME`；只有集合為空時拋出 `CAL_NONEXISTENT_LOCAL_TIME`（`details` 同 FR-004）。例：`Asia/Taipei` 等級 C「1979-07-01」窗口為 UTC 1979-06-30 16:00～1979-07-01 15:00（00:00–00:59 不存在）；等級 B「1979-09-30 晚子時」窗口為 UTC 1979-09-30 14:00～16:00（23:00–23:59 兩次都納入，換成標準時刻為 22:00～24:00，跨兩個時辰 → `HOUR_AMBIGUOUS_UNDER_DST`）；等級 B「1979-07-01 早子時」集合為空 → `CAL_NONEXISTENT_LOCAL_TIME`。
 
 ### 2.4 `TrueSolarTimeCorrection`（FR-024–FR-026）
 
@@ -327,7 +345,7 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 | `data_quality_grade` | `A`–`D` |
 | `is_partial` | 等級 B／C／D 有欄位不可判定時為 `true` |
 | `undetermined_fields` | 例：`["hour_pillar","shichen"]` |
-| `moment` | `NormalizedMoment` 或 `MomentWindow` |
+| `moment` | `NormalizedMoment`（等級 A 為 `kind = instant`，等級 B／C／D 為 `kind = window`，§2.3） |
 | `true_solar_time` | `TrueSolarTimeCorrection` |
 | `shichen` | `ShichenResult` 或 `null` |
 | `jie_interval` | `JieInterval` 或 `null`（有候選時） |
@@ -355,13 +373,15 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
 `CalendarService.resolve_birth_moment(input)` 為純函式管線，沒有持久狀態：
 
 ```text
-輸入驗證（優先序 R-10）
-  → 等級判定（§2.2）
+輸入驗證與等級判定（§2.2；錯誤依 R-10 優先序，一次只回一個）
   → [農曆輸入] 農曆 → 公曆民用日期（失敗：CAL_INVALID_LUNAR_DATE）
   → 支援範圍檢查（CAL_YEAR_OUT_OF_RANGE）
-  → 時區解析：鐘錶時刻／窗口 → 絕對時刻（失敗：CAL_NONEXISTENT_LOCAL_TIME／CAL_AMBIGUOUS_LOCAL_TIME）
+  → 經度檢查（CAL_LONGITUDE_INVALID；等級 A 且 TST=on 而缺經度：CAL_LONGITUDE_REQUIRED）
+  → 時區解析：
+      等級 A：鐘錶時刻 → 絕對時刻（失敗：CAL_NONEXISTENT_LOCAL_TIME／CAL_AMBIGUOUS_LOCAL_TIME）
+      等級 B／C／D：鐘錶窗口 → 實際時刻集合（§2.3；跳過的分鐘排除、重複的分鐘都納入；只有集合為空時失敗：CAL_NONEXISTENT_LOCAL_TIME）
   → 當地標準時刻（FR-003）
-  → [等級 A 且 TST=on] 真太陽時校正（缺經度：CAL_LONGITUDE_REQUIRED）
+  → [等級 A 且 TST=on] 真太陽時校正（經度已於前面驗證）
   → 時辰判定與晚子時 → effective_date
   → 節氣：節區間、立春前後（以 instant_utc）
   → 干支：年（兩種年界）、月、日、時
@@ -369,6 +389,8 @@ FR-025 等價性：無 DST 時，`corrected_local = local_standard + longitude_c
   → 旗標（反事實重算）、限制說明、候選
   → 組裝 CalendarResult＋RuleManifest
 ```
+
+錯誤優先序以 research R-10 為唯一真相；上面的管線順序與 R-10 一致（經度錯誤先於時區解析錯誤，2026-12-15 對齊，T001 審查 SPEC-008，plan R8）。實作 `MAY` 調整步驟的內部順序，但多重錯誤時回傳的錯誤 `MUST` 與 R-10 相同。
 
 其他入口（同一 service）：
 

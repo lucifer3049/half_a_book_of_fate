@@ -50,7 +50,7 @@ uv run pytest                     # 全部（perf 預設排除）
 
 | 測試目錄 | 驗證內容 | 成功標準 |
 |---|---|---|
-| `tests/reference/test_fixture_cross_source.py` | 參考 fixture 之間的交叉一致（寿星 vs PyEphem、CWA、USNO；.NET vs 寿星、CWA），不使用產品程式碼 | SC-001、SC-002 的基準可信度 |
+| `tests/reference/test_fixture_cross_source.py` | 參考 fixture 之間的交叉一致（寿星 vs PyEphem〔SC-001 抽樣年份全 24 節氣＋1900–2100 全部「節」〕、CWA、USNO；.NET vs 寿星、CWA），不使用產品程式碼 | SC-001、SC-002 的基準可信度 |
 | `tests/reference/test_material_vs_independent.py` | 素材四柱基準案例 vs 寿星獨立 fixture（`sexagenary_cases.csv`），不使用產品程式碼 | SC-003（憲法 V-3） |
 | `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘；USNO > 2026 年依 TD-4 量化公式 | SC-001 |
 | `tests/reference/test_lunar_core_spot.py`、`test_lunar_daily_reference.py` | 月表核心抽查；1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
@@ -141,6 +141,8 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/calendar/lunar/years/2033
 | `gregorian_date = 2023-02-30` | 422 `CAL_INVALID_DATETIME` |
 | 1899-12-31 | 422 `CAL_YEAR_OUT_OF_RANGE` |
 | `time = {precision: shichen, branch: 0}` | 422 `CAL_ZI_HOUR_UNSPECIFIED` |
+| `calendar = lunar`、`lunar_date = {year: 1996}`（只知農曆年份） | 422 `CAL_INSUFFICIENT_INPUT`（不是 400） |
+| 1979-07-01、`time.precision = unknown`、`Asia/Taipei`（當日 00:00–00:59 因 DST 不存在） | 200、等級 `C`、`moment.kind = window`，不回 `CAL_NONEXISTENT_LOCAL_TIME`；`boundary_flags` 含 `DST_IN_EFFECT` |
 | `settings.lunar_table_basis = "utc_plus_9"` | 422 `CAL_UNKNOWN_RULE_SETTING` |
 | `Origin: https://evil.example` | 403 `API_ORIGIN_NOT_ALLOWED`，無 `Access-Control-Allow-Origin` |
 | 短時間內送出超過限額的請求 | 429 `CAL_RATE_LIMITED`＋`Retry-After` |
@@ -163,7 +165,7 @@ uv run python tests/reference/tools/build_lunar_dotnet.py      # .NET 農曆表�
 uv run python tests/reference/tools/build_lunar_shouxing.py    # 寿星農曆（交叉）
 uv run python tests/reference/tools/fetch_cwa_calendar.py      # CWA 官方抽樣（農曆、節氣）
 uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要；抽樣年份全 24 節氣＋1900–2100 全部「節」）
-uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉；只限 SC-001 抽樣年份）
+uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉；抽樣年份全 24 節氣＋1900–2100 全部「節」）
 uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）＋GSFC 各年 ΔT（TD-4 公式；USNO ΔT 來源查證見 R-04）
 uv run python tests/reference/tools/dump_skyfield_delta_t.py   # Skyfield ΔT 紀錄（不作測試基準）
 uv run python tests/reference/tools/build_sexagenary_cases_shouxing.py  # 寿星干支：素材基準案例交叉核對
@@ -174,5 +176,5 @@ uv run python tests/reference/tools/build_eot_reference.py     # PyEphem 均時�
 - HKO、中研院、JPL Horizons 的資料不提交、不在 CI 使用（OD-06）。原始下載檔放在 git-ignored 的 `.cache/reference-raw/`。
 - 以上腳本名稱以 tasks.md 為準，實作後由 T166 核對。
 
-- `tools/` 內的腳本 `MUST NOT` import `hbof`（由 `tests/reference/test_tools_independence.py` 檢查），避免以被測系統產生基準（憲法 V）。
+- `tools/` 內的腳本 `MUST NOT` import `hbof`，也 `MUST NOT` import 被測系統的天文引擎 `skyfield`／`jplephem`（只豁免只輸出紀錄的 `dump_skyfield_delta_t.py`），由 `tests/reference/test_tools_independence.py` 檢查，避免以被測系統產生基準（憲法 V）。
 - fixture 變更 `MUST` 在 PR 說明來源、取得日期與差異，並經審查；`MUST NOT` 為了讓測試通過而修改預期值。

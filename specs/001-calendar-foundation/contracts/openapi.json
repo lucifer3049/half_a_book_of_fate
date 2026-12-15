@@ -1037,6 +1037,31 @@
             "type": "integer",
             "description": "1–30；超出範圍或該月不存在此日回 CAL_INVALID_LUNAR_DATE（領域驗證）"
           }
+        },
+        "description": "/lunar/to-gregorian 的農曆日期；四個欄位皆必填（出生時刻查詢改用 LunarDateParts）"
+      },
+      "LunarDateParts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "出生時刻查詢（/birth-moment）的農曆日期。只有 year 必填，與 GregorianDateParts 一致；缺 month、day 或 is_leap_month 任一者視為等級 E，回 CAL_INSUFFICIENT_INPUT（領域驗證，不回 400；2026-12-15，plan R9）。/lunar/to-gregorian 仍使用四欄必填的 LunarDateInput。",
+        "required": [
+          "year"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "description": "1–12；超出範圍回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "integer",
+            "description": "1–30；超出範圍或該月不存在此日回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          }
         }
       },
       "TimeInput": {
@@ -1080,7 +1105,7 @@
               },
               "zi_part": {
                 "type": "string",
-                "description": "branch=0（子時）時必填，缺少回 CAL_ZI_HOUR_UNSPECIFIED；early 或 late；branch=0 時必填，缺少回 CAL_ZI_HOUR_UNSPECIFIED；其他值回 CAL_INVALID_DATETIME（領域驗證）"
+                "description": "early 或 late；branch=0（子時）時必填，缺少回 CAL_ZI_HOUR_UNSPECIFIED；其他值回 CAL_INVALID_DATETIME（領域驗證）；branch≠0 時忽略（值仍須合法，不回顯；plan R9）"
               }
             }
           },
@@ -1118,7 +1143,7 @@
             "$ref": "#/components/schemas/GregorianDateParts"
           },
           "lunar_date": {
-            "$ref": "#/components/schemas/LunarDateInput"
+            "$ref": "#/components/schemas/LunarDateParts"
           },
           "time": {
             "$ref": "#/components/schemas/TimeInput"
@@ -1128,7 +1153,8 @@
             "description": "IANA 時區名稱；schema 不設長度上限，非法或過長名稱回 CAL_TIMEZONE_INVALID（領域驗證）"
           },
           "occurrence": {
-            "$ref": "#/components/schemas/Occurrence"
+            "$ref": "#/components/schemas/Occurrence",
+            "description": "只用於等級 A 的重複時刻（DST 結束）；等級 A 非重複時刻與等級 B／C／D 忽略，不報錯、不回顯（plan R2、R9）"
           },
           "longitude": {
             "type": "number",
@@ -1187,7 +1213,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "kind=window 時為窗口時刻集合的最早時刻"
           },
           "window_end_utc": {
             "oneOf": [
@@ -1198,7 +1225,7 @@
                 "type": "null"
               }
             ],
-            "description": "不含"
+            "description": "kind=window 時為窗口時刻集合最晚時刻的上界（不含）"
           },
           "local_standard": {
             "oneOf": [
@@ -1208,7 +1235,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "kind=instant 時為 instant_utc + standard_offset；kind=window 時為 null"
           },
           "utc_offset": {
             "$ref": "#/components/schemas/UtcOffset"
@@ -1232,7 +1260,8 @@
           "tzdb_version": {
             "type": "string"
           }
-        }
+        },
+        "description": "kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）"
       },
       "TrueSolarTimeCorrection": {
         "type": "object",

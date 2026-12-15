@@ -11,7 +11,7 @@ from hbof.calendar import (
     CalendarService,          # 唯一入口
     build_calendar_service,   # 組裝函式（載入星曆、tzdata，驗證 checksum）
     # 輸入模型
-    BirthMomentInput, GregorianDateParts, LunarDateInput,
+    BirthMomentInput, GregorianDateParts, LunarDateParts, LunarDateInput,
     MinuteTime, ShichenTime, UnknownTime, CalendarRuleSettingsInput,
     # 輸出模型
     CalendarResult, SolarTerm, LunarDate, LunarYearInfo, LunarConversion, GanZhi, BoundaryFlag,
@@ -22,6 +22,7 @@ from hbof.calendar import (
 )
 ```
 
+- `BirthMomentInput.lunar_date` 為 `LunarDateParts`（只有 `year` 必填，缺月、日或閏月標記時 `resolve_birth_moment` 拋 `INSUFFICIENT_INPUT`）；`lunar_to_gregorian` 的參數為四欄必填的 `LunarDateInput`（對應 openapi 同名 schema；2026-12-15，plan R9）。
 - 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone` 等內部子模組（以 Ruff `TID251` banned-api 規則或 import 檢查測試強制）。
 - `hbof.calendar` 不依賴 FastAPI；FastAPI router 位於 `hbof.calendar.api`，只由 `hbof.main` 掛載。
 
