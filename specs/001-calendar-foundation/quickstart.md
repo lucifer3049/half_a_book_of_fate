@@ -112,6 +112,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/calendar/birth-
 
 - 1996-06-18、`time.precision = unknown` → 等級 `C`；年柱丙子、月柱甲午、日柱丙戌；`hour_pillar = null`；`lunar_date_original` 為 1996 年五月初三；`limitations` 含 `HOUR_UNKNOWN` 與 `LATE_ZI_ADVANCE_POSSIBLE`。
 - 2024-02-04、`unknown` → `candidates` 兩組（癸卯年乙丑月／甲辰年丙寅月），`year_pillar = null`，`limitations` 含 `TRANSITION_WITHIN_WINDOW`。
+- 1979-08-15、`unknown`、`Asia/Taipei`（DST 期間；標準時刻窗口為 08-14 23:00～08-15 22:59）→ 預設設定下日柱甲寅（50）、`effective_date = 1979-08-15`、`judgment_date = null`，`limitations` 含 `DATE_AMBIGUOUS_UNDER_DST`，**不含** `LATE_ZI_ADVANCE_POSSIBLE`；加上 `settings.late_zi_day = "no_advance"` → `day_pillar = null`（08-14 癸丑或 08-15 甲寅，不唯一）（spec FR-022，SPEC-R2-001）。
 
 ### 5.5 夏令時間與歷史時區（User Story 1 #5、#6）
 

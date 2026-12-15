@@ -8,7 +8,7 @@
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
-> **進入 `/speckit-tasks` 的前提**：下方「Owner Decisions」中標記「阻擋 tasks」的項目，`MUST` 由專案負責人填寫核准狀態與日期。`TODO(CALENDAR_LIB)` 只有在 OD-01 核准後才算結案。**核准狀態（2026-12-14）**：OD-01～OD-11 已全部由專案負責人在對話中核准，AI 依負責人指示代填核准紀錄；沒有任何項目由 AI 自行判定核准。`TODO(CALENDAR_LIB)` 已隨 OD-01 結案。
+> **進入 `/speckit-tasks` 的前提**：下方「Owner Decisions」中標記「阻擋 tasks」的項目，`MUST` 由專案負責人填寫核准狀態與日期。`TODO(CALENDAR_LIB)` 只有在 OD-01 核准後才算結案。**核准狀態（2026-12-14）**：OD-01～OD-11 已全部由專案負責人在對話中核准，AI 依負責人指示代填核准紀錄；沒有任何項目由 AI 自行判定核准。`TODO(CALENDAR_LIB)` 已隨 OD-01 結案。**設計定案狀態**：設計已定案（T002，2026-12-15）。專案負責人以對話核准，條件是套用第 2 輪審查（`reviews/spec-review-2026-12-15-r2.md`）的修正；落實位置見下方「T002 設計定案核准與第 2 輪審查決議」，AI 依負責人指示代填核准紀錄。
 
 ## Summary
 
@@ -112,7 +112,7 @@
 | IV-5 非法輸入回結構化錯誤碼，不產出錯誤盤面 | MUST | ✅ | ✅ | 13 個 `CAL_*`（12 個領域層＋`CAL_RATE_LIMITED`）＋8 個 `API_*` 錯誤碼、優先序（R-10）；錯誤時沒有任何結果 |
 | V-1 TDD：tasks 測試在前，先 Red 後 Green | MUST | ✅ | ✅ | 交由 tasks 範本強制；quickstart §4 規定 Red 紀錄 |
 | V-2 素材基準案例與全查表轉為自動化測試 | MUST | ✅ | ✅ | §19 案例 1–6、§8、§11；五虎遁與五鼠遁 10×12 全表；60 甲子全表 |
-| V-3 基準案例以至少一個獨立外部來源交叉核對；不一致先查證 | MUST | ✅ | ✅ | 農曆：.NET 表＋寿星（兩條獨立算法傳承）＋CWA 官方抽樣；節氣：寿星＋PyEphem（不依賴 JPL DE；2026-12-15 起涵蓋 SC-001 抽樣年份全 24 節氣與 SC-005 全範圍「節」，R1）＋USNO、CWA 官方抽樣（必過）。素材已依此機制更正一筆：八字素材 §19 案例 4 時柱戊午 → 丙午（T001 審查 SPEC-001，負責人 2026-12-15 核准，見 spec Clarifications 2026-12-15）。原則 V 的適用解讀經負責人 2026-12-14 認可（R-13）；不一致時停止並提報（R-04、R-06）。**素材四柱基準案例**（八字素材 §19 案例 1–6、`li-fa-he-xin.md` §8.1–§8.3、spec US2 #2、#3、#6、US3 #2 與「春節在立春之後」案例；2026-12-15 補入 §11.3 六個時刻（含日柱）、2024-02-29 與 2000-02-29 四柱、1900-01-01 己亥年柱、2100-12-31 23:30 晚子時進日、除夕 2024-02-09 23:30、US3 #3 與 #5 的候選年月柱）另以寿星（`lunar_python` 的 `EightChar`，依各案例設定明確指定晚子時 sect）產生獨立 fixture `sexagenary_cases.csv`，並以只比對 fixture 與素材的測試交叉核對（不經產品程式碼）；不一致時停止，先查證並修正素材（R-13，2026-12-14 補正）。無法以寿星表達的案例或欄位，產品測試（tasks T106、T120）的預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103；2026-12-15 補正） |
+| V-3 基準案例以至少一個獨立外部來源交叉核對；不一致先查證 | MUST | ✅ | ✅ | 農曆：.NET 表＋寿星（兩條獨立算法傳承）＋CWA 官方抽樣；節氣：寿星＋PyEphem（不依賴 JPL DE；2026-12-15 起涵蓋 SC-001 抽樣年份全 24 節氣與 SC-005 全範圍「節」，R1）＋USNO、CWA 官方抽樣（必過）。素材已依此機制更正一筆：八字素材 §19 案例 4 時柱戊午 → 丙午（T001 審查 SPEC-001，負責人 2026-12-15 核准，素材升為 v2.1.1，見 spec Clarifications 2026-12-15）。原則 V 的適用解讀經負責人 2026-12-14 認可（R-13）；不一致時停止並提報（R-04、R-06）。**素材四柱基準案例**（八字素材 §19 案例 1–6、`li-fa-he-xin.md` §8.1–§8.3、spec US2 #2、#3、#6、US3 #2 與「春節在立春之後」案例；2026-12-15 補入 §11.3 六個時刻（含日柱）、2024-02-29 與 2000-02-29 四柱、1900-01-01 己亥年柱、2100-12-31 23:30 晚子時進日、除夕 2024-02-09 23:30、US3 #3 與 #5 的候選年月柱）另以寿星（`lunar_python` 的 `EightChar`，依各案例設定明確指定晚子時 sect）產生獨立 fixture `sexagenary_cases.csv`，並以只比對 fixture 與素材的測試交叉核對（不經產品程式碼）；不一致時停止，先查證並修正素材（R-13，2026-12-14 補正）。無法以寿星表達的案例或欄位，產品測試（tasks T106、T120）的預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103；2026-12-15 補正） |
 | V-4 節氣邊界測試用經獨立權威核對的參考時刻 ±1 分鐘；不以被測系統輸出當基準 | MUST／MUST NOT | ✅ | ✅ | fixture 由獨立腳本取自外部來源；`tools/` 禁止 import `hbof`，並禁止 import 被測系統的天文引擎 `skyfield`／`jplephem`（只豁免只輸出紀錄、不作基準的 `dump_skyfield_delta_t.py`；R-13、R4）。SC-005 涵蓋 1900–2100 全部「節」（約 2,412 個，D2），每一個「節」都有寿星與 PyEphem 兩個獨立算法來源互相核對 ±60 秒，再加官方抽樣（R1）；參考分鐘捨入有歧義者依 TD-6（2026-12-15 修訂）斷言，仍為 ±1 分鐘 |
 | V-5 涵蓋錯誤輸入、閏月、跨日、DST 與例外；Bug 先寫回歸測試 | MUST | ✅ | ✅ | Edge Cases 每項都有測試（quickstart §4、§5.7） |
 | V-6 API 有契約與整合測試；確定性引擎有重跑一致測試 | MUST | ✅ | ✅ | `tests/contract`、`tests/integration`、SC-004 的 1,000 次重跑 |
@@ -152,8 +152,8 @@
 | 流程：重要決策記錄於 plan、research 或 ADR | MUST | ✅ | ✅ | research R-01～R-17、OD 表 |
 | 流程：Git、Docker 可重現；環境隔離；未授權不部署 | MUST | ✅ | ✅ | 本功能不部署正式環境；`HBOF_ENV` 區分開發、測試與正式 |
 | 流程：正式上線關卡（健康檢查、無個資日誌、回滾） | MUST | ✅ | ✅ | 提供 `/healthz` 與白名單日誌；回滾與正式部署屬上線關卡，不在本功能範圍 |
-| 流程：素材升版時列出受影響 spec 與測試 | MUST | ✅ | ✅ | fixture provenance 記錄素材章節。八字素材 §19 案例 4 於 2026-12-15 經負責人核准更正（戊午 → 丙午，SPEC-001）；受影響的 spec（US2 #1、SC-003）與 tasks（T049a、T049b、T106）已列於 spec Clarifications 2026-12-15 並同步更新 |
-| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法；素材只有 §19 案例 4 由負責人核准更正（2026-12-15）；spec 只經負責人核准回寫（Clarifications 2026-12-14、2026-12-15） |
+| 流程：素材升版時列出受影響 spec 與測試 | MUST | ✅ | ✅ | fixture provenance 記錄素材章節與素材版本（R16）。八字素材 §19 案例 4 於 2026-12-15 經負責人核准更正（戊午 → 丙午，SPEC-001），素材升為 `version: 2.1.1` 並附勘誤註記（SPEC-R2-005）；受影響的 spec（「依據素材」、US2 #1、SC-003）與 tasks（T049a、T049b、T106）已列於 spec Clarifications 2026-12-15 並同步更新 |
+| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法；素材只有 §19 案例 4 由負責人核准更正並升為 v2.1.1（2026-12-15，由負責人執行）；spec 只經負責人核准回寫（Clarifications 2026-12-14、2026-12-15） |
 
 ## Owner Decisions（專案負責人 2026-12-14 核准；AI 依指示代填）
 
@@ -243,9 +243,21 @@ T001 報告 `reviews/spec-review-2026-12-15.md` 的全部建議修正經專案�
 | R10（SPEC-010） | 窗口的邊界旗標：時刻類只對等級 A 輸出；`DST_IN_EFFECT` 以窗口任一部分判定 | spec FR-023；data-model §1.4；tasks T117、T125 |
 | R11 | 遞移依賴政策 | 上方「Dependency Approval」 |
 
+### T002 設計定案核准與第 2 輪審查決議（2026-12-15，專案負責人核准）
+
+專案負責人於 2026-12-15 以對話核准 T002 設計定案，條件是套用第 2 輪審查報告 `reviews/spec-review-2026-12-15-r2.md`（結論 PASS WITH WARNINGS：P2 1、P3 4）的修正。第 1 輪報告為 `reviews/spec-review-2026-12-15.md`（決議見上表 R0–R11）。落實如下：
+
+| # | 決議 | 落實位置 |
+|---|---|---|
+| R12（SPEC-R2-001） | 等級 B／C／D 的判定用日期、有效日期、日柱、農曆日期、時辰與晚子時一律以當地標準時刻判定：窗口的實際時刻集合逐一換成標準時刻；不唯一的欄位為 `null`、列入 `undetermined_fields`，附新限制說明 `DATE_AMBIGUOUS_UNDER_DST`。等級 C／D 保留「D 當日晚子時不並列次日候選」的慣例，`LATE_ZI_ADVANCE_POSSIBLE` 改為只在標準時刻窗口含 D 當日 23:00–24:00 時輸出。`ShichenResult.judgment_basis` 的 `clock_shichen_input` 改名為 `local_standard_window`；`CalendarResult.judgment_date`、`effective_date` 改為可為 `null`（契約變更，實作前） | spec Clarifications 2026-12-15、Edge Cases、FR-022、FR-023；research R-11；data-model §1.4、§1.5、§2.3、§2.8、§2.14、§3；openapi `Limitation`、`ShichenResult`、`CalendarResult`；tasks T115–T118、T121、T123、T125、T126；quickstart §5.4 |
+| R13（SPEC-R2-002） | 請求欄位 `occurrence` 只檢查型別（不帶 enum），非法值由領域回 `CAL_INVALID_DATETIME`（與 `zi_part` 一致；不論是否適用都須合法）；`Occurrence` 列舉只供回應使用 | spec FR-004、FR-031；research R-10；data-model §2.1；openapi `BirthMomentRequest.occurrence`、`Occurrence`；tasks T090、T094、T094a、T100、T115、T127、T158 |
+| R14（SPEC-R2-003） | `kind = window` 的對外表示只有起訖界與起點偏移，列為已知限制（不改契約欄位）；計算以完整集合為準；補 1945-09-21 與 `America/St_Johns` 2010-11-06／07 的測試 | spec Assumptions「窗口的對外表示」、FR-022；research R-11；data-model §2.3；openapi `NormalizedMoment` 描述；tasks T115、T117、T118 |
+| R15（SPEC-R2-004） | FR-004 改寫為「觸發條件只適用於等級 A」；FR-023 直接寫出等級 B／C／D 的旗標規則，data-model §1.4 改為展開 | spec FR-004、FR-023、Clarifications 註記；data-model §1.4 |
+| R16（SPEC-R2-005） | 八字素材已由負責人升為 v2.1.1 並加勘誤註記；spec 標明素材版本；T049a provenance 記錄素材版本與檔案雜湊，T049b 字面表註明素材版本並核對 | spec「依據素材」、US2 #1、SC-003；本表流程第 7 點列；research R-13；tasks T049a、T049b |
+
 ### 後續追蹤（不屬本 Feature 任務）
 
-- **憲法 Sync Impact Report**：`TODO(CALENDAR_LIB)` 已隨 OD-01 結案，但 `.specify/memory/constitution.md` 頂部的 Sync Impact Report 仍列為 Deferred TODO。更新它屬憲法修訂（PATCH），`MUST` 另行取得專案負責人核准後依憲法修訂程序辦理；本 Feature 不修改憲法（T001 審查「需要人工確認」第 5 項，2026-12-15）。
+- **憲法 Sync Impact Report**：`TODO(CALENDAR_LIB)` 已隨 OD-01 結案，但 `.specify/memory/constitution.md` 頂部的 Sync Impact Report 仍列為 Deferred TODO。更新它屬憲法修訂（PATCH），`MUST` 另行取得專案負責人核准後依憲法修訂程序辦理；本 Feature 不修改憲法（T001 審查「需要人工確認」第 5 項，2026-12-15）。**追蹤人**：專案負責人。**處理時點**：Feature 001 合併前（T172）一併提請核准（第 2 輪審查「需要人工確認」第 5 項，2026-12-15）。
 - **審查設定檔**：T001 審查建議建立 `docs/review-profile.md`；負責人 2026-12-15 決定本次不建立，保留為建議。
 
 ## Spec 問題（暫定設計已隨 OD-09 核准；2026-12-14 已寫回 spec.md Clarifications Session 2026-12-14）
@@ -253,7 +265,7 @@ T001 報告 `reviews/spec-review-2026-12-15.md` 的全部建議修正經專案�
 | ID | 位置 | 問題 | 本計畫的暫定設計 |
 |---|---|---|---|
 | S-1 | FR-004、Edge Cases vs FR-032 | FR-004 要求重複時刻錯誤「附兩個候選」絕對時刻；FR-032 要求錯誤回應不得含出生時刻明文 | 候選只以 `{occurrence, utc_offset, is_dst}` 表達；不存在時刻只附前後偏移與跳過的分鐘數。資訊與附時刻等價（呼叫端已知鐘錶時刻），但不含日期時刻 |
-| S-2 | FR-021、FR-022、FR-003 | 等級 B 的時辰輸入，是鐘錶時間還是標準時間？在 DST 期間，鐘錶時間的時辰換算成標準時刻後會跨兩個時辰 | 視為鐘錶時間的區間，再換算成標準時刻窗口。若跨兩個時辰，時柱與時辰列為不可判定，並加 `HOUR_AMBIGUOUS_UNDER_DST`。窗口內含 DST 切換或偏移變更時的定義見「T001 設計定案審查決議」R2（2026-12-15） |
+| S-2 | FR-021、FR-022、FR-003 | 等級 B 的時辰輸入，是鐘錶時間還是標準時間？在 DST 期間，鐘錶時間的時辰換算成標準時刻後會跨兩個時辰 | 視為鐘錶時間的區間，再換算成標準時刻窗口。若跨兩個時辰，時柱與時辰列為不可判定，並加 `HOUR_AMBIGUOUS_UNDER_DST`。窗口內含 DST 切換或偏移變更時的定義見「T001 設計定案審查決議」R2（2026-12-15）；DST 期間（不限切換日）日期與晚子時的判定見「T002 設計定案核准與第 2 輪審查決議」R12 |
 | S-3 | FR-005、FR-019 | 農曆輸入加上 23:00–24:00 時，農曆日期是「鐘錶當日」還是「已依晚子時進位的日期」？ | 一律視為鐘錶當日（民用日期）的農曆日期，再走相同路徑 |
 | S-4 | FR-011、FR-013、SC-002 | spec 規定置閏規則，並要求 100% 符合權威曆表，但沒有說明 1929 年前（北京地方時）的歷史曆表與現代規則不一致時該怎麼處理 | OD-03 已核准選項 H（2026-12-14），覆寫表治理已寫回 spec FR-011、FR-013、SC-002 |
 | S-5 | SC-001 | 2100 年的節氣在不同參考來源間，會因時間尺度（UT1 外推 vs UTC 固定）不同而相差可能超過 1 分鐘；spec 沒有定義遠期時間尺度 | 見 OD-05（D-TIME）。遠期基準採 TT 輸出的來源＋定義式換算 |

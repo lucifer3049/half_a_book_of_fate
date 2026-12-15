@@ -290,6 +290,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 本優先序是唯一真相；data-model §3 的管線順序 `MUST` 產生相同結果（2026-12-15，plan R8）。例：等級 A 的不存在時刻同時啟用真太陽時但缺經度 → `CAL_LONGITUDE_REQUIRED`（經度檢查不需要時區解析，排在時區解析錯誤之前）。
   - `CAL_LONGITUDE_REQUIRED` 只對等級 A 檢查（FR-024）；`CAL_NONEXISTENT_LOCAL_TIME`／`CAL_AMBIGUOUS_LOCAL_TIME` 只對等級 A 的精確時刻，另加等級 B／C／D 窗口集合為空時的 `CAL_NONEXISTENT_LOCAL_TIME`（同一優先位置，plan R2；窗口定義見 R-11）。
 - **不適用的已知欄位**（2026-12-15，plan R9；spec FR-004）：`time.branch ≠ 0` 時的 `zi_part`（值仍依 openapi 描述驗證），以及等級 A 非重複時刻或等級 B／C／D 的 `occurrence`，一律忽略，不報錯、不回顯；結果 `moment.occurrence = null`。
+- **`occurrence` 的非法值**（2026-12-15，plan R13，第 2 輪審查 SPEC-R2-002；spec FR-031）：契約拆分請求與回應。請求欄位 `BirthMomentRequest.occurrence` 只檢查為字串（不帶 enum，TD-1）；`Occurrence` 列舉只供回應（`NormalizedMoment.occurrence`、`CAL_AMBIGUOUS_LOCAL_TIME` 的 `details.candidates`）。值不是 `first`／`second` 時回 `CAL_INVALID_DATETIME`，不論該欄位對此輸入是否適用（與 `zi_part` 相同：帶了就須合法），`details` 不回顯該值。FR-031 沒有更貼切的碼（它不是日期，但屬「時刻的指定」），也不新增錯誤碼。優先序與其他 `CAL_INVALID_DATETIME` 相同（`CAL_INVALID_LUNAR_DATE`／`CAL_INVALID_DATETIME` 那一格：在 `CAL_ZI_HOUR_UNSPECIFIED` 之後、`CAL_YEAR_OUT_OF_RANGE` 之前），因為這項檢查不需要時區解析或等級以外的資訊。
 - **農曆日期不完整**（2026-12-15，plan R9）：`/birth-moment` 的 `lunar_date` 使用 `LunarDateParts`（只有 `year` 必填，與 `GregorianDateParts` 一致）；缺 `month`、`day` 或 `is_leap_month` 任一者視為等級 E，回 `CAL_INSUFFICIENT_INPUT`，不回 400。`/lunar/to-gregorian` 的 `LunarDateInput` 維持四個欄位必填（轉換端點沒有等級的概念）。
 - **`calendar` 值不合法**（2026-12-14 補正）：請求 schema 的 `calendar` 只檢查為字串（TD-1）；值不是 `gregorian`／`lunar` 時回 `CAL_INVALID_DATETIME`（輸入的日期無法依任何已知曆法解讀；FR-031 沒有更貼切的碼，且不新增錯誤碼）。因為等級判定需要已知的輸入曆法，這項檢查排在 `CAL_UNKNOWN_RULE_SETTING` 之後、`CAL_INSUFFICIENT_INPUT` 之前。
 - **時區名稱**：請求 schema 不設長度上限；缺少 → `CAL_TIMEZONE_MISSING`；任何不在鎖定 tzdata `available_timezones()` 內的字串（含過長字串）→ `CAL_TIMEZONE_INVALID`。
@@ -315,6 +316,18 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
     - `Asia/Taipei` 1979 DST 結束：UTC 1979-09-30 15:00，當地 1979-09-30 23:59:59（+09:00）之後回到 1979-09-30 23:00（+08:00），即 **1979-09-30 23:00–23:59 出現兩次**（晚子時重複）。等級 B「1979-09-30 晚子時」的窗口為 UTC 1979-09-30 14:00～16:00，換成標準時刻為 22:00～24:00，跨亥時與晚子時；等級 C「1979-09-30、時辰不詳」的窗口為 UTC 1979-09-29 15:00～1979-09-30 16:00（25 小時）。
     - 1946–1961、1974、1975 的切換同樣在當地 00:00 前後（開始：00:00 → 01:00；結束：24:00 → 23:00）；1937-10-01 00:00（+08）→ 01:00（+09）；1945 年回到 +08:00 的切換為 UTC 1945-09-20 16:00，當地 **1945-09-21 01:00（+09）→ 00:00（+08）**，重複的是 1945-09-21 00:00–00:59（早子時）。
     - 整日不存在的例子：`Pacific/Apia` 2011-12-29 23:59:59（−10:00）之後直接是 2011-12-31 00:00（+14:00），**2011-12-30 整日不存在**；等級 C 輸入該日回 `CAL_NONEXISTENT_LOCAL_TIME`（`gap_minutes = 1440`）。
+- **DST 期間（不限切換日）的日期與晚子時判定**（第 2 輪審查 SPEC-R2-001；專案負責人 2026-12-15 核准，plan R12；spec FR-022）：
+  - **基準**：判定用日期、有效日期、日柱、原與有效農曆日期、時辰與晚子時一律以當地標準時刻判定（FR-003、`li-fa-he-xin.md` §8.7）。窗口的每個實際時刻 t 換成標準時刻 `s(t) = t + standard_offset(t)`，再依 `s(t)` 的日期、時辰與 `late_zi_day` 求判定用日期 `j(t)` 與有效日期 `e(t)`。集合 `{j(t)}`、`{e(t)}` 各只有一個值時才回傳；否則依它推得而值不唯一的欄位為 `null`、列入 `undetermined_fields`，並附 `DATE_AMBIGUOUS_UNDER_DST`（`affected_fields` 列出這些欄位）。不並列日柱候選（`CandidateSet` 只用於「節」交接）。
+  - **等級 C／D 的既有慣例**（FR-022）：`s(t)` 落在輸入民用日期 D 當日晚子時 `[D 23:00, D+1 00:00)` 時，`e(t)` 以 D 計（不因 `advance` 並列 D+1）；`advance` 且這一段非空時輸出 `LATE_ZI_ADVANCE_POSSIBLE`。前一日 D−1 的晚子時（DST 期間鐘錶 D 00:00–00:59）不屬此慣例：`advance` 下 `e(t) = D`，`no_advance` 下 `e(t) = D − 1`。等級 B 沒有此慣例。
+  - **已查證的窗口**（本機 Python 3.12.10＋tzdata 2025c，`zoneinfo` 逐分鐘列舉；T010 鎖定 tzdata 後由 T115 再確認）：
+    - `Asia/Taipei` 1979-08-15 等級 C：集合 UTC `[1979-08-14T15:00Z, 1979-08-15T15:00Z)`（1,440 分鐘，連續；整段 +09:00 DST），標準時刻 08-14 23:00～08-15 22:59。`advance`：`{e} = {08-15}`、`{j} = {08-14, 08-15}`，不含 08-15 23:00–24:00 ⇒ 不輸出 `LATE_ZI_ADVANCE_POSSIBLE`。`no_advance`：`{e} = {08-14, 08-15}`。
+    - 同日等級 B 鐘錶早子時：UTC `[08-14T15:00Z, 16:00Z)`，標準 08-14 23:00–23:59（前一日晚子時，`j = 08-14`）；鐘錶晚子時：UTC `[08-15T14:00Z, 15:00Z)`，標準 08-15 22:00–22:59（亥時）；鐘錶丑時：標準 08-15 00:00–01:59（跨早子時與丑時 → `HOUR_AMBIGUOUS_UNDER_DST`）。
+    - 1979-09-30 等級 C：標準 09-29 23:00～09-30 23:59（含 09-30 晚子時，`advance` 下輸出 `LATE_ZI_ADVANCE_POSSIBLE`）；1979-07-01 等級 C：標準 07-01 00:00～22:59（日期唯一，不含 07-01 23:00–24:00）。
+  - **`judgment_basis`**：等級 B 的時辰由鐘錶時辰換成標準時刻窗口後判定，值為 `local_standard_window`（原名 `clock_shichen_input` 會讓人以為時辰直接採用輸入，DST 期間並不成立）。
+- **窗口對外表示的已知限制**（第 2 輪審查 SPEC-R2-003；plan R14；spec Assumptions「窗口的對外表示」）：`kind = window` 只輸出集合的起訖界與起點偏移。已查證兩個例子（同上環境）：
+  - `Asia/Taipei` 1945-09-21 等級 C：集合 UTC `[1945-09-20T15:00Z, 1945-09-21T16:00Z)`（1,500 分鐘，連續）；前段 +09:00、後段 +08:00，兩段 `dst()` 都是 0；標準時刻全部落在 09-21（00:00–00:59 兩次，之後到 23:59）。回應只顯示起點 +09:00，且不輸出 `DST_IN_EFFECT`。
+  - `America/St_Johns` 2010（切換在當地 00:01）：DST 結束為 UTC 2010-11-07 02:31（當地 00:00:59 −02:30 之後回到 2010-11-06 23:01 −03:30）。等級 C 2010-11-06 的集合為 `[11-06T02:30Z, 11-07T02:30Z) ∪ [11-07T02:31Z, 11-07T03:30Z)`（1,499 分鐘，空洞 1 分鐘）；2010-11-07 為 `[11-07T02:30Z, 02:31Z) ∪ [11-07T03:30Z, 11-08T03:30Z)`（1,441 分鐘，空洞 59 分鐘，空洞內的時刻屬 11-06 的鐘錶讀數）。兩者起點偏移都是 −02:30（DST）、標準偏移 −03:30。
+  - 判定一律以完整集合為準，所以干支與限制說明不受影響；只有呈現與人工核對層面遺漏資訊。
 
 ## R-12 均時差的獨立參考
 
@@ -373,7 +386,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
     1. **精確秒 vs 捨入到分鐘**：寿星的年柱與月柱以節氣**精確秒**比較（2024 立春寿星為 16:27:07，16:27:00 仍回癸卯年、乙丑月），spec 則以捨入到分鐘、左閉右開判定（FR-006–FR-008）。因此 US3 #3／#5 的候選窗口案例 `MUST` 選用：節交接精確時刻距窗口兩端各 ≥ 2 分鐘、且不屬捨入模糊（寿星秒數 `|sec − 30| > 5`）、時區為 `Asia/Taipei` 且日期不在 DST 期間或 1937–1945 東九區期間；選取理由記入 provenance。「時辰內沒有節交接」的對照日期同樣避開 DST 期間。
     2. **sect 對照**：`EightChar` sect=1 ＝「進一日＋次日日干推時干」（`advance` 搭配 `follow_day_pillar` 或 `next_day`；2024-02-10 23:30 → 乙巳日、丙子時）；sect=2 ＝「不進日＋次日日干推時干」（`no_advance＋next_day`；→ 甲辰日、丙子時）。無法表達的結果組合為「不進日＋當日日干推時干」（`no_advance＋follow_day_pillar`，與 `no_advance＋original_day` 結果相同；US2 #3 主案例的甲子時）與「進一日＋原日干推時干」（`advance＋original_day`）：這兩種的**時柱**標 `not_covered`（日柱可分別以 sect=2、sect=1 取得）。
     3. **除夕的農曆年界年柱**：寿星沒有「有效農曆日期（晚子時進位後）的農曆年界」API。`getYearInGanZhi()` 依民用日期的農曆年（除夕 2024-02-09 23:30 回癸卯），`getYearInGanZhiExact()` 依立春精確時刻（同日回甲辰），兩者都不是 spec 預設進位後的農曆年界（甲辰）。因此除夕案例的 `year_pillar_lunar_new_year` 與有效農曆日期**一併**標 `not_covered`，`MUST NOT` 以上述任一 API 代替；改由 T105、T106 的字面量預期值涵蓋。
-  - `test_material_vs_independent.py` 只比對 fixture 與素材值，不使用產品程式碼。任何不一致 ⇒ 停止並提報專案負責人，先查證並修正素材（憲法原則 V），再更新測試。已知一例在實作前即處理完畢：T001 審查（2026-12-15）以五鼠遁與寿星查出八字素材 §19 案例 4 時柱應為丙午（素材原寫戊午），負責人已於 2026-12-15 核准更正素材（plan R0）；T049b 的素材字面表以更正後的值撰寫。
+  - `test_material_vs_independent.py` 只比對 fixture 與素材值，不使用產品程式碼。任何不一致 ⇒ 停止並提報專案負責人，先查證並修正素材（憲法原則 V），再更新測試。已知一例在實作前即處理完畢：T001 審查（2026-12-15）以五鼠遁與寿星查出八字素材 §19 案例 4 時柱應為丙午（素材原寫戊午），負責人已於 2026-12-15 核准更正素材（plan R0），素材升為 `version: 2.1.1` 並在 §19 加勘誤註記（plan R16）；T049b 的素材字面表以更正後的值撰寫，並註明所依據的素材版本 2.1.1。
   - 產品測試（tasks T106、T120）的素材案例以此 fixture 為已交叉核對的預期值。
 - **授權風險**（不構成法律意見）：
   - 寿星原始碼的上游沒有明確授權，`lunar_python` 以 MIT 發布，授權鏈可能有疑慮。
@@ -389,7 +402,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `lunar_month_starts.csv`：`lunar_year, month, is_leap, start_date, days, source`。逐日比對時由月首展開，資訊與逐日表等價，但檔案只有約 2,500 列。
   - `sexagenary_cases.csv`：`case_id, material_ref, local_datetime（UTC+8 民用，時辰不詳者只到日）, settings, year_pillar_lichun, year_pillar_lunar_new_year, month_pillar, day_pillar, hour_pillar, lunar_date, coverage_notes`（`not_covered` 欄位見上方「素材基準案例交叉核對」）。
   - `equation_of_time.csv` 等。
-  - 每個 CSV 旁邊放一個 `*.provenance.json`：來源名稱、URL、查詢參數、取得時間、原始檔 SHA-256、產生腳本版本、時間尺度、捨入方式、授權說明與出處聲明。
+  - 每個 CSV 旁邊放一個 `*.provenance.json`：來源名稱、URL、查詢參數、取得時間、原始檔 SHA-256、產生腳本版本、時間尺度、捨入方式、授權說明與出處聲明。案例取自專案素材的 fixture（`sexagenary_cases.csv`）另記錄所依據的素材檔名、章節、素材檔頭的 `version`（八字素材目前為 2.1.1）與該素材檔的 git blob SHA，讓素材勘誤前後的 fixture 可以區分（第 2 輪審查 SPEC-R2-005，plan R16）。
 - **產生 fixture 的工具依賴**（OD-06 核准，只在 `tools` dependency group，不進 runtime image）：`lunar_python`（MIT）、`ephem`（MIT）。.NET 表從 dotnet/runtime 的 `.cs` 原始檔解析，不需要依賴；CWA、USNO、GSFC 以標準庫 `urllib` 下載。版本在 Setup 任務鎖定，並寫入 provenance。
 - **授權決策（OD-06，2026-12-14 核准）**：
   - 提交「衍生的精簡事實表」（月首日期、節氣時刻）；**不提交任何原始檔**。

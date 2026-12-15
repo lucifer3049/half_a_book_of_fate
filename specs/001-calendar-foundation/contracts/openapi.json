@@ -811,6 +811,7 @@
       },
       "Occurrence": {
         "type": "string",
+        "description": "只供回應使用（NormalizedMoment.occurrence、CAL_AMBIGUOUS_LOCAL_TIME 的 details.candidates）。請求欄位 BirthMomentRequest.occurrence 不引用本 schema，只檢查型別（SPEC-R2-002）",
         "enum": [
           "first",
           "second"
@@ -1153,8 +1154,8 @@
             "description": "IANA 時區名稱；schema 不設長度上限，非法或過長名稱回 CAL_TIMEZONE_INVALID（領域驗證）"
           },
           "occurrence": {
-            "$ref": "#/components/schemas/Occurrence",
-            "description": "只用於等級 A 的重複時刻（DST 結束）；等級 A 非重複時刻與等級 B／C／D 忽略，不報錯、不回顯（plan R2、R9）"
+            "type": "string",
+            "description": "允許值 ['first', 'second']；schema 只檢查型別（不帶 enum），其他值回 CAL_INVALID_DATETIME（領域驗證，與 zi_part 相同；不論是否適用，帶了就須合法，不回顯；優先序見 research R-10；SPEC-R2-002，2026-12-15）。只用於等級 A 的重複時刻（DST 結束）；等級 A 非重複時刻與等級 B／C／D 忽略，不報錯、不回顯（plan R2、R9）"
           },
           "longitude": {
             "type": "number",
@@ -1214,7 +1215,7 @@
                 "type": "null"
               }
             ],
-            "description": "kind=window 時為窗口時刻集合的最早時刻"
+            "description": "kind=window 時為窗口時刻集合的最早時刻（只是界；集合可能不連續，見本 schema 描述的已知限制）"
           },
           "window_end_utc": {
             "oneOf": [
@@ -1225,7 +1226,7 @@
                 "type": "null"
               }
             ],
-            "description": "kind=window 時為窗口時刻集合最晚時刻的上界（不含）"
+            "description": "kind=window 時為窗口時刻集合最晚時刻的上界（不含；只是界，見本 schema 描述的已知限制）"
           },
           "local_standard": {
             "oneOf": [
@@ -1239,7 +1240,8 @@
             "description": "kind=instant 時為 instant_utc + standard_offset；kind=window 時為 null"
           },
           "utc_offset": {
-            "$ref": "#/components/schemas/UtcOffset"
+            "$ref": "#/components/schemas/UtcOffset",
+            "description": "kind=window 時只代表窗口起點（SPEC-R2-003）"
           },
           "standard_offset": {
             "$ref": "#/components/schemas/UtcOffset"
@@ -1261,7 +1263,7 @@
             "type": "string"
           }
         },
-        "description": "kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）"
+        "description": "kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）。已知限制（SPEC-R2-003，2026-12-15）：kind=window 對外只提供集合的起訖界與窗口起點的偏移；窗口跨標準偏移變更（例：Asia/Taipei 1945-09-21，+09:00→+08:00）時，終段偏移不會出現在回應中，window_end_utc − window_start_utc 也不等於名目長度；集合不連續（例：America/St_Johns 2010-11-07）時，起訖界之間的空洞不屬窗口。計算一律以完整的實際時刻集合為準，不受此表示方式影響"
       },
       "TrueSolarTimeCorrection": {
         "type": "object",
@@ -1476,8 +1478,9 @@
             "enum": [
               "local_standard",
               "true_solar_time",
-              "clock_shichen_input"
-            ]
+              "local_standard_window"
+            ],
+            "description": "local_standard：等級 A 的當地標準時刻；true_solar_time：等級 A 的真太陽時校正後時刻；local_standard_window：等級 B 的鐘錶時辰換成當地標準時刻窗口後判定（DST 期間可能與輸入的時辰不同，例如鐘錶早子時判定為前一日晚子時；原名 clock_shichen_input，SPEC-R2-001，2026-12-15）"
           },
           "judgment_local": {
             "oneOf": [
@@ -1701,6 +1704,7 @@
               "TRANSITION_WITHIN_WINDOW",
               "TRUE_SOLAR_TIME_NOT_APPLIED",
               "HOUR_AMBIGUOUS_UNDER_DST",
+              "DATE_AMBIGUOUS_UNDER_DST",
               "HISTORICAL_TZ_DATA_BASIS"
             ]
           },
@@ -1937,12 +1941,20 @@
             ]
           },
           "judgment_date": {
-            "type": "string",
-            "format": "date"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "原判定用當地日期（當地標準日期；啟用真太陽時為校正後日期）。等級 B／C／D 的窗口換成當地標準時刻後不唯一時為 null，列入 undetermined_fields 並附限制說明 DATE_AMBIGUOUS_UNDER_DST（spec FR-022，SPEC-R2-001）"
           },
           "effective_date": {
-            "type": "string",
-            "format": "date"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "套用晚子時規則後的有效日期（日柱、有效農曆日期、農曆年界都用它）。等級 B／C／D 的窗口換成當地標準時刻後不唯一時為 null，列入 undetermined_fields 並附限制說明 DATE_AMBIGUOUS_UNDER_DST（spec FR-022，SPEC-R2-001）"
           },
           "lunar_date_original": {
             "oneOf": [
