@@ -1,0 +1,85 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "cwa_solar_terms_2026_2028.csv",
+    "rows": 72,
+    "content_sha256_lf": "2e6548590d14818e243af39587c20657e1a671275981943efd54154c9a53b584"
+  },
+  "source": "交通部中央氣象署 日曆資料 A-A0087-003 節氣發生日期及時刻資料",
+  "urls": [
+    "https://data.gov.tw/dataset/157677",
+    "https://data.gov.tw/api/v2/rest/dataset/157677",
+    "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-003?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+    "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-003.csv"
+  ],
+  "query_params": {
+    "resource": "A-A0087-003",
+    "format": "CSV",
+    "years": [
+      2026,
+      2027,
+      2028
+    ]
+  },
+  "retrieved_at": "2026-12-16T14:44:44Z",
+  "raw_files": [
+    {
+      "url": "https://data.gov.tw/api/v2/rest/dataset/157677",
+      "cache_path": ".cache/reference-raw/cwa/dataset_157677.json",
+      "sha256": "f790c581d4d342732b21bc7ec460dd959a11e2bef1542f3fbd2cd55acec8364d",
+      "size_bytes": 4057,
+      "retrieved_at": "2026-12-16T14:46:28Z"
+    },
+    {
+      "url": "https://data.gov.tw/license",
+      "cache_path": ".cache/reference-raw/cwa/data_gov_tw_license.html",
+      "sha256": "c822c4ab6026afb8f1fe2b0b7515fd09bb58d67092712bf28f02fdee3ac582e4",
+      "size_bytes": 484470,
+      "retrieved_at": "2026-12-16T14:46:30Z"
+    },
+    {
+      "url": "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-003?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+      "cache_path": ".cache/reference-raw/cwa/A-A0087-003.csv",
+      "sha256": "6329bacb7bbb319dbaeac0c3f51da62bb9561f7de91b80c5212cd26ca4318262",
+      "size_bytes": 18216,
+      "retrieved_at": "2026-12-16T14:44:44Z"
+    }
+  ],
+  "script": {
+    "path": "tests/reference/tools/fetch_cwa_calendar.py",
+    "version": "1.1.0",
+    "sha256": "96241c2a9100f319a92874730f69492fa267f0746bb43bdfa79c28d2e6708399",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "UTC+8 civil time as published (UTC = local - 8 h); CWA's own time scale for future years is not stated",
+  "rounding": "minute as published; CWA does not state nearest vs truncation",
+  "license": "政府資料開放授權條款第1版 (Open Government Data License, version 1.0; compatible with CC BY 4.0); attribution required",
+  "attribution": "交通部中央氣象署 2026 日曆資料（data.gov.tw 資料集 157677：A-A0087-001 國農曆日期對照、A-A0087-003 節氣發生日期及時刻資料）此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license",
+  "generated_at": "2026-12-16T14:46:30Z",
+  "dataset": {
+    "dataset_page": "https://data.gov.tw/dataset/157677",
+    "dataset_identifier": "A15020000H-000284",
+    "dataset_title": "日曆資料",
+    "dataset_modified": "2024-06-27 10:01:41",
+    "publisher": "交通部中央氣象署 (Central Weather Administration)"
+  },
+  "raw_download": {
+    "method": "The data files were downloaded with curl using its normal certificate verification (Windows Schannel / system certificate store; no -k / --insecure) because the opendata.cwa.gov.tw certificate fails Python 3.14's strict X.509 check (VERIFY_X509_STRICT: Missing Subject Key Identifier); TLS verification was not relaxed anywhere. Project owner decision 2026-12-16. The tool script reads the local raw files and their curl --write-out sidecars; it does not download them.",
+    "dataset_metadata_and_license": "fetched by this script over https with Python urllib (default certificate verification)",
+    "metadata_retrieved_at": "2026-12-16T14:46:28Z",
+    "data_file": {
+      "resource": "A-A0087-003",
+      "requested_url": "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-003?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+      "effective_url": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-003.csv",
+      "redirects": 1,
+      "http_status": 200,
+      "content_type": "text/csv",
+      "retrieved_at": "2026-12-16T14:44:44Z",
+      "sha256": "6329bacb7bbb319dbaeac0c3f51da62bb9561f7de91b80c5212cd26ca4318262",
+      "size_bytes": 18216,
+      "downloader": "Windows curl.exe 8.13.0 (Schannel), -q -fsSL --retry 3, default certificate verification",
+      "curl_version": "libcurl/8.13.0 Schannel zlib/1.3.1 WinIDN"
+    }
+  }
+}

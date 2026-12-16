@@ -1,0 +1,159 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "solar_terms_usno.csv",
+    "rows": 60,
+    "content_sha256_lf": "c53e6cd374ae5c08aeb0069983b168d3f318a7c4984938201dacb1ea6f92faee"
+  },
+  "source": "U.S. Naval Observatory Astronomical Applications API, /api/seasons",
+  "urls": [
+    "https://aa.usno.navy.mil/api/seasons",
+    "https://aa.usno.navy.mil/data/api"
+  ],
+  "query_params": {
+    "year": [
+      1900,
+      1910,
+      1920,
+      1930,
+      1940,
+      1950,
+      1960,
+      1970,
+      1980,
+      1990,
+      2000,
+      2010,
+      2020,
+      2024,
+      2025
+    ],
+    "tz": "not sent (API default 0 = UT; response checked: tz 0, dst false)",
+    "apiversion": "4.0.1",
+    "selection": "SC-001 sample years <= 2026 (R3-12)"
+  },
+  "retrieved_at": "2026-12-16T14:26:26Z",
+  "raw_files": [
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1900",
+      "cache_path": ".cache/reference-raw/usno/seasons_1900.json",
+      "sha256": "33670160f04f41587dd7bc71bf760e11958eba42e73c4cb497cd975b6605fd88",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:26Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1910",
+      "cache_path": ".cache/reference-raw/usno/seasons_1910.json",
+      "sha256": "c52c6a29965a7e7f6565f10c2be28145203724a6688162d3bb5cc8e0e35251b3",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:30Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1920",
+      "cache_path": ".cache/reference-raw/usno/seasons_1920.json",
+      "sha256": "9e42f7b800ba484dc6b96e624b6adb023b5eadbb5c8ce12788901f3d7d3e0626",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:32Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1930",
+      "cache_path": ".cache/reference-raw/usno/seasons_1930.json",
+      "sha256": "5410c1a708c2edccc01d3f54ebe4a3b31b7469bdcdc4febabd2a7e1e89c80570",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:34Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1940",
+      "cache_path": ".cache/reference-raw/usno/seasons_1940.json",
+      "sha256": "6d7d3222b8ddb6e66696455cf5d2132a3956fb960fd8872d7b91100da55336ea",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:36Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1950",
+      "cache_path": ".cache/reference-raw/usno/seasons_1950.json",
+      "sha256": "0e8eadcb939217f23a239f48f47a678c01dee9f20fdd8f2a4494622526ca84c5",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:39Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1960",
+      "cache_path": ".cache/reference-raw/usno/seasons_1960.json",
+      "sha256": "d6e209f698e12a779a17772bbb5c0460a1bdf5ab8b2c70f588be551bc599eb86",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:41Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1970",
+      "cache_path": ".cache/reference-raw/usno/seasons_1970.json",
+      "sha256": "60f998e95cf8b45a9862b7f1fa4b0458e68d76d225511abb2b9296adad246a67",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:43Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1980",
+      "cache_path": ".cache/reference-raw/usno/seasons_1980.json",
+      "sha256": "89e71af2658998b0883519bcdd24ac01dda163e949f461fc937f48dd496618f8",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:45Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=1990",
+      "cache_path": ".cache/reference-raw/usno/seasons_1990.json",
+      "sha256": "a871531a299a73252c6851c258ca1f408ab0884e9f4db25688e1ba2d538f6a05",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:48Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=2000",
+      "cache_path": ".cache/reference-raw/usno/seasons_2000.json",
+      "sha256": "6d88f397190d946d045b44dd52bed81b63fb07d579af7c87a89410ab8c9a26e6",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:50Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=2010",
+      "cache_path": ".cache/reference-raw/usno/seasons_2010.json",
+      "sha256": "631cdb53cc8eeea1996803e22c4891140be3a2d2f7ab29fa03496de749b98949",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:52Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=2020",
+      "cache_path": ".cache/reference-raw/usno/seasons_2020.json",
+      "sha256": "2de80d81ac35eadd684f4ebe523a1118712b9e406fb04c0922bebccc1dccdf23",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:54Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=2024",
+      "cache_path": ".cache/reference-raw/usno/seasons_2024.json",
+      "sha256": "cc5db8e2f8689609980816701ad77063e45b58b604caf82068116b1ba87ba8b6",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:56Z"
+    },
+    {
+      "url": "https://aa.usno.navy.mil/api/seasons?year=2025",
+      "cache_path": ".cache/reference-raw/usno/seasons_2025.json",
+      "sha256": "1305c8ecd2af78c845d483effa5c120bfaed0f6ff5cf8f081e6ec04cb0e175ae",
+      "size_bytes": 827,
+      "retrieved_at": "2026-12-16T14:26:59Z"
+    }
+  ],
+  "script": {
+    "path": "tests/reference/tools/fetch_usno_seasons.py",
+    "version": "1.0.0",
+    "sha256": "1d1970bc59f5ddedbf7f8e20f7963cc5501882aaefeb663dc758dcd3ce6c005f",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "UT as published by USNO (UT1 for historical years; within 0.9 s of UTC for 1972-2025)",
+  "rounding": "minute as published; USNO does not state nearest vs truncation",
+  "license": "U.S. government website; no license statement on the API page. Works of the U.S. federal government are generally not subject to copyright (17 U.S.C. §105) [not verified word for word, R-13].",
+  "attribution": "Data courtesy of the Astronomical Applications Department, U.S. Naval Observatory (https://aa.usno.navy.mil/).",
+  "generated_at": "2026-12-16T14:26:59Z",
+  "columns": {
+    "instant_utc": "UT instant to the minute, Z (seconds always :00)",
+    "term_code": "chunfen / xiazhi / qiufen / dongzhi"
+  }
+}

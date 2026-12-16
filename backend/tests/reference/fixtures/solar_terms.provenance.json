@@ -1,0 +1,99 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "solar_terms.csv",
+    "rows": 2727,
+    "content_sha256_lf": "fd98f6303b0d3224bb2271a1f388b43fa8b26534423f417191808a3c1a92a675"
+  },
+  "source": "寿星万年历 via lunar_python (Lunar.getJieQiTable / LunarYear JDs)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "years": [
+      1899,
+      2101
+    ],
+    "api": "Solar.fromYmd(Y, 6, 1).getLunar().getJieQiTable() and LunarYear.fromYear(Y).getJieQiJulianDays() (indices 2..25)"
+  },
+  "retrieved_at": "2026-12-16T14:37:43Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_solar_terms_shouxing.py",
+    "version": "1.0.0",
+    "sha256": "de79c6590bdea7cd788077f3fcf0ffb2fd732e90ae2f8d78f4b9c50a2168dd82",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "year <= 2026: source's own UT (UT1; 寿星 ShouXingUtil.dtT); year > 2026: TT (source UT + ShouXingUtil.dtT) then UTC = TT - 69.184 s (D-TIME). instant_tt = source UT + ShouXingUtil.dtT for every row. No Skyfield ΔT is used.",
+  "rounding": "instant_utc rounded to the nearest whole second (as lunar_python's Solar.fromJulianDay); rounded_minute_utc = half-up minute of that instant; T_low / T_high = floor / ceiling minute; instant_tt to 1 ms",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) states only '开放所有源代码，供爱好者学习参考' without an explicit license (R-13 licensing risk). Only derived instants are committed.",
+  "attribution": "Solar-term instants computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-16T14:37:43Z",
+  "rounding_ambiguity_policy": {
+    "version": "rounding-ambiguity@2026-12-15",
+    "threshold_seconds": 5,
+    "rule": "rounding_ambiguous iff |sec - 30| <= 5 on the 寿星 instant rounded to whole seconds (PyEphem does not take part)",
+    "measured_jie_1900_2100": {
+      "jie": 2412,
+      "ambiguous": 437,
+      "ratio": 0.1812
+    },
+    "measured_all_rows": {
+      "rows": 2727,
+      "ambiguous": 491,
+      "ratio": 0.1801
+    }
+  },
+  "row_set": {
+    "sc001_sample_years": [
+      1900,
+      1910,
+      1920,
+      1930,
+      1940,
+      1950,
+      1960,
+      1970,
+      1980,
+      1990,
+      2000,
+      2010,
+      2020,
+      2024,
+      2025,
+      2030,
+      2040,
+      2050,
+      2060,
+      2070,
+      2080,
+      2090,
+      2100
+    ],
+    "sc001_sample_rows": 552,
+    "jie_1900_2100": 2412,
+    "endpoints": [
+      "1899:daxue",
+      "1899:dongzhi",
+      "2101:xiaohan"
+    ],
+    "cwa_window_zhongqi_years": [
+      2026,
+      2027,
+      2028
+    ],
+    "definition": "1) sample years all 24 terms; 2) other years 1900-2100 the 12 jie; 3) 1899 daxue, 1899 dongzhi, 2101 xiaohan; 4) the zhongqi of 2026-2028 (CWA window, T046/T051)"
+  },
+  "columns": {
+    "year": "Gregorian year of the instant (UTC+8 date)",
+    "term_code": "language-neutral term code (data-model §1.1)",
+    "longitude_deg": "apparent geocentric solar longitude of the term",
+    "instant_utc": "civil instant per D-TIME, whole seconds, Z",
+    "instant_tt": "TT instant (no zone suffix), milliseconds",
+    "time_scale": "UT1 or TT: the scale instant_utc was derived from"
+  }
+}

@@ -451,7 +451,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `sexagenary_cases.csv`：`case_id, material_ref, local_datetime（UTC+8 民用，時辰不詳者只到日）, settings, year_pillar_lichun, year_pillar_lunar_new_year, month_pillar, day_pillar, hour_pillar, lunar_date, coverage_notes`（`not_covered` 欄位見上方「素材基準案例交叉核對」）。
   - `equation_of_time.csv` 等。
   - 每個 CSV 旁邊放一個 `*.provenance.json`：來源名稱、URL、查詢參數、取得時間、原始檔 SHA-256、產生腳本版本、時間尺度、捨入方式、授權說明與出處聲明。案例取自專案素材的 fixture（`sexagenary_cases.csv`）另記錄所依據的素材檔名、章節、素材檔頭的 `version`（八字素材目前為 2.1.1）與該素材檔的 git blob SHA，讓素材勘誤前後的 fixture 可以區分（第 2 輪審查 SPEC-R2-005，plan R16）。
-- **產生 fixture 的工具依賴**（OD-06 核准，只在 `tools` dependency group，不進 runtime image）：`lunar_python`（MIT）、`ephem`（MIT）。.NET 表從 dotnet/runtime 的 `.cs` 原始檔解析，不需要依賴；CWA、USNO 以標準庫 `urllib` 下載。版本在 Setup 任務鎖定，並寫入 provenance。
+- **產生 fixture 的工具依賴**（OD-06 核准，只在 `tools` dependency group，不進 runtime image）：`lunar_python`（MIT）、`ephem`（MIT）。.NET 表從 dotnet/runtime 的 `.cs` 原始檔解析，不需要依賴；USNO 與 CWA 資料集中繼資料／授權頁以標準庫 `urllib` 下載；CWA 兩個資料檔因憑證問題改以 `curl` 下載（見下方「2C 實作結果」）。版本在 Setup 任務鎖定，並寫入 provenance。
   - **T008 查證與鎖定結果（2026-12-16；T010a 寫回）**：
     - `lunar_python` **1.5.0**：PyPI 最新穩定版（上傳 2026-12-10）；`license: MIT`，classifier 為 `License :: OSI Approved :: MIT License`；`requires_python >=3.8`，classifiers 只列到 3.13。PyPI 只提供 sdist；sdist 為純 Python（setuptools，套件內只有 `.py`，沒有 C 擴充）。Windows CPython 3.14.9 以 uv 建置並安裝成功，可 import 並計算（2024 立春為 `2024-02-04 16:27:07`）。Linux 安裝同一份純 Python sdist（uv 對 `x86_64-manylinux_2_28`、Python 3.14 的 dry-run 解析成功）。
     - `ephem` **4.2.1**：PyPI 最新穩定版（上傳 2026-02-28）；`license: MIT`，classifiers 含 3.14。有 `cp314-cp314-win_amd64` 與 `cp314-cp314-manylinux2014_x86_64`（同時標 manylinux_2_17／2_28）wheel；Windows 3.14.9 安裝與 import 成功（`ephem.delta_t`、`next_vernal_equinox` 可用）。
@@ -461,6 +461,30 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 收錄：.NET、`lunar_python`、PyEphem 的 MIT 授權聲明；CWA 依政府資料開放授權條款附件格式的顯名；USNO 的出處說明。
   - HKO 與中研院的資料不提交、不在 CI 使用。
   - CI 平常只讀已提交的 fixture，不需要連網下載參考資料；只有重新產生 fixture 時才執行 `tools/` 腳本。
+- **2C 實作結果（2026-12-16；T049b、T052 寫回）**：以下數字皆由 `backend/tests/reference/tools/` 腳本實際執行與 `tests/reference` 測試量得；來源 URL、釘選版本、取得時間與原始檔 SHA-256 見各 fixture 的 `*.provenance.json`。
+  - **fixture 與來源**：
+    - `lunar_month_starts_dotnet.csv`（T047）：dotnet/runtime 釘選 commit `416e56b259b60f2d478dd1975247c081d991fc41`（2026-12-16 main HEAD；該檔 blob 與最後修改 commit `51ec0547`〔#107038，2057 年八、九月修正〕相同），2,473 個月、73 個閏月，公曆 1901-02-19～2101-01-28。腳本另讀同 commit 的 `EastAsianLunisolarCalendar.cs` 確認欄位語意（`mask >>= (month - 1)`；`GetLeapMonth` 回 `LM + 1`），並逐列核對 `.cs` 行尾註解的各月日數與年總日數。
+    - `lunar_month_starts_shouxing.csv`（T048）：`lunar_python` 1.5.0，2,513 個月，1898-12-13（含 1898 冬至 12-22 的十一月）～2102-02-16（農曆 2101 年末月）。
+    - `solar_terms.csv`（T043）：2,727 列＝抽樣 23 年 × 24（552）＋其餘年份的「節」（2,136）＋區間端點 3 列（1899 大雪、1899 冬至、2101 小寒）＋2026–2028 的中氣 36 列。最後一類為本次新增：讓 CWA 2026–2028 全 24 節氣（R-04「必過」）都有寿星與 PyEphem 對應列；`sc001_sample = false`，使用端須依 `term_code` 區分節與中氣。腳本使用 `LunarYear.getJieQiJulianDays()` 的浮點 JD，並逐列斷言四捨五入到秒後等於 `Lunar.getJieQiTable()`。
+    - `solar_terms_pyephem.csv`（T044）：`ephem` 4.2.1，與寿星相同的 2,727 列。黃經採 `Sun.compute(d, epoch=d)` 的 `g_ra`／`g_dec` 經 `Ecliptic(..., epoch=d)`；改用 astrometric `a_ra`／`a_dec` 會使 2024 立春早約 10 分鐘（實測 −600 秒），已排除。
+    - `solar_terms_usno.csv`（T045）：USNO `/api/seasons?year=YYYY`（apiversion 4.0.1），1900、1910……2020、2024、2025 共 15 年 × 4 = 60 列。
+    - `sexagenary_cases.csv`（T049a）：32 列；素材版本見下。
+    - `cwa_solar_terms_2026_2028.csv`（T046）：CWA `A-A0087-003` 節氣發生日期及時刻資料，2026–2028 全 24 節氣共 72 列（UTC+8 分鐘，換成 UTC 記錄）。
+    - `cwa_lunar_2022_2050.csv`（T046）：CWA `A-A0087-001` 國農曆日期對照（2022-01-01～2050-12-31 逐日），取初一為月首共 359 個月（2022-01-03 起；含 11 個閏月，閏月寫作「閏N」），最後一個月（2050-12-14 起）跨出資料範圍，月長留空。
+  - **捨入模糊實測**（測試政策 `rounding-ambiguity@2026-12-15`，門檻 5 秒；T043）：1900–2100 全部 2,412 個「節」中 437 個屬模糊，占 **18.12%**（全部 2,727 列中 491 個）；與 T001 原型的 18.1% 及整數秒理論值 11/60 ≈ 18.3% 一致。判定依寿星時刻四捨五入到整秒後的秒數（與 `lunar_python` 對外輸出相同）。
+  - **T049b 素材 vs 寿星**：51 個素材字面值中，48 個逐欄比對**全部一致**（含 §19 案例 4 更正後的 `癸卯 乙丑 丁酉 丙午`）；⛔ 未觸發。fixture provenance 記錄的八字素材版本為 `2.1.1`（git blob `3a561b25…`），曆法核心 `li-fa-he-xin.md` 沒有 front matter 版本（blob `5cb48802…`）。
+    - `not_covered`、未比對的 3 個素材字面值（改由 T105／T106 字面量涵蓋，測試以 `NotCoveredReport` 警告列入報告）：US2 #3 `us2_3_no_advance.hour_pillar`（素材預期甲子；不進日＋跟隨日柱無法以 sect 表達）、除夕 `edge_chuxi_2024_02_09_2330.year_pillar_lunar_new_year`（預期甲辰）與 `.effective_lunar_date`（預期甲辰年正月初一）。
+    - fixture 另有 4 個沒有素材字面值的 `not_covered` 欄位（`effective_lunar_date`，晚子時進一日後的有效農曆日期無 `lunar_python` API）：`bazi_s19_c3`、`us2_4_2300`、`us2_4_2359`、`edge_2100_12_31_2330`。
+    - 在 `lunar_python` 1.5.0 上重新確認寿星語意（T049a (a)(b)(c)）：2024 立春精確時刻 16:27:07，16:27:00 與 16:27:06 仍回癸卯年、乙丑月；sect=1 於 2024-02-10 23:30 回乙巳日丙子時、sect=2 回甲辰日丙子時；除夕 23:30 `getYearInGanZhi()` 回癸卯、`getYearInGanZhiExact()` 回甲辰；未呼叫 `setSect` 時 EightChar 預設 sect 為 2（故每案明確指定）。
+    - 案例選取（記入 provenance）：§11.3 六時刻用 2024-06-18／19（兩日皆無節氣）；US3 #3 有節交接者為 2000-10-08 寒露 07:38:13（距辰時兩端 38.22／80.78 分鐘、秒數 13），無節交接者為 2024-06-18；US3 #5 為 2024-03-05 驚蟄 10:22:45（農曆輸入甲辰年正月廿五，距兩端 622.75／816.25 分鐘、秒數 45）。
+  - **T052 交叉核對**（`tests/reference/test_fixture_cross_source.py`）：
+    - 寿星 vs PyEphem（TT，各自 ΔT）：2,727 列列集合完全相同；最大 |Δ| **18.44 秒**（1922 小暑），p99 15.85 秒、中位數 5.68 秒。分期最大：1899–1971 18.44 秒、1972–2016 12.03 秒、2017–2026 10.78 秒、2027–2101 17.54 秒。民用欄位最大差 19 秒。
+    - 寿星 vs USNO（1900–2026 抽樣年份二分二至，60 列）：最大 |Δ| **35 秒**（2024 冬至；USNO 只到分鐘）。
+    - .NET vs 寿星（1901-02-19～2101-01-28）：2,473 個月的月首、閏月與大小月**完全一致**（含 2057-09-29、2033 閏十一月、2025 閏六月）。
+    - 寿星 vs CWA 2026–2028（全 24 節氣，72 列；CWA UTC+8 分鐘換 UTC，對寿星民用時刻）：最大 |Δ| **35 秒**（2027 立冬，CWA 早 35 秒），中位數 13.5 秒；負 40 列、正 28 列、0 秒 4 列。CWA 未說明分鐘為四捨五入或截斷。
+    - .NET vs CWA（月首在 2022–2050 者）：**359 個月首完全一致**，11 個閏月位置一致（2023 閏二月、2025 閏六月、2028 閏五月、2031 閏三月、2033 閏十一月、2036 閏六月、2039 閏五月、2042 閏二月、2044 閏七月、2047 閏五月、2050 閏三月），358 個完整月的大小月亦一致。
+    - 以上五項皆 ≤ 60 秒、月首與閏月無差異，⛔ 未觸發。
+  - **T046 CWA 下載方式（專案負責人 2026-12-16 決定）**：data.gov.tw 資料集 157677 的中繼資料與授權頁由 `fetch_cwa_calendar.py` 以 Python https 正常取得。實際資料檔位於 `opendata.cwa.gov.tw`（經 1 次轉址至 `cwaopendata.s3.ap-northeast-1.amazonaws.com`），其憑證在 Python 3.14 預設的 `VERIFY_X509_STRICT` 驗證下失敗（`CERTIFICATE_VERIFY_FAILED: Missing Subject Key Identifier`）；放寬 Python TLS 驗證未獲許可。負責人決定改以 `curl` 使用其正常憑證驗證（Windows `curl.exe` 8.13.0，Schannel／系統憑證庫；**未**使用 `-k`／`--insecure` 或任何其他放寬）手動下載兩個資料檔到 git-ignored 的 `backend/.cache/reference-raw/cwa/`，並以 `--write-out '%{json}'` 留下 `<resource>.curl.json` 紀錄（取得時間 UTC、HTTP 狀態、轉址後 URL、`ssl_verify_result`）。腳本（1.1.0）不呼叫外部程式，只以 `--raw-dir` 讀本機原始檔，並檢查請求 URL 等於中繼資料公布的下載網址、HTTP 200、`ssl_verify_result = 0`、位元組數相符後才產生 fixture。取得紀錄（2026-12-16，皆 HTTP 200）：`A-A0087-003` 於 14:44:44Z，18,216 bytes，SHA-256 `6329bacb7bbb319dbaeac0c3f51da62bb9561f7de91b80c5212cd26ca4318262`；`A-A0087-001` 於 14:44:45Z，318,155 bytes，SHA-256 `1977895ede93d8cac33355fa5d51cd021f384c1298e46c075b81d8be99d576be`。以上與 provenance 的 `raw_download` 一致（共用存取金鑰已遮蔽）。
 
 ## R-14 效能與並發（SC-009：95% < 1 秒）
 

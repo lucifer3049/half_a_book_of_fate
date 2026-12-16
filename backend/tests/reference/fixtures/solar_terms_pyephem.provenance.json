@@ -1,0 +1,76 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "solar_terms_pyephem.csv",
+    "rows": 2727,
+    "content_sha256_lf": "0f015e5cff204061000a4b1fe3643103507c66a8bd3f74401b90666c30036115"
+  },
+  "source": "PyEphem (ephem, libastro VSOP87) apparent solar longitude of date",
+  "urls": [
+    "https://pypi.org/project/ephem/",
+    "https://rhodesmill.org/pyephem/"
+  ],
+  "query_params": {
+    "package": "ephem",
+    "package_version": "4.2.1",
+    "years": [
+      1899,
+      2101
+    ],
+    "longitude": "Ecliptic(Equatorial(Sun.g_ra, Sun.g_dec, epoch=d), epoch=d).lon after Sun.compute(d, epoch=d)",
+    "root_finding": "bisection in ±2.0 d of a refined mean-motion guess, 50 steps (< 0.01 s)"
+  },
+  "retrieved_at": "2026-12-16T14:33:57Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_solar_terms_pyephem.py",
+    "version": "1.0.0",
+    "sha256": "dec3b0b66df2f79c1dad259ea81a797cc2d25def2f65f04be15f55c70597e344",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "instant_tt = PyEphem UT + ephem.delta_t (PyEphem's own ΔT). instant_utc per D-TIME: before 1972 PyEphem UT (UT1); 1972-01-01..2016-12-31 TT - 32.184 s - (TAI-UTC) from the script's literal IERS Bulletin C leap-second table (UTC); from 2017-01-01 TT - 69.184 s (TT). No Skyfield.",
+  "rounding": "instant_utc to the nearest whole second; instant_tt to 1 ms",
+  "license": "PyEphem / libastro: MIT",
+  "attribution": "Solar-term instants computed with PyEphem (https://rhodesmill.org/pyephem/, MIT, Brandon Rhodes; libastro by Elwood Downey).",
+  "generated_at": "2026-12-16T14:33:57Z",
+  "row_set": {
+    "definition": "same as solar_terms.csv: 1) SC-001 sample years (1900, 1910 ... 2100, 2024, 2025) all 24 terms; 2) other years 1900-2100 the 12 jie; 3) 1899 daxue, 1899 dongzhi, 2101 xiaohan; 4) the zhongqi of 2026-2028 (CWA window)",
+    "sc001_sample_years": [
+      1900,
+      1910,
+      1920,
+      1930,
+      1940,
+      1950,
+      1960,
+      1970,
+      1980,
+      1990,
+      2000,
+      2010,
+      2020,
+      2024,
+      2025,
+      2030,
+      2040,
+      2050,
+      2060,
+      2070,
+      2080,
+      2090,
+      2100
+    ]
+  },
+  "rounding_ambiguity": "not computed here (R-08, TD-6: PyEphem only takes part in the ±60 s cross-check)",
+  "leap_second_table": {
+    "source": "IERS Bulletin C, Leap_Second.dat (Bulletin 72)",
+    "entries": 28,
+    "last": "2017-01-01 TAI-UTC = 37 s"
+  },
+  "columns": {
+    "instant_utc": "civil instant per D-TIME, whole seconds, Z",
+    "instant_tt": "TT instant (no zone suffix), milliseconds",
+    "time_scale": "UT1, UTC or TT: the scale instant_utc was derived from"
+  }
+}

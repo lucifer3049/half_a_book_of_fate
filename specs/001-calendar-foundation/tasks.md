@@ -177,29 +177,29 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 > fixture `MUST` 在使用它的測試之前產生。所有產生腳本**無例外全面禁止** import `hbof`、`skyfield`、`jplephem`（R3-14）。`T041`（`_provenance.py`）為 `T043`–`T048`、`T049a` 的前置依賴（SPEC-009）。原始檔只放 `backend/.cache/reference-raw/`，provenance 記錄其 SHA-256。只提交衍生事實表。HKO 與中研院資料不提交、不在 CI 使用
 
-- [ ] T040 [P] 撰寫 `backend/tests/reference/test_tools_independence.py`：AST 掃描 `backend/tests/reference/tools/**/*.py`（SPEC-014，plan R3-14、research R-13）：
+- [x] T040 [P] （完成 2026-12-16：32 個測試＝15 個違規片段＋8 個乾淨片段自我檢查、tools 目錄非空、8 個 tools 腳本逐檔掃描；`importlib.import_module`／`__import__` 的模組名非字串字面量時亦判違規）撰寫 `backend/tests/reference/test_tools_independence.py`：AST 掃描 `backend/tests/reference/tools/**/*.py`（SPEC-014，plan R3-14、research R-13）：
   - **無例外全面禁止** import `hbof`、`skyfield`、`jplephem`（含 `import ...`、`from ... import`、`importlib`／`__import__` 呼叫；已移除 `dump_skyfield_delta_t.py` 允許清單與豁免機制），防止被測系統或其天文引擎參與產生參考基準。
   - 自我檢查案例：掃描合成的違規片段（import `hbof`、import `skyfield`、`importlib.import_module("jplephem")`）時一律判定違規；乾淨標準庫與 `lunar_python`／`ephem` 片段判定通過。
-- [ ] T041 [P] 建立 `backend/tests/reference/tools/_provenance.py`（寫出 `*.provenance.json`：來源、URL、查詢參數、取得時間、原始檔 SHA-256、腳本版本、`time_scale`、`rounding`、授權與出處聲明）與 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 骨架（**前置任務**：`T043`–`T048`、`T049a` 須等本任務完成後方可平行啟動，SPEC-009）
-- [ ] T042 [P] 撰寫 `backend/tests/reference/_fixtures.py`（CSV 載入器）與 `backend/tests/reference/test_fixture_provenance.py`：每個 fixture CSV 都有 provenance，必要欄位齊全；每個來源都出現在 `THIRD_PARTY_NOTICES.md`
-- [ ] T043 [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_solar_terms_shouxing.py`（`lunar_python` 的 `Lunar.getJieQiTable()`），產生 `backend/tests/reference/fixtures/solar_terms.csv`＋provenance：
+- [x] T041 [P] （完成 2026-12-16：只用標準庫；https 限定、通用 User-Agent、每次請求前延遲 1 秒；provenance 另記錄 fixture 列數、LF 正規化內容 SHA-256 與腳本／helper SHA-256；`THIRD_PARTY_NOTICES.md` 已由 T050 補齊）建立 `backend/tests/reference/tools/_provenance.py`（寫出 `*.provenance.json`：來源、URL、查詢參數、取得時間、原始檔 SHA-256、腳本版本、`time_scale`、`rounding`、授權與出處聲明）與 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 骨架（**前置任務**：`T043`–`T048`、`T049a` 須等本任務完成後方可平行啟動，SPEC-009）
+- [x] T042 [P] （完成 2026-12-16：39 個測試；另檢查 provenance 的列數與內容雜湊等於 CSV〔防手改〕、腳本雜湊等於現行 tools 腳本、無 HKO／中研院來源與存取金鑰、每個 provenance 的 `attribution` 逐字出現在 `THIRD_PARTY_NOTICES.md`）撰寫 `backend/tests/reference/_fixtures.py`（CSV 載入器）與 `backend/tests/reference/test_fixture_provenance.py`：每個 fixture CSV 都有 provenance，必要欄位齊全；每個來源都出現在 `THIRD_PARTY_NOTICES.md`
+- [x] T043 [P] （完成 2026-12-16：2,727 列；模糊 437／2,412 個節 = 18.12%；另含 2026–2028 中氣 36 列供 CWA 全 24 節氣比對，見 research R-13「2C 實作結果」）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_solar_terms_shouxing.py`（`lunar_python` 的 `Lunar.getJieQiTable()`），產生 `backend/tests/reference/fixtures/solar_terms.csv`＋provenance：
   - SC-001 抽樣年份：1900、1910……2100 與 2024、2025，共 23 年 × 24 筆（`sc001_sample = true`）。
   - SC-005 全範圍（D2，2026-12-15）：其餘年份 1900–2100 的全部「節」，使全範圍合計約 2,412 個「節」；另含區間端點 1899-12 的大雪（與 1899 冬至）及 2101-01 的小寒。
   - ≤ 2026 年以來源自身 UT 記錄（`time_scale=UT1`；寿星以自身 ΔT 換算）。1972 年前所需的 ΔT 一律取自來源自身，`MUST NOT` 使用 Skyfield 的 ΔT（R-04）。
   - > 2026 年以 `ShouXingUtil.dtT` 換回 TT，再以定義式 `UTC = TT − 69.184 s` 產生民用欄位（R-04）。
   - 欄位依 R-13，含捨入模糊欄位 `rounding_ambiguous`（**只依寿星精確秒數** `|sec − 30| ≤ 5` 秒判定）、`T_low`（向下取整分鐘）、`T_high`（向上取整分鐘）（R-08、plan TD-6，2026-12-15 修訂）。provenance 記錄測試政策版本（例：`rounding-ambiguity@2026-12-15`）與門檻 5 秒，並重新量測、記錄模糊筆數與占比（參考值：T001 審查者原型對全部 2,412 個「節」實測 18.1%，整數秒理論值 11/60 ≈ 18.3%；以本任務的量測為準，SPEC-011，plan R5）。
-- [ ] T044 [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_solar_terms_pyephem.py`，產生 `fixtures/solar_terms_pyephem.csv`＋provenance：
+- [x] T044 [P] （完成 2026-12-16：2,727 列，與 T043 列集合相同；視黃經用 `g_ra`／`g_dec`＋`Ecliptic(epoch=d)`，寿星 vs PyEphem TT 最大差 18.44 秒）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_solar_terms_pyephem.py`，產生 `fixtures/solar_terms_pyephem.csv`＋provenance：
   - 涵蓋與 T043 相同的列集合（2026-12-15 擴大，SPEC-003，plan R1）：SC-001 抽樣年份全 24 節氣（`sc001_sample = true`），以及 1900–2100 其餘年份的全部「節」與區間端點（1899-12 大雪、1899 冬至、2101-01 小寒），使 SC-005 的每一個「節」都有第二個獨立算法來源。
   - 在 tools 內自寫 15° 倍數求根。
   - 以 `ephem.delta_t` 換回 TT。
   - 民用欄位依 D-TIME：1972 年前用來源 UT；1972 年後依 tools 內的閏秒字面表；最後閏秒之後為 TT − 69.184 s。
   - **不**輸出捨入模糊欄位：PyEphem 只用於 ±60 秒交叉核對（T051），不參與模糊判定（R-08、plan TD-6，2026-12-15 修訂）。
-- [ ] T045 [P] （依賴 T041；2026-12-16 精簡，SPEC-012，plan TD-4／R3-12）撰寫並執行 `backend/tests/reference/tools/fetch_usno_seasons.py`：以 USNO `/api/seasons` 取得 **1900–2026** 抽樣年份（取 T043 中 `sc001_sample = true` 且 `year ≤ 2026` 者）的春分、夏至、秋分、冬至（UT1、分鐘），產生 `fixtures/solar_terms_usno.csv`＋provenance（`|Δ| ≤ 60 秒`，必過）。不抓取 NASA GSFC `delta_t_gsfc.csv`，亦不設 > 2026 ΔT 來源查證與停止規則（遠期 > 2026 節氣由寿星＋PyEphem 雙源於 TT 尺度交叉核對，R-04、R-13）
-- [ ] T046 [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/fetch_cwa_calendar.py`：下載 data.gov.tw 資料集 157677，產生 `fixtures/cwa_solar_terms_2026_2028.csv`（全 24 節氣，UTC+8 分鐘）與 `fixtures/cwa_lunar_2022_2050.csv`（月首），各附 provenance。顯名依政府資料開放授權條款第 1 版附件格式
-- [ ] T047 [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_lunar_dotnet.py`：從釘選 commit 的 dotnet/runtime `ChineseLunisolarCalendar` `.cs` 原始碼解析 `s_yinfo`，產生 `fixtures/lunar_month_starts_dotnet.csv`（公曆 1901-02-19～2101-01-28（2101-01-29 為下一個正月初一））＋provenance（含 commit SHA）
-- [ ] T048 [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_lunar_shouxing.py`：產生 `fixtures/lunar_month_starts_shouxing.csv`（含 1898 年冬至所在月起至 2101 年之後的緩衝）＋provenance
+- [x] T045 [P] （完成 2026-12-16：15 年 × 4 = 60 列，apiversion 4.0.1；對寿星最大差 35 秒）（依賴 T041；2026-12-16 精簡，SPEC-012，plan TD-4／R3-12）撰寫並執行 `backend/tests/reference/tools/fetch_usno_seasons.py`：以 USNO `/api/seasons` 取得 **1900–2026** 抽樣年份（取 T043 中 `sc001_sample = true` 且 `year ≤ 2026` 者）的春分、夏至、秋分、冬至（UT1、分鐘），產生 `fixtures/solar_terms_usno.csv`＋provenance（`|Δ| ≤ 60 秒`，必過）。不抓取 NASA GSFC `delta_t_gsfc.csv`，亦不設 > 2026 ΔT 來源查證與停止規則（遠期 > 2026 節氣由寿星＋PyEphem 雙源於 TT 尺度交叉核對，R-04、R-13）
+- [x] T046 [P] （完成 2026-12-16：節氣 72 列〔2026–2028 × 24〕、農曆月首 359 個〔含 11 個閏月〕。`opendata.cwa.gov.tw` 憑證不符 Python 3.14 `VERIFY_X509_STRICT`〔Missing Subject Key Identifier〕，依專案負責人 2026-12-16 決定，兩個資料檔改以 `curl` 正常憑證驗證〔Schannel，未用 `-k`〕下載至 `backend/.cache/reference-raw/cwa/`，腳本 1.1.0 以 `--raw-dir` 讀本機原始檔與 curl `--write-out` 紀錄；中繼資料與授權頁仍由腳本以 https 取得；見 research R-13）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/fetch_cwa_calendar.py`：下載 data.gov.tw 資料集 157677，產生 `fixtures/cwa_solar_terms_2026_2028.csv`（全 24 節氣，UTC+8 分鐘）與 `fixtures/cwa_lunar_2022_2050.csv`（月首），各附 provenance。顯名依政府資料開放授權條款第 1 版附件格式
+- [x] T047 [P] （完成 2026-12-16：釘選 commit `416e56b259b60f2d478dd1975247c081d991fc41`，2,473 個月、73 個閏月）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_lunar_dotnet.py`：從釘選 commit 的 dotnet/runtime `ChineseLunisolarCalendar` `.cs` 原始碼解析 `s_yinfo`，產生 `fixtures/lunar_month_starts_dotnet.csv`（公曆 1901-02-19～2101-01-28（2101-01-29 為下一個正月初一））＋provenance（含 commit SHA）
+- [x] T048 [P] （完成 2026-12-16：2,513 個月，1898-12-13～2102-02-16）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_lunar_shouxing.py`：產生 `fixtures/lunar_month_starts_shouxing.csv`（含 1898 年冬至所在月起至 2101 年之後的緩衝）＋provenance
 - ~~T049~~（已於 2026-12-16 R3-14 精簡移除：D-TIME 遠期採固定 `UTC = TT − 69.184 s`，不再產出 `skyfield_delta_t_1899_2101.csv`，亦同步移除 T040 AST 豁免清單）
-- [ ] T049a [P] （依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_sexagenary_cases_shouxing.py`（憲法 V-3；R-13「素材基準案例交叉核對」），產生 `backend/tests/reference/fixtures/sexagenary_cases.csv`＋`sexagenary_cases.provenance.json`：
+- [x] T049a [P] （完成 2026-12-16：32 列；(a)(b)(c) 已於 `lunar_python` 1.5.0 重新確認並記入 provenance；`not_covered` 7 欄，見 research R-13）（依賴 T041）撰寫並執行 `backend/tests/reference/tools/build_sexagenary_cases_shouxing.py`（憲法 V-3；R-13「素材基準案例交叉核對」），產生 `backend/tests/reference/fixtures/sexagenary_cases.csv`＋`sexagenary_cases.provenance.json`：
   - `MUST NOT` import `hbof`；以 `lunar_python` 的 `EightChar` 計算，並依各案例的晚子時設定**明確指定** sect（不依賴預設值）；輸入為 UTC+8 民用時刻。
   - 案例：八字素材 §19 案例 1–6（案例 4 2024-02-03 12:00 的素材預期值已於 2026-12-15 更正為癸卯 乙丑 丁酉 丙午，素材 v2.1.1，SPEC-001）；`li-fa-he-xin.md` §8.1 阿哲 1996-06-18（時辰不詳）、§8.2 2024-02-04 16:00／17:00（同時代表 US3 #2 立春交接日前後兩組候選）、§8.3 2025-01-30 12:00；spec US2 #2（1949-10-01 12:00、2000-01-01 12:00）、US2 #3（2024-02-10 23:30 的 `no_advance` 與 `no_advance`＋`next_day` 變體）；「春節在立春之後」2024-02-05 12:00。
   - 2026-12-15 補入（C2；R-13）：
@@ -215,20 +215,20 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
     - (a) **案例日期選取**：US3 #3、#5 選用的「節」交接，寿星精確時刻 `MUST` 距候選窗口兩端各 ≥ 2 分鐘，且不屬捨入模糊（寿星秒數 `|sec − 30| > 5`）；時區限 `Asia/Taipei`，日期不在 DST 期間，也不在 1937–1945 東九區期間。原因：寿星以精確秒比較節氣（2024 立春 16:27:07，16:27:00 仍回交接前），spec 以捨入到分鐘、左閉右開判定。選取理由（含精確時刻與距端點分鐘數）記入 provenance。
     - (b) **sect 對照**：sect=1 ＝ 進一日＋次日日干推時干（`advance＋follow_day_pillar`、`advance＋next_day`）；sect=2 ＝ 不進日＋次日日干推時干（`no_advance＋next_day`）。`no_advance＋follow_day_pillar`（與 `no_advance＋original_day` 結果相同，US2 #3 主案例的甲子時）與 `advance＋original_day` 的**時柱**標 `not_covered`；其日柱分別以 sect=2、sect=1 取得。
     - (c) **除夕**：2024-02-09 23:30 的 `year_pillar_lunar_new_year` 與有效農曆日期**一併**標 `not_covered`（寿星沒有「晚子時進位後有效農曆日期」的年界 API；`getYearInGanZhi()` 依民用日期回癸卯、`getYearInGanZhiExact()` 依立春精確時刻回甲辰，兩者 `MUST NOT` 用來代替），由 T105、T106 的字面量預期值涵蓋。
-- [ ] T049b 撰寫並執行 `backend/tests/reference/test_material_vs_independent.py`（只比對 `sexagenary_cases.csv` 與素材的預期值，不使用任何產品程式碼）：
+- [x] T049b （完成 2026-12-16：55 個測試；51 個素材字面值中 48 個一致、3 個 `not_covered` 以 `NotCoveredReport` 警告列入報告；⛔ 未觸發，結果已寫入 research R-13）撰寫並執行 `backend/tests/reference/test_material_vs_independent.py`（只比對 `sexagenary_cases.csv` 與素材的預期值，不使用任何產品程式碼）：
   - 素材預期值以字面量表格撰寫，並註明出處章節。§19 案例 4 以 2026-12-15 更正後的素材值撰寫：2024-02-03 12:00 → 癸卯（39）乙丑（1）丁酉（33）丙午（42）；素材已在實作前由專案負責人核准更正（原寫戊午，與素材 §6.6 五鼠遁及寿星不一致；T001 審查 SPEC-001，spec Clarifications 2026-12-15），本測試 `MUST NOT` 再以戊午為預期值。出處章節包括 §19 案例 1–6、§8.1–§8.3、§11.3、spec US2 #2、#3、#4、#6、US3 #2、#3、#5、Edge Cases 的閏年 2 月 29 日、範圍邊界與除夕晚子時、Clarifications 2026-12-14 的春節在立春之後案例。
   - 字面表註明所依據的素材版本（八字素材 `2.1.1`）；fixture provenance（T049a）記錄的素材版本與字面表不一致時測試失敗，提示須先依憲法「開發流程與品質關卡」第 7 點重新核對素材與 fixture（SPEC-R2-005，plan R16）。
   - 逐欄比對；`not_covered` 欄位列入測試報告，不得當作通過，改由 T105 的字面量規則測試涵蓋。
   - 素材與 spec 沒有給出字面預期值的案例（例如 2024-02-29、2000-02-29 的四柱、§11.3 六個時刻的干支），不在本測試比對；fixture 值直接作為 T106、T120 的獨立預期值。
   - ⛔ 任何不一致：停止並提報專案負責人，先查證並修正素材（憲法原則 V），再更新測試；`MUST NOT` 修改 fixture 值或改寫預期值來遷就。結果記入 research.md R-13（依賴 T049a）
 - ~~T049c~~（已於 2026-12-16 R3-12／R3-14 精簡移除：T045 不再查證 > 2026 ΔT 來源、T049 已移除，無須另立 2C 收斂寫回 `research.md` R-04 任務）
-- [ ] T050 補齊 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`：.NET（MIT）、`lunar_python`（MIT）、PyEphem（MIT）的授權聲明；CWA 顯名；USNO 出處說明（已移除 GSFC acknowledgment，SPEC-012／SPEC-014）（依賴 T041、T043–T048、T049a）
-- [ ] T051 撰寫 `backend/tests/reference/test_fixture_cross_source.py`（只比對 fixture 之間，不用產品程式碼）：
+- [x] T050 （完成 2026-12-16：含 CWA 顯名段落與 curl 取得方式說明）補齊 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`：.NET（MIT）、`lunar_python`（MIT）、PyEphem（MIT）的授權聲明；CWA 顯名；USNO 出處說明（已移除 GSFC acknowledgment，SPEC-012／SPEC-014）（依賴 T041、T043–T048、T049a）
+- [x] T051 （完成 2026-12-16：8 個測試，含 CWA 兩項，T046 fixture 產生後全部通過）撰寫 `backend/tests/reference/test_fixture_cross_source.py`（只比對 fixture 之間，不用產品程式碼）：
   - 節氣：寿星 vs PyEphem（TT）、寿星 vs CWA 2026–2028，時間尺度依 R-04 處理，|Δ| ≤ 60 秒。
   - 寿星 vs PyEphem 比對 `solar_terms.csv` 的**全部列**（2026-12-15 擴大，SPEC-003，plan R1）：SC-001 抽樣年份全 24 節氣，以及 1900–2100 全部「節」與區間端點；兩份 fixture 的列集合 `MUST` 完全相同（缺列即失敗）。每一個 SC-005 參考時刻因此都有兩個獨立算法來源互相核對。
   - 寿星 vs USNO：僅針對 **1900–2026** 抽樣年份之二分二至（`|Δ| ≤ 60 秒`，必過；已移除 > 2026 TD-4 公式與 `delta_t_gsfc.csv` 依賴，SPEC-012，plan R3-12）。
   - 農曆：.NET vs 寿星（1901-02-19～2101-01-28）、.NET vs CWA（2022–2050），月首與閏月完全一致。
-- [ ] T052 執行 T040、T042、T051。⛔ 任何來源間相差超過 1 分鐘或農曆月首不一致時，停止並提報專案負責人；`MUST NOT` 放寬容差或修改 fixture 值。結果記入 research.md R-13
+- [x] T052 （完成 2026-12-16：寿星 vs PyEphem 18.44 秒、vs USNO 35 秒、vs CWA 2026–2028〔72 列〕35 秒；.NET vs 寿星月首完全一致；.NET vs CWA 2022–2050 的 359 個月首、11 個閏月與 358 個月長完全一致；⛔ 未觸發；結果已寫入 research R-13）執行 T040、T042、T051。⛔ 任何來源間相差超過 1 分鐘或農曆月首不一致時，停止並提報專案負責人；`MUST NOT` 放寬容差或修改 fixture 值。結果記入 research.md R-13
 
 ### 2D. 農曆月表核心（GB/T 33661 規則，雙向查表）
 
@@ -236,26 +236,26 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 >
 > **RED GATE**：T053–T055 先寫，T056 確認 Red
 
-- [ ] T053 [P] 撰寫 `backend/tests/unit/calendar/test_lunar_builder.py`（合成事件）：
+- [x] T053 [P] （完成 2026-12-16：21 個測試）撰寫 `backend/tests/unit/calendar/test_lunar_builder.py`（合成事件）：
   - 含冬至的月為十一月。
   - 十一月到下一個十一月之間有 13 個月時，第一個無中氣月為閏月，名稱沿用前月。
   - 大小月由相鄰朔日差決定。
   - 朔與中氣的日期以精確時刻落在哪一個 UTC+8 日期判定，不先捨入到分鐘。案例：朔在 23:59:59 與 00:00:01；中氣在 23:59:54（R-06 的 1979 大寒情境）。
-- [ ] T054 [P] 撰寫 `backend/tests/unit/calendar/test_lunar_calendar.py`（合成月表）：
+- [x] T054 [P] （完成 2026-12-16：78 個測試；覆寫表載入改以 `data/lunar_overrides.py` 讀檔、領域 `parse_lunar_overrides` 純文字驗證）撰寫 `backend/tests/unit/calendar/test_lunar_calendar.py`（合成月表）：
   - 公曆 ↔ 農曆雙向查表與往返一致。
   - 不存在的日期 → `CAL_INVALID_LUNAR_DATE`：該年沒有的閏月、小月三十、月 0／13、日 0／31（FR-012）。
   - 覆寫表套用後月份 `source = authority_override`。
   - 覆寫表載入驗證：每列必須有 source、url、retrieved_at、reason、approved_by、approved_date；缺核准欄位的列拒絕載入。
-- [ ] T055 [P] 撰寫 `backend/tests/reference/test_lunar_core_spot.py`，以真實星曆對照 `lunar_month_starts_dotnet.csv` 與素材抽查。本測試**不使用** service fixture（真實 service fixture 在 T084 才建立）：直接以 `astronomy/ephemeris.py` 從 `HBOF_EPHEMERIS_PATH` 載入星曆，組合 `astronomy/events.py`（T038）求得的精確朔與中氣、`domain/lunar_builder.py` 與 `domain/lunar_calendar.py` 產生月表後查詢：
+- [x] T055 [P] （完成 2026-12-16：14 個測試；.NET 表比對限抽查年份 1978、1979、1996、2023、2024、2025、2033，全範圍逐日比對屬 T130）撰寫 `backend/tests/reference/test_lunar_core_spot.py`，以真實星曆對照 `lunar_month_starts_dotnet.csv` 與素材抽查。本測試**不使用** service fixture（真實 service fixture 在 T084 才建立）：直接以 `astronomy/ephemeris.py` 從 `HBOF_EPHEMERIS_PATH` 載入星曆，組合 `astronomy/events.py`（T038）求得的精確朔與中氣、`domain/lunar_builder.py` 與 `domain/lunar_calendar.py` 產生月表後查詢：
   - 2024 正月初一 2024-02-10、2025 正月初一 2025-01-29。
   - 1996-06-18 → 1996 年五月初三（§8.1）。
   - 2025 閏六月 2025-07-25～08-22。
   - 2033 閏十一月（2033-11-22 與 2033-12-22 都是十一月）。
   - 2024-02-09 → 癸卯年十二月三十。
-- [ ] T056 建立 `backend/src/hbof/calendar/domain/{lunar_builder,lunar_calendar}.py` 介面樁，執行 T053–T055 確認 Red
-- [ ] T057 實作 `backend/src/hbof/calendar/domain/lunar_builder.py`（純函式：精確朔與中氣 → 1899–2101 農曆月表）
-- [ ] T058 實作 `backend/src/hbof/calendar/domain/lunar_calendar.py`（雙向換算、合法性檢查、`LunarYearInfo`、覆寫表套用），並建立只含表頭與版本標記的 `backend/src/hbof/calendar/data/lunar_authority_overrides.csv`（欄位：lunar_year、month、is_leap、start_date、source、url、retrieved_at、reason、approved_by、approved_date；後續覆寫表內容雜湊將於 T165 納入純測試端 golden snapshot）
-- [ ] T059 執行 T053–T055 確認 Green
+- [x] T056 （完成 2026-12-16：Red 113／113，原因全為 `NotImplementedError`，見 Red／Green 紀錄）建立 `backend/src/hbof/calendar/domain/{lunar_builder,lunar_calendar}.py` 介面樁，執行 T053–T055 確認 Red
+- [x] T057 （完成 2026-12-16：真實星曆建 1898-12～2101-11 共 2,511 個月，完整農曆年 1899–2100）實作 `backend/src/hbof/calendar/domain/lunar_builder.py`（純函式：精確朔與中氣 → 1899–2101 農曆月表）
+- [x] T058 （完成 2026-12-16：覆寫表版本標記 `2026-12-16.0`、0 列；讀檔在 `backend/src/hbof/calendar/data/lunar_overrides.py`）實作 `backend/src/hbof/calendar/domain/lunar_calendar.py`（雙向換算、合法性檢查、`LunarYearInfo`、覆寫表套用），並建立只含表頭與版本標記的 `backend/src/hbof/calendar/data/lunar_authority_overrides.csv`（欄位：lunar_year、month、is_leap、start_date、source、url、retrieved_at、reason、approved_by、approved_date；後續覆寫表內容雜湊將於 T165 納入純測試端 golden snapshot）
+- [x] T059 （完成 2026-12-16：113 passed，見 Red／Green 紀錄）執行 T053–T055 確認 Green
 
 ### 2E. 公開端點安全基線與共用錯誤框架（FR-031、FR-032、FR-035）
 
@@ -1038,7 +1038,7 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 | T018（執行 T017） | 2026-12-16 | 6／7 | 6 個測試因樁 guard 拋 `NotImplementedError`（`tests/conftest.py`）而失敗；1 個通過（`test_blocked_error_is_not_an_oserror` 只檢查樁已宣告的例外類別階層） | T018 | 2026-12-16 | Green：`pytest tests/unit/test_network_isolation.py` 7 passed；全套 `pytest` 31 passed |
 | T026（執行 T021–T025） | 2026-12-16 | 180／246 | 180 個失敗全為樁拋 `NotImplementedError`（`GanZhi`／輸入模型 `__post_init__`、`SolarTermCode`／`ShichenCode` 屬性、`CalendarError.__init__`、`resolve_rule_settings`、`version_summary_code`、`build_rule_manifest`）；沒有 ImportError、SyntaxError 或 fixture 缺失。66 個通過：只檢查樁已宣告的型別與常數（列舉成員與 openapi 一致、`RuleManifest` 欄位、`CALENDAR_RULE_VERSION`、`DEFAULT_RULE_SETTINGS`），以及 T025 架構守門測試（AST 掃描器自我檢查與純度掃描，不依賴實作） | T031 | 2026-12-16 | Green：`pytest tests/unit/calendar/test_codes.py test_errors.py test_settings.py test_rule_version.py tests/unit/test_architecture_boundaries.py` 246 passed；`ruff check`／`ruff format --check` 通過；`pyright src/hbof/calendar/domain`（strict）0 errors |
 | T035（執行 T032–T034） | 2026-12-16 | 107／108 | 27 failed＋80 個 setup error，訊息全為 `E NotImplementedError`：失敗者直接呼叫樁（`read_manifest`、`load_ephemeris`、`wrap180`、`find_crossings`、`solar_term_roots`、`elongation`、`new_moon_roots`）；setup error 為 fixture 呼叫樁 `load_timescale`（`civil` fixture）與 `load_ephemeris_from_env`（`ephemeris` fixture），星曆檔存在、非 fixture 缺失；沒有 ImportError 或 SyntaxError。1 個通過：`test_solar_term_longitudes_run_from_xiaohan_to_dongzhi` 只檢查樁已宣告的常數 `SOLAR_TERM_LONGITUDES` | T039 | 2026-12-16 | Green：`uv run --no-sync pytest tests/unit/calendar/astronomy` 108 passed（1.17 s）；`ruff check`／`ruff format --check` 通過；`pyright src/hbof/calendar/astronomy`（strict）0 errors；`tests/unit/test_architecture_boundaries.py` 39 passed |
-| T056 | | | | T059 | | |
+| T056（執行 T053–T055） | 2026-12-16 | 113／113 | `test_lunar_builder.py` 21 failed、`test_lunar_calendar.py` 34 failed＋44 errors、`test_lunar_core_spot.py` 14 errors，訊息全為 `E NotImplementedError`：失敗者直接呼叫樁（`utc8_civil_date`、`PrincipalTermInstant.__post_init__`、`build_lunar_months`、`parse_lunar_overrides`、`LunarCalendar.__init__`、`read_lunar_overrides_text`）；setup error 為 fixture 建 `LunarCalendar` 或建 `PrincipalTermInstant` 時呼叫樁（T055 的星曆檔存在且已載入、天文事件已求得；Red 當時 `.NET` fixture 尚未產生，但比對前即因樁失敗，非 fixture 缺失）；沒有 ImportError 或 SyntaxError | T059 | 2026-12-16 | Green：`uv run --no-sync pytest tests/unit/calendar/test_lunar_builder.py tests/unit/calendar/test_lunar_calendar.py tests/reference/test_lunar_core_spot.py` 113 passed（25.6 s，其中真實星曆建 1898–2101 月表 25.1 s）；`.NET` fixture（T047）已存在並納入比對；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors；`tests/unit/test_architecture_boundaries.py` 41 passed |
 | T070 | 2026-12-16 | 236／242 | `pytest tests/unit/shared`：206 failed＋30 errors（errors 為 fixture 建 app 時呼叫樁 `install_exception_handlers`／middleware 而拋出），全部原因為樁拋 `NotImplementedError`；6 passed 為只檢查樁已宣告常數與型別者（`ErrorCode` 對契約 enum、錯誤模型對契約 schema、`ErrorDetails` 白名單、日誌白名單欄位、HSTS 常數、公開快取路由常數）；沒有 ImportError、SyntaxError 或 fixture 缺失。T069 依 T070 於 T083 確認 | T080 | 2026-12-16 | Green：`pytest tests/unit/shared` 242 passed；`pyright src/hbof/shared` 0 errors；`ruff check`／`ruff format --check`（2E 檔案）通過 |
 | T083 | | | | T087 | | |
 | T096 | | | | T102 | | |

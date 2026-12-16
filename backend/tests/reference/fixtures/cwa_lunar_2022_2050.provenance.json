@@ -1,0 +1,90 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "cwa_lunar_2022_2050.csv",
+    "rows": 359,
+    "content_sha256_lf": "63c6989f1ab5ef4bfc74e3a306f4d73d9f4f8a6f285d8bd8878bad3a5ac03190"
+  },
+  "source": "交通部中央氣象署 日曆資料 A-A0087-001 國農曆日期對照",
+  "urls": [
+    "https://data.gov.tw/dataset/157677",
+    "https://data.gov.tw/api/v2/rest/dataset/157677",
+    "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-001?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+    "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-001.csv"
+  ],
+  "query_params": {
+    "resource": "A-A0087-001",
+    "format": "CSV",
+    "years": [
+      2022,
+      2050
+    ]
+  },
+  "retrieved_at": "2026-12-16T14:44:45Z",
+  "raw_files": [
+    {
+      "url": "https://data.gov.tw/api/v2/rest/dataset/157677",
+      "cache_path": ".cache/reference-raw/cwa/dataset_157677.json",
+      "sha256": "f790c581d4d342732b21bc7ec460dd959a11e2bef1542f3fbd2cd55acec8364d",
+      "size_bytes": 4057,
+      "retrieved_at": "2026-12-16T14:46:28Z"
+    },
+    {
+      "url": "https://data.gov.tw/license",
+      "cache_path": ".cache/reference-raw/cwa/data_gov_tw_license.html",
+      "sha256": "c822c4ab6026afb8f1fe2b0b7515fd09bb58d67092712bf28f02fdee3ac582e4",
+      "size_bytes": 484470,
+      "retrieved_at": "2026-12-16T14:46:30Z"
+    },
+    {
+      "url": "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-001?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+      "cache_path": ".cache/reference-raw/cwa/A-A0087-001.csv",
+      "sha256": "1977895ede93d8cac33355fa5d51cd021f384c1298e46c075b81d8be99d576be",
+      "size_bytes": 318155,
+      "retrieved_at": "2026-12-16T14:44:45Z"
+    }
+  ],
+  "script": {
+    "path": "tests/reference/tools/fetch_cwa_calendar.py",
+    "version": "1.1.0",
+    "sha256": "96241c2a9100f319a92874730f69492fa267f0746bb43bdfa79c28d2e6708399",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "calendar date (Taiwan, UTC+8)",
+  "rounding": "none (whole dates)",
+  "license": "政府資料開放授權條款第1版 (Open Government Data License, version 1.0; compatible with CC BY 4.0); attribution required",
+  "attribution": "交通部中央氣象署 2026 日曆資料（data.gov.tw 資料集 157677：A-A0087-001 國農曆日期對照、A-A0087-003 節氣發生日期及時刻資料）此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license",
+  "generated_at": "2026-12-16T14:46:30Z",
+  "dataset": {
+    "dataset_page": "https://data.gov.tw/dataset/157677",
+    "dataset_identifier": "A15020000H-000284",
+    "dataset_title": "日曆資料",
+    "dataset_modified": "2024-06-27 10:01:41",
+    "publisher": "交通部中央氣象署 (Central Weather Administration)"
+  },
+  "raw_download": {
+    "method": "The data files were downloaded with curl using its normal certificate verification (Windows Schannel / system certificate store; no -k / --insecure) because the opendata.cwa.gov.tw certificate fails Python 3.14's strict X.509 check (VERIFY_X509_STRICT: Missing Subject Key Identifier); TLS verification was not relaxed anywhere. Project owner decision 2026-12-16. The tool script reads the local raw files and their curl --write-out sidecars; it does not download them.",
+    "dataset_metadata_and_license": "fetched by this script over https with Python urllib (default certificate verification)",
+    "metadata_retrieved_at": "2026-12-16T14:46:28Z",
+    "data_file": {
+      "resource": "A-A0087-001",
+      "requested_url": "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/A-A0087-001?Authorization=<redacted:+data.gov.tw+published+shared+key>&format=CSV",
+      "effective_url": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Astronomy/A-A0087-001.csv",
+      "redirects": 1,
+      "http_status": 200,
+      "content_type": "binary/octet-stream",
+      "retrieved_at": "2026-12-16T14:44:45Z",
+      "sha256": "1977895ede93d8cac33355fa5d51cd021f384c1298e46c075b81d8be99d576be",
+      "size_bytes": 318155,
+      "downloader": "Windows curl.exe 8.13.0 (Schannel), -q -fsSL --retry 3, default certificate verification",
+      "curl_version": "libcurl/8.13.0 Schannel zlib/1.3.1 WinIDN"
+    }
+  },
+  "derivation": {
+    "month_start": "rows whose 農曆日 is 1; 農曆月 '閏N' = leap month N",
+    "lunar_year": "the year (start year or the one before) whose sexagenary label equals 農曆年",
+    "days": "count of daily rows until the next month start; empty for the last month, which runs past 2050-12-31",
+    "self_checks": "consecutive daily dates; lunar day +1 within a month; month lengths 29 or 30"
+  }
+}
