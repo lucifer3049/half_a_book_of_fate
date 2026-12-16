@@ -1,6 +1,7 @@
 """T062: `hbof.shared.logging` (FR-032, SC-008; research R-09).
 
-The JSON formatter only emits whitelisted fields and never formats exception messages.
+The JSON formatter only emits whitelisted fields and never formats exception messages;
+`configure_logging` turns off stdlib handler-error printing to stderr (2026-12-17).
 """
 
 from __future__ import annotations
@@ -164,7 +165,9 @@ def _restore_logging() -> Iterator[None]:
         )
         for name in names
     }
+    raise_exceptions = logging.raiseExceptions
     yield
+    logging.raiseExceptions = raise_exceptions
     for name, (handlers, level, propagate) in saved.items():
         logger = logging.getLogger(name)
         logger.handlers[:] = handlers
@@ -200,3 +203,35 @@ def test_configure_logging_defaults_to_stderr() -> None:
     handler = json_handlers[0]
     assert isinstance(handler, logging.StreamHandler)
     assert handler.stream is sys.stderr
+
+
+class _BrokenStream(io.StringIO):
+    def write(self, s: str, /) -> int:
+        raise OSError("synthetic stream failure")
+
+
+@pytest.mark.usefixtures("_restore_logging")
+def test_failing_handler_does_not_leak_to_stderr(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A handler whose `emit` fails calls stdlib `Handler.handleError`, which prints the
+    # record (message and arguments) and the traceback chain (with exception messages)
+    # to stderr while `logging.raiseExceptions` is True.
+    monkeypatch.setattr(logging, "raiseExceptions", True)
+    configure_logging()
+    handler = logging.StreamHandler(_BrokenStream())
+    logger = logging.getLogger("hbof.test.raising_handler")
+    logger.addHandler(handler)
+    try:
+        try:
+            raise ValueError(f"bad input {CANARY_DATETIME} {CANARY_TIMEZONE}")
+        except ValueError:
+            logger.exception("unhandled_exception %s", CANARY_LONGITUDE)
+    finally:
+        logger.removeHandler(handler)
+    captured = capsys.readouterr()
+    for canary in (CANARY_DATETIME, CANARY_LONGITUDE, CANARY_TIMEZONE):
+        assert canary not in captured.err
+        assert canary not in captured.out
+    assert "Traceback" not in captured.err
+    assert logging.raiseExceptions is False

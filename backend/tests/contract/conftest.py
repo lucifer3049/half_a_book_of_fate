@@ -4,8 +4,11 @@
 The comparison covers (a) the `(path, method)` set and (b) every `components/schemas`
 entry. It ignores documentation keys (`description`, `examples`, `example`, `summary`,
 `title`, `x-*`), ignores the `HTTPValidationError` / `ValidationError` schemas that
-FastAPI injects automatically, and normalises the order of `anyOf` branches. Every other
-difference is reported with its JSON path. Standard library + Pydantic only
+FastAPI injects automatically, and normalises the order of `anyOf` branches. A `default`
+keyword is dropped only when its value is JSON `null` (owner-approved 2026-12-17:
+FastAPI generates OpenAPI with `exclude_none`, and data-model treats an optional field's
+`null` and omission as synonyms); every non-null `default` is still compared. Every
+other difference is reported with its JSON path. Standard library + Pydantic only
 (no new dependencies).
 """
 
@@ -49,7 +52,14 @@ def load_contract() -> dict[str, JSON]:
     return document
 
 
-def _is_ignored_key(key: str) -> bool:
+def _is_ignored_key(key: str, value: JSON) -> bool:
+    """Documentation keys, and the `default` keyword only when its value is `null`.
+
+    Only called on keyword positions: names inside `NAME_TO_SCHEMA_KEYWORDS` maps
+    (e.g. a property named `default`) never reach it.
+    """
+    if key == "default":
+        return value is None
     return key in IGNORED_KEYS or key.startswith("x-")
 
 
@@ -58,14 +68,14 @@ def _canonical(value: JSON) -> str:
 
 
 def normalize_schema(node: JSON) -> JSON:
-    """Strip documentation keys and sort `anyOf` branches, recursively."""
+    """Drop documentation keys and null defaults, sort `anyOf` branches; recursive."""
     if isinstance(node, list):
         return [normalize_schema(item) for item in node]
     if not isinstance(node, dict):
         return node
     result: dict[str, JSON] = {}
     for key, value in node.items():
-        if _is_ignored_key(key):
+        if _is_ignored_key(key, value):
             continue
         if key in NAME_TO_SCHEMA_KEYWORDS and isinstance(value, dict):
             result[key] = {name: normalize_schema(sub) for name, sub in value.items()}

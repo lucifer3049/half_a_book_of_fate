@@ -7,6 +7,8 @@ route, status, duration_ms, error_code` plus `exc_type` when an exception is log
   value passed as `%s` argument can never reach the output.
 - Any other `extra` attribute is dropped; whitelisted values must be JSON scalars.
 - Exceptions contribute their type name only: no message, no traceback, no stack.
+- `configure_logging` disables stdlib handler-error reporting (`raiseExceptions`), so a
+  failing handler cannot print a record or traceback to stderr.
 """
 
 from __future__ import annotations
@@ -89,7 +91,13 @@ def configure_logging(level: int = logging.INFO, stream: TextIO | None = None) -
 
     Defaults to `sys.stderr`. Replaces existing root handlers so no default formatter
     can render exception messages or tracebacks.
+
+    Also sets the process-wide `logging.raiseExceptions = False` (owner-approved
+    2026-12-17): otherwise a handler that fails while emitting makes stdlib
+    `Handler.handleError` print the record's message and arguments and the whole
+    traceback chain (exception messages may carry user input) to stderr (FR-032).
     """
+    logging.raiseExceptions = False
     handler = logging.StreamHandler(stream if stream is not None else sys.stderr)
     handler.setFormatter(JsonFormatter())
     root = logging.getLogger()

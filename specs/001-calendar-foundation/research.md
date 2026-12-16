@@ -289,6 +289,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `access_log` 與 `security_headers` 在最外層，確保所有回應（含 403、404、413、429、500）皆帶安全標頭、`X-Request-Id` 與結構化日誌；未匹配任何路由的 404 請求 `route` 固定記 `"<unmatched>"`。
   - `origin_guard` 在 `CORSMiddleware` 外層，確保非法 Origin（含 `Origin: null` 與非法預檢）一律回 JSON `403 API_ORIGIN_NOT_ALLOWED`。
   - `CORSMiddleware` 在 `rate_limit` 外層，確保合法跨來源請求在觸發 429／413 時仍附帶 `Access-Control-Allow-Origin`，且合法預檢直接回應不消耗一般限流額度。
+- **關閉標準庫 handler 錯誤輸出（2026-12-17，專案負責人核准；FR-032、憲法 VII）**：`configure_logging()` 設定 `logging.raiseExceptions = False`。否則任一 logging handler 在輸出時拋例外，標準庫 `Handler.handleError` 會把該筆紀錄的訊息與參數以及完整 traceback 鏈（例外訊息可能含使用者輸入）印到 stderr，繞過白名單 formatter。由 `tests/unit/shared/test_logging.py` 以合成金絲雀值驗證 stderr 不含金絲雀。
 - **`/healthz` 豁免 HTTPS guard（2026-12-16，專案負責人核准）**：容器內 `HEALTHCHECK`（T161）以純 HTTP 呼叫 `http://127.0.0.1:8000/healthz`，若不豁免將永遠得到 403。`/healthz` 只回狀態與規則版本、不含個資，故 `https_guard` 以建構參數 `exempt_paths`（預設 `("/healthz",)`）略過檢查；豁免路徑在正式模式仍附 `Strict-Transport-Security`，其餘路徑非 `https` 仍一律回 403 `API_HTTPS_REQUIRED`。
 
 ## R-10 錯誤格式與錯誤碼
@@ -542,6 +543,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
     - 忽略文件說明欄位：`description`、`examples`、`example`、`summary`、`title`，以及所有 `x-*` 擴充鍵（例如 `x-error-codes`；錯誤碼另由錯誤碼矩陣測試驗證）。
     - 明確忽略 FastAPI 自動注入 `components/schemas` 的 **`HTTPValidationError`** 與 **`ValidationError`** schemas（本專案以自訂 `RequestValidationError` handler 統一回傳 `ErrorResponse`）。
     - 正規化 **`anyOf` 分支順序**（依規範化鍵序排序後比對，避免相同聯集因分支順序不同而誤報差異）。
+    - 忽略 **`"default": null`**（值為 JSON `null` 時忽略，其餘 `default` 仍比對；專案負責人 2026-12-17 核准）。理由：FastAPI 0.168 以 `exclude_none` 產生 OpenAPI，會省略 `"default": null`；且 data-model 規定選填欄位的 `null` 與省略同義。只在 schema 關鍵字位置生效：`properties` 等名稱對照表內名為 `default` 的屬性是資料，不會被移除。由 `test_contract_tooling.py` 自我檢查涵蓋（省略 `default: null` 判定相等；更改或移除非 null `default`、`null` 改為非 null 值都判定不相等）。
   - 任何不在忽略清單內的差異都使測試失敗，並列出差異路徑。
   - **全域 404／405 回應**（2026-12-15 補正，U5）：`API_NOT_FOUND`（404）與 `API_METHOD_NOT_ALLOWED`（405）由框架對任何未定義的路徑或方法回傳，不屬任何單一端點。契約在 `components/responses` 定義 `NotFound`、`MethodNotAllowed`（皆引用 `ErrorResponse`）供文件與錯誤碼矩陣測試引用，但**不**掛到各 path 的 `responses`。比對規則 (a)、(b) 只涵蓋 `(path, method)` 與 component **schemas**，`components/responses` 不在比對範圍內，所以 FastAPI 產生的 `app.openapi()` 不需要輸出這兩個回應元件，契約相等仍可成立；兩者的行為由錯誤碼矩陣測試（tasks T082b、T158）驗證。
 - **`/healthz` 503 狀態語意**（2026-12-16，plan R3-11，SPEC-011）：正常啟動採 fail-fast（星曆 SHA-256 或 `tzdata` 驗證失敗於啟動時即拒絕啟動）。`/healthz` 的 `503 API_SERVICE_UNAVAILABLE` 僅涵蓋應用程式 **lifespan 尚未就緒**或**正在優雅關閉中**的探測情境；單元／契約測試透過可控制的 readiness state（如 `app.state.ready = False`）確定性驗證 503 回應與契約格式。
