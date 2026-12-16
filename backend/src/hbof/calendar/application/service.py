@@ -39,12 +39,14 @@ tests feed synthetic events through it; `EphemerisEventsProvider` is the real ad
 from __future__ import annotations
 
 import importlib.metadata
+import math
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Final, Protocol
+from zoneinfo import ZoneInfo
 
 from hbof.calendar.astronomy import events
 from hbof.calendar.astronomy.ephemeris import Ephemeris, load_ephemeris
@@ -61,21 +63,53 @@ from hbof.calendar.domain.models import (
     CalendarResult,
     CalendarRuleSettings,
     CalendarRuleSettingsInput,
+    DataQualityGrade,
+    Evidence,
+    GregorianDateParts,
+    InputCalendar,
     LunarConversion,
     LunarDateInput,
+    LunarDateParts,
     LunarYearInfo,
+    MinuteTime,
+    MomentKind,
+    NormalizedMoment,
+    Occurrence,
     RuleManifest,
+    ShichenTime,
     SolarTerm,
     SolarTermCode,
+    TimeInput,
+    TrueSolarTime,
+    TrueSolarTimeCorrection,
+    YearPillarByBoundary,
+    ZiPart,
 )
 from hbof.calendar.domain.rule_version import CALENDAR_RULE_VERSION, build_rule_manifest
-from hbof.calendar.timezone.resolver import tzdb_version
+from hbof.calendar.domain.settings import DEFAULT_RULE_SETTINGS, resolve_rule_settings
+from hbof.calendar.domain.solar_terms import (
+    build_year_terms,
+    is_at_or_after,
+    jie_interval_at,
+    lichun_reference_year,
+)
+from hbof.calendar.timezone.resolver import (
+    LocalTimeResolution,
+    format_offset,
+    load_zone,
+    resolve_local_time,
+    tzdb_version,
+)
 
 #: Gregorian years whose solar terms the tables compute: the public range 1900–2100
 #: plus the winter solstices that bound lunar years 1899 and 2100.
 SOLAR_TERM_YEARS: Final = range(1898, 2102)
 #: Lunar years the tables build (python-interface §3, `lunar_year_info`).
 LUNAR_YEARS: Final = range(1899, 2101)
+#: Supported Gregorian input years and civil dates (FR-031, research R-10).
+GREGORIAN_YEARS: Final = range(1900, 2101)
+FIRST_CIVIL_DATE: Final = date(1900, 1, 1)
+LAST_CIVIL_DATE: Final = date(2100, 12, 31)
 
 #: 小寒 … 冬至: the provider's order; the last term of a year is always 冬至.
 _TERM_LONGITUDES: Final = tuple(code.longitude_deg for code in SolarTermCode)
@@ -266,6 +300,192 @@ class RuleFacts:
         )
 
 
+# --- Birth-moment input validation (research R-10; tasks T099) ----------------------
+
+_OCCURRENCES: Final = {member.value: member for member in Occurrence}
+_ZI_PARTS: Final = frozenset(member.value for member in ZiPart)
+_THIRTY_DAY_MONTHS: Final = frozenset({4, 6, 9, 11})
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _ValidBirthMoment:
+    """What validation established; every R-10 check before time resolution passed."""
+
+    zone: ZoneInfo
+    settings: CalendarRuleSettings
+    calendar: InputCalendar
+    civil_date: date
+    original_lunar_input: LunarDateInput | None
+    occurrence: Occurrence | None
+
+
+def _error(code: CalendarErrorCode) -> CalendarError:
+    return CalendarError(code)
+
+
+def _days_in_month(year: int, month: int) -> int:
+    """Proleptic Gregorian month length, valid for any year (no `datetime.date`)."""
+    if month == 2:
+        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        return 29 if leap else 28
+    return 30 if month in _THIRTY_DAY_MONTHS else 31
+
+
+def _input_calendar(value: str) -> InputCalendar:
+    for member in InputCalendar:
+        if value == member.value:
+            return member
+    raise _error(CalendarErrorCode.INVALID_DATETIME)
+
+
+def _require_complete_date(inp: BirthMomentInput, calendar: InputCalendar) -> None:
+    """Grades E and F (data-model §2.2): CAL_INSUFFICIENT_INPUT."""
+    if inp.date_uncertain:
+        raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+    if calendar is InputCalendar.GREGORIAN:
+        parts = inp.gregorian_date
+        if parts is None or parts.month is None or parts.day is None:
+            raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+        return
+    lunar = inp.lunar_date
+    if (
+        lunar is None
+        or lunar.month is None
+        or lunar.day is None
+        or lunar.is_leap_month is None
+    ):
+        raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+
+
+def _require_zi_part(clock: TimeInput) -> None:
+    if isinstance(clock, ShichenTime) and clock.branch == 0 and clock.zi_part is None:
+        raise _error(CalendarErrorCode.ZI_HOUR_UNSPECIFIED)
+
+
+def _check_gregorian_syntax(parts: GregorianDateParts) -> None:
+    month, day = parts.month, parts.day
+    if month is None or day is None or not 1 <= month <= 12:
+        raise _error(CalendarErrorCode.INVALID_DATETIME)
+    if not 1 <= day <= _days_in_month(parts.year, month):
+        raise _error(CalendarErrorCode.INVALID_DATETIME)
+
+
+def _check_lunar_syntax(parts: LunarDateParts) -> None:
+    month, day = parts.month, parts.day
+    if month is None or day is None or not (1 <= month <= 12 and 1 <= day <= 30):
+        raise _error(CalendarErrorCode.INVALID_LUNAR_DATE)
+
+
+def _check_time_syntax(clock: TimeInput) -> None:
+    if isinstance(clock, MinuteTime):
+        if not (0 <= clock.hour <= 23 and 0 <= clock.minute <= 59):
+            raise _error(CalendarErrorCode.INVALID_DATETIME)
+    elif isinstance(clock, ShichenTime):
+        if not 0 <= clock.branch <= 11:
+            raise _error(CalendarErrorCode.INVALID_DATETIME)
+        if clock.zi_part is not None and clock.zi_part not in _ZI_PARTS:
+            raise _error(CalendarErrorCode.INVALID_DATETIME)
+
+
+def _parse_occurrence(value: str | None) -> Occurrence | None:
+    if value is None:
+        return None
+    occurrence = _OCCURRENCES.get(value)
+    if occurrence is None:
+        raise _error(CalendarErrorCode.INVALID_DATETIME)
+    return occurrence
+
+
+def _civil_date(
+    inp: BirthMomentInput, calendar: InputCalendar, tables: CalendarTables
+) -> tuple[date, LunarDateInput | None]:
+    """The civil (clock-day) date; year ranges, then the lunar month table (R-10)."""
+    if calendar is InputCalendar.GREGORIAN:
+        parts = inp.gregorian_date
+        if parts is None or parts.month is None or parts.day is None:
+            raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+        if parts.year not in GREGORIAN_YEARS:
+            raise _error(CalendarErrorCode.YEAR_OUT_OF_RANGE)
+        return date(parts.year, parts.month, parts.day), None
+    lunar = inp.lunar_date
+    if (
+        lunar is None
+        or lunar.month is None
+        or lunar.day is None
+        or lunar.is_leap_month is None
+    ):
+        raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+    if lunar.year not in LUNAR_YEARS:
+        raise _error(CalendarErrorCode.YEAR_OUT_OF_RANGE)
+    original = LunarDateInput(lunar.year, lunar.month, lunar.is_leap_month, lunar.day)
+    civil = tables.lunar_calendar(lunar.year).to_gregorian(original)
+    if not FIRST_CIVIL_DATE <= civil <= LAST_CIVIL_DATE:
+        raise _error(CalendarErrorCode.YEAR_OUT_OF_RANGE)
+    return civil, original
+
+
+def _check_longitude(longitude: float | None) -> None:
+    if longitude is not None and not (
+        math.isfinite(longitude) and -180.0 <= longitude <= 180.0
+    ):
+        raise _error(CalendarErrorCode.LONGITUDE_INVALID)
+
+
+def _validate_birth_moment(
+    inp: BirthMomentInput, tables: CalendarTables
+) -> _ValidBirthMoment:
+    """Every check before time resolution, in the research R-10 priority order."""
+    zone = load_zone(inp.timezone)
+    settings = resolve_rule_settings(inp.settings)
+    calendar = _input_calendar(inp.calendar)
+    _require_complete_date(inp, calendar)
+    _require_zi_part(inp.time)
+    # Syntax stage: both date objects, month/day ranges, time fields, occurrence.
+    if inp.gregorian_date is not None and inp.lunar_date is not None:
+        raise _error(CalendarErrorCode.INVALID_DATETIME)
+    if calendar is InputCalendar.GREGORIAN and inp.gregorian_date is not None:
+        _check_gregorian_syntax(inp.gregorian_date)
+    if calendar is InputCalendar.LUNAR and inp.lunar_date is not None:
+        _check_lunar_syntax(inp.lunar_date)
+    _check_time_syntax(inp.time)
+    occurrence = _parse_occurrence(inp.occurrence)
+    civil, original = _civil_date(inp, calendar, tables)
+    _check_longitude(inp.longitude)
+    if (
+        isinstance(inp.time, MinuteTime)
+        and settings.true_solar_time is TrueSolarTime.ON
+        and inp.longitude is None
+    ):
+        raise _error(CalendarErrorCode.LONGITUDE_REQUIRED)
+    return _ValidBirthMoment(
+        zone=zone,
+        settings=settings,
+        calendar=calendar,
+        civil_date=civil,
+        original_lunar_input=original,
+        occurrence=occurrence,
+    )
+
+
+_NO_YEAR_PILLARS: Final = YearPillarByBoundary(lichun=None, lunar_new_year=None)
+
+
+def _true_solar_time_off(longitude: float | None) -> TrueSolarTimeCorrection:
+    """data-model §2.4 "not applied": only the given longitude is kept."""
+    return TrueSolarTimeCorrection(
+        applied=False,
+        not_applied_reason=None,
+        longitude=None if longitude is None else float(longitude),
+        longitude_correction_seconds=None,
+        equation_of_time_seconds=None,
+        total_correction_seconds=None,
+        longitude_correction_minutes=None,
+        equation_of_time_minutes=None,
+        total_correction_minutes=None,
+        corrected_local=None,
+    )
+
+
 class CalendarService:
     """The single calendar entry point (python-interface §3); immutable, shareable."""
 
@@ -297,13 +517,117 @@ class CalendarService:
             self._tables.solar_term_instants(year)
             self._tables.lunar_calendar(year)
 
+    def rule_manifest(self) -> RuleManifest:
+        """The rule manifest of the default settings (`SolarTermsResponse.rule`)."""
+        return self._rule_facts.manifest(DEFAULT_RULE_SETTINGS)
+
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult:
-        """User Stories 1–3, 5 (tasks T099, T112, T126, T153)."""
-        raise NotImplementedError
+        """User Story 1 pipeline (tasks T099); User Stories 2, 3, 5 extend it.
+
+        Input errors follow the research R-10 priority, one at a time. Implemented so
+        far: grade A (Gregorian or lunar date + minute) with true solar time off; the
+        pillars, shichen, lunar dates, flags, limitations and candidates of later user
+        stories are still empty.
+        """
+        valid = _validate_birth_moment(inp, self._tables)
+        if not isinstance(inp.time, MinuteTime):
+            raise NotImplementedError("grades B, C and D arrive with User Story 3")
+        if valid.settings.true_solar_time is TrueSolarTime.ON:
+            raise NotImplementedError("true solar time arrives with User Story 5")
+        local = datetime.combine(valid.civil_date, time(inp.time.hour, inp.time.minute))
+        resolution = resolve_local_time(valid.zone, local, valid.occurrence)
+        return self._grade_a_result(inp, valid, resolution)
 
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]:
-        """User Story 1 (tasks T099)."""
-        raise NotImplementedError
+        """The 24 solar terms of Gregorian `year` (1900–2100), time-ordered (FR-006)."""
+        return self._year_terms(_require_year(year, GREGORIAN_YEARS))
+
+    def _year_terms(self, year: int) -> tuple[SolarTerm, ...]:
+        """The 24 rounded terms of any year of the tables (1898–2101)."""
+        instants = self._tables.solar_term_instants(year)
+        return build_year_terms([term.instant_utc for term in instants])
+
+    def _terms_around(self, instant: datetime) -> tuple[SolarTerm, ...]:
+        """The terms spanning `instant`'s jie interval (from its UTC year's terms)."""
+        year = instant.astimezone(UTC).year
+        current = self._year_terms(year)
+        terms = current
+        if not is_at_or_after(instant, current[0]):  # before 小寒: 大雪 of year − 1
+            terms = self._year_terms(year - 1) + terms
+        if is_at_or_after(instant, current[-2]):  # from 大雪: 小寒 of year + 1
+            terms = terms + self._year_terms(year + 1)
+        return terms
+
+    def _reference_lichun(self, instant: datetime) -> SolarTerm:
+        """「該年立春」: the 立春 of `instant`'s UTC+8 year (owner, 2026-12-17).
+
+        For inputs in 1900-01-01 … 2100-12-31 local time that year is 1899–2101, all
+        inside the solar-term tables (1898–2101).
+        """
+        year_terms = self._year_terms(lichun_reference_year(instant))
+        return next(term for term in year_terms if term.code is SolarTermCode.LICHUN)
+
+    def _evidence(self, effective_date: date, lichun: SolarTerm) -> Evidence:
+        calendar = self._tables.lunar_calendar(effective_date.year)
+        lunar_year = calendar.to_lunar(effective_date).lunar_year
+        first_month = self._tables.lunar_calendar(lunar_year).year_months(lunar_year)[0]
+        return Evidence(
+            lichun_instant_utc=lichun.instant_utc,
+            lunar_new_year_date=first_month.start_date,
+            late_zi_advanced=False,
+            lunar_month_source=calendar.month_of(effective_date).source,
+        )
+
+    def _grade_a_result(
+        self,
+        inp: BirthMomentInput,
+        valid: _ValidBirthMoment,
+        resolution: LocalTimeResolution,
+    ) -> CalendarResult:
+        instant = resolution.instant_utc
+        terms = self._terms_around(instant)
+        lichun = self._reference_lichun(instant)
+        effective_date = resolution.local_standard.date()
+        moment = NormalizedMoment(
+            kind=MomentKind.INSTANT,
+            clock_local=resolution.clock_local,
+            instant_utc=instant,
+            window_start_utc=None,
+            window_end_utc=None,
+            local_standard=resolution.local_standard,
+            utc_offset=format_offset(resolution.utc_offset),
+            standard_offset=format_offset(resolution.standard_offset),
+            is_dst=resolution.is_dst,
+            occurrence=resolution.occurrence,
+            tzdb_version=self._rule_facts.tzdb_version,
+        )
+        return CalendarResult(
+            input_calendar=valid.calendar,
+            original_lunar_input=valid.original_lunar_input,
+            data_quality_grade=DataQualityGrade.A,
+            is_partial=False,
+            undetermined_fields=(),
+            moment=moment,
+            true_solar_time=_true_solar_time_off(inp.longitude),
+            shichen=None,
+            jie_interval=jie_interval_at(terms, instant),
+            is_after_lichun=is_at_or_after(instant, lichun),
+            year_pillar=None,
+            year_pillar_by_boundary=_NO_YEAR_PILLARS,
+            month_pillar=None,
+            day_pillar=None,
+            hour_pillar=None,
+            judgment_date=effective_date,
+            effective_date=effective_date,
+            lunar_date_original=None,
+            lunar_date_effective=None,
+            candidates=(),
+            boundary_flags=(),
+            limitations=(),
+            evidence=self._evidence(effective_date, lichun),
+            settings_applied=valid.settings,
+            rule=self._rule_facts.manifest(valid.settings),
+        )
 
     def gregorian_to_lunar(
         self,

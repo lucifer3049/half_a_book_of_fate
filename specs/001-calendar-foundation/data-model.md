@@ -352,7 +352,7 @@ DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移�
 
 | 欄位 | 說明 |
 |---|---|
-| `lichun_instant_utc` | `InstantUtc \| null`：決定年界的那一個立春；不可唯一判定時為 `null` |
+| `lichun_instant_utc` | `InstantUtc \| null`：決定年界的那一個立春（「該年立春」）；不可唯一判定時為 `null`。「該年立春」＝絕對時刻換算為 UTC+8 後的公曆年份之立春（與 `lunar_table_basis = utc_plus_8` 一致；不受輸入時區影響，FR-009；專案負責人 2026-12-17 核准） |
 | `lunar_new_year_date` | `date \| null`：有效農曆日期所屬農曆年的正月初一；農曆年界不可唯一判定時為 `null` |
 | `late_zi_advanced` | `bool \| null`：是否因晚子時進一日；等級 B／C／D 窗口換成當地標準時刻後同時包含進位與未進位時段（不可唯一判定）時為 `null` |
 | `lunar_month_source` | `astronomical` \| `authority_override` \| `null`：有效農曆月份來源；等級 B／C／D 窗口因 DST 使有效農曆月不唯一時為 `null` |
@@ -377,7 +377,7 @@ DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移�
 | `true_solar_time` | `TrueSolarTimeCorrection` |
 | `shichen` | `ShichenResult` 或 `null` |
 | `jie_interval` | `JieInterval` 或 `null`（有候選時） |
-| `is_after_lichun` | bool 或 `null` |
+| `is_after_lichun` | bool 或 `null`：絕對時刻是否已達「該年立春」（`t ≥` 立春的 `instant_utc` 整分，§2.5）。「該年立春」＝絕對時刻換算為 UTC+8 後的公曆年份之立春（與 `lunar_table_basis = utc_plus_8` 一致；不受輸入時區影響，FR-009；專案負責人 2026-12-17 核准），即 `evidence.lichun_instant_utc` 的同一個立春 |
 | `year_pillar` | 依採用的年界（`settings_applied.year_boundary`）。非立春的其餘 11 個「節」交接日時，若採用年界的年柱唯一不變，頂層 `year_pillar` 與 `year_pillar_by_boundary` 照常回傳唯一值；僅跨立春（立春界）或因 DST 使農曆年界不唯一時為 `null`（2026-12-16 修正，plan R3-07，SPEC-007） |
 | `year_pillar_by_boundary` | `{lichun: GanZhi\|null, lunar_new_year: GanZhi\|null}`（FR-015，兩者都列） |
 | `month_pillar`、`day_pillar`、`hour_pillar` | `GanZhi` 或 `null` |

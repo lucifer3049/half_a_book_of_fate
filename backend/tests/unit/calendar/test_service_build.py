@@ -36,10 +36,13 @@ import tzdata
 
 from hbof.calendar import (
     CALENDAR_RULE_VERSION,
+    BirthMomentInput,
     CalendarError,
     CalendarErrorCode,
     CalendarService,
     EphemerisIntegrityError,
+    GregorianDateParts,
+    MinuteTime,
     build_calendar_service,
 )
 from hbof.calendar.application.service import (
@@ -479,6 +482,36 @@ def test_warm_up_fills_the_year_caches() -> None:
     tables.solar_term_instants(2024)
     tables.solar_term_instants(2025)
     assert provider.call_count == calls
+
+
+# --- CalendarService.rule_manifest (python-interface §3, owner 2026-12-17) ------------
+
+
+def test_rule_manifest_computes_nothing_and_echoes_the_rule_facts() -> None:
+    provider = SyntheticEventsProvider()
+    service = CalendarService(tables=CalendarTables(provider), rule_facts=_rule_facts())
+    manifest = service.rule_manifest()
+    assert provider.call_count == 0
+    assert manifest == service.rule_manifest()
+    assert manifest.calendar_rule_version == CALENDAR_RULE_VERSION
+    assert manifest.tzdb_version == "2026f"
+    assert manifest.ephemeris.sha256 == "0" * 64
+    assert manifest.astronomy_engine == "synthetic"
+    assert manifest.lunar_override_table_version == "test.0"
+
+
+def test_rule_manifest_is_the_rule_of_a_default_settings_result(
+    calendar_service: CalendarService,
+) -> None:
+    result = calendar_service.resolve_birth_moment(
+        BirthMomentInput(
+            calendar="gregorian",
+            gregorian_date=GregorianDateParts(2024, 5, 1),
+            time=MinuteTime(hour=12, minute=0),
+            timezone="Asia/Taipei",
+        )
+    )
+    assert calendar_service.rule_manifest() == result.rule
 
 
 def test_service_rule_version_with_synthetic_tables() -> None:

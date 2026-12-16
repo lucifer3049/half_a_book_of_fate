@@ -14,7 +14,11 @@ appear 0 times.
 
 Only cases that are green in this phase are listed (no skip/xfail placeholders); the
 user stories add their `CAL_*` error paths in T094a, T108a, T121a, T133a, T149a and the
-success-path rules arrive with T156.
+success-path rules arrive with T156. T094a (US1) sends the canary birth moment to the
+real `POST /api/v1/calendar/birth-moment` with the real service and triggers
+`CAL_TIMEZONE_MISSING`, `CAL_TIMEZONE_INVALID` (canary zone), `CAL_INVALID_DATETIME`
+(canary `calendar` and `occurrence` values), `CAL_YEAR_OUT_OF_RANGE`,
+`CAL_NONEXISTENT_LOCAL_TIME` and `CAL_AMBIGUOUS_LOCAL_TIME`.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
 
+from hbof.calendar import CalendarService
 from hbof.shared.config import AppSettings, Environment
 from hbof.shared.http.access_log import ACCESS_LOGGER_NAME, UNMATCHED_ROUTE
 from hbof.shared.logging import JsonFormatter
@@ -255,3 +260,107 @@ def test_internal_error_does_not_log_the_exception_message(
     exc_types = [r.__dict__.get("exc_type") for r in captured.records()]
     assert "RuntimeError" in exc_types  # logged, but by type only
     _assert_no_canary(log_canary, captured, response)
+
+
+# --- US1 `CAL_*` error paths through the real endpoints (tasks T094a; G2) -------------
+
+BIRTH_MOMENT_PATH = "/api/v1/calendar/birth-moment"
+
+
+def _calendar_client(calendar_service: CalendarService) -> TestClient:
+    from hbof.main import create_app
+
+    app = create_app(
+        AppSettings(
+            env=Environment.DEVELOPMENT, cors_allowed_origins=(ALLOWED_ORIGIN,)
+        ),
+        calendar_service=calendar_service,
+    )
+    app.state.ready = True
+    return TestClient(app)
+
+
+def _canary_birth_moment(canary: SyntheticCanary, **changes: object) -> dict[str, Any]:
+    """The canary birth moment (1987-06-05 04:32, longitude, zone) as a request."""
+    year, month, day = (int(part) for part in canary.date_time[:10].split("-"))
+    hour, minute = (int(part) for part in canary.date_time[11:].split(":"))
+    body: dict[str, Any] = {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": year, "month": month, "day": day},
+        "time": {"precision": "minute", "hour": hour, "minute": minute},
+        "timezone": canary.timezone,
+        "longitude": float(canary.longitude),
+    }
+    for key, value in changes.items():
+        if value is ...:
+            body.pop(key, None)
+        else:
+            body[key] = value
+    return body
+
+
+def _cal_error_cases(canary: SyntheticCanary) -> list[tuple[str, dict[str, Any]]]:
+    longitude = float(canary.longitude)
+    taipei = {"timezone": "Asia/Taipei", "longitude": longitude}
+    return [
+        ("CAL_TIMEZONE_MISSING", _canary_birth_moment(canary, timezone=...)),
+        ("CAL_TIMEZONE_MISSING", _canary_birth_moment(canary, timezone="   ")),
+        (
+            "CAL_TIMEZONE_INVALID",
+            _canary_birth_moment(
+                canary, timezone=f"{canary.timezone}/{canary.date_time}"
+            ),
+        ),
+        (
+            "CAL_INVALID_DATETIME",
+            _canary_birth_moment(
+                canary, calendar=f"{canary.date_time} {canary.timezone}"
+            ),
+        ),
+        (
+            "CAL_INVALID_DATETIME",
+            _canary_birth_moment(
+                canary,
+                occurrence=f"{canary.date_time} {canary.longitude} {canary.timezone}",
+            ),
+        ),
+        (
+            "CAL_YEAR_OUT_OF_RANGE",
+            _canary_birth_moment(
+                canary, gregorian_date={"year": 1899, "month": 6, "day": 5}
+            ),
+        ),
+        (
+            "CAL_NONEXISTENT_LOCAL_TIME",
+            _canary_birth_moment(
+                canary,
+                gregorian_date={"year": 1979, "month": 7, "day": 1},
+                time={"precision": "minute", "hour": 0, "minute": 30},
+                **taipei,
+            ),
+        ),
+        (
+            "CAL_AMBIGUOUS_LOCAL_TIME",
+            _canary_birth_moment(
+                canary,
+                gregorian_date={"year": 1979, "month": 9, "day": 30},
+                time={"precision": "minute", "hour": 23, "minute": 30},
+                **taipei,
+            ),
+        ),
+    ]
+
+
+def test_us1_calendar_errors_do_not_echo_values(
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    client = _calendar_client(calendar_service)
+    responses = []
+    for code, body in _cal_error_cases(log_canary):
+        response = client.post(BIRTH_MOMENT_PATH, json=body)
+        assert response.status_code == 422, code
+        assert _error_code(response) == code
+        responses.append(response)
+    _assert_no_canary(log_canary, captured, *responses)

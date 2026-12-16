@@ -17,6 +17,9 @@
   only then sets `app.state.ready`; on shutdown readiness is withdrawn first. A service
   passed to `create_app` is used as is. `create_app` itself never reads the ephemeris.
 - Production (`HBOF_ENV=production`) serves no `/docs`, `/redoc` or `/openapi.json`.
+- The generated OpenAPI document keeps integral numeric bounds (`minimum`, `maximum`,
+  `multipleOf`, …) as JSON integers, as Pydantic emits them and the contract writes
+  them; FastAPI's OpenAPI model would otherwise turn `11` into `11.0` (tasks T094).
 
 `uvicorn hbof.main:app` (quickstart §5) resolves `app` lazily through the module
 `__getattr__`: logging is switched to the whitelist JSON formatter and the settings
@@ -25,9 +28,9 @@ are read from the environment only then, never as an import side effect.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import Final, Literal
+from typing import Any, Final, Literal, cast
 
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict
@@ -62,6 +65,43 @@ CORS_ALLOW_METHODS: Final = ("GET", "POST")
 CORS_ALLOW_HEADERS: Final = ("content-type",)
 CORS_EXPOSE_HEADERS: Final = ("X-Request-Id", "Retry-After")
 CORS_MAX_AGE_SECONDS: Final = 600
+
+
+#: JSON Schema keywords whose values are numbers; FastAPI's `Schema` model types them
+#: `float`, so an integral contract bound would otherwise be emitted as `11.0`.
+NUMERIC_SCHEMA_KEYWORDS: Final = frozenset(
+    {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"}
+)
+
+
+def _integral_bounds(node: object) -> object:
+    """Copy of an OpenAPI document with integral numeric bounds written as `int`."""
+    if isinstance(node, list):
+        return [_integral_bounds(item) for item in cast("list[object]", node)]
+    if not isinstance(node, dict):
+        return node
+    result: dict[str, object] = {}
+    for key, value in cast("dict[str, object]", node).items():
+        if (
+            key in NUMERIC_SCHEMA_KEYWORDS
+            and isinstance(value, float)
+            and value.is_integer()
+        ):
+            result[key] = int(value)
+        else:
+            result[key] = _integral_bounds(value)
+    return result
+
+
+def _install_contract_openapi(app: FastAPI) -> None:
+    generate: Callable[[], dict[str, Any]] = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            app.openapi_schema = cast("dict[str, Any]", _integral_bounds(generate()))
+        return app.openapi_schema
+
+    app.openapi = openapi
 
 
 class HealthResponse(BaseModel):
@@ -153,6 +193,7 @@ def create_app(
         responses={503: {"model": ErrorResponse}},
     )
     app.include_router(calendar_router)
+    _install_contract_openapi(app)
     return app
 
 
