@@ -18,7 +18,9 @@ success-path rules arrive with T156. T094a (US1) sends the canary birth moment t
 real `POST /api/v1/calendar/birth-moment` with the real service and triggers
 `CAL_TIMEZONE_MISSING`, `CAL_TIMEZONE_INVALID` (canary zone), `CAL_INVALID_DATETIME`
 (canary `calendar` and `occurrence` values), `CAL_YEAR_OUT_OF_RANGE`,
-`CAL_NONEXISTENT_LOCAL_TIME` and `CAL_AMBIGUOUS_LOCAL_TIME`.
+`CAL_NONEXISTENT_LOCAL_TIME` and `CAL_AMBIGUOUS_LOCAL_TIME`. T108a (US2) triggers
+`CAL_UNKNOWN_RULE_SETTING` with the canary as an unknown `settings` field name and as
+the value of a known field; an unknown field is reported as `"<unknown>"`.
 """
 
 from __future__ import annotations
@@ -364,3 +366,29 @@ def test_us1_calendar_errors_do_not_echo_values(
         assert _error_code(response) == code
         responses.append(response)
     _assert_no_canary(log_canary, captured, *responses)
+
+
+# --- US2 `CAL_UNKNOWN_RULE_SETTING` paths (tasks T108a; G2, U2) -----------------------
+
+
+def test_us2_rule_setting_errors_do_not_echo_names_or_values(
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    client = _calendar_client(calendar_service)
+    text = f"{log_canary.date_time} {log_canary.longitude} {log_canary.timezone}"
+    as_name = client.post(
+        BIRTH_MOMENT_PATH,
+        json=_canary_birth_moment(log_canary, settings={text: "advance"}),
+    )
+    as_value = client.post(
+        BIRTH_MOMENT_PATH,
+        json=_canary_birth_moment(log_canary, settings={"late_zi_day": text}),
+    )
+    for response in (as_name, as_value):
+        assert response.status_code == 422
+        assert _error_code(response) == "CAL_UNKNOWN_RULE_SETTING"
+    assert as_name.json()["error"]["details"]["field"] == "<unknown>"
+    assert as_value.json()["error"]["details"]["field"] == "late_zi_day"
+    _assert_no_canary(log_canary, captured, as_name, as_value)

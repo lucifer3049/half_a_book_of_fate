@@ -460,16 +460,16 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 > **RED GATE**：T103–T108、T108a 執行後 `MUST` 失敗
 
-- [ ] T103 [P] [US2] 撰寫 `backend/tests/unit/calendar/test_sexagenary.py`。全部以字面量表格撰寫：
+- [x] T103 [P] [US2] （完成 2026-12-17：134 項；`ganzhi_of`／`year_ganzhi`／`yin_month_stem`／`month_ganzhi`／`day_ganzhi`／`zi_hour_stem`／`hour_ganzhi` 全以字面量表格斷言，另含陰陽不同性、範圍外與 `bool` → `TypeError` 防呆）撰寫 `backend/tests/unit/calendar/test_sexagenary.py`。全部以字面量表格撰寫：
   - 60 甲子全表；五虎遁 10 年干 × 12 月支全表；五鼠遁 10 日干 × 12 時支全表。
   - 日柱錨點 1949-10-01 = 甲子（0）、2000-01-01 = 戊午（54）（FR-017）。
   - 年干支 1984 立春後 = 甲子（0）、2024 立春後 = 甲辰（40）。
-- [ ] T104 [P] [US2] 撰寫 `backend/tests/unit/calendar/test_shichen.py`：
+- [x] T104 [P] [US2] （完成 2026-12-17：85 項；一日 1,440 分鐘逐分對照字面量表、13 個交界 ±1 分鐘、帶秒時刻、data-model §2.8 晚子時 6 格矩陣、2100-12-31 23:30 進為 2101-01-01；aware datetime 拋 `ValueError`）撰寫 `backend/tests/unit/calendar/test_shichen.py`：
   - 13 個區間 `[開始, 結束)`；每個時辰交界前後各 1 分鐘都正確切換（SC-005 時辰部分）。
   - §11.3 的 22:59、23:00、23:59、00:00、00:59、01:00。
   - 帶秒時刻（10:59:40 → 巳）。
   - 早／晚子時標記。
-- [ ] T105 [P] [US2] 撰寫 `backend/tests/unit/calendar/test_pillars.py`（合成 provider）：
+- [x] T105 [P] [US2] （完成 2026-12-17：28 項；合成 provider；另含除夕晚子時、紐約 DST 下以標準時判定時辰、農曆日期依當地日期而非台北日期；FR-020 以欄位白名單與禁用片段掃描斷言）撰寫 `backend/tests/unit/calendar/test_pillars.py`（合成 provider）：
   - `late_zi_day`（advance／no_advance）× `late_zi_hour_stem_basis`（三值）矩陣，依 data-model §2.8 表格判定日柱日與時干依據日（FR-019）。
   - 月干一律由立春界年干推得，即使 `year_boundary = lunar_new_year`（FR-016）。
   - 兩種年界的年干支都列出（FR-015）。
@@ -477,7 +477,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `settings_applied` 完整、`rule.version_summary_code` 正確（FR-027）。
   - `evidence` 驗證精簡後的 5 個欄位：`lichun_instant_utc`、`lunar_new_year_date`、`late_zi_advanced`、`lunar_month_source`、`day_pillar_anchor`（FR-028、data-model §2.12，SPEC-002／SPEC-014）。
   - 結果不含藏干、十神、納音、長生、大運或任何紫微欄位（FR-020）。
-- [ ] T106 [P] [US2] 撰寫 `backend/tests/reference/test_material_bazi_cases.py`（真實 service）：
+- [x] T106 [P] [US2] （完成 2026-12-17：56 項；fixture 中帶時刻的 31 個案例逐欄比對；7 個 `not_covered` 欄位以字面量＋推導出處撰寫，並另以 `.NET` 月表與 fixture 獨立核對推導；SC-003 §19 案例 1–6 6／6 相符，未觸發停止條件）撰寫 `backend/tests/reference/test_material_bazi_cases.py`（真實 service）：
   - 凡屬 `sexagenary_cases.csv`（T049a）收錄的案例，預期值一律取自該 fixture（已經 T049b 與素材交叉核對）；`not_covered` 欄位改以字面量預期值，並註明由 T105 的規則測試涵蓋。
   - 2026-12-15 起，§11.3 六個時刻（含日柱）、2024-02-29 與 2000-02-29 四柱、1900-01-01 己亥年柱、2100-12-31 23:30 進日、除夕 2024-02-09 23:30 都已收錄於 T049a 的 fixture（C2）。fixture 無法表達的案例或欄位（`not_covered`，例如除夕的有效農曆日期），預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103）。
   - SC-003：八字素材 §19 案例 1–6（案例 4 2024-02-03 12:00 → 癸卯 乙丑 丁酉 丙午〔42〕，依 2026-12-15 更正後的素材，SPEC-001）。
@@ -492,7 +492,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 兩個立春的農曆年（癸卯，2023-01-22～2024-02-09）與沒有立春的農曆年（甲辰，2024-02-10～2025-01-28）：年柱只依立春判定（§11.1；日期取自 fixture）。
   - 2024-02-29、2000-02-29 的四柱。
   - 範圍邊界：1900-01-01 → 1900 立春前，年柱己亥（35）；2100-12-31 23:30 晚子時進為 2101-01-01，屬合法緩衝。
-- [ ] T107 [P] [US2] 撰寫 `backend/tests/reference/test_boundaries_pillars_reference.py`（**SC-005 1900–2100 全部 2,412 個「節」的唯一全範圍單次遍歷測試**，SPEC-014，plan R3-14；依 R-08 捨入模糊政策）：
+- [x] T107 [P] [US2] （完成 2026-12-17：6 項；單次遍歷 2,412 節＋2 端點共 6,799 次查詢，單獨執行 61.9 s〔含冷快取〕、全套內 43.7 s；預期年柱／月柱由 fixture 立春分鐘＋字面量節→月支表＋字面量五虎遁推得；時辰交界 ±1 分鐘以 4 個 fixture 日柱日驗證；報告見 T114）撰寫 `backend/tests/reference/test_boundaries_pillars_reference.py`（**SC-005 1900–2100 全部 2,412 個「節」的唯一全範圍單次遍歷測試**，SPEC-014，plan R3-14；依 R-08 捨入模糊政策）：
   - 範圍：1900–2100 全部「節」交接（約 2,412 個，含區間端點 1899-12 大雪與 2101-01 小寒；D2，2026-12-15）；模糊判定只依寿星秒數 `|sec − 30| ≤ 5` 秒（TD-6 修訂）。
   - **單次遍歷同步斷言**：對每個「節」一次查詢即同時驗證 `jie_interval`、`is_after_lichun`、`month_pillar` 與 `year_pillar`（避免與 `T092` 重複跑兩遍全範圍查詢）：
     - 非模糊的「節」：參考 T−1／T+1 分鐘，節區間與月柱同步切換；立春時 `is_after_lichun`、年柱與月柱同步切換；`t == T` 算交接後（同分鐘規則只在非模糊者測試）。
@@ -500,23 +500,23 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 每個中氣（SC-001 抽樣年份）：非模糊者 T±1 分鐘、模糊者 `T_low − 1`／`T_high + 1` 分鐘，節區間與月柱不變。
   - 以真實 service 驗證時辰交界 ±1 分鐘的時柱切換。
   - 輸出 SC-005 完整測試報告（供 `T114` 記錄）：1900–2100 全範圍模糊者的筆數與占比（R-08），以及本系統與寿星參考的民用時刻最大差（分 1900–1971、1972–2016、2017–2026、2027–2100 四段）與相對 5 秒門檻的餘裕（參考值：T001 審查者原型最大差 3.30 秒、餘裕約 1.7 秒、模糊占比 18.1%；以本任務實測為準，plan R5）。
-- [ ] T108 [P] [US2] 撰寫 `backend/tests/contract/test_contract_birth_moment_pillars.py`：
+- [x] T108 [P] [US2] （完成 2026-12-17：15 項；含明確設定改變時柱與摘要代碼、已知欄位型別錯誤為 400 `API_REQUEST_MALFORMED`）撰寫 `backend/tests/contract/test_contract_birth_moment_pillars.py`：
   - 回應含 `ShichenResult`、四柱、`year_pillar_by_boundary`、`settings_applied`、`rule`，並符合 schema。
   - `settings` 未知欄位或值 → 422 `CAL_UNKNOWN_RULE_SETTING`（不是 400）；未知欄位時 `details.field == "<unknown>"`，已知欄位的非法值時 `details.field` 為該欄位名稱（research R-10）。
-- [ ] T108a [P] [US2] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US2 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：`CAL_UNKNOWN_RULE_SETTING` 分別以金絲雀字串作為 `settings` 的未知欄位名稱與作為已知欄位的值觸發，斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次，且未知欄位時 `details.field == "<unknown>"`（U2）
+- [x] T108a [P] [US2] （完成 2026-12-17：`test_us2_rule_setting_errors_do_not_echo_names_or_values`；金絲雀 0 次）在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US2 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：`CAL_UNKNOWN_RULE_SETTING` 分別以金絲雀字串作為 `settings` 的未知欄位名稱與作為已知欄位的值觸發，斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次，且未知欄位時 `details.field == "<unknown>"`（U2）
 
-- [ ] T109 [US2] 建立 `backend/src/hbof/calendar/domain/{sexagenary,shichen}.py` 介面樁，執行 T103–T108、T108a 確認 Red
+- [x] T109 [US2] （完成 2026-12-17：Red 紀錄見文末 Red／Green 表；服務層未加樁，服務層測試因柱／時辰仍為 `None` 而斷言失敗）建立 `backend/src/hbof/calendar/domain/{sexagenary,shichen}.py` 介面樁，執行 T103–T108、T108a 確認 Red
 
 ### Implementation for User Story 2
 
-- [ ] T110 [P] [US2] 實作 `backend/src/hbof/calendar/domain/sexagenary.py`（甲子、五虎遁、五鼠遁、日柱錨點、年干支）
-- [ ] T111 [P] [US2] 實作 `backend/src/hbof/calendar/domain/shichen.py`（時辰區間、晚子時、`effective_date`、時干依據日）
-- [ ] T112 [US2] 在 `backend/src/hbof/calendar/application/service.py` 串接：
+- [x] T110 [P] [US2] （完成 2026-12-17）實作 `backend/src/hbof/calendar/domain/sexagenary.py`（甲子、五虎遁、五鼠遁、日柱錨點、年干支）
+- [x] T111 [P] [US2] （完成 2026-12-17）實作 `backend/src/hbof/calendar/domain/shichen.py`（時辰區間、晚子時、`effective_date`、時干依據日）
+- [x] T112 [US2] （完成 2026-12-17：立春界年＝`lichun_reference_year(instant)`，立春前減 1；農曆年界年柱取有效日期的農曆年；查月表的農曆年夾在 1899–2100，使 2101-01-01〔2100-12-31 晚子時進日〕落在農曆 2100 年月表；`evidence.late_zi_advanced` 取自時辰判定；旗標、限制、候選仍為空〔US3〕）在 `backend/src/hbof/calendar/application/service.py` 串接：
   - 時辰判定、晚子時與 `effective_date`、四柱、兩種年界。
   - 以 `effective_date` 查東八區月表，得出原與有效農曆日期（FR-010）。
   - `settings_applied`、`RuleManifest`。
-- [ ] T113 [US2] 更新 `backend/src/hbof/calendar/api/schemas.py` 的回應欄位與 settings 輸入轉換
-- [ ] T114 [US2] 執行 T103–T108、T108a 確認 Green；記錄 `T107` 產出的 SC-005 1900–2100 全範圍 2,412 節模糊參考時刻筆數、占比與四段民用時刻最大差餘裕報告（SPEC-014，plan R5／R3-14）。⛔ SC-005 全範圍有任何參考時刻相差超過 1 分鐘，或非模糊者的系統交接分鐘 ≠ 參考分鐘時，停止並提報專案負責人；`MUST NOT` 放寬容差或自行擴大模糊門檻
+- [x] T113 [US2] （完成 2026-12-17：核對後無須修改——回應模型與 `from_domain` 已於 T100 依契約完整建立，`_settings_to_domain` 已保留未知鍵供領域回 `CAL_UNKNOWN_RULE_SETTING`；T108 契約測試與 `CalendarResult` schema 比對通過）更新 `backend/src/hbof/calendar/api/schemas.py` 的回應欄位與 settings 輸入轉換
+- [x] T114 [US2] （完成 2026-12-17：Green 紀錄見文末 Red／Green 表；SC-005 報告：1900–2100 全部 2,412 節中模糊 437 列（18.12%；端點 1899 大雪另為模糊 1 列）；系統精確時刻與寿星民用時刻最大差 1900–1971 **2.67 s**（1907 立春，餘裕 2.33 s）、1972–2016 **2.51 s**（2006 清明，餘裕 2.49 s）、2017–2026 **2.28 s**（2019 立夏，餘裕 2.72 s）、2027–2100 **2.49 s**（2029 清明，餘裕 2.51 s）；模糊者系統交接分鐘 `T_low` 214、`T_high` 224，全部 ∈ {`T_low`, `T_high`}；非模糊者交接分鐘不符 0、相差超過 1 分鐘 0、節區間／立春／年柱／月柱不符 0；未觸發停止條件；結果寫入 research R-08）執行 T103–T108、T108a 確認 Green；記錄 `T107` 產出的 SC-005 1900–2100 全範圍 2,412 節模糊參考時刻筆數、占比與四段民用時刻最大差餘裕報告（SPEC-014，plan R5／R3-14）。⛔ SC-005 全範圍有任何參考時刻相差超過 1 分鐘，或非模糊者的系統交接分鐘 ≠ 參考分鐘時，停止並提報專案負責人；`MUST NOT` 放寬容差或自行擴大模糊門檻
 
 **Checkpoint**：US1、US2 都能單獨驗收
 
@@ -1043,7 +1043,7 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 | T083（執行 T069、T081、T082、T082a、T082b） | 2026-12-16 | 72／76 | 62 failed＋10 個 setup error。68 個為 `NotImplementedError`：`create_app` 樁（T069 21 項、T082a 6 項、T082b 8 項）、`CalendarTables`／`CalendarService`／`build_calendar_service`／`EphemerisEventsProvider` 樁（T081 23 項），setup error 為 `calendar_service`／`real_tables` fixture 呼叫樁（星曆檔存在，非 fixture 缺失）。4 個為斷言失敗：T082 3 項（樁 `__init__.py` 只匯出 6 名，與 §1 的 41 名不符），T081 `test_tzdb_version_ignores_os_zoneinfo` 1 項（子行程內 `build_calendar_service` 樁拋 `NotImplementedError`，回報為斷言）。4 個通過：只檢查契約清單解析、樁已匯出名稱可解析、`import hbof.calendar` 不載入 fastapi、矩陣涵蓋全部 `API_*` 碼。沒有 ImportError、SyntaxError 或 fixture 缺失 | T087 | 2026-12-16 | Green：同一組 76 passed；`uv run --no-sync pytest tests/unit tests/integration/test_app_factory.py tests/integration/test_log_redaction.py tests/contract/test_error_code_matrix.py tests/reference/test_lunar_core_spot.py` 810 passed（31.6 s）；全套 `pytest -q -p no:cacheprovider` 966 passed（32.0 s，7 個為既有 T049b `NotCoveredReport` 警告）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T096（執行 T088–T095、T094a、T095a） | 2026-12-17 | 298／324 | 324 項含 T082a 既有 6 項（新測試 298／318 失敗）。失敗全由 T096 樁的 `NotImplementedError` 造成：直接拋出（resolver、`domain/solar_terms.py`、`CalendarService.resolve_birth_moment`／`solar_terms`／`rule_manifest`、`serialize_*`），或經 router 樁回 500 後的斷言不符（`500 == 200／400／422`、500 回應無 `terms` 鍵、樁 schema 使 `app.openapi()` 與契約不符）。26 個通過：既有 T082a 6 項；2A 已實作的 `bool` → `TypeError` 防呆 11 項；fixture 抽樣筆數 2 項；契約限縮工具自身 2 項（operationId、排除清單）；路徑年份非整數 5 項（樁路由已宣告 `year: int`，FastAPI 已回 400）。沒有 ImportError、SyntaxError 或 fixture 缺失 | T102 | 2026-12-17 | Green：`pytest` 同一組 11 個檔案 324 passed（33.0 s）；SC-001：寿星／PyEphem 抽樣 552 列系統分鐘值最大差 31 s／41 s，USNO 60 列與 CWA 72 列最大差 60 s（分鐘對分鐘各差一分鐘 6 列／5 列，均 ≤ 60 s），非模糊參考的系統交接分鐘不符 0 列，模糊 106／552（19.2%）、節 56／276（20.3%），未觸發停止條件；全套 `pytest -q -p no:cacheprovider` 1292 passed（69.3 s，13 個警告為 6 個 US1 報告＋7 個既有 T049b `NotCoveredReport`）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T099 補正（「該年立春」改採 UTC+8 年，專案負責人 2026-12-17 核准） | 2026-12-17 | 服務層 7／11；領域層 11／11 | 服務層（`test_material_tz_cases.py`、`test_boundaries_jie_reference.py` 新增 11 項，舊 UTC 年規則下執行）：7 項斷言失敗——台北 2024-01-01 04:00／紐約 2023-12-31 15:00 得 `is_after_lichun = True`、2023-12-31T16:00Z 三時區得 2023 立春 `2023-02-04T02:43Z`、1900-01-01 00:00 台北得 1899 立春 `1899-02-04T00:07Z`、2100-12-31 23:59 UTC 得 2100 立春 `2100-02-03T19:02Z`；4 項通過（UTC 年與 UTC+8 年相同的範圍端點守門：UTC+14 的 1899、紐約與 UTC−12 的 2101、台北的 2100）。領域層 `lichun_reference_year` 以 `NotImplementedError` 樁執行 `test_solar_terms_domain.py`：新增 11 項全為 `NotImplementedError`，既有 24 項通過；沒有 ImportError、SyntaxError 或 fixture 缺失 | T099 補正 | 2026-12-17 | Green：上述 3 檔 64 passed；`test_service_build.py` 新增 `rule_manifest()` 契約 2 項通過；全套 `pytest -q -p no:cacheprovider` 1316 passed（60.8 s，13 個警告同前）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
-| T109 | | | | T114 | | |
+| T109（執行 T103–T108、T108a） | 2026-12-17 | 304／332 | 332 項含 T082a／T094a 既有 7 項（新測試 304／325 失敗）。217 項為 T109 樁 `domain/sexagenary.py`、`domain/shichen.py` 拋 `NotImplementedError`；87 項為斷言失敗：服務層尚未串接（未加服務樁），`shichen`、四柱、`year_pillar_by_boundary`、農曆日期仍為 `None`，晚子時 `effective_date` 仍為當日。21 個新測試通過：字面量表格自我檢查 2 項、`not_covered` 字面量與 fixture／`.NET` 月表一致 2 項、預設設定列出 2 項（US1 已實作）、非晚子時 `evidence` 1 項、`CAL_UNKNOWN_RULE_SETTING` 與型別錯誤 13 項（2A／US1 已實作）、T108a 1 項。沒有 ImportError、SyntaxError 或 fixture 缺失。（第一次 Red 執行另發現 3 個測試自身錯誤並在實作前修正：T107 預期立春年在模糊立春候選分鐘上誤判、T108 非法值 `lunar` 為允許值 `lunar_new_year` 的子字串、T106 常數名遮蔽匯入的 `NOT_COVERED`） | T114 | 2026-12-17 | Green：同一組 332 passed（63.8 s）；SC-003 §19 案例 1–6 6／6 相符；SC-005 報告見 T114 與 research R-08，未觸發停止條件；全套 `pytest -q -p no:cacheprovider` 1643 passed（105.1 s，15 個警告＝既有 13 個＋SC-003、SC-005 報告；新增 `domain/sexagenary.py`、`shichen.py` 使架構邊界參數化測試 +2）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T122 | | | | T128 | | |
 | T135 | | | | T142 | | |
 | T150 | | | | T154 | | |

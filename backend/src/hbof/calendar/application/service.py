@@ -67,7 +67,9 @@ from hbof.calendar.domain.models import (
     Evidence,
     GregorianDateParts,
     InputCalendar,
+    JudgmentBasis,
     LunarConversion,
+    LunarDate,
     LunarDateInput,
     LunarDateParts,
     LunarYearInfo,
@@ -82,11 +84,19 @@ from hbof.calendar.domain.models import (
     TimeInput,
     TrueSolarTime,
     TrueSolarTimeCorrection,
+    YearBoundary,
     YearPillarByBoundary,
     ZiPart,
 )
 from hbof.calendar.domain.rule_version import CALENDAR_RULE_VERSION, build_rule_manifest
 from hbof.calendar.domain.settings import DEFAULT_RULE_SETTINGS, resolve_rule_settings
+from hbof.calendar.domain.sexagenary import (
+    day_ganzhi,
+    hour_ganzhi,
+    month_ganzhi,
+    year_ganzhi,
+)
+from hbof.calendar.domain.shichen import judge_shichen
 from hbof.calendar.domain.solar_terms import (
     build_year_terms,
     is_at_or_after,
@@ -467,9 +477,6 @@ def _validate_birth_moment(
     )
 
 
-_NO_YEAR_PILLARS: Final = YearPillarByBoundary(lichun=None, lunar_new_year=None)
-
-
 def _true_solar_time_off(longitude: float | None) -> TrueSolarTimeCorrection:
     """data-model §2.4 "not applied": only the given longitude is kept."""
     return TrueSolarTimeCorrection(
@@ -525,9 +532,10 @@ class CalendarService:
         """User Story 1 pipeline (tasks T099); User Stories 2, 3, 5 extend it.
 
         Input errors follow the research R-10 priority, one at a time. Implemented so
-        far: grade A (Gregorian or lunar date + minute) with true solar time off; the
-        pillars, shichen, lunar dates, flags, limitations and candidates of later user
-        stories are still empty.
+        far: grade A (Gregorian or lunar date + minute) with true solar time off, with
+        the shichen, four pillars, both year pillars and both lunar dates of User Story
+        2 (tasks T112); the flags, limitations and candidates of User Story 3 are still
+        empty.
         """
         valid = _validate_birth_moment(inp, self._tables)
         if not isinstance(inp.time, MinuteTime):
@@ -567,14 +575,35 @@ class CalendarService:
         year_terms = self._year_terms(lichun_reference_year(instant))
         return next(term for term in year_terms if term.code is SolarTermCode.LICHUN)
 
-    def _evidence(self, effective_date: date, lichun: SolarTerm) -> Evidence:
-        calendar = self._tables.lunar_calendar(effective_date.year)
-        lunar_year = calendar.to_lunar(effective_date).lunar_year
+    def _calendar_holding(self, civil: date) -> LunarCalendar:
+        """A month table holding the civil date `civil` (UTC+8 table, FR-010).
+
+        The table of lunar year Y spans 冬至(Y−1) … 冬至(Y+1), so it holds every date of
+        Gregorian year Y. The only date past 2100-12-31 is 2101-01-01, the effective
+        date of late zi on 2100-12-31 (spec Edge Cases); it lies in lunar year 2100,
+        whose table holds it.
+        """
+        year = min(max(civil.year, LUNAR_YEARS.start), LUNAR_YEARS.stop - 1)
+        return self._tables.lunar_calendar(year)
+
+    def _lunar_date(self, civil: date) -> LunarDate:
+        return self._calendar_holding(civil).to_lunar(civil)
+
+    def _evidence(
+        self,
+        effective_date: date,
+        lunar_year: int,
+        lichun: SolarTerm,
+        *,
+        late_zi_advanced: bool,
+    ) -> Evidence:
+        """`lunar_year` is the lunar year of `effective_date` (FR-028)."""
+        calendar = self._calendar_holding(effective_date)
         first_month = self._tables.lunar_calendar(lunar_year).year_months(lunar_year)[0]
         return Evidence(
             lichun_instant_utc=lichun.instant_utc,
             lunar_new_year_date=first_month.start_date,
-            late_zi_advanced=False,
+            late_zi_advanced=late_zi_advanced,
             lunar_month_source=calendar.month_of(effective_date).source,
         )
 
@@ -584,10 +613,31 @@ class CalendarService:
         valid: _ValidBirthMoment,
         resolution: LocalTimeResolution,
     ) -> CalendarResult:
+        settings = valid.settings
         instant = resolution.instant_utc
         terms = self._terms_around(instant)
+        interval = jie_interval_at(terms, instant)
         lichun = self._reference_lichun(instant)
-        effective_date = resolution.local_standard.date()
+        after_lichun = is_at_or_after(instant, lichun)
+        # FR-019: the shichen is judged on local standard time (true solar time: US5).
+        shichen = judge_shichen(
+            resolution.local_standard,
+            basis=JudgmentBasis.LOCAL_STANDARD,
+            settings=settings,
+        )
+        # FR-015, FR-016: the 立春 year is 「該年立春」's year, minus one before it; the
+        # month stem always follows the 立春-year stem (五虎遁), whatever the boundary.
+        lichun_year = lichun_reference_year(instant) - (0 if after_lichun else 1)
+        lichun_pillar = year_ganzhi(lichun_year)
+        # FR-010, FR-017, FR-018: the day pillar and the effective lunar date use the
+        # effective date; the hour stem uses the day chosen by the late-zi settings.
+        lunar_original = self._lunar_date(shichen.judgment_date)
+        lunar_effective = self._lunar_date(shichen.effective_date)
+        by_boundary = YearPillarByBoundary(
+            lichun=lichun_pillar,
+            lunar_new_year=year_ganzhi(lunar_effective.lunar_year),
+        )
+        hour_stem_day = day_ganzhi(shichen.hour_stem_basis_day)
         moment = NormalizedMoment(
             kind=MomentKind.INSTANT,
             clock_local=resolution.clock_local,
@@ -609,24 +659,33 @@ class CalendarService:
             undetermined_fields=(),
             moment=moment,
             true_solar_time=_true_solar_time_off(inp.longitude),
-            shichen=None,
-            jie_interval=jie_interval_at(terms, instant),
-            is_after_lichun=is_at_or_after(instant, lichun),
-            year_pillar=None,
-            year_pillar_by_boundary=_NO_YEAR_PILLARS,
-            month_pillar=None,
-            day_pillar=None,
-            hour_pillar=None,
-            judgment_date=effective_date,
-            effective_date=effective_date,
-            lunar_date_original=None,
-            lunar_date_effective=None,
+            shichen=shichen,
+            jie_interval=interval,
+            is_after_lichun=after_lichun,
+            year_pillar=(
+                by_boundary.lichun
+                if settings.year_boundary is YearBoundary.LICHUN
+                else by_boundary.lunar_new_year
+            ),
+            year_pillar_by_boundary=by_boundary,
+            month_pillar=month_ganzhi(lichun_pillar.stem, interval.month_branch),
+            day_pillar=day_ganzhi(shichen.effective_date),
+            hour_pillar=hour_ganzhi(hour_stem_day.stem, shichen.branch),
+            judgment_date=shichen.judgment_date,
+            effective_date=shichen.effective_date,
+            lunar_date_original=lunar_original,
+            lunar_date_effective=lunar_effective,
             candidates=(),
             boundary_flags=(),
             limitations=(),
-            evidence=self._evidence(effective_date, lichun),
-            settings_applied=valid.settings,
-            rule=self._rule_facts.manifest(valid.settings),
+            evidence=self._evidence(
+                shichen.effective_date,
+                lunar_effective.lunar_year,
+                lichun,
+                late_zi_advanced=shichen.late_zi_advanced,
+            ),
+            settings_applied=settings,
+            rule=self._rule_facts.manifest(settings),
         )
 
     def gregorian_to_lunar(
