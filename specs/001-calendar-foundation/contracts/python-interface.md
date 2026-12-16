@@ -1,6 +1,6 @@
 # 程式內介面契約：`hbof.calendar`（FR-033）
 
-**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14 | **Data Model**: [../data-model.md](../data-model.md) | **HTTP 契約**: [openapi.json](./openapi.json)
+**Feature**: `001-calendar-foundation` | **Date**: 2026-12-14（2026-12-16 修訂） | **Data Model**: [../data-model.md](../data-model.md) | **HTTP 契約**: [openapi.json](./openapi.json)
 
 本文件定義同一後端內的排盤模組（`002` 八字、後續的紫微）直接呼叫曆法層的介面。曆法能力**只有一份實作**（憲法 VIII）：HTTP router 與其他模組都呼叫同一個 `CalendarService`（FR-034）。本文只列出公開簽章與行為約定，不含實作。
 
@@ -13,14 +13,21 @@ from hbof.calendar import (
     # 輸入模型
     BirthMomentInput, GregorianDateParts, LunarDateParts, LunarDateInput,
     MinuteTime, ShichenTime, UnknownTime, CalendarRuleSettingsInput,
-    # 輸出模型
-    CalendarResult, SolarTerm, LunarDate, LunarYearInfo, LunarConversion, GanZhi, BoundaryFlag,
+    # 輸出模型與子模型
+    CalendarResult, NormalizedMoment, TrueSolarTimeCorrection, JieInterval,
+    ShichenResult, SolarTerm, LunarDate, LunarMonth, LunarYearInfo,
+    LunarConversion, GanZhi, CandidateSet, BoundaryFlag, Limitation,
+    Evidence, RuleManifest, CalendarRuleSettings,
     # 列舉與錯誤
+    DataQualityGrade, SolarTermCode, ShichenCode,
+    BoundaryFlagCode, LimitationCode,
     YearBoundary, LateZiDay, LateZiHourStemBasis, TrueSolarTime, LunarTableBasis,
-    CalendarError, CalendarErrorCode,
+    CalendarError, CalendarErrorCode, EphemerisIntegrityError,
     CALENDAR_RULE_VERSION,
 )
 ```
+
+- 上列清單同時涵蓋 `build_calendar_service` 可能拋出的 `EphemerisIntegrityError` 以及所有公開方法回傳欄位所使用的子模型與列舉，確保下游模組在 `pyright --strict` 與 Ruff `TID251` 邊界約束下可直接進行完整型別標註與例外捕捉（2026-12-16 補全，plan R3-08，SPEC-008）。
 
 - `BirthMomentInput.lunar_date` 為 `LunarDateParts`（只有 `year` 必填，缺月、日或閏月標記時 `resolve_birth_moment` 拋 `INSUFFICIENT_INPUT`）；`lunar_to_gregorian` 的參數為四欄必填的 `LunarDateInput`（對應 openapi 同名 schema；2026-12-15，plan R9）。
 - 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone` 等內部子模組（以 Ruff `TID251` banned-api 規則或 import 檢查測試強制）。
@@ -39,7 +46,7 @@ def build_calendar_service(
 
 - 啟動時驗證星曆 SHA-256；不符時拋出 `EphemerisIntegrityError`，應用程式 `MUST` 拒絕啟動。
 - 永不連網：Skyfield timescale 使用內建表；星曆只從本機路徑讀取。
-- 回傳的 service 是不可變物件，可安全地在多個請求間共用；內部的年度快取是純函式的記憶化。
+- 回傳的 service 是不可變物件，可安全地在多個請求間共用；內部的年度快取是純函式的記憶化，並以 `threading.Lock` 保護並行冷 miss 與底層 Skyfield 呼叫安全（詳見 §4 第 6 點）。
 
 ## 3. `CalendarService` 方法
 
@@ -51,7 +58,7 @@ class CalendarService:
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult: ...
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]: ...   # 依時間排序的 24 個
     def gregorian_to_lunar(
-        self, d: date, *, settings: CalendarRuleSettingsInput | None = None,
+        self, d: date | str, *, settings: CalendarRuleSettingsInput | None = None,
         timezone: str | None = None,
     ) -> LunarConversion: ...
     def lunar_to_gregorian(
@@ -73,6 +80,9 @@ class CalendarService:
 
 `gregorian_to_lunar`、`lunar_to_gregorian` 回傳的 `LunarConversion` 與 `lunar_year_info` 回傳的 `LunarYearInfo`，欄位定義見 data-model §2.9（對應 openapi `LunarConversionResult`、`LunarYearInfo`）。
 
+- **`gregorian_to_lunar` 日期參數約定**（2026-12-16 修訂，plan R3-08／R3-10，SPEC-008／SPEC-010）：`d` 接受 `datetime.date` 或嚴格 `YYYY-MM-DD` 格式字串（以 `^\d{4}-\d{2}-\d{2}$` 搭配公曆月日檢核，不接受 `YYYYMMDD` 或 ISO 週日期）；非法格式或不存在日期一律由領域層拋出 `CalendarErrorCode.INVALID_DATETIME`（`CAL_INVALID_DATETIME`），HTTP router 直接傳遞字串，不重複實作日期解析驗證。
+- **公農曆轉換端點的 `timezone` 約定**（plan R3-10，SPEC-010）：`timezone=None` 代表不帶時區（合法）；空字串 `""`、純空白字串或不在鎖定 `tzdata` 清單內的名稱拋出 `CalendarErrorCode.TIMEZONE_INVALID`（`CAL_TIMEZONE_INVALID`）。
+
 ## 4. 行為約定
 
 1. **純函式與確定性**（FR-029、SC-004）：相同輸入（含設定）在同一 `rule_version` 下回傳相等（`==`）的不可變物件；不讀取系統時鐘、不讀取環境時區（`TZ`）、不使用隨機數。
@@ -80,8 +90,10 @@ class CalendarService:
 3. **錯誤不含個資**（FR-032）：`CalendarError.details` 只含白名單欄位（偏移、欄位名稱、允許值清單）；欄位名稱只能是已知欄位名稱或固定代碼 `"<unknown>"`，不回顯呼叫端送來的未知欄位名稱（data-model §4）；`str(error)` 只會是錯誤碼與固定訊息。呼叫端記錄日誌時只記 `error.code`。
 4. **設定**：`settings=None` 或欄位缺省時採預設（FR-027）。回傳結果的 `settings_applied` 一律為完整設定。**紫微模組 `MUST` 明確傳入自己的設定**（例如 `year_boundary=lunar_new_year`），不得依賴曆法層的預設（憲法 III）。
 5. **範圍**：只負責曆法層；`MUST NOT` 期待曆法層提供藏干、十神、納音、長生、大運或紫微欄位（FR-020）。紫微的閏月分界法由紫微模組依 `LunarDate.is_leap_month` 與 `day` 自行處理。
-6. **執行緒安全**：service 不可變；年度快取使用 `functools.lru_cache`，在 CPython 下可安全並行讀取。
+6. **執行緒安全**（2026-12-16 修訂，plan R3-11，SPEC-011）：service 不可變；FastAPI 路由採同步 `def` 在 threadpool 並行執行，避免冷年份求根阻塞 event loop 與 `/healthz`。內部年度快取（節氣與農曆月表）以 `threading.Lock`（per-year 或模組鎖）保護，避免同一年度並行冷 miss 競態並確保底層 Skyfield `Timescale`／`SPK` 呼叫的執行緒安全。
 7. **相容性**：`rule_version` 的 MAJOR 改變代表結果語意可能改變。下游模組 `SHOULD` 在自己的結果 metadata 中保存曆法層的 `rule_version` 與 `version_summary_code`。
+8. **型別嚴格性（拒絕 `bool` 當作 `int`）**（2026-12-16 補齊，plan R3-10，SPEC-010）：Python 中 `isinstance(True, int)` 為 `True`；本介面所有接收整數或數值的參數與輸入模型欄位（如 `year`、`lunar_year`、`month`、`day`、`hour`、`minute`、`branch`、`longitude`）`MUST` 顯式拒絕將 `bool` 當作 `int`（或 `float`）傳入，不得靜默視為 `0` 或 `1`。
+9. **未來擴充備註（SPEC-013）**（2026-12-16，plan R3-13）：Feature 001 維持 YAGNI，不預建未被本 spec 採納的多餘方法。待 Feature 002（八字大運流年，見 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` §15.4，含 > 2100 年干支推算）與 Feature 003（紫微五虎遁宮干，見 `專案素材/zi-wei-dou-shu-kai-fa-gui-ge.md` §3.3）啟動時，輕量干支工具函式將由 `hbof.calendar` 以 MINOR 擴充提供，下游模組不得重複實作干支計算（憲法 VIII）。
 
 ## 5. 與 HTTP 層的一致性（SC-010）
 

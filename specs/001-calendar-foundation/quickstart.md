@@ -21,7 +21,7 @@
 ```powershell
 Set-Location backend
 uv sync --locked                       # 依 uv.lock 安裝（含 dev group）
-uv run python scripts/fetch_ephemeris.py   # 下載 DE440s 並驗證 SHA-256；不符即刪檔並失敗
+uv run python scripts/fetch_ephemeris.py   # 下載 DE440s（支援 --local-file／mirror 與逾時重試）並驗證 SHA-256；不符即刪檔並失敗
 $env:HBOF_EPHEMERIS_PATH = (Resolve-Path .cache/ephemeris/de440s.bsp)
 ```
 
@@ -50,12 +50,13 @@ uv run pytest                     # 全部（perf 預設排除）
 
 | 測試目錄 | 驗證內容 | 成功標準 |
 |---|---|---|
-| `tests/reference/test_fixture_cross_source.py` | 參考 fixture 之間的交叉一致（寿星 vs PyEphem〔SC-001 抽樣年份全 24 節氣＋1900–2100 全部「節」〕、CWA、USNO；.NET vs 寿星、CWA），不使用產品程式碼 | SC-001、SC-002 的基準可信度 |
+| `tests/reference/test_fixture_cross_source.py` | 參考 fixture 之間的交叉一致（寿星 vs PyEphem〔SC-001 抽樣年份全 24 節氣＋1900–2100 全部「節」〕、CWA、USNO〔1900–2026〕；.NET vs 寿星、CWA），不使用產品程式碼 | SC-001、SC-002 的基準可信度 |
 | `tests/reference/test_material_vs_independent.py` | 素材四柱基準案例 vs 寿星獨立 fixture（`sexagenary_cases.csv`），不使用產品程式碼 | SC-003（憲法 V-3） |
-| `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘；USNO > 2026 年依 TD-4 量化公式 | SC-001 |
+| `tests/reference/test_solar_terms_reference.py` | 23 個年份（1900、1910……2100、2024、2025）× 24 節氣，與獨立來源相差 ≤ 1 分鐘；USNO 官方抽樣涵蓋 1900–2026（\|Δ\| ≤ 60 秒，必過）；CWA 2026–2028 全 24 節氣（\|Δ\| ≤ 60 秒，必過） | SC-001 |
 | `tests/reference/test_lunar_core_spot.py`、`test_lunar_daily_reference.py` | 月表核心抽查；1900-01-01～2100-12-31 逐日與權威參考（.NET 表為主、寿星交叉、CWA 抽樣；R-13）比對 100% 一致；全部日期往返一致 | SC-002、FR-013 |
 | `tests/reference/test_material_tz_cases.py`、`test_material_bazi_cases.py`、`test_material_partial_cases.py`、`test_material_lunar_cases.py`、`test_material_tst_cases.py` | 八字素材 §19 案例 1–6；`li-fa-he-xin.md` §8.1–§8.7、§11.1–§11.4 屬本功能範圍的項目 | SC-003、SC-006 |
-| `tests/reference/test_boundaries_jie_reference.py`、`test_boundaries_pillars_reference.py` | 1900–2100 全部「節」（約 2,412 個）的參考交接分鐘 T 的 T−1／T+1（主要參考秒數與 :30 相差 ≤ 5 秒的捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08）；抽樣年份的中氣前後不換月；時辰交界前後 1 分鐘；同分鐘規則（只在非模糊者測試）；報告列出模糊占比 | SC-005 |
+| `tests/reference/test_boundaries_jie_reference.py` | US1 抽樣年份之節氣前後 1 分鐘（節區間、立春判定）、中氣前後不換月與同分鐘規則（非模糊者） | US1、SC-005 |
+| `tests/reference/test_boundaries_pillars_reference.py` | 1900–2100 全部「節」（約 2,412 個）**單次遍歷**同時驗證節區間、立春判定、月柱與年柱（參考交接分鐘 T 的 T−1／T+1；主要參考秒數與 :30 相差 ≤ 5 秒的捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08；非模糊者驗證同分鐘規則）；另涵蓋時辰交界前後 1 分鐘；報告列出模糊占比 | SC-005 |
 | `tests/reference/test_equation_of_time_reference.py` | 均時差與 PyEphem 參考相差 ≤ 30 秒 | FR-024 |
 | `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；FR-031 的 13 個 `CAL_*` 碼（12 個領域層＋`CAL_RATE_LIMITED`）與 8 個 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
 | `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
@@ -75,7 +76,7 @@ $env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
 uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-> 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production`（啟用 HTTPS guard 與 HSTS）。
+> 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production` 與 `HBOF_TRUSTED_PROXIES`（由應用層單一 `TrustedProxyMiddleware` 解析，不啟用 Uvicorn `--proxy-headers`；啟用 HTTPS guard 與 HSTS）。
 
 ### 5.1 健康檢查
 
@@ -153,10 +154,27 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/calendar/lunar/years/2033
 
 ```powershell
 docker build -f backend/Dockerfile -t hbof-calendar:dev backend
-docker run --rm -p 8000:8000 -e HBOF_ENV=development -e HBOF_CORS_ALLOWED_ORIGINS=http://localhost:5173 hbof-calendar:dev
+docker run --rm --name hbof-cal-dev -p 8000:8000 `
+  -e HBOF_ENV=development -e HBOF_CORS_ALLOWED_ORIGINS=http://localhost:5173 `
+  hbof-calendar:dev
 ```
 
-預期：映像建置階段下載並驗證星曆（checksum 不符即建置失敗）；容器以非 root 使用者執行，執行期不連網；`/healthz` 回 `ok`。main 分支 CI 另以 Trivy 掃描映像。
+在另一個終端驗證 runtime image 依賴隔離與容器內健康檢查：
+
+```powershell
+# 1. 驗證容器內不可 import tools group 依賴（Dockerfile 使用 uv sync --locked --no-dev --no-group tools）
+docker run --rm --entrypoint python hbof-calendar:dev -c `
+  "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) is None for m in ('lunar_python', 'ephem')) else 1)"
+
+# 2. 使用 Python 執行容器內 /healthz 健康檢查（python:3.14-slim 不含 curl）
+docker exec hbof-cal-dev python -c `
+  "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3); assert r.status == 200"
+```
+
+預期：
+- Dockerfile 建置階段以 `uv sync --locked --no-dev --no-group tools` 安裝（排除開發與 fixture 工具依賴），並下載驗證星曆（支援可選 build-arg 注入本機星曆檔；checksum 不符即建置失敗）。
+- Runtime image 設 `PYTHONDONTWRITEBYTECODE=1`、以非 root 使用者執行、相容唯讀檔案系統且執行期不連網；啟動命令停用 `--proxy-headers`。
+- 上述兩項檢查均以結束碼 `0` 通過：容器內不可 import `lunar_python`／`ephem`，且 Python 健康檢查驗證 `/healthz` 回 `200`（`status = ok`）。main 分支 CI 另以 Trivy 掃描映像。
 
 ## 7. 參考 fixture 的更新（只在資料來源或規則升版時）
 
@@ -167,15 +185,13 @@ uv run python tests/reference/tools/build_lunar_shouxing.py    # 寿星農曆（
 uv run python tests/reference/tools/fetch_cwa_calendar.py      # CWA 官方抽樣（農曆、節氣）
 uv run python tests/reference/tools/build_solar_terms_shouxing.py  # 寿星節氣（主要；抽樣年份全 24 節氣＋1900–2100 全部「節」）
 uv run python tests/reference/tools/build_solar_terms_pyephem.py   # PyEphem 節氣（交叉；抽樣年份全 24 節氣＋1900–2100 全部「節」）
-uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 二分二至（官方抽樣）＋GSFC 各年 ΔT（TD-4 公式；USNO ΔT 來源查證見 R-04）
-uv run python tests/reference/tools/dump_skyfield_delta_t.py   # Skyfield ΔT 紀錄（不作測試基準）
+uv run python tests/reference/tools/fetch_usno_seasons.py      # USNO 1900–2026 二分二至官方抽樣（不含 GSFC ΔT）
 uv run python tests/reference/tools/build_sexagenary_cases_shouxing.py  # 寿星干支：素材基準案例交叉核對
-uv run python tests/reference/tools/fetch_gsfc_moon_phases.py  # GSFC 朔時刻（輔助）
 uv run python tests/reference/tools/build_eot_reference.py     # PyEphem 均時差
 ```
 
 - HKO、中研院、JPL Horizons 的資料不提交、不在 CI 使用（OD-06）。原始下載檔放在 git-ignored 的 `.cache/reference-raw/`。
 - 以上腳本名稱以 tasks.md 為準，實作後由 T166 核對。
 
-- `tools/` 內的腳本 `MUST NOT` import `hbof`，也 `MUST NOT` import 被測系統的天文引擎 `skyfield`／`jplephem`（只豁免只輸出紀錄的 `dump_skyfield_delta_t.py`），由 `tests/reference/test_tools_independence.py` 檢查，避免以被測系統產生基準（憲法 V）。
+- `tools/` 內的腳本 `MUST NOT` import `hbof`，也 `MUST NOT` import 被測系統的天文引擎 `skyfield`／`jplephem`（無例外全面禁止），由 `tests/reference/test_tools_independence.py` 檢查，避免以被測系統產生基準（憲法 V）。
 - fixture 變更 `MUST` 在 PR 說明來源、取得日期與差異，並經審查；`MUST NOT` 為了讓測試通過而修改預期值。
