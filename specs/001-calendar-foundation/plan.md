@@ -41,7 +41,7 @@
 
 **Storage**: 無狀態，不持久化任何輸入或結果（FR-032）。不使用 PostgreSQL。唯讀資料：DE440s 星曆檔（不進 Git、SHA-256 鎖定）、套件內建的農曆覆寫表 CSV（版本化；✅ OD-03／OD-04 已於 2026-12-14 核准，每列仍須逐列核准）。
 
-**Testing**: pytest 9.2.0。分層：unit、reference（獨立權威 fixture）、contract（OpenAPI）、integration（HTTP↔service、安全、日誌遮蔽、確定性）、perf。另需 httpx 0.29.0 供 TestClient 使用（dev，✅ OD-02 已於 2026-12-14 核准）。測試執行時封鎖網路。
+**Testing**: pytest 9.2.0。分層：unit、reference（獨立權威 fixture）、contract（OpenAPI）、integration（HTTP↔service、安全、日誌遮蔽、確定性）、perf。另需 HTTP client 套件供 TestClient 使用：原為 httpx 0.29.0（dev，✅ OD-02 已於 2026-12-14 核准），2026-12-16 經專案負責人核准改用 httpx2 2.18.1 取代（Starlette 1.10 的 TestClient 優先使用 httpx2，R-17）。測試執行時封鎖網路。
 
 **Target Platform**: Linux 容器（python:3.14-slim 系列、非 root），部署在 TLS 終止的反向代理之後；開發機為 Windows＋PowerShell。
 
@@ -162,7 +162,7 @@
 | ID | 決策事項 | 建議 | 主要理由 | 阻擋 tasks | 核准狀態（負責人填寫） |
 |---|---|---|---|---|---|
 | OD-01 | **結案 `TODO(CALENDAR_LIB)`**：採用 skyfield 1.55（＋遞移的 jplephem 2.24、numpy 2.5.5、sgp4 2.27、certifi 2026.11.20）、tzdata 2026.6（IANA 2026f）、JPL DE440s（32,726,016 bytes，SHA-256 `c1c7feea…49f2`）；節氣、朔與農曆規則自寫（Plan A） | 核准 | 授權寬鬆（MIT／BSD／Apache；certifi 為 MPL-2.0 但不修改、不使用）；DE440s 涵蓋 1849–2150；Skyfield 維護活躍；排除 AGPL 的 Swiss Ephemeris（R-03） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
-| OD-02 | 新增測試用依賴 **httpx 0.29.0**（BSD-3-Clause，只在 dev group） | 核准 | Starlette TestClient 需要它；契約與整合測試的必要條件（R-17） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
+| OD-02 | 新增測試用依賴 **httpx 0.29.0**（BSD-3-Clause，只在 dev group）；2026-12-16 改為 **httpx2 2.18.1**（BSD-3-Clause，只在 dev group，取代 httpx） | 核准 | Starlette TestClient 需要它；契約與整合測試的必要條件（R-17）。Starlette 1.10 的 TestClient 優先使用 httpx2，退回 httpx 時發出 DeprecationWarning | 是 | Approved 2026-12-14 — 專案負責人（對話核准）；改用 httpx2 Approved 2026-12-16 — 專案負責人 |
 | OD-03 | **1929 年前的農曆處理**（1899–1928） | **選項 H**：以現代 GB/T 規則計算，對與權威歷史曆表（.NET 表 1901–1928、寿星 1899–1928；R-13）不一致的月首，以版本化覆寫表對齊；每一列都須查證並經核准 | 已查證：HKO 的 1914-11-17、1916-02-03、1920-11-10 依歷史曆書，現代規則會各晚一天；GB/T 33661 指出 1912–2017 的資料應參照紫金山天文台曆書；SC-002 要求與權威曆表 100% 一致（R-06）。替代選項 M（全部用現代規則）須修改 spec 的 SC-002／FR-013 | 是 | Approved 2026-12-14 — 專案負責人（對話核准）：選項 H。權威曆表為 .NET＋寿星（OD-06） |
 | OD-04 | **遠期近午夜的朔**（2057-09、2089-09、2097-08） | 若本系統計算與權威表不一致，以覆寫表對齊權威表，並在 evidence 標示 `authority_override`。權威表依 OD-06 為 .NET；預計只有 2097-08 需要覆寫（R-06） | SC-002 依 OD-06 以 .NET 表為權威；遠期兩者都只是預測，沒有一方更正確。替代方案：保留計算值，並修改 SC-002 接受這三個月的差異 | 是 | Approved 2026-12-14 — 專案負責人（對話核准）。權威表為 .NET（OD-06） |
 | OD-05 | **民用時間尺度政策 D-TIME**：1972 年前為 UT1；1972 年後為 UTC（依閏秒）；最後已知閏秒之後固定 TAI−37 s，不假設新閏秒 | 核准 | 遠期節氣與朔的結果不再依賴 ΔT 預測，Skyfield 升版不會改變遠期結果；與停止閏秒的國際方向一致；遠期的 SC-001 改以寿星換回 TT 後依定義式換算作為基準（R-04、R-13） | 是 | Approved 2026-12-14 — 專案負責人（對話核准） |
@@ -184,7 +184,7 @@
 | certifi | 2026.11.20 | MPL-2.0 | runtime（遞移，不呼叫） | 下載用 CA bundle | Skyfield 強制依賴；本專案執行期不下載 | — | 不修改檔案，因此沒有 MPL 義務 | OD-01 Approved 2026-12-14 |
 | tzdata | 2026.6（2026-10-28；IANA 2026f） | Apache-2.0 | runtime | 鎖定 IANA 時區資料，與作業系統無關 | Windows 沒有系統 tz 資料；要讓結果可重現，必須鎖定 tzdb 版本 | 系統 `/usr/share/zoneinfo`：版本不可控 | 每次 tzdb 發布都要評估；升版必須升 PATCH 並重跑測試 | OD-01 Approved 2026-12-14 |
 | JPL DE440s（資料檔） | 2020-12-22 版，32,726,016 bytes | JPL 公開資料（未見限制性條款〔未逐字查證〕） | runtime 資料 | 星曆 | Skyfield 計算的資料來源 | DE421（只涵蓋到 2050，不足）、DE440（大 3.5 倍）、DE442（新但沒有短版） | 不進 Git；SHA-256 鎖定；建置時下載 | OD-01 Approved 2026-12-14 |
-| httpx | 0.29.0（2026-11-26） | BSD-3-Clause | dev | FastAPI TestClient | 契約與整合測試需要 | 直接以 ASGI 呼叫（需自寫 client，不值得） | 低 | OD-02 Approved 2026-12-14 |
+| httpx2（2026-12-16 取代 httpx 0.29.0） | 2.18.1（2026-12-07） | BSD-3-Clause | dev | FastAPI TestClient | 契約與整合測試需要；Starlette 1.10 的 TestClient 優先使用 httpx2，用 httpx 會觸發 DeprecationWarning | httpx 0.29.0（原核准版本，Starlette 已標為 deprecated）；直接以 ASGI 呼叫（需自寫 client，不值得） | 低；遞移帶入 httpcore2（BSD-3-Clause）、truststore（MIT）、httpx2-jsfetch（BSD-3-Clause，只在 emscripten 安裝）（R-17） | OD-02 Approved 2026-12-14；改用 httpx2 Approved 2026-12-16 |
 | lunar_python（寿星萬年曆） | Setup 任務查證並鎖定 | MIT（上游寿星沒有明確授權，見 R-13） | tools（只供 fixture 產生腳本） | 產生農曆交叉參考與節氣主要參考 | 唯一涵蓋 1899–2101 全期、且不依賴 JPL DE 的開放來源 | HKO（商用需授權）、ICU（11 個月不一致）、cnLunar（抄 HKO） | 低；不進 runtime image | OD-06 Approved 2026-12-14 |
 | ephem（PyEphem） | Setup 任務查證並鎖定 | MIT | tools（只供 fixture 產生腳本） | 產生節氣交叉參考（VSOP87） | 第二個不依賴 JPL DE 的節氣算法 | IMCCE（商用需授權）、JPL Horizons（與本系統同族星曆） | 低；不進 runtime image | OD-06 Approved 2026-12-14 |
 | pip-audit（備案） | 2.10.1（2026-06-10） | Apache-2.0 | dev／CI | 依賴漏洞掃描 | 只在 Trivy 不支援 `uv.lock` 時才需要 | Trivy fs | 低 | OD-07 Approved 2026-12-14 |

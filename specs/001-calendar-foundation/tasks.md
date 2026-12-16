@@ -61,12 +61,12 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - 確認 `Time.ut1` 可用，且 1972 年前的 `Time.utc` 不是 UT1（R-04 已知事實）。
   - 若不相容則決定退回 3.13（OD-11）；最終 Python 版本交由 `T005` 寫入 `pyproject.toml`，驗證結果交由 `T010a` 寫回 `research.md` R-01。
   - 完整參考測試在鎖定 Python 版本上的結果於 `T102` 補記。
-- [x] T007 [P] （完成 2026-12-16：TestClient 仍需要 HTTP client 套件。它優先用 `httpx2`，退回 `httpx` 時發出 DeprecationWarning；已納入已核准的 httpx 0.29.0，是否改用 `httpx2` 待負責人決定；見 R-17）在 scratch 環境探查驗證 Starlette 1.10.0 的 `TestClient` 是否仍需要 httpx（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）。結果交由 `T005` 決定是否於 dev group 納入 `httpx 0.29.0`，並交 `T010a` 寫回 `research.md` R-17
+- [x] T007 [P] （完成 2026-12-16：TestClient 仍需要 HTTP client 套件。它優先用 `httpx2`，退回 `httpx` 時發出 DeprecationWarning；原先納入 httpx 0.29.0，專案負責人 2026-12-16 核准改用 `httpx2==2.18.1` 取代，DeprecationWarning 已消失；見 R-17）在 scratch 環境探查驗證 Starlette 1.10.0 的 `TestClient` 是否仍需要 httpx（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）。結果交由 `T005` 決定是否於 dev group 納入 `httpx 0.29.0`，並交 `T010a` 寫回 `research.md` R-17
 - [x] T008 [P] （完成 2026-12-16：`lunar_python==1.5.0`〔MIT，純 Python sdist〕、`ephem==4.2.1`〔MIT，有 cp314 win_amd64／manylinux x86_64 wheel〕；⛔ 未觸發；見 R-13）於 PyPI 查證 `lunar_python` 與 `ephem` 的最新穩定版（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）：
   - 確認 PyPI 授權為 MIT，並確認目標 Python 版本在 Windows 與 Linux 皆有對應 wheel 或可正常安裝（`ephem` 為 C 擴充，SPEC-015）。
   - 鎖定版本交由 `T005` 寫入 `pyproject.toml` tools group，查證結果交 `T010a` 寫回 `research.md` R-13、R-17。
   - ⛔ 無法在鎖定的 Python 版本（Windows／Linux）上安裝時，停止並提報負責人。
-- [x] T005 （完成 2026-12-16：建置後端用 `uv_build`〔src layout〕；`constraint-dependencies` 固定 numpy 2.5.5、jplephem 2.24、starlette 1.10.0；跨平台以 `required-environments`〔Windows AMD64、Linux x86_64〕加 `no-build-package = [numpy, ephem]` 達成；ruff 的 `tests/**` 忽略 S101〔pytest assert〕；`tests/**` 另排除 `TID251`〔python-interface §1 的邊界限制只針對產品模組；測試需匯入內部子模組；專案負責人 2026-12-16 核准〕）（依賴 T003、T006–T008；非 [P]，SPEC-009、SPEC-015）一次寫入確定版 `backend/pyproject.toml`：
+- [x] T005 （完成 2026-12-16：建置後端用 `uv_build`〔src layout〕；`constraint-dependencies` 固定 numpy 2.5.5、jplephem 2.24、starlette 1.10.0；跨平台以 `required-environments`〔Windows AMD64、Linux x86_64〕加 `no-build-package = [numpy, ephem]` 達成；ruff 的 `tests/**` 忽略 S101〔pytest assert〕；`tests/**` 另排除 `TID251`〔python-interface §1 的邊界限制只針對產品模組；測試需匯入內部子模組；專案負責人 2026-12-16 核准〕；dev group 的 TestClient HTTP client 原為 httpx 0.29.0，專案負責人 2026-12-16 核准改用 `httpx2==2.18.1` 取代〔見 R-17〕）（依賴 T003、T006–T008；非 [P]，SPEC-009、SPEC-015）一次寫入確定版 `backend/pyproject.toml`：
   - 專案名稱 `hbof`，`requires-python` 依 `T006` 結果設定（預設 `">=3.14,<3.15"`，不相容時退回 3.13）。
   - runtime 依賴：fastapi 0.168.0、uvicorn 0.57.0（不含 `[standard]`）、pydantic 2.14.4、skyfield 1.55、tzdata 2026.6。
   - dev group：pytest 9.2.0、ruff 0.17.7、pyright 1.1.414，並依 `T007` 結果決定是否納入 httpx 0.29.0。

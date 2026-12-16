@@ -17,9 +17,9 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.7",
     "pyright==1.1.414",
-    # T007 (2026-12-16): starlette 1.10.0 TestClient still needs an HTTP client package
-    # (prefers httpx2, falls back to httpx with a deprecation warning). OD-02 approved httpx only.
-    "httpx==0.29.0",
+    # T007 (2026-12-16): starlette 1.10.0 TestClient prefers httpx2 (httpx fallback emits a
+    # StarletteDeprecationWarning). Owner approved httpx2 replacing httpx (OD-02) on 2026-12-16.
+    "httpx2==2.18.1",
 ]
 # Reference-fixture generation only (OD-06); never installed into the runtime image.
 tools = [
