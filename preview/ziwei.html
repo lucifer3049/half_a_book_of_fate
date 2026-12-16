@@ -1,0 +1,74 @@
+<main class="mod" id="main">
+  <mod-head :index="1" title="紫微斗數" lead="以十二宮整理生活的不同面向。點一個宮位，看它的星曜與三方四正。"/>
+  <div class="mod-body">
+    <aside class="mod-side"><birth-form label="排出命盤" @done="charted=true"/></aside>
+
+    <section class="mod-main" aria-live="polite">
+      <div v-if="!charted" class="empty">
+        <medallion :index="1"/>
+        <p>填好左邊的出生資料，十二宮會排在這裡。</p>
+      </div>
+      <template v-else>
+        <p class="proto"><icon name="info"/>原型階段：以下為固定示意命盤（1991/2/10 09:30 臺北，女），不依你輸入的資料計算。</p>
+        <dl class="facts">
+          <div v-for="f in ziwei.info"><dt>{{f[0]}}</dt><dd>{{f[1]}}</dd></div>
+        </dl>
+
+        <div class="zw-layout">
+          <section class="panel board-wrap" aria-labelledby="board-title">
+            <div class="panel-head"><h2 id="board-title">命盤</h2><span>{{sample.lunar}}</span></div>
+            <div class="board">
+              <button v-for="p in palaces" type="button" class="palace"
+                :class="{sel:p.zhi===sel, tri:trine.includes(p.zhi), now:p.zhi===ziwei.current}"
+                :style="{gridRow:cell[p.zhi][0], gridColumn:cell[p.zhi][1]}"
+                :aria-pressed="p.zhi===sel" @click="sel=p.zhi">
+                <span class="pstars">
+                  <span v-for="s in p.major" class="major">{{s}}<i v-if="p.hua[s]" class="hua" :class="'h-'+p.hua[s]" :aria-label="'化'+p.hua[s]">{{p.hua[s]}}</i></span>
+                  <span v-if="p.minor.length" class="minor">{{p.minor.join(' ')}}</span>
+                </span>
+                <span class="pfoot">
+                  <span class="pname">{{p.name}}<i v-if="p.body" class="body-mark">身</i></span>
+                  <span class="pgz">{{p.stem}}{{p.zhi}}</span>
+                </span>
+                <span class="age">{{p.age}}<template v-if="p.zhi===ziwei.current"> · 目前</template></span>
+              </button>
+              <div class="center">
+                <strong>{{focus.name}}</strong>
+                <span>三方四正</span>
+                <ul><li v-for="t in trineList">{{t}}</li></ul>
+              </div>
+            </div>
+            <ul class="legend" aria-label="圖例">
+              <li><i class="hua h-祿">祿</i>化祿</li><li><i class="hua h-權">權</i>化權</li><li><i class="hua h-科">科</i>化科</li><li><i class="hua h-忌">忌</i>化忌</li>
+              <li><i class="body-mark">身</i>身宮</li><li><i class="sw sw-sel"></i>所選宮位</li><li><i class="sw sw-tri"></i>三方四正</li>
+            </ul>
+          </section>
+
+          <section class="panel palace-detail" aria-live="polite" aria-labelledby="pd-title">
+            <p class="eyebrow">{{focus.stem}}{{focus.zhi}}宮 · 大限 {{focus.age}} 歲</p>
+            <h2 id="pd-title">{{focus.name}}<small v-if="focus.body">身宮同在此</small></h2>
+            <p class="plain">{{palaceMeaning[focus.name]}}</p>
+            <h3>主星</h3>
+            <dl class="stars-dl">
+              <template v-for="s in focus.major"><dt>{{s}}<i v-if="focus.hua[s]" class="hua" :class="'h-'+focus.hua[s]">{{focus.hua[s]}}</i></dt><dd>{{starMeaning[s]}}</dd></template>
+            </dl>
+            <template v-if="focus.minor.length"><h3>輔星</h3><p>{{focus.minor.join('、')}}</p></template>
+            <p class="foot">星曜說明為傳統象徵，請搭配三方四正與大限一起看，單一星曜不下定論。</p>
+          </section>
+        </div>
+
+        <p class="panel transform"><b>流派</b>{{ziwei.transform}}</p>
+
+        <details class="panel year-note">
+          <summary>為什麼紫微生年是庚午，八字卻寫辛未？</summary>
+          <p>紫微斗數以農曆正月初一換年，八字以立春換年。1991 年的春節在 2 月 15 日，立春在 2 月 4 日；這段期間出生的人，紫微生年仍是庚午，八字年柱已是辛未。兩套系統規則不同，不是排錯。</p>
+        </details>
+        <p class="disclaim">傳統命理僅供文化參考與自我探索。健康、感情、財務只談傾向，不做斷言。</p>
+        <nav class="next" aria-label="接著看">
+          <a href="#/bazi"><medallion :index="0"/><span><strong>用同一份資料看八字</strong><small>四柱與五行</small></span><icon/></a>
+          <a href="#/yuanchen"><medallion :index="2"/><span><strong>走一趟元辰宮</strong><small>不用生日，聊聊近況</small></span><icon/></a>
+        </nav>
+      </template>
+    </section>
+  </div>
+</main>

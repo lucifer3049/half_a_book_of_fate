@@ -1,0 +1,159 @@
+<main class="mod ycg" id="main">
+  <mod-head :index="2" title="元辰宮" lead="把說不清的近況，畫成一座可以走進去看看的宮。不用生日，只要你自己的話。"/>
+
+  <ol class="steps" aria-label="步驟">
+    <li v-for="(t,i) in stepNames" :class="{done:i<step, on:i===step}" :aria-current="i===step?'step':undefined">
+      <button type="button" :disabled="i>reached" @click="go(i)"><b>{{i+1}}</b>{{t}}</button>
+    </li>
+  </ol>
+
+  <section v-if="step===0" class="panel stage consent" aria-labelledby="s0">
+    <h2 id="s0" tabindex="-1">開始之前</h2>
+    <ul class="points">
+      <li><b>畫的是你說的近況。</b>AI 根據你自己說的話畫宮，不是通靈，也不是代替你去看。</li>
+      <li><b>不能只憑生日判斷。</b>元辰宮沒有排盤公式，只給生日的話，我們不會生成。</li>
+      <li><b>結果當有趣的參考。</b>想體驗傳統觀元辰宮，可以找真人老師，再拿來對照。</li>
+    </ul>
+    <fieldset class="seg">
+      <legend>誰的元辰宮？</legend>
+      <label><input type="radio" value="self" v-model="y.who">我自己</label>
+      <label><input type="radio" value="proxy" v-model="y.who">替別人填</label>
+    </fieldset>
+    <p v-if="y.who==='proxy'" class="hint">鼓勵本人自己填，結果才有意義。代填的報告會標示「代填模擬」，也不會替對方下結論。</p>
+    <fieldset class="seg">
+      <legend>要保存這份紀錄嗎？</legend>
+      <label><input type="radio" :value="false" v-model="y.keep">只看這次</label>
+      <label><input type="radio" :value="true" v-model="y.keep">同意保存</label>
+    </fieldset>
+    <label class="check big"><input type="checkbox" v-model="y.agree">我了解這是自我探索的練習，不是命理推算</label>
+    <div class="stage-actions"><button class="action" type="button" :disabled="!y.agree" @click="go(1)">開始<icon/></button></div>
+  </section>
+
+  <section v-else-if="step===1" class="panel stage" aria-labelledby="s1">
+    <h2 id="s1" tabindex="-1">最近過得怎麼樣？</h2>
+    <p class="sub">每題選 1–5 分，不想答就跳過，不影響結果。</p>
+    <ol class="quiz">
+      <li v-for="(q,i) in questions">
+        <fieldset>
+          <legend><b>{{q[1]}}</b></legend>
+          <div class="scale">
+            <span class="end">{{q[2]}}</span>
+            <label v-for="n in 5" class="dot-opt"><input type="radio" :name="'q'+i" :value="n" v-model="y.answers[i]"><span>{{n}}</span></label>
+            <span class="end">{{q[3]}}</span>
+            <label class="skip"><input type="radio" :name="'q'+i" :value="0" v-model="y.answers[i]"><span>跳過</span></label>
+          </div>
+          <span class="ends-m">1＝{{q[2]}}　5＝{{q[3]}}</span>
+        </fieldset>
+      </li>
+    </ol>
+    <fieldset class="tags">
+      <legend>有沒有符合的狀態？（可複選）</legend>
+      <label v-for="t in tags"><input type="checkbox" :value="t" v-model="y.tags"><span>{{t}}</span></label>
+    </fieldset>
+    <div class="stage-actions"><button class="ghost" type="button" @click="go(0)">上一步</button><button class="action" type="button" @click="go(2)">下一步<icon/></button></div>
+  </section>
+
+  <section v-else-if="step===2" class="panel stage" aria-labelledby="s2">
+    <h2 id="s2" tabindex="-1">用你的話說說</h2>
+    <label class="story">
+      <span>{{prompt}}</span>
+      <textarea v-model="y.story" maxlength="2000" rows="7"></textarea>
+    </label>
+    <p class="count">{{y.story.length}} / 2000</p>
+    <p class="care"><icon name="heart"/>{{crisis}}</p>
+    <div class="stage-actions"><button class="ghost" type="button" @click="go(1)">上一步</button><button class="action" type="button" :disabled="y.story.trim().length<10" @click="go(3)">畫出我的元辰宮<icon/></button></div>
+    <p v-if="y.story.trim().length<10" class="hint">再多說一點點吧。只憑生日或幾個字，沒辦法畫出你的宮。</p>
+  </section>
+
+  <section v-else class="report" aria-labelledby="s3">
+    <p class="proto"><icon name="info"/>原型階段：以下為固定示意報告，由範例自述產生，不依你輸入的內容計算。</p>
+    <p class="disclaimer">{{y.who==='proxy'?'代填模擬：':''}}{{disclaimer}}</p>
+
+    <h2 id="s3" tabindex="-1" class="sec-title">你的元辰宮</h2>
+    <div class="panel overview">
+      <p class="lead-text">{{overview}}</p>
+      <ul class="mood"><li v-for="a in atmosphere"><small>{{a[0]}}</small>{{a[1]}}</li></ul>
+    </div>
+
+    <div class="palace-view">
+      <figure class="plan-fig">
+        <div class="plan" role="group" aria-label="宮殿平面，點選分區查看">
+          <svg class="roof" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M8 56Q90 50 150 30L300 6 450 30Q510 50 592 56" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M40 56H560" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+          <button v-for="z in zones" type="button" :class="['zone','z-'+z.id,'lv'+z.level,{sel:z.id===pick}]" :aria-pressed="z.id===pick" @click="choose(z.id)">
+            <span class="zn">{{z.short}}</span>
+            <span class="zl">{{levels[z.level].name}}<i class="dots" aria-hidden="true"><i v-for="n in 4" :class="{on:n<=levels[z.level].dots}"></i></i></span>
+          </button>
+        </div>
+        <figcaption>依你的自述模擬的象徵平面，非真實宮殿。</figcaption>
+      </figure>
+
+      <article class="panel zone-card" aria-live="polite">
+        <div class="zc-head">
+          <p class="eyebrow">第 {{zoneIndex+1}} 區 · {{zone.aspect}}</p>
+          <h3>{{zone.name}}</h3>
+          <span class="lv-badge" :class="'lv'+zone.level">{{levels[zone.level].name}}<i class="dots" aria-hidden="true"><i v-for="n in 4" :class="{on:n<=levels[zone.level].dots}"></i></i></span>
+        </div>
+        <p class="scene">{{zone.scene}}</p>
+        <p class="symbol">傳統象徵說法：{{zone.symbol}}</p>
+        <blockquote v-if="zone.quote">「{{zone.quote}}」<cite>你說的話</cite></blockquote>
+        <p v-else class="noquote">你沒有特別提到這一區，畫面依問卷分數呈現。</p>
+        <p>{{zone.reading}}</p>
+        <p class="advice"><b>整理建議</b>{{zone.advice}}</p>
+        <footer>
+          <span>可信度 {{zone.trust}}</span>
+          <span class="like" role="group" :aria-label="'這區像你嗎？'">這區像你嗎？
+            <button type="button" :aria-pressed="likes[zone.id]===true" @click="likes[zone.id]=true">像</button>
+            <button type="button" :aria-pressed="likes[zone.id]===false" @click="likes[zone.id]=false">不太像</button>
+          </span>
+        </footer>
+        <nav class="zone-nav" aria-label="切換分區">
+          <button type="button" @click="step2(-1)" aria-label="上一區"><icon name="chev" class="flip"/></button>
+          <span>{{zoneIndex+1}} / 11</span>
+          <button type="button" @click="step2(1)" aria-label="下一區"><icon name="chev"/></button>
+        </nav>
+      </article>
+    </div>
+
+    <section class="panel" aria-labelledby="tour-title">
+      <h3 id="tour-title" class="panel-title">走一遍</h3>
+      <p class="tour">{{tour}}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="knot-title">
+      <h3 id="knot-title" class="panel-title">最拖住你的事</h3>
+      <ul class="knots"><li v-for="k in knots">{{k.text}}<q>{{k.quote}}</q></li></ul>
+    </section>
+
+    <section aria-labelledby="dir-title">
+      <h3 id="dir-title" class="sec-title small">這週可以做的事</h3>
+      <div class="directions">
+        <article v-for="d in directions" class="panel dir">
+          <h4><b>{{d.kind}}</b>{{d.lead}}</h4>
+          <ul><li v-for="it in d.items"><small>{{it[0]}}</small>{{it[1]}}</li></ul>
+        </article>
+      </div>
+    </section>
+
+    <details class="panel all-zones">
+      <summary>展開全部 11 區</summary>
+      <ol>
+        <li v-for="z in zones"><b>{{z.name}}</b><span class="lv-badge" :class="'lv'+z.level">{{levels[z.level].name}}</span><p>{{z.scene}}</p></li>
+      </ol>
+    </details>
+
+    <details class="panel painting">
+      <summary>給繪圖用的畫面描述</summary>
+      <dl><dt>風格</dt><dd>{{painting.style}}</dd><dt>畫面元素</dt><dd>{{painting.elements}}</dd><dt>不出現</dt><dd>{{painting.avoid}}</dd></dl>
+      <p class="foot">圖旁會加註「AI 依你的自述模擬的象徵畫面，非真實宮殿」。</p>
+    </details>
+
+    <section class="panel ask">
+      <h3>哪一區最像你現在的感覺？</h3>
+      <div class="chips"><button v-for="z in zones" type="button" :aria-pressed="favorite===z.id" @click="favorite=z.id;choose(z.id)">{{z.short}}</button></div>
+      <div class="stage-actions"><button class="ghost" type="button" @click="go(2)">補充說明後重新生成</button><button class="ghost" type="button" @click="restart">重新開始</button></div>
+    </section>
+  </section>
+</main>

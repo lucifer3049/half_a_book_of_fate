@@ -1,0 +1,92 @@
+<main class="mod" id="main">
+  <mod-head :index="0" title="八字命盤" lead="把出生的年、月、日、時排成四柱，從五行的關係，換個角度看自己的做事節奏。"/>
+  <div class="mod-body">
+    <aside class="mod-side"><birth-form label="排出八字" @done="charted=true"/></aside>
+
+    <section class="mod-main" aria-live="polite">
+      <div v-if="!charted" class="empty">
+        <medallion :index="0"/>
+        <p>填好左邊的出生資料，四柱會排在這裡。</p>
+      </div>
+      <template v-else>
+        <p class="proto"><icon name="info"/>原型階段：以下為固定示意命盤（1991/2/10 09:30 臺北，女），不依你輸入的資料計算。</p>
+
+        <dl class="facts">
+          <div><dt>國曆</dt><dd>{{sample.solar}}</dd></div>
+          <div><dt>真太陽時</dt><dd>{{sample.trueSolar}}</dd></div>
+          <div><dt>節氣</dt><dd>{{sample.term}}</dd></div>
+          <div><dt>農曆</dt><dd>{{sample.lunar}}</dd></div>
+        </dl>
+
+        <section class="panel chart" aria-labelledby="pillars-title">
+          <div class="panel-head">
+            <h2 id="pillars-title">四柱</h2>
+            <span>日主 <b>辛金</b></span>
+          </div>
+          <div class="pillars" role="table" aria-label="八字四柱">
+            <div class="prow labels" role="row" aria-hidden="true">
+              <span></span><span>十神</span><span>天干</span><span>地支</span><span>藏干</span><span>納音</span>
+            </div>
+            <div v-for="p in pillars" class="pillar" :class="{me:p.god==='日主'}" role="row">
+              <span class="ppos" role="rowheader">{{p.pos}}</span>
+              <span class="pgod" role="cell"><i v-if="p.god==='日主'" class="seal-mini">日主</i><template v-else>{{p.god}}</template></span>
+              <span class="char" role="cell" :aria-label="'天干 '+p.gan+'，五行'+elementName[elementOf(p.gan)]">{{p.gan}}<small :class="'e'+elementOf(p.gan)">{{elementName[elementOf(p.gan)]}}</small></span>
+              <span class="char" role="cell" :aria-label="'地支 '+p.zhi+'，五行'+elementName[elementOf(p.zhi)]+(p.empty?'，空亡':'')">{{p.zhi}}<small :class="'e'+elementOf(p.zhi)">{{elementName[elementOf(p.zhi)]}}</small><em v-if="p.empty" class="void">空亡</em></span>
+              <span class="hidden" role="cell"><span v-for="h in p.hidden">{{h[0]}}<small>{{h[1]}}</small></span></span>
+              <span class="nayin" role="cell">{{p.nayin}}</span>
+            </div>
+          </div>
+          <p class="foot">空亡：日柱辛亥屬甲辰旬，寅、卯空亡；月支寅落空亡。</p>
+        </section>
+
+        <div class="duo">
+          <section class="panel" aria-labelledby="wx-title">
+            <div class="panel-head"><h2 id="wx-title">五行分布</h2><span>天干地支共 8 字</span></div>
+            <ul class="bars">
+              <li v-for="(n,i) in elementCount"><span :class="'tag e'+i">{{elementName[i]}}</span><span class="track"><span :class="'fill e'+i" :style="{width:n/8*100+'%'}"></span></span><b>{{n}}</b></li>
+            </ul>
+            <p class="foot">計算口徑：只計天干與地支本字，不含藏干。口徑不同，數字會不同。</p>
+          </section>
+          <section class="panel" aria-labelledby="ws-title">
+            <div class="panel-head"><h2 id="ws-title">日主強弱</h2><span>信心 低</span></div>
+            <p>辛金生於寅月，木當令、金失令；年干辛、月干庚兩金相助，未土、巳中戊土生金。</p>
+            <div class="candidates"><span>候選一：偏弱</span><span>候選二：中和</span></div>
+            <p class="foot">兩種判斷各有依據，依規格並列呈現，不硬選一個。</p>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="dy-title">
+          <div class="panel-head"><h2 id="dy-title">大運</h2><span>{{luck.rule}}，{{luck.start}}</span></div>
+          <ol class="luck">
+            <li v-for="(d,i) in luck.steps" :class="{now:i===luck.current}" :aria-current="i===luck.current?'step':undefined">
+              <span class="age">{{d[2]}} 歲</span><span class="gz">{{d[0]}}</span><span class="god">{{d[1]}}</span><em v-if="i===luck.current">目前</em>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="read-title">
+          <h2 class="sec-title" id="read-title">怎麼看這張盤</h2>
+          <div class="readings">
+            <article v-for="r in readings" class="panel reading">
+              <h3>{{r.title}}</h3>
+              <p class="plain">{{r.plain}}</p>
+              <p>{{r.body}}</p>
+              <p class="proof"><span>依據</span><code v-for="x in r.proof">{{x}}</code></p>
+            </article>
+          </div>
+        </section>
+
+        <details class="panel year-note">
+          <summary>為什麼八字年柱是辛未，紫微卻寫庚午？</summary>
+          <p>八字以立春換年，紫微斗數以農曆正月初一換年。1991 年的立春在 2 月 4 日，春節在 2 月 15 日；這段期間出生的人，八字年柱是辛未，紫微生年仍是庚午。兩套系統規則不同，不是排錯。</p>
+        </details>
+
+        <p class="disclaim">傳統命理僅供文化參考與自我探索。健康、感情、財務只談傾向，不做斷言。</p>
+        <nav class="next" aria-label="接著看">
+          <a href="#/ziwei"><medallion :index="1"/><span><strong>用同一份資料看紫微斗數</strong><small>十二宮與星曜</small></span><icon/></a>
+          <a href="#/yuanchen"><medallion :index="2"/><span><strong>走一趟元辰宮</strong><small>不用生日，聊聊近況</small></span><icon/></a>
+        </nav>
+      </template>
+    </section>
+  </div>
+</main>

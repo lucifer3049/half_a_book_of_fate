@@ -53,3 +53,6 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Built UI prototype (regenerate with: cd preview && npm run build)
+preview/index.html

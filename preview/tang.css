@@ -1,0 +1,162 @@
+/* A single pale silk ground carries the sky, navigation and shore. */
+.ink{
+  --paper:#f3f2eb;--ink:#344747;--accent:#914d40;--gilt:#b18a56;--jade:#37595a;
+  --sky:linear-gradient(105deg,#f5f0e9 0%,#f1ede8 34%,#e6e5e7 68%,#d3dce1 100%);
+  --brocade:url(art/lotus.svg);
+  --running:running;
+  background:var(--paper);position:relative;isolation:isolate
+}
+.ink[data-motion=paused]{--running:paused}
+.ink header{
+  background:var(--sky);color:var(--ink);border:0;
+  isolation:isolate
+}
+.ink header:before,.ink:before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--brocade) center/97px 97px;
+  pointer-events:none;opacity:.07;mask-image:linear-gradient(90deg,#000,transparent 27%,transparent 76%,#000)
+}
+.ink:before{opacity:.054;mask-image:linear-gradient(90deg,#000,transparent 16%,transparent 84%,#000)}
+.ink .brand{letter-spacing:.16em;color:#294647}
+.ink .flower{color:#a07d4a;width:42px;height:42px}
+.ink header button{color:#364b4c;font-weight:500;letter-spacing:.14em}
+.ink header button:hover,.ink header [aria-current]{color:var(--accent)}
+.ink header [aria-current]:after{
+  width:5px;height:5px;background:#a46950;transform:rotate(45deg);bottom:-3px
+}
+.ink header nav button:before{content:"";position:absolute;bottom:-1px;height:1px;width:60px;background:linear-gradient(90deg,transparent,#e6b56d,transparent);transform:scaleX(0);transition:transform .4s}
+.ink header nav button:is(:hover,:focus-visible,[aria-current]):before{transform:scaleX(1)}
+.ink header .tools svg{--paper:#dfe3e5;color:#526667;width:22px}
+.page-turn{display:none}
+.ink .page-turn{display:block;transform-origin:center;transition:transform .55s ease-out}
+.ink .tools button:is(:hover,:focus-visible) .page-turn{transform:scaleX(-1)}
+.ink .river{filter:saturate(.89)}
+.ink .landscape:not(.cinema){
+  background:var(--sky);border:0
+}
+.ink .landscape:not(.cinema):after{
+  background:linear-gradient(to top,var(--paper),#f3f2ebb3 3%,transparent 13%),
+    linear-gradient(100deg,#f5f0e8b8 0%,#f3eee883 27%,transparent 59%);
+  mask-image:linear-gradient(transparent,#000 15%)
+}
+.ink .landscape:not(.cinema) .river{mask-image:linear-gradient(transparent,#000 17%)}
+.ink .landscape.cinema:after{background:radial-gradient(ellipse 34% 56% at 21% 36%,#f5f0eac9,#eeeae6a3 53%,transparent 95%)}
+.ink .verse{color:#274144}
+.ink .verse b{background:#985447}
+.ink .poem{margin-left:10%}
+.ink .poem h1{
+  position:relative;width:clamp(306px,min(28vw,46vh),575px);aspect-ratio:2;
+  margin:0 0 0 -4px;
+  -webkit-text-stroke:0
+}
+.ink .poem h1:before{
+  content:"";position:absolute;inset:0;
+  mask:url(art/brush.png) left center/contain no-repeat;
+  background:linear-gradient(122deg,#233e41,#304a4c 60%,#516263);
+  opacity:.94
+}
+.ink .poem h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ink .poem h1 b{
+  position:absolute;writing-mode:vertical-rl;right:4%;top:9%;color:#a05a46;
+  letter-spacing:.04em;font:400 .237em/1.1 var(--hand);border:1.5px solid;border-radius:3px;
+  padding:.19em .05em;outline:1px solid;outline-offset:2px;transform:rotate(4deg)
+}
+.ink .poem p{margin:clamp(18px,2.7vh,35px) 0 clamp(21px,3.5vh,40px) 3px;color:#405353}
+.ink .action{
+  background:#934f44;color:#fff8e9;border-radius:8px;
+  box-shadow:0 5px 16px #723c2d1a;padding:14px 28px;letter-spacing:.17em
+}
+.ink .action:focus-visible{outline:2px solid var(--jade)}
+.ink .immerse{color:#304d4f}
+.ink .immerse:hover{color:var(--accent)}
+.ink .transport button{border-color:transparent;color:var(--jade);background:#f7f5ecdb}
+.ink .transport button:hover{color:#fff2d3;background:var(--jade)}
+.ink .portals{width:min(90%,1600px);padding-block:clamp(26px,4.6svh,70px)}
+.ink .portals button{gap:clamp(13px,1.45vw,26px);padding-block:2px;border-color:transparent}
+.ink .portals button+button:before{
+  content:"";position:absolute;left:0;top:0;height:100%;width:1px;
+  background:linear-gradient(transparent,#ad956c70,transparent)
+}
+.ink .portals strong{color:#314d4d;transition:color .3s}
+.ink .portals small{color:#586564}
+.ink .portals button:is(:hover,:focus-visible) strong{color:var(--accent)}
+.ink .portals .arrow{color:#917b5c}
+.ink .portals .emblem{width:clamp(60px,5.2vw,94px)}
+.ink .medallion{color:var(--jade);overflow:visible}
+.ink .medallion>circle,.ink .medallion>g:nth-of-type(-n+8){opacity:.63}
+.ink .portals button:first-child .emblem,.ink article .medallion{color:var(--accent)}
+.ink .portals button:last-child .emblem{color:#875749}
+.ink .portals .emblem{transition:transform .6s cubic-bezier(.17,.88,.34,1)}
+.ink .portals button:is(:hover,:focus-visible) .emblem{transform:scale(1.045)}
+.ink dialog{border:0;border-radius:15px;box-shadow:0 15px 55px #132e3236}
+.ink dialog::backdrop{background:#23393fb0}
+.ink+.switch{background:#e4e7e1;color:#405553;outline:none;box-shadow:0 6px 24px #2e49451f}
+.ink+.switch button:hover{background:#ffffff69}
+.ink+.switch button[aria-pressed=true]{background:#476361;color:#fffaf0;font-weight:500}
+.ink+.switch .dot{opacity:.8;width:7px;height:7px}
+.ink+.switch button[aria-pressed=true] .dot{background:#ead4af}
+.ink article h2{color:var(--jade)}
+.ink article h2 .medallion{width:60px}
+.ink article h3{font-family:var(--serif)}
+.ink article .action{font-size:15px}
+.ink .note{border-color:#c3a367}
+.ink .choice:hover{color:var(--jade)}
+.ink .choice:first-of-type{margin-top:0}
+.ink .close{color:var(--accent)}
+/* The outer frame stays still so the symbols remain legible at small sizes. */
+.medallion .taiji,.medallion .trigrams,.medallion .armillary{transform-origin:50px 50px}
+.medallion .taiji{animation:gilded-turn 32s linear infinite}
+.medallion .trigrams{animation:gilded-turn 96s linear infinite reverse;transition:rotate 1.3s cubic-bezier(.18,.68,.28,1)}
+.medallion .armillary{animation:gilded-turn 55s linear infinite}
+.medallion .trail{stroke-dasharray:24 100;animation:trace-stars 7s linear infinite}
+.medallion .light,.medallion .door{animation:wick 7s ease-in-out infinite}
+.medallion .spark{transform-origin:55px 68px;animation:twinkle 5.4s ease-in-out infinite}
+.medallion .lantern{animation:sway 3.8s ease-in-out infinite alternate;transform-origin:0 0}
+.medallion g:nth-last-child(2)>.lantern{animation-delay:-.6s}
+.medallion .lantern .light{animation-duration:2.7s}
+.medallion .door{animation-delay:-.75s}
+.ink .medallion *{animation-play-state:var(--running)}
+.ink:has(dialog[open]) .portals .medallion *{animation-play-state:paused}
+.ink[data-motion=running] .portals button:is(:hover,:focus-visible) .trigrams{rotate:45deg}
+.ink[data-motion=running] .portals button:is(:hover,:focus-visible) .trail{animation:illuminate 1.5s ease-out both}
+.ink[data-motion=running] .portals button:is(:hover,:focus-visible) :is(.door,.lantern .light){animation:none;opacity:1;filter:drop-shadow(0 0 3px #f7981c)}
+.ink[data-motion=running] .portals button:is(:hover,:focus-visible) .lantern{animation-duration:2.7s}
+@keyframes gilded-turn{to{transform:rotate(360deg)}}
+@keyframes trace-stars{from{stroke-dashoffset:24}to{stroke-dashoffset:-100}}
+@keyframes illuminate{from{stroke-dasharray:100;stroke-dashoffset:100}to{stroke-dasharray:100;stroke-dashoffset:0}}
+@keyframes wick{0%,36%,100%{opacity:.12}17%{opacity:1}}
+@keyframes twinkle{0%,100%{opacity:.57;transform:scale(.67)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+@media(max-width:1100px){
+  .ink .poem{margin-left:7%}.ink .portals{width:95%}
+  .ink .portals .emblem{width:60px}
+  .ink .portals button{padding-inline:1.6vw}
+}
+@media(max-width:850px){
+  .ink .poem{margin-left:5%}.ink .poem h1{width:288px}
+  .ink .portals .emblem{width:52px}.ink .portals button{gap:10px}
+}
+@media(max-width:700px){
+  .ink .flower{width:36px;height:36px}
+  .ink .poem{margin-left:6%}.ink .poem h1{width:clamp(173px,49vw,279px);margin-left:0}
+  .ink .poem p{margin:15px 0 16px 2px}
+  .ink .poem .action{padding:11px 17px}
+  .ink .immerse{background:#f4f2eaad;border-color:#8c9a9238;border-radius:7px}
+  .ink .portals{width:88%;padding-block:8px}.ink .portals button{gap:17px;padding:14px 0}
+  .ink .portals .emblem{width:54px}
+  .ink .portals button+button:before{height:1px;width:100%;background:linear-gradient(90deg,#bd9a5c60,#bd9a5c90,transparent)}
+  .ink .portals button+button:after{display:none}
+  .ink article h2 .medallion{width:46px}
+  .ink .landscape:not(.cinema) .river{mask-image:linear-gradient(transparent 8%,black 35%)}
+  .ink .landscape:not(.cinema):after{background:linear-gradient(to top,var(--paper),transparent 12%),linear-gradient(125deg,#f4f0e9dc 17%,transparent 60%)}
+  .ink .landscape.cinema:after{background:linear-gradient(135deg,#f1ede7b0,transparent 60%)}
+}
+@media(max-width:425px){
+  .ink .immerse{position:absolute;right:5%;top:26px;background:transparent;border:0;padding:0 5px;gap:6px}
+}
+@media(max-width:350px){
+  .ink .portals .emblem{width:46px}.ink .portals button{gap:12px}
+  .ink .poem p{margin:12px 0}.ink .poem{margin-top:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  .medallion .trail{opacity:0}.medallion .light{opacity:.45}
+}

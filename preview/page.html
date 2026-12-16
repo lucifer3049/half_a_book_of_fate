@@ -1,0 +1,115 @@
+<a class="skip-link" href="#main" @click.prevent="skipToMain">跳到主要內容</a>
+<div class="site" :class="[['ink','night','pop'][s.route==='home'?s.variant:0],{inner:s.route!=='home'}]" :data-motion="playing?'running':'paused'">
+  <header :inert="cinema">
+    <div class="brand">
+      <svg v-if="s.variant===0||s.route!=='home'" class="flower" viewBox="-32 -32 64 64" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+        <g v-for="n in 8" :transform="'rotate('+n*45+')'">
+          <path d="M0-6Q-13-16-5-24L0-30 5-24Q13-16 0-6Z" stroke-width="1.35"/>
+          <path d="M0-11Q-7-18 0-24Q7-18 0-11Z" fill="currentColor" stroke="none"/>
+          <path d="M6-15Q7-25 12-29Q13-22 6-15" fill="currentColor" stroke="none"/>
+        </g>
+        <circle r="9" fill="#a63321" stroke-width="1.5"/><circle r="4" fill="currentColor"/>
+      </svg>
+      <icon name="1" v-else-if="s.variant===1"/>
+      <svg v-else viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff5b38" d="M24 0l4 9 8-6 1 10 10-1-5 9 6 5-8 5 3 9-10-1-4 9-7-7-8 6-2-10-10 1 5-9-7-6 9-4-4-10 10 2 2-10 7 7Z"/><path d="M17 20v4m13-4v4m-12 5q6 7 12 0" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg>
+      半卷命書
+    </div>
+    <nav v-if="s.variant===0||s.route!=='home'" aria-label="主選單">
+      <button :aria-current="s.route==='home'?'page':undefined" @click="home">首頁</button>
+      <button v-for="(p,i) in paths" :aria-current="s.route===routes[i]?'page':undefined" @click="go(i)">{{p.name}}</button>
+    </nav>
+    <div class="tools">
+      <button v-if="s.variant!==0&&s.route==='home'" @click="show(3)">怎麼選？</button>
+      <button @click="show(4)"><icon name="book"/>關於本站</button>
+    </div>
+  </header>
+
+  <bazi-page v-if="s.route==='bazi'"/>
+  <ziwei-page v-else-if="s.route==='ziwei'"/>
+  <yuanchen-page v-else-if="s.route==='yuanchen'"/>
+  <main v-else-if="s.variant===0" class="scroll" id="main">
+    <section class="landscape" :class="{cinema}" :role="cinema?'dialog':'region'" :aria-modal="cinema||undefined" :aria-label="cinema?'早發白帝城，水墨長卷':'半卷命書，水墨行舟'" @pointerdown.self="splash">
+      <canvas ref="canvas" class="river" aria-hidden="true" @pointerdown="splash"></canvas>
+      <div v-if="cinema" class="verse">
+        <span>朝辭白帝彩雲間</span><span>千里江陵一日還</span>
+        <span>兩岸猿聲啼不住</span><span>輕舟已過萬重山</span>
+        <small>早發白帝城<b>李白</b></small>
+      </div>
+      <div v-else class="poem">
+        <h1><span>半卷讀命，半卷由你寫。</span><b aria-hidden="true">半卷</b></h1>
+        <p>從東方命理出發，<span>換個角度認識自己。</span></p>
+        <button class="action" @click="show(3)">從何開始<icon/></button>
+        <button class="immerse" ref="enter" @click="voyage(true)" title="全視窗欣賞《早發白帝城》"><icon name="expand"/>入畫</button>
+      </div>
+      <div class="transport">
+        <button v-if="cinema" @click="voyage(true)" aria-label="重播長卷" title="重播長卷"><icon name="replay"/></button>
+        <button @click="playing=!playing" :aria-label="playing?'暫停動畫':'播放動畫'" :title="playing?'暫停動畫':'播放動畫'"><icon :name="playing?'pause':'play'"/></button>
+        <button v-if="cinema" ref="exit" @click="voyage(false)" aria-label="退出入畫模式" title="返回首頁（Esc）"><icon name="close"/></button>
+      </div>
+    </section>
+    <nav class="portals" aria-label="探索主題" :inert="cinema">
+      <button v-for="(p,i) in paths" @click="go(i)">
+        <medallion :index="i" class="emblem"/>
+        <span><strong>{{p.name}}</strong><small>{{p.hint}}</small></span>
+        <icon class="arrow"/>
+      </button>
+    </nav>
+  </main>
+
+  <main v-else-if="s.variant===1" class="sky" id="main">
+    <div class="stars" aria-hidden="true">
+      <icon v-for="n in 6" name="star" :class="'glint g'+n" :style="{animationDelay:-n*0.73+'s'}"/>
+    </div>
+    <section class="constellations">
+      <h1>今夜，想讀懂什麼？</h1>
+      <div class="entry" v-for="(p,i) in paths" :class="{active:s.openRow===i}">
+        <button class="row" :aria-expanded="s.openRow===i" @click="s.openRow=s.openRow===i?-1:i">
+          <icon :name="String(i)"/><strong>{{p.name}}</strong><span>{{p.topic}}</span><icon name="plus"/>
+        </button>
+        <div class="reveal" v-show="s.openRow===i">
+          <p>{{p.intro}}</p>
+          <button @click="show(i)">認識{{p.name}}<icon/></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <main v-else class="magazine" id="main">
+    <h1><icon name="star"/>今天，想探索哪一面？<icon name="star"/></h1>
+    <p>選一張有感覺的圖，從你在意的事開始。</p>
+    <div class="prints">
+      <button v-for="(p,i) in paths" :class="'print p'+i" @click="show(i)">
+        <span class="picture"></span>
+        <span class="caption"><span><strong>{{p.topic}}</strong><small>{{p.name}}</small></span><icon/></span>
+      </button>
+    </div>
+  </main>
+  <dialog ref="modal" aria-labelledby="title" @click.self="modal.close()" @close="reading=false">
+    <article :key="view">
+      <button class="close" aria-label="關閉" @click="modal.close()"><icon name="close"/></button>
+      <template v-if="view===3">
+        <h2 id="title" tabindex="-1">從哪裡開始？</h2>
+        <p>選一個最接近你現在心情的問題。</p>
+        <button class="choice" v-for="(p,i) in paths" @click="go(i)">
+          <span>{{p.question}}<small>{{p.name}}</small></span><icon/>
+        </button>
+      </template>
+      <template v-else-if="view===4">
+        <h2 id="title" tabindex="-1">關於半卷命書</h2>
+        <p>如果命書只寫了半卷，另一半，你會怎麼寫？</p>
+        <p>這裡有兩種傳統命理的視角，也有一個透過想像整理心情的練習。你可以挑感興趣的主題慢慢看，生活的選擇留給自己。</p>
+        <p>這是首頁設計預覽，僅提供主題介紹，不會收集出生資料或產生個人命盤。</p>
+        <button class="action" @click="show(3)">選個主題<icon/></button>
+      </template>
+      <template v-else>
+        <h2 id="title" tabindex="-1"><medallion v-if="s.variant===0" :index="view"/><icon v-else :name="String(view)"/>{{item.name}}</h2>
+        <p>{{item.intro}}</p>
+        <h3>{{item.example}}</h3><p>{{item.more}}</p>
+        <h3>需要準備什麼？</h3><p>{{item.need}}</p>
+        <div class="note">{{view===2?'想像練習僅供自我探索。':'傳統命理僅供文化參考與自我探索。'}}本頁為介紹預覽。</div>
+        <button class="action" @click="go(view)">{{['開始排八字','開始排紫微','走進元辰宮'][view]}}<icon/></button>
+      </template>
+    </article>
+  </dialog>
+</div>
+<switcher v-if="!cinema&&s.route==='home'"/>

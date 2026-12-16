@@ -1,0 +1,32 @@
+<form class="birth" @submit.prevent="submit" aria-labelledby="birth-title">
+  <h2 id="birth-title">出生資料</h2>
+  <fieldset class="seg">
+    <legend>曆法</legend>
+    <label><input type="radio" value="solar" v-model="b.calendar">國曆</label>
+    <label><input type="radio" value="lunar" v-model="b.calendar">農曆</label>
+  </fieldset>
+  <label class="field">出生日期
+    <input type="date" v-model="b.date" required max="2026-12-16">
+  </label>
+  <div class="field">
+    <label for="birth-time">出生時間</label>
+    <input id="birth-time" type="time" v-model="b.time" :disabled="b.unknownTime">
+    <label class="check"><input type="checkbox" v-model="b.unknownTime">時辰不詳</label>
+    <small v-if="b.unknownTime">時柱與部分判讀會標示「無法判讀」，不會用猜的補上。</small>
+  </div>
+  <label class="field">出生地
+    <select v-model="b.place">
+      <option>臺北市</option><option>新北市</option><option>臺中市</option><option>臺南市</option><option>高雄市</option><option>花蓮縣</option><option>香港</option><option>其他城市…</option>
+    </select>
+    <small>用來換算當地時區與真太陽時。</small>
+  </label>
+  <fieldset class="seg">
+    <legend>性別</legend>
+    <label><input type="radio" value="女" v-model="b.gender">女</label>
+    <label><input type="radio" value="男" v-model="b.gender">男</label>
+  </fieldset>
+  <small class="why">性別只用來決定大運、大限的順逆方向。</small>
+  <label class="switch-row"><input type="checkbox" role="switch" v-model="b.trueSolar">以真太陽時排盤</label>
+  <button class="action" type="submit">{{label}}<icon/></button>
+  <p class="privacy"><icon name="lock"/>原型不會傳送或儲存你輸入的資料。</p>
+</form>
