@@ -2,13 +2,17 @@
 
 Red is confirmed together with T083 (Phase 2F) — `hbof.main` does not exist before then.
 The readiness state is driven directly through `app.state.ready` (research R-17), so
-these tests never run the lifespan and never need the ephemeris file.
+the factory tests never run the lifespan and never need the ephemeris file. The
+lifespan tests at the end (added in Phase 2F for T086) run it: it builds the service
+from the verified ephemeris (fail-fast otherwise), or uses an injected one, and flips
+`app.state.ready`.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -23,6 +27,7 @@ from hbof.shared.http.origin_guard import OriginGuardMiddleware
 from hbof.shared.http.rate_limit import RateLimitMiddleware
 from hbof.shared.http.security_headers import SecurityHeadersMiddleware
 from hbof.shared.http.trusted_proxy import TrustedProxyMiddleware
+from tests.conftest import real_ephemeris_path
 
 ALLOWED_ORIGIN = "https://app.example.com"
 SECURITY_HEADERS = {
@@ -262,3 +267,43 @@ def test_production_forwarded_proto_from_untrusted_peer_is_ignored() -> None:
         "/api/v1/calendar/birth-moment", headers={"X-Forwarded-Proto": "https"}
     )
     assert response.status_code == 403
+
+
+# --- lifespan: service wiring and readiness (T086; R-17, SPEC-011) --------------------
+
+
+def test_lifespan_builds_the_service_and_flips_readiness() -> None:
+    from hbof.calendar import CalendarService
+
+    app = create_app(_dev_settings(ephemeris_path=real_ephemeris_path()))
+    with TestClient(app) as client:
+        assert isinstance(app.state.calendar_service, CalendarService)
+        assert client.get("/healthz").status_code == 200
+    # Shut down: readiness is withdrawn again.
+    assert app.state.ready is False
+    assert TestClient(app).get("/healthz").status_code == 503
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_lifespan_refuses_to_start_without_a_verified_ephemeris(
+    tmp_path: Path, configured: bool
+) -> None:
+    from hbof.calendar import EphemerisIntegrityError
+
+    path = tmp_path / "missing.bsp" if configured else None
+    app = create_app(_dev_settings(ephemeris_path=path))
+    with pytest.raises(EphemerisIntegrityError), TestClient(app):
+        pass
+    assert getattr(app.state, "ready", False) is False
+
+
+def test_injected_service_is_used_without_loading_the_ephemeris(
+    calendar_service: object,
+) -> None:
+    from hbof.main import create_app as factory
+
+    app = factory(_dev_settings(), calendar_service=calendar_service)
+    assert app.state.calendar_service is calendar_service
+    with TestClient(app) as client:
+        assert client.get("/healthz").status_code == 200
+    assert app.state.calendar_service is calendar_service

@@ -1,0 +1,257 @@
+"""T082a: no input value reaches a log, stderr or response (SC-008, FR-032) — skeleton.
+
+The real app (`create_app()`) receives requests carrying the synthetic canary of
+`tests/conftest.py` (1987-06-05 04:32, longitude 123.4567, `Asia/Kolkata`) on every
+error path reachable in Phase 2F. The calendar endpoints do not exist yet (T101), so
+the cases that need a request body or an injected failure use probe routes mounted on
+the app instance inside this test only.
+
+Captured: the application's caplog records (rendered by the whitelist JSON formatter
+and by a plain formatter, plus every record attribute; the test client's own `httpx2`
+request log is not the application's and is left out), stderr written through a JSON
+handler, and the response body and headers. Every formatted form of the canary must
+appear 0 times.
+
+Only cases that are green in this phase are listed (no skip/xfail placeholders); the
+user stories add their `CAL_*` error paths in T094a, T108a, T121a, T133a, T149a and the
+success-path rules arrive with T156.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict
+
+from hbof.shared.config import AppSettings, Environment
+from hbof.shared.http.access_log import ACCESS_LOGGER_NAME, UNMATCHED_ROUTE
+from hbof.shared.logging import JsonFormatter
+from tests.conftest import SyntheticCanary
+
+ALLOWED_ORIGIN = "https://app.example.com"
+PROBE_PATH = "/api/v1/calendar/_probe"
+CRASH_PATH = "/api/v1/calendar/_crash"
+
+
+class _ProbeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    longitude: float
+    timezone: str
+
+
+def _app(canary: SyntheticCanary) -> FastAPI:
+    from hbof.main import create_app
+
+    app = create_app(
+        AppSettings(env=Environment.DEVELOPMENT, cors_allowed_origins=(ALLOWED_ORIGIN,))
+    )
+    app.state.ready = True
+
+    @app.post(PROBE_PATH)
+    def probe(body: _ProbeBody) -> dict[str, str]:
+        return {"ok": "yes"}
+
+    @app.post(CRASH_PATH)
+    def crash() -> dict[str, str]:
+        raise RuntimeError(
+            f"boom {canary.date_time} {canary.longitude} {canary.timezone}"
+        )
+
+    return app
+
+
+#: The test client's own loggers (the simulated browser, not the application).
+CLIENT_LOGGERS = ("httpx2", "httpcore2")
+
+
+def _is_application_record(record: logging.LogRecord) -> bool:
+    return record.name.split(".")[0] not in CLIENT_LOGGERS
+
+
+class _StderrJsonHandler(logging.Handler):
+    """Production-like JSON sink on whatever `sys.stderr` is at emit time.
+
+    pytest swaps (and closes) its capture streams between test phases, so the stream
+    is resolved per record instead of being bound when the fixture is set up.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFormatter(JsonFormatter())
+        self.addFilter(_is_application_record)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            sys.stderr.write(self.format(record) + "\n")
+        except Exception:
+            self.handleError(record)
+
+
+@dataclass
+class Captured:
+    caplog: pytest.LogCaptureFixture
+    capsys: pytest.CaptureFixture[str]
+
+    def records(self) -> list[logging.LogRecord]:
+        return [r for r in self.caplog.records if _is_application_record(r)]
+
+    def texts(self) -> list[str]:
+        """Every rendering of every captured record, plus captured stdout/stderr."""
+        plain = logging.Formatter(
+            "%(name)s %(levelname)s %(message)s %(pathname)s %(funcName)s"
+        )
+        json_formatter = JsonFormatter()
+        rendered: list[str] = []
+        for record in self.records():
+            rendered.append(json_formatter.format(record))
+            rendered.append(plain.format(record))
+            if record.exc_info:
+                rendered.append(plain.formatException(record.exc_info))
+            rendered.append(repr(record.__dict__))
+        out, err = self.capsys.readouterr()
+        return [*rendered, out, err]
+
+
+@pytest.fixture
+def captured(
+    caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
+) -> Iterator[Captured]:
+    caplog.set_level(logging.DEBUG)
+    # Production-like stderr sink: the whitelist JSON formatter on the root logger.
+    handler = _StderrJsonHandler()
+    root = logging.getLogger()
+    root.addHandler(handler)
+    try:
+        yield Captured(caplog=caplog, capsys=capsys)
+    finally:
+        root.removeHandler(handler)
+
+
+def _assert_no_canary(
+    canary: SyntheticCanary, captured: Captured, *responses: Any
+) -> None:
+    haystacks = captured.texts()
+    for response in responses:
+        haystacks.append(response.text)
+        haystacks.append(repr(list(response.headers.items())))
+    for form in canary.forms:
+        hits = [text for text in haystacks if form in text]
+        assert hits == [], f"canary form {form!r} leaked"
+    # The JSON lines on stderr are really there (the sink is not vacuous).
+    assert any('"event": "http_request"' in text for text in haystacks)
+
+
+def _error_code(response: Any) -> str:
+    return response.json()["error"]["code"]
+
+
+def _canary_body(canary: SyntheticCanary) -> dict[str, str]:
+    return {
+        "date_time": canary.date_time,
+        "longitude": canary.longitude,
+        "timezone": canary.timezone,
+    }
+
+
+def test_malformed_body_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    response = client.post(
+        PROBE_PATH,
+        json={
+            "longitude": f"{log_canary.longitude} {log_canary.timezone}",
+            "timezone": log_canary.timezone,
+        },
+    )
+    assert response.status_code == 400
+    assert _error_code(response) == "API_REQUEST_MALFORMED"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_canary_as_unknown_key_becomes_unknown_segment(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    response = client.post(
+        PROBE_PATH,
+        json={
+            "longitude": 1.0,
+            "timezone": "UTC",
+            log_canary.date_time: 1,
+            log_canary.timezone: 2,
+        },
+    )
+    assert response.status_code == 400
+    assert _error_code(response) == "API_REQUEST_MALFORMED"
+    fields = response.json()["error"]["details"]["fields"]
+    assert fields == ["body.<unknown>"]
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_payload_too_large_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    filler = json.dumps(_canary_body(log_canary)) * 100  # > 4 KiB
+    response = client.post(
+        "/api/v1/calendar/birth-moment",
+        content=filler.encode("utf-8"),
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert _error_code(response) == "API_PAYLOAD_TOO_LARGE"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_not_found_logs_unmatched_route_not_the_path(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    response = client.get(
+        f"/api/v1/calendar/{log_canary.date_time}/{log_canary.longitude}/"
+        f"{log_canary.timezone}",
+        params={"tz": log_canary.timezone},
+    )
+    assert response.status_code == 404
+    assert _error_code(response) == "API_NOT_FOUND"
+    access = [r for r in captured.records() if r.name == ACCESS_LOGGER_NAME]
+    assert [r.__dict__["route"] for r in access] == [UNMATCHED_ROUTE]
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_origin_not_allowed_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    response = client.post(
+        PROBE_PATH,
+        params={"at": log_canary.date_time},
+        json=_canary_body(log_canary),
+        headers={"Origin": "https://evil.example.net"},
+    )
+    assert response.status_code == 403
+    assert _error_code(response) == "API_ORIGIN_NOT_ALLOWED"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_internal_error_does_not_log_the_exception_message(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(log_canary))
+    response = client.post(CRASH_PATH, json=_canary_body(log_canary))
+    assert response.status_code == 500
+    assert _error_code(response) == "API_INTERNAL_ERROR"
+    assert response.json()["error"]["details"] == {}
+    exc_types = [r.__dict__.get("exc_type") for r in captured.records()]
+    assert "RuntimeError" in exc_types  # logged, but by type only
+    _assert_no_canary(log_canary, captured, response)
