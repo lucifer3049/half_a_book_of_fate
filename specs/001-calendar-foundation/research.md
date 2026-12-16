@@ -16,6 +16,12 @@
   - 3.15：發布僅兩個月。Skyfield 的 classifiers 只列到 3.13（它是純 Python，多半可用，但沒有宣告），風險較高。
   - 3.13：已進入 security-only，生命週期較短。
 - **風險**: Skyfield 1.55 的 classifiers 只宣告到 3.13。實作的第一個 Setup 任務 `MUST` 在 3.14 上跑完整的參考測試；若有不相容，退回 3.13，並在 plan 記錄。
+- **Setup 驗證結果（T006，2026-12-16；T010a 寫回）**：
+  - 環境：scratch venv（repo 外），`uv` 0.11.32 管理的 CPython **3.14.9**（Windows x86_64），skyfield 1.55、jplephem 2.24、numpy 2.5.5；星曆為 T013 下載的 DE440s（大小與 SHA-256 與 R-05 一致）。
+  - `load_file` 載入成功，段落涵蓋 JD 2396752.50–2506352.50（1849-12-25～2150-01-21）。
+  - 太陽視黃經（`earth.at(t).observe(sun).apparent().frame_latlon(ecliptic_frame)`）三個時點：2024-02-04T08:27:00Z → 314.999911°；2000-03-20T07:35:00Z → 359.999835°；1900-12-22T07:41:00Z → 270.042587°（探查用的近似時刻，不是交接參考值）。5 個時點的 NumPy 向量化求值正常。
+  - `Time.ut1` 可用。`Time.dut1`（UT1−UTC）實測：1900-01-01 為 44.159 秒、1950-01-01 為 13.252 秒、1971-01-01 為 1.234 秒、1972-01-01 為 0.039 秒；`ts.ut1(1900, 1, 1).utc_iso()` 為 `1899-12-31T23:59:16Z`。確認 1972 年前的 `Time.utc` 不是 UT1（R-04 已知事實）。
+  - **結論**：相容，維持 Python 3.14，不退回 3.13（OD-11）。`requires-python = ">=3.14,<3.15"` 已由 T005 寫入 `backend/pyproject.toml`。完整參考測試在鎖定版本上的結果由 T102 補記。
 
 ## R-02 已鎖定技術棧與既有建議工具鏈的版本
 
@@ -136,6 +142,11 @@
   4. 執行期透過 `Loader`／`load_file` 開啟**本機路徑**，路徑由環境變數 `HBOF_EPHEMERIS_PATH` 指定。啟動時驗證 SHA-256，不符即拒絕啟動。**執行期 `MUST NOT` 連網下載**；Skyfield timescale 使用 `builtin=True`（內建表，不下載 IERS 檔）。
   5. **CI**：`actions/cache` 以 manifest 的 SHA-256 為 key。cache miss 時，在測試前的獨立 step 執行 fetch 腳本（網路只出現在準備階段）；測試 step 隔離網路：**不新增依賴**（不用 pytest-socket），改以 conftest 的 autouse fixture monkeypatch `socket.socket.connect`，測試中任何連網都會失敗。
   6. **Docker**：多階段建置時在 builder stage 下載並驗證（支援可選 build-arg 注入本機星曆檔或 mirror URL，仍強制驗證 SHA-256），再 COPY 到 runtime image（唯讀，搭配 `PYTHONDONTWRITEBYTECODE=1`）。執行期不需網路（2026-12-16，plan R3-11）。
+- **第二次獨立下載比對（T013，2026-12-16）**：
+  - 時間：2026-12-16T13:05:56Z～13:07:15Z，距研究期首次下載（2026-12-14）兩天，屬「不同時間」。
+  - 方式：從 `https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de440s.bsp` 以 `curl` 下載到 repo 外的 scratch 目錄。HTTP 回應為 `200 OK`、`Content-Length: 32726016`、`Last-Modified: Tue, 22 Dec 2020 00:56:36 GMT`、`ETag: "5fe14444-1f35c00"`。
+  - 結果：檔案大小 **32,726,016 bytes**。SHA-256 以兩個工具分別計算（Git Bash `sha256sum` 與 PowerShell `Get-FileHash`），都是 `c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2`，與首次信任值一致。⛔ 停止規則未觸發。
+  - 已依此寫入 `backend/src/hbof/calendar/astronomy/ephemeris_manifest.json`（T014）。`.bsp` 不進 Git。
 - **Alternatives considered**:
   - 提交 `.bsp` 到 Git 或 Git LFS：前者 repo 膨脹；後者增加基礎設施與費用（YAGNI）。
   - 用 `jplephem excerpt` 裁成只含 1898–2102、只含 Sun/EMB/Earth/Moon 的小檔：可把映像縮小，但多一個產生步驟與一份要鎖定的衍生檔。列為未來的最佳化選項，本功能不做。
@@ -344,6 +355,13 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
     - `Asia/Taipei` 1979 DST 結束：UTC 1979-09-30 15:00，當地 1979-09-30 23:59:59（+09:00）之後回到 1979-09-30 23:00（+08:00），即 **1979-09-30 23:00–23:59 出現兩次**（晚子時重複）。等級 B「1979-09-30 晚子時」的窗口為 UTC 1979-09-30 14:00～16:00，換成標準時刻為 22:00～24:00，跨亥時與晚子時；等級 C「1979-09-30、時辰不詳」的窗口為 UTC 1979-09-29 15:00～1979-09-30 16:00（25 小時）。
     - 1946–1961、1974、1975 的切換同樣在當地 00:00 前後（開始：00:00 → 01:00；結束：24:00 → 23:00）；1937-10-01 00:00（+08）→ 01:00（+09）；1945 年回到 +08:00 的切換為 UTC 1945-09-20 16:00，當地 **1945-09-21 01:00（+09）→ 00:00（+08）**，重複的是 1945-09-21 00:00–00:59（早子時）。
     - 整日不存在的例子：`Pacific/Apia` 2011-12-29 23:59:59（−10:00）之後直接是 2011-12-31 00:00（+14:00），**2011-12-30 整日不存在**；等級 C 輸入該日回 `CAL_NONEXISTENT_LOCAL_TIME`（`gap_minutes = 1440`）。
+  - **鎖定版本再確認（T010，2026-12-16；T010a 寫回）**：在 `uv sync --locked` 建立的環境（CPython 3.14.9、tzdata 2026.6）中，以 `zoneinfo.reset_tzpath(to=[])` 強制只用 tzdata 套件，逐分鐘掃描：
+    - `tzdata.IANA_VERSION == "2026f"`，證實「2026.6 ↔ 2026f」的推定。
+    - `Asia/Taipei` 1979 DST 開始：UTC 1979-06-30 16:00，當地 23:59（+08:00，`dst = 0`）之後是 1979-07-01 01:00（+09:00，`dst = 1h`）；1979-07-01 00:00–00:59 的 60 分鐘中存在 0 分鐘。
+    - `Asia/Taipei` 1979 DST 結束：UTC 1979-09-30 15:00，當地 23:59（+09:00，`dst = 1h`）之後回到 1979-09-30 23:00（+08:00，`dst = 0`）；1979-09-30 23:30 的 `fold = 0` 為 UTC 14:30、`fold = 1` 為 UTC 15:30。
+    - `Pacific/Apia`：UTC 2011-12-30 10:00，當地 2011-12-29 23:59（−10:00，`dst = 1h`）之後是 2011-12-31 00:00（+14:00，`dst = 1h`）；2011-12-30 的 1,440 分鐘中存在 0 分鐘。
+    - `Europe/Dublin` 負 DST：2024-01-15 12:00 為 `utcoffset = 0`、`dst = −1h`（GMT）；2024-07-15 12:00 為 `utcoffset = +1h`、`dst = 0`（IST）。與上方「當地標準偏移與負 DST 規則」的實測紀錄一致。
+    - 以上結果與 tzdata 2025c 的研究期紀錄一致，沒有差異。
 - **DST 期間（不限切換日）的日期與晚子時判定**（第 2 輪審查 SPEC-R2-001；專案負責人 2026-12-15 核准，plan R12；spec FR-022）：
   - **基準**：判定用日期、有效日期、日柱、原與有效農曆日期、時辰與晚子時一律以當地標準時刻判定（FR-003、`li-fa-he-xin.md` §8.7）。窗口的每個實際時刻 t 換成標準時刻 `s(t) = t + standard_offset(t)`，再依 `s(t)` 的日期、時辰與 `late_zi_day` 求判定用日期 `j(t)` 與有效日期 `e(t)`。集合 `{j(t)}`、`{e(t)}` 各只有一個值時才回傳；否則依它推得而值不唯一的欄位為 `null`、列入 `undetermined_fields`，並附 `DATE_AMBIGUOUS_UNDER_DST`（`affected_fields` 列出這些欄位）。不並列日柱候選（`CandidateSet` 只用於「節」交接）。
   - **等級 C／D 的既有慣例**（FR-022）：`s(t)` 落在輸入民用日期 D 當日晚子時 `[D 23:00, D+1 00:00)` 時，`e(t)` 以 D 計（不因 `advance` 並列 D+1）；`advance` 且這一段非空時輸出 `LATE_ZI_ADVANCE_POSSIBLE`。前一日 D−1 的晚子時（DST 期間鐘錶 D 00:00–00:59）不屬此慣例：`advance` 下 `e(t) = D`，`no_advance` 下 `e(t) = D − 1`。等級 B 沒有此慣例。
@@ -431,6 +449,10 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `equation_of_time.csv` 等。
   - 每個 CSV 旁邊放一個 `*.provenance.json`：來源名稱、URL、查詢參數、取得時間、原始檔 SHA-256、產生腳本版本、時間尺度、捨入方式、授權說明與出處聲明。案例取自專案素材的 fixture（`sexagenary_cases.csv`）另記錄所依據的素材檔名、章節、素材檔頭的 `version`（八字素材目前為 2.1.1）與該素材檔的 git blob SHA，讓素材勘誤前後的 fixture 可以區分（第 2 輪審查 SPEC-R2-005，plan R16）。
 - **產生 fixture 的工具依賴**（OD-06 核准，只在 `tools` dependency group，不進 runtime image）：`lunar_python`（MIT）、`ephem`（MIT）。.NET 表從 dotnet/runtime 的 `.cs` 原始檔解析，不需要依賴；CWA、USNO 以標準庫 `urllib` 下載。版本在 Setup 任務鎖定，並寫入 provenance。
+  - **T008 查證與鎖定結果（2026-12-16；T010a 寫回）**：
+    - `lunar_python` **1.5.0**：PyPI 最新穩定版（上傳 2026-12-10）；`license: MIT`，classifier 為 `License :: OSI Approved :: MIT License`；`requires_python >=3.8`，classifiers 只列到 3.13。PyPI 只提供 sdist；sdist 為純 Python（setuptools，套件內只有 `.py`，沒有 C 擴充）。Windows CPython 3.14.9 以 uv 建置並安裝成功，可 import 並計算（2024 立春為 `2024-02-04 16:27:07`）。Linux 安裝同一份純 Python sdist（uv 對 `x86_64-manylinux_2_28`、Python 3.14 的 dry-run 解析成功）。
+    - `ephem` **4.2.1**：PyPI 最新穩定版（上傳 2026-02-28）；`license: MIT`，classifiers 含 3.14。有 `cp314-cp314-win_amd64` 與 `cp314-cp314-manylinux2014_x86_64`（同時標 manylinux_2_17／2_28）wheel；Windows 3.14.9 安裝與 import 成功（`ephem.delta_t`、`next_vernal_equinox` 可用）。
+    - 兩者以 `==` 鎖定在 `backend/pyproject.toml` 的 `tools` group。`uv.lock` 以 `required-environments`（Windows AMD64、Linux x86_64）加上 `no-build-package = ["numpy", "ephem"]` 確保兩個平台都以 wheel 安裝這兩個二進位套件。⛔ 停止規則未觸發。
 - **授權決策（OD-06，2026-12-14 核准）**：
   - 提交「衍生的精簡事實表」（月首日期、節氣時刻）；**不提交任何原始檔**。
   - `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 收錄：.NET、`lunar_python`、PyEphem 的 MIT 授權聲明；CWA 依政府資料開放授權條款附件格式的顯名；USNO 的出處說明。
@@ -472,10 +494,15 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | 測試 | `pytest`：unit、contract、integration、reference、determinism；網路隔離 | 否 |
 | SAST（進階） | GitHub CodeQL（公開 repo 免費；私有 repo 需 GitHub Advanced Security）。依 repo 可見性決定（OD-08） | 否（GitHub 服務） |
 | 密鑰掃描 | Gitleaks（直接執行 binary；`gitleaks-action` 對組織帳號需要授權金鑰〔一般性已知事項，未逐字查證〕） | 否（建議工具鏈） |
-| 依賴漏洞 | Trivy `fs` 掃描 lockfile〔Trivy 是否支援 `uv.lock` 本次未查證〕；不支援時改用 **pip-audit 2.10.1**（Apache-2.0，2026-06-10，PyPA）掃 `uv export` 的需求檔。觸發：PR，以及每週排程（`schedule` cron）；修補時限見下方 | pip-audit 為備案（OD-07 已於 2026-12-14 核准） |
+| 依賴漏洞 | Trivy `fs` 掃描 `uv.lock`（T009 已證實支援，見下方）；不支援時才改用 **pip-audit 2.10.1**（Apache-2.0，2026-06-10，PyPA）掃 `uv export` 的需求檔。觸發：PR，以及每週排程（`schedule` cron）；修補時限見下方 | 否：T009 證實 Trivy 支援 `uv.lock`，不加入 pip-audit（OD-07） |
 | 容器映像掃描（main／發版關卡） | Trivy image | 否 |
 | E2E | 本功能沒有前端，依憲法「尚無對應前端……不偽造通過」暫不啟用 | — |
 
+- **Trivy 對 `uv.lock` 的支援（T009，2026-12-16；T010a 寫回）**：
+  - 本機未安裝 Trivy，因此從官方 GitHub release 下載 Trivy **v0.77.0** Windows 二進位到 scratch 目錄（repo 外），SHA-256 `a9edb7f1…5ceb` 與 release 的 `trivy_0.77.0_checksums.txt` 相符。
+  - 對 T012 實際產生的 `backend/uv.lock`（連同 `pyproject.toml` 複製到 scratch 目錄）執行 `trivy fs --scanners vuln`：Trivy 以 `Type: uv` 解析 lockfile（log：`[uv] Detecting vulnerabilities...`）。
+  - 預設只列 runtime 依賴 21 個（log：`Suppressing dependencies for development and testing`）；加上 `--include-dev-deps` 後涵蓋全部 34 個（含 dev 與 tools group 的 pytest、ruff、pyright、httpx、lunar-python、ephem）。兩次掃描的漏洞數都是 0（`--severity HIGH,CRITICAL --exit-code 1` 亦通過）。
+  - **結論**：Trivy `fs` 支援 `uv.lock`。依 OD-07 採用 Trivy，**不**加入 pip-audit，`pyproject.toml` 不變。CI 的 deps job `MUST` 加 `--include-dev-deps`，dev 與 tools group 才會納入掃描。
 - **依賴漏洞修補時限**（憲法 VII「第三方依賴之高危漏洞 `MUST` 納入治理並限期修補」；D3，專案負責人 2026-12-15 核准；plan「依賴漏洞修補政策」）：自漏洞揭露或偵測之日起，Critical 於 7 日內、High 於 30 日內修補。依賴掃描除 PR 外每週排程執行一次，確保沒有新 PR 時也能發現新揭露的漏洞。依賴升版依 R-07 升規則版本 PATCH 並重跑全部參考測試。
 
 ## R-17 測試依賴
@@ -494,7 +521,10 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - **請求 schema 只檢查型別**（2026-12-14 tasks 階段決議，專案負責人核准）：月份、日期、時分、時辰、流派設定值等範圍與合法性由領域層驗證，回傳 spec 規定的 `CAL_*` 錯誤碼（FR-012、FR-031），不在 schema 層回 400 `API_REQUEST_MALFORMED`。回應 schema 保留完整範圍限制。
 
 - **httpx 0.29.0**（BSD-3-Clause，2026-11-26）：Starlette `TestClient` 需要 httpx〔依 Starlette 一貫的文件說明；實作時確認 starlette 1.10 仍然如此〕。契約與整合測試需要它，屬新依賴，已核准（OD-02，2026-12-14；只在 dev group）。
-- **lunar_python**（MIT）、**ephem**（PyEphem，MIT）：只用於 `backend/tests/reference/tools/` 的 fixture 產生腳本，放在獨立的 `tools` dependency group。屬新依賴，OD-06 一併核准（2026-12-14）。版本在 Setup 任務查證並鎖定。
+  - **T007 查證結果（2026-12-16；T010a 寫回）**：Starlette 1.10.0 的 `starlette/testclient.py` 先嘗試 `import httpx2`，失敗時退回 `import httpx`，並發出 `StarletteDeprecationWarning`（"Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead."）；兩者都沒有時拋 `RuntimeError`（"requires the httpx2 package"）。另外，Starlette `full` extra 宣告 `httpx2>=2.0.0` 與 `httpx<0.29.0,>=0.27.0`，所以 httpx 0.29.0 超出 Starlette 宣告的上限。
+  - scratch 實測（CPython 3.14.9、starlette 1.10.0）：沒有任何 HTTP client 套件時，`from starlette.testclient import TestClient` 失敗；安裝 httpx 0.29.0 後可以 import（同時出現上述 DeprecationWarning），對最小 Starlette app 的 `GET /` 回 200。
+  - **結論**：TestClient 仍需要 HTTP client 套件，T005 已把 httpx 0.29.0 納入 dev group（依 OD-02）。`httpx2`（PyPI 最新 2.18.1，BSD-3-Clause，pydantic/httpx2）是 Starlette 建議的新套件，但屬未核准的新依賴，**未採用**；是否改用 `httpx2` 由專案負責人決定。測試輸出會出現這個 DeprecationWarning，未以 `filterwarnings` 抑制。
+- **lunar_python**（MIT）、**ephem**（PyEphem，MIT）：只用於 `backend/tests/reference/tools/` 的 fixture 產生腳本，放在獨立的 `tools` dependency group。屬新依賴，OD-06 一併核准（2026-12-14）。版本在 Setup 任務查證並鎖定：T008（2026-12-16）鎖定 `lunar_python==1.5.0`、`ephem==4.2.1`，查證細節見 R-13「產生 fixture 的工具依賴」。
 - hypothesis 6.173.3（MPL-2.0）：農曆往返一致性可以對支援範圍內全部約 73,000 個日期逐一驗證，不需要 property-based 抽樣。不採用。
 - pytest-cov：憲法沒有要求覆蓋率門檻。不採用（YAGNI）。
 - pydantic-settings：設定項很少，用標準庫 `os.environ` 加一個 frozen dataclass 即可。不採用。

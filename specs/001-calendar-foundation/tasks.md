@@ -54,19 +54,19 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 **Purpose**：建立專案骨架、鎖定依賴、完成 plan「風險與未查證事項」中的 Setup 驗證項，並把每項結果寫回 research.md
 
-- [ ] T003 依 plan.md Project Structure 建立目錄骨架與 `__init__.py`：`backend/src/hbof/`、`backend/src/hbof/shared/http/`、`backend/src/hbof/calendar/{domain,astronomy,timezone,data,application,api}/`、`backend/tests/{unit/calendar/astronomy,unit/shared/http,unit/scripts,reference/fixtures,reference/tools,contract,integration,perf}/`、`backend/scripts/`
-- [ ] T004 [P] 在 `.gitignore` 新增 `*.bsp` 與 `backend/.cache/`（R-05）
-- [ ] T006 [P] 在 scratch 環境探查驗證 Python 3.14 與 skyfield 1.55、jplephem 2.24、numpy 2.5.5 的相容性（R-01；**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）：
+- [x] T003 （完成 2026-12-16；`tests/` 各層也加 `__init__.py`，空目錄 `tests/reference/fixtures/`、`tests/reference/tools/` 以 `.gitkeep` 保留）依 plan.md Project Structure 建立目錄骨架與 `__init__.py`：`backend/src/hbof/`、`backend/src/hbof/shared/http/`、`backend/src/hbof/calendar/{domain,astronomy,timezone,data,application,api}/`、`backend/tests/{unit/calendar/astronomy,unit/shared/http,unit/scripts,reference/fixtures,reference/tools,contract,integration,perf}/`、`backend/scripts/`
+- [x] T004 [P] （完成 2026-12-16）在 `.gitignore` 新增 `*.bsp` 與 `backend/.cache/`（R-05）
+- [x] T006 [P] （完成 2026-12-16：CPython 3.14.9 相容，維持 3.14；結果見 research R-01）在 scratch 環境探查驗證 Python 3.14 與 skyfield 1.55、jplephem 2.24、numpy 2.5.5 的相容性（R-01；**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）：
   - 在 scratch 環境載入 DE440s，計算 3 個時點的太陽視黃經。
   - 確認 `Time.ut1` 可用，且 1972 年前的 `Time.utc` 不是 UT1（R-04 已知事實）。
   - 若不相容則決定退回 3.13（OD-11）；最終 Python 版本交由 `T005` 寫入 `pyproject.toml`，驗證結果交由 `T010a` 寫回 `research.md` R-01。
   - 完整參考測試在鎖定 Python 版本上的結果於 `T102` 補記。
-- [ ] T007 [P] 在 scratch 環境探查驗證 Starlette 1.10.0 的 `TestClient` 是否仍需要 httpx（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）。結果交由 `T005` 決定是否於 dev group 納入 `httpx 0.29.0`，並交 `T010a` 寫回 `research.md` R-17
-- [ ] T008 [P] 於 PyPI 查證 `lunar_python` 與 `ephem` 的最新穩定版（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）：
+- [x] T007 [P] （完成 2026-12-16：TestClient 仍需要 HTTP client 套件。它優先用 `httpx2`，退回 `httpx` 時發出 DeprecationWarning；已納入已核准的 httpx 0.29.0，是否改用 `httpx2` 待負責人決定；見 R-17）在 scratch 環境探查驗證 Starlette 1.10.0 的 `TestClient` 是否仍需要 httpx（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）。結果交由 `T005` 決定是否於 dev group 納入 `httpx 0.29.0`，並交 `T010a` 寫回 `research.md` R-17
+- [x] T008 [P] （完成 2026-12-16：`lunar_python==1.5.0`〔MIT，純 Python sdist〕、`ephem==4.2.1`〔MIT，有 cp314 win_amd64／manylinux x86_64 wheel〕；⛔ 未觸發；見 R-13）於 PyPI 查證 `lunar_python` 與 `ephem` 的最新穩定版（**本任務不編輯 `pyproject.toml` 與 `research.md`**，SPEC-009）：
   - 確認 PyPI 授權為 MIT，並確認目標 Python 版本在 Windows 與 Linux 皆有對應 wheel 或可正常安裝（`ephem` 為 C 擴充，SPEC-015）。
   - 鎖定版本交由 `T005` 寫入 `pyproject.toml` tools group，查證結果交 `T010a` 寫回 `research.md` R-13、R-17。
   - ⛔ 無法在鎖定的 Python 版本（Windows／Linux）上安裝時，停止並提報負責人。
-- [ ] T005 （依賴 T003、T006–T008；非 [P]，SPEC-009、SPEC-015）一次寫入確定版 `backend/pyproject.toml`：
+- [x] T005 （完成 2026-12-16：建置後端用 `uv_build`〔src layout〕；`constraint-dependencies` 固定 numpy 2.5.5、jplephem 2.24、starlette 1.10.0；跨平台以 `required-environments`〔Windows AMD64、Linux x86_64〕加 `no-build-package = [numpy, ephem]` 達成；ruff 的 `tests/**` 忽略 S101〔pytest assert〕；`tests/**` 另排除 `TID251`〔python-interface §1 的邊界限制只針對產品模組；測試需匯入內部子模組；專案負責人 2026-12-16 核准〕）（依賴 T003、T006–T008；非 [P]，SPEC-009、SPEC-015）一次寫入確定版 `backend/pyproject.toml`：
   - 專案名稱 `hbof`，`requires-python` 依 `T006` 結果設定（預設 `">=3.14,<3.15"`，不相容時退回 3.13）。
   - runtime 依賴：fastapi 0.168.0、uvicorn 0.57.0（不含 `[standard]`）、pydantic 2.14.4、skyfield 1.55、tzdata 2026.6。
   - dev group：pytest 9.2.0、ruff 0.17.7、pyright 1.1.414，並依 `T007` 結果決定是否納入 httpx 0.29.0。
@@ -75,27 +75,27 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - ruff：啟用 `S`、`B`、`UP`、`I`、`DTZ`、`TID251`。`TID251` 禁止從 `hbof.calendar` 以外 import `hbof.calendar.domain`、`.astronomy`、`.timezone`（`hbof/calendar/**` 以 per-file-ignores 排除），依 python-interface §1。
   - pyright：`strict`，範圍 `src/`。
   - pytest：markers `perf`、`reference`；預設 `-m "not perf"`。
-- [ ] T012 （依賴 T005；SPEC-009、SPEC-015）產生跨平台相容（確認 Windows 與 Linux 平台 wheel 皆可解析）的 `backend/uv.lock`，並執行 `uv sync --locked --all-groups`
-- [ ] T009 [P] （依賴 T012，可與 T010、T011 平行；SPEC-009）以實生成的 `backend/uv.lock` 驗證 Trivy `fs` 是否支援 `uv.lock`，結果交 `T010a` 寫回 `research.md` R-16。若不支援，依 OD-07 **由本任務單獨**把 `pip-audit 2.10.1` 加入 `backend/pyproject.toml` 的 dev group 並重跑 `uv lock` 與 `uv sync --locked --all-groups`（改掃 `uv export` 產生的需求檔）
-- [ ] T010 [P] （依賴 T012，可與 T009、T011 平行；SPEC-006、SPEC-009）於已安裝環境確認 `tzdata.IANA_VERSION == "2026f"`（驗證 R-11 的「2026.6 ↔ 2026f」推定），以鎖定版本重新確認 R-11 所列的 `Asia/Taipei` 1979 與 `Pacific/Apia` 2011 DST 切換時刻，並確認 `Europe/Dublin` 負 DST 行為（2024-01-15 `utcoffset=0`, `dst=-1h`；2024-07-15 `utcoffset=+1h`, `dst=0`）；結果交 `T010a` 寫回 `research.md` R-11（本任務不修改 `pyproject.toml` 與 `research.md`）
-- [ ] T010a 收斂寫回（非 [P]；依賴 T006–T010；SPEC-006、SPEC-009，plan R6／R3-09）：唯一收斂把 T006–T010 的驗證結果寫回 `research.md`——R-01（T006）、R-17（T007、T008）、R-13（T008）、R-16（T009）、R-11（T010）。Phase 1 中只有本任務與非 [P] 的 `T013`（R-05）編輯 `research.md`，避免平行任務互相覆寫
-- [ ] T011 [P] （依賴 T012）建立契約測試共用工具 `backend/tests/contract/conftest.py`（依 plan TD-2、R3-01、research R-17，不新增依賴）：
+- [x] T012 （完成 2026-12-16：`uv lock` 解析 34 個套件，`required-markers` 為 Windows AMD64／Linux x86_64；`uv sync --locked --all-groups` 成功）（依賴 T005；SPEC-009、SPEC-015）產生跨平台相容（確認 Windows 與 Linux 平台 wheel 皆可解析）的 `backend/uv.lock`，並執行 `uv sync --locked --all-groups`
+- [x] T009 [P] （完成 2026-12-16：Trivy v0.77.0 支援 `uv.lock`〔`Type: uv`〕，0 個漏洞；不加入 pip-audit，`pyproject.toml` 不變；見 R-16）（依賴 T012，可與 T010、T011 平行；SPEC-009）以實生成的 `backend/uv.lock` 驗證 Trivy `fs` 是否支援 `uv.lock`，結果交 `T010a` 寫回 `research.md` R-16。若不支援，依 OD-07 **由本任務單獨**把 `pip-audit 2.10.1` 加入 `backend/pyproject.toml` 的 dev group 並重跑 `uv lock` 與 `uv sync --locked --all-groups`（改掃 `uv export` 產生的需求檔）
+- [x] T010 [P] （完成 2026-12-16：`IANA_VERSION == "2026f"`；Taipei 1979、Apia 2011、Dublin 負 DST 都符合預期；見 R-11）（依賴 T012，可與 T009、T011 平行；SPEC-006、SPEC-009）於已安裝環境確認 `tzdata.IANA_VERSION == "2026f"`（驗證 R-11 的「2026.6 ↔ 2026f」推定），以鎖定版本重新確認 R-11 所列的 `Asia/Taipei` 1979 與 `Pacific/Apia` 2011 DST 切換時刻，並確認 `Europe/Dublin` 負 DST 行為（2024-01-15 `utcoffset=0`, `dst=-1h`；2024-07-15 `utcoffset=+1h`, `dst=0`）；結果交 `T010a` 寫回 `research.md` R-11（本任務不修改 `pyproject.toml` 與 `research.md`）
+- [x] T010a （完成 2026-12-16）收斂寫回（非 [P]；依賴 T006–T010；SPEC-006、SPEC-009，plan R6／R3-09）：唯一收斂把 T006–T010 的驗證結果寫回 `research.md`——R-01（T006）、R-17（T007、T008）、R-13（T008）、R-16（T009）、R-11（T010）。Phase 1 中只有本任務與非 [P] 的 `T013`（R-05）編輯 `research.md`，避免平行任務互相覆寫
+- [x] T011 [P] （完成 2026-12-16：fixtures 為 `openapi_contract`、`openapi_diff`、`assert_matches_contract`、`response_validator`；自我檢查 `tests/contract/test_contract_tooling.py` 10 passed）（依賴 T012）建立契約測試共用工具 `backend/tests/contract/conftest.py`（依 plan TD-2、R3-01、research R-17，不新增依賴）：
   - 以標準庫 `json` 載入 `specs/001-calendar-foundation/contracts/openapi.json`（已對齊 Pydantic v2 原生 JSON Schema 結構：`anyOf`、具名 `$ref` 子模型、選填請求欄位 `anyOf: [T, null]`，SPEC-001）。
   - 提供「`app.openapi()` 與契約檔正規化後相等」的檢查，以及用 Pydantic 回應模型驗證回應 body 的 helper。
   - 正規化規則（R-17，2026-12-16 修訂）：契約檔是單一真相來源；比對 `(path, method)` 集合，以及每個 component schema 的屬性名稱、`required`、`type`、`enum`、`const`、`anyOf`／`oneOf`／`discriminator` 結構與 `$ref` 目標；忽略 `description`、`examples`、`example`、`summary`、`title` 與所有 `x-*` 鍵；**明確忽略 FastAPI 自動注入 `components/schemas` 的 `HTTPValidationError` 與 `ValidationError` schemas**；**正規化 `anyOf` 分支順序**（排序後比對）。差異時列出差異路徑。
   - 附自我檢查案例：對契約副本改動一個 `required` 或 `enum` 時必須判定不相等；只改 `description`、調換 `anyOf` 分支順序或加入 `HTTPValidationError`／`ValidationError` 時必須判定相等。
   - 契約測試任務（T082b、T094、T108、T121、T133、T149、T158）都使用這個工具。
-- [ ] T013 從不同網路或不同時間第二次獨立下載 `de440s.bsp`，比對大小 32,726,016 bytes 與 SHA-256 `c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2`，結果寫回 research.md R-05。⛔ 不一致時停止並提報，不得寫入 manifest
-- [ ] T014 依 R-05 撰寫 `backend/src/hbof/calendar/astronomy/ephemeris_manifest.json`（`file`、`url`、`bytes`、`sha256`、`source_last_modified`、`coverage`、`retrieved_at`）（依賴 T013）
-- [ ] T015 [P] 撰寫 `backend/tests/unit/scripts/test_fetch_ephemeris.py`（SPEC-011，R-05），以本機假檔與 monkeypatch 的 `urlopen`（不依賴網路）驗證：
+- [x] T013 （完成 2026-12-16：32,726,016 bytes，SHA-256 一致；⛔ 未觸發；見 R-05）從不同網路或不同時間第二次獨立下載 `de440s.bsp`，比對大小 32,726,016 bytes 與 SHA-256 `c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2`，結果寫回 research.md R-05。⛔ 不一致時停止並提報，不得寫入 manifest
+- [x] T014 （完成 2026-12-16）依 R-05 撰寫 `backend/src/hbof/calendar/astronomy/ephemeris_manifest.json`（`file`、`url`、`bytes`、`sha256`、`source_last_modified`、`coverage`、`retrieved_at`）（依賴 T013）
+- [x] T015 [P] （完成 2026-12-16：14 個測試，另含「非 https 的 mirror 一律拒絕」）撰寫 `backend/tests/unit/scripts/test_fetch_ephemeris.py`（SPEC-011，R-05），以本機假檔與 monkeypatch 的 `urlopen`（不依賴網路）驗證：
   - checksum 相符時保留檔案；不符時刪檔、以非零碼結束、不留下部分檔。
   - 逾時（30 秒）與指數退避重試（3 次）：短暫失敗後重試成功、連敗 3 次以非零碼失敗且不留殘檔。
   - `--local-file <path>`：從本機檔案複製並強制驗證 SHA-256（相符通過、不符刪檔失敗）。
   - 可選 mirror URL（`--mirror-url` 或 `HBOF_EPHEMERIS_MIRROR_URL`）：主來源失敗或指定 mirror 時取得檔案，且仍強制驗證大小與 SHA-256。
-- [ ] T016 建立 `backend/scripts/fetch_ephemeris.py` 樁並執行 T015 確認 Red，再以只用標準庫（`urllib`、`hashlib`）的實作達成 Green：具備連線／讀取逾時（30 秒）、指數退避重試（3 次）、`--local-file` 與可選 mirror URL（`--mirror-url`／`HBOF_EPHEMERIS_MIRROR_URL`），所有來源一律強制驗證大小與 SHA-256（SPEC-011，R-05）。下載到 `backend/.cache/ephemeris/de440s.bsp`
-- [ ] T017 [P] 撰寫 `backend/tests/unit/test_network_isolation.py`：測試中任何 `socket.connect`／`create_connection` 都必須拋出指定例外
-- [ ] T018 執行 T017 確認 Red，再實作 `backend/tests/conftest.py` 的 autouse 網路封鎖 fixture（monkeypatch，不新增 pytest-socket），達成 Green
-- [ ] T019 建立 `.github/workflows/backend-ci.yml`：
+- [x] T016 （完成 2026-12-16：Red 14/14 → Green 14/14，見文末紀錄；mirror 在主來源 3 次都失敗後才使用）建立 `backend/scripts/fetch_ephemeris.py` 樁並執行 T015 確認 Red，再以只用標準庫（`urllib`、`hashlib`）的實作達成 Green：具備連線／讀取逾時（30 秒）、指數退避重試（3 次）、`--local-file` 與可選 mirror URL（`--mirror-url`／`HBOF_EPHEMERIS_MIRROR_URL`），所有來源一律強制驗證大小與 SHA-256（SPEC-011，R-05）。下載到 `backend/.cache/ephemeris/de440s.bsp`
+- [x] T017 [P] （完成 2026-12-16：7 個測試，含 `socket.socketpair()` 與 asyncio event loop 仍可用）撰寫 `backend/tests/unit/test_network_isolation.py`：測試中任何 `socket.connect`／`create_connection` 都必須拋出指定例外
+- [x] T018 （完成 2026-12-16：Red 6/7 → Green 7/7，見文末紀錄；唯一豁免為標準庫 `socket.socketpair()` 內部的 loopback 連線〔Windows 以 `connect` 模擬，asyncio 與 TestClient 需要〕）執行 T017 確認 Red，再實作 `backend/tests/conftest.py` 的 autouse 網路封鎖 fixture（monkeypatch，不新增 pytest-socket），達成 Green
+- [x] T019 （完成 2026-12-16：actionlint 1.7.12 通過；**尚未在 GitHub 實際執行**〔repo 沒有 remote〕；`tests/reference`、`tests/integration` 與 `-m perf` 僅在目錄內沒有 `test_*.py`／`*_test.py` 時容許 pytest exit 5〔輸出 warning〕；一旦有測試檔仍 exit 5 即失敗〔放寬條件自動失效〕）建立 `.github/workflows/backend-ci.yml`：
   - `permissions: contents: read`；actions 以 commit SHA 釘選；以 `astral-sh/setup-uv` 鎖版。
   - lint job：`ruff format --check`、`ruff check`（含 `S`）。
   - type job：`pyright`。
@@ -103,7 +103,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - perf job（SPEC-011，R-14）：執行並完整記錄冷／熱 p50／p95／max（搭配 NumPy 向量化求根保留充足安全餘裕，維持穩定門檻 p95 > 1 秒時失敗；正式部署與選用暖身基準可搭配 `HBOF_WARMUP_YEARS` 防範共享虛擬化 runner 抖動，SC-009 冷／熱門檻不放寬）。
   - secrets job：Gitleaks binary 掃描完整歷史。
   - deps job：依 T009 結果執行 Trivy fs 或 pip-audit。觸發條件除 PR 外，另加每週排程（`on: schedule` cron），讓沒有新 PR 時也能偵測新揭露的漏洞；發現的 Critical／High 漏洞依 plan「依賴漏洞修補政策」限期修補（Critical 7 日、High 30 日，D3）。
-- [ ] T020 [P] 建立 `.github/workflows/codeql.yml`（Python；PR、push main、排程），依 OD-08
+- [x] T020 [P] （完成 2026-12-16：actionlint 通過；**尚未在 GitHub 實際執行**）建立 `.github/workflows/codeql.yml`（Python；PR、push main、排程），依 OD-08
 
 **Checkpoint**：`T006–T008` 探查 → `T005` 一次定案 `pyproject.toml` → `T012` 跨平台 `uv.lock` 與 `uv sync --locked` 成功 → `T009–T010` 驗證通過 → `T010a` 與 `T013` 結果全數寫回 `research.md`；ruff、pyright 對空骨架通過；`T011` 契約正規化工具與網路隔離測試 Green
 
@@ -1034,8 +1034,8 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 
 | Red 任務 | 執行日期 | 失敗數／總數 | 失敗原因摘要（須為 NotImplementedError 或斷言） | Green 任務 | 執行日期 | 結果 |
 |---|---|---|---|---|---|---|
-| T016（執行 T015） | | | | T016 | | |
-| T018（執行 T017） | | | | T018 | | |
+| T016（執行 T015） | 2026-12-16 | 14／14 | 14 個測試都因樁 `main()` 拋 `NotImplementedError`（`scripts/fetch_ephemeris.py:40`）而失敗；沒有 ImportError、SyntaxError 或 fixture 缺失 | T016 | 2026-12-16 | Green：`pytest tests/unit/scripts/test_fetch_ephemeris.py` 14 passed |
+| T018（執行 T017） | 2026-12-16 | 6／7 | 6 個測試因樁 guard 拋 `NotImplementedError`（`tests/conftest.py`）而失敗；1 個通過（`test_blocked_error_is_not_an_oserror` 只檢查樁已宣告的例外類別階層） | T018 | 2026-12-16 | Green：`pytest tests/unit/test_network_isolation.py` 7 passed；全套 `pytest` 31 passed |
 | T026 | | | | T031 | | |
 | T035 | | | | T039 | | |
 | T056 | | | | T059 | | |

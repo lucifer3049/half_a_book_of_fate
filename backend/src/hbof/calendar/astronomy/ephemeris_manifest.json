@@ -1,0 +1,9 @@
+{
+  "file": "de440s.bsp",
+  "url": "https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de440s.bsp",
+  "bytes": 32726016,
+  "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+  "source_last_modified": "2020-12-22T00:56:36Z",
+  "coverage": "1849-12-25/2150-01-21",
+  "retrieved_at": "2026-12-16T13:07:15Z"
+}
