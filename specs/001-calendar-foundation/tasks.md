@@ -119,59 +119,59 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 > **RED GATE**：T021–T025 先寫，T026 確認 Red，才可進行 T027 之後的任務
 
-- [ ] T021 [P] 撰寫 `backend/tests/unit/calendar/test_codes.py`。預期值以字面量表格撰寫，不以被測公式產生：
+- [x] T021 [P] （完成 2026-12-16：94 個測試；另含 SPEC-010 輸入模型 `bool` 防呆與其餘領域列舉對 openapi 的比對）撰寫 `backend/tests/unit/calendar/test_codes.py`。預期值以字面量表格撰寫，不以被測公式產生：
   - `SolarTermCode` 24 筆的視黃經、`kind`，以及「節」對應的月支（data-model §1.1）。
   - `ShichenCode` 13 筆的區間（§1.2）。
   - `GanZhi` 不變條件（`index % 10 == stem`、`index % 12 == branch`）。
   - `BoundaryFlagCode`、`LimitationCode` 的值與 openapi enum 一致。
-- [ ] T022 [P] 撰寫 `backend/tests/unit/calendar/test_errors.py`：
+- [x] T022 [P] （完成 2026-12-16：43 個測試）撰寫 `backend/tests/unit/calendar/test_errors.py`：
   - `CalendarErrorCode` 恰為 12 個領域碼（FR-031 共 13 個 `CAL_*`，其中 `CAL_RATE_LIMITED` 屬 HTTP 層），值等於 HTTP 錯誤碼字串。
   - `str(CalendarError)` 只含錯誤碼與固定訊息。
   - `details` 只接受白名單欄位，拒絕日期時刻、經度等輸入值；`details.field` 只接受已知欄位名稱或固定代碼 `"<unknown>"`（FR-031、FR-032、data-model §4）。
-- [ ] T023 [P] 撰寫 `backend/tests/unit/calendar/test_settings.py`：
+- [x] T023 [P] （完成 2026-12-16：64 個測試）撰寫 `backend/tests/unit/calendar/test_settings.py`：
   - 預設值（FR-027）。
   - 各合法值。
   - 未知欄位或未知值 → `CAL_UNKNOWN_RULE_SETTING`；`lunar_table_basis = utc_plus_9` 同樣回這個錯誤，不改用東八區（FR-014）。
   - `details`：已知欄位的值不合法時 `field` 為該欄位名稱、`allowed_values` 為允許值；未知欄位名稱（以合成金絲雀字串當鍵名）時 `field == "<unknown>"`，且金絲雀字串不出現在 `details` 與 `str(error)` 中（FR-032、data-model §1.3）。
   - 全部 24 種設定組合的 `version_summary_code` 符合 R-07 格式。
-- [ ] T024 [P] 撰寫 `backend/tests/unit/calendar/test_rule_version.py`（SPEC-014，plan R3-14、research R-07）：
+- [x] T024 [P] （Phase 2A 部分完成 2026-12-16：6 個測試；golden snapshot 仍待 `T165`）撰寫 `backend/tests/unit/calendar/test_rule_version.py`（SPEC-014，plan R3-14、research R-07）：
   - Phase 2A 驗證 `CALENDAR_RULE_VERSION == "1.0.0"`（SemVer）、`RuleManifest` 欄位齊全（data-model §2.13）與組裝確定性（同輸入永遠產出相等物件）；不建立生產碼草稿指紋登記表。
   - 待 Phase 8 `T165`（於 `T124` 時區清單與 `T141` 覆寫表定版後）再於本測試檔鎖定**純測試端 golden snapshot**（涵蓋敏感區間 30、節氣捨入與同分鐘規則、時辰區間、預設設定、D-TIME 政策、覆寫表內容雜湊、時區清單雜湊、星曆 SHA-256、Skyfield 版本與 tzdb 版本；參考時刻捨入模糊門檻屬測試政策〔TD-6〕，不納入 snapshot），此後任何規則內容變更未依 FR-030 升版即測試失敗。
-- [ ] T025 [P] 撰寫 `backend/tests/unit/test_architecture_boundaries.py`，以 AST 掃描強制：
+- [x] T025 [P] （完成 2026-12-16：39 個測試，含掃描器自我檢查；另禁止 domain import `hbof.calendar.astronomy／timezone／application／api`）撰寫 `backend/tests/unit/test_architecture_boundaries.py`，以 AST 掃描強制：
   - `hbof/calendar/domain/**` 不 import fastapi、starlette、pydantic、skyfield、jplephem、numpy、zoneinfo、tzdata，也不使用 `datetime.now`、`time.time`、`random`、`os.environ`（憲法 II、VIII；python-interface §4）。
   - 只有 `hbof/calendar/astronomy/**` 可 import skyfield。
   - import `hbof.calendar` 不會載入 fastapi。
-- [ ] T026 建立 `backend/src/hbof/calendar/domain/{models,errors,settings,rule_version}.py` 介面樁，執行 T021–T025 並確認 Red（失敗原因正確），記入 Red／Green 紀錄
-- [ ] T027 [P] 實作 `backend/src/hbof/calendar/domain/models.py`：data-model §1–§2 的全部 frozen dataclass（`slots=True`）與 `StrEnum`，包括代碼表、`GanZhi`、`NormalizedMoment`（以 `kind` 區分 `instant`／`window`，形狀與 openapi 一致；data-model §2.3，plan R7）、`TrueSolarTimeCorrection`、`SolarTerm`、`JieInterval`、`ShichenResult`、`LunarDate`、`LunarMonth`、`LunarYearInfo`、`LunarConversion`、`BoundaryFlag`、`CandidateSet`、`Limitation`、`Evidence`（精簡後的 5 個不重複欄位：`lichun_instant_utc`、`lunar_new_year_date`、`late_zi_advanced: bool | None`、`lunar_month_source: ... | None`、`day_pillar_anchor`，SPEC-002／SPEC-014，plan R3-02／R3-14）、`RuleManifest`、`CalendarResult`、`BirthMomentInput` 系列（選填欄位採 `T | None = None` 且數值欄位防呆拒絕 `bool` 當 `int`／`float`，SPEC-010）
-- [ ] T028 [P] 實作 `backend/src/hbof/calendar/domain/errors.py`（`CalendarError`、`CalendarErrorCode`、固定訊息表、`details` 白名單）
-- [ ] T029 [P] 實作 `backend/src/hbof/calendar/domain/settings.py`（具名設定、預設值、解析與驗證、`version_summary_code`）
-- [ ] T030 實作 `backend/src/hbof/calendar/domain/rule_version.py`（純生產碼：`CALENDAR_RULE_VERSION` 與 `RuleManifest` 組裝；**不建立草稿指紋登記表、不寫任務編號進 `src/`**，SPEC-014，plan R3-14）（依賴 T027、T029）
-- [ ] T031 執行 T021–T025 確認 Green，記入紀錄
+- [x] T026 （完成 2026-12-16：Red 180／246，見 Red／Green 紀錄）建立 `backend/src/hbof/calendar/domain/{models,errors,settings,rule_version}.py` 介面樁，執行 T021–T025 並確認 Red（失敗原因正確），記入 Red／Green 紀錄
+- [x] T027 [P] （完成 2026-12-16；`bool` 防呆拋 `TypeError`）實作 `backend/src/hbof/calendar/domain/models.py`：data-model §1–§2 的全部 frozen dataclass（`slots=True`）與 `StrEnum`，包括代碼表、`GanZhi`、`NormalizedMoment`（以 `kind` 區分 `instant`／`window`，形狀與 openapi 一致；data-model §2.3，plan R7）、`TrueSolarTimeCorrection`、`SolarTerm`、`JieInterval`、`ShichenResult`、`LunarDate`、`LunarMonth`、`LunarYearInfo`、`LunarConversion`、`BoundaryFlag`、`CandidateSet`、`Limitation`、`Evidence`（精簡後的 5 個不重複欄位：`lichun_instant_utc`、`lunar_new_year_date`、`late_zi_advanced: bool | None`、`lunar_month_source: ... | None`、`day_pillar_anchor`，SPEC-002／SPEC-014，plan R3-02／R3-14）、`RuleManifest`、`CalendarResult`、`BirthMomentInput` 系列（選填欄位採 `T | None = None` 且數值欄位防呆拒絕 `bool` 當 `int`／`float`，SPEC-010）
+- [x] T028 [P] （完成 2026-12-16）實作 `backend/src/hbof/calendar/domain/errors.py`（`CalendarError`、`CalendarErrorCode`、固定訊息表、`details` 白名單）
+- [x] T029 [P] （完成 2026-12-16）實作 `backend/src/hbof/calendar/domain/settings.py`（具名設定、預設值、解析與驗證、`version_summary_code`）
+- [x] T030 （完成 2026-12-16）實作 `backend/src/hbof/calendar/domain/rule_version.py`（純生產碼：`CALENDAR_RULE_VERSION` 與 `RuleManifest` 組裝；**不建立草稿指紋登記表、不寫任務編號進 `src/`**，SPEC-014，plan R3-14）（依賴 T027、T029）
+- [x] T031 （完成 2026-12-16：246 passed；ruff、pyright strict 通過）執行 T021–T025 確認 Green，記入紀錄
 
 ### 2B. 天文 adapter：星曆、D-TIME 時間尺度、求根
 
 > **RED GATE**：T032–T034 先寫，T035 確認 Red
 
-- [ ] T032 [P] 撰寫 `backend/tests/unit/calendar/astronomy/test_ephemeris.py`：
+- [x] T032 [P] （完成 2026-12-16：10 個測試；另建 `tests/unit/calendar/astronomy/conftest.py`，以 `HBOF_EPHEMERIS_PATH`〔未設定時用 `backend/.cache/ephemeris/de440s.bsp`〕載入真實星曆，檔案缺失時 `pytest.fail`、不 skip）撰寫 `backend/tests/unit/calendar/astronomy/test_ephemeris.py`：
   - 依 manifest 驗證 SHA-256；不符或檔案缺失時拋出 `EphemerisIntegrityError`。
   - 只從 `HBOF_EPHEMERIS_PATH` 的本機路徑載入；不下載；timescale 使用 `builtin=True`。
-- [ ] T033 [P] 撰寫 `backend/tests/unit/calendar/astronomy/test_time_scale.py`，鎖定 D-TIME 三段定義（R-04、OD-05）：
+- [x] T033 [P] （完成 2026-12-16：77 個測試。ΔT 字面值取自 NASA GSFC Espenak & Meeus `deltatpoly2004.html`〔1900.0 = −2.79、1950.0 = +29.07〕與 `deltat2004.html` Table 2〔1955.0 = +31.1、1970.0 = +40.2〕；TAI−UTC 取自 IERS Bulletin C `Leap_Second.dat`〔Bulletin 72，全 28 列〕；皆 2026-12-16 取得，URL 註記於測試檔。1900 年差 0.815 秒 ≤ 1 秒，⛔ 未觸發。1900 年 ΔT 採 GSFC 多項式值 −2.79 s（表 1 整數秒 −3 s 不足以支撐 1 秒比對；專案負責人 2026-12-16 確認））撰寫 `backend/tests/unit/calendar/astronomy/test_time_scale.py`，鎖定 D-TIME 三段定義（R-04、OD-05）：
   - 1972 年前以 `Time.ut1` 換算。斷言 1900 與 1950 的 TT−民用時間，與獨立 ΔT 表（NASA GSFC／Espenak 歷史 ΔT 字面值）相差 ≤ 1 秒。（T001 審查資訊：Skyfield 1.55 的 1900 年 ΔT 為 −1.98 秒、寿星為 −2.30 秒；GSFC 表值未查證，撰寫字面值時留意 1900 年附近的餘裕，不得因此放寬 1 秒。）
   - 1972–2016 依閏秒表（IERS Bulletin C 字面值，例：1980-01-01 TAI−UTC = 19 s，2017-01-01 = 37 s）。
   - 最後已知閏秒之後固定 `UTC = TT − 69.184 s`。
   - 1972-01-01 接縫 |UTC − UT1| < 1 秒。
-- [ ] T034 [P] 撰寫 `backend/tests/unit/calendar/astronomy/test_events.py`：
+- [x] T034 [P] （完成 2026-12-16：21 個測試；合成線性模型〔解析根〕與非線性模型〔根兩側 ±0.01 秒殘差變號〕、批次呼叫次數 ≤ 32 且每次含整批；真實星曆 smoke：2024 立春對素材 §8.2、2025 朔對素材 §8.3 正月初一 2025-01-29〔UTC+8〕）撰寫 `backend/tests/unit/calendar/astronomy/test_events.py`：
   - 以可注入的合成黃經函式驗證 NumPy 向量化批次括區間（±3 日）＋二分法求根收斂 ≤ 0.01 秒（單年 24 節氣與全年朔一次向量化求解，與單點結果一致，SPEC-011，R-03）。
   - `wrap180` 在 0°／360°（春分）正確。
   - 朔的 `g(t)` 向量化求根。
   - smoke：2024 立春精確時刻與素材 §8.2 的 2024-02-04T08:27Z 相差 ≤ 60 秒。
-- [ ] T035 建立 `backend/src/hbof/calendar/astronomy/{ephemeris,time_scale,events}.py` 介面樁，執行 T032–T034 確認 Red
-- [ ] T036 實作 `backend/src/hbof/calendar/astronomy/ephemeris.py`（本機載入、SHA-256 驗證、只載入一次）
-- [ ] T037 實作 `backend/src/hbof/calendar/astronomy/time_scale.py`（D-TIME：1972 年前用 `Time.ut1`，之後依閏秒，最後閏秒之後固定 TAI−37 s）
-- [ ] T038 實作 `backend/src/hbof/calendar/astronomy/events.py`：
+- [x] T035 （完成 2026-12-16：Red 107／108，原因全為 `NotImplementedError`，見 Red／Green 紀錄）建立 `backend/src/hbof/calendar/astronomy/{ephemeris,time_scale,events}.py` 介面樁，執行 T032–T034 確認 Red
+- [x] T036 （完成 2026-12-16：`EphemerisIntegrityError` 定義於此，由 2F 再匯出；Skyfield 無型別資訊，以 `importlib` 動態匯入＋`Protocol`／`cast` 型別邊界通過 pyright strict，未用任何 ignore）實作 `backend/src/hbof/calendar/astronomy/ephemeris.py`（本機載入、SHA-256 驗證、只載入一次）
+- [x] T037 （完成 2026-12-16：`CivilTimeScale.to_civil_utc`／`to_tt_jd`；閏秒表沿用鎖定版 Skyfield 1.55 內建表〔末筆 2017-01-01 = 37 s〕）實作 `backend/src/hbof/calendar/astronomy/time_scale.py`（D-TIME：1972 年前用 `Time.ut1`，之後依閏秒，最後閏秒之後固定 TAI−37 s）
+- [x] T038 （完成 2026-12-16：`ecliptic_frame` 經 Skyfield API 文件與 1.55 原始碼確認為當日真黃道與真春分點，已寫回 research R-03；1899–2101 全部年份求根無括區間錯誤，每年 12–13 朔）實作 `backend/src/hbof/calendar/astronomy/events.py`：
   - 以 **NumPy 向量化批次求值**計算單年 24 節氣（15° 倍數）與全年朔的精確時刻求根（維持收斂容差 ≤ 0.01 秒），以地心視黃經、當日真黃道與真春分點為準，提升冷年份與 CI 效能（SPEC-011，plan R3-11、research R-03／R-14）。
   - 實作前以 Skyfield 文件確認 `ecliptic_frame` 定義，結果寫回 research.md R-03。
-- [ ] T039 執行 T032–T034 確認 Green
+- [x] T039 （完成 2026-12-16：108 passed，見 Red／Green 紀錄）執行 T032–T034 確認 Green
 
 ### 2C. 獨立參考 fixture（R-13、OD-06；不依賴產品程式碼）
 
@@ -261,65 +261,65 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 > **RED GATE**：T060–T069（含 T063a）先寫，T070 確認 Red
 
-- [ ] T060 [P] 撰寫 `backend/tests/unit/shared/test_config.py`：
+- [x] T060 [P] （完成 2026-12-16：84 項測試〔含參數化〕；`HBOF_ENV` 未設定時預設 `production`）撰寫 `backend/tests/unit/shared/test_config.py`：
   - `HBOF_CORS_ALLOWED_ORIGINS` 解析：含 `*`、含路徑或非 https 時拒絕啟動；開發環境只接受明列的完整 origin，例如 `http://localhost:5173`（埠號萬用等任何萬用字元一律拒絕，FR-035）；空值代表不允許任何跨來源。
   - `HBOF_ENV` 的合法值。
   - 限流預設：每分鐘 60 次、突發 20 次（OD-10）。
   - `HBOF_TRUSTED_PROXIES`（支援單一 IP／CIDR、IPv4／IPv6，空值＝不信任任何代理，SPEC-004）、路徑前綴請求大小上限（SPEC-013）與選用 `HBOF_WARMUP_YEARS`（SPEC-011）。
-- [ ] T061 [P] 撰寫 `backend/tests/unit/shared/test_errors_http.py`：
+- [x] T061 [P] （完成 2026-12-16：37 項測試；另以契約 `components/schemas` 比對錯誤模型）撰寫 `backend/tests/unit/shared/test_errors_http.py`：
   - `ErrorResponse` 格式 `{error:{code,message,details,request_id}}`。
   - 21 個錯誤碼與 HTTP 狀態碼的對應（openapi `ErrorCode`）。
   - `message` 依錯誤碼查表，不內插輸入值。
   - `RequestValidationError` → 400 `API_REQUEST_MALFORMED`，`details.fields` 只列欄位路徑，不回顯輸入；未知鍵等不屬契約的路徑段一律以 `"<unknown>"` 取代（research R-10）。
   - 未處理例外 → 500 `API_INTERNAL_ERROR`，不含細節；404 → `API_NOT_FOUND`；405 → `API_METHOD_NOT_ALLOWED`。
-- [ ] T062 [P] 撰寫 `backend/tests/unit/shared/test_logging.py`：
+- [x] T062 [P] （完成 2026-12-16：11 項測試；白名單另含僅由例外類型產生的 `exc_type`）撰寫 `backend/tests/unit/shared/test_logging.py`：
   - JSON formatter 只輸出白名單欄位（`ts, level, event, request_id, method, route, status, duration_ms, error_code`），丟棄其他 extra。
   - 記錄例外時只記例外類型與 `request_id`，不記 `str(exc)`。
-- [ ] T063 [P] 撰寫 `backend/tests/unit/shared/http/test_rate_limit.py`（注入時鐘，完全確定）：
+- [x] T063 [P] （完成 2026-12-16：22 項測試）撰寫 `backend/tests/unit/shared/http/test_rate_limit.py`（注入時鐘，完全確定）：
   - 突發 20 次後回 429，附 `Retry-After ≥ 1` 與 `CAL_RATE_LIMITED`；每分鐘補 60。
   - 每個 IP 各自計數；IPv6 以 /64 為 key。
   - key 上限 10,000，以 LRU 淘汰。
   - 直接讀取 `TrustedProxyMiddleware`（`T074a`）解析後的 client IP，**不重複解析 `X-Forwarded-For` 或重複檢查 `trusted_proxies`**（SPEC-004，plan R3-04）。
   - `/healthz` 不受限流。
-- [ ] T063a [P] 撰寫 `backend/tests/unit/shared/http/test_trusted_proxy.py`（單一反代理標頭責任層，SPEC-004，plan R3-04、research R-09）：
+- [x] T063a [P] （完成 2026-12-16：23 項測試）撰寫 `backend/tests/unit/shared/http/test_trusted_proxy.py`（單一反代理標頭責任層，SPEC-004，plan R3-04、research R-09）：
   - 受信任代理清單（單一 IP 與 CIDR、IPv4／IPv6）比對；空清單不信任任何代理。
   - socket peer 屬於受信任代理時，對多跳 `X-Forwarded-For` **由右向左**剝除所有受信任代理取得最右未信任 client IP，驗證攻擊者在最左側偽造 `X-Forwarded-For` 無法偽冒 IP 繞過限流；同步解析 `X-Forwarded-Proto` 決定 scheme。
   - socket peer 不在受信任代理清單時，完全忽略 `X-Forwarded-For` 與 `X-Forwarded-Proto`，一律採用 socket peer 與原始 scheme。
-- [ ] T064 [P] 撰寫 `backend/tests/unit/shared/http/test_origin_guard.py`：
+- [x] T064 [P] （完成 2026-12-16：19 項測試）撰寫 `backend/tests/unit/shared/http/test_origin_guard.py`：
   - 不允許的 `Origin`（包含沙箱 iframe 送出的 **`Origin: null`**，SPEC-004）→ 403 `API_ORIGIN_NOT_ALLOWED`（JSON）；以 spy 確認 handler 未被呼叫；回應沒有 `Access-Control-Allow-Origin`。
   - 不允許來源（含 `Origin: null`）的預檢請求被拒並回 403 JSON。
   - 允許的 origin 放行；不帶 `Origin` 的非瀏覽器客戶端請求照常處理；任何情況都不使用萬用字元。
-- [ ] T065 [P] 撰寫 `backend/tests/unit/shared/http/test_https_guard.py`：
+- [x] T065 [P] （完成 2026-12-16：10 項測試；`/healthz` 豁免 HTTPS 檢查（供容器內 HEALTHCHECK；專案負責人 2026-12-16 核准），豁免路徑仍附 HSTS，其餘路徑照常回 403）撰寫 `backend/tests/unit/shared/http/test_https_guard.py`：
   - 正式模式下，直接讀取 `TrustedProxyMiddleware`（`T074a`）解析後的 scheme，非 `https` 一律回 403 `API_HTTPS_REQUIRED`（不重複解析 `X-Forwarded-Proto` 或重複檢查 `trusted_proxies`，SPEC-004，plan R3-04）。
   - 正式模式回應附 `Strict-Transport-Security`。
   - 開發模式不作用。
-- [ ] T066 [P] 撰寫 `backend/tests/unit/shared/http/test_body_limit.py`（SPEC-013，plan R3-13）：
+- [x] T066 [P] （完成 2026-12-16：13 項測試）撰寫 `backend/tests/unit/shared/http/test_body_limit.py`（SPEC-013，plan R3-13）：
   - 支援可設定預設上限（如 64 KiB）與**依路徑前綴覆寫上限**（`/api/v1/calendar/` 鎖定 4 KiB），超過對應上限（含沒有 `Content-Length` 的 chunked 本文）→ 413 `API_PAYLOAD_TOO_LARGE`。
   - 測試不同路徑前綴套用不同上限（如 `/api/v1/calendar/` 超過 4 KiB 被拒，其他路徑於預設上限內放行），確保未來元辰宮模組長段自由自述相容。
-- [ ] T067 [P] 撰寫 `backend/tests/unit/shared/http/test_security_headers.py`（SPEC-015，plan R3-15、research R-09）：
+- [x] T067 [P] （完成 2026-12-16：17 項測試）撰寫 `backend/tests/unit/shared/http/test_security_headers.py`（SPEC-015，plan R3-15、research R-09）：
   - 所有回應（含錯誤）都帶 `X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`。
   - `Cache-Control` 依端點敏感度區分：POST 請求、`/healthz` 與**所有錯誤回應**（4xx／5xx）一律固定 `Cache-Control: no-store`；純公開無個資 GET 端點（`/api/v1/calendar/solar-terms/{year}`、`/api/v1/calendar/lunar/years/{lunar_year}`）於 200 成功回應使用 `Cache-Control: public, max-age=86400`。
-- [ ] T068 [P] 撰寫 `backend/tests/unit/shared/http/test_access_log.py`：
+- [x] T068 [P] （完成 2026-12-16：8 項測試）撰寫 `backend/tests/unit/shared/http/test_access_log.py`：
   - 只記 method、路由樣板、status、`duration_ms`、`request_id`、`error_code`；不記實際路徑參數、query 或 body。
   - 明確驗證 **404 未匹配任何路由時 `route` 固定記錄 `"<unmatched>"`**，絕不回退記錄 `request.url.path`（SPEC-004，plan R3-04、research R-09）。
   - 每個回應都帶隨機的 `X-Request-Id`。
-- [ ] T069 [P] 撰寫 `backend/tests/integration/test_app_factory.py`：
+- [x] T069 [P] （完成 2026-12-16：18 項測試已撰寫〔含依 `/healthz` 豁免 HTTPS guard 決定新增的 1 項〕；`hbof.main` 與 `hbof.calendar` 匯出延遲 import，T083 前各測試以 `ModuleNotFoundError` 個別失敗、不中斷整體收集；Red 依 T070 於 T083 確認）撰寫 `backend/tests/integration/test_app_factory.py`：
   - `create_app()` 在正式環境關閉 `/docs`、`/redoc`。
   - `/healthz` 正常時回 200 `{status, calendar_rule_version}`；lifespan 尚未就緒或優雅關閉中（透過可控制 readiness state）回 503 `API_SERVICE_UNAVAILABLE`（R-17、R3-11）。
   - 以測試鎖定包含 `TrustedProxyMiddleware` 與 `CORSMiddleware` 的**完整 middleware 洋蔥順序**（外→內，SPEC-004，plan R3-04）：`access_log` → `security_headers` → `trusted_proxy` → `https_guard` → `origin_guard` → `CORSMiddleware` → `rate_limit` → `body_limit` → 路由；安全標頭與 access log 套用到所有回應。
   - 補測預檢 `OPTIONS` 對非允許 Origin（含 `Origin: null`）回 **403 JSON** `API_ORIGIN_NOT_ALLOWED`（非 Starlette `CORSMiddleware` 的 400 純文字）；補測允許 Origin 在觸發 429 超限時回應仍附帶 `Access-Control-Allow-Origin` 標頭，且合法預檢不消耗一般限流額度。
-- [ ] T070 建立 `backend/src/hbof/shared/{config,errors,logging}.py`、`backend/src/hbof/shared/http/{trusted_proxy,rate_limit,origin_guard,https_guard,body_limit,security_headers,access_log}.py` 介面樁，執行 T060–T068（含 T063a）確認 Red（T069 於 T083 一併確認）
-- [ ] T071 [P] 實作 `backend/src/hbof/shared/config.py`（只用標準庫 env 解析 → frozen dataclass，啟動時驗證 CORS、受信任代理 IP／CIDR、路徑請求大小上限與選用暖身設定）
-- [ ] T072 [P] 實作 `backend/src/hbof/shared/errors.py`（`ErrorResponse`、`API_*` 錯誤碼、exception handlers，不回顯輸入）
-- [ ] T073 [P] 實作 `backend/src/hbof/shared/logging.py`（白名單 JSON formatter）
-- [ ] T074 [P] 實作 `backend/src/hbof/shared/http/rate_limit.py`（token bucket、可注入時鐘、key 上限與 LRU、IPv6 /64；直接讀取 `TrustedProxyMiddleware` 解析後的 client IP，不重複解析 `X-Forwarded-For`）
-- [ ] T074a [P] 實作 `backend/src/hbof/shared/http/trusted_proxy.py`（`TrustedProxyMiddleware`：依 `HBOF_TRUSTED_PROXIES` 驗證 socket peer、由右向左剝除受信任代理取得 client IP 與 `X-Forwarded-Proto`，作為全站唯一反代理標頭解析責任層，SPEC-004，plan R3-04）
-- [ ] T075 [P] 實作 `backend/src/hbof/shared/http/origin_guard.py`（拒絕非允許 Origin 與 `Origin: null` 回 403 JSON）
-- [ ] T076 [P] 實作 `backend/src/hbof/shared/http/https_guard.py`（直接讀取 `TrustedProxyMiddleware` 解析後的 scheme，含 HSTS）
-- [ ] T077 [P] 實作 `backend/src/hbof/shared/http/body_limit.py`（支援可設定預設上限與依路徑前綴覆寫上限，`/api/v1/calendar/` 鎖定 4 KiB，SPEC-013）
-- [ ] T078 [P] 實作 `backend/src/hbof/shared/http/security_headers.py`（POST、`/healthz` 與所有錯誤回應固定 `Cache-Control: no-store`；純公開無個資 GET 端點 `/solar-terms/{year}`、`/lunar/years/{lunar_year}` 200 回應採 `Cache-Control: public, max-age=86400`，SPEC-015）
-- [ ] T079 [P] 實作 `backend/src/hbof/shared/http/access_log.py`（404 未匹配路由固定記 `"<unmatched>"`，絕不回退記 `request.url.path`，SPEC-004）
-- [ ] T080 執行 T060–T068（含 T063a）確認 Green
+- [x] T070 （完成 2026-12-16：Red 見下方紀錄）建立 `backend/src/hbof/shared/{config,errors,logging}.py`、`backend/src/hbof/shared/http/{trusted_proxy,rate_limit,origin_guard,https_guard,body_limit,security_headers,access_log}.py` 介面樁，執行 T060–T068（含 T063a）確認 Red（T069 於 T083 一併確認）
+- [x] T071 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/config.py`（只用標準庫 env 解析 → frozen dataclass，啟動時驗證 CORS、受信任代理 IP／CIDR、路徑請求大小上限與選用暖身設定）
+- [x] T072 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/errors.py`（`ErrorResponse`、`API_*` 錯誤碼、exception handlers，不回顯輸入）
+- [x] T073 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/logging.py`（白名單 JSON formatter）
+- [x] T074 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/rate_limit.py`（token bucket、可注入時鐘、key 上限與 LRU、IPv6 /64；直接讀取 `TrustedProxyMiddleware` 解析後的 client IP，不重複解析 `X-Forwarded-For`）
+- [x] T074a [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/trusted_proxy.py`（`TrustedProxyMiddleware`：依 `HBOF_TRUSTED_PROXIES` 驗證 socket peer、由右向左剝除受信任代理取得 client IP 與 `X-Forwarded-Proto`，作為全站唯一反代理標頭解析責任層，SPEC-004，plan R3-04）
+- [x] T075 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/origin_guard.py`（拒絕非允許 Origin 與 `Origin: null` 回 403 JSON）
+- [x] T076 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/https_guard.py`（直接讀取 `TrustedProxyMiddleware` 解析後的 scheme，含 HSTS）
+- [x] T077 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/body_limit.py`（支援可設定預設上限與依路徑前綴覆寫上限，`/api/v1/calendar/` 鎖定 4 KiB，SPEC-013）
+- [x] T078 [P] （完成 2026-12-16；未處理例外亦於本層轉為帶安全標頭的 500 `API_INTERNAL_ERROR`）實作 `backend/src/hbof/shared/http/security_headers.py`（POST、`/healthz` 與所有錯誤回應固定 `Cache-Control: no-store`；純公開無個資 GET 端點 `/solar-terms/{year}`、`/lunar/years/{lunar_year}` 200 回應採 `Cache-Control: public, max-age=86400`，SPEC-015）
+- [x] T079 [P] （完成 2026-12-16）實作 `backend/src/hbof/shared/http/access_log.py`（404 未匹配路由固定記 `"<unmatched>"`，絕不回退記 `request.url.path`，SPEC-004）
+- [x] T080 （完成 2026-12-16：242 passed）執行 T060–T068（含 T063a）確認 Green
 
 ### 2F. CalendarService 組裝骨架與程式內介面（FR-033）
 
@@ -1036,10 +1036,10 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 |---|---|---|---|---|---|---|
 | T016（執行 T015） | 2026-12-16 | 14／14 | 14 個測試都因樁 `main()` 拋 `NotImplementedError`（`scripts/fetch_ephemeris.py:40`）而失敗；沒有 ImportError、SyntaxError 或 fixture 缺失 | T016 | 2026-12-16 | Green：`pytest tests/unit/scripts/test_fetch_ephemeris.py` 14 passed |
 | T018（執行 T017） | 2026-12-16 | 6／7 | 6 個測試因樁 guard 拋 `NotImplementedError`（`tests/conftest.py`）而失敗；1 個通過（`test_blocked_error_is_not_an_oserror` 只檢查樁已宣告的例外類別階層） | T018 | 2026-12-16 | Green：`pytest tests/unit/test_network_isolation.py` 7 passed；全套 `pytest` 31 passed |
-| T026 | | | | T031 | | |
-| T035 | | | | T039 | | |
+| T026（執行 T021–T025） | 2026-12-16 | 180／246 | 180 個失敗全為樁拋 `NotImplementedError`（`GanZhi`／輸入模型 `__post_init__`、`SolarTermCode`／`ShichenCode` 屬性、`CalendarError.__init__`、`resolve_rule_settings`、`version_summary_code`、`build_rule_manifest`）；沒有 ImportError、SyntaxError 或 fixture 缺失。66 個通過：只檢查樁已宣告的型別與常數（列舉成員與 openapi 一致、`RuleManifest` 欄位、`CALENDAR_RULE_VERSION`、`DEFAULT_RULE_SETTINGS`），以及 T025 架構守門測試（AST 掃描器自我檢查與純度掃描，不依賴實作） | T031 | 2026-12-16 | Green：`pytest tests/unit/calendar/test_codes.py test_errors.py test_settings.py test_rule_version.py tests/unit/test_architecture_boundaries.py` 246 passed；`ruff check`／`ruff format --check` 通過；`pyright src/hbof/calendar/domain`（strict）0 errors |
+| T035（執行 T032–T034） | 2026-12-16 | 107／108 | 27 failed＋80 個 setup error，訊息全為 `E NotImplementedError`：失敗者直接呼叫樁（`read_manifest`、`load_ephemeris`、`wrap180`、`find_crossings`、`solar_term_roots`、`elongation`、`new_moon_roots`）；setup error 為 fixture 呼叫樁 `load_timescale`（`civil` fixture）與 `load_ephemeris_from_env`（`ephemeris` fixture），星曆檔存在、非 fixture 缺失；沒有 ImportError 或 SyntaxError。1 個通過：`test_solar_term_longitudes_run_from_xiaohan_to_dongzhi` 只檢查樁已宣告的常數 `SOLAR_TERM_LONGITUDES` | T039 | 2026-12-16 | Green：`uv run --no-sync pytest tests/unit/calendar/astronomy` 108 passed（1.17 s）；`ruff check`／`ruff format --check` 通過；`pyright src/hbof/calendar/astronomy`（strict）0 errors；`tests/unit/test_architecture_boundaries.py` 39 passed |
 | T056 | | | | T059 | | |
-| T070 | | | | T080 | | |
+| T070 | 2026-12-16 | 236／242 | `pytest tests/unit/shared`：206 failed＋30 errors（errors 為 fixture 建 app 時呼叫樁 `install_exception_handlers`／middleware 而拋出），全部原因為樁拋 `NotImplementedError`；6 passed 為只檢查樁已宣告常數與型別者（`ErrorCode` 對契約 enum、錯誤模型對契約 schema、`ErrorDetails` 白名單、日誌白名單欄位、HSTS 常數、公開快取路由常數）；沒有 ImportError、SyntaxError 或 fixture 缺失。T069 依 T070 於 T083 確認 | T080 | 2026-12-16 | Green：`pytest tests/unit/shared` 242 passed；`pyright src/hbof/shared` 0 errors；`ruff check`／`ruff format --check`（2E 檔案）通過 |
 | T083 | | | | T087 | | |
 | T096 | | | | T102 | | |
 | T109 | | | | T114 | | |

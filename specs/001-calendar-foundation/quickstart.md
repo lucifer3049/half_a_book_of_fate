@@ -78,6 +78,19 @@ uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
 
 > 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production` 與 `HBOF_TRUSTED_PROXIES`（由應用層單一 `TrustedProxyMiddleware` 解析，不啟用 Uvicorn `--proxy-headers`；啟用 HTTPS guard 與 HSTS）。
 
+**環境變數**（皆為選用；由 `backend/src/hbof/shared/config.py` 的 `load_settings` 解析）。任一值不合法時拋出 `ConfigError`，訊息只列出變數名稱，不回顯其值。
+
+| 變數 | 預設 | 規則 |
+|---|---|---|
+| `HBOF_ENV` | 未設定時為 `production`（預設安全） | 只接受 `development`、`test`、`production`（大小寫須相符）；其他值（含空字串）一律拒絕 |
+| `HBOF_CORS_ALLOWED_ORIGINS` | 空（不允許任何跨來源） | 逗號分隔的完整 origin（`scheme://host[:port]`）。拒絕 `*` 等任何萬用字元、空白、路徑、query、fragment、user info 與不合法的主機或埠號；`production` 只接受 `https`，`development`／`test` 另接受明列的 `http`（例：`http://localhost:5173`）。預設埠（443／80）會被正規化移除，重複項目只保留一次 |
+| `HBOF_TRUSTED_PROXIES` | 空（不信任任何代理） | 逗號分隔的 IPv4／IPv6 位址或 CIDR。主機位元不為 0 的 CIDR（例：`10.0.0.1/8`）與 `/0`（信任所有位址）一律拒絕 |
+| `HBOF_RATE_LIMIT_PER_MINUTE` | `60` | 每個 client 每分鐘補充的 token 數；只接受正整數（純數字，`0` 拒絕）；空值使用預設 |
+| `HBOF_RATE_LIMIT_BURST` | `20` | token bucket 容量；規則同上 |
+| `HBOF_MAX_BODY_BYTES` | `65536`（64 KiB） | 全域請求 body 上限；規則同上。`/api/v1/calendar/` 前綴固定為 4 KiB（4096 bytes），不受此變數影響 |
+| `HBOF_WARMUP_YEARS` | 空（不預熱） | `START-END`（四位數年份，例：`1950-2030`），須滿足 `1900 <= START <= END <= 2100` |
+| `HBOF_EPHEMERIS_PATH` | 無 | 本機 DE440s 檔案路徑（見 §2）；載入前以 `ephemeris_manifest.json` 的 SHA-256 驗證 |
+
 ### 5.1 健康檢查
 
 ```powershell

@@ -80,6 +80,8 @@
 ### 求根策略（自寫＋NumPy 向量化求值）
 
 - **節氣**：令 `f(t) = wrap180(λ☉_apparent(t) − target)`，其中 `target = 15° × k`。以平均太陽運動估計初值，前後各取 ±3 日為括區間，再用二分法在 TT 時間尺度求根，收斂容差 ≤ 0.01 秒。λ☉ 取**地心視黃經，以當日真黃道與真春分點（含章動）為準**。Skyfield 對應的 frame 為 `ecliptic_frame`（true ecliptic and equinox of date）〔實作時以 Skyfield API 文件再確認 frame 定義〕。
+  - **已查證（T038，2026-12-16）**：Skyfield 官方 API 文件 `https://rhodesmill.org/skyfield/api-framelib.html`（2026-12-16 取得）載明 `skyfield.framelib.ecliptic_frame` 為「Reference frame of the true ecliptic and equinox of date」；用法見 `https://rhodesmill.org/skyfield/coordinates.html`（`position.frame_latlon(ecliptic_frame)`）。另核對已鎖定的 Skyfield 1.55 原始碼（`skyfield/framelib.py` `build_ecliptic_matrix`）：旋轉矩陣為 `rot_x(−(平均黃赤交角 + Δε)) · t.M`，其中 `t.M` 為 ICRS → 當日真赤道與真春分點（歲差＋章動）矩陣，故 frame 即「當日真黃道（真黃赤交角）與真春分點（含黃經章動）」，與上列 λ☉ 定義一致；`ecliptic_J2000_frame` 則固定於 J2000，**不採用**。
+  - `events.py` 實作：λ = `earth.at(t).observe(body).apparent().frame_latlon(ecliptic_frame)` 的黃經（地心、含光行時、光行差與重力偏折的視位置）；`f(t)` 與朔的 `g(t)` 以一維 TT 儒略日陣列一次求值。初值先以平均速率做一次修正步（太陽 0.9856474°／日、日月距角 12.19°／日），再取 ±3 日括區間並同步二分 26 次（括區間寬 6 日 → ≤ 0.01 秒），全年 24 節氣約 28 次向量呼叫；括區間無變號時拋 `RootNotBracketedError`，不靜默回傳。
 - **朔**：令 `g(t) = wrap180(λ☾_apparent(t) − λ☉_apparent(t))`，以平均朔望月估計括區間後同樣用二分法求根。
 - **NumPy 向量化批次求值（2026-12-16，plan R3-11）**：Skyfield 原生支援一維 NumPy 時間陣列。`events.py` 計算單年 24 節氣或全年約 12–13 次朔時，`MUST` 以 **NumPy 向量化求值**將整年事件組裝為單一時間陣列並同步推進二分法括區間（約 25–30 次向量呼叫取代 ~1,800 次純 Python 標量逐點呼叫），大幅降低冷年份延遲與 CI 執行時間。
 - **均時差（EoT）**：`EoT = (GAST − RA☉_apparent) + 12h − UT1`，正規化到 ±12h。等價說法：格林威治真太陽時減平太陽時。
@@ -287,6 +289,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `access_log` 與 `security_headers` 在最外層，確保所有回應（含 403、404、413、429、500）皆帶安全標頭、`X-Request-Id` 與結構化日誌；未匹配任何路由的 404 請求 `route` 固定記 `"<unmatched>"`。
   - `origin_guard` 在 `CORSMiddleware` 外層，確保非法 Origin（含 `Origin: null` 與非法預檢）一律回 JSON `403 API_ORIGIN_NOT_ALLOWED`。
   - `CORSMiddleware` 在 `rate_limit` 外層，確保合法跨來源請求在觸發 429／413 時仍附帶 `Access-Control-Allow-Origin`，且合法預檢直接回應不消耗一般限流額度。
+- **`/healthz` 豁免 HTTPS guard（2026-12-16，專案負責人核准）**：容器內 `HEALTHCHECK`（T161）以純 HTTP 呼叫 `http://127.0.0.1:8000/healthz`，若不豁免將永遠得到 403。`/healthz` 只回狀態與規則版本、不含個資，故 `https_guard` 以建構參數 `exempt_paths`（預設 `("/healthz",)`）略過檢查；豁免路徑在正式模式仍附 `Strict-Transport-Security`，其餘路徑非 `https` 仍一律回 403 `API_HTTPS_REQUIRED`。
 
 ## R-10 錯誤格式與錯誤碼
 
