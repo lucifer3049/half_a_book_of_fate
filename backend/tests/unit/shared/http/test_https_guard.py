@@ -95,15 +95,15 @@ def test_guard_uses_scheme_resolved_by_trusted_proxy_layer() -> None:
         HttpsGuardMiddleware(spy, enabled=True),
         trusted_proxies=(ipaddress.ip_network("10.0.0.0/8"),),
     )
-    trusted = http_scope(client=PROXY, headers=[("X-Forwarded-Proto", "https")])
-    result = run_asgi(app, trusted)
+    via_proxy = http_scope(client=PROXY, headers=[("X-Forwarded-Proto", "https")])
+    result = run_asgi(app, via_proxy)
     assert result.status == 200
     assert result.header("strict-transport-security") == HSTS_HEADER_VALUE
 
-    untrusted = http_scope(
+    direct = http_scope(
         client=("192.0.2.9", 1), headers=[("X-Forwarded-Proto", "https")]
     )
-    assert run_asgi(app, untrusted).status == 403
+    assert run_asgi(app, direct).status == 403
     assert spy.calls == 1
 
 

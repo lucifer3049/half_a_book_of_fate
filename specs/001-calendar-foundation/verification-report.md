@@ -85,7 +85,7 @@ http hot: n=1000 p50=5.81 ms p95=8.18 ms max=77.82 ms
 | T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；**未建置**（本機無 Docker） |
 | T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行** |
 | T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；**尚未在 GitHub 執行** |
-| T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正，重跑結果待補，見 §9 |
+| T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正；第二次執行（`4da4d5c`）`docker` job 通過，見 §9 |
 
 T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
@@ -106,12 +106,12 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 | 項目 | 狀態 |
 |---|---|
-| Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報，已以指紋忽略，見 §9 |
+| Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報、第二次 2 筆自身造成的誤報，皆以指紋忽略，見 §9 |
 | Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；待 CI |
 | Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；待 CI |
 | Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）；**尚未在 GitHub 執行** |
-| CodeQL（`codeql.yml`） | 首次 CI 1 筆 high（`py/clear-text-logging-sensitive-data`），已修正，見 §9 |
-| GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），結果與修正見 §9；修正後重跑結果待補 |
+| CodeQL（`codeql.yml`） | 首次與第二次 CI 各 1 筆 high（`py/clear-text-logging-sensitive-data`，來源為測試變數名稱啟發式），已修正，見 §9 |
+| GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），第二次執行於 `4da4d5c`；結果與修正見 §9；第三次執行結果待補 |
 
 ## 6. 文件同步（T166、T167）
 
@@ -138,9 +138,23 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 |---|---|---|
 | `lint`、`type`、`test`、`perf`、`deps` | 通過 | — |
 | `docker`（T163／T164） | **失敗** | 映像建置成功，但容器以 uid 10001 啟動時 lifespan 失敗：`PermissionError: [Errno 13] Permission denied: '/opt/hbof/ephemeris/de440s.bsp'` → `EphemerisIntegrityError: ephemeris file is unreadable`。根因：`scripts/fetch_ephemeris.py` 以 `tempfile.mkstemp`（mode 0600）寫入並 `os.replace`，builder 階段為 root，runtime 階段的 `COPY --from=builder` 保留 root 擁有的 0600。**修正**：`fetch_ephemeris.py` 在驗證通過後、`os.replace` 前將檔案設為 0444（只在 POSIX；Windows 的 chmod 只切換唯讀旗標，會使過期檔無法刪除替換）；`Dockerfile` runtime 階段改為 `COPY --from=builder --chown=root:root --chmod=0444`。回歸測試見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」 |
-| CodeQL | **1 筆 high** | `py/clear-text-logging-sensitive-data`，`backend/src/hbof/shared/errors.py` 的 `log_unhandled_exception` 記錄 `request_id`：CodeQL 把 `secrets.token_hex(16)` 視為機密來源。`request_id` 是公開的關聯 ID（每個回應的 `X-Request-Id` 與錯誤 body 都含有），不是憑證。**修正**：`ensure_request_id` 改用 `uuid.uuid4().hex`（仍為 32 個小寫十六進位字元，122 bits 隨機），移除未再使用的 `secrets` 匯入；未加 CodeQL 抑制註解。契約 `ErrorBody.request_id` 只規定 `type: string`；既有測試 `tests/unit/shared/http/test_access_log.py::test_every_response_has_a_random_request_id` 斷言 `^[0-9a-f]{32}$` 且三次互不相同，修正後仍通過（純重構，行為不變，無 Red） |
-| `secrets`（Gitleaks 8.30.1） | **1 筆誤報** | 規則 `generic-api-key`，`backend/tests/contract/test_contract_solar_terms.py` 第 76 行，commit `772bde9`。以 `git show 772bde9:backend/tests/contract/test_contract_solar_terms.py` 確認該行為 `openapi_contract, US1_OPERATIONS`（測試程式識別字；`openapi` 含關鍵字 `api`，`US1_OPERATIONS` 被當成值），不含任何憑證；該測試已於 `8af9df7` 刪除。**處理**：repo 根目錄新增 `.gitleaksignore`，只列此一指紋並附說明；未改規則集、未加 allowlist、未改 CI 指令（gitleaks v8.30.1 `cmd/root.go` 會載入 `--gitleaks-ignore-path`〔預設 `.`〕與掃描來源根目錄下的 `.gitleaksignore`） |
+| CodeQL | **1 筆 high** | `py/clear-text-logging-sensitive-data`，`backend/src/hbof/shared/errors.py` 的 `log_unhandled_exception` 記錄 `request_id`：CodeQL 把 `secrets.token_hex(16)` 視為機密來源。`request_id` 是公開的關聯 ID（每個回應的 `X-Request-Id` 與錯誤 body 都含有），不是憑證。**修正**：`ensure_request_id` 改用 `uuid.uuid4().hex`（仍為 32 個小寫十六進位字元，122 bits 隨機），移除未再使用的 `secrets` 匯入；未加 CodeQL 抑制註解。**更正（第二次執行後）**：此處對來源的判斷有誤，CodeQL 標記的來源並不是 `secrets.token_hex`，第二次執行仍有同一告警，實際來源見下方「第二次執行」；`uuid4` 修改保留（語意上仍正確），但不是消除告警的原因。契約 `ErrorBody.request_id` 只規定 `type: string`；既有測試 `tests/unit/shared/http/test_access_log.py::test_every_response_has_a_random_request_id` 斷言 `^[0-9a-f]{32}$` 且三次互不相同，修正後仍通過（純重構，行為不變，無 Red） |
+| `secrets`（Gitleaks 8.30.1） | **1 筆誤報** | 規則 `generic-api-key`，`backend/tests/contract/test_contract_solar_terms.py` 第 76 行，commit `772bde9`。以 `git show 772bde9:backend/tests/contract/test_contract_solar_terms.py` 確認該行只有一對測試程式識別字名稱（規則的關鍵字比對命中其中一個識別字的子字串，另一個常數名稱被當成值），不含任何憑證；該測試已於 `8af9df7` 刪除。**處理**：repo 根目錄新增 `.gitleaksignore`，只列此一指紋並附說明；未改規則集、未加 allowlist、未改 CI 指令（gitleaks v8.30.1 `cmd/root.go` 會載入 `--gitleaks-ignore-path`〔預設 `.`〕與掃描來源根目錄下的 `.gitleaksignore`） |
 | `image-scan` | 略過 | 依設計只在 push（`main`、`v*` tag）與手動觸發時執行，PR 不執行 |
 
-- **重跑結果：待補**（修正提交並推送後，逐 job 補記實際輸出；不得預填）。T164 的待驗證項目（§4）在 `docker` job 重跑通過前維持未勾選；`image-scan` 須待合併到 `main` 後的推送執行。
+- 首次修正提交為 `4da4d5c`（已推送到 PR #1）。
+
+### 第二次執行（`4da4d5c`，2026-12-18）
+
+- 執行：`backend-ci` run `50105258930`、`codeql` run `50105259044`。以下結果依審查者讀取的 GitHub 執行紀錄與 CodeQL SARIF 轉記。
+
+| Job | 結果 | 原因與處理 |
+|---|---|---|
+| `lint`、`type`、`test`、`perf`、`deps` | 通過 | — |
+| `docker`（T163／T164） | **通過** | 星曆檔權限修正生效（T164 的實際勾選與逐項紀錄由審查者依 job 輸出補記） |
+| `secrets`（Gitleaks 8.30.1） | **2 筆誤報（自身造成）** | `772bde9` 的原指紋已生效。新命中為 `4da4d5c` 中 `.gitleaksignore` 第 2 行的說明註解與本報告第 142 行：兩處都原文引用了同一對識別字，再次觸發同一規則，不含任何憑證。**處理**：改寫兩處說明，只描述而不引用該文字；兩個新指紋附一行說明加入 `.gitleaksignore`（原指紋保留）。因 `4da4d5c` 已推送到公開 PR，不改寫歷史。另以本機近似 `generic-api-key` 的檢查（同一 regex 與 entropy 3.5 門檻，Python 實作）掃描本次所有新增或修改的文字：可重現上述 3 筆命中，改寫後 0 筆 |
+| CodeQL | **仍 1 筆 high** | `py/clear-text-logging-sensitive-data`，位置為 `backend/src/hbof/shared/errors.py` 的 `log_unhandled_exception` 的 `extra={...}`。依 SARIF code flow，**來源是測試程式的區域變數名稱**：`backend/tests/unit/shared/http/test_https_guard.py` 中存放 ASGI scope 的變數名為 `trusted`，CodeQL 以名稱啟發式（符合 `trusted` 且前面不是 `un`／`is`）把它視為機密；流向為該 scope → `run_asgi`（`tests/unit/shared/support.py`）→ `SecurityHeadersMiddleware` → `ensure_request_id` 的 `scope.get(...)` → `request_id` → 日誌 `extra`。這是命名造成的誤報，與 `request_id` 的產生方式無關。**處理**：把該測試變數改名為 `via_proxy`，對稱的 `untrusted` 改為 `direct`，行為不變；未排除測試目錄、未新增 CodeQL 設定或抑制註解 |
+| `image-scan` | 略過 | 同首次執行，PR 不執行 |
+
+- **第三次執行結果：待補**（本次修正提交並推送後，逐 job 補記實際輸出；不得預填）。`image-scan` 須待合併到 `main` 後的推送執行。
 - 修正後本機關卡（2026-12-18，環境同 §1）：見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」列。
