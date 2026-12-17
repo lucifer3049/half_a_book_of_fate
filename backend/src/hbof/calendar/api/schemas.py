@@ -13,8 +13,9 @@ settings values are plain strings, and `longitude` admits NaN/±inf: values, ran
 dates are domain checks (`CAL_*` 422, never a 400).
 
 Responses: built only from domain results (`from_domain`), never from request data,
-and serialized by `serialize_calendar_result` / `serialize_solar_terms`, which the
-router and the HTTP/service parity test (SC-010) share. Response models reject NaN and
+and serialized by the `serialize_*` functions (birth moment, solar terms, lunar
+conversion, lunar year), which the router and the HTTP/service parity test (SC-010)
+share. Response models reject NaN and
 infinities, so a response can never carry them (R-10 point 5).
 """
 
@@ -145,7 +146,7 @@ class BirthMomentRequest(BaseModel):
             occurrence=self.occurrence,
             longitude=self.longitude,
             date_uncertain=self.date_uncertain,
-            settings=_settings_to_domain(self.settings),
+            settings=settings_to_domain(self.settings),
         )
 
 
@@ -159,13 +160,53 @@ def _time_to_domain(
     return domain.UnknownTime()
 
 
-def _settings_to_domain(
+def settings_to_domain(
     settings: CalendarRuleSettingsInput | None,
 ) -> Mapping[str, object] | None:
     """Known fields (`None` = default) plus every unknown key, for the domain."""
     if settings is None:
         return None
     return settings.model_dump()
+
+
+class LunarDateInput(BaseModel):
+    """`/lunar/to-gregorian` input; also `CalendarResult.original_lunar_input` (FR-005).
+
+    All four fields are required and strictly typed (`is_leap_month: 1` is a 400);
+    month and day ranges are domain checks (`CAL_INVALID_LUNAR_DATE`, FR-012).
+    """
+
+    model_config = _REQUEST
+
+    year: int
+    month: int
+    is_leap_month: bool
+    day: int
+
+
+class GregorianToLunarRequest(BaseModel):
+    """`date` is a plain string: the domain checks `YYYY-MM-DD` (SPEC-008, R3-08)."""
+
+    model_config = _REQUEST
+
+    date: str
+    timezone: str | None = None
+    settings: CalendarRuleSettingsInput | None = None
+
+
+class LunarToGregorianRequest(BaseModel):
+    model_config = _REQUEST
+
+    lunar_date: LunarDateInput
+    timezone: str | None = None
+    settings: CalendarRuleSettingsInput | None = None
+
+    def to_domain(self) -> domain.LunarDateInput:
+        """The service argument; values are passed through unchanged (FR-034)."""
+        lunar = self.lunar_date
+        return domain.LunarDateInput(
+            lunar.year, lunar.month, lunar.is_leap_month, lunar.day
+        )
 
 
 # --- Response building blocks --------------------------------------------------------
@@ -506,17 +547,6 @@ def _lunar_date(value: domain.LunarDate | None) -> LunarDate | None:
     return None if value is None else LunarDate.from_domain(value)
 
 
-class LunarDateInput(BaseModel):
-    """The original lunar input echoed in `CalendarResult` (FR-005)."""
-
-    model_config = _RESPONSE
-
-    year: int
-    month: int
-    is_leap_month: bool
-    day: int
-
-
 class YearPillarByBoundary(BaseModel):
     model_config = _RESPONSE
 
@@ -742,6 +772,77 @@ class CalendarResult(BaseModel):
         )
 
 
+# --- Lunar conversions (User Story 4) -------------------------------------------------
+
+
+class LunarMonth(BaseModel):
+    model_config = _RESPONSE
+
+    month: int = Field(ge=1, le=12)
+    is_leap_month: bool
+    start_date: dt.date
+    days: Annotated[
+        Literal[29, 30], WithJsonSchema({"type": "integer", "enum": [29, 30]})
+    ]
+    source: Literal["astronomical", "authority_override"]
+
+    @classmethod
+    def from_domain(cls, value: domain.LunarMonth) -> Self:
+        return cls.model_validate(
+            {
+                "month": value.month,
+                "is_leap_month": value.is_leap_month,
+                "start_date": value.start_date,
+                "days": value.days,
+                "source": value.source.value,
+            }
+        )
+
+
+class LunarYearInfo(BaseModel):
+    model_config = _RESPONSE
+
+    lunar_year: int
+    first_day_date: dt.date
+    leap_month: Annotated[int, Field(ge=1, le=12)] | None
+    months: Annotated[list[LunarMonth], Field(min_length=12, max_length=13)]
+    table_basis: _UtcPlus8
+    rule: RuleManifest
+
+    @classmethod
+    def from_domain(cls, value: domain.LunarYearInfo) -> Self:
+        return cls(
+            lunar_year=value.lunar_year,
+            first_day_date=value.first_day_date,
+            leap_month=value.leap_month,
+            months=[LunarMonth.from_domain(month) for month in value.months],
+            table_basis="utc_plus_8",
+            rule=RuleManifest.from_domain(value.rule),
+        )
+
+
+class LunarConversionResult(BaseModel):
+    model_config = _RESPONSE
+
+    gregorian_date: dt.date
+    lunar_date: LunarDate
+    lunar_year_info: LunarYearInfo
+    boundary_flags: list[BoundaryFlag]
+    rule: RuleManifest
+
+    @classmethod
+    def from_domain(cls, value: domain.LunarConversion) -> Self:
+        return cls(
+            gregorian_date=value.gregorian_date,
+            lunar_date=LunarDate.from_domain(value.lunar_date),
+            lunar_year_info=LunarYearInfo.from_domain(value.lunar_year_info),
+            boundary_flags=[
+                BoundaryFlag.from_domain(flag) for flag in value.boundary_flags
+            ],
+            rule=RuleManifest.from_domain(value.rule),
+        )
+
+
 # --- Serialization shared by the router and the parity test (SC-010) ----------------
 
 
@@ -760,3 +861,15 @@ def serialize_solar_terms(
         rule=RuleManifest.from_domain(rule),
     )
     return response.model_dump_json().encode("utf-8")
+
+
+def serialize_lunar_conversion(conversion: domain.LunarConversion) -> bytes:
+    """The 200 body of `POST /lunar/from-gregorian` and `POST /lunar/to-gregorian`."""
+    return (
+        LunarConversionResult.from_domain(conversion).model_dump_json().encode("utf-8")
+    )
+
+
+def serialize_lunar_year_info(info: domain.LunarYearInfo) -> bytes:
+    """The `GET /lunar/years/{lunar_year}` 200 body of a service result."""
+    return LunarYearInfo.from_domain(info).model_dump_json().encode("utf-8")

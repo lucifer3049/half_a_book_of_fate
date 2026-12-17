@@ -13,9 +13,10 @@ research R-10, R-17 (tooling T011).
   `evidence.late_zi_advanced` / `lunar_month_source` / `lunar_new_year_date` still
   validate (plan R3-02); grade B reports `judgment_basis = local_standard_window`.
 
-`/lunar/to-gregorian` (four required fields → 400 when one is missing) belongs to US4
-(T131); the route does not exist yet, so only its `LunarDateInput` model is checked here
-(all four fields required, unlike `LunarDateParts`).
+Here only the `LunarDateInput` model is checked (all four fields required, unlike
+`LunarDateParts`); the `/lunar/to-gregorian` route itself (a missing field or
+`is_leap_month: 1` → 400) is covered by the US4 contract tests in
+`test_contract_lunar.py` (T133).
 """
 
 from __future__ import annotations

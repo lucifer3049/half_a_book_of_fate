@@ -23,7 +23,10 @@ real `POST /api/v1/calendar/birth-moment` with the real service and triggers
 the value of a known field; an unknown field is reported as `"<unknown>"`. T121a (US3)
 triggers `CAL_ZI_HOUR_UNSPECIFIED`, `CAL_INSUFFICIENT_INPUT` (incomplete Gregorian and
 lunar dates, `date_uncertain = true`) and `CAL_INVALID_LUNAR_DATE` with the canary
-date as Gregorian and lunar input.
+date as Gregorian and lunar input. T133a (US4) sends the canary to the three lunar
+endpoints and triggers `CAL_INVALID_LUNAR_DATE`, `CAL_INVALID_DATETIME`,
+`CAL_YEAR_OUT_OF_RANGE`, `CAL_TIMEZONE_INVALID` and `CAL_UNKNOWN_RULE_SETTING` (the
+canary as an unknown `settings` field name and as a known field's value).
 """
 
 from __future__ import annotations
@@ -465,3 +468,129 @@ def test_us3_partial_input_errors_do_not_echo_values(
         assert _error_code(response) == code
         responses.append(response)
     _assert_no_canary(log_canary, captured, *responses)
+
+
+# --- US4 lunar endpoints `CAL_*` paths (tasks T133a; G2, SC-008, FR-032) --------------
+
+FROM_GREGORIAN_PATH = "/api/v1/calendar/lunar/from-gregorian"
+TO_GREGORIAN_PATH = "/api/v1/calendar/lunar/to-gregorian"
+LUNAR_YEARS_PATH = "/api/v1/calendar/lunar/years/{lunar_year}"
+
+
+def test_us4_lunar_errors_do_not_echo_values(
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    """The canary date, zone and text on every `CAL_*` path of the lunar endpoints.
+
+    The canary date 1987-06-05 read as a lunar date does not exist (1987 has a 閏六月,
+    not a 閏五月); the canary zone `Asia/Kolkata` is valid, so it rides along on the
+    other paths, and an invalid zone embeds the canary.
+    """
+    client = _calendar_client(calendar_service)
+    canary = log_canary
+    year, month, day = (int(part) for part in canary.date_time[:10].split("-"))
+    canary_day = canary.date_time[:10]
+    text = f"{canary.date_time} {canary.longitude} {canary.timezone}"
+    lunar = {"year": year, "month": month, "is_leap_month": False, "day": day}
+    bad_zone = f"{canary.timezone}/{canary.date_time}"
+    posts: list[tuple[str, str, dict[str, Any]]] = [
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_INVALID_DATETIME",
+            {"date": canary.date_time, "timezone": canary.timezone},
+        ),
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_INVALID_DATETIME",
+            {"date": canary_day.replace("-", ""), "timezone": canary.timezone},
+        ),
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_YEAR_OUT_OF_RANGE",
+            {"date": f"2{canary_day[1:]}", "timezone": canary.timezone},
+        ),
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_TIMEZONE_INVALID",
+            {"date": canary_day, "timezone": bad_zone},
+        ),
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_UNKNOWN_RULE_SETTING",
+            {"date": canary_day, "timezone": canary.timezone, "settings": {text: "on"}},
+        ),
+        (
+            FROM_GREGORIAN_PATH,
+            "CAL_UNKNOWN_RULE_SETTING",
+            {"date": canary_day, "settings": {"lunar_table_basis": text}},
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_INVALID_LUNAR_DATE",
+            {
+                "lunar_date": {**lunar, "month": month - 1, "is_leap_month": True},
+                "timezone": canary.timezone,
+            },
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_INVALID_LUNAR_DATE",
+            {"lunar_date": {**lunar, "day": 31}, "timezone": canary.timezone},
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_YEAR_OUT_OF_RANGE",
+            {"lunar_date": {**lunar, "year": 1898}, "timezone": canary.timezone},
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_YEAR_OUT_OF_RANGE",
+            {
+                "lunar_date": {
+                    "year": 1899,
+                    "month": 1,
+                    "is_leap_month": False,
+                    "day": day,
+                },
+                "timezone": canary.timezone,
+            },
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_TIMEZONE_INVALID",
+            {"lunar_date": lunar, "timezone": bad_zone},
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_UNKNOWN_RULE_SETTING",
+            {"lunar_date": lunar, "settings": {text: "utc_plus_8"}},
+        ),
+        (
+            TO_GREGORIAN_PATH,
+            "CAL_UNKNOWN_RULE_SETTING",
+            {"lunar_date": lunar, "settings": {"true_solar_time": text}},
+        ),
+    ]
+    responses = []
+    for path, code, body in posts:
+        response = client.post(path, json=body)
+        assert response.status_code == 422, code
+        assert _error_code(response) == code
+        responses.append(response)
+    for lunar_year in (1898, 2101):
+        response = client.get(
+            LUNAR_YEARS_PATH.format(lunar_year=lunar_year),
+            params={"at": canary.date_time, "tz": canary.timezone},
+        )
+        assert response.status_code == 422
+        assert _error_code(response) == "CAL_YEAR_OUT_OF_RANGE"
+        responses.append(response)
+    unknown = [r for r in responses if r.json()["error"]["details"].get("field")]
+    assert {r.json()["error"]["details"]["field"] for r in unknown} == {
+        "<unknown>",
+        "lunar_table_basis",
+        "true_solar_time",
+    }
+    _assert_no_canary(canary, captured, *responses)

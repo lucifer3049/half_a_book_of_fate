@@ -57,12 +57,19 @@ class CalendarService:
 
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult: ...
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]: ...   # 依時間排序的 24 個
+    # settings 型別（2026-12-17，專案負責人核准）：與實作一致，見下方「公農曆轉換的 settings 與 rule」
     def gregorian_to_lunar(
-        self, d: date | str, *, settings: CalendarRuleSettingsInput | None = None,
+        self,
+        d: date | str,
+        *,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion: ...
     def lunar_to_gregorian(
-        self, ld: LunarDateInput, *, settings: CalendarRuleSettingsInput | None = None,
+        self,
+        ld: LunarDateInput,
+        *,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion: ...
     def lunar_year_info(self, lunar_year: int) -> LunarYearInfo: ...
@@ -89,6 +96,10 @@ class CalendarService:
 `gregorian_to_lunar`、`lunar_to_gregorian` 回傳的 `LunarConversion` 與 `lunar_year_info` 回傳的 `LunarYearInfo`，欄位定義見 data-model §2.9（對應 openapi `LunarConversionResult`、`LunarYearInfo`）。
 
 - **`gregorian_to_lunar` 日期參數約定**（2026-12-16 修訂，plan R3-08／R3-10，SPEC-008／SPEC-010）：`d` 接受 `datetime.date` 或嚴格 `YYYY-MM-DD` 格式字串（以 `^\d{4}-\d{2}-\d{2}$` 搭配公曆月日檢核，不接受 `YYYYMMDD` 或 ISO 週日期）；非法格式或不存在日期一律由領域層拋出 `CalendarErrorCode.INVALID_DATETIME`（`CAL_INVALID_DATETIME`），HTTP router 直接傳遞字串，不重複實作日期解析驗證。
+- **公農曆轉換的 `settings` 與 `rule`**（2026-12-17，專案負責人核准；tasks T136）：
+  - `gregorian_to_lunar`、`lunar_to_gregorian` 的 `settings` 型別為 `CalendarRuleSettingsInput | Mapping[str, object] | None`（與 `BirthMomentInput.settings` 相同）。傳入 `Mapping` 時，未知鍵 `MUST` 原樣交給領域層，由領域層拋出 `CalendarErrorCode.UNKNOWN_RULE_SETTING`（`CAL_UNKNOWN_RULE_SETTING`）；HTTP router 也以此路徑把請求中的未知設定鍵交給領域層，不在 router 另行檢核。
+  - 合法但與公農曆轉換無關的流派設定（如 `true_solar_time`、`late_zi_day`、`year_boundary`）驗證合法後予以忽略（research R-10）；非法值或未知鍵仍拋出 `CAL_UNKNOWN_RULE_SETTING`。
+  - 回傳 `LunarConversion.rule`（及其 `LunarYearInfo.rule`）一律為**預設流派設定**的規則清單，即與 `rule_manifest()` 相等；即使傳入合法的無關設定，`rule` 也不反映這些設定，結果與不帶 `settings` 時完全相等。
 - **`rule_manifest()`**（2026-12-17，專案負責人核准）：回傳預設流派設定（`settings=None` 時採用的完整預設，FR-027）對應的 `RuleManifest`（data-model §2.13），供 `GET /api/v1/calendar/solar-terms/{year}` 的 `SolarTermsResponse.rule`（`hbof.calendar.api.router` 以 `serialize_solar_terms(year, terms, service.rule_manifest())` 組裝）。
   - 唯讀：只以建構時記錄的執行期事實（`tzdb_version`、星曆 SHA-256、天文引擎版本、農曆覆寫表版本）與預設設定組裝新的不可變 `RuleManifest`；`MUST NOT` 讀寫年度快取、`MUST NOT` 觸發任何天文計算（不呼叫 events provider），也不讀取系統時鐘或環境時區。
   - 確定性：同一 service 重複呼叫回傳相等（`==`）的物件；與 `resolve_birth_moment` 在預設設定下回傳的 `CalendarResult.rule` 相等。不拋出 `CalendarError`。

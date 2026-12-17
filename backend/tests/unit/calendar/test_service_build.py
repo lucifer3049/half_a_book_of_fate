@@ -27,6 +27,7 @@ import multiprocessing
 import os
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -443,6 +444,32 @@ def test_override_of_the_requested_year_is_applied() -> None:
     assert tables.lunar_calendar(2027).year_months(2027) == (
         CalendarTables(SyntheticEventsProvider()).lunar_calendar(2027).year_months(2027)
     )
+
+
+def test_override_of_a_month_running_into_the_next_gregorian_year_is_applied() -> None:
+    # Civil dates are looked up in the table of their Gregorian year, so January 2026
+    # is read from the 2026 table even when it falls in month 11 or 12 of lunar 2025.
+    plain = CalendarTables(SyntheticEventsProvider()).lunar_calendar(2025)
+    *_, before, twelfth = plain.year_months(2025)
+    assert (twelfth.month, twelfth.is_leap_month) == (12, False)
+    assert twelfth.start_date.year == 2026
+    assert (before.days, twelfth.days) == (29, 30)
+    row = replace(
+        _shiftable_override(plain, 2025),
+        month=12,
+        is_leap_month=False,
+        start_date=twelfth.start_date + timedelta(days=1),
+    )
+    tables = CalendarTables(SyntheticEventsProvider(), overrides=(row,))
+    own_year, next_year = tables.lunar_calendar(2025), tables.lunar_calendar(2026)
+    end = twelfth.start_date + timedelta(days=twelfth.days)
+    day = date(2026, 1, 1)
+    while day < end:
+        assert next_year.to_lunar(day) == own_year.to_lunar(day)
+        assert next_year.month_of(day) == own_year.month_of(day)
+        day += timedelta(days=1)
+    assert next_year.month_of(row.start_date).start_date == row.start_date
+    assert next_year.month_of(row.start_date).source.value == "authority_override"
 
 
 def test_override_naming_a_missing_month_of_the_year_is_rejected() -> None:

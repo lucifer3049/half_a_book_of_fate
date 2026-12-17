@@ -7,8 +7,9 @@ US1 #8; FR-006, FR-031, FR-036; research R-10, R-17 (tooling T011).
 - A non-integer year is a malformed request (400 `API_REQUEST_MALFORMED`); a year
   outside 1900–2100 is 422 `CAL_YEAR_OUT_OF_RANGE`; errors are `ErrorResponse` with
   `Cache-Control: no-store`.
-- `app.openapi()` equals the contract restricted to the operations implemented in US1
-  (see `_scoping.py`; full-document equality is tasks T158).
+- `app.openapi()` equals the contract restricted to the operations implemented so far
+  — US1 and, since T133, the three US4 lunar operations (see `_scoping.py`;
+  full-document equality is tasks T158).
 """
 
 from __future__ import annotations
@@ -31,11 +32,15 @@ Validator = Callable[[type[Any], str | bytes], Any]
 Differ = Callable[[dict[str, JSON], dict[str, JSON]], list[str]]
 
 PATH = "/api/v1/calendar/solar-terms/{year}"
-US1_OPERATIONS = frozenset(
+IMPLEMENTED_OPERATIONS = frozenset(
     {
         ("/healthz", "get"),
         ("/api/v1/calendar/birth-moment", "post"),
         (PATH, "get"),
+        # User Story 4 (tasks T133, T137)
+        ("/api/v1/calendar/lunar/from-gregorian", "post"),
+        ("/api/v1/calendar/lunar/to-gregorian", "post"),
+        ("/api/v1/calendar/lunar/years/{lunar_year}", "get"),
     }
 )
 SETTINGS = AppSettings(
@@ -48,13 +53,13 @@ def client(calendar_service: CalendarService) -> TestClient:
     return TestClient(create_app(SETTINGS, calendar_service=calendar_service))
 
 
-def test_openapi_equals_the_contract_for_us1_operations(
+def test_openapi_equals_the_contract_for_implemented_operations(
     calendar_service: CalendarService,
     openapi_contract: dict[str, JSON],
     openapi_diff: Differ,
 ) -> None:
     actual = create_app(SETTINGS, calendar_service=calendar_service).openapi()
-    expected = scoped_contract(openapi_contract, US1_OPERATIONS)
+    expected = scoped_contract(openapi_contract, IMPLEMENTED_OPERATIONS)
     assert openapi_diff(expected, actual) == []
 
 
@@ -62,26 +67,21 @@ def test_contract_operation_ids_are_used(
     calendar_service: CalendarService, openapi_contract: dict[str, JSON]
 ) -> None:
     actual = create_app(SETTINGS, calendar_service=calendar_service).openapi()
-    for path, method in US1_OPERATIONS:
+    for path, method in IMPLEMENTED_OPERATIONS:
         assert (
             actual["paths"][path][method]["operationId"]
             == openapi_contract["paths"][path][method]["operationId"]
         )
 
 
-def test_schemas_left_out_of_the_us1_scope_are_the_lunar_endpoints(
+def test_no_contract_schema_is_left_out_of_the_scope(
     openapi_contract: dict[str, JSON],
 ) -> None:
+    """Until T133 the five lunar schemas were excluded; with US4 none is."""
     excluded = set(openapi_contract["components"]["schemas"]) - reachable_schemas(
-        openapi_contract, US1_OPERATIONS
+        openapi_contract, IMPLEMENTED_OPERATIONS
     )
-    assert excluded == {
-        "GregorianToLunarRequest",
-        "LunarToGregorianRequest",
-        "LunarConversionResult",
-        "LunarYearInfo",
-        "LunarMonth",
-    }
+    assert excluded == set()
 
 
 @pytest.mark.parametrize("year", [1900, 2024, 2100])

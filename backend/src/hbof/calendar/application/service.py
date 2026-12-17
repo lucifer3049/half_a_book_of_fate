@@ -42,7 +42,7 @@ import importlib.metadata
 import itertools
 import math
 import threading
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -65,6 +65,7 @@ from hbof.calendar.domain.flags import (
     late_zi_hour,
     leap_month,
     local_lunar_table_may_differ,
+    lunar_conversion_flags,
     near_jie_transition,
     near_shichen_boundary,
     year_boundary_differs,
@@ -73,6 +74,8 @@ from hbof.calendar.domain.lunar_builder import PrincipalTermInstant, build_lunar
 from hbof.calendar.domain.lunar_calendar import (
     LunarCalendar,
     LunarOverride,
+    days_in_gregorian_month,
+    parse_conversion_date,
     parse_lunar_overrides,
 )
 from hbof.calendar.domain.models import (
@@ -312,12 +315,17 @@ class CalendarTables:
         months = build_lunar_months(
             new_moons_utc=new_moons, principal_terms=principal_terms
         )
+        # The rows that shape a month of this table that is ever read from it: lunar
+        # year Y itself; the next 正月, which sets the length of Y's last month; and
+        # months 11–12 (leap ones too) of Y−1, which open this table (from 冬至 Y−1) and
+        # can run into January of Gregorian Y, whose dates are read from this table.
         next_new_year = (lunar_year + 1, 1, False)
         overrides = [
             row
             for row in self._overrides
             if row.lunar_year == lunar_year
             or (row.lunar_year, row.month, row.is_leap_month) == next_new_year
+            or (row.lunar_year == lunar_year - 1 and row.month >= 11)
         ]
         return LunarCalendar(months, overrides=overrides)
 
@@ -345,7 +353,6 @@ class RuleFacts:
 
 _OCCURRENCES: Final = {member.value: member for member in Occurrence}
 _ZI_PARTS: Final = frozenset(member.value for member in ZiPart)
-_THIRTY_DAY_MONTHS: Final = frozenset({4, 6, 9, 11})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -362,14 +369,6 @@ class _ValidBirthMoment:
 
 def _error(code: CalendarErrorCode) -> CalendarError:
     return CalendarError(code)
-
-
-def _days_in_month(year: int, month: int) -> int:
-    """Proleptic Gregorian month length, valid for any year (no `datetime.date`)."""
-    if month == 2:
-        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
-        return 29 if leap else 28
-    return 30 if month in _THIRTY_DAY_MONTHS else 31
 
 
 def _input_calendar(value: str) -> InputCalendar:
@@ -407,7 +406,7 @@ def _check_gregorian_syntax(parts: GregorianDateParts) -> None:
     month, day = parts.month, parts.day
     if month is None or day is None or not 1 <= month <= 12:
         raise _error(CalendarErrorCode.INVALID_DATETIME)
-    if not 1 <= day <= _days_in_month(parts.year, month):
+    if not 1 <= day <= days_in_gregorian_month(parts.year, month):
         raise _error(CalendarErrorCode.INVALID_DATETIME)
 
 
@@ -456,13 +455,20 @@ def _civil_date(
         or lunar.is_leap_month is None
     ):
         raise _error(CalendarErrorCode.INSUFFICIENT_INPUT)
+    original = LunarDateInput(lunar.year, lunar.month, lunar.is_leap_month, lunar.day)
+    return _lunar_civil_date(original, tables), original
+
+
+def _lunar_civil_date(lunar: LunarDateInput, tables: CalendarTables) -> date:
+    """FR-012 stages after the month/day syntax (research R-10 point 1): (b) lunar
+    year 1899–2100, (c) the month table has the (leap) month and day, (d) the civil
+    date is within 1900-01-01 … 2100-12-31."""
     if lunar.year not in LUNAR_YEARS:
         raise _error(CalendarErrorCode.YEAR_OUT_OF_RANGE)
-    original = LunarDateInput(lunar.year, lunar.month, lunar.is_leap_month, lunar.day)
-    civil = tables.lunar_calendar(lunar.year).to_gregorian(original)
+    civil = tables.lunar_calendar(lunar.year).to_gregorian(lunar)
     if not FIRST_CIVIL_DATE <= civil <= LAST_CIVIL_DATE:
         raise _error(CalendarErrorCode.YEAR_OUT_OF_RANGE)
-    return civil, original
+    return civil
 
 
 def _check_longitude(longitude: float | None) -> None:
@@ -506,6 +512,51 @@ def _validate_birth_moment(
         original_lunar_input=original,
         occurrence=occurrence,
     )
+
+
+# --- Gregorian ↔ lunar conversion input (research R-10 points 3–5; tasks T136) -------
+
+
+def _conversion_has_local_table(timezone: object) -> bool:
+    """R-10 point 3 for the conversion endpoints: `None` means no zone (valid); a
+    blank or unknown name is `CAL_TIMEZONE_INVALID`. The zone only decides
+    `LOCAL_LUNAR_TABLE_MAY_DIFFER`: the table is always UTC+8 (FR-014)."""
+    if timezone is None:
+        return False
+    if not isinstance(timezone, str):
+        raise TypeError("timezone must be a str or None")
+    if not timezone.strip():
+        raise _error(CalendarErrorCode.TIMEZONE_INVALID)
+    return has_local_lunar_table(load_zone(timezone).key)
+
+
+def _check_conversion_settings(
+    settings: CalendarRuleSettingsInput | Mapping[str, object] | None,
+) -> None:
+    """Validated, then ignored (R-10 point 4): unknown names or values are
+    `CAL_UNKNOWN_RULE_SETTING`, `lunar_table_basis` other than `utc_plus_8` included
+    (US4 #8); the other, valid settings do not apply to a conversion."""
+    resolve_rule_settings(settings)
+
+
+def _check_lunar_input_types(lunar: object) -> LunarDateInput:
+    """python-interface §4 point 8: `LunarDateInput` already rejects a `bool` year,
+    month or day; `is_leap_month` must be a real `bool`."""
+    if not isinstance(lunar, LunarDateInput):
+        raise TypeError("expected a LunarDateInput")
+    _require_bool(lunar.is_leap_month)
+    return lunar
+
+
+def _require_bool(value: object) -> None:
+    if not isinstance(value, bool):
+        raise TypeError("is_leap_month must be a bool")
+
+
+def _check_lunar_syntax_input(lunar: LunarDateInput) -> None:
+    """FR-012 stage (a): month 1–12 and day 1–30."""
+    if not (1 <= lunar.month <= 12 and 1 <= lunar.day <= 30):
+        raise _error(CalendarErrorCode.INVALID_LUNAR_DATE)
 
 
 def _true_solar_time_off(longitude: float | None) -> TrueSolarTimeCorrection:
@@ -1217,29 +1268,72 @@ class CalendarService:
             rule=self._rule_facts.manifest(settings),
         )
 
+    # --- Gregorian ↔ lunar conversion (User Story 4, tasks T136) ---------------------
+
     def gregorian_to_lunar(
         self,
         d: date | str,
         *,
-        settings: CalendarRuleSettingsInput | None = None,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion:
-        """User Story 4 (tasks T136)."""
-        raise NotImplementedError
+        """The lunar date of a civil date on the UTC+8 table (FR-010, FR-011, FR-014).
+
+        `d` is a `date` or a strict `YYYY-MM-DD` string (SPEC-008). Errors follow the
+        research R-10 point 4 priority, one at a time: `CAL_TIMEZONE_INVALID` →
+        `CAL_UNKNOWN_RULE_SETTING` → `CAL_INVALID_DATETIME` → `CAL_YEAR_OUT_OF_RANGE`.
+        """
+        has_local_table = _conversion_has_local_table(timezone)
+        _check_conversion_settings(settings)
+        civil = parse_conversion_date(d, years=GREGORIAN_YEARS)
+        return self._conversion(civil, has_local_table=has_local_table)
 
     def lunar_to_gregorian(
         self,
         ld: LunarDateInput,
         *,
-        settings: CalendarRuleSettingsInput | None = None,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion:
-        """User Story 4 (tasks T136)."""
-        raise NotImplementedError
+        """The civil date of a lunar date (FR-010–FR-012, FR-014); same result shape.
+
+        Errors follow research R-10 point 4, one at a time: `CAL_TIMEZONE_INVALID` →
+        `CAL_UNKNOWN_RULE_SETTING` → `CAL_INVALID_LUNAR_DATE` (month/day syntax) →
+        `CAL_YEAR_OUT_OF_RANGE` (lunar year) → `CAL_INVALID_LUNAR_DATE` (month table) →
+        `CAL_YEAR_OUT_OF_RANGE` (converted civil date).
+        """
+        lunar = _check_lunar_input_types(ld)
+        has_local_table = _conversion_has_local_table(timezone)
+        _check_conversion_settings(settings)
+        _check_lunar_syntax_input(lunar)
+        civil = _lunar_civil_date(lunar, self._tables)
+        return self._conversion(civil, has_local_table=has_local_table)
 
     def lunar_year_info(self, lunar_year: int) -> LunarYearInfo:
-        """User Story 4 (tasks T136)."""
-        raise NotImplementedError
+        """正月初一, leap month and month lengths of lunar year 1899–2100 (FR-011)."""
+        year = _require_year(lunar_year, LUNAR_YEARS)
+        return self._year_info(year)
+
+    def _year_info(self, lunar_year: int) -> LunarYearInfo:
+        calendar = self._tables.lunar_calendar(lunar_year)
+        return calendar.year_info(lunar_year, rule=self.rule_manifest())
+
+    def _conversion(self, civil: date, *, has_local_table: bool) -> LunarConversion:
+        """Both directions end here, from the civil date (data-model §2.9).
+
+        Conversions apply no rule setting, so `rule` is the default-settings manifest
+        and equals `lunar_year_info.rule`.
+        """
+        lunar = self._lunar_date(civil)
+        return LunarConversion(
+            gregorian_date=civil,
+            lunar_date=lunar,
+            lunar_year_info=self._year_info(lunar.lunar_year),
+            boundary_flags=lunar_conversion_flags(
+                lunar, has_local_table=has_local_table
+            ),
+            rule=self.rule_manifest(),
+        )
 
 
 def build_calendar_service(

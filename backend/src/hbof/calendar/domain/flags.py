@@ -13,8 +13,10 @@ time-zone resolution:
   compared.
 - `LATE_ZI_HOUR`: `late_zi_day` is flipped and `late_zi_hour_stem_basis` kept.
 
-Fact flags use the fixed `affected_fields` table of data-model §1.4. A flag whose
-comparison changes no field is not emitted (`affected_fields` is never empty).
+Fact flags use the fixed `affected_fields` table of data-model §1.4: the birth-moment
+column for `CalendarResult`, the conversion column for `LunarConversion`
+(`lunar_conversion_flags`). A flag whose comparison changes no field is not emitted
+(`affected_fields` is never empty).
 Pure: no I/O, no clock.
 """
 
@@ -54,6 +56,9 @@ _LOCAL_TABLE_FIELDS: Final = (
     "lunar_date_effective",
     "year_pillar_by_boundary.lunar_new_year",
 )
+#: data-model §1.4, fixed table, `LunarConversion` column.
+_CONVERSION_LEAP_FIELDS: Final = ("lunar_date",)
+_CONVERSION_LOCAL_TABLE_FIELDS: Final = ("lunar_date", "lunar_year_info")
 
 
 def _changed(current: FieldValues, counterfactual: FieldValues) -> tuple[str, ...]:
@@ -201,3 +206,21 @@ def local_lunar_table_may_differ(
     if settings.year_boundary is YearBoundary.LUNAR_NEW_YEAR:
         fields = (*fields, "year_pillar")
     return _flag(BoundaryFlagCode.LOCAL_LUNAR_TABLE_MAY_DIFFER, fields)
+
+
+def lunar_conversion_flags(
+    lunar: LunarDate, *, has_local_table: bool
+) -> tuple[BoundaryFlag, ...]:
+    """The only flags of a Gregorian ↔ lunar conversion: `LEAP_MONTH`, then
+    `LOCAL_LUNAR_TABLE_MAY_DIFFER` (the zone's region keeps its own table, R-11)."""
+    flags = (
+        _flag(
+            BoundaryFlagCode.LEAP_MONTH,
+            _CONVERSION_LEAP_FIELDS if lunar.is_leap_month else (),
+        ),
+        _flag(
+            BoundaryFlagCode.LOCAL_LUNAR_TABLE_MAY_DIFFER,
+            _CONVERSION_LOCAL_TABLE_FIELDS if has_local_table else (),
+        ),
+    )
+    return tuple(flag for flag in flags if flag is not None)

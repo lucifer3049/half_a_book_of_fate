@@ -21,6 +21,10 @@ rows missing any of them are rejected at load time.
 
 The override table text is parsed here (pure); reading the packaged file is done by
 `hbof.calendar.data.lunar_overrides`, outside the pure domain.
+
+`parse_conversion_date` is the Gregorian input of `gregorian_to_lunar` (SPEC-008,
+SPEC-010; research R-10 point 5): a `date` or a strict `YYYY-MM-DD` string, checked here
+in the domain so the HTTP router passes the request string through unparsed.
 """
 
 from __future__ import annotations
@@ -30,7 +34,7 @@ import csv
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from types import MappingProxyType
 from typing import Final
 
@@ -69,6 +73,9 @@ _MONTH: Final = re.compile(r"\d{1,2}")
 _BOOLEANS: Final = MappingProxyType({"true": True, "false": False})
 _MONTH_LENGTHS: Final = frozenset({29, 30})
 _TABLE_BASIS: Final = LunarTableBasis.UTC_PLUS_8
+#: `^\d{4}-\d{2}-\d{2}$` with ASCII digits only and no trailing newline (`fullmatch`).
+_STRICT_DATE: Final = re.compile(r"(\d{4})-(\d{2})-(\d{2})", re.ASCII)
+_THIRTY_DAY_MONTHS: Final = frozenset({4, 6, 9, 11})
 
 type _MonthKey = tuple[int, int, bool]
 
@@ -182,6 +189,46 @@ def _parse_date(number: int, fields: Mapping[str, str], column: str) -> date:
         return date.fromisoformat(value)
     except ValueError:
         raise _invalid(number, column) from None
+
+
+# --- Gregorian input of the conversion (SPEC-008, SPEC-010) ------------------------
+
+
+def days_in_gregorian_month(year: int, month: int) -> int:
+    """Proleptic Gregorian month length, valid for any year (no `datetime.date`)."""
+    if month == 2:
+        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        return 29 if leap else 28
+    return 30 if month in _THIRTY_DAY_MONTHS else 31
+
+
+def parse_conversion_date(value: object, *, years: range) -> date:
+    """A `date`, or a strict `YYYY-MM-DD` string, inside the supported `years`.
+
+    Strings must match `^\\d{4}-\\d{2}-\\d{2}$` (ASCII digits) and name an existing
+    Gregorian day, else `CAL_INVALID_DATETIME`: `YYYYMMDD`, ISO week and ordinal dates
+    that `date.fromisoformat` accepts are rejected. Month and day are checked before
+    the year, so `0000-02-30` is invalid and `0000-01-01` is out of range
+    (`CAL_YEAR_OUT_OF_RANGE`, R-10 point 1). A `datetime` (a `date` subclass) or any
+    other type is a programming error: `TypeError`.
+    """
+    if isinstance(value, datetime):
+        raise TypeError("expected a date or a YYYY-MM-DD string, not a datetime")
+    if isinstance(value, date):
+        if value.year not in years:
+            raise CalendarError(CalendarErrorCode.YEAR_OUT_OF_RANGE)
+        return value
+    if not isinstance(value, str):
+        raise TypeError("expected a date or a YYYY-MM-DD string")
+    match = _STRICT_DATE.fullmatch(value)
+    if match is None:
+        raise CalendarError(CalendarErrorCode.INVALID_DATETIME)
+    year, month, day = (int(part) for part in match.groups())
+    if not (1 <= month <= 12 and 1 <= day <= days_in_gregorian_month(year, month)):
+        raise CalendarError(CalendarErrorCode.INVALID_DATETIME)
+    if year not in years:
+        raise CalendarError(CalendarErrorCode.YEAR_OUT_OF_RANGE)
+    return date(year, month, day)
 
 
 # --- The calendar --------------------------------------------------------------------

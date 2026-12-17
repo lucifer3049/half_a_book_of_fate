@@ -73,7 +73,8 @@ def _assert_evidence(result: CalendarResult, lichun: datetime) -> None:
     assert evidence.lichun_instant_utc == lichun
     assert evidence.lunar_new_year_date == _lunar_new_year(result.effective_date)
     assert evidence.late_zi_advanced is False
-    # The packaged override table (2026-12-16.0) has no rows: all months astronomical.
+    # The packaged override table (2026-12-17.0) only moves months of 1914, 1916, 1920
+    # and 2097 (T141); every month tested here is astronomical.
     assert evidence.lunar_month_source is LunarMonthSource.ASTRONOMICAL
     assert evidence.day_pillar_anchor == DayPillarAnchor()
     assert evidence.day_pillar_anchor.date == date(1949, 10, 1)
