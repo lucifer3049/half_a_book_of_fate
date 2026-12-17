@@ -22,6 +22,7 @@ lunar_date_original, lunar_date_effective):
 
 from __future__ import annotations
 
+import importlib.resources
 from collections.abc import Iterable
 from datetime import date
 from typing import Final
@@ -315,16 +316,42 @@ def test_leap_month_names_the_leap_lunar_dates(service: CalendarService) -> None
     assert flag(outside, LEAP) is None
 
 
-def test_local_lunar_table_zone_list_is_research_r11() -> None:
-    assert (
-        frozenset({"Asia/Seoul", "Asia/Pyongyang", "Asia/Ho_Chi_Minh", "Asia/Saigon"})
-        == LOCAL_LUNAR_TABLE_REGIONS
-    )
-
-
-@pytest.mark.parametrize(
-    "zone", ["Asia/Seoul", "Asia/Pyongyang", "Asia/Ho_Chi_Minh", "Asia/Saigon"]
+#: research R-11: Korea and Vietnam plus their tzdb backward links `ROK` (= Asia/Seoul,
+#: owner decision 2026-12-17) and `Asia/Saigon` (= Asia/Ho_Chi_Minh).
+LOCAL_TABLE_ZONES: Final = (
+    "Asia/Seoul",
+    "ROK",
+    "Asia/Pyongyang",
+    "Asia/Ho_Chi_Minh",
+    "Asia/Saigon",
 )
+
+
+def _tzdata_links() -> dict[str, str]:
+    """`link → target` from the locked package's `tzdata.zi` (`L target link` lines)."""
+    text = (
+        importlib.resources.files("tzdata")
+        .joinpath("zoneinfo", "tzdata.zi")
+        .read_text(encoding="utf-8")
+    )
+    rows = (line.split() for line in text.splitlines())
+    return {row[2]: row[1] for row in rows if len(row) == 3 and row[0] == "L"}
+
+
+def test_local_lunar_table_zone_list_is_research_r11() -> None:
+    assert frozenset(LOCAL_TABLE_ZONES) == LOCAL_LUNAR_TABLE_REGIONS
+
+
+def test_local_lunar_table_zone_list_holds_every_tzdata_link() -> None:
+    """A link to a listed zone, or a listed link's target, is listed too (R-11)."""
+    links = _tzdata_links()
+    for link, target in links.items():
+        assert (link in LOCAL_LUNAR_TABLE_REGIONS) == (
+            target in LOCAL_LUNAR_TABLE_REGIONS
+        ), (link, target)
+
+
+@pytest.mark.parametrize("zone", LOCAL_TABLE_ZONES)
 def test_local_lunar_table_may_differ(service: CalendarService, zone: str) -> None:
     result = _resolve(service, minute_input("2024-06-18", 12, 0, zone=zone))
     assert _required(result, LOCAL_TABLE).affected_fields == LOCAL_TABLE_FIELDS

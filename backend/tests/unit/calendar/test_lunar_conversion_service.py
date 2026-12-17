@@ -281,7 +281,7 @@ def test_lunar_to_gregorian_rejects_other_argument_types(
 
 
 @pytest.mark.parametrize(
-    "zone", ["Asia/Seoul", "Asia/Ho_Chi_Minh", "Asia/Pyongyang", "Asia/Saigon"]
+    "zone", ["Asia/Seoul", "ROK", "Asia/Ho_Chi_Minh", "Asia/Pyongyang", "Asia/Saigon"]
 )
 def test_us4_7_local_lunar_table_may_differ(
     calendar_service: CalendarService, zone: str

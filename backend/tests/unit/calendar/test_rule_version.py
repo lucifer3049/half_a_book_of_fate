@@ -244,17 +244,19 @@ GOLDEN_OVERRIDE_ROWS = (
 GOLDEN_OVERRIDE_TABLE_SHA256 = (
     "22a90ca634335d72df3f4e6f926ff461937f8b3323fafbee8a7a6a7bb4bf8554"
 )
-#: research R-11 (T124): Korea and Vietnam, incl. the tzdb backward link Asia/Saigon;
-#: Japan is deliberately not listed.
+#: research R-11 (T124): Korea and Vietnam, incl. the tzdb backward links Asia/Saigon
+#: and ROK (ROK added within 1.0.0, owner decision 2026-12-17); Japan is deliberately
+#: not listed.
 GOLDEN_LOCAL_TABLE_REGIONS = (
     "Asia/Ho_Chi_Minh",
     "Asia/Pyongyang",
     "Asia/Saigon",
     "Asia/Seoul",
+    "ROK",
 )
 #: SHA-256 of the sorted region list joined with "\n" (the list above).
 GOLDEN_LOCAL_TABLE_REGIONS_SHA256 = (
-    "3e6f8aa22a86df3121fb2445fe6f22f1051e4bea4aa15d4589a51a3173ca0ee7"
+    "59e050d3c638cb5942300980bc04bfd1b0dfe6e4bbec231cbda7762f5a6c008a"
 )
 #: research R-05 / quickstart §2: the pinned JPL DE440s file.
 GOLDEN_EPHEMERIS = {

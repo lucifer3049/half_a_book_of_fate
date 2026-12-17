@@ -103,5 +103,5 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 ## 7. 待專案負責人決定
 
-- **`ROK` 時區連結**：鎖定的 tzdata 2026.6 含 backward 連結 `ROK`（＝`Asia/Seoul`），系統接受為合法時區，但不在「當地曆表可能不同」清單，因此不出 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；與 `Asia/Saigon` 已納入清單的理由不一致。加入與否屬規則資料變更（FR-030、R-07：至少升 MINOR 並更新 T165 snapshot）。本次未變更（research R-11）。
+- **`ROK` 時區連結**：鎖定的 tzdata 2026.6 含 backward 連結 `ROK`（＝`Asia/Seoul`），系統接受為合法時區，但不在「當地曆表可能不同」清單，因此不出 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；與 `Asia/Saigon` 已納入清單的理由不一致。加入與否屬規則資料變更（FR-030、R-07：至少升 MINOR 並更新 T165 snapshot）。本次未變更（research R-11）。**後續（2026-12-17）**：專案負責人決定加入，`1.0.0` 未發布故不升版；已加入清單並更新 T165 snapshot，見 research R-11 與 tasks.md Red／Green 紀錄「T124 追補」。
 - **base image digest 釘選**：需在有 Docker 的機器取得並驗證 digest 後寫入 Dockerfile。
