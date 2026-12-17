@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Literal, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -11,6 +11,9 @@ class _Frame(Protocol):
 
 class ICRF:
     def frame_latlon(self, frame: _Frame) -> tuple[Angle, Angle, Distance]: ...
+    def radec(
+        self, epoch: Time | float | Literal["date"] | None = None
+    ) -> tuple[Angle, Angle, Distance]: ...
 
 class Barycentric(ICRF):
     def observe(self, body: VectorFunction) -> Astrometric: ...

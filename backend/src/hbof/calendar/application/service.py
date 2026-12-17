@@ -34,6 +34,8 @@ stores nothing and is retried by the next request.
 
 Test seam. `AstronomicalEventsProvider` is the only abstraction (research R-15): unit
 tests feed synthetic events through it; `EphemerisEventsProvider` is the real adapter.
+Besides the cached solar terms and new moons it answers the equation of time of one
+instant (User Story 5); that value is per request and never cached.
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ from zoneinfo import ZoneInfo
 
 from hbof.calendar.astronomy import events
 from hbof.calendar.astronomy.ephemeris import Ephemeris, load_ephemeris
+from hbof.calendar.astronomy.equation_of_time import equation_of_time_seconds
 from hbof.calendar.data.local_lunar_table_regions import has_local_lunar_table
 from hbof.calendar.data.lunar_overrides import read_lunar_overrides_text
 from hbof.calendar.domain.data_quality import (
@@ -68,6 +71,7 @@ from hbof.calendar.domain.flags import (
     lunar_conversion_flags,
     near_jie_transition,
     near_shichen_boundary,
+    true_solar_time_sensitive,
     year_boundary_differs,
 )
 from hbof.calendar.domain.lunar_builder import PrincipalTermInstant, build_lunar_months
@@ -114,7 +118,6 @@ from hbof.calendar.domain.models import (
     SolarTermTransition,
     TimeInput,
     TrueSolarTime,
-    TrueSolarTimeCorrection,
     TrueSolarTimeNotAppliedReason,
     UnknownTime,
     YearBoundary,
@@ -135,6 +138,10 @@ from hbof.calendar.domain.solar_terms import (
     is_at_or_after,
     jie_interval_at,
     lichun_reference_year,
+)
+from hbof.calendar.domain.true_solar_time import (
+    true_solar_time_applied,
+    true_solar_time_not_applied,
 )
 from hbof.calendar.timezone.resolver import (
     LocalTimeResolution,
@@ -160,6 +167,8 @@ _TERM_LONGITUDES: Final = tuple(code.longitude_deg for code in SolarTermCode)
 #: Margin around the bounding winter solstices: a month starts at most 30 days before
 #: the 冬至 it holds, and the month holding the last 冬至 must end inside the window.
 _NEW_MOON_MARGIN: Final = timedelta(days=35)
+#: The equation of time stays within about ±17 minutes (li-fa-he-xin.md §2.7).
+_MAX_EQUATION_OF_TIME_SECONDS: Final = 30 * 60
 _ASTRONOMY_ENGINE_PACKAGE: Final = "skyfield"
 
 
@@ -187,6 +196,10 @@ class AstronomicalEventsProvider(Protocol):
         """Exact new moons with `start_utc ≤ instant < end_utc`, in time order."""
         ...
 
+    def equation_of_time_seconds(self, instant_utc: datetime) -> int:
+        """The equation of time at an aware civil instant, whole seconds (R-12)."""
+        ...
+
 
 class EphemerisEventsProvider:
     """The real provider: root finding on the verified DE440s ephemeris (R-03, R-04)."""
@@ -208,6 +221,9 @@ class EphemerisEventsProvider:
         return tuple(
             moon.utc for moon in events.new_moons(self._ephemeris, start_utc, end_utc)
         )
+
+    def equation_of_time_seconds(self, instant_utc: datetime) -> int:
+        return equation_of_time_seconds(self._ephemeris, instant_utc)
 
 
 class _YearCache[V]:
@@ -286,6 +302,14 @@ class CalendarTables:
     def lunar_calendar(self, lunar_year: int) -> LunarCalendar:
         """A calendar whose single complete lunar year is `lunar_year` (1899–2100)."""
         return self._lunar_calendars.get(_require_year(lunar_year, LUNAR_YEARS))
+
+    def equation_of_time_seconds(self, instant_utc: datetime) -> int:
+        """The equation of time at `instant_utc` (not cached; User Story 5)."""
+        with self._provider_lock:
+            value = self._provider.equation_of_time_seconds(instant_utc)
+        if abs(value) > _MAX_EQUATION_OF_TIME_SECONDS:
+            raise ValueError("the events provider returned an invalid equation of time")
+        return value
 
     def _compute_solar_terms(self, year: int) -> tuple[SolarTermInstant, ...]:
         with self._provider_lock:
@@ -559,22 +583,6 @@ def _check_lunar_syntax_input(lunar: LunarDateInput) -> None:
         raise _error(CalendarErrorCode.INVALID_LUNAR_DATE)
 
 
-def _true_solar_time_off(longitude: float | None) -> TrueSolarTimeCorrection:
-    """data-model §2.4 "not applied": only the given longitude is kept."""
-    return TrueSolarTimeCorrection(
-        applied=False,
-        not_applied_reason=None,
-        longitude=None if longitude is None else float(longitude),
-        longitude_correction_seconds=None,
-        equation_of_time_seconds=None,
-        total_correction_seconds=None,
-        longitude_correction_minutes=None,
-        equation_of_time_minutes=None,
-        total_correction_minutes=None,
-        corrected_local=None,
-    )
-
-
 # --- Shared pipeline pieces (tasks T112, T126) --------------------------------------
 
 _UTC_PLUS_8: Final = timedelta(hours=8)
@@ -743,21 +751,18 @@ class CalendarService:
         return self._rule_facts.manifest(DEFAULT_RULE_SETTINGS)
 
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult:
-        """Birth-moment pipeline (data-model §3); User Story 5 extends it.
+        """Birth-moment pipeline (data-model §3).
 
-        Input errors follow the research R-10 priority, one at a time. Implemented so
-        far: grade A (minute) with true solar time off — shichen, four pillars, both
-        year pillars, both lunar dates (User Story 2) and the boundary flags (User
-        Story 3) — and grades B, C, D as windows with candidates, limitations and
-        flags (User Story 3, tasks T126). Grade A with true solar time on arrives with
-        User Story 5.
+        Input errors follow the research R-10 priority, one at a time. Grade A
+        (minute): shichen, four pillars, both year pillars, both lunar dates (User
+        Story 2), the boundary flags (User Story 3) and true solar time (User Story
+        5); grades B, C, D as windows with candidates, limitations and flags (User
+        Story 3, tasks T126).
         """
         valid = _validate_birth_moment(inp, self._tables)
         clock = inp.time
         if not isinstance(clock, MinuteTime):
             return self._window_result(inp, valid, clock)
-        if valid.settings.true_solar_time is TrueSolarTime.ON:
-            raise NotImplementedError("true solar time arrives with User Story 5")
         local = datetime.combine(valid.civil_date, time(clock.hour, clock.minute))
         resolution = resolve_local_time(valid.zone, local, valid.occurrence)
         return self._grade_a_result(inp, valid, resolution)
@@ -857,10 +862,35 @@ class CalendarService:
         settings = valid.settings
         instant = resolution.instant_utc
         lichun_boundary = settings.year_boundary is YearBoundary.LICHUN
+        # FR-009, FR-026: the solar terms always use the absolute instant.
         solar = self._solar_state(instant)
-        # FR-019: the shichen is judged on local standard time (true solar time: US5).
-        basis = JudgmentBasis.LOCAL_STANDARD
-        day = self._day_state(resolution.local_standard, settings, basis)
+        # FR-003, FR-024–FR-026: date, shichen and late zi are judged on local
+        # standard time, or on the corrected time when true solar time is on.
+        longitude = inp.longitude
+        correction = (
+            None
+            if longitude is None
+            else true_solar_time_applied(
+                longitude=longitude,
+                standard_offset=resolution.standard_offset,
+                local_standard=resolution.local_standard,
+                equation_of_time_seconds=self._tables.equation_of_time_seconds(instant),
+            )
+        )
+        standard = resolution.local_standard
+        corrected = None if correction is None else correction.corrected_local
+        on = settings.true_solar_time is TrueSolarTime.ON
+        # `other_local` is the judgment time under the flipped setting, for
+        # TRUE_SOLAR_TIME_SENSITIVE; validation already required a longitude when on.
+        other_local: datetime | None
+        if on and correction is not None and corrected is not None:
+            true_solar_time, basis = correction, JudgmentBasis.TRUE_SOLAR_TIME
+            judgment_local, other_local = corrected, standard
+        else:
+            true_solar_time = true_solar_time_not_applied(longitude)
+            basis = JudgmentBasis.LOCAL_STANDARD
+            judgment_local, other_local = standard, corrected
+        day = self._day_state(judgment_local, settings, basis)
         shichen = day.shichen
         by_boundary = YearPillarByBoundary(
             lichun=solar.lichun_pillar, lunar_new_year=day.lunar_new_year_pillar
@@ -881,7 +911,7 @@ class CalendarService:
             return state.fields(year)
 
         def day_fields_with(applied: CalendarRuleSettings) -> dict[str, object]:
-            state = self._day_state(resolution.local_standard, applied, basis)
+            state = self._day_state(judgment_local, applied, basis)
             year = (
                 solar.lichun_pillar if lichun_boundary else state.lunar_new_year_pillar
             )
@@ -895,13 +925,16 @@ class CalendarService:
                 solar_fields=solar_fields,
             ),
             near_shichen_boundary(
-                resolution.local_standard,
+                judgment_local,
                 instant,
                 window_minutes=window,
                 day_fields=day_fields_at,
             ),
             late_zi_hour(shichen, settings, day_fields=day_fields_with),
             year_boundary_differs(by_boundary),
+            true_solar_time_sensitive(
+                judgment_local, other_local, day_fields=day_fields_at
+            ),
             dst_in_effect(MomentKind.INSTANT, in_dst=resolution.is_dst),
             leap_month(day.lunar_original, day.lunar_effective),
             local_lunar_table_may_differ(
@@ -930,7 +963,7 @@ class CalendarService:
             is_partial=False,
             undetermined_fields=(),
             moment=moment,
-            true_solar_time=_true_solar_time_off(inp.longitude),
+            true_solar_time=true_solar_time,
             shichen=shichen,
             jie_interval=solar.interval,
             is_after_lichun=solar.after_lichun,
@@ -1124,7 +1157,7 @@ class CalendarService:
         }
         undetermined = tuple(sorted(name for name, v in values.items() if v is None))
 
-        true_solar_time = _true_solar_time_off(inp.longitude)
+        true_solar_time = true_solar_time_not_applied(inp.longitude)
         limitations: list[Limitation | None] = []
         if grade is DataQualityGrade.B:
             limitations.append(
@@ -1155,9 +1188,8 @@ class CalendarService:
             )
         if settings.true_solar_time is TrueSolarTime.ON:
             # FR-022: grades B, C, D never apply true solar time (data-model §2.4).
-            true_solar_time = replace(
-                true_solar_time,
-                not_applied_reason=TrueSolarTimeNotAppliedReason.PRECISION_INSUFFICIENT,
+            true_solar_time = true_solar_time_not_applied(
+                inp.longitude, TrueSolarTimeNotAppliedReason.PRECISION_INSUFFICIENT
             )
             limitations.append(
                 Limitation(

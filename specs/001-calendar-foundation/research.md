@@ -396,6 +396,12 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - 參考來源（2026-12-14 tasks 階段決議，專案負責人核准）：以 **PyEphem**（MIT，已隨 OD-06 核准；libastro 的 VSOP87，不依賴 JPL DE）計算均時差，由 `tools/build_eot_reference.py` 產生 fixture，各取 12 個月 × 每月 1 天、至少 3 個年份。NOAA Solar Calculator 的使用條款未查證，只在本機人工比對，不提交其資料。
 - 容差：|EoT_ours − EoT_ref| ≤ 30 秒（參考來源與容差已寫入 spec Assumptions「均時差」，2026-12-15）。理由：spec 假設「精確到分鐘級即可」，而 30 秒保證四捨五入後到分鐘的總校正量與參考值最多差 1 分鐘。
 - 經度修正量（台北 121.6 → +6.4、首爾 127.0 → −32.0、烏魯木齊 87.6 → −129.6 分鐘）是純算術，以素材 §8.6 的值驗收；國際換日線周邊（`UTC+13`／`+14` 配西經，如 `Pacific/Apia` `lon = -171.75`、`Pacific/Kiritimati` `lon = -157.3`）對 24 小時（86,400 秒）取最接近零的同餘差，避免偏移 −24 小時錯一日（2026-12-16，plan R3-05，SPEC-005）。
+- **PyEphem 均時差方法（T143 確認，2026-12-17；`ephem` 4.2.1，`tools` group）**：
+  - 公式：`EoT = 視太陽時 − 平太陽時 = (GAST − RA☉ + 12 h) − UT1`，換算為秒後正規化到 `[−12 h, +12 h)`。符號慣例：日晷快於鐘錶為正（11 月初約 +16 分鐘、2 月中約 −14 分鐘），與素材 §2.7「全年約 −14～+16 分鐘」一致。系統端（T151）使用同一公式：Skyfield 的 `Time.gast` 與太陽視赤經（真赤道與真春分點 of date），UT1 取 `Time.ut1` 的日內小時。
+  - PyEphem 取值：GAST＝`ephem.Observer(lon=0, lat=0, elevation=0, pressure=0, date=d, epoch=d).sidereal_time()`（libastro `now_lst`：UT 日期的平恆星時加二分差）；RA☉＝`ephem.Sun().compute(observer).g_ra`（地心視赤經，epoch of date）。天體測量的 `a_ra` 缺光行差與章動（2024 年實測差約 1.5–2 秒），不使用。
+  - 時間尺度：PyEphem 的日期是 UT（UT1），行星理論內部自加 `ephem.delta_t`。fixture 每列的 `instant_utc` 是本系統的 D-TIME 民用時刻，腳本換成同一物理時刻的 PyEphem UT：1972 年前相同（UT1）；2000 年 `TT = 民用 + 32.184 s + 32 s`（TAI−UTC，IERS Bulletin C）；2017 年起 `TT = 民用 + 69.184 s`；再以 `UT = TT − ephem.delta_t` 換回（ΔT 取自 PyEphem 自身，不取 Skyfield）。EoT 本身與民用時刻的標記方式無關，這一步只讓兩邊比較同一物理時刻（2100 年兩者相差約 156 秒，EoT 在這段時間內變化 < 0.1 秒）。
+  - fixture（T144）：`backend/tests/reference/fixtures/equation_of_time.csv`＋provenance，由 `tools/build_eot_reference.py` 1.0.0 產生；1900、1950、2000、2024、2100 年 × 12 個月（每月 15 日 04:00:00 民用 UTC，即 UTC+8 正午），共 60 列，EoT 記到 0.01 秒。
+  - NOAA 本機人工比對（未提交、未連網）：在系統暫存資料夾以 NOAA Solar Calculator 試算表公開的均時差公式重算同 60 個時刻，與 PyEphem 最大差 3.23 秒。
 
 ## R-13 獨立參考 fixture：來源、產生、儲存與授權
 

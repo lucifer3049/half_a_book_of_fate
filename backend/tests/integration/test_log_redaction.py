@@ -26,7 +26,11 @@ lunar dates, `date_uncertain = true`) and `CAL_INVALID_LUNAR_DATE` with the cana
 date as Gregorian and lunar input. T133a (US4) sends the canary to the three lunar
 endpoints and triggers `CAL_INVALID_LUNAR_DATE`, `CAL_INVALID_DATETIME`,
 `CAL_YEAR_OUT_OF_RANGE`, `CAL_TIMEZONE_INVALID` and `CAL_UNKNOWN_RULE_SETTING` (the
-canary as an unknown `settings` field name and as a known field's value).
+canary as an unknown `settings` field name and as a known field's value). T149a (US5)
+sends the canary birth moment with true solar time on and triggers
+`CAL_LONGITUDE_REQUIRED` (no longitude) and `CAL_LONGITUDE_INVALID` with out-of-range
+variants that still contain the canary longitude (`1123.4567`, `-1123.4567`) and with
+`NaN` / `Infinity` tokens, on grade A and on a grade B window.
 """
 
 from __future__ import annotations
@@ -593,4 +597,66 @@ def test_us4_lunar_errors_do_not_echo_values(
         "lunar_table_basis",
         "true_solar_time",
     }
+    _assert_no_canary(canary, captured, *responses)
+
+
+# --- US5 longitude `CAL_*` paths (tasks T149a; G2, SC-008, FR-032) --------------------
+
+
+def test_us5_longitude_errors_do_not_echo_values(
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    """The canary birth moment with true solar time on, on both longitude errors.
+
+    The out-of-range variants embed the canary longitude text `123.4567`, so an echo of
+    the value would be caught by the canary forms.
+    """
+    client = _calendar_client(calendar_service)
+    canary = log_canary
+    longitude = float(canary.longitude)
+    tst_on = {"true_solar_time": "on"}
+    shichen = {"precision": "shichen", "branch": 2}
+    cases: list[tuple[str, dict[str, Any]]] = [
+        (
+            "CAL_LONGITUDE_REQUIRED",
+            _canary_birth_moment(canary, longitude=..., settings=tst_on),
+        ),
+        (
+            "CAL_LONGITUDE_REQUIRED",
+            _canary_birth_moment(canary, longitude=None, settings=tst_on),
+        ),
+        (
+            "CAL_LONGITUDE_INVALID",
+            _canary_birth_moment(canary, longitude=1000 + longitude, settings=tst_on),
+        ),
+        (
+            "CAL_LONGITUDE_INVALID",
+            _canary_birth_moment(canary, longitude=-(1000 + longitude)),
+        ),
+        (
+            "CAL_LONGITUDE_INVALID",
+            _canary_birth_moment(
+                canary, longitude=1000 + longitude, settings=tst_on, time=shichen
+            ),
+        ),
+    ]
+    responses = []
+    for code, body in cases:
+        response = client.post(BIRTH_MOMENT_PATH, json=body)
+        assert response.status_code == 422, code
+        assert _error_code(response) == code
+        responses.append(response)
+    for token in ("NaN", "Infinity", "-Infinity"):
+        body = _canary_birth_moment(canary, longitude=..., settings=tst_on)
+        content = json.dumps(body)[:-1] + f', "longitude": {token}}}'
+        response = client.post(
+            BIRTH_MOMENT_PATH,
+            content=content,
+            headers={"content-type": "application/json"},
+        )
+        assert response.status_code == 422, token
+        assert _error_code(response) == "CAL_LONGITUDE_INVALID"
+        responses.append(response)
     _assert_no_canary(canary, captured, *responses)

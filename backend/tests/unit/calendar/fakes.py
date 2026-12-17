@@ -6,6 +6,8 @@ implements it with a mean-motion model, so service tests need no ephemeris:
 - Solar terms: a mean tropical year counted from a nominal March equinox, 15° per
   1/24 year; the 24 terms of Gregorian year Y run from 小寒 (285°) to 冬至 (270°).
 - New moons: a mean synodic month counted from a mean new moon epoch.
+- Equation of time: one constant number of seconds chosen by the test (default 0), so a
+  test can set the total true-solar-time correction exactly (tasks T145).
 
 The values are synthetic (not astronomy) and are never used as reference expectations;
 they only have the right *structure* (29/30-day months, 12/13-month winter-solstice
@@ -57,10 +59,12 @@ def synthetic_new_moons(start_utc: datetime, end_utc: datetime) -> tuple[datetim
 class SyntheticEventsProvider:
     """Mean-motion `AstronomicalEventsProvider` that records its calls."""
 
-    def __init__(self, *, delay_seconds: float = 0.0) -> None:
+    def __init__(self, *, delay_seconds: float = 0.0, eot_seconds: int = 0) -> None:
         self.delay_seconds = delay_seconds
+        self.eot_seconds = eot_seconds
         self.solar_term_calls: list[int] = []
         self.new_moon_calls: list[tuple[datetime, datetime]] = []
+        self.eot_calls: list[datetime] = []
         self.max_concurrent_calls = 0
         self.fail_next_call = False
         self._active = 0
@@ -79,6 +83,12 @@ class SyntheticEventsProvider:
             self.new_moon_calls.append((start_utc, end_utc))
         self._run()
         return synthetic_new_moons(start_utc, end_utc)
+
+    def equation_of_time_seconds(self, instant_utc: datetime) -> int:
+        with self._lock:
+            self.eot_calls.append(instant_utc)
+        self._run()
+        return self.eot_seconds
 
     @property
     def call_count(self) -> int:
@@ -108,8 +118,10 @@ class AnchoredEventsProvider(SyntheticEventsProvider):
     shifted. The values stay synthetic: they are never reference expectations.
     """
 
-    def __init__(self, *, year: int, term_index: int, instant: datetime) -> None:
-        super().__init__()
+    def __init__(
+        self, *, year: int, term_index: int, instant: datetime, eot_seconds: int = 0
+    ) -> None:
+        super().__init__(eot_seconds=eot_seconds)
         self.shift = instant - synthetic_solar_terms(year)[term_index].instant_utc
 
     def solar_term_instants(self, year: int) -> tuple[SolarTermInstant, ...]:

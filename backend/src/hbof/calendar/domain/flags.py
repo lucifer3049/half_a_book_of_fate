@@ -12,6 +12,10 @@ time-zone resolution:
   boundary); the instant stays fixed, so only the shichen / day / lunar snapshot is
   compared.
 - `LATE_ZI_HOUR`: `late_zi_day` is flipped and `late_zi_hour_stem_basis` kept.
+- `TRUE_SOLAR_TIME_SENSITIVE` (grade A with a longitude): `true_solar_time` is flipped
+  (research R-08): the judgment time moves between local standard time and the
+  corrected time while the instant stays fixed, so only the shichen / day / lunar
+  snapshot is compared (the solar terms never depend on it, FR-026).
 
 Fact flags use the fixed `affected_fields` table of data-model §1.4: the birth-moment
 column for `CalendarResult`, the conversion column for `LunarConversion`
@@ -158,6 +162,26 @@ def late_zi_hour(
         BoundaryFlagCode.LATE_ZI_HOUR,
         _changed(day_fields(settings), day_fields(flipped)),
         related_setting="late_zi_day",
+    )
+
+
+def true_solar_time_sensitive(
+    judgment_local: datetime,
+    counterfactual_local: datetime | None,
+    *,
+    day_fields: Callable[[datetime], FieldValues],
+) -> BoundaryFlag | None:
+    """Switching true solar time would change the shichen, the date or a pillar.
+
+    `counterfactual_local` is the judgment time under the other `true_solar_time`
+    value; `None` (no longitude) means the flag cannot be judged.
+    """
+    if counterfactual_local is None:
+        return None
+    return _flag(
+        BoundaryFlagCode.TRUE_SOLAR_TIME_SENSITIVE,
+        _changed(day_fields(judgment_local), day_fields(counterfactual_local)),
+        related_setting="true_solar_time",
     )
 
 
