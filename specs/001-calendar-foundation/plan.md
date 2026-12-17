@@ -8,7 +8,7 @@
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
-> **進入 `/speckit-tasks` 的前提**：下方「Owner Decisions」中標記「阻擋 tasks」的項目，`MUST` 由專案負責人填寫核准狀態與日期。`TODO(CALENDAR_LIB)` 只有在 OD-01 核准後才算結案。**核准狀態（2026-12-14）**：OD-01～OD-11 已全部由專案負責人在對話中核准，AI 依負責人指示代填核准紀錄；沒有任何項目由 AI 自行判定核准。`TODO(CALENDAR_LIB)` 已隨 OD-01 結案。**設計定案狀態**：設計已定案（T002，2026-12-15）。專案負責人以對話核准，條件是套用第 2 輪審查（`reviews/spec-review-2026-12-15-r2.md`）的修正；落實位置見下方「T002 設計定案核准與第 2 輪審查決議」。**第 3 輪獨立審查修訂狀態（2026-12-16）**：專案負責人於 2026-12-16 以對話核准第 3 輪獨立審查（`reviews/20261215-spec-gemini.md`）全部修正決議（`R3-01`～`R3-15`）與三項方針，落實位置見下方「第 3 輪獨立審查決議（2026-12-16，專案負責人核准）」，AI 依負責人指示代填核准紀錄。
+> **進入 `/speckit-tasks` 的前提**：下方「Owner Decisions」中標記「阻擋 tasks」的項目，`MUST` 由專案負責人填寫核准狀態與日期。`TODO(CALENDAR_LIB)` 只有在 OD-01 核准後才算結案。**核准狀態（2026-12-14）**：OD-01～OD-11 已全部由專案負責人在對話中核准，AI 依負責人指示代填核准紀錄；沒有任何項目由 AI 自行判定核准。`TODO(CALENDAR_LIB)` 已隨 OD-01 結案。**設計定案狀態**：設計已定案（T002，2026-12-15）。專案負責人以對話核准，條件是套用第 2 輪審查（`reviews/spec-review-2026-12-15-r2.md`）的修正；落實位置見下方「T002 設計定案核准與第 2 輪審查決議」。**第 3 輪獨立審查修訂狀態（2026-12-16）**：專案負責人於 2026-12-16 以對話核准第 3 輪獨立審查（`reviews/20261215-spec-gemini.md`）全部修正決議（`R3-01`～`R3-15`）與三項方針，落實位置見下方「第 3 輪獨立審查決議（2026-12-16，專案負責人核准）」，AI 依負責人指示代填核准紀錄。**合併前審查決議（2026-12-17）**：專案負責人於 2026-12-17 就合併前獨立審查（T169–T171，`reviews/20261217-coordinator-claude.md`，結論 APPROVED WITH WARNINGS）作出決議，落實位置見下方「合併前審查決議（2026-12-17，專案負責人核准）」；這些都不是憲法偏離，Complexity Tracking 仍為空。
 
 ## Summary
 
@@ -75,7 +75,7 @@
 
 圖例：✅ 符合（附設計依據；依賴負責人決策者附核准日期）｜N/A 本功能不觸及（附理由）
 
-- [x] **Principle I (Spec-Driven & Authority)**：所有設計皆可追溯到 FR／SC。曆法事實依 `li-fa-he-xin.md`，流派預設依八字素材 §6.7。未擴張範圍：新增的 `API_*` 錯誤碼與旗標或限制代碼都在 spec「至少包含」的授權內。發現的 spec 疑義已列入「Spec 問題」，經負責人核准回寫 spec（Clarifications 2026-12-14、2026-12-15、2026-12-16），AI 沒有未經核准自行改寫 spec。
+- [x] **Principle I (Spec-Driven & Authority)**：所有設計皆可追溯到 FR／SC。曆法事實依 `li-fa-he-xin.md`，流派預設依八字素材 §6.7。未擴張範圍：新增的 `API_*` 錯誤碼與旗標或限制代碼都在 spec「至少包含」的授權內。發現的 spec 疑義已列入「Spec 問題」，經負責人核准回寫 spec（Clarifications 2026-12-14、2026-12-15、2026-12-16、2026-12-17），AI 沒有未經核准自行改寫 spec。
 - [x] **Principle II (Deterministic Core & Separation — NON-NEGOTIABLE)**：純函式核心、全部在後端、無 AI。依歷史 tzdb 處理標準時與 DST。節氣以天文時刻求根計算到分鐘。農曆依 GB/T 規則＋權威曆表逐日驗證。
 - [x] **Principle III (Parameterized Schools & Versions)**：5 個具名設定，連同規則版本與版本摘要代碼隨結果回傳。曆法層不替紫微決定預設。規則版本採 SemVer，資料升級也必須升版。
 - [x] **Principle IV (Evidence & Explicit Uncertainty)**：evidence 提供中間值。跨節交接時並列兩組候選。`limitations` 與 `undetermined_fields` 明示缺漏。錯誤以結構化錯誤碼回傳，且不產出部分盤面。
@@ -103,7 +103,7 @@
 | II-7 公農曆與閏月依可驗證基準 | MUST | ✅ | ✅ | GB/T 規則＋開放授權參考逐日驗證（.NET 表為主、寿星交叉、CWA 抽樣；R-13）；1929 年前採 OD-03 選項 H |
 | III-1 流派分歧為具名參數，存於結果 metadata | MUST | ✅ | ✅ | `settings_applied`＋`rule`（data-model §1.3、§2.13） |
 | III-2 各系統各自維護預設，不跨系統套用 | MUST NOT | ✅ | ✅ | 曆法層的預設只服務八字；紫微必須明確傳入設定（python-interface §4.4） |
-| III-3 啟發式規則帶版本，變更升版並附回歸測試 | MUST | ✅ | ✅ | `calendar_rule_version` 採 SemVer；敏感區間是規則版本的一部分（R-07） |
+| III-3 啟發式規則帶版本，變更升版並附回歸測試 | MUST | ✅ | ✅ | `calendar_rule_version` 採 SemVer；敏感區間是規則版本的一部分（R-07）。首次發布前在該版本內修正的例外（spec FR-030，M3，2026-12-17）只適用於尚無任何已發布結果的版本，不影響「歷史結果可依舊版本重算比對」 |
 | III-4 模組間不互灌推論；元辰宮不收生日 | MUST NOT | N/A | N/A | 本功能只提供曆法事實，不含任何模組推論 |
 | IV-1 核心判定附結構化證據 | MUST | ✅ | ✅ | `evidence`、`BoundaryFlag.affected_fields`、`reference_instant_utc` |
 | IV-2 信心不足時並列候選 | MUST／MUST NOT | ✅ | ✅ | 跨節交接兩組並列；跨立春且採立春界時 `year_pillar = null`，其餘 11 節交接日年柱唯一者照常回傳（SPEC-007、R3-07；data-model §2.11、§2.14） |
@@ -153,7 +153,7 @@
 | 流程：Git、Docker 可重現；環境隔離；未授權不部署 | MUST | ✅ | ✅ | 本功能不部署正式環境；`HBOF_ENV` 區分開發、測試與正式 |
 | 流程：正式上線關卡（健康檢查、無個資日誌、回滾） | MUST | ✅ | ✅ | 提供 `/healthz` 與白名單日誌；回滾與正式部署屬上線關卡，不在本功能範圍 |
 | 流程：素材升版時列出受影響 spec 與測試 | MUST | ✅ | ✅ | fixture provenance 記錄素材章節與素材版本（R16）。八字素材 §19 案例 4 於 2026-12-15 經負責人核准更正（戊午 → 丙午，SPEC-001），素材升為 `version: 2.1.1` 並附勘誤註記（SPEC-R2-005）；受影響的 spec（「依據素材」、US2 #1、SC-003）與 tasks（T049a、T049b、T106）已列於 spec Clarifications 2026-12-15 並同步更新 |
-| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法；素材只有 §19 案例 4 由負責人核准更正並升為 v2.1.1（2026-12-15，由負責人執行）；spec 只經負責人核准回寫（Clarifications 2026-12-14、2026-12-15、2026-12-16） |
+| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法；素材只有 §19 案例 4 由負責人核准更正並升為 v2.1.1（2026-12-15，由負責人執行）；spec 只經負責人核准回寫（Clarifications 2026-12-14、2026-12-15、2026-12-16、2026-12-17） |
 
 ## Owner Decisions（專案負責人 2026-12-14 核准；AI 依指示代填）
 
@@ -198,6 +198,7 @@
 
 - **修補時限**：自漏洞揭露或偵測之日起，Critical `MUST` 於 7 日內修補，High `MUST` 於 30 日內修補（升級、替換或移除受影響依賴）。依賴版本變更依 R-07 升規則版本 PATCH 並重跑全部參考測試。
 - **掃描頻率**：CI 依賴漏洞掃描（Trivy fs 或 pip-audit，OD-07）除 PR 觸發外，另以每週排程（cron）執行，讓沒有新 PR 時也能偵測新揭露的漏洞（research R-16、tasks T019）。
+- **上游尚無修補的漏洞**（專案負責人 2026-12-17 決定；T171 裁決 R-008）：CI 的 Trivy 閘門步驟（`deps` 的 `trivy fs` 與 `image-scan` 的 `trivy image`）加 `--ignore-unfixed`，只有**已有修補版本**的 HIGH／CRITICAL 會讓 CI 失敗；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。尚無修補的漏洞不適用上方修補時限；上游一釋出修補，即由閘門攔下並自釋出修補之日起適用上方時限。
 - 合併前審查（tasks T172）確認沒有逾期未修補的 Critical／High 漏洞。
 
 ## Tasks 階段決議（2026-12-14，專案負責人核准）
@@ -282,6 +283,22 @@ T001 報告 `reviews/spec-review-2026-12-15.md` 的全部建議修正經專案�
 | R3-13（SPEC-013） | `body_limit.py` 支援依路徑前綴覆寫上限（`/api/v1/calendar/` 4 KiB，預設可調以相容未來元辰宮模組）；記錄 002 八字流年流日（含 > 2100 干支算術）與 003 紫微五虎遁宮干為 002 啟動時由 `hbof.calendar` 以 MINOR 擴充提供 | 本文件 Constitution Check VII-9、Project Structure、未來下游介面擴充備註；research R-09；tasks T066 |
 | R3-14（SPEC-014） | 中度精簡過度設計：移除 `T129` GSFC 月相爬蟲、移除 `T049` `dump_skyfield_delta_t.py`＋AST 豁免（`tools/**` 無例外全面禁止 import `hbof`/`skyfield`/`jplephem`）、移除生產碼草稿指紋登記表改採測試端 golden snapshot、合併 `T092`／`T107` 雙重 2,412 節遍歷、精簡 `Evidence` 重複欄位、清理 `spec.md` 實作細節滲入 | 本文件 V-4、Project Structure；spec.md；research R-04、R-07、R-13；quickstart §4、§7；tasks T024、T030、T040、T049、T092、T107、T129、T165 |
 | R3-15（SPEC-015） | 修正 `openapi.json` 括號與重複描述勘誤、統一回應標頭宣告；非敏感公開 GET 端點（`/solar-terms/{year}`、`/lunar/years/{lunar_year}`）採 `Cache-Control: public, max-age=86400`（含出生資料 POST 與所有錯誤回應維持 `no-store`）；明定 T168 驗證報告輸出路徑、T005 跨平台 lockfile 驗證並更新 `checklists/requirements.md` | `contracts/openapi.json`；research R-09；`checklists/requirements.md`；tasks T005、T067、T168 |
+
+### 合併前審查決議（2026-12-17，專案負責人核准）
+
+合併前獨立審查（T169 `reviews/20261217-code-claude.md`、T170 `reviews/20261217-qa-claude.md`、T171 `reviews/20261217-coordinator-claude.md`；整合結論 APPROVED WITH WARNINGS，P0 0、P1 0、P2 2、P3 10、待確認 1；R-001、R-002 為合併阻擋項）之後，專案負責人於 **2026-12-17** 作出下列決議。依 T171 §4.3 裁決，這些都不涉及 NON-NEGOTIABLE 條款，也不是憲法偏離（不列 Complexity Tracking）；改變或例外 spec `MUST` 的部分已寫回 spec。各項由 tasks T172 的合併前補正追蹤。
+
+| # | 決議 | 核准 | 落實位置 |
+|---|---|---|---|
+| M1（R-001 第 3 點） | 「該年立春」＝絕對時刻換算為 UTC+8 後之公曆年份的立春（與 `lunar_table_basis = utc_plus_8` 一致；不受輸入時區影響，FR-009）。取代實作初期的 UTC 年規則（tasks T099 補正）。屬領域規則裁決，依憲法開發流程第 5 點記錄於本表與 research | Approved 2026-12-17 — 專案負責人 | spec Clarifications 2026-12-17；data-model §2.12（`lichun_instant_utc`）、§2.14（`is_after_lichun`）；research R-08「該年立春」；tasks T099 |
+| M2（R-001 第 1 點） | FR-022 例外：等級 B／C／D 窗口換算 UTC+8 後跨元旦，「該年立春」不唯一時，`is_after_lichun` 與 `evidence.lichun_instant_utc` 為 `null`，`is_after_lichun` 列入 `undetermined_fields`，不另附限制說明代碼；年柱不受影響。選方案 (A)（只改文件），不新增限制說明代碼、不改契約與 golden snapshot | Approved 2026-12-17 — 專案負責人 | spec Clarifications 2026-12-17、FR-022；data-model §2.14；research R-08 |
+| M3（R-001 第 2 點） | FR-030 例外：規則版本首次發布前（尚無該版本的發布 tag，且未合併至 `main`），規則、預設值、敏感區間或規則資料 `MAY` 在該版本內修正、不升版，仍附回歸測試；發布後一律升版。實例：`ROK` 於未發布的 `1.0.0` 內加入「當地曆表可能不同」清單（T165 golden snapshot 已更新） | Approved 2026-12-17 — 專案負責人 | spec Clarifications 2026-12-17、FR-030；research R-07、R-11；tasks T124、T165 |
+| M4（R-003） | 帶末尾斜線的已知路徑回 404 `API_NOT_FOUND`（契約的全域回應），不回 307 轉址：`create_app()` 以 `redirect_slashes=False` 建立 FastAPI app；依輕量變更規則先補失敗的回歸測試再修 | Approved 2026-12-17 — 專案負責人 | `backend/src/hbof/main.py`；`tests/contract/test_error_code_matrix.py`、`tests/integration/test_log_redaction.py`；tasks T172 與 Red／Green 紀錄 |
+| M5（R-008 政策部分） | Trivy 閘門採 `--ignore-unfixed`：已有修補的 HIGH／CRITICAL 阻擋，上游尚無修補者只在報告步驟列出供追蹤。base image digest 釘選仍待有 Docker 的環境處理 | Approved 2026-12-17 — 專案負責人 | 上方「依賴漏洞修補政策」；`.github/workflows/backend-ci.yml`；quickstart §6 |
+| M6（R-011） | 模組邊界 lint 擴大：Ruff `TID251` banned-api 加入 `hbof.calendar.application`、`hbof.calendar.data`（`hbof/calendar/**` 與 `tests/**` 的豁免不變）；架構測試另檢查 `hbof.calendar` 以外的模組只匯入公開介面，`hbof.calendar.api` 只由 `hbof.main` 掛載。於合併前完成，不等 Feature 002 | Approved 2026-12-17 — 專案負責人 | `backend/pyproject.toml`；`tests/unit/test_architecture_boundaries.py`；contracts/python-interface §1 |
+| M7（細化，非 spec 變更） | 實作期間同日核准、只細化 spec 未規定之處的決議（T171 §4.3 裁定不構成 spec 缺口）：`NEAR_SHICHEN_BOUNDARY` 等距取較早邊界、限制說明 `affected_fields` 對照表、轉換結果 `rule` 一律為預設設定的 `rule_manifest()`、OpenAPI 比對忽略 `"default": null`、`logging.raiseExceptions = False` | Approved 2026-12-17 — 專案負責人 | data-model §1.2（時辰邊界）、§1.5（限制說明 `affected_fields`）；contracts/python-interface §3（`rule_manifest()`、轉換結果 `rule`）；research R-09、R-17；tasks T125、T136 |
+
+尚待處理（不屬上表決議）：R-002（CI 安全掃描、docker／image-scan job 與 T164 容器驗證從未執行）待專案負責人提供 GitHub remote 後以 PR 觸發 CI，結果補記於 `verification-report.md`；T164 依 docker job 結果勾選。其餘 P3（R-004～R-007、R-009、R-010、R-013 與 R-008 digest 部分）依 T171 §4.6 於合併後追蹤。
 
 ### 後續追蹤（不屬本 Feature 任務）
 

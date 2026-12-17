@@ -6,6 +6,10 @@
   (`datetime.now`, `time.time`, `random`, `os.environ`) — constitution II and VIII,
   python-interface §4, research R-15.
 - Only `hbof/calendar/astronomy/**` may import skyfield (plan Project Structure).
+- Modules outside `hbof/calendar/**` import only the public `hbof.calendar` interface:
+  never `domain`, `astronomy`, `timezone`, `application` or `data`; the calendar HTTP
+  layer `hbof.calendar.api` is mounted by `hbof.main` only (python-interface §1; the
+  same internals are banned by Ruff `TID251` in `pyproject.toml`; T171 ruling R-011).
 - Importing `hbof.calendar` does not load FastAPI (python-interface §1).
 
 The scanner is checked against synthetic violating snippets first, so a clean result on
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import ast
 import multiprocessing
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,8 +29,25 @@ import pytest
 import hbof
 
 HBOF_ROOT = Path(hbof.__file__).resolve().parent
-DOMAIN_ROOT = HBOF_ROOT / "calendar" / "domain"
-ASTRONOMY_ROOT = HBOF_ROOT / "calendar" / "astronomy"
+CALENDAR_ROOT = HBOF_ROOT / "calendar"
+DOMAIN_ROOT = CALENDAR_ROOT / "domain"
+ASTRONOMY_ROOT = CALENDAR_ROOT / "astronomy"
+PYPROJECT = HBOF_ROOT.parents[1] / "pyproject.toml"
+
+#: Calendar internals no module outside `hbof.calendar` may import (python-interface
+#: §1).
+CALENDAR_INTERNAL_MODULES = frozenset(
+    {
+        "hbof.calendar.domain",
+        "hbof.calendar.astronomy",
+        "hbof.calendar.timezone",
+        "hbof.calendar.application",
+        "hbof.calendar.data",
+    }
+)
+#: The calendar HTTP layer and the only module that may mount it.
+CALENDAR_API_MODULE = "hbof.calendar.api"
+CALENDAR_API_IMPORTERS = frozenset({"hbof.main"})
 
 DOMAIN_BANNED_MODULES = frozenset(
     {
@@ -163,9 +185,29 @@ def scan_skyfield_imports(source: str, package: str) -> list[Violation]:
     ]
 
 
+def scan_calendar_boundary(source: str, package: str, module: str) -> list[Violation]:
+    """Imports of calendar internals by `module`, a module outside `hbof.calendar`."""
+    violations: list[Violation] = []
+    for line, imported, _ in _imported_modules(ast.parse(source), package):
+        banned = _matches(imported, CALENDAR_INTERNAL_MODULES)
+        if banned is not None:
+            violations.append(Violation(line, f"imports {banned}"))
+        elif (
+            _matches(imported, frozenset({CALENDAR_API_MODULE})) is not None
+            and module not in CALENDAR_API_IMPORTERS
+        ):
+            violations.append(Violation(line, f"imports {CALENDAR_API_MODULE}"))
+    return violations
+
+
 def _package_of(path: Path) -> str:
     """Package that relative imports in `path` resolve against (same for `__init__`)."""
     return ".".join(path.relative_to(HBOF_ROOT.parent).parent.parts)
+
+
+def _module_of(path: Path) -> str:
+    parts = path.relative_to(HBOF_ROOT.parent).with_suffix("").parts
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
 def _python_files(root: Path) -> list[Path]:
@@ -231,6 +273,43 @@ def test_skyfield_scanner_self_check() -> None:
     assert scan_skyfield_imports("import jplephem", "hbof.calendar") == []
 
 
+@pytest.mark.parametrize(
+    ("snippet", "module"),
+    [
+        ("from hbof.calendar.domain import models", "hbof.bazi.chart"),
+        ("import hbof.calendar.astronomy.events", "hbof.bazi.chart"),
+        ("from hbof.calendar.timezone.resolver import resolve", "hbof.bazi.chart"),
+        ("from hbof.calendar.application.service import X", "hbof.bazi.chart"),
+        ("import hbof.calendar.application", "hbof.bazi.chart"),
+        ("from hbof.calendar.data import local_lunar_table_regions", "hbof.bazi"),
+        ("from hbof.calendar import data", "hbof.bazi.chart"),
+        ("from ..calendar.application import service", "hbof.bazi.chart"),
+        ("__import__('hbof.calendar.data')", "hbof.shared.config"),
+        ("from hbof.calendar.domain import models", "hbof.main"),
+        ("from hbof.calendar.api.router import router", "hbof.bazi.chart"),
+        ("from hbof.calendar import api", "hbof.shared.errors"),
+    ],
+)
+def test_calendar_boundary_scanner_flags_violations(snippet: str, module: str) -> None:
+    package = module.rsplit(".", 1)[0] if module.count(".") > 1 else module
+    assert scan_calendar_boundary(snippet, package, module) != []
+
+
+@pytest.mark.parametrize(
+    ("snippet", "module"),
+    [
+        ("from hbof.calendar import CalendarService, GanZhi", "hbof.bazi.chart"),
+        ("import hbof.calendar", "hbof.bazi.chart"),
+        ("from hbof.calendar.api.router import router", "hbof.main"),
+        ("from hbof.shared.errors import ApiError", "hbof.bazi.chart"),
+    ],
+)
+def test_calendar_boundary_scanner_accepts_public_imports(
+    snippet: str, module: str
+) -> None:
+    assert scan_calendar_boundary(snippet, "hbof.bazi", module) == []
+
+
 # --- Real source tree ----------------------------------------------------------------
 
 
@@ -260,6 +339,33 @@ def test_only_astronomy_imports_skyfield() -> None:
         if violations:
             offenders[path.relative_to(HBOF_ROOT).as_posix()] = violations
     assert offenders == {}
+
+
+def test_non_calendar_packages_import_only_public_calendar_interface() -> None:
+    scanned: list[str] = []
+    offenders: dict[str, list[Violation]] = {}
+    for path in _python_files(HBOF_ROOT):
+        if CALENDAR_ROOT in path.parents:
+            continue
+        module = _module_of(path)
+        scanned.append(module)
+        violations = scan_calendar_boundary(
+            path.read_text(encoding="utf-8"), _package_of(path), module
+        )
+        if violations:
+            offenders[path.relative_to(HBOF_ROOT).as_posix()] = violations
+    assert "hbof.main" in scanned  # the scan covered the app factory
+    assert offenders == {}
+
+
+def test_ruff_banned_api_covers_every_calendar_internal() -> None:
+    """The lint rule and this test ban the same internals (pyproject `TID251`)."""
+    config = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    lint = config["tool"]["ruff"]["lint"]
+    banned = set(lint["flake8-tidy-imports"]["banned-api"])
+    assert banned == CALENDAR_INTERNAL_MODULES
+    assert "TID251" in lint["select"]
+    assert lint["per-file-ignores"]["src/hbof/calendar/**"] == ["TID251"]
 
 
 # --- Runtime import check ------------------------------------------------------------

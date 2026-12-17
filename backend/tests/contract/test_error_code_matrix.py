@@ -701,6 +701,55 @@ def test_error_code_matrix(
         HEADER_CHECKS[row.id](response)
 
 
+#: Known paths with a trailing slash, one per operation (R-003 of the T171 ruling): the
+#: framework must not answer them with a 307 redirect (whose `Location` is built from
+#: the request `Host`, and which makes clients resend a birth-data body) but with the
+#: contract's global 404 `API_NOT_FOUND`.
+TRAILING_SLASH_REQUESTS = (
+    ("post", BIRTH_MOMENT + "/"),
+    ("get", "/api/v1/calendar/solar-terms/2024/"),
+    ("post", FROM_GREGORIAN + "/"),
+    ("post", TO_GREGORIAN + "/"),
+    ("get", "/api/v1/calendar/lunar/years/2024/"),
+    ("get", HEALTH + "/"),
+)
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    TRAILING_SLASH_REQUESTS,
+    ids=[f"{method}-{path}" for method, path in TRAILING_SLASH_REQUESTS],
+)
+def test_trailing_slash_paths_return_api_not_found(
+    method: str,
+    path: str,
+    apps: Apps,
+    openapi_contract: dict[str, JSON],
+    response_validator: Validator,
+) -> None:
+    body = GRADE_A if method == "post" else None
+    response = apps.dev.request(
+        method.upper(),
+        path,
+        json=body,
+        headers={"Host": "evil.example"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 404
+    assert "location" not in response.headers
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.headers["cache-control"] == "no-store"
+    not_found = openapi_contract["components"]["responses"]["NotFound"]
+    assert "API_NOT_FOUND" in not_found["x-error-codes"]
+    body_json = response.json()
+    assert set(body_json) == {"error"}
+    assert body_json["error"]["code"] == "API_NOT_FOUND"
+    assert body_json["error"]["details"] == {}
+    assert body_json["error"]["request_id"] == response.headers["x-request-id"]
+    validated = response_validator(ErrorResponse, response.content)
+    assert validated.error.code.value == "API_NOT_FOUND"
+
+
 def test_every_edge_case_error_code_is_a_documented_422_of_its_operation(
     openapi_contract: dict[str, JSON],
 ) -> None:

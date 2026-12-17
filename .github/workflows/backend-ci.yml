@@ -12,6 +12,9 @@
 #   own Docker CLI (no extra action) on PRs and pushes and verifies it; `image-scan`
 #   (pushes to main, release tags `v*`, manual runs) gates on a Trivy image scan with
 #   the same pinned, SHA-256-verified Trivy binary as the `deps` job.
+# - Trivy policy (owner decision 2026-12-17; plan "依賴漏洞修補政策"): the report steps
+#   list every finding, unfixed ones included, for tracking; the gate steps use
+#   `--ignore-unfixed`, so only HIGH / CRITICAL findings with an available fix block.
 name: backend-ci
 
 on:
@@ -264,10 +267,11 @@ jobs:
         run: |
           "${RUNNER_TEMP}/trivy" --version
           "${RUNNER_TEMP}/trivy" fs --scanners vuln --include-dev-deps uv.lock
-      - name: Trivy gate (fail on HIGH / CRITICAL)
+      - name: Trivy gate (fail on fixable HIGH / CRITICAL)
         run: >-
           "${RUNNER_TEMP}/trivy" fs --scanners vuln --include-dev-deps
-          --severity HIGH,CRITICAL --exit-code 1 --skip-db-update uv.lock
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update
+          uv.lock
 
   docker:
     # T163 / T164 (quickstart §6): build the runtime image and verify it — non-root user,
@@ -384,7 +388,8 @@ jobs:
         run: |
           "${RUNNER_TEMP}/trivy" --version
           "${RUNNER_TEMP}/trivy" image --scanners vuln "$IMAGE"
-      - name: Trivy image gate (fail on HIGH / CRITICAL)
+      - name: Trivy image gate (fail on fixable HIGH / CRITICAL)
         run: >-
           "${RUNNER_TEMP}/trivy" image --scanners vuln
-          --severity HIGH,CRITICAL --exit-code 1 --skip-db-update "$IMAGE"
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update
+          "$IMAGE"

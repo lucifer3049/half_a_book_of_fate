@@ -207,7 +207,8 @@ docker build -f backend/Dockerfile -t hbof-calendar:bad --build-arg EPHEMERIS_LO
 預期：
 - Dockerfile 為多階段建置：builder 以 `uv sync --locked --no-dev --no-group tools` 安裝（排除開發與 fixture 工具依賴），並以 `scripts/fetch_ephemeris.py` 下載或從 build context 複製星曆，依 `ephemeris_manifest.json` 驗證大小與 SHA-256；不符即建置失敗。
 - Runtime image（`python:3.14-slim`）設 `PYTHONDONTWRITEBYTECODE=1`、`PYTHONTZPATH=""`、`HBOF_EPHEMERIS_PATH=/opt/hbof/ephemeris/de440s.bsp`，以非 root 使用者（uid 10001）執行、相容唯讀檔案系統且執行期不連網；內建 Python `HEALTHCHECK`。啟動命令為 uvicorn 單 worker、`--no-access-log`、`--timeout-graceful-shutdown 15`，並以 `--no-proxy-headers` 明確停用 Uvicorn 預設開啟的代理標頭解析（不設定 `--forwarded-allow-ips`；代理標頭只由應用層 `TrustedProxyMiddleware` 依 `HBOF_TRUSTED_PROXIES` 解析）。未設定 `HBOF_ENV` 時為 `production`（HTTPS guard 開啟），本機請如上設定 `development`。
-- 檢查 1–3 以結束碼 `0` 通過，檢查 4 以非零結束碼失敗。main 分支與 `v*` 發版 tag 的 CI 另以 Trivy 掃描映像（`image-scan` job；HIGH／CRITICAL 即失敗）。
+- 檢查 1–3 以結束碼 `0` 通過，檢查 4 以非零結束碼失敗。main 分支與 `v*` 發版 tag 的 CI 另以 Trivy 掃描映像（`image-scan` job；**已有修補版本**的 HIGH／CRITICAL 即失敗）。
+- Trivy 對「上游尚無修補」漏洞的政策（專案負責人 2026-12-17 決定；plan「依賴漏洞修補政策」）：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`，只有已有修補版本的 HIGH／CRITICAL 會阻擋；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。本機重現閘門時同樣加 `--ignore-unfixed`，例如 `trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 hbof-calendar:dev`。
 
 ## 7. 參考 fixture 的更新（只在資料來源或規則升版時）
 

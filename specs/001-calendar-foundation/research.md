@@ -237,6 +237,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - MINOR：新增可選設定值或新旗標，但不改變既有輸入的輸出。
   - PATCH：資料更新（tzdata、Skyfield、星曆、覆寫表）。即使預期不改變結果也 `MUST` 升 PATCH，並重跑全部參考測試。
   - 敏感區間、預設值變更屬 FR-030 範圍，至少升 MINOR。
+  - **首次發布前的例外**（專案負責人 2026-12-17 核准；plan M3；spec Clarifications 2026-12-17、FR-030）：某規則版本尚未發布（沒有該版本的發布 tag，且未合併至 `main`）時，規則、預設值、敏感區間或規則資料 `MAY` 在該版本內修正、不升版，仍 `MUST` 附回歸測試並同步更新 golden snapshot；一經發布，上列升版規則一律適用。理由：未發布的版本沒有任何對外結果，不會出現「同版本不同結果」（FR-029）。實例：`ROK` 加入「當地曆表可能不同」清單（R-11）。
 - **規則版本內容清單**（`rule_manifest`，隨結果回傳一個精簡版；完整內容在 data-model.md）：敏感區間 30 分鐘、節氣捨入與同分鐘規則、時辰區間、晚子時定義、東八區曆表、D-TIME 時間尺度政策、D-LUNAR 覆寫表版本、「當地曆表可能不同」的時區清單、星曆檔與 SHA-256、Skyfield 版本、tzdb 版本。
   - **不屬規則版本**：參考時刻的捨入模糊門檻（R-08、plan TD-6）是**測試政策**，只決定參考 fixture 怎麼斷言，不影響本系統任何輸出；它以測試政策版本記入 fixture provenance，不列入 `rule_manifest`，也不納入規則指紋（2026-12-15 修訂，D1；原 2026-12-14 版本曾列入，已移除）。
 - **同一規則版本 ⇒ 同一結果（FR-029）**：資料依賴升版必然伴隨規則版本升版，不會出現「同版本不同結果」。
@@ -250,6 +251,11 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - **節氣捨入**：精確時刻（秒以下）以「四捨五入到最近分鐘」得到交接分鐘 `T_min`；剛好 30.000… 秒時進位（half-up）。
 - **比較**：以絕對時刻（UTC）比較。出生絕對時刻 `t ≥ T_min` 為「交接後」（左閉右開）。出生時刻的分鐘解析度保證 `t` 落在整分；唯一例外是 LMT 偏移含秒的時區（例如 1901 年前的 `Asia/Shanghai` 偏移 +8:05:43），此時 `t` 帶秒，仍以同一不等式比較，結果確定。
 - **同分鐘**：`t == T_min` ⇒ 交接後，並且必定觸發 `NEAR_JIE_TRANSITION`（差距 0 ≤ 30）。
+- **「該年立春」：立春前後判定的比較對象**（專案負責人 2026-12-17 核准；plan M1、M2；spec Clarifications 2026-12-17、FR-008、FR-022）：
+  - **Decision**：`is_after_lichun` 與 `evidence.lichun_instant_utc` 所用的「該年立春」＝絕對時刻換算為 UTC+8 後之公曆年份的立春（`hbof.calendar.domain.solar_terms.lichun_reference_year`）。比較本身仍以絕對時刻與立春交接分鐘進行（左閉右開，FR-009）。
+  - **Rationale**：與東八區農曆表基準（`lunar_table_basis = utc_plus_8`）的年份歸屬一致，且只取決於絕對時刻：同一絕對時刻以任何時區表示，都與同一個立春比較。實作初期採 UTC 公曆年，UTC+8 的 1 月 1 日 00:00–07:59 因 UTC 仍在前一年而與前一年立春比較（例：台北 2024-01-01 04:00 得 `is_after_lichun = true`），與東八區曆法的年份歸屬不一致；tasks T099 補正以回歸測試先 Red 後 Green 改為 UTC+8 年。
+  - **Alternatives**：UTC 公曆年（實作初期規則，已取代，理由同上）；輸入時區的當地公曆年（同一絕對時刻會因輸入時區不同而與不同的立春比較，違反 FR-009 的精神）。
+  - **跨 UTC+8 元旦的窗口（FR-022 例外）**：等級 B／C／D 的窗口換算 UTC+8 後跨元旦時，「該年立春」不唯一：`is_after_lichun` 與 `evidence.lichun_instant_utc` 為 `null`，`is_after_lichun` 列入 `undetermined_fields`，不另附限制說明代碼（列入不可判定欄位清單即為說明）；年柱不受影響（data-model §2.12、§2.14）。負責人選擇 T171 R-001 的方案 (A)，只把例外寫回 spec，不新增限制說明代碼，以免改動契約與 golden snapshot。
 - **參考時刻的捨入模糊政策**（plan TD-6，2026-12-14 專案負責人核准；**2026-12-15 修訂，D1**；R-13 引用）：
   - 主要參考（寿星）與本系統（Skyfield＋DE440s）的精確秒數不同（實測最大差約 3 秒，R-13）。當主要參考時刻的秒數接近 :30 時，兩者四捨五入可能落在相鄰兩個分鐘。
   - 定義：主要參考（寿星）交接時刻的精確秒數 `sec` 滿足 `|sec − 30| ≤ 5 秒`（即 :25～:35）時，標為 `rounding_ambiguous`。5 秒＝實測寿星與 Skyfield 的最大差約 3 秒再加餘裕。模糊占比實測約 18.1%：由 T001 審查者依 R-03 方法寫的原型（非正式實作）對 1900–2100 全部 2,412 個「節」量測（整數秒下理論值 11/60 ≈ 18.3%）；正式值 `MUST` 由 T043 重新量測並記入 provenance（2026-12-15，plan R5）。
@@ -364,7 +370,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - **1970 年前資料的限制**：IANA tz 專案說明 1970 年前的資料可靠度較低〔本次抓取 tz-link 頁遇到轉址，未取得原文〕。本功能以 `Asia/Taipei` 的已知史實為驗收（與素材一致），其他地區的 1970 年前結果在 limitation 中提示「歷史時區資料以 IANA tzdb {版本} 為準」。
   - **實作後確認（T167，2026-12-17）**：`HISTORICAL_TZ_DATA_BASIS` 依**輸入民用日期**早於 1970-01-01 且時區名稱不是 `Asia/Taipei` 判定（`application/service.py`，data-model §1.5），`affected_fields = ["moment"]`。豁免只比對名稱字串：tzdb backward 連結 `ROC`（＝`Asia/Taipei`）不豁免，仍會附此限制說明（偏保守，不影響計算）。tzdb 版本固定為 `2026f`（tzdata 2026.6），並由 T165 golden snapshot 鎖定；系統不驗證 tzdb 1970 年前資料本身的史實正確性，除 `Asia/Taipei`（§2.8、§8.7 案例）與上方已查證的切換外，其他地區 1970 年前的偏移、夏令時間與 LMT 一律以 tzdb 為準。
 - **「當地曆表可能不同」的時區清單**（規則版本的一部分）：`Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`，以及 tzdb backward 連結 `Asia/Saigon`（＝`Asia/Ho_Chi_Minh`）與 `ROK`（＝`Asia/Seoul`；2026-12-17 專案負責人決定納入，因 `1.0.0` 尚未發布，於 `1.0.0` 內加入、不升版）。鎖定的 tzdata 2026.6（IANA `2026f`）中，指向上列 3 個正式時區的連結只有這 2 個（依套件 `tzdata.zi` 的 `L` 連結列查得，並以套件 `zones` 內全部 598 個名稱的 TZif 檔逐位元組比對交叉確認；`Asia/Pyongyang` 無連結）。只能依時區判定國別（因為輸入沒有國別欄位），屬已知限制；日本（`Asia/Tokyo`）不納入（2026-12-14 tasks 階段決議，專案負責人核准）：素材 `li-fa-he-xin.md` §10 只列越南與韓國，而且日本自 1873 年起官方改用公曆。
-  - **實作後確認（T167，2026-12-17）**：判定是時區名稱與上列字串（原 4 個，2026-12-17 加入 `ROK` 後為 5 個）的精確比對（`data/local_lunar_table_regions.py`，T124；清單內容與雜湊由 T165 golden snapshot 鎖定）。因此：(1) 在韓國或越南出生、但輸入其他同偏移時區（例如以 `Asia/Tokyo` 表示 +09:00，或以 `Asia/Bangkok` 表示 +07:00）時不會出現 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；(2) 反之，在上列時區出生但家族採中國曆表者仍會看到此旗標（僅為提醒，不改變結果）；(3) 鎖定的 tzdata 2026.6 另含 backward 連結 `ROK`（＝`Asia/Seoul`），本系統接受它為合法時區，但它**不在**清單內，所以不會出現此旗標——與 `Asia/Saigon` 納入清單的理由不一致，是否把 `ROK` 加入清單屬規則資料變更（依 FR-030／R-07 至少升 MINOR 並更新 snapshot），**待專案負責人決定**，T167 未變更清單。**後續決議（2026-12-17，專案負責人）**：`ROK` 納入清單；`1.0.0` 尚未發布，故在 `1.0.0` 內修正、不升版，並更新 T165 golden snapshot（清單與雜湊 `59e050d3…008a`）。另以 `test_flags.py` 檢查清單對鎖定 tzdata 的連結封閉（連結與其目標必須同在或同不在清單），日後升級 tzdata 若新增相關連結會測試失敗。
+  - **實作後確認（T167，2026-12-17）**：判定是時區名稱與上列字串（原 4 個，2026-12-17 加入 `ROK` 後為 5 個）的精確比對（`data/local_lunar_table_regions.py`，T124；清單內容與雜湊由 T165 golden snapshot 鎖定）。因此：(1) 在韓國或越南出生、但輸入其他同偏移時區（例如以 `Asia/Tokyo` 表示 +09:00，或以 `Asia/Bangkok` 表示 +07:00）時不會出現 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；(2) 反之，在上列時區出生但家族採中國曆表者仍會看到此旗標（僅為提醒，不改變結果）；(3) 鎖定的 tzdata 2026.6 另含 backward 連結 `ROK`（＝`Asia/Seoul`），本系統接受它為合法時區，但它**不在**清單內，所以不會出現此旗標——與 `Asia/Saigon` 納入清單的理由不一致，是否把 `ROK` 加入清單屬規則資料變更（依 FR-030／R-07 至少升 MINOR 並更新 snapshot），**待專案負責人決定**，T167 未變更清單。**後續決議（2026-12-17，專案負責人）**：`ROK` 納入清單；`1.0.0` 尚未發布，故在 `1.0.0` 內修正、不升版（此「首次發布前」例外已於同日寫回 spec FR-030 與 R-07，plan M3），並更新 T165 golden snapshot（清單與雜湊 `59e050d3…008a`）。另以 `test_flags.py` 檢查清單對鎖定 tzdata 的連結封閉（連結與其目標必須同在或同不在清單），日後升級 tzdata 若新增相關連結會測試失敗。
 - **等級 B／C／D 窗口遇到 DST 切換或偏移變更**（T001 審查 SPEC-002；專案負責人 2026-12-15 核准，plan R2；spec FR-022）：
   - **定義**：窗口＝「當地鐘錶讀數落在窗口（時辰 `[開始整點, 結束整點)` 或整個民用日 `[00:00, 24:00)`）內的所有真實時刻」的集合。被跳過的鐘錶分鐘不產生任何時刻（排除）；重複的鐘錶分鐘產生兩個時刻（兩次都納入）。`occurrence` 不適用。這類輸入不回 `CAL_NONEXISTENT_LOCAL_TIME`／`CAL_AMBIGUOUS_LOCAL_TIME`；只有集合為空時回 `CAL_NONEXISTENT_LOCAL_TIME`，`details` 為 `offset_before`、`offset_after`、`gap_minutes`（R-10）。
   - 對外的 `window_start_utc`／`window_end_utc`（不含）為集合的最早時刻與最晚時刻的上界。整點切換、整點時辰邊界下（含台灣全部切換），時辰或整日窗口的集合都是連續區間；若某時區的非整點切換使集合不連續，候選、限制說明與旗標 `MUST` 以集合本身為準，不得把集合外的時刻納入判定。
@@ -567,6 +573,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 預設只列 runtime 依賴 21 個（log：`Suppressing dependencies for development and testing`）；加上 `--include-dev-deps` 後涵蓋全部 34 個（含 dev 與 tools group 的 pytest、ruff、pyright、httpx、lunar-python、ephem）。兩次掃描的漏洞數都是 0（`--severity HIGH,CRITICAL --exit-code 1` 亦通過）。
   - **結論**：Trivy `fs` 支援 `uv.lock`。依 OD-07 採用 Trivy，**不**加入 pip-audit，`pyproject.toml` 不變。CI 的 deps job `MUST` 加 `--include-dev-deps`，dev 與 tools group 才會納入掃描。
 - **依賴漏洞修補時限**（憲法 VII「第三方依賴之高危漏洞 `MUST` 納入治理並限期修補」；D3，專案負責人 2026-12-15 核准；plan「依賴漏洞修補政策」）：自漏洞揭露或偵測之日起，Critical 於 7 日內、High 於 30 日內修補。依賴掃描除 PR 外每週排程執行一次，確保沒有新 PR 時也能發現新揭露的漏洞。依賴升版依 R-07 升規則版本 PATCH 並重跑全部參考測試。
+- **上游尚無修補的漏洞**（專案負責人 2026-12-17 決定；plan M5、「依賴漏洞修補政策」；T171 R-008）：`deps` 與 `image-scan` 的 Trivy 閘門步驟加 `--ignore-unfixed`，只有已有修補版本的 HIGH／CRITICAL 會阻擋；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。不採用：維持全擋（上游未修補時 `image-scan` 可能長期紅燈，卡住合併關卡）；附到期日與核准人的 `.trivyignore`（逐筆維護成本高，且需另訂核准流程）。
 
 ## R-17 測試依賴
 
@@ -580,7 +587,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
     - 正規化 **`anyOf` 分支順序**（依規範化鍵序排序後比對，避免相同聯集因分支順序不同而誤報差異）。
     - 忽略 **`"default": null`**（值為 JSON `null` 時忽略，其餘 `default` 仍比對；專案負責人 2026-12-17 核准）。理由：FastAPI 0.168 以 `exclude_none` 產生 OpenAPI，會省略 `"default": null`；且 data-model 規定選填欄位的 `null` 與省略同義。只在 schema 關鍵字位置生效：`properties` 等名稱對照表內名為 `default` 的屬性是資料，不會被移除。由 `test_contract_tooling.py` 自我檢查涵蓋（省略 `default: null` 判定相等；更改或移除非 null `default`、`null` 改為非 null 值都判定不相等）。
   - 任何不在忽略清單內的差異都使測試失敗，並列出差異路徑。
-  - **全域 404／405 回應**（2026-12-15 補正，U5）：`API_NOT_FOUND`（404）與 `API_METHOD_NOT_ALLOWED`（405）由框架對任何未定義的路徑或方法回傳，不屬任何單一端點。契約在 `components/responses` 定義 `NotFound`、`MethodNotAllowed`（皆引用 `ErrorResponse`）供文件與錯誤碼矩陣測試引用，但**不**掛到各 path 的 `responses`。比對規則 (a)、(b) 只涵蓋 `(path, method)` 與 component **schemas**，`components/responses` 不在比對範圍內，所以 FastAPI 產生的 `app.openapi()` 不需要輸出這兩個回應元件，契約相等仍可成立；兩者的行為由錯誤碼矩陣測試（tasks T082b、T158）驗證。
+  - **全域 404／405 回應**（2026-12-15 補正，U5）：`API_NOT_FOUND`（404）與 `API_METHOD_NOT_ALLOWED`（405）由框架對任何未定義的路徑或方法回傳，不屬任何單一端點。契約在 `components/responses` 定義 `NotFound`、`MethodNotAllowed`（皆引用 `ErrorResponse`）供文件與錯誤碼矩陣測試引用，但**不**掛到各 path 的 `responses`。比對規則 (a)、(b) 只涵蓋 `(path, method)` 與 component **schemas**，`components/responses` 不在比對範圍內，所以 FastAPI 產生的 `app.openapi()` 不需要輸出這兩個回應元件，契約相等仍可成立；兩者的行為由錯誤碼矩陣測試（tasks T082b、T158）驗證。已知路徑加上末尾斜線（例如 `/healthz/`）同樣屬未定義路徑，回 404 `API_NOT_FOUND`，不回框架預設的 307 轉址（`create_app()` 以 `redirect_slashes=False` 建立 app；專案負責人 2026-12-17 決定，plan M4，T171 R-003）。
 - **`/healthz` 503 狀態語意**（2026-12-16，plan R3-11，SPEC-011）：正常啟動採 fail-fast（星曆 SHA-256 或 `tzdata` 驗證失敗於啟動時即拒絕啟動）。`/healthz` 的 `503 API_SERVICE_UNAVAILABLE` 僅涵蓋應用程式 **lifespan 尚未就緒**或**正在優雅關閉中**的探測情境；單元／契約測試透過可控制的 readiness state（如 `app.state.ready = False`）確定性驗證 503 回應與契約格式。
 - **請求 schema 只檢查型別**（2026-12-14 tasks 階段決議，專案負責人核准）：月份、日期、時分、時辰、流派設定值等範圍與合法性由領域層驗證，回傳 spec 規定的 `CAL_*` 錯誤碼（FR-012、FR-031），不在 schema 層回 400 `API_REQUEST_MALFORMED`。回應 schema 保留完整範圍限制。
 

@@ -17,6 +17,8 @@
   only then sets `app.state.ready`; on shutdown readiness is withdrawn first. A service
   passed to `create_app` is used as is. `create_app` itself never reads the ephemeris.
 - Production (`HBOF_ENV=production`) serves no `/docs`, `/redoc` or `/openapi.json`.
+- `redirect_slashes=False`: a known path with a trailing slash is a 404
+  `API_NOT_FOUND`, never a 307 redirect (T171 ruling R-003).
 - The generated OpenAPI document keeps integral numeric bounds (`minimum`, `maximum`,
   `multipleOf`, …) as JSON integers, as Pydantic emits them and the contract writes
   them; FastAPI's OpenAPI model would otherwise turn `11` into `11.0` (tasks T094).
@@ -171,6 +173,10 @@ def create_app(
         openapi_url="/openapi.json" if docs else None,
         middleware=_middleware(settings),
         lifespan=lifespan,
+        # A known path plus a trailing slash is an unmatched route: 404 `API_NOT_FOUND`
+        # as the contract states, not Starlette's 307 whose `Location` is built from
+        # the request `Host` and which makes clients resend a birth-data body (R-003).
+        redirect_slashes=False,
     )
     if calendar_service is not None:
         app.state.calendar_service = calendar_service

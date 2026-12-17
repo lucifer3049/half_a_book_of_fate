@@ -301,6 +301,41 @@ def test_not_found_logs_unmatched_route_not_the_path(
     _assert_no_canary(log_canary, captured, response)
 
 
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", BIRTH_MOMENT_PATH + "/"),
+        ("GET", "/api/v1/calendar/solar-terms/2024/"),
+        ("POST", FROM_GREGORIAN_PATH + "/"),
+        ("POST", TO_GREGORIAN_PATH + "/"),
+        ("GET", "/api/v1/calendar/lunar/years/2024/"),
+        ("GET", "/healthz/"),
+    ],
+)
+def test_trailing_slash_404_logs_unmatched_route_and_no_values(
+    method: str,
+    path: str,
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    """R-003 (T171): a known path plus `/` is an unmatched 404, never a 307 redirect."""
+    client = _calendar_client(calendar_service)
+    response = client.request(
+        method,
+        path,
+        params={"tz": log_canary.timezone},
+        json=_canary_birth_moment(log_canary) if method == "POST" else None,
+        follow_redirects=False,
+    )
+    assert response.status_code == 404
+    assert _error_code(response) == "API_NOT_FOUND"
+    assert "location" not in response.headers
+    access = [r for r in captured.records() if r.name == ACCESS_LOGGER_NAME]
+    assert [r.__dict__["route"] for r in access] == [UNMATCHED_ROUTE]
+    _assert_no_canary(log_canary, captured, response)
+
+
 def test_method_not_allowed_does_not_echo_values(
     log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
 ) -> None:

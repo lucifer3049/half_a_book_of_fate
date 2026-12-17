@@ -1,8 +1,8 @@
 # 驗證報告：曆法基礎層（001-calendar-foundation）
 
-- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）
+- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新
 - 日期：2026-12-17
-- 分支：`001-phase8-polish`（基於 `5311908`，Phase 8 變更尚未提交）
+- 分支與 commit：§2–§6 的初版結果在分支 `001-phase8-polish`（基於 `5311908`）上執行，Phase 8 變更其後已提交為 `8af9df7`；`ROK` 補正為 `53a6f44`，Phase 9 審查報告為 `1048754`。目前分支為 `001-phase9-review`。§2a 的重跑在 `1048754` 加上 T172 合併前補正（尚未提交）的工作目錄上執行。
 - 原則：本報告只記錄**實際執行**的指令與其輸出；未執行的項目明確標示「未執行」與原因（tasks「`MUST NOT` 捏造測試、建置、掃描或驗證結果」）。
 
 ## 1. 環境
@@ -19,7 +19,7 @@
 
 所有指令都在 `backend/` 下執行。
 
-## 2. 本機關卡結果
+## 2. 本機關卡結果（Phase 8 初版）
 
 | # | 指令 | 結果 |
 |---|---|---|
@@ -36,6 +36,22 @@
 - 6–9 的合計 1047＋242＋1601＋210＝3100，與全套一致。
 - 全套的 16 個警告都是既有的報告型警告（`BoundaryReport`、`SC005Report`、`EquationOfTimeReport`、`MaterialCaseReport`、`NotCoveredReport` 等，以 `warnings.warn` 輸出統計值），不是棄用或錯誤警告；perf 的 2 個警告為下節的 `LatencyReport`。
 - Phase 7 結束時全套為 2893 passed；Phase 8 新增或改寫的測試使全套增加 207 項。
+- `53a6f44`（`ROK` 回歸測試）使全套增加 3 項：T169 於該 commit 實跑 `3103 passed, 3 deselected, 16 warnings`（`reviews/20261217-code-claude.md` §5）。
+
+## 2a. T172 合併前補正後重跑（2026-12-17）
+
+補正內容：spec／plan／research 寫回 2026-12-17 決議（R-001）、末尾斜線回 404（R-003，新增 12 項回歸測試）、Trivy `--ignore-unfixed`（R-008）、模組邊界 lint 擴大與架構測試（R-011，新增 18 項測試）、本報告與 tasks 更新（R-012）。環境同 §1。
+
+| # | 指令 | 結果 |
+|---|---|---|
+| 1 | `uv run --no-sync ruff check .` | `All checks passed!` |
+| 2 | `uv run --no-sync ruff format --check .` | `148 files already formatted` |
+| 3 | `uv run --no-sync pyright`（strict，`include = src`） | `0 errors, 0 warnings, 0 informations` |
+| 4 | `uv run --no-sync pytest -q -p no:cacheprovider`（預設排除 `perf`） | `3133 passed, 3 deselected, 16 warnings in 172.07s (0:02:52)` |
+| 5 | `uv lock --check --offline` | `Resolved 36 packages in 3ms`（exit 0） |
+
+- 3133＝3103＋12（R-003 回歸測試）＋18（R-011 架構測試）。16 個警告同 §2 的報告型警告。
+- 本次沒有重跑 `-m perf` 與各層子集；Docker、Gitleaks、Trivy 仍未安裝，未執行（§4、§5）。
 
 ## 3. 跨切面驗證（T155–T159、T165）
 
@@ -93,6 +109,7 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 | Gitleaks（`secrets` job） | **本機未執行**（未安裝）；待 CI |
 | Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；待 CI |
 | Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；待 CI |
+| Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）；**尚未在 GitHub 執行** |
 | CodeQL（`codeql.yml`） | 待 CI |
 | GitHub Actions 整體 | 本 repo 目前沒有 remote，`backend-ci.yml` 與 `codeql.yml` **從未在 GitHub 執行過**；第一次推送後須確認全部 job 通過，並補記於本報告 |
 
@@ -103,5 +120,11 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 ## 7. 待專案負責人決定
 
-- **`ROK` 時區連結**：鎖定的 tzdata 2026.6 含 backward 連結 `ROK`（＝`Asia/Seoul`），系統接受為合法時區，但不在「當地曆表可能不同」清單，因此不出 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；與 `Asia/Saigon` 已納入清單的理由不一致。加入與否屬規則資料變更（FR-030、R-07：至少升 MINOR 並更新 T165 snapshot）。本次未變更（research R-11）。**後續（2026-12-17）**：專案負責人決定加入，`1.0.0` 未發布故不升版；已加入清單並更新 T165 snapshot，見 research R-11 與 tasks.md Red／Green 紀錄「T124 追補」。
+- **`ROK` 時區連結**：鎖定的 tzdata 2026.6 含 backward 連結 `ROK`（＝`Asia/Seoul`），系統接受為合法時區，但不在「當地曆表可能不同」清單，因此不出 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；與 `Asia/Saigon` 已納入清單的理由不一致。加入與否屬規則資料變更（FR-030、R-07：至少升 MINOR 並更新 T165 snapshot）。本次未變更（research R-11）。**後續（2026-12-17）**：專案負責人決定加入，`1.0.0` 未發布故不升版；已加入清單並更新 T165 snapshot，見 research R-11 與 tasks.md Red／Green 紀錄「T124 追補」。此「首次發布前不升版」例外已於同日寫回 spec FR-030 與 Clarifications Session 2026-12-17（plan M3）。
 - **base image digest 釘選**：需在有 Docker 的機器取得並驗證 digest 後寫入 Dockerfile。
+
+## 8. Phase 9 合併前獨立審查（T169–T171）
+
+- 報告：`reviews/20261217-code-claude.md`（T169，code）、`reviews/20261217-qa-claude.md`（T170，qa）、`reviews/20261217-coordinator-claude.md`（T171，coordinator），審查 commit 皆為 `53a6f44`。
+- 裁決：**APPROVED WITH WARNINGS**（P0 0、P1 0、P2 2、P3 10、待確認 1）。這是審查裁決，不代表可以合併：R-001（spec 未寫回 2026-12-17 決議）與 R-002（CI 與容器驗證從未執行）為合併阻擋項。
+- 處理狀態（tasks T172「合併前補正」）：R-001、R-003、R-008（政策）、R-011、R-012 已於 2026-12-17 完成（見 §2a）。**R-002 仍待處理**：待專案負責人提供 GitHub remote 後以 PR 觸發 CI，把各 job 的實際輸出補記於 §4、§5；**T164 仍未執行**。在此之前 `MUST NOT` 合併。

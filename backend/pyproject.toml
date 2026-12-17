@@ -66,6 +66,8 @@ select = ["E", "F", "W", "S", "B", "UP", "I", "DTZ", "TID251"]
 "hbof.calendar.domain".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
 "hbof.calendar.astronomy".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
 "hbof.calendar.timezone".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.application".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.data".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
 
 [tool.pyright]
 include = ["src"]
