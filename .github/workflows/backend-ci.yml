@@ -8,12 +8,17 @@
 # - Network is only used in preparation steps. Test steps run with UV_OFFLINE and
 #   `uv run --no-sync`; tests/conftest.py also blocks every socket connection (T018).
 # - The weekly schedule runs the dependency scan only (plan "依賴漏洞修補政策", D3).
+# - Container (T163, T164): the `docker` job builds the runtime image with the runner's
+#   own Docker CLI (no extra action) on PRs and pushes and verifies it; `image-scan`
+#   (pushes to main, release tags `v*`, manual runs) gates on a Trivy image scan with
+#   the same pinned, SHA-256-verified Trivy binary as the `deps` job.
 name: backend-ci
 
 on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
   schedule:
     - cron: "23 3 * * 1" # Mondays 03:23 UTC: weekly dependency vulnerability scan
   workflow_dispatch:
@@ -263,3 +268,123 @@ jobs:
         run: >-
           "${RUNNER_TEMP}/trivy" fs --scanners vuln --include-dev-deps
           --severity HIGH,CRITICAL --exit-code 1 --skip-db-update uv.lock
+
+  docker:
+    # T163 / T164 (quickstart §6): build the runtime image and verify it — non-root user,
+    # the tools group (lunar_python, ephem) not importable, /healthz answered from inside
+    # a `--network none`, read-only container, and a wrong-checksum ephemeris failing the
+    # build. The ephemeris comes from the same cache as the test job when available and
+    # is SHA-256 verified inside the build either way.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: .
+    env:
+      IMAGE: hbof-calendar:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("backend/src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: docker build (uv sync --locked --no-dev --no-group tools)
+        run: |
+          docker version
+          args=()
+          if [ -f backend/.cache/ephemeris/de440s.bsp ]; then
+            args+=(--build-arg EPHEMERIS_LOCAL_FILE=.cache/ephemeris/de440s.bsp)
+          fi
+          docker build -f backend/Dockerfile -t "$IMAGE" "${args[@]}" backend
+      - name: Runs as a non-root user
+        run: |
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "uid=${uid}"
+          test "$uid" != "0"
+      - name: Tools group is not importable in the runtime image
+        run: |
+          docker run --rm --network none --entrypoint python "$IMAGE" -c \
+            "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) is None for m in ('lunar_python', 'ephem')) else 1)"
+      - name: /healthz from inside a --network none, read-only container
+        run: |
+          docker run -d --name hbof-ci --network none --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            -e HBOF_ENV=development "$IMAGE"
+          ok=""
+          for _ in $(seq 1 30); do
+            if docker exec hbof-ci python -c \
+              "import json, urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3); assert r.status == 200; assert json.load(r)['status'] == 'ok'"; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          docker logs hbof-ci
+          docker rm -f hbof-ci
+          test -n "$ok"
+      - name: A wrong-checksum ephemeris fails the build
+        run: |
+          # pyproject.toml is not DE440s: size and SHA-256 differ from the manifest.
+          if docker build -f backend/Dockerfile -t hbof-calendar:bad-ephemeris \
+            --build-arg EPHEMERIS_LOCAL_FILE=pyproject.toml backend; then
+            echo "::error::the image built with an ephemeris that fails the manifest checksum"
+            exit 1
+          fi
+          echo "build failed as expected"
+
+  image-scan:
+    # main / release gate (constitution "開發流程與品質關卡"; research R-16): Trivy image
+    # scan of the runtime image. Same pinned Trivy binary as the deps job.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: .
+    env:
+      IMAGE: hbof-calendar:scan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("backend/src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: docker build
+        run: |
+          args=()
+          if [ -f backend/.cache/ephemeris/de440s.bsp ]; then
+            args+=(--build-arg EPHEMERIS_LOCAL_FILE=.cache/ephemeris/de440s.bsp)
+          fi
+          docker build -f backend/Dockerfile -t "$IMAGE" "${args[@]}" backend
+      - name: Install Trivy (pinned release binary, SHA-256 verified)
+        run: |
+          archive="${RUNNER_TEMP}/trivy.tar.gz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" trivy
+      - name: Trivy image report (all severities, informational)
+        run: |
+          "${RUNNER_TEMP}/trivy" --version
+          "${RUNNER_TEMP}/trivy" image --scanners vuln "$IMAGE"
+      - name: Trivy image gate (fail on HIGH / CRITICAL)
+        run: >-
+          "${RUNNER_TEMP}/trivy" image --scanners vuln
+          --severity HIGH,CRITICAL --exit-code 1 --skip-db-update "$IMAGE"

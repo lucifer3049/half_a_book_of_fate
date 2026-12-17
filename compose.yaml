@@ -1,0 +1,28 @@
+# Local container run of the shared calendar foundation API (tasks T162).
+# Development settings only — never a production deployment (production runs behind a
+# TLS-terminating reverse proxy with HBOF_ENV=production and HBOF_TRUSTED_PROXIES).
+#
+#   docker compose up --build
+#   (then, e.g.) Invoke-RestMethod http://127.0.0.1:8000/healthz
+name: hbof
+
+services:
+  calendar:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: hbof-calendar:dev
+    ports:
+      - "127.0.0.1:8000:8000" # loopback only
+    environment:
+      HBOF_ENV: development
+      HBOF_CORS_ALLOWED_ORIGINS: http://localhost:5173
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s # > uvicorn --timeout-graceful-shutdown 15
+    restart: "no"

@@ -1,0 +1,107 @@
+# 驗證報告：曆法基礎層（001-calendar-foundation）
+
+- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）
+- 日期：2026-12-17
+- 分支：`001-phase8-polish`（基於 `5311908`，Phase 8 變更尚未提交）
+- 原則：本報告只記錄**實際執行**的指令與其輸出；未執行的項目明確標示「未執行」與原因（tasks「`MUST NOT` 捏造測試、建置、掃描或驗證結果」）。
+
+## 1. 環境
+
+| 項目 | 值 |
+|---|---|
+| 作業系統 | Windows 10 Home 10.0.19045（AMD64） |
+| CPU／記憶體 | Intel Core i5-9400F @ 2.90 GHz，6 個邏輯 CPU；32 GB RAM |
+| Python | CPython 3.14.9（`uv` 0.11.32 管理，`backend/.venv`，`uv sync --locked`） |
+| 主要套件 | fastapi 0.168.0、uvicorn 0.57.0、skyfield 1.55、numpy 2.5.5、tzdata 2026.6（tzdb `2026f`）、pytest 9.2.0 |
+| 工具 | ruff 0.17.7、pyright 1.1.414 |
+| 星曆 | DE440s（`backend/.cache/ephemeris/de440s.bsp`，大小與 SHA-256 與 `ephemeris_manifest.json` 一致） |
+| 未安裝 | Docker、Gitleaks、Trivy（`command not found`） |
+
+所有指令都在 `backend/` 下執行。
+
+## 2. 本機關卡結果
+
+| # | 指令 | 結果 |
+|---|---|---|
+| 1 | `uv run --no-sync ruff format --check .` | `148 files already formatted` |
+| 2 | `uv run --no-sync ruff check .` | `All checks passed!` |
+| 3 | `uv run --no-sync pyright`（strict，`include = src`） | `0 errors, 0 warnings, 0 informations` |
+| 4 | `uv run --no-sync pytest -q -p no:cacheprovider`（預設排除 `perf`） | `3100 passed, 3 deselected, 16 warnings in 177.62s (0:02:57)` |
+| 5 | `uv run --no-sync pytest -q -p no:cacheprovider -m perf -s -rA` | `3 passed, 3100 deselected, 2 warnings in 134.85s (0:02:14)` |
+| 6 | `uv run --no-sync pytest -q -p no:cacheprovider tests/reference` | `1047 passed, 16 warnings in 97.84s (0:01:37)` |
+| 7 | `uv run --no-sync pytest -q -p no:cacheprovider tests/contract` | `242 passed in 14.26s` |
+| 8 | `uv run --no-sync pytest -q -p no:cacheprovider tests/unit` | `1601 passed in 15.54s` |
+| 9 | `uv run --no-sync pytest -q -p no:cacheprovider tests/integration` | `210 passed in 63.32s (0:01:03)` |
+
+- 6–9 的合計 1047＋242＋1601＋210＝3100，與全套一致。
+- 全套的 16 個警告都是既有的報告型警告（`BoundaryReport`、`SC005Report`、`EquationOfTimeReport`、`MaterialCaseReport`、`NotCoveredReport` 等，以 `warnings.warn` 輸出統計值），不是棄用或錯誤警告；perf 的 2 個警告為下節的 `LatencyReport`。
+- Phase 7 結束時全套為 2893 passed；Phase 8 新增或改寫的測試使全套增加 207 項。
+
+## 3. 跨切面驗證（T155–T159、T165）
+
+| 任務 | 檔案 | 單獨執行結果 | 重點 |
+|---|---|---|---|
+| T155 確定性 | `tests/integration/test_determinism.py` | 31 passed，56.33 s | 22 個查詢（10 個生日輸入涵蓋等級 A–D、農曆輸入、真太陽時、DST、候選、旗標；節氣 3 年；三種農曆換算各 3 筆）各 1,000 次逐位元組相同；冷／熱快取與新建 service 一致；五個端點 HTTP 各 1,000 次 body 相同、`X-Request-Id` 只在 header；8 執行緒交錯冷查詢 88 筆、14 個執行緒以 `threading.Barrier` 同時冷查詢 1950 年（3 個新建 service），結果與單執行緒逐位元組相同 |
+| T156 日誌遮蔽 | `tests/integration/test_log_redaction.py` | 16 passed | 13 個 `CAL_*` 與 8 個 `API_*` 錯誤路徑：金絲雀在日誌、stderr、header、錯誤 body 出現 0 次；五個端點成功路徑：日誌、stderr、header 0 次（成功 body 依設計不檢查） |
+| T157 HTTP 安全 | `tests/integration/test_http_security.py` | 122 passed，6.46 s | 429＋`Retry-After`、`X-Forwarded-For` 防偽造、`Origin`（含 `null`）與預檢 403 JSON、HTTPS guard＋HSTS、`Cache-Control` 分級、`/healthz` 不受限流 |
+| T158 錯誤碼矩陣與契約 | `tests/contract/test_error_code_matrix.py` | 56 passed，3.32 s | 53 列矩陣涵蓋 21 個錯誤碼；**`app.openapi()` 與 `contracts/openapi.json` 整份文件經 R-17 差異器 0 差異**；`_scoping.py` 已刪除 |
+| T159 延遲 | `tests/perf/test_latency.py`（`perf`） | 3 passed，134.85 s | 見下表 |
+| T165 golden snapshot | `tests/unit/calendar/test_rule_version.py` | 17 passed，0.69 s | `1.0.0` 規則常數與資料雜湊；與文件無不符 |
+
+T159（第 2 節指令 5 的輸出；毫秒；seed `20261217`、1,000 筆依序請求、單一行程、未設定 `HBOF_WARMUP_YEARS`）：
+
+```text
+hardware: Windows-10-10.0.19045-SP0 | AMD64 | Intel64 Family 6 Model 158 Stepping 10, GenuineIntel | logical CPUs 6 | Python 3.14.9 (CPython)
+service cold: n=1000 p50=0.75 ms p95=382.78 ms max=776.13 ms
+service hot: n=1000 p50=0.70 ms p95=2.52 ms max=3.26 ms
+http cold: n=1000 p50=5.97 ms p95=394.64 ms max=770.74 ms
+http hot: n=1000 p50=5.81 ms p95=8.18 ms max=77.82 ms
+```
+
+四項 p95 皆 < 1 秒，SC-009 通過。同日較早一次執行（記入 research R-14）為 service 冷 0.73／386.97／824.23、熱 0.70／2.56／3.40；HTTP 冷 5.92／388.55／810.03、熱 5.79／8.02／71.55，兩次一致。
+
+**T160 彙整**：T155–T159 首次以正確測試執行即全部通過，未發現產品 bug，`backend/src/` 未修改。開發中出現的失敗都是測試本身的錯誤（T156 成功路徑的健全性斷言誤以為結果 body 含時區名稱；ruff E501、B023、S311），只修正測試寫法，預期值未變。
+
+## 4. 容器（T161–T164）
+
+| 項目 | 狀態 |
+|---|---|
+| T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；**未建置**（本機無 Docker） |
+| T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行** |
+| T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；**尚未在 GitHub 執行** |
+| T164 容器驗證 | **未執行（本機未安裝 Docker，`docker: command not found`）**；待 CI `docker` job 或有 Docker 的機器依 quickstart §6 執行後補記 |
+
+T164 待驗證項目（CI `docker` job 已逐項自動化）：
+
+- [ ] `docker build` 成功（`uv sync --locked --no-dev --no-group tools`）
+- [ ] 容器以非 root 執行（`id -u` ≠ 0）
+- [ ] runtime image 內無法 import `lunar_python`、`ephem`
+- [ ] `--network none`＋唯讀檔案系統啟動後，以 Python 從容器內呼叫 `/healthz` 回 200／`ok`
+- [ ] 錯誤 checksum 的星曆使建置失敗
+- [ ] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）
+
+其他未驗證之處：
+
+- base image 以 tag 釘選（`python:3.14-slim`、`ghcr.io/astral-sh/uv:0.11.32`）。digest 無法離線驗證，未填寫；digest 釘選列為後續追蹤。
+- `.dockerignore` 採允許清單（`**` 後以 `!` 加回 `pyproject.toml`、`uv.lock`、`src/`、`scripts/` 與選用的本機星曆）；實際送入 build context 的檔案須在有 Docker 的環境確認。
+- Dockerfile 的 `RUN --mount=type=bind` 需要 BuildKit（Docker 23 起預設）。
+
+## 5. 安全掃描與 CI
+
+| 項目 | 狀態 |
+|---|---|
+| Gitleaks（`secrets` job） | **本機未執行**（未安裝）；待 CI |
+| Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；待 CI |
+| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；待 CI |
+| CodeQL（`codeql.yml`） | 待 CI |
+| GitHub Actions 整體 | 本 repo 目前沒有 remote，`backend-ci.yml` 與 `codeql.yml` **從未在 GitHub 執行過**；第一次推送後須確認全部 job 通過，並補記於本報告 |
+
+## 6. 文件同步（T166、T167）
+
+- `quickstart.md`：§4 指令與測試清單（補 `test_rule_version.py`、`tests/perf/test_latency.py`，更新 contract、determinism、log redaction、http security 的驗證內容）；§6 依實際 Dockerfile、compose 與 CI 檢查改寫。
+- `research.md`：R-04（遠期真太陽時以凍結 UTC 計算的實作確認）、R-11（依時區名稱推定國別、1970 年前 `HISTORICAL_TZ_DATA_BASIS` 判定）、R-14（T159 實測值）。
+
+## 7. 待專案負責人決定
+
+- **`ROK` 時區連結**：鎖定的 tzdata 2026.6 含 backward 連結 `ROK`（＝`Asia/Seoul`），系統接受為合法時區，但不在「當地曆表可能不同」清單，因此不出 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；與 `Asia/Saigon` 已納入清單的理由不一致。加入與否屬規則資料變更（FR-030、R-07：至少升 MINOR 並更新 T165 snapshot）。本次未變更（research R-11）。
+- **base image digest 釘選**：需在有 Docker 的機器取得並驗證 digest 後寫入 Dockerfile。

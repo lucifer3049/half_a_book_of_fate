@@ -1,36 +1,35 @@
-"""T082a: no input value reaches a log, stderr or response (SC-008, FR-032) — skeleton.
+"""T082a → T156: no input value reaches a log, stderr or response (SC-008, FR-032).
 
-The real app (`create_app()`) receives requests carrying the synthetic canary of
-`tests/conftest.py` (1987-06-05 04:32, longitude 123.4567, `Asia/Kolkata`) on every
-error path reachable in Phase 2F. The calendar endpoints do not exist yet (T101), so
-the cases that need a request body or an injected failure use probe routes mounted on
-the app instance inside this test only.
+The real app (`create_app()` with the real `CalendarService`, five real endpoints; no
+probe routes) receives requests carrying the synthetic canary of `tests/conftest.py`
+(1987-06-05 04:32, longitude 123.4567, `Asia/Kolkata`).
 
 Captured: the application's caplog records (rendered by the whitelist JSON formatter
 and by a plain formatter, plus every record attribute; the test client's own `httpx2`
 request log is not the application's and is left out), stderr written through a JSON
-handler, and the response body and headers. Every formatted form of the canary must
-appear 0 times.
+handler, and the response headers — and, on error paths only, the response body.
+Every formatted form of the canary must appear 0 times.
 
-Only cases that are green in this phase are listed (no skip/xfail placeholders); the
-user stories add their `CAL_*` error paths in T094a, T108a, T121a, T133a, T149a and the
-success-path rules arrive with T156. T094a (US1) sends the canary birth moment to the
-real `POST /api/v1/calendar/birth-moment` with the real service and triggers
-`CAL_TIMEZONE_MISSING`, `CAL_TIMEZONE_INVALID` (canary zone), `CAL_INVALID_DATETIME`
-(canary `calendar` and `occurrence` values), `CAL_YEAR_OUT_OF_RANGE`,
-`CAL_NONEXISTENT_LOCAL_TIME` and `CAL_AMBIGUOUS_LOCAL_TIME`. T108a (US2) triggers
-`CAL_UNKNOWN_RULE_SETTING` with the canary as an unknown `settings` field name and as
-the value of a known field; an unknown field is reported as `"<unknown>"`. T121a (US3)
-triggers `CAL_ZI_HOUR_UNSPECIFIED`, `CAL_INSUFFICIENT_INPUT` (incomplete Gregorian and
-lunar dates, `date_uncertain = true`) and `CAL_INVALID_LUNAR_DATE` with the canary
-date as Gregorian and lunar input. T133a (US4) sends the canary to the three lunar
-endpoints and triggers `CAL_INVALID_LUNAR_DATE`, `CAL_INVALID_DATETIME`,
-`CAL_YEAR_OUT_OF_RANGE`, `CAL_TIMEZONE_INVALID` and `CAL_UNKNOWN_RULE_SETTING` (the
-canary as an unknown `settings` field name and as a known field's value). T149a (US5)
-sends the canary birth moment with true solar time on and triggers
-`CAL_LONGITUDE_REQUIRED` (no longitude) and `CAL_LONGITUDE_INVALID` with out-of-range
-variants that still contain the canary longitude (`1123.4567`, `-1123.4567`) and with
-`NaN` / `Infinity` tokens, on grade A and on a grade B window.
+- **Error paths** (body included): all 13 `CAL_*` codes and all 8 `API_*` codes. T082a
+  started with the transport codes; T094a (US1) added `CAL_TIMEZONE_MISSING`,
+  `CAL_TIMEZONE_INVALID` (canary zone), `CAL_INVALID_DATETIME` (canary `calendar` and
+  `occurrence` values), `CAL_YEAR_OUT_OF_RANGE`, `CAL_NONEXISTENT_LOCAL_TIME` and
+  `CAL_AMBIGUOUS_LOCAL_TIME`; T108a (US2) `CAL_UNKNOWN_RULE_SETTING` with the canary as
+  an unknown `settings` field name and as the value of a known field (an unknown field
+  is reported as `"<unknown>"`); T121a (US3) `CAL_ZI_HOUR_UNSPECIFIED`,
+  `CAL_INSUFFICIENT_INPUT` and `CAL_INVALID_LUNAR_DATE`; T133a (US4) the three lunar
+  endpoints; T149a (US5) `CAL_LONGITUDE_REQUIRED` and `CAL_LONGITUDE_INVALID`. T156
+  moves the transport cases onto the real endpoints (`API_REQUEST_MALFORMED` with the
+  canary as values and as unknown key names → `"<unknown>"`; `API_INTERNAL_ERROR`
+  through an injected failing service whose exception message carries the canary) and
+  adds
+  `CAL_RATE_LIMITED`, `API_HTTPS_REQUIRED`, `API_METHOD_NOT_ALLOWED` and
+  `API_SERVICE_UNAVAILABLE`; the 404 with the canary in the path logs
+  `route == "<unmatched>"`.
+- **Success paths** (T156): the canary on all five endpoints. Only logs, stderr and
+  headers are checked, never the body: a successful result legitimately returns
+  input-derived values (e.g. `moment.clock_local`, `true_solar_time.longitude`), and
+  SC-008 only constrains logs and error responses (quickstart §4; I1, 2026-12-15).
 """
 
 from __future__ import annotations
@@ -40,12 +39,11 @@ import logging
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NoReturn, cast
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, ConfigDict
 
 from hbof.calendar import CalendarService
 from hbof.shared.config import AppSettings, Environment
@@ -54,36 +52,46 @@ from hbof.shared.logging import JsonFormatter
 from tests.conftest import SyntheticCanary
 
 ALLOWED_ORIGIN = "https://app.example.com"
-PROBE_PATH = "/api/v1/calendar/_probe"
-CRASH_PATH = "/api/v1/calendar/_crash"
+BIRTH_MOMENT_PATH = "/api/v1/calendar/birth-moment"
+SOLAR_TERMS_PATH = "/api/v1/calendar/solar-terms/{year}"
+FROM_GREGORIAN_PATH = "/api/v1/calendar/lunar/from-gregorian"
+TO_GREGORIAN_PATH = "/api/v1/calendar/lunar/to-gregorian"
+LUNAR_YEARS_PATH = "/api/v1/calendar/lunar/years/{lunar_year}"
 
 
-class _ProbeBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class _FailingService:
+    """Injected service dependency: its query crashes with the canary in the message."""
 
-    longitude: float
-    timezone: str
+    def __init__(self, canary: SyntheticCanary) -> None:
+        self._message = f"boom {canary.date_time} {canary.longitude} {canary.timezone}"
+
+    def resolve_birth_moment(self, *args: object, **kwargs: object) -> NoReturn:
+        raise RuntimeError(self._message)
 
 
-def _app(canary: SyntheticCanary) -> FastAPI:
+def _app(
+    calendar_service: CalendarService | _FailingService,
+    *,
+    ready: bool = True,
+    **overrides: Any,
+) -> FastAPI:
     from hbof.main import create_app
 
+    base: dict[str, Any] = {
+        "env": Environment.DEVELOPMENT,
+        "cors_allowed_origins": (ALLOWED_ORIGIN,),
+    }
+    base.update(overrides)
     app = create_app(
-        AppSettings(env=Environment.DEVELOPMENT, cors_allowed_origins=(ALLOWED_ORIGIN,))
+        AppSettings(**base), calendar_service=cast(CalendarService, calendar_service)
     )
-    app.state.ready = True
-
-    @app.post(PROBE_PATH)
-    def probe(body: _ProbeBody) -> dict[str, str]:
-        return {"ok": "yes"}
-
-    @app.post(CRASH_PATH)
-    def crash() -> dict[str, str]:
-        raise RuntimeError(
-            f"boom {canary.date_time} {canary.longitude} {canary.timezone}"
-        )
-
+    if ready:
+        app.state.ready = True
     return app
+
+
+def _calendar_client(calendar_service: CalendarService, **overrides: Any) -> TestClient:
+    return TestClient(_app(calendar_service, **overrides))
 
 
 #: The test client's own loggers (the simulated browser, not the application).
@@ -167,129 +175,21 @@ def _assert_no_canary(
     assert any('"event": "http_request"' in text for text in haystacks)
 
 
+def _assert_no_canary_outside_body(
+    canary: SyntheticCanary, captured: Captured, *responses: Any
+) -> None:
+    """Success paths: logs, stderr and headers only (a result body may echo input)."""
+    haystacks = captured.texts()
+    for response in responses:
+        haystacks.append(repr(list(response.headers.items())))
+    for form in canary.forms:
+        hits = [text for text in haystacks if form in text]
+        assert hits == [], f"canary form {form!r} leaked"
+    assert any('"event": "http_request"' in text for text in haystacks)
+
+
 def _error_code(response: Any) -> str:
     return response.json()["error"]["code"]
-
-
-def _canary_body(canary: SyntheticCanary) -> dict[str, str]:
-    return {
-        "date_time": canary.date_time,
-        "longitude": canary.longitude,
-        "timezone": canary.timezone,
-    }
-
-
-def test_malformed_body_does_not_echo_values(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    response = client.post(
-        PROBE_PATH,
-        json={
-            "longitude": f"{log_canary.longitude} {log_canary.timezone}",
-            "timezone": log_canary.timezone,
-        },
-    )
-    assert response.status_code == 400
-    assert _error_code(response) == "API_REQUEST_MALFORMED"
-    _assert_no_canary(log_canary, captured, response)
-
-
-def test_canary_as_unknown_key_becomes_unknown_segment(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    response = client.post(
-        PROBE_PATH,
-        json={
-            "longitude": 1.0,
-            "timezone": "UTC",
-            log_canary.date_time: 1,
-            log_canary.timezone: 2,
-        },
-    )
-    assert response.status_code == 400
-    assert _error_code(response) == "API_REQUEST_MALFORMED"
-    fields = response.json()["error"]["details"]["fields"]
-    assert fields == ["body.<unknown>"]
-    _assert_no_canary(log_canary, captured, response)
-
-
-def test_payload_too_large_does_not_echo_values(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    filler = json.dumps(_canary_body(log_canary)) * 100  # > 4 KiB
-    response = client.post(
-        "/api/v1/calendar/birth-moment",
-        content=filler.encode("utf-8"),
-        headers={"content-type": "application/json"},
-    )
-    assert response.status_code == 413
-    assert _error_code(response) == "API_PAYLOAD_TOO_LARGE"
-    _assert_no_canary(log_canary, captured, response)
-
-
-def test_not_found_logs_unmatched_route_not_the_path(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    response = client.get(
-        f"/api/v1/calendar/{log_canary.date_time}/{log_canary.longitude}/"
-        f"{log_canary.timezone}",
-        params={"tz": log_canary.timezone},
-    )
-    assert response.status_code == 404
-    assert _error_code(response) == "API_NOT_FOUND"
-    access = [r for r in captured.records() if r.name == ACCESS_LOGGER_NAME]
-    assert [r.__dict__["route"] for r in access] == [UNMATCHED_ROUTE]
-    _assert_no_canary(log_canary, captured, response)
-
-
-def test_origin_not_allowed_does_not_echo_values(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    response = client.post(
-        PROBE_PATH,
-        params={"at": log_canary.date_time},
-        json=_canary_body(log_canary),
-        headers={"Origin": "https://evil.example.net"},
-    )
-    assert response.status_code == 403
-    assert _error_code(response) == "API_ORIGIN_NOT_ALLOWED"
-    _assert_no_canary(log_canary, captured, response)
-
-
-def test_internal_error_does_not_log_the_exception_message(
-    log_canary: SyntheticCanary, captured: Captured
-) -> None:
-    client = TestClient(_app(log_canary))
-    response = client.post(CRASH_PATH, json=_canary_body(log_canary))
-    assert response.status_code == 500
-    assert _error_code(response) == "API_INTERNAL_ERROR"
-    assert response.json()["error"]["details"] == {}
-    exc_types = [r.__dict__.get("exc_type") for r in captured.records()]
-    assert "RuntimeError" in exc_types  # logged, but by type only
-    _assert_no_canary(log_canary, captured, response)
-
-
-# --- US1 `CAL_*` error paths through the real endpoints (tasks T094a; G2) -------------
-
-BIRTH_MOMENT_PATH = "/api/v1/calendar/birth-moment"
-
-
-def _calendar_client(calendar_service: CalendarService) -> TestClient:
-    from hbof.main import create_app
-
-    app = create_app(
-        AppSettings(
-            env=Environment.DEVELOPMENT, cors_allowed_origins=(ALLOWED_ORIGIN,)
-        ),
-        calendar_service=calendar_service,
-    )
-    app.state.ready = True
-    return TestClient(app)
 
 
 def _canary_birth_moment(canary: SyntheticCanary, **changes: object) -> dict[str, Any]:
@@ -309,6 +209,245 @@ def _canary_birth_moment(canary: SyntheticCanary, **changes: object) -> dict[str
         else:
             body[key] = value
     return body
+
+
+def _canary_text(canary: SyntheticCanary) -> str:
+    return f"{canary.date_time} {canary.longitude} {canary.timezone}"
+
+
+# --- Transport codes on the real endpoints (tasks T082a → T156) ----------------------
+
+
+def test_malformed_body_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    text = _canary_text(log_canary)
+    responses = [
+        # Wrong types carrying the canary as values.
+        client.post(
+            BIRTH_MOMENT_PATH,
+            json=_canary_birth_moment(
+                log_canary, longitude=text, gregorian_date=log_canary.date_time
+            ),
+        ),
+        client.post(FROM_GREGORIAN_PATH, json={"date": 19870605, "timezone": [text]}),
+        # Not JSON at all.
+        client.post(
+            BIRTH_MOMENT_PATH,
+            content=f"{{{text}".encode(),
+            headers={"content-type": "application/json"},
+        ),
+        # A path year that is not an integer.
+        client.get(f"/api/v1/calendar/solar-terms/{log_canary.date_time}"),
+    ]
+    for response in responses:
+        assert response.status_code == 400
+        assert _error_code(response) == "API_REQUEST_MALFORMED"
+    _assert_no_canary(log_canary, captured, *responses)
+
+
+def test_canary_as_unknown_key_becomes_unknown_segment(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    body = _canary_birth_moment(log_canary)
+    body[log_canary.date_time] = 1
+    body[log_canary.timezone] = 2
+    nested = _canary_birth_moment(log_canary)
+    nested["gregorian_date"][log_canary.longitude] = 3
+    responses = [
+        client.post(BIRTH_MOMENT_PATH, json=body),
+        client.post(BIRTH_MOMENT_PATH, json=nested),
+    ]
+    for response in responses:
+        assert response.status_code == 400
+        assert _error_code(response) == "API_REQUEST_MALFORMED"
+    assert responses[0].json()["error"]["details"]["fields"] == ["body.<unknown>"]
+    assert responses[1].json()["error"]["details"]["fields"] == [
+        "body.gregorian_date.<unknown>"
+    ]
+    _assert_no_canary(log_canary, captured, *responses)
+
+
+def test_payload_too_large_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    filler = json.dumps(_canary_birth_moment(log_canary)) * 100  # > 4 KiB
+    response = client.post(
+        BIRTH_MOMENT_PATH,
+        content=filler.encode("utf-8"),
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert _error_code(response) == "API_PAYLOAD_TOO_LARGE"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_not_found_logs_unmatched_route_not_the_path(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    response = client.get(
+        f"/api/v1/calendar/{log_canary.date_time}/{log_canary.longitude}/"
+        f"{log_canary.timezone}",
+        params={"tz": log_canary.timezone},
+    )
+    assert response.status_code == 404
+    assert _error_code(response) == "API_NOT_FOUND"
+    access = [r for r in captured.records() if r.name == ACCESS_LOGGER_NAME]
+    assert [r.__dict__["route"] for r in access] == [UNMATCHED_ROUTE]
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_method_not_allowed_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    response = client.put(
+        BIRTH_MOMENT_PATH,
+        params={"at": log_canary.date_time, "tz": log_canary.timezone},
+        json=_canary_birth_moment(log_canary),
+    )
+    assert response.status_code == 405
+    assert _error_code(response) == "API_METHOD_NOT_ALLOWED"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_origin_not_allowed_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    responses = [
+        client.post(
+            BIRTH_MOMENT_PATH,
+            params={"at": log_canary.date_time},
+            json=_canary_birth_moment(log_canary),
+            headers={"Origin": origin},
+        )
+        for origin in ("https://evil.example.net", "null")
+    ]
+    for response in responses:
+        assert response.status_code == 403
+        assert _error_code(response) == "API_ORIGIN_NOT_ALLOWED"
+    _assert_no_canary(log_canary, captured, *responses)
+
+
+def test_https_required_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(
+        calendar_service, env=Environment.PRODUCTION, cors_allowed_origins=()
+    )
+    response = client.post(
+        BIRTH_MOMENT_PATH,
+        params={"at": log_canary.date_time},
+        json=_canary_birth_moment(log_canary),
+    )
+    assert response.status_code == 403
+    assert _error_code(response) == "API_HTTPS_REQUIRED"
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_rate_limited_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(
+        calendar_service, rate_limit_per_minute=1, rate_limit_burst=1
+    )
+    body = _canary_birth_moment(log_canary)
+    first = client.post(BIRTH_MOMENT_PATH, json=body)
+    assert first.status_code == 200
+    limited = client.post(BIRTH_MOMENT_PATH, json=body)
+    assert limited.status_code == 429
+    assert _error_code(limited) == "CAL_RATE_LIMITED"
+    _assert_no_canary(log_canary, captured, limited)
+
+
+def test_internal_error_does_not_log_the_exception_message(
+    log_canary: SyntheticCanary, captured: Captured
+) -> None:
+    client = TestClient(_app(_FailingService(log_canary)))
+    response = client.post(BIRTH_MOMENT_PATH, json=_canary_birth_moment(log_canary))
+    assert response.status_code == 500
+    assert _error_code(response) == "API_INTERNAL_ERROR"
+    assert response.json()["error"]["details"] == {}
+    exc_types = [r.__dict__.get("exc_type") for r in captured.records()]
+    assert "RuntimeError" in exc_types  # logged, but by type only
+    _assert_no_canary(log_canary, captured, response)
+
+
+def test_service_unavailable_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = TestClient(_app(calendar_service, ready=False))
+    response = client.get(
+        "/healthz", params={"at": log_canary.date_time, "tz": log_canary.timezone}
+    )
+    assert response.status_code == 503
+    assert _error_code(response) == "API_SERVICE_UNAVAILABLE"
+    _assert_no_canary(log_canary, captured, response)
+
+
+# --- Success paths on the five endpoints (tasks T156; I1) -----------------------------
+
+
+def test_success_paths_keep_the_canary_out_of_logs_and_headers(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    canary = log_canary
+    year, month, day = (int(part) for part in canary.date_time[:10].split("-"))
+    query = {"at": canary.date_time, "tz": canary.timezone, "lon": canary.longitude}
+    responses = [
+        client.post(
+            BIRTH_MOMENT_PATH,
+            json=_canary_birth_moment(canary, settings={"true_solar_time": "on"}),
+        ),
+        client.post(BIRTH_MOMENT_PATH, json=_canary_birth_moment(canary)),
+        client.post(
+            BIRTH_MOMENT_PATH,
+            json=_canary_birth_moment(
+                canary,
+                calendar="lunar",
+                gregorian_date=...,
+                lunar_date={
+                    "year": year,
+                    "month": month,
+                    "is_leap_month": False,
+                    "day": day,
+                },
+                time={"precision": "unknown"},
+            ),
+        ),
+        client.get(SOLAR_TERMS_PATH.format(year=year), params=query),
+        client.post(
+            FROM_GREGORIAN_PATH,
+            json={"date": canary.date_time[:10], "timezone": canary.timezone},
+        ),
+        client.post(
+            TO_GREGORIAN_PATH,
+            json={
+                "lunar_date": {
+                    "year": year,
+                    "month": month,
+                    "is_leap_month": False,
+                    "day": day,
+                },
+                "timezone": canary.timezone,
+            },
+        ),
+        client.get(LUNAR_YEARS_PATH.format(lunar_year=year), params=query),
+    ]
+    for response in responses:
+        assert response.status_code == 200, response.text
+    # The body does echo input-derived values; it is deliberately not inspected.
+    assert canary.longitude in responses[0].text  # true_solar_time.longitude
+    _assert_no_canary_outside_body(canary, captured, *responses)
+
+
+# --- US1 `CAL_*` error paths through the real endpoints (tasks T094a; G2) -------------
 
 
 def _cal_error_cases(canary: SyntheticCanary) -> list[tuple[str, dict[str, Any]]]:
@@ -475,10 +614,6 @@ def test_us3_partial_input_errors_do_not_echo_values(
 
 
 # --- US4 lunar endpoints `CAL_*` paths (tasks T133a; G2, SC-008, FR-032) --------------
-
-FROM_GREGORIAN_PATH = "/api/v1/calendar/lunar/from-gregorian"
-TO_GREGORIAN_PATH = "/api/v1/calendar/lunar/to-gregorian"
-LUNAR_YEARS_PATH = "/api/v1/calendar/lunar/years/{lunar_year}"
 
 
 def test_us4_lunar_errors_do_not_echo_values(

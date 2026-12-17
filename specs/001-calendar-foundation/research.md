@@ -128,6 +128,7 @@
   - 1972 年前的換算：歷史 ΔT 已實測，不確定度遠小於 1 秒，可忽略。
   - 均時差：EoT 本身與 UT1/UTC 的選擇無關，誤差可忽略。
   - 真太陽時：FR-025 的公式是「絕對時刻＋經度×4 分鐘＋均時差」，採 UTC。遠期（2035 年後）UTC 與 UT1 的差距可能逐年擴大，使「真太陽時」與真正的視太陽時相差數十秒到數分鐘。真太陽時是可選的流派設定，而且 spec 假設「精確到分鐘級即可」，因此**記錄為已知限制**，不另做旗標（避免擴張 spec 範圍）。
+  - **實作後確認（T167，2026-12-17）**：`domain/true_solar_time.py` 以 D-TIME 的民用絕對時刻（最後已知閏秒後固定 `UTC = TT − 69.184 s`）加經度修正與均時差；均時差本身由 `astronomy/equation_of_time.py` 以 Skyfield `Time.ut1` 求得（R-12，與時間尺度標記無關）。因此遠期的「真太陽時」實為「凍結 UTC 的平太陽時＋經度修正＋均時差」，與以 UT1 計的真正視太陽時相差 `ΔT(年) − 69.184 s`：以 R-12 fixture 的換算為例，2100 年民用時刻與 PyEphem UT 相差約 156 秒（約 2.6 分鐘，ΔT 取 PyEphem 自身的外推值，屬預測而非實測）。時辰或日期交界附近的遠期輸入可能因此落在相鄰時辰；結果不另出旗標，已知限制維持不變（`TRUE_SOLAR_TIME_SENSITIVE` 只反映校正與否的差異，不反映此誤差）。
 
 ### 對 SC-001（±1 分鐘）的影響與處理
 
@@ -361,7 +362,9 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - **南半球 DST 跨春節情境**：`Australia/Sydney`（夏季 10 月至隔年 4 月為 AEDT `+11:00`、`dst = +1h`、`standard_offset = +10:00`）在 **2024-02-10（正月初一）** 等級 C 查詢下，標準時刻窗口為 `2024-02-09 23:00`（農曆除夕）～`2024-02-10 22:59`（農曆初一）；在 `late_zi_day = no_advance` 下橫跨兩個農曆月，連帶驗證 `DATE_AMBIGUOUS_UNDER_DST` 與 `Evidence.lunar_month_source = null`（plan R3-02、R3-06）。
   - 本功能的測試至少涵蓋 `Asia/Taipei`、`Asia/Shanghai`、`Asia/Seoul`、`America/New_York`、`Europe/Dublin`（負 DST）與 `Australia/Sydney`（南半球 DST 跨春節）的已知轉換。
 - **1970 年前資料的限制**：IANA tz 專案說明 1970 年前的資料可靠度較低〔本次抓取 tz-link 頁遇到轉址，未取得原文〕。本功能以 `Asia/Taipei` 的已知史實為驗收（與素材一致），其他地區的 1970 年前結果在 limitation 中提示「歷史時區資料以 IANA tzdb {版本} 為準」。
+  - **實作後確認（T167，2026-12-17）**：`HISTORICAL_TZ_DATA_BASIS` 依**輸入民用日期**早於 1970-01-01 且時區名稱不是 `Asia/Taipei` 判定（`application/service.py`，data-model §1.5），`affected_fields = ["moment"]`。豁免只比對名稱字串：tzdb backward 連結 `ROC`（＝`Asia/Taipei`）不豁免，仍會附此限制說明（偏保守，不影響計算）。tzdb 版本固定為 `2026f`（tzdata 2026.6），並由 T165 golden snapshot 鎖定；系統不驗證 tzdb 1970 年前資料本身的史實正確性，除 `Asia/Taipei`（§2.8、§8.7 案例）與上方已查證的切換外，其他地區 1970 年前的偏移、夏令時間與 LMT 一律以 tzdb 為準。
 - **「當地曆表可能不同」的時區清單**（規則版本的一部分）：`Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`，以及 tzdb backward 連結 `Asia/Saigon`。只能依時區判定國別（因為輸入沒有國別欄位），屬已知限制；日本（`Asia/Tokyo`）不納入（2026-12-14 tasks 階段決議，專案負責人核准）：素材 `li-fa-he-xin.md` §10 只列越南與韓國，而且日本自 1873 年起官方改用公曆。
+  - **實作後確認（T167，2026-12-17）**：判定是時區名稱與上列 4 個字串的精確比對（`data/local_lunar_table_regions.py`，T124；清單內容與雜湊由 T165 golden snapshot 鎖定）。因此：(1) 在韓國或越南出生、但輸入其他同偏移時區（例如以 `Asia/Tokyo` 表示 +09:00，或以 `Asia/Bangkok` 表示 +07:00）時不會出現 `LOCAL_LUNAR_TABLE_MAY_DIFFER`；(2) 反之，在上列時區出生但家族採中國曆表者仍會看到此旗標（僅為提醒，不改變結果）；(3) 鎖定的 tzdata 2026.6 另含 backward 連結 `ROK`（＝`Asia/Seoul`），本系統接受它為合法時區，但它**不在**清單內，所以不會出現此旗標——與 `Asia/Saigon` 納入清單的理由不一致，是否把 `ROK` 加入清單屬規則資料變更（依 FR-030／R-07 至少升 MINOR 並更新 snapshot），**待專案負責人決定**，T167 未變更清單。
 - **等級 B／C／D 窗口遇到 DST 切換或偏移變更**（T001 審查 SPEC-002；專案負責人 2026-12-15 核准，plan R2；spec FR-022）：
   - **定義**：窗口＝「當地鐘錶讀數落在窗口（時辰 `[開始整點, 結束整點)` 或整個民用日 `[00:00, 24:00)`）內的所有真實時刻」的集合。被跳過的鐘錶分鐘不產生任何時刻（排除）；重複的鐘錶分鐘產生兩個時刻（兩次都納入）。`occurrence` 不適用。這類輸入不回 `CAL_NONEXISTENT_LOCAL_TIME`／`CAL_AMBIGUOUS_LOCAL_TIME`；只有集合為空時回 `CAL_NONEXISTENT_LOCAL_TIME`，`details` 為 `offset_before`、`offset_after`、`gap_minutes`（R-10）。
   - 對外的 `window_start_utc`／`window_end_utc`（不含）為集合的最早時刻與最晚時刻的上界。整點切換、整點時辰邊界下（含台灣全部切換），時辰或整日窗口的集合都是連續區間；若某時區的非整點切換使集合不連續，候選、限制說明與旗標 `MUST` 以集合本身為準，不得把集合外的時刻納入判定。
@@ -523,6 +526,20 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - 1,000 筆**依序**送出的請求，輸入為固定 seed 產生的合成資料（涵蓋等級 A–D、農曆輸入、啟用真太陽時，年份分散於 1900–2100）。
   - 行程內 service 量測與 HTTP smoke 量測在相同條件下進行；HTTP smoke 的門檻同樣是 p95 < 1 秒。
   - 量測結果（硬體摘要、冷／熱 p50／p95／max）記入 R-14（tasks T167）。
+- **實測結果（T159，2026-12-17；T167 寫回）**：
+  - 指令：`uv run --no-sync pytest -q -p no:cacheprovider -m perf tests/perf -s -rA`（`tests/perf/test_latency.py`；3 passed，134.4 s）。
+  - 環境：Windows 10（10.0.19045）AMD64、Intel Core i5-9400F @ 2.90 GHz（6 邏輯 CPU）、32 GB RAM；CPython 3.14.9、skyfield 1.55、numpy 2.5.5、tzdata 2026.6、DE440s；單一行程，未設定 `HBOF_WARMUP_YEARS`。
+  - 輸入：seed `20261217`，1,000 筆依序送出的 `POST /birth-moment` 合成請求（等級 A 公曆、等級 A 農曆、等級 A 啟用真太陽時、等級 B、等級 C、等級 D 各約 1/6，年份 1900–2100 均勻分散，10 個時區）。
+  - 結果（毫秒）：
+
+    | 量測 | p50 | p95 | max |
+    |---|---:|---:|---:|
+    | 行程內 service，冷快取 | 0.73 | 386.97 | 824.23 |
+    | 行程內 service，熱快取 | 0.70 | 2.56 | 3.40 |
+    | HTTP smoke（`TestClient`，完整 middleware），冷快取 | 5.92 | 388.55 | 810.03 |
+    | HTTP smoke，熱快取 | 5.79 | 8.02 | 71.55 |
+
+  - 四項 p95 皆 < 1 秒，SC-009 通過，不需啟用 `HBOF_WARMUP_YEARS`。冷、熱兩輪輸入相同而 p50 幾乎不變、p95／max 差兩個數量級，顯示冷快取的長尾來自首次查詢某一年份時的年度天文計算（節氣與農曆月表求根）；本次未逐筆拆解冷計算的耗時。CI 共享 runner 的數值由 `perf` job 另行記錄（尚未在 GitHub 執行，見 verification-report）。
 
 ## R-15 架構分層（憲法 VIII）
 
