@@ -23,6 +23,10 @@ with both PEP 495 folds:
   `CAL_NONEXISTENT_LOCAL_TIME` with the offsets before and after the gap and the
   number of skipped minutes.
 
+Clock window → instant set (User Story 3, data-model §2.3, plan R2, R14): the offset
+periods around the window are found by sampling and bisection, then each period
+contributes the instants whose reading lies in the window (`window_spans`).
+
 Standard offset (FR-003, plan R3-06): only a positive `dst()` is daylight saving time
 (`standard_offset = utcoffset − dst`); a zero, missing or negative `dst()` — e.g.
 `Europe/Dublin` winter GMT, which the tz database marks `dst = −1h` — is standard time
@@ -40,12 +44,17 @@ from zoneinfo import ZoneInfo
 
 import tzdata
 
+from hbof.calendar.domain.data_quality import OffsetSpan, window_spans
 from hbof.calendar.domain.errors import CalendarError, CalendarErrorCode
 from hbof.calendar.domain.models import Occurrence
 
 _TZDATA_PACKAGE: Final = "tzdata"
 _ZERO: Final = timedelta(0)
 _MINUTE_SECONDS: Final = 60
+#: Offset-period sampling step and the margin around a clock window: every UTC offset
+#: is within ±1 day, so the instants of a window lie inside `[start − 1 d, end + 1 d)`.
+_SAMPLE_STEP: Final = timedelta(minutes=15)
+_WINDOW_MARGIN: Final = timedelta(days=1)
 
 
 def tzdb_version() -> str:
@@ -168,6 +177,96 @@ def _offset_details(zone: ZoneInfo, local: datetime) -> dict[str, object]:
         "offset_after": format_offset(after),
         "gap_minutes": -(-gap_seconds // _MINUTE_SECONDS),
     }
+
+
+type _State = tuple[timedelta, timedelta | None]
+
+
+def _state(zone: ZoneInfo, instant: datetime) -> _State:
+    """`(utcoffset, dst)` in effect at `instant`."""
+    local = instant.astimezone(zone)
+    offset = local.utcoffset()
+    if offset is None:
+        raise ValueError("zone returned no UTC offset")
+    return offset, local.dst()
+
+
+def _span(start: datetime, end: datetime, state: _State) -> OffsetSpan:
+    reading = _Reading(instant_utc=start, utc_offset=state[0], dst=state[1])
+    return OffsetSpan(
+        start_utc=start,
+        end_utc=end,
+        utc_offset=reading.utc_offset,
+        standard_offset=reading.standard_offset,
+        is_dst=reading.is_dst,
+    )
+
+
+def _first_change(zone: ZoneInfo, low: datetime, high: datetime) -> datetime:
+    """The first whole second in `(low, high]` whose state differs from `low`'s.
+
+    `high`'s state differs from `low`'s; tz database transitions fall on whole seconds.
+    """
+    state = _state(zone, low)
+    low_second, high_second = 0, int((high - low).total_seconds())
+    while high_second - low_second > 1:
+        middle = (low_second + high_second) // 2
+        if _state(zone, low + timedelta(seconds=middle)) == state:
+            low_second = middle
+        else:
+            high_second = middle
+    return low + timedelta(seconds=high_second)
+
+
+def offset_periods(
+    zone: ZoneInfo, start_utc: datetime, end_utc: datetime
+) -> tuple[OffsetSpan, ...]:
+    """`[start_utc, end_utc)` cut into time-ordered spans of constant offset and DST.
+
+    The state is sampled every `_SAMPLE_STEP` and every change is bisected to the
+    second. Two transitions closer than one step that restore the earlier state would
+    be missed; the tz database has none (its closest transitions are hours apart).
+    """
+    spans: list[OffsetSpan] = []
+    period_start, state = start_utc, _state(zone, start_utc)
+    probe = start_utc
+    while probe < end_utc:
+        step_end = min(probe + _SAMPLE_STEP, end_utc)
+        if _state(zone, step_end) == state:
+            probe = step_end
+            continue
+        change = _first_change(zone, probe, step_end)
+        if change >= end_utc:
+            break
+        spans.append(_span(period_start, change, state))
+        period_start, state, probe = change, _state(zone, change), change
+    spans.append(_span(period_start, end_utc, state))
+    return tuple(spans)
+
+
+def resolve_clock_window(
+    zone: ZoneInfo, clock_start: datetime, clock_end: datetime
+) -> tuple[OffsetSpan, ...]:
+    """The real instants whose clock reading lies in `[clock_start, clock_end)`.
+
+    data-model §2.3, plan R2: skipped readings are excluded, repeated readings are both
+    included, and only an empty set raises `CAL_NONEXISTENT_LOCAL_TIME` (details as in
+    FR-004, at the window start). Never raises `CAL_AMBIGUOUS_LOCAL_TIME`.
+    """
+    if clock_start.tzinfo is not None or clock_end.tzinfo is not None:
+        raise ValueError("the clock window must be naive local date-times")
+    periods = offset_periods(
+        zone,
+        (clock_start - _WINDOW_MARGIN).replace(tzinfo=UTC),
+        (clock_end + _WINDOW_MARGIN).replace(tzinfo=UTC),
+    )
+    spans = window_spans(clock_start, clock_end, periods)
+    if not spans:
+        raise CalendarError(
+            CalendarErrorCode.NONEXISTENT_LOCAL_TIME,
+            _offset_details(zone, clock_start),
+        )
+    return spans
 
 
 def resolve_local_time(

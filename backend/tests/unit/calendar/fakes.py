@@ -97,3 +97,26 @@ class SyntheticEventsProvider:
         finally:
             with self._lock:
                 self._active -= 1
+
+
+class AnchoredEventsProvider(SyntheticEventsProvider):
+    """The synthetic provider with every solar term shifted by one constant offset.
+
+    The shift puts the term `term_index` (0 = 小寒 … 23 = 冬至) of Gregorian year
+    `year` exactly at `instant` (a whole minute, so rounding keeps it), which lets a
+    test place a jie at a chosen local minute (tasks T116, T117). New moons are not
+    shifted. The values stay synthetic: they are never reference expectations.
+    """
+
+    def __init__(self, *, year: int, term_index: int, instant: datetime) -> None:
+        super().__init__()
+        self.shift = instant - synthetic_solar_terms(year)[term_index].instant_utc
+
+    def solar_term_instants(self, year: int) -> tuple[SolarTermInstant, ...]:
+        return tuple(
+            SolarTermInstant(
+                longitude_deg=term.longitude_deg,
+                instant_utc=term.instant_utc + self.shift,
+            )
+            for term in super().solar_term_instants(year)
+        )

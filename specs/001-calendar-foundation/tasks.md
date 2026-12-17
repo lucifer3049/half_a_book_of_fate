@@ -532,7 +532,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
 
 > **RED GATE**：T115–T121、T121a 執行後 `MUST` 失敗
 
-- [ ] T115 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_data_quality.py`：
+- [x] T115 [P] [US3] （完成 2026-12-17：合成 provider＋套件 tzdata；窗口以 `resolve_clock_window`／`window_spans` 的區段集合斷言；(g) 因合成月表沒有 1979 閏六月改用真實 service，並同時排除 `data_quality_grade`（D 對 C 必然不同，見回報）；輔助模組 `tests/unit/calendar/partial_support.py`）撰寫 `backend/tests/unit/calendar/test_data_quality.py`：
   - 等級 A／B／C／D 的判定（FR-021）。
   - 只有年份、缺月或缺日（E）與 `date_uncertain = true`（F）→ `CAL_INSUFFICIENT_INPUT`。公曆與農曆都測：農曆只給 `{year}`、缺 `day`、缺 `is_leap_month` 時同樣回 `CAL_INSUFFICIENT_INPUT`（`LunarDateParts`，SPEC-009，plan R9）。
   - `branch = 0` 且缺 `zi_part` → `CAL_ZI_HOUR_UNSPECIFIED`；`branch ≠ 0` 且帶合法 `zi_part` → 忽略、不報錯；等級 B／C／D 帶合法 `occurrence` → 忽略，`moment.occurrence = null`（plan R9）；帶非法值（`"third"`）→ `CAL_INVALID_DATETIME`（SPEC-R2-002）。
@@ -563,14 +563,14 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - **窗口的對外表示與完整集合**（第 2 輪審查 SPEC-R2-003，plan R14；spec Assumptions「窗口的對外表示」；窗口以 research R-11 以 `zoneinfo` 查證的字面值撰寫）：
     - `Asia/Taipei` 1945-09-21、`unknown`（等級 C；UTC 1945-09-20 16:00 由 +09:00 改為 +08:00，鐘錶 00:00–00:59 出現兩次，兩段 `dst()` 都是 0）：不回錯誤；`window_start_utc = 1945-09-20T15:00:00Z`、`window_end_utc = 1945-09-21T16:00:00Z`（25 小時，集合連續）；起點 `utc_offset = +09:00`、`standard_offset = +09:00`、`is_dst = false`（只代表起點，屬已知限制）；標準時刻全部落在 09-21 ⇒ `judgment_date = effective_date = 1945-09-21`、日柱癸巳（29；`(1945-09-21 − 1949-10-01).days = −1471`，`−1471 mod 60 = 29`，寿星交叉一致）。
     - `America/St_Johns` 2010-11-06 與 2010-11-07、`unknown`（等級 C；DST 結束為 UTC 2010-11-07 02:31，當地 00:00:59 −02:30 之後回到 11-06 23:01 −03:30，集合不連續）：以窗口函式（T123）直接斷言實際時刻集合分別為 `[2010-11-06T02:30Z, 2010-11-07T02:30Z) ∪ [2010-11-07T02:31Z, 2010-11-07T03:30Z)` 與 `[2010-11-07T02:30Z, 2010-11-07T02:31Z) ∪ [2010-11-07T03:30Z, 2010-11-08T03:30Z)`，`MUST NOT` 是起訖界之間的連續區間；回應的界分別為 `[2010-11-06T02:30Z, 2010-11-07T03:30Z)` 與 `[2010-11-07T02:30Z, 2010-11-08T03:30Z)`，起點 `utc_offset = −02:30`、`standard_offset = −03:30`、`is_dst = true`。日期（標準偏移 −03:30）：11-06 的標準時刻含 11-05 23:00–23:59 與 11-06 23:01–23:59 ⇒ `advance` 下 `effective_date = 2010-11-06`、日柱庚申（56）、`judgment_date = null`；`no_advance` 下日柱 `null`。11-07 的標準時刻含 11-06 23:00（1 分鐘）與 11-07 整日 ⇒ `advance` 下 `effective_date = 2010-11-07`、日柱辛酉（57）、`judgment_date = null`；`no_advance` 下日柱 `null`（日柱：2010-11-05 → 55 己未、11-06 → 56 庚申、11-07 → 57 辛酉）。
-- [ ] T116 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_candidates.py`：
+- [x] T116 [P] [US3] （完成 2026-12-17：`fakes.AnchoredEventsProvider` 將合成節氣平移到指定分鐘〔2024 立春 08:27Z、驚蟄 02:23Z〕；農曆年以獨立建構的平移月表核對）撰寫 `backend/tests/unit/calendar/test_candidates.py`：
   - 窗口內跨過「節」交接時，恰好兩組 `CandidateSet`（before／after）；跨立春且採立春界時 `year_pillar = null`；`MUST NOT` 選其中一組當答案。
   - **非立春「節」交接日案例（SPEC-007，plan R3-07、data-model §2.14）**：例如 `2024-03-05` 驚蟄（等級 C 或跨驚蟄等級 B），斷言 `candidates` 恰好為 2 組（月柱丙寅／丁卯），且**頂層 `year_pillar` 與 `year_pillar_by_boundary`（立春界與農曆年界皆為甲辰）照常回傳唯一甲辰年（不為 `null`）**。
   - 沒有跨交接時不出現候選。
   - 等級 B 的時辰內有節交接時並列。
   - C、D 不因晚子時設定並列次日候選（FR-022）：標準時刻落在輸入民用日期 D 當日晚子時的部分以 D 計算（例：1996-06-18 等級 C `advance` → 日柱丙戌，`candidates = []`）。
   - DST 期間日期不唯一時**不產生日柱候選**（第 2 輪審查 SPEC-R2-001，plan R12）：T115 (b) 1979-08-15 等級 C `no_advance` → `candidates = []`、`day_pillar = null`（不並列癸丑／甲寅）；T115 (e) 1979-09-30 晚子時等級 B `advance` → `candidates = []`、`day_pillar = null`。`CandidateSet` 只因「節」交接出現。
-- [ ] T117 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_flags.py`（TST 旗標在 US5）：
+- [x] T117 [P] [US3] （完成 2026-12-17：雙邊界隔離以驚蟄錨定 2024-03-05T08:55Z、出生 17:05 驗證；30／31 分鐘邊界、t = T 距離 0、四個 R-11 時區與 1900-01-01 00:00／2100-12-31 23:45／1979-07-01 01:10／1979-09-30 22:50 反事實不拋錯）撰寫 `backend/tests/unit/calendar/test_flags.py`（TST 旗標在 US5）：
   - `NEAR_JIE_TRANSITION`、`NEAR_SHICHEN_BOUNDARY`、`LATE_ZI_HOUR`、`YEAR_BOUNDARY_DIFFERS`、`DST_IN_EFFECT`、`LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER` 各自的觸發與不觸發（含負 DST `Europe/Dublin` 2024-01-15 12:00 不觸發 `DST_IN_EFFECT`，SPEC-006）。
   - 差距 30 分鐘觸發、31 分鐘不觸發。
   - 同分鐘 `t == T` 觸發 `NEAR_JIE_TRANSITION` 且 `distance_minutes = 0`（Clarification）。
@@ -589,7 +589,7 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
     - `DST_IN_EFFECT`：T115 (a) 1979-08-15 等級 C 觸發；`Asia/Taipei` 1945-09-21 等級 C 不觸發（偏移變更但兩段 `dst()` 都是 0；SPEC-R2-003）；`America/St_Johns` 2010-11-06、2010-11-07 等級 C 都觸發（窗口有一部分處於 DST）。
     - `LEAP_MONTH`（spec FR-023，SPEC-R2-001）：以合成月表構造兩個候選有效日期都屬閏月的情境：`advance`（有效日期唯一、原日期不唯一）→ `affected_fields == ["lunar_date_effective"]`；`no_advance`（兩個農曆日期欄位都是 `null`）→ 不輸出 `LEAP_MONTH`。真實 1979 閏六月的對應案例在 T120。
     - 有候選時頂層不輸出 `YEAR_BOUNDARY_DIFFERS`；等級 B／C／D 不輸出 `TRUE_SOLAR_TIME_SENSITIVE`。
-- [ ] T118 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_limitations.py`：
+- [x] T118 [P] [US3] （完成 2026-12-17：設計文件未定的限制說明 `affected_fields` 依「因該限制而為 `null` 的欄位」撰寫，列為待專案負責人確認事項）撰寫 `backend/tests/unit/calendar/test_limitations.py`：
   - `HOUR_UNKNOWN`、`MINUTE_UNKNOWN`、`TRANSITION_WITHIN_WINDOW`。
   - `LATE_ZI_ADVANCE_POSSIBLE` 只在 C、D、`advance`，**且**標準時刻窗口含輸入民用日期 D 當日 23:00–24:00 時出現（第 2 輪審查 SPEC-R2-001 修訂，plan R12；data-model §1.5）。預期值依 T115 的推導以字面量撰寫：
     - 出現：1996-06-18（非 DST）、1979-09-30（含第二次的 23:00–23:59）、`Asia/Taipei` 1945-09-21、`America/St_Johns` 2010-11-06（標準 11-06 23:01–23:59）與 2010-11-07，皆為等級 C＋`advance`。
@@ -601,12 +601,12 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
   - `HISTORICAL_TZ_DATA_BASIS`：1970 年前且時區不是 `Asia/Taipei`。
   - `TRUE_SOLAR_TIME_NOT_APPLIED`：B、C、D 啟用真太陽時時不校正，`not_applied_reason = PRECISION_INSUFFICIENT`；若同時提供非法經度，仍回 `CAL_LONGITUDE_INVALID`（FR-022）。
   - `is_partial`、`undetermined_fields` 正確。
-- [ ] T119 [P] [US3] 撰寫 `backend/tests/unit/calendar/test_lunar_input_path.py`（FR-005；涵蓋 US4 #6 與 S-3）：
+- [x] T119 [P] [US3] （完成 2026-12-17：真實 service；公曆對應日期取自 `.NET` 月表 fixture）撰寫 `backend/tests/unit/calendar/test_lunar_input_path.py`（FR-005；涵蓋 US4 #6 與 S-3）：
   - 農曆＋分鐘的結果，除 `input_calendar` 與 `original_lunar_input` 外，與對應的公曆輸入完全相同。
   - 農曆＋時辰 → 等級 B。
   - 農曆＋23:30 視為鐘錶當日的民用日期。
   - 不存在的農曆日期 → `CAL_INVALID_LUNAR_DATE`；換算後超出 1900–2100 → `CAL_YEAR_OUT_OF_RANGE`。
-- [ ] T120 [P] [US3] 撰寫 `backend/tests/reference/test_material_partial_cases.py`（真實 service；US3 #1 的年月日柱與農曆日期、US3 #2 兩組候選的年月柱，預期值取自 `sexagenary_cases.csv`（T049a，已經 T049b 與素材交叉核對））：
+- [x] T120 [P] [US3] （完成 2026-12-17：fixture 案例取自 `sexagenary_cases.csv`，其餘字面量附推導並先以 `.NET` 月表 fixture 自我核對；立冬候選時刻斷言 ∈ {`T_low`, `T_high`}）撰寫 `backend/tests/reference/test_material_partial_cases.py`（真實 service；US3 #1 的年月日柱與農曆日期、US3 #2 兩組候選的年月柱，預期值取自 `sexagenary_cases.csv`（T049a，已經 T049b 與素材交叉核對））：
   - US3 #1（§8.1 阿哲）：等級 C；丙子、甲午、丙戌；1996 年五月初三；時柱不可判定；含 `LATE_ZI_ADVANCE_POSSIBLE`。
   - US3 #2：2024-02-04 時辰不詳 → 癸卯乙丑／甲辰丙寅兩組候選。
   - US3 #3：只知辰時，分別取時辰內有節交接與沒有節交接的日期（取自 fixture）；候選年月柱預期值取自 `sexagenary_cases.csv`（T049a，C2）。
@@ -621,24 +621,24 @@ description: "Task list for 001-calendar-foundation（共用曆法基礎層）�
     - `America/St_Johns` 2010-11-06 等級 C `advance`：`lunar_date_effective` 為 2010 年十月初一（依當地日期查東八區表，FR-010；.NET 表十月初一為 2010-11-06），年柱庚寅（26）、月柱丙戌（22），沒有候選。2010-11-07 等級 C：窗口含 2010 立冬（寿星 2010-11-07 12:42:30Z，秒數 30 屬捨入模糊）⇒ `TRANSITION_WITHIN_WINDOW` 與兩組候選（月柱丙戌（22）／丁亥（23），年柱都是庚寅），`transition.instant_utc` ∈ `solar_terms.csv` 該列的 {`T_low`, `T_high`}；`advance` 下 `lunar_date_effective` 為 2010 年十月初二。
     - `Australia/Sydney` 2024-02-10 等級 C `no_advance`（南半球 DST 跨春節，SPEC-002／SPEC-006）：真實月表下跨農曆癸卯年十二月與甲辰年正月 ⇒ `year_pillar_by_boundary.lunar_new_year`、`evidence.lunar_month_source`、`evidence.lunar_new_year_date` 均為 `null`。
   - fixture 無法表達的案例或欄位，預期值以字面量撰寫並附推導出處，`MUST NOT` 由被測系統產生（同 T021、T088、T103）。
-- [ ] T121 [P] [US3] 撰寫 `backend/tests/contract/test_contract_birth_moment_partial.py`：
+- [x] T121 [P] [US3] （完成 2026-12-17：`/lunar/to-gregorian` 路由屬 US4〔T131〕尚不存在，本任務僅斷言 `LunarDateInput` 模型四欄必填，400 路由行為留待 T131）撰寫 `backend/tests/contract/test_contract_birth_moment_partial.py`：
   - 等級 B／C／D 回 200、`is_partial = true`，`candidates` 與 `limitations` 符合 schema。
   - `CAL_ZI_HOUR_UNSPECIFIED`、`CAL_INSUFFICIENT_INPUT`、`CAL_INVALID_LUNAR_DATE` 回 422。
   - 農曆只給年份（`lunar_date = {year: 1996}`）→ 422 `CAL_INSUFFICIENT_INPUT`，不是 400 `API_REQUEST_MALFORMED`（`LunarDateParts`，SPEC-009，plan R9）；`/lunar/to-gregorian` 的 `LunarDateInput` 缺欄位仍為 400（四欄必填）。
   - 等級 B／C／D 的回應 `moment` 符合 `NormalizedMoment`（`kind = window`）。
   - DST 期間日期不唯一的回應（T115 (a)：1979-08-15 等級 C `advance`、T115 (b)：`no_advance`、T115 (e)：1979-09-30 晚子時 `advance`、T115 (h)：`Australia/Sydney` 2024-02-10 等級 C `no_advance`）回 200，`judgment_date`、`effective_date` 與不可唯一判定的 `evidence.late_zi_advanced`／`evidence.lunar_month_source`／`evidence.lunar_new_year_date` 為 `null` 仍完全符合 `Evidence` 與 `CalendarResult`（SPEC-002，plan R3-02），`limitations` 含 `DATE_AMBIGUOUS_UNDER_DST`；等級 B 回應的 `shichen.judgment_basis == "local_standard_window"`（第 2 輪審查 SPEC-R2-001，plan R12）。
-- [ ] T121a [P] [US3] 在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US3 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以帶金絲雀日期的公曆或農曆輸入觸發 `CAL_ZI_HOUR_UNSPECIFIED`、`CAL_INSUFFICIENT_INPUT`（含 `date_uncertain = true`）、`CAL_INVALID_LUNAR_DATE`（農曆輸入），斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
+- [x] T121a [P] [US3] （完成 2026-12-17：6 個請求涵蓋三個錯誤碼；R-10 驗證於 US1 已實作，故本測試於 Red 階段即通過，屬回歸防護）在 `backend/tests/integration/test_log_redaction.py`（T082a）加入 US3 的 `CAL_*` 錯誤路徑（G2；SC-008、FR-032）：以帶金絲雀日期的公曆或農曆輸入觸發 `CAL_ZI_HOUR_UNSPECIFIED`、`CAL_INSUFFICIENT_INPUT`（含 `date_uncertain = true`）、`CAL_INVALID_LUNAR_DATE`（農曆輸入），斷言 caplog、stderr、回應 header 與錯誤回應 body 中金絲雀出現 0 次
 
-- [ ] T122 [US3] 建立 `backend/src/hbof/calendar/domain/{data_quality,flags}.py`、`backend/src/hbof/calendar/data/local_lunar_table_regions.py` 介面樁，執行 T115–T121、T121a 確認 Red
+- [x] T122 [US3] （完成 2026-12-17：Red 紀錄見文末 Red／Green 表；另於 `timezone/resolver.py` 加 `offset_periods`／`resolve_clock_window` 樁）建立 `backend/src/hbof/calendar/domain/{data_quality,flags}.py`、`backend/src/hbof/calendar/data/local_lunar_table_regions.py` 介面樁，執行 T115–T121、T121a 確認 Red
 
 ### Implementation for User Story 3
 
-- [ ] T123 [P] [US3] 實作 `backend/src/hbof/calendar/domain/data_quality.py`（等級、窗口、E／F 拒絕；窗口依 data-model §2.3 定義為鐘錶讀數落在窗口內的實際時刻集合，plan R2；集合以區段清單表示，不得以起訖界代替，plan R14；依 data-model §2.14「等級 B／C／D 的日期規則」把集合換成標準時刻並求判定用日期與有效日期，不唯一時產生 `DATE_AMBIGUOUS_UNDER_DST`，plan R12）
-- [ ] T124 [P] [US3] 實作 `backend/src/hbof/calendar/data/local_lunar_table_regions.py`（R-11 時區清單；屬規則版本的一部分，後續於 `T165` 納入純測試端 golden snapshot，SPEC-014，plan R3-14）
-- [ ] T125 [US3] 實作 `backend/src/hbof/calendar/domain/flags.py`（7 個旗標；時刻類與設定類以反事實重算 `affected_fields`，事實類依 data-model §1.4 固定對照表；反事實重算直接呼叫內部純領域子管線並利用 1899／2101 緩衝年，不重走入口範圍檢查與鐘錶時區解析；隔離 `NEAR_JIE_TRANSITION`〔僅節氣／年月柱〕與 `NEAR_SHICHEN_BOUNDARY`〔固定原絕對時刻，僅判定用時刻／時辰／日柱／有效農曆〕比對範圍；`LATE_ZI_HOUR` 固定翻轉 `late_zi_day` 並保留當前 `late_zi_hour_stem_basis`，SPEC-003，plan R3-03；等級 B／C／D 依 spec FR-023 與 §1.4「等級 B／C／D」表，含 DST 期間等級 B 子時的 `LATE_ZI_HOUR` 與 `LEAP_MONTH` 只列非 `null` 欄位的規則，plan R12、R15；敏感區間取自 `RuleManifest`）
-- [ ] T126 [US3] 在 `backend/src/hbof/calendar/application/service.py` 串接等級判定、窗口計算（含 DST 跳過與重複時段，集合為空時 `CAL_NONEXISTENT_LOCAL_TIME`；`timezone/resolver.py` 視需要擴充窗口換算）、窗口的標準時刻日期判定（不唯一的欄位為 `null`、列入 `undetermined_fields`；等級 B 的 `judgment_basis = local_standard_window`；`LATE_ZI_ADVANCE_POSSIBLE` 依修訂後的觸發條件，plan R12）、候選、限制說明、旗標，以及農曆輸入路徑（農曆 → 公曆民用日期 → 相同管線）
-- [ ] T127 [US3] 更新 `backend/src/hbof/calendar/api/schemas.py`：`TimeInput` 以 `precision` 為 discriminator，加入 `lunar_date`（`LunarDateParts`，只有 `year` 必填；plan R9）、`date_uncertain`；`occurrence` 已由 T100 加入（等級 A 的重複時刻在 US1 即需要；只檢查為字串，SPEC-R2-002），本任務確認等級 B／C／D 時忽略
-- [ ] T128 [US3] 執行 T115–T121、T121a 確認 Green
+- [x] T123 [P] [US3] （完成 2026-12-17：`OffsetSpan`、`grade_of`、`clock_window`、`window_spans`、`clip`、`window_dates`；日期集合以時辰片段計算〔每區段至多 14 段〕，不逐分鐘掃描；E／F 拒絕沿用 US1 的 R-10 驗證）實作 `backend/src/hbof/calendar/domain/data_quality.py`（等級、窗口、E／F 拒絕；窗口依 data-model §2.3 定義為鐘錶讀數落在窗口內的實際時刻集合，plan R2；集合以區段清單表示，不得以起訖界代替，plan R14；依 data-model §2.14「等級 B／C／D 的日期規則」把集合換成標準時刻並求判定用日期與有效日期，不唯一時產生 `DATE_AMBIGUOUS_UNDER_DST`，plan R12）
+- [x] T124 [P] [US3] （完成 2026-12-17：`Asia/Seoul`、`Asia/Pyongyang`、`Asia/Ho_Chi_Minh`、`Asia/Saigon`，四者皆在套件 tzdata `zones` 內）實作 `backend/src/hbof/calendar/data/local_lunar_table_regions.py`（R-11 時區清單；屬規則版本的一部分，後續於 `T165` 納入純測試端 golden snapshot，SPEC-014，plan R3-14）
+- [x] T125 [US3] （完成 2026-12-17：`NEAR_SHICHEN_BOUNDARY` 等距時取較早邊界〔設計文件未定，列為待確認〕；比對後 `affected_fields` 為空的旗標不輸出）實作 `backend/src/hbof/calendar/domain/flags.py`（7 個旗標；時刻類與設定類以反事實重算 `affected_fields`，事實類依 data-model §1.4 固定對照表；反事實重算直接呼叫內部純領域子管線並利用 1899／2101 緩衝年，不重走入口範圍檢查與鐘錶時區解析；隔離 `NEAR_JIE_TRANSITION`〔僅節氣／年月柱〕與 `NEAR_SHICHEN_BOUNDARY`〔固定原絕對時刻，僅判定用時刻／時辰／日柱／有效農曆〕比對範圍；`LATE_ZI_HOUR` 固定翻轉 `late_zi_day` 並保留當前 `late_zi_hour_stem_basis`，SPEC-003，plan R3-03；等級 B／C／D 依 spec FR-023 與 §1.4「等級 B／C／D」表，含 DST 期間等級 B 子時的 `LATE_ZI_HOUR` 與 `LEAP_MONTH` 只列非 `null` 欄位的規則，plan R12、R15；敏感區間取自 `RuleManifest`）
+- [x] T126 [US3] （完成 2026-12-17：`resolver.offset_periods` 每 15 分鐘取樣＋二分到秒、窗口外擴 ±1 日；節氣狀態只在節交接與 UTC+8 元旦切段；`HISTORICAL_TZ_DATA_BASIS` 依民用日期 < 1970-01-01 且時區鍵 ≠ `Asia/Taipei`，等級 A 亦適用；等級 B／C／D 且 TST=on → `not_applied_reason = PRECISION_INSUFFICIENT`，等級 A 且 TST=on 仍待 US5）在 `backend/src/hbof/calendar/application/service.py` 串接等級判定、窗口計算（含 DST 跳過與重複時段，集合為空時 `CAL_NONEXISTENT_LOCAL_TIME`；`timezone/resolver.py` 視需要擴充窗口換算）、窗口的標準時刻日期判定（不唯一的欄位為 `null`、列入 `undetermined_fields`；等級 B 的 `judgment_basis = local_standard_window`；`LATE_ZI_ADVANCE_POSSIBLE` 依修訂後的觸發條件，plan R12）、候選、限制說明、旗標，以及農曆輸入路徑（農曆 → 公曆民用日期 → 相同管線）
+- [x] T127 [US3] （完成 2026-12-17：確認既有 schema 已具備 discriminator、`lunar_date`、`date_uncertain`、`occurrence`，無需修改；等級 B／C／D 的合法 `occurrence` 由 service 忽略〔T115 斷言〕）更新 `backend/src/hbof/calendar/api/schemas.py`：`TimeInput` 以 `precision` 為 discriminator，加入 `lunar_date`（`LunarDateParts`，只有 `year` 必填；plan R9）、`date_uncertain`；`occurrence` 已由 T100 加入（等級 A 的重複時刻在 US1 即需要；只檢查為字串，SPEC-R2-002），本任務確認等級 B／C／D 時忽略
+- [x] T128 [US3] （完成 2026-12-17：Green 紀錄見文末 Red／Green 表）執行 T115–T121、T121a 確認 Green
 
 **Checkpoint**：US1–US3 都能單獨驗收
 
@@ -1044,7 +1044,7 @@ T151 astronomy/equation_of_time.py ∥ T152 domain/true_solar_time.py
 | T096（執行 T088–T095、T094a、T095a） | 2026-12-17 | 298／324 | 324 項含 T082a 既有 6 項（新測試 298／318 失敗）。失敗全由 T096 樁的 `NotImplementedError` 造成：直接拋出（resolver、`domain/solar_terms.py`、`CalendarService.resolve_birth_moment`／`solar_terms`／`rule_manifest`、`serialize_*`），或經 router 樁回 500 後的斷言不符（`500 == 200／400／422`、500 回應無 `terms` 鍵、樁 schema 使 `app.openapi()` 與契約不符）。26 個通過：既有 T082a 6 項；2A 已實作的 `bool` → `TypeError` 防呆 11 項；fixture 抽樣筆數 2 項；契約限縮工具自身 2 項（operationId、排除清單）；路徑年份非整數 5 項（樁路由已宣告 `year: int`，FastAPI 已回 400）。沒有 ImportError、SyntaxError 或 fixture 缺失 | T102 | 2026-12-17 | Green：`pytest` 同一組 11 個檔案 324 passed（33.0 s）；SC-001：寿星／PyEphem 抽樣 552 列系統分鐘值最大差 31 s／41 s，USNO 60 列與 CWA 72 列最大差 60 s（分鐘對分鐘各差一分鐘 6 列／5 列，均 ≤ 60 s），非模糊參考的系統交接分鐘不符 0 列，模糊 106／552（19.2%）、節 56／276（20.3%），未觸發停止條件；全套 `pytest -q -p no:cacheprovider` 1292 passed（69.3 s，13 個警告為 6 個 US1 報告＋7 個既有 T049b `NotCoveredReport`）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T099 補正（「該年立春」改採 UTC+8 年，專案負責人 2026-12-17 核准） | 2026-12-17 | 服務層 7／11；領域層 11／11 | 服務層（`test_material_tz_cases.py`、`test_boundaries_jie_reference.py` 新增 11 項，舊 UTC 年規則下執行）：7 項斷言失敗——台北 2024-01-01 04:00／紐約 2023-12-31 15:00 得 `is_after_lichun = True`、2023-12-31T16:00Z 三時區得 2023 立春 `2023-02-04T02:43Z`、1900-01-01 00:00 台北得 1899 立春 `1899-02-04T00:07Z`、2100-12-31 23:59 UTC 得 2100 立春 `2100-02-03T19:02Z`；4 項通過（UTC 年與 UTC+8 年相同的範圍端點守門：UTC+14 的 1899、紐約與 UTC−12 的 2101、台北的 2100）。領域層 `lichun_reference_year` 以 `NotImplementedError` 樁執行 `test_solar_terms_domain.py`：新增 11 項全為 `NotImplementedError`，既有 24 項通過；沒有 ImportError、SyntaxError 或 fixture 缺失 | T099 補正 | 2026-12-17 | Green：上述 3 檔 64 passed；`test_service_build.py` 新增 `rule_manifest()` 契約 2 項通過；全套 `pytest -q -p no:cacheprovider` 1316 passed（60.8 s，13 個警告同前）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T109（執行 T103–T108、T108a） | 2026-12-17 | 304／332 | 332 項含 T082a／T094a 既有 7 項（新測試 304／325 失敗）。217 項為 T109 樁 `domain/sexagenary.py`、`domain/shichen.py` 拋 `NotImplementedError`；87 項為斷言失敗：服務層尚未串接（未加服務樁），`shichen`、四柱、`year_pillar_by_boundary`、農曆日期仍為 `None`，晚子時 `effective_date` 仍為當日。21 個新測試通過：字面量表格自我檢查 2 項、`not_covered` 字面量與 fixture／`.NET` 月表一致 2 項、預設設定列出 2 項（US1 已實作）、非晚子時 `evidence` 1 項、`CAL_UNKNOWN_RULE_SETTING` 與型別錯誤 13 項（2A／US1 已實作）、T108a 1 項。沒有 ImportError、SyntaxError 或 fixture 缺失。（第一次 Red 執行另發現 3 個測試自身錯誤並在實作前修正：T107 預期立春年在模糊立春候選分鐘上誤判、T108 非法值 `lunar` 為允許值 `lunar_new_year` 的子字串、T106 常數名遮蔽匯入的 `NOT_COVERED`） | T114 | 2026-12-17 | Green：同一組 332 passed（63.8 s）；SC-003 §19 案例 1–6 6／6 相符；SC-005 報告見 T114 與 research R-08，未觸發停止條件；全套 `pytest -q -p no:cacheprovider` 1643 passed（105.1 s，15 個警告＝既有 13 個＋SC-003、SC-005 報告；新增 `domain/sexagenary.py`、`shichen.py` 使架構邊界參數化測試 +2）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
-| T122 | | | | T128 | | |
+| T122（執行 T115–T121、T121a） | 2026-12-17 | 140／196 | 196 項含 T082a 既有 8 項（新測試 140／188 失敗）。102 項為 `NotImplementedError`：等級 B／C／D 經 service 既有防護「grades B, C and D arrive with User Story 3」拋出，或直接呼叫 T122 樁（`resolve_clock_window`、`window_spans`）；11 項為契約測試經 router 回 500 後的斷言不符（10 項 `500 == 200`、1 項 500 body 不符 `CalendarResult` 的 `ValidationError`），根因同為上述 `NotImplementedError`；27 項為斷言失敗：等級 A 旗標尚未串接（`NEAR_*`、`LATE_ZI_HOUR`、`YEAR_BOUNDARY_DIFFERS`、`DST_IN_EFFECT`、`LEAP_MONTH`、`LOCAL_LUNAR_TABLE_MAY_DIFFER` 缺少）、樁常數 `LOCAL_LUNAR_TABLE_REGIONS` 為空、`HISTORICAL_TZ_DATA_BASIS` 尚未產生。56 項通過：既有 8 項、T121a 1 項與 R-10 輸入驗證 30 項（E／F、`CAL_ZI_HOUR_UNSPECIFIED`、非法 `zi_part`／`occurrence`、`CAL_INVALID_LUNAR_DATE`、契約 422 與 `LunarDateInput` 模型，US1 已實作）、等級 A 農曆輸入路徑 4 項、只斷言「不輸出」的旗標／限制說明 13 項。沒有 ImportError、SyntaxError 或 fixture 缺失 | T128 | 2026-12-17 | Green：同一組 196 passed（6.45 s）；全套 `pytest -q -p no:cacheprovider` 1833 passed（114.8 s，15 個警告同既有；新增 `domain/data_quality.py`、`flags.py` 使架構邊界參數化測試 +2）；`ruff check`／`ruff format --check` 通過；`pyright`（strict）0 errors |
 | T135 | | | | T142 | | |
 | T150 | | | | T154 | | |
 

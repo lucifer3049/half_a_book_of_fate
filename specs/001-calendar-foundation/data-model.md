@@ -70,7 +70,7 @@
 | `xu` | 10 | `[19:00, 21:00)` |
 | `hai` | 11 | `[21:00, 23:00)` |
 
-時辰邊界（供 `NEAR_SHICHEN_BOUNDARY` 使用）：00:00、01:00、03:00、05:00 … 21:00、23:00。
+時辰邊界（供 `NEAR_SHICHEN_BOUNDARY` 使用）：00:00、01:00、03:00、05:00 … 21:00、23:00。判定用時刻與前後兩個邊界等距時（如 00:30、23:30）取較早的邊界；反事實比較不改變任何欄位時不輸出旗標（專案負責人 2026-12-17 核准）。
 
 ### 1.3 流派設定值 `CalendarRuleSettings`
 
@@ -144,6 +144,15 @@
 | `HOUR_AMBIGUOUS_UNDER_DST` | 等級 B 的時辰（鐘錶時間）換成標準時刻後跨兩個時辰，時柱不可唯一判定（OD-09 已核准） |
 | `DATE_AMBIGUOUS_UNDER_DST` | 等級 B、C、D 的窗口換成當地標準時刻後，判定用日期或有效日期不唯一（扣除等級 C、D 的 D 當日晚子時慣例後；通常因 DST，偏移變更同樣適用）。`affected_fields` 列出因此為 `null` 的欄位，取自 `judgment_date`、`effective_date`、`day_pillar`、`lunar_date_original`、`lunar_date_effective`、`year_pillar_by_boundary.lunar_new_year`、`year_pillar`（採農曆年界時）；判定規則見 §2.14（2026-12-15 新增，SPEC-R2-001，spec FR-022） |
 | `HISTORICAL_TZ_DATA_BASIS` | 出生日期早於 1970 年且時區不是 `Asia/Taipei`：歷史時區以 IANA tzdb {版本} 為準 |
+
+**限制說明的 `affected_fields`**（專案負責人 2026-12-17 核准；US3 實作定案）：
+- `HOUR_UNKNOWN`、`HOUR_AMBIGUOUS_UNDER_DST` → `["shichen", "hour_pillar"]`
+- `MINUTE_UNKNOWN` → `["shichen.judgment_local"]`
+- `LATE_ZI_ADVANCE_POSSIBLE` → `["effective_date", "day_pillar", "lunar_date_effective"]`
+- `TRANSITION_WITHIN_WINDOW` → 被候選取代而為 `null` 的欄位（`jie_interval`、`month_pillar`；跨立春時另含 `is_after_lichun`、`year_pillar_by_boundary.lichun`，採立春界時再含 `year_pillar`）
+- `TRUE_SOLAR_TIME_NOT_APPLIED` → `["true_solar_time"]`
+- `HISTORICAL_TZ_DATA_BASIS` → `["moment"]`（各等級皆適用，依輸入民用日期判定）
+- `DATE_AMBIGUOUS_UNDER_DST` → 依上表，列出因此為 `null` 的欄位
 
 ## 2. 實體
 
@@ -377,7 +386,7 @@ DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移�
 | `true_solar_time` | `TrueSolarTimeCorrection` |
 | `shichen` | `ShichenResult` 或 `null` |
 | `jie_interval` | `JieInterval` 或 `null`（有候選時） |
-| `is_after_lichun` | bool 或 `null`：絕對時刻是否已達「該年立春」（`t ≥` 立春的 `instant_utc` 整分，§2.5）。「該年立春」＝絕對時刻換算為 UTC+8 後的公曆年份之立春（與 `lunar_table_basis = utc_plus_8` 一致；不受輸入時區影響，FR-009；專案負責人 2026-12-17 核准），即 `evidence.lichun_instant_utc` 的同一個立春 |
+| `is_after_lichun` | bool 或 `null`：絕對時刻是否已達「該年立春」（`t ≥` 立春的 `instant_utc` 整分，§2.5）。「該年立春」＝絕對時刻換算為 UTC+8 後的公曆年份之立春（與 `lunar_table_basis = utc_plus_8` 一致；不受輸入時區影響，FR-009；專案負責人 2026-12-17 核准），即 `evidence.lichun_instant_utc` 的同一個立春。等級 B／C／D 的窗口跨過 UTC+8 元旦（UTC+8 以西時區的 12-31／01-01）時，「該年立春」不唯一，本欄與 `evidence.lichun_instant_utc` 為 `null` 並列入 `undetermined_fields`，不另附限制說明代碼；年柱不受影響（專案負責人 2026-12-17 核准） |
 | `year_pillar` | 依採用的年界（`settings_applied.year_boundary`）。非立春的其餘 11 個「節」交接日時，若採用年界的年柱唯一不變，頂層 `year_pillar` 與 `year_pillar_by_boundary` 照常回傳唯一值；僅跨立春（立春界）或因 DST 使農曆年界不唯一時為 `null`（2026-12-16 修正，plan R3-07，SPEC-007） |
 | `year_pillar_by_boundary` | `{lichun: GanZhi\|null, lunar_new_year: GanZhi\|null}`（FR-015，兩者都列） |
 | `month_pillar`、`day_pillar`、`hour_pillar` | `GanZhi` 或 `null` |

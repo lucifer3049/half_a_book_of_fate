@@ -20,7 +20,10 @@ real `POST /api/v1/calendar/birth-moment` with the real service and triggers
 (canary `calendar` and `occurrence` values), `CAL_YEAR_OUT_OF_RANGE`,
 `CAL_NONEXISTENT_LOCAL_TIME` and `CAL_AMBIGUOUS_LOCAL_TIME`. T108a (US2) triggers
 `CAL_UNKNOWN_RULE_SETTING` with the canary as an unknown `settings` field name and as
-the value of a known field; an unknown field is reported as `"<unknown>"`.
+the value of a known field; an unknown field is reported as `"<unknown>"`. T121a (US3)
+triggers `CAL_ZI_HOUR_UNSPECIFIED`, `CAL_INSUFFICIENT_INPUT` (incomplete Gregorian and
+lunar dates, `date_uncertain = true`) and `CAL_INVALID_LUNAR_DATE` with the canary
+date as Gregorian and lunar input.
 """
 
 from __future__ import annotations
@@ -392,3 +395,73 @@ def test_us2_rule_setting_errors_do_not_echo_names_or_values(
     assert as_name.json()["error"]["details"]["field"] == "<unknown>"
     assert as_value.json()["error"]["details"]["field"] == "late_zi_day"
     _assert_no_canary(log_canary, captured, as_name, as_value)
+
+
+# --- US3 `CAL_*` paths (tasks T121a; G2, SC-008, FR-032) ------------------------------
+
+
+def test_us3_partial_input_errors_do_not_echo_values(
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    """Canary dates as Gregorian and lunar inputs on the three US3 error paths.
+
+    The lunar canary 1987-06-05 is read as a lunar date: 1987 has a 閏六月, not a
+    閏五月, so `{1987, 5, leap, 5}` (the canary's year and day) does not exist.
+    """
+    client = _calendar_client(calendar_service)
+    year, month, day = (int(part) for part in log_canary.date_time[:10].split("-"))
+    lunar_canary = {"year": year, "month": month, "is_leap_month": False, "day": day}
+    cases = [
+        (
+            "CAL_ZI_HOUR_UNSPECIFIED",
+            _canary_birth_moment(
+                log_canary, time={"precision": "shichen", "branch": 0}
+            ),
+        ),
+        (
+            "CAL_INSUFFICIENT_INPUT",
+            _canary_birth_moment(log_canary, date_uncertain=True),
+        ),
+        (
+            "CAL_INSUFFICIENT_INPUT",
+            _canary_birth_moment(
+                log_canary, gregorian_date={"year": year, "month": month}
+            ),
+        ),
+        (
+            "CAL_INSUFFICIENT_INPUT",
+            _canary_birth_moment(
+                log_canary,
+                calendar="lunar",
+                gregorian_date=...,
+                lunar_date={"year": year, "month": month, "day": day},
+            ),
+        ),
+        (
+            "CAL_INVALID_LUNAR_DATE",
+            _canary_birth_moment(
+                log_canary,
+                calendar="lunar",
+                gregorian_date=...,
+                lunar_date={**lunar_canary, "month": month - 1, "is_leap_month": True},
+            ),
+        ),
+        (
+            "CAL_INVALID_LUNAR_DATE",
+            _canary_birth_moment(
+                log_canary,
+                calendar="lunar",
+                gregorian_date=...,
+                lunar_date={**lunar_canary, "day": 31},
+            ),
+        ),
+    ]
+    responses = []
+    for code, body in cases:
+        response = client.post(BIRTH_MOMENT_PATH, json=body)
+        assert response.status_code == 422, code
+        assert _error_code(response) == code
+        responses.append(response)
+    _assert_no_canary(log_canary, captured, *responses)
