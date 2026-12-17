@@ -10,8 +10,9 @@ Each network source gets up to 3 attempts with a 30-second connect/read timeout
 and exponential backoff (1 s, 2 s). Whatever the source, the file MUST match the
 manifest's byte size and SHA-256; a mismatching file is deleted and the script exits
 non-zero. Data is streamed into a temporary file next to the destination and only
-moved into place after verification, so no partial file is ever left behind.
-Only `https://` URLs are accepted.
+moved into place after verification, so no partial file is ever left behind. On
+POSIX the stored file is made read-only for everyone (0444): the container image builds
+it as root and runs as uid 10001 (tasks T164). Only `https://` URLs are accepted.
 """
 
 from __future__ import annotations
@@ -43,6 +44,8 @@ BACKOFF_BASE_SECONDS: Final = 1.0
 CHUNK_BYTES: Final = 1 << 20
 MIRROR_ENV_VAR: Final = "HBOF_EPHEMERIS_MIRROR_URL"
 _SHA256_HEX: Final = re.compile(r"[0-9a-f]{64}")
+#: `mkstemp` creates 0600 files; the verified file must be readable by any user.
+STORED_FILE_MODE: Final = 0o444
 
 
 class _Readable(Protocol):
@@ -129,6 +132,10 @@ def _store_verified(stream: _Readable, manifest: Manifest, dest: Path) -> None:
             raise IntegrityError(
                 f"sha256 mismatch: got {actual}, expected {manifest.sha256}"
             )
+        if os.name == "posix":
+            # Not on Windows: chmod there only sets the read-only flag, and a read-only
+            # file cannot be unlinked, so a stale copy could no longer be replaced.
+            os.chmod(tmp, STORED_FILE_MODE)
         os.replace(tmp, dest)
         stored = True
     finally:

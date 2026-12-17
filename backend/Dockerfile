@@ -74,8 +74,12 @@ RUN groupadd --system --gid 10001 hbof \
     && useradd --system --uid 10001 --gid hbof --no-create-home \
         --home-dir /nonexistent --shell /usr/sbin/nologin hbof
 
+# The builder runs as root; the runtime user 10001 only needs to read. The ephemeris
+# is pinned to 0444 here as well (fetch_ephemeris.py already sets it): the first CI
+# run failed with a root-owned 0600 file (tasks T164).
 COPY --from=builder /opt/venv /opt/venv
-COPY --from=builder /opt/hbof/ephemeris/de440s.bsp /opt/hbof/ephemeris/de440s.bsp
+COPY --from=builder --chown=root:root --chmod=0444 \
+    /opt/hbof/ephemeris/de440s.bsp /opt/hbof/ephemeris/de440s.bsp
 
 USER 10001:10001
 WORKDIR /opt/hbof

@@ -1,0 +1,4 @@
+# 2026-12-18, reviewer-verified false positive (generic-api-key): line 76 of this file at
+# 772bde9 is `openapi_contract, US1_OPERATIONS` (test-code identifiers, no credential);
+# the test was deleted in 8af9df7. Only this one fingerprint is ignored.
+772bde9788b97b11308e325bb670d039f98560ad:backend/tests/contract/test_contract_solar_terms.py:generic-api-key:76

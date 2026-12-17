@@ -11,6 +11,8 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+import stat
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -185,6 +187,27 @@ def test_existing_corrupt_file_is_replaced(
     install_urlopen(fetch, monkeypatch, {PRIMARY_URL: [PAYLOAD]})
     assert run(fetch, "--manifest", manifest, "--dest", dest) == 0
     assert dest.read_bytes() == PAYLOAD
+
+
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="POSIX permission bits; on Windows chmod only toggles the read-only flag",
+)
+def test_stored_file_is_read_only_for_everyone(
+    fetch: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    manifest: Path,
+    dest: Path,
+    sleeps: list[float],
+) -> None:
+    """The image runs as uid 10001; a root-owned 0600 file was unreadable (T164)."""
+    install_urlopen(fetch, monkeypatch, {PRIMARY_URL: [PAYLOAD]})
+    assert run(fetch, "--manifest", manifest, "--dest", dest) == 0
+    mode = stat.S_IMODE(dest.stat().st_mode)
+    read_all = stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH
+    write_any = stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH
+    assert mode & read_all == read_all, oct(mode)
+    assert mode & write_any == 0, oct(mode)
 
 
 # --- timeout and exponential-backoff retry --------------------------------------------

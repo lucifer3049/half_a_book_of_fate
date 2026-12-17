@@ -85,7 +85,7 @@ http hot: n=1000 p50=5.81 ms p95=8.18 ms max=77.82 ms
 | T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；**未建置**（本機無 Docker） |
 | T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行** |
 | T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；**尚未在 GitHub 執行** |
-| T164 容器驗證 | **未執行（本機未安裝 Docker，`docker: command not found`）**；待 CI `docker` job 或有 Docker 的機器依 quickstart §6 執行後補記 |
+| T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正，重跑結果待補，見 §9 |
 
 T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
@@ -106,12 +106,12 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 | 項目 | 狀態 |
 |---|---|
-| Gitleaks（`secrets` job） | **本機未執行**（未安裝）；待 CI |
+| Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報，已以指紋忽略，見 §9 |
 | Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；待 CI |
 | Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；待 CI |
 | Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）；**尚未在 GitHub 執行** |
-| CodeQL（`codeql.yml`） | 待 CI |
-| GitHub Actions 整體 | 本 repo 目前沒有 remote，`backend-ci.yml` 與 `codeql.yml` **從未在 GitHub 執行過**；第一次推送後須確認全部 job 通過，並補記於本報告 |
+| CodeQL（`codeql.yml`） | 首次 CI 1 筆 high（`py/clear-text-logging-sensitive-data`），已修正，見 §9 |
+| GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），結果與修正見 §9；修正後重跑結果待補 |
 
 ## 6. 文件同步（T166、T167）
 
@@ -128,3 +128,19 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 - 報告：`reviews/20261217-code-claude.md`（T169，code）、`reviews/20261217-qa-claude.md`（T170，qa）、`reviews/20261217-coordinator-claude.md`（T171，coordinator），審查 commit 皆為 `53a6f44`。
 - 裁決：**APPROVED WITH WARNINGS**（P0 0、P1 0、P2 2、P3 10、待確認 1）。這是審查裁決，不代表可以合併：R-001（spec 未寫回 2026-12-17 決議）與 R-002（CI 與容器驗證從未執行）為合併阻擋項。
 - 處理狀態（tasks T172「合併前補正」）：R-001、R-003、R-008（政策）、R-011、R-012 已於 2026-12-17 完成（見 §2a）。**R-002 仍待處理**：待專案負責人提供 GitHub remote 後以 PR 觸發 CI，把各 job 的實際輸出補記於 §4、§5；**T164 仍未執行**。在此之前 `MUST NOT` 合併。
+
+## 9. 首次 CI 執行（PR #1，2026-12-17 UTC）
+
+- 執行：`backend-ci` run `50097898870`、`codeql` run `50097899324`，分支 `001-phase9-review`。這是 `backend-ci.yml` 與 `codeql.yml` 第一次在 GitHub 執行。
+- 以下 CI 結果依審查者讀取的 GitHub 執行紀錄轉記；修正內容與本機驗證在 2026-12-18 完成（尚未提交）。
+
+| Job | 首次結果 | 原因與處理 |
+|---|---|---|
+| `lint`、`type`、`test`、`perf`、`deps` | 通過 | — |
+| `docker`（T163／T164） | **失敗** | 映像建置成功，但容器以 uid 10001 啟動時 lifespan 失敗：`PermissionError: [Errno 13] Permission denied: '/opt/hbof/ephemeris/de440s.bsp'` → `EphemerisIntegrityError: ephemeris file is unreadable`。根因：`scripts/fetch_ephemeris.py` 以 `tempfile.mkstemp`（mode 0600）寫入並 `os.replace`，builder 階段為 root，runtime 階段的 `COPY --from=builder` 保留 root 擁有的 0600。**修正**：`fetch_ephemeris.py` 在驗證通過後、`os.replace` 前將檔案設為 0444（只在 POSIX；Windows 的 chmod 只切換唯讀旗標，會使過期檔無法刪除替換）；`Dockerfile` runtime 階段改為 `COPY --from=builder --chown=root:root --chmod=0444`。回歸測試見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」 |
+| CodeQL | **1 筆 high** | `py/clear-text-logging-sensitive-data`，`backend/src/hbof/shared/errors.py` 的 `log_unhandled_exception` 記錄 `request_id`：CodeQL 把 `secrets.token_hex(16)` 視為機密來源。`request_id` 是公開的關聯 ID（每個回應的 `X-Request-Id` 與錯誤 body 都含有），不是憑證。**修正**：`ensure_request_id` 改用 `uuid.uuid4().hex`（仍為 32 個小寫十六進位字元，122 bits 隨機），移除未再使用的 `secrets` 匯入；未加 CodeQL 抑制註解。契約 `ErrorBody.request_id` 只規定 `type: string`；既有測試 `tests/unit/shared/http/test_access_log.py::test_every_response_has_a_random_request_id` 斷言 `^[0-9a-f]{32}$` 且三次互不相同，修正後仍通過（純重構，行為不變，無 Red） |
+| `secrets`（Gitleaks 8.30.1） | **1 筆誤報** | 規則 `generic-api-key`，`backend/tests/contract/test_contract_solar_terms.py` 第 76 行，commit `772bde9`。以 `git show 772bde9:backend/tests/contract/test_contract_solar_terms.py` 確認該行為 `openapi_contract, US1_OPERATIONS`（測試程式識別字；`openapi` 含關鍵字 `api`，`US1_OPERATIONS` 被當成值），不含任何憑證；該測試已於 `8af9df7` 刪除。**處理**：repo 根目錄新增 `.gitleaksignore`，只列此一指紋並附說明；未改規則集、未加 allowlist、未改 CI 指令（gitleaks v8.30.1 `cmd/root.go` 會載入 `--gitleaks-ignore-path`〔預設 `.`〕與掃描來源根目錄下的 `.gitleaksignore`） |
+| `image-scan` | 略過 | 依設計只在 push（`main`、`v*` tag）與手動觸發時執行，PR 不執行 |
+
+- **重跑結果：待補**（修正提交並推送後，逐 job 補記實際輸出；不得預填）。T164 的待驗證項目（§4）在 `docker` job 重跑通過前維持未勾選；`image-scan` 須待合併到 `main` 後的推送執行。
+- 修正後本機關卡（2026-12-18，環境同 §1）：見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」列。

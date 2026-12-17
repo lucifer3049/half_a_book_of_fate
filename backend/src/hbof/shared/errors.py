@@ -20,7 +20,7 @@ listed here as literals so the transport layer can render them.
 from __future__ import annotations
 
 import logging
-import secrets
+import uuid
 from collections.abc import Mapping, MutableMapping, Sequence
 from enum import StrEnum
 from types import MappingProxyType
@@ -220,11 +220,15 @@ def message_for(code: ErrorCode) -> str:
 
 
 def ensure_request_id(scope: MutableMapping[str, Any]) -> str:
-    """Return the request id stored in the scope, creating a random one if absent."""
+    """Return the request id stored in the scope, creating a random one if absent.
+
+    The id is a public correlation id (sent in `X-Request-Id` and every error body),
+    not a credential: 32 lowercase hex characters from a random UUID4.
+    """
     existing = scope.get(REQUEST_ID_SCOPE_KEY)
     if isinstance(existing, str) and existing:
         return existing
-    request_id = secrets.token_hex(16)
+    request_id = uuid.uuid4().hex
     scope[REQUEST_ID_SCOPE_KEY] = request_id
     return request_id
 
