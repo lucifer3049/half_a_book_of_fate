@@ -1,6 +1,6 @@
 # 驗證報告：曆法基礎層（001-calendar-foundation）
 
-- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新
+- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新；2026-12-18 依 PR #1 的 CI 結果與 T172 合併核准更新（§4、§5、§8、§9）
 - 日期：2026-12-17
 - 分支與 commit：§2–§6 的初版結果在分支 `001-phase8-polish`（基於 `5311908`）上執行，Phase 8 變更其後已提交為 `8af9df7`；`ROK` 補正為 `53a6f44`，Phase 9 審查報告為 `1048754`。目前分支為 `001-phase9-review`。§2a 的重跑在 `1048754` 加上 T172 合併前補正（尚未提交）的工作目錄上執行。
 - 原則：本報告只記錄**實際執行**的指令與其輸出；未執行的項目明確標示「未執行」與原因（tasks「`MUST NOT` 捏造測試、建置、掃描或驗證結果」）。
@@ -82,19 +82,19 @@ http hot: n=1000 p50=5.81 ms p95=8.18 ms max=77.82 ms
 
 | 項目 | 狀態 |
 |---|---|
-| T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；**未建置**（本機無 Docker） |
-| T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行** |
-| T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；**尚未在 GitHub 執行** |
-| T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正；第二次執行（`4da4d5c`）`docker` job 通過，見 §9 |
+| T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；本機未建置（無 Docker）；CI `docker` job 建置成功（第三次執行 `fb10d53`，§9） |
+| T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行**（CI 不使用 compose） |
+| T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；已在 PR #1 執行：`docker` 第三次執行通過；`image-scan` 依設計於 PR 略過，**合併後第一次推送到 `main` 時執行，結果待確認** |
+| T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正；第二次（`4da4d5c`）與第三次（`fb10d53`，run `50107959916`）執行的 `docker` job 皆通過，T164 已勾選，見 §9 |
 
-T164 待驗證項目（CI `docker` job 已逐項自動化）：
+T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `fb10d53`、`backend-ci` run `50107959916` 的 job 步驟，全部 success）：
 
-- [ ] `docker build` 成功（`uv sync --locked --no-dev --no-group tools`）
-- [ ] 容器以非 root 執行（`id -u` ≠ 0）
-- [ ] runtime image 內無法 import `lunar_python`、`ephem`
-- [ ] `--network none`＋唯讀檔案系統啟動後，以 Python 從容器內呼叫 `/healthz` 回 200／`ok`
-- [ ] 錯誤 checksum 的星曆使建置失敗
-- [ ] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）
+- [x] `docker build` 成功（`uv sync --locked --no-dev --no-group tools`）——步驟「docker build (uv sync --locked --no-dev --no-group tools)」
+- [x] 容器以非 root 執行（`id -u` ≠ 0）——步驟「Runs as a non-root user」
+- [x] runtime image 內無法 import `lunar_python`、`ephem`——步驟「Tools group is not importable in the runtime image」
+- [x] `--network none`＋唯讀檔案系統啟動後，以 Python 從容器內呼叫 `/healthz` 回 200／`ok`——步驟「/healthz from inside a --network none, read-only container」
+- [x] 錯誤 checksum 的星曆使建置失敗——步驟「A wrong-checksum ephemeris fails the build」
+- [ ] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）——PR 上依設計略過；**合併後追蹤**（§9「合併後追蹤」）
 
 其他未驗證之處：
 
@@ -106,12 +106,12 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 | 項目 | 狀態 |
 |---|---|
-| Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報、第二次 2 筆自身造成的誤報，皆以指紋忽略，見 §9 |
-| Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；待 CI |
-| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；待 CI |
+| Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報、第二次 2 筆自身造成的誤報，皆以指紋忽略；第三次執行（`fb10d53`）通過，見 §9 |
+| Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；PR #1 三次 CI 皆通過（無已有修補的 HIGH／CRITICAL） |
+| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy 與 Docker）；PR 上依設計略過；**合併後第一次推送到 `main` 時執行，結果待確認（合併後追蹤）** |
 | Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）；**尚未在 GitHub 執行** |
-| CodeQL（`codeql.yml`） | 首次與第二次 CI 各 1 筆 high（`py/clear-text-logging-sensitive-data`，來源為測試變數名稱啟發式），已修正，見 §9 |
-| GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），第二次執行於 `4da4d5c`；結果與修正見 §9；第三次執行結果待補 |
+| CodeQL（`codeql.yml`） | 首次與第二次 CI 各 1 筆 high（`py/clear-text-logging-sensitive-data`，來源為測試變數名稱啟發式），已修正；第三次執行（`fb10d53`，`codeql` run `50107959880`）通過，PR merge ref（`refs/pull/1/merge`）上開啟中的 CodeQL 告警 0，見 §9 |
+| GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），第二次執行於 `4da4d5c`，第三次執行於 `fb10d53` **全部通過**（`image-scan` 依設計於 PR 略過）；見 §9 |
 
 ## 6. 文件同步（T166、T167）
 
@@ -127,12 +127,12 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 
 - 報告：`reviews/20261217-code-claude.md`（T169，code）、`reviews/20261217-qa-claude.md`（T170，qa）、`reviews/20261217-coordinator-claude.md`（T171，coordinator），審查 commit 皆為 `53a6f44`。
 - 裁決：**APPROVED WITH WARNINGS**（P0 0、P1 0、P2 2、P3 10、待確認 1）。這是審查裁決，不代表可以合併：R-001（spec 未寫回 2026-12-17 決議）與 R-002（CI 與容器驗證從未執行）為合併阻擋項。
-- 處理狀態（tasks T172「合併前補正」）：R-001、R-003、R-008（政策）、R-011、R-012 已於 2026-12-17 完成（見 §2a）。**R-002 仍待處理**：待專案負責人提供 GitHub remote 後以 PR 觸發 CI，把各 job 的實際輸出補記於 §4、§5；**T164 仍未執行**。在此之前 `MUST NOT` 合併。
+- 處理狀態（tasks T172「合併前補正」）：R-001、R-003、R-008（政策）、R-011、R-012 已於 2026-12-17 完成（見 §2a，提交於 `203c2df`）。R-002 已於 2026-12-18 處理：PR #1 的 CI 第三次執行全部通過，T164 已勾選（§4、§9）。首次 CI 的 Gitleaks 命中與 `docker` 失敗原會使 T171 裁決改判 REJECTED（T171 §6 第 10 項）；專案負責人 2026-12-18 裁定視為已清除，不需再次審查，**T171 裁決維持 APPROVED WITH WARNINGS**（plan M9；§9「T172 合併核准」）。
 
-## 9. 首次 CI 執行（PR #1，2026-12-17 UTC）
+## 9. PR #1 的 CI 執行與 T172 合併核准（2026-12-17～2026-12-18）
 
 - 執行：`backend-ci` run `50097898870`、`codeql` run `50097899324`，分支 `001-phase9-review`。這是 `backend-ci.yml` 與 `codeql.yml` 第一次在 GitHub 執行。
-- 以下 CI 結果依審查者讀取的 GitHub 執行紀錄轉記；修正內容與本機驗證在 2026-12-18 完成（尚未提交）。
+- 以下 CI 結果依審查者讀取的 GitHub 執行紀錄轉記；修正內容與本機驗證在 2026-12-18 完成，提交於 `4da4d5c`。
 
 | Job | 首次結果 | 原因與處理 |
 |---|---|---|
@@ -151,10 +151,35 @@ T164 待驗證項目（CI `docker` job 已逐項自動化）：
 | Job | 結果 | 原因與處理 |
 |---|---|---|
 | `lint`、`type`、`test`、`perf`、`deps` | 通過 | — |
-| `docker`（T163／T164） | **通過** | 星曆檔權限修正生效（T164 的實際勾選與逐項紀錄由審查者依 job 輸出補記） |
+| `docker`（T163／T164） | **通過** | 星曆檔權限修正生效（T164 的逐項紀錄以第三次執行為證據，見下） |
 | `secrets`（Gitleaks 8.30.1） | **2 筆誤報（自身造成）** | `772bde9` 的原指紋已生效。新命中為 `4da4d5c` 中 `.gitleaksignore` 第 2 行的說明註解與本報告第 142 行：兩處都原文引用了同一對識別字，再次觸發同一規則，不含任何憑證。**處理**：改寫兩處說明，只描述而不引用該文字；兩個新指紋附一行說明加入 `.gitleaksignore`（原指紋保留）。因 `4da4d5c` 已推送到公開 PR，不改寫歷史。另以本機近似 `generic-api-key` 的檢查（同一 regex 與 entropy 3.5 門檻，Python 實作）掃描本次所有新增或修改的文字：可重現上述 3 筆命中，改寫後 0 筆 |
 | CodeQL | **仍 1 筆 high** | `py/clear-text-logging-sensitive-data`，位置為 `backend/src/hbof/shared/errors.py` 的 `log_unhandled_exception` 的 `extra={...}`。依 SARIF code flow，**來源是測試程式的區域變數名稱**：`backend/tests/unit/shared/http/test_https_guard.py` 中存放 ASGI scope 的變數名為 `trusted`，CodeQL 以名稱啟發式（符合 `trusted` 且前面不是 `un`／`is`）把它視為機密；流向為該 scope → `run_asgi`（`tests/unit/shared/support.py`）→ `SecurityHeadersMiddleware` → `ensure_request_id` 的 `scope.get(...)` → `request_id` → 日誌 `extra`。這是命名造成的誤報，與 `request_id` 的產生方式無關。**處理**：把該測試變數改名為 `via_proxy`，對稱的 `untrusted` 改為 `direct`，行為不變；未排除測試目錄、未新增 CodeQL 設定或抑制註解 |
 | `image-scan` | 略過 | 同首次執行，PR 不執行 |
 
-- **第三次執行結果：待補**（本次修正提交並推送後，逐 job 補記實際輸出；不得預填）。`image-scan` 須待合併到 `main` 後的推送執行。
-- 修正後本機關卡（2026-12-18，環境同 §1）：見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」列。
+- 第二次修正提交為 `fb10d53`（已推送到 PR #1）。修正後本機關卡（2026-12-18，環境同 §1）：見 tasks.md Red／Green 紀錄「T164 首次 CI 回歸」列。
+
+### 第三次執行（`fb10d53`，2026-12-18）：全部通過
+
+- 執行：`backend-ci` run `50107959916`（success）、`codeql` run `50107959880`（success）。以下結果依審查者讀取的 GitHub 執行紀錄轉記。
+
+| Job | 結果 | 備註 |
+|---|---|---|
+| `lint`、`type`、`test`、`perf`、`deps` | 通過 | — |
+| `secrets`（Gitleaks 8.30.1） | 通過 | `.gitleaksignore` 的 3 個指紋生效，沒有新命中 |
+| `docker`（T163／T164） | 通過 | 步驟全部 success：「docker build (uv sync --locked --no-dev --no-group tools)」、「Runs as a non-root user」、「Tools group is not importable in the runtime image」、「/healthz from inside a --network none, read-only container」、「A wrong-checksum ephemeris fails the build」。T164 據此勾選（§4） |
+| CodeQL（Analyze (python)、CodeQL check） | 通過 | `refs/pull/1/merge` 上開啟中的 CodeQL 告警 0 |
+| `image-scan` | 略過 | 依設計只在 push（`main`、`v*` tag）與手動觸發時執行，PR 不執行 |
+
+### T172 合併核准（2026-12-18）
+
+- **合併核准：Approved 2026-12-18 — 專案負責人**（於對話中核准，AI 依負責人指示代填核准紀錄；plan「合併核准決議（2026-12-18，專案負責人核准）」M8–M11）。四項決議：
+  1. 首次 CI 的 Gitleaks 命中與 `docker` 失敗視為已清除：Gitleaks 命中皆為已查證誤報，以只涵蓋該指紋的 `.gitleaksignore` 處理；`docker` 失敗已以回歸測試修正並經 CI 驗證。不需再次審查，T171 裁決維持 APPROVED WITH WARNINGS（M9）。
+  2. spec FR-030「首次發布前」例外不構成對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離：未發布的版本沒有需要重算比對的歷史結果，`ROK` 屬地區規則資料；不需 Complexity Tracking 條目（M8）。
+  3. 憲法 Sync Impact Report 的 PATCH 修訂 2.0.0 → 2.0.1 核准：已結案的 `TODO(MVP_SCOPE)`、`TODO(CALENDAR_LIB)` 移出 Deferred TODOs，不改原則條文（M10）。
+  4. 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過；`image-scan` 列為合併後追蹤（M11）。
+- PR #1 合併到 `main` 由專案負責人執行；本紀錄撰寫時**尚未合併**。
+
+### 合併後追蹤
+
+- **`image-scan`**：合併後第一次推送到 `main` 時 `image-scan` job 才會執行。`MUST` 確認其結果（已有修補的 HIGH／CRITICAL 即失敗），補記於本報告；在確認前不視為已完成。
+- base image digest 釘選（R-008 其餘部分）與 T171 §4.6 的 P3 追蹤項（R-004～R-007、R-009、R-010、R-013）維持合併後追蹤。

@@ -103,7 +103,7 @@
 | II-7 公農曆與閏月依可驗證基準 | MUST | ✅ | ✅ | GB/T 規則＋開放授權參考逐日驗證（.NET 表為主、寿星交叉、CWA 抽樣；R-13）；1929 年前採 OD-03 選項 H |
 | III-1 流派分歧為具名參數，存於結果 metadata | MUST | ✅ | ✅ | `settings_applied`＋`rule`（data-model §1.3、§2.13） |
 | III-2 各系統各自維護預設，不跨系統套用 | MUST NOT | ✅ | ✅ | 曆法層的預設只服務八字；紫微必須明確傳入設定（python-interface §4.4） |
-| III-3 啟發式規則帶版本，變更升版並附回歸測試 | MUST | ✅ | ✅ | `calendar_rule_version` 採 SemVer；敏感區間是規則版本的一部分（R-07）。首次發布前在該版本內修正的例外（spec FR-030，M3，2026-12-17）只適用於尚無任何已發布結果的版本，不影響「歷史結果可依舊版本重算比對」 |
+| III-3 啟發式規則帶版本，變更升版並附回歸測試 | MUST | ✅ | ✅ | `calendar_rule_version` 採 SemVer；敏感區間是規則版本的一部分（R-07）。首次發布前在該版本內修正的例外（spec FR-030，M3，2026-12-17）只適用於尚無任何已發布結果的版本，不影響「歷史結果可依舊版本重算比對」；專案負責人 2026-12-18 確認此例外**不構成**對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離（M8），不列 Complexity Tracking |
 | III-4 模組間不互灌推論；元辰宮不收生日 | MUST NOT | N/A | N/A | 本功能只提供曆法事實，不含任何模組推論 |
 | IV-1 核心判定附結構化證據 | MUST | ✅ | ✅ | `evidence`、`BoundaryFlag.affected_fields`、`reference_instant_utc` |
 | IV-2 信心不足時並列候選 | MUST／MUST NOT | ✅ | ✅ | 跨節交接兩組並列；跨立春且採立春界時 `year_pillar = null`，其餘 11 節交接日年柱唯一者照常回傳（SPEC-007、R3-07；data-model §2.11、§2.14） |
@@ -298,11 +298,22 @@ T001 報告 `reviews/spec-review-2026-12-15.md` 的全部建議修正經專案�
 | M6（R-011） | 模組邊界 lint 擴大：Ruff `TID251` banned-api 加入 `hbof.calendar.application`、`hbof.calendar.data`（`hbof/calendar/**` 與 `tests/**` 的豁免不變）；架構測試另檢查 `hbof.calendar` 以外的模組只匯入公開介面，`hbof.calendar.api` 只由 `hbof.main` 掛載。於合併前完成，不等 Feature 002 | Approved 2026-12-17 — 專案負責人 | `backend/pyproject.toml`；`tests/unit/test_architecture_boundaries.py`；contracts/python-interface §1 |
 | M7（細化，非 spec 變更） | 實作期間同日核准、只細化 spec 未規定之處的決議（T171 §4.3 裁定不構成 spec 缺口）：`NEAR_SHICHEN_BOUNDARY` 等距取較早邊界、限制說明 `affected_fields` 對照表、轉換結果 `rule` 一律為預設設定的 `rule_manifest()`、OpenAPI 比對忽略 `"default": null`、`logging.raiseExceptions = False` | Approved 2026-12-17 — 專案負責人 | data-model §1.2（時辰邊界）、§1.5（限制說明 `affected_fields`）；contracts/python-interface §3（`rule_manifest()`、轉換結果 `rule`）；research R-09、R-17；tasks T125、T136 |
 
-尚待處理（不屬上表決議）：R-002（CI 安全掃描、docker／image-scan job 與 T164 容器驗證從未執行）待專案負責人提供 GitHub remote 後以 PR 觸發 CI，結果補記於 `verification-report.md`；T164 依 docker job 結果勾選。其餘 P3（R-004～R-007、R-009、R-010、R-013 與 R-008 digest 部分）依 T171 §4.6 於合併後追蹤。
+R-002（CI 與 T164 容器驗證）已於 PR #1 處理：第三次 CI（`fb10d53`，`backend-ci` run `50107959916`、`codeql` run `50107959880`）全部通過，T164 依 `docker` job 結果勾選（`verification-report.md` §9）。其餘 P3（R-004～R-007、R-009、R-010、R-013 與 R-008 digest 部分）依 T171 §4.6 於合併後追蹤。
+
+### 合併核准決議（2026-12-18，專案負責人核准）
+
+T172 合併核准時，專案負責人於 **2026-12-18** 在對話中核准下列四項（AI 依負責人指示代填核准紀錄）。都不涉及 NON-NEGOTIABLE 條款，也不是憲法偏離（不列 Complexity Tracking）。
+
+| # | 決議 | 核准 | 落實位置 |
+|---|---|---|---|
+| M8（T171 §6；FR-030 與憲法原則 III） | spec FR-030「首次發布前」例外（M3）**不構成**對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離：未發布的規則版本沒有需要依舊版本重算比對的歷史結果；`ROK` 屬地區規則資料。不需 Complexity Tracking 條目 | Approved 2026-12-18 — 專案負責人 | 本檔 Constitution Check III-3；spec FR-030、Clarifications Session 2026-12-17 |
+| M9（T172 第 6 項） | 首次 CI 的 Gitleaks 命中與 `docker` 失敗視為**已清除**：Gitleaks 命中皆為已查證的誤報，以只涵蓋該指紋的 `.gitleaksignore` 處理；`docker` 失敗已以回歸測試修正並經 CI 驗證。不需再次審查，T171 裁決維持 APPROVED WITH WARNINGS | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §9；tasks T164、T172 |
+| M10（T171 §6；憲法 Sync Impact Report） | 憲法 PATCH 修訂（2.0.0 → 2.0.1）：已結案的 `TODO(MVP_SCOPE)`（2026-12-12）與 `TODO(CALENDAR_LIB)`（OD-01，2026-12-14）移出 Deferred TODOs 並就地記錄結案內容；不改任何原則條文 | Approved 2026-12-18 — 專案負責人 | `.specify/memory/constitution.md`（Sync Impact Report、Version 2.0.1）；`AGENTS.md` |
+| M11（plan「依賴漏洞修補政策」，D3） | 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過。`image-scan` job 只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR 上未執行；合併後第一次推送到 `main` 時 `MUST` 確認其結果，列為合併後追蹤，**不視為已完成** | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §5、§9；tasks T172 |
 
 ### 後續追蹤（不屬本 Feature 任務）
 
-- **憲法 Sync Impact Report**：`TODO(CALENDAR_LIB)` 已隨 OD-01 結案，但 `.specify/memory/constitution.md` 頂部的 Sync Impact Report 仍列為 Deferred TODO。更新它屬憲法修訂（PATCH），`MUST` 另行取得專案負責人核准後依憲法修訂程序辦理；本 Feature 不修改憲法（T001 審查「需要人工確認」第 5 項，2026-12-15）。**追蹤人**：專案負責人。**處理時點**：Feature 001 合併前（T172）一併提請核准（第 2 輪審查「需要人工確認」第 5 項，2026-12-15）。
+- **憲法 Sync Impact Report**：`TODO(CALENDAR_LIB)` 已隨 OD-01 結案，但 `.specify/memory/constitution.md` 頂部的 Sync Impact Report 仍列為 Deferred TODO。更新它屬憲法修訂（PATCH），`MUST` 另行取得專案負責人核准後依憲法修訂程序辦理；本 Feature 不修改憲法（T001 審查「需要人工確認」第 5 項，2026-12-15）。**追蹤人**：專案負責人。**處理時點**：Feature 001 合併前（T172）一併提請核准（第 2 輪審查「需要人工確認」第 5 項，2026-12-15）。**結案**：專案負責人 2026-12-18 核准 PATCH 修訂 2.0.0 → 2.0.1（上方 M10）。
 - **審查設定檔**：T001 審查建議建立 `docs/review-profile.md`；負責人 2026-12-15 決定本次不建立，保留為建議。
 
 ## Spec 問題（暫定設計已隨 OD-09 核准；2026-12-14 已寫回 spec.md Clarifications Session 2026-12-14）
