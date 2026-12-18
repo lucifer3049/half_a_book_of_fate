@@ -148,7 +148,7 @@
 | 流程：Constitution Check 通過才進 tasks | MUST | ✅ | ✅ | 條款已全數核對；OD-01～OD-11 已於 2026-12-14 核准 |
 | 流程：兩道獨立審查（設計定案前、合併前） | MUST | ✅ | ✅ | tasks 完成後執行 `sdd-review`（spec 角色）；合併前執行 code 與 qa 審查 |
 | 流程：PR 合併關卡（SAST、格式、型別、測試、基準、確定性、密鑰、依賴掃描） | MUST | ✅ | ✅ | research R-16 的 CI 設計 |
-| 流程：main／發版關卡（E2E、容器映像掃描） | MUST | ✅ | ✅ | 已有 Dockerfile，所以啟用 Trivy image 掃描；E2E 因沒有前端暫不啟用，且不偽造通過 |
+| 流程：main／發版關卡（E2E、容器映像掃描） | MUST | ✅ | ✅ | 已有 Dockerfile，所以啟用 Trivy image 掃描（2026-12-18 起 PR 上亦執行，合併前即攔下，見 M12）；E2E 因沒有前端暫不啟用，且不偽造通過 |
 | 流程：重要決策記錄於 plan、research 或 ADR | MUST | ✅ | ✅ | research R-01～R-17、OD 表 |
 | 流程：Git、Docker 可重現；環境隔離；未授權不部署 | MUST | ✅ | ✅ | 本功能不部署正式環境；`HBOF_ENV` 區分開發、測試與正式 |
 | 流程：正式上線關卡（健康檢查、無個資日誌、回滾） | MUST | ✅ | ✅ | 提供 `/healthz` 與白名單日誌；回滾與正式部署屬上線關卡，不在本功能範圍 |
@@ -199,6 +199,7 @@
 - **修補時限**：自漏洞揭露或偵測之日起，Critical `MUST` 於 7 日內修補，High `MUST` 於 30 日內修補（升級、替換或移除受影響依賴）。依賴版本變更依 R-07 升規則版本 PATCH 並重跑全部參考測試。
 - **掃描頻率**：CI 依賴漏洞掃描（Trivy fs 或 pip-audit，OD-07）除 PR 觸發外，另以每週排程（cron）執行，讓沒有新 PR 時也能偵測新揭露的漏洞（research R-16、tasks T019）。
 - **上游尚無修補的漏洞**（專案負責人 2026-12-17 決定；T171 裁決 R-008）：CI 的 Trivy 閘門步驟（`deps` 的 `trivy fs` 與 `image-scan` 的 `trivy image`）加 `--ignore-unfixed`，只有**已有修補版本**的 HIGH／CRITICAL 會讓 CI 失敗；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。尚無修補的漏洞不適用上方修補時限；上游一釋出修補，即由閘門攔下並自釋出修補之日起適用上方時限。
+- **映像掃描時點**（專案負責人 2026-12-18 決定；M12）：`image-scan` job `MUST` 於 PR、push 到 `main`、`v*` tag 與手動觸發時執行，讓已有修補的 HIGH／CRITICAL 映像漏洞在合併前即被攔下；閘門旗標（`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`）不變。每週排程仍只跑依賴掃描（`deps`），不含映像掃描。
 - 合併前審查（tasks T172）確認沒有逾期未修補的 Critical／High 漏洞。
 
 ## Tasks 階段決議（2026-12-14，專案負責人核准）
@@ -302,14 +303,15 @@ R-002（CI 與 T164 容器驗證）已於 PR #1 處理：第三次 CI（`fb10d53
 
 ### 合併核准決議（2026-12-18，專案負責人核准）
 
-T172 合併核准時，專案負責人於 **2026-12-18** 在對話中核准下列四項（AI 依負責人指示代填核准紀錄）。都不涉及 NON-NEGOTIABLE 條款，也不是憲法偏離（不列 Complexity Tracking）。
+T172 合併核准時，專案負責人於 **2026-12-18** 在對話中核准下列四項（M8–M11）；M12 為同日合併後追加的決議（AI 依負責人指示代填核准紀錄）。都不涉及 NON-NEGOTIABLE 條款，也不是憲法偏離（不列 Complexity Tracking）。
 
 | # | 決議 | 核准 | 落實位置 |
 |---|---|---|---|
 | M8（T171 §6；FR-030 與憲法原則 III） | spec FR-030「首次發布前」例外（M3）**不構成**對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離：未發布的規則版本沒有需要依舊版本重算比對的歷史結果；`ROK` 屬地區規則資料。不需 Complexity Tracking 條目 | Approved 2026-12-18 — 專案負責人 | 本檔 Constitution Check III-3；spec FR-030、Clarifications Session 2026-12-17 |
 | M9（T172 第 6 項） | 首次 CI 的 Gitleaks 命中與 `docker` 失敗視為**已清除**：Gitleaks 命中皆為已查證的誤報，以只涵蓋該指紋的 `.gitleaksignore` 處理；`docker` 失敗已以回歸測試修正並經 CI 驗證。不需再次審查，T171 裁決維持 APPROVED WITH WARNINGS | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §9；tasks T164、T172 |
 | M10（T171 §6；憲法 Sync Impact Report） | 憲法 PATCH 修訂（2.0.0 → 2.0.1）：已結案的 `TODO(MVP_SCOPE)`（2026-12-12）與 `TODO(CALENDAR_LIB)`（OD-01，2026-12-14）移出 Deferred TODOs 並就地記錄結案內容；不改任何原則條文 | Approved 2026-12-18 — 專案負責人 | `.specify/memory/constitution.md`（Sync Impact Report、Version 2.0.1）；`AGENTS.md` |
-| M11（plan「依賴漏洞修補政策」，D3） | 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過。`image-scan` job 只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR 上未執行；合併後第一次推送到 `main` 時 `MUST` 確認其結果，列為合併後追蹤，**不視為已完成**。2026-12-18 合併後首次執行（run `50285535477`）失敗（3 筆已有修補的 HIGH），已修正。**合併後追蹤已完成（2026-12-18）**：PR #2 合併到 `main`（`dae79f5`）後 `backend-ci` run `50290814650` 的 `image-scan` 通過，M11 至此成立，見 `verification-report.md` §10 | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §5、§9、§10；tasks T172 |
+| M11（plan「依賴漏洞修補政策」，D3） | 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過。`image-scan` job 只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR 上未執行；合併後第一次推送到 `main` 時 `MUST` 確認其結果，列為合併後追蹤，**不視為已完成**。2026-12-18 合併後首次執行（run `50285535477`）失敗（3 筆已有修補的 HIGH），已修正。**合併後追蹤已完成（2026-12-18）**：PR #2 合併到 `main`（`dae79f5`）後 `backend-ci` run `50290814650` 的 `image-scan` 通過，M11 至此成立，見 `verification-report.md` §10。（上述「PR 上未執行」為當時行為；2026-12-18 起 PR 亦執行，見 M12） | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §5、§9、§10；tasks T172 |
+| M12（M11 合併後追蹤的改善；plan「依賴漏洞修補政策」） | `image-scan` job 也在 `pull_request` 上執行（`if: github.event_name != 'schedule'`），讓已有修補的 HIGH／CRITICAL 映像漏洞在合併前即被攔下；保留 push 到 `main`／`v*` tag 與手動觸發，每週排程不加映像掃描。閘門旗標（`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`）不變。背景：PR #1 時 `image-scan` 依設計略過，合併後 `main` 才因 3 筆已有修補的 HIGH 轉紅（run `50285535477`，PR #2 修正）。`image-scan` 自行建置映像，不重用 `docker` job 的映像（重用需新增未釘選的 artifact 上傳／下載 action）；不使用 secrets，fork PR 可照常執行 | Approved 2026-12-18 — 專案負責人（AI 依負責人指示代填） | `.github/workflows/backend-ci.yml`（`image-scan`）；`backend/tests/unit/test_backend_ci_workflow.py`；research R-16；quickstart §6；`verification-report.md` §11 |
 
 ### 後續追蹤（不屬本 Feature 任務）
 

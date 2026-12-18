@@ -10,8 +10,9 @@
 # - The weekly schedule runs the dependency scan only (plan "依賴漏洞修補政策", D3).
 # - Container (T163, T164): the `docker` job builds the runtime image with the runner's
 #   own Docker CLI (no extra action) on PRs and pushes and verifies it; `image-scan`
-#   (pushes to main, release tags `v*`, manual runs) gates on a Trivy image scan with
-#   the same pinned, SHA-256-verified Trivy binary as the `deps` job.
+#   (PRs, pushes to main, release tags `v*`, manual runs; not the weekly schedule; owner
+#   decision 2026-12-18) gates on a Trivy image scan with the same pinned,
+#   SHA-256-verified Trivy binary as the `deps` job.
 # - Trivy policy (owner decision 2026-12-17; plan "依賴漏洞修補政策"): the report steps
 #   list every finding, unfixed ones included, for tracking; the gate steps use
 #   `--ignore-unfixed`, so only HIGH / CRITICAL findings with an available fix block.
@@ -346,9 +347,13 @@ jobs:
           echo "build failed as expected"
 
   image-scan:
-    # main / release gate (constitution "開發流程與品質關卡"; research R-16): Trivy image
-    # scan of the runtime image. Same pinned Trivy binary as the deps job.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Pre-merge and main / release gate (constitution "開發流程與品質關卡"; research R-16;
+    # owner decision 2026-12-18, plan M12): Trivy image scan of the runtime image on PRs,
+    # pushes to main, `v*` tags and manual runs; not on the weekly schedule. Same pinned
+    # Trivy binary as the deps job. It builds its own copy of the image rather than reusing
+    # the `docker` job's (that would need artifact upload / download actions not pinned
+    # here); no secrets are used, so fork PRs run it unchanged.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
