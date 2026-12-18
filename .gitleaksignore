@@ -1,0 +1,7 @@
+# 2026-12-18, reviewer-verified false positive (rule generic-api-key): the flagged line
+# of this test file at 772bde9 holds only a pair of test-code identifier names, no
+# credential; the test was deleted in 8af9df7.
+772bde9788b97b11308e325bb670d039f98560ad:backend/tests/contract/test_contract_solar_terms.py:generic-api-key:76
+# Same false positive re-quoted in the fix commit 4da4d5c's own comment and report text (no credential).
+4da4d5cc5582c6afad085376b95a0c74fba4723e:.gitleaksignore:generic-api-key:2
+4da4d5cc5582c6afad085376b95a0c74fba4723e:specs/001-calendar-foundation/verification-report.md:generic-api-key:142

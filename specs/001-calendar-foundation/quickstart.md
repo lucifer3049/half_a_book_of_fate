@@ -44,7 +44,7 @@ uv run pytest tests/unit          # 領域純函式：干支、時辰、晚子�
 uv run pytest tests/reference     # 獨立權威參考：SC-001、SC-002、SC-003、SC-005、SC-006
 uv run pytest tests/contract      # OpenAPI 契約：每個端點、每個錯誤碼（FR-036、SC-007）
 uv run pytest tests/integration   # HTTP↔service 一致（SC-010）、限流、CORS／Origin guard、日誌遮蔽（SC-008）、確定性（SC-004）
-uv run pytest tests/perf -m perf  # SC-009 延遲量測（CI 只記錄並在 p95 > 1 s 時失敗）
+uv run pytest tests/perf -m perf -s -rA  # SC-009 延遲量測（印出硬體摘要與冷／熱 p50／p95／max；p95 ≥ 1 s 即失敗）
 uv run pytest                     # 全部（perf 預設排除）
 ```
 
@@ -58,11 +58,13 @@ uv run pytest                     # 全部（perf 預設排除）
 | `tests/reference/test_boundaries_jie_reference.py` | US1 抽樣年份之節氣前後 1 分鐘（節區間、立春判定）、中氣前後不換月與同分鐘規則（非模糊者） | US1、SC-005 |
 | `tests/reference/test_boundaries_pillars_reference.py` | 1900–2100 全部「節」（約 2,412 個）**單次遍歷**同時驗證節區間、立春判定、月柱與年柱（參考交接分鐘 T 的 T−1／T+1；主要參考秒數與 :30 相差 ≤ 5 秒的捨入模糊者改用 `T_low − 1`／`T_high + 1`，R-08；非模糊者驗證同分鐘規則）；另涵蓋時辰交界前後 1 分鐘；報告列出模糊占比 | SC-005 |
 | `tests/reference/test_equation_of_time_reference.py` | 均時差與 PyEphem 參考相差 ≤ 30 秒 | FR-024 |
-| `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；FR-031 的 13 個 `CAL_*` 碼（12 個領域層＋`CAL_RATE_LIMITED`）與 8 個 `API_*` 碼都至少有一個觸發案例 | FR-036、SC-007 |
-| `tests/integration/test_determinism.py` | 同一輸入重複 1,000 次，序列化結果完全相同 | SC-004 |
-| `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr、回應 header 與錯誤回應 body 中出現 0 次（成功回應 body 本來就會回傳輸入衍生值，不檢查）；金絲雀作為未知欄位名稱時同樣不被回顯 | SC-008 |
-| `tests/integration/test_http_security.py` | 超限 100% 回 429＋`Retry-After`；非允許 Origin 100% 回 403 且無 `Access-Control-Allow-Origin`；預檢請求被拒；正式模式下非 HTTPS 回 403 | SC-010、FR-035 |
+| `tests/contract/`（含 `test_error_code_matrix.py`） | 回應符合 `contracts/openapi.json`（正規化規則見 R-17）；`app.openapi()` 與契約**整份文件**相等（T158 起不再限縮 operation）；FR-031 的 13 個 `CAL_*` 碼（12 個領域層＋`CAL_RATE_LIMITED`）與 8 個 `API_*` 碼經五個正式端點都至少有一個觸發案例，spec Edge Cases 每種錯誤情境各一列 | FR-036、SC-007 |
+| `tests/integration/test_determinism.py` | 代表性輸入（等級 A–D、農曆輸入、真太陽時、候選、旗標、三個農曆換算與節氣）各重複 1,000 次，序列化結果完全相同；冷／熱快取與新建 service 一致；HTTP 重複時 body 相同、`X-Request-Id` 只在 header；多執行緒並行冷查詢（含同一年份同時冷查詢）與單執行緒逐位元組相同 | SC-004、FR-029 |
+| `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr、回應 header 與錯誤回應 body 中出現 0 次（全部 13 個 `CAL_*` 與 8 個 `API_*` 錯誤路徑；五個端點的成功路徑只檢查日誌、stderr 與 header，成功回應 body 本來就會回傳輸入衍生值，不檢查）；金絲雀作為未知欄位名稱時同樣不被回顯；未匹配 404 的日誌 `route` 為 `"<unmatched>"` | SC-008 |
+| `tests/integration/test_http_security.py` | 五個端點：超限 100% 回 429＋`Retry-After`＋`CAL_RATE_LIMITED`；受信任代理下 `X-Forwarded-For` 由右向左剝除（偽造最左側 IP 無法繞過限流），非受信任 peer 的 `X-Forwarded-*` 一律忽略；非允許 Origin（含 `Origin: null`）100% 回 403 JSON 且無 `Access-Control-Allow-Origin`，不允許來源的預檢回 403 JSON；允許 Origin 遇 429 仍帶 `Access-Control-Allow-Origin`；正式模式下非 HTTPS 回 403＋HSTS；`Cache-Control` 分級（公開 GET 200 為 `public, max-age=86400`，POST、`/healthz` 與所有錯誤為 `no-store`）；`/healthz` 不受限流 | SC-010、FR-035 |
 | `tests/integration/test_http_service_parity.py` | 同一輸入下 HTTP 回應 body == service 結果序列化 | SC-010、FR-034 |
+| `tests/unit/calendar/test_rule_version.py` | 規則版本 `1.0.0` 與 `RuleManifest`；`1.0.0` 定版 golden snapshot（敏感區間、節氣捨入與同分鐘規則、時辰區間、節氣表、預設設定與摘要代碼、D-TIME、覆寫表內容雜湊與列、當地曆表時區清單與雜湊、星曆 SHA-256、Skyfield 與 tzdb 版本；T165） | FR-027、FR-030 |
+| `tests/perf/test_latency.py`（marker `perf`，預設排除） | 1,000 筆固定 seed 合成請求依序送出，行程內 service 與 HTTP smoke 的冷／熱 p95 都 `MUST` < 1 秒（量測條件見 research R-14） | SC-009 |
 
 **網路隔離**：`tests/conftest.py` 以 autouse fixture 封鎖 socket 連線。任何測試試圖連網都會失敗，確保 CI 確定性。
 
@@ -77,6 +79,19 @@ uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 > 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production` 與 `HBOF_TRUSTED_PROXIES`（由應用層單一 `TrustedProxyMiddleware` 解析，不啟用 Uvicorn `--proxy-headers`；啟用 HTTPS guard 與 HSTS）。
+
+**環境變數**（皆為選用；由 `backend/src/hbof/shared/config.py` 的 `load_settings` 解析）。任一值不合法時拋出 `ConfigError`，訊息只列出變數名稱，不回顯其值。
+
+| 變數 | 預設 | 規則 |
+|---|---|---|
+| `HBOF_ENV` | 未設定時為 `production`（預設安全） | 只接受 `development`、`test`、`production`（大小寫須相符）；其他值（含空字串）一律拒絕 |
+| `HBOF_CORS_ALLOWED_ORIGINS` | 空（不允許任何跨來源） | 逗號分隔的完整 origin（`scheme://host[:port]`）。拒絕 `*` 等任何萬用字元、空白、路徑、query、fragment、user info 與不合法的主機或埠號；`production` 只接受 `https`，`development`／`test` 另接受明列的 `http`（例：`http://localhost:5173`）。預設埠（443／80）會被正規化移除，重複項目只保留一次 |
+| `HBOF_TRUSTED_PROXIES` | 空（不信任任何代理） | 逗號分隔的 IPv4／IPv6 位址或 CIDR。主機位元不為 0 的 CIDR（例：`10.0.0.1/8`）與 `/0`（信任所有位址）一律拒絕 |
+| `HBOF_RATE_LIMIT_PER_MINUTE` | `60` | 每個 client 每分鐘補充的 token 數；只接受正整數（純數字，`0` 拒絕）；空值使用預設 |
+| `HBOF_RATE_LIMIT_BURST` | `20` | token bucket 容量；規則同上 |
+| `HBOF_MAX_BODY_BYTES` | `65536`（64 KiB） | 全域請求 body 上限；規則同上。`/api/v1/calendar/` 前綴固定為 4 KiB（4096 bytes），不受此變數影響 |
+| `HBOF_WARMUP_YEARS` | 空（不預熱） | `START-END`（四位數年份，例：`1950-2030`），須滿足 `1900 <= START <= END <= 2100` |
+| `HBOF_EPHEMERIS_PATH` | 無 | 本機 DE440s 檔案路徑（見 §2）；載入前以 `ephemeris_manifest.json` 的 SHA-256 驗證 |
 
 ### 5.1 健康檢查
 
@@ -150,31 +165,50 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/calendar/lunar/years/2033
 | 短時間內送出超過限額的請求 | 429 `CAL_RATE_LIMITED`＋`Retry-After` |
 | 任一錯誤回應 | body 不含輸入的日期時刻或經度；伺服器日誌只見 `route`、`status`、`error_code` 等白名單欄位 |
 
-## 6. 容器驗證（選用）
+## 6. 容器驗證（選用；需要 Docker）
+
+在 repo 根目錄執行（build context 為 `backend/`，只送入 `.dockerignore` 允許的 `pyproject.toml`、`uv.lock`、`src/`、`scripts/` 與可選的本機星曆）：
 
 ```powershell
 docker build -f backend/Dockerfile -t hbof-calendar:dev backend
-docker run --rm --name hbof-cal-dev -p 8000:8000 `
+# 選用：以本機已驗證的星曆建置（不連 JPL；建置時仍強制 SHA-256 驗證）
+docker build -f backend/Dockerfile -t hbof-calendar:dev `
+  --build-arg EPHEMERIS_LOCAL_FILE=.cache/ephemeris/de440s.bsp backend
+# 選用：JPL 失敗時的備援來源（https only）
+#   --build-arg EPHEMERIS_MIRROR_URL=https://<mirror>/de440s.bsp
+
+docker run --rm --name hbof-cal-dev -p 127.0.0.1:8000:8000 --read-only --tmpfs /tmp `
   -e HBOF_ENV=development -e HBOF_CORS_ALLOWED_ORIGINS=http://localhost:5173 `
   hbof-calendar:dev
+# 或以 compose（只用開發設定；同樣唯讀、loopback）：
+docker compose up --build
 ```
 
-在另一個終端驗證 runtime image 依賴隔離與容器內健康檢查：
+在另一個終端驗證（tasks T164；CI 的 `docker` job 執行相同檢查）：
 
 ```powershell
-# 1. 驗證容器內不可 import tools group 依賴（Dockerfile 使用 uv sync --locked --no-dev --no-group tools）
-docker run --rm --entrypoint python hbof-calendar:dev -c `
+# 1. 容器以非 root 執行（輸出不得為 0）
+docker run --rm --entrypoint id hbof-calendar:dev -u
+
+# 2. 驗證容器內不可 import tools group 依賴（Dockerfile 使用 uv sync --locked --no-dev --no-group tools）
+docker run --rm --network none --entrypoint python hbof-calendar:dev -c `
   "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) is None for m in ('lunar_python', 'ephem')) else 1)"
 
-# 2. 使用 Python 執行容器內 /healthz 健康檢查（python:3.14-slim 不含 curl）
-docker exec hbof-cal-dev python -c `
+# 3. 以 --network none 啟動，使用 Python 執行容器內 /healthz 健康檢查（python:3.14-slim 不含 curl；啟動需數秒，失敗時稍候重試）
+docker run -d --name hbof-cal-offline --network none --read-only --tmpfs /tmp -e HBOF_ENV=development hbof-calendar:dev
+docker exec hbof-cal-offline python -c `
   "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3); assert r.status == 200"
+docker rm -f hbof-cal-offline
+
+# 4. 錯誤 checksum 時建置失敗（pyproject.toml 不是 DE440s，大小與 SHA-256 皆不符；預期非零結束碼）
+docker build -f backend/Dockerfile -t hbof-calendar:bad --build-arg EPHEMERIS_LOCAL_FILE=pyproject.toml backend
 ```
 
 預期：
-- Dockerfile 建置階段以 `uv sync --locked --no-dev --no-group tools` 安裝（排除開發與 fixture 工具依賴），並下載驗證星曆（支援可選 build-arg 注入本機星曆檔；checksum 不符即建置失敗）。
-- Runtime image 設 `PYTHONDONTWRITEBYTECODE=1`、以非 root 使用者執行、相容唯讀檔案系統且執行期不連網；啟動命令停用 `--proxy-headers`。
-- 上述兩項檢查均以結束碼 `0` 通過：容器內不可 import `lunar_python`／`ephem`，且 Python 健康檢查驗證 `/healthz` 回 `200`（`status = ok`）。main 分支 CI 另以 Trivy 掃描映像。
+- Dockerfile 為多階段建置：builder 以 `uv sync --locked --no-dev --no-group tools` 安裝（排除開發與 fixture 工具依賴），並以 `scripts/fetch_ephemeris.py` 下載或從 build context 複製星曆，依 `ephemeris_manifest.json` 驗證大小與 SHA-256；不符即建置失敗。
+- Runtime image（`python:3.14-slim`）設 `PYTHONDONTWRITEBYTECODE=1`、`PYTHONTZPATH=""`、`HBOF_EPHEMERIS_PATH=/opt/hbof/ephemeris/de440s.bsp`，以非 root 使用者（uid 10001）執行、相容唯讀檔案系統且執行期不連網；內建 Python `HEALTHCHECK`。啟動命令為 uvicorn 單 worker、`--no-access-log`、`--timeout-graceful-shutdown 15`，並以 `--no-proxy-headers` 明確停用 Uvicorn 預設開啟的代理標頭解析（不設定 `--forwarded-allow-ips`；代理標頭只由應用層 `TrustedProxyMiddleware` 依 `HBOF_TRUSTED_PROXIES` 解析）。未設定 `HBOF_ENV` 時為 `production`（HTTPS guard 開啟），本機請如上設定 `development`。
+- 檢查 1–3 以結束碼 `0` 通過，檢查 4 以非零結束碼失敗。main 分支與 `v*` 發版 tag 的 CI 另以 Trivy 掃描映像（`image-scan` job；**已有修補版本**的 HIGH／CRITICAL 即失敗）。
+- Trivy 對「上游尚無修補」漏洞的政策（專案負責人 2026-12-17 決定；plan「依賴漏洞修補政策」）：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`，只有已有修補版本的 HIGH／CRITICAL 會阻擋；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。本機重現閘門時同樣加 `--ignore-unfixed`，例如 `trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 hbof-calendar:dev`。
 
 ## 7. 參考 fixture 的更新（只在資料來源或規則升版時）
 
@@ -191,7 +225,7 @@ uv run python tests/reference/tools/build_eot_reference.py     # PyEphem 均時�
 ```
 
 - HKO、中研院、JPL Horizons 的資料不提交、不在 CI 使用（OD-06）。原始下載檔放在 git-ignored 的 `.cache/reference-raw/`。
-- 以上腳本名稱以 tasks.md 為準，實作後由 T166 核對。
+- 以上 8 支腳本皆位於 `backend/tests/reference/tools/`，名稱已於 T166（2026-12-17）核對與實作一致。
 
 - `tools/` 內的腳本 `MUST NOT` import `hbof`，也 `MUST NOT` import 被測系統的天文引擎 `skyfield`／`jplephem`（無例外全面禁止），由 `tests/reference/test_tools_independence.py` 檢查，避免以被測系統產生基準（憲法 V）。
 - fixture 變更 `MUST` 在 PR 說明來源、取得日期與差異，並經審查；`MUST NOT` 為了讓測試通過而修改預期值。

@@ -6,7 +6,7 @@ Single source of truth for all AI agents (Claude Code, Codex, Gemini / Antigravi
 
 Load each document when its branch applies — do not guess or rely on memory:
 
-- **Every spec, plan, tasks, implementation, or review** → read `.specify/memory/constitution.md` first (v2.0.0, supreme authority).
+- **Every spec, plan, tasks, implementation, or review** → read `.specify/memory/constitution.md` first (v2.0.1, supreme authority).
   - Authority order: Constitution > approved `spec.md` > `plan.md` > `tasks.md` > code.
   - `NON-NEGOTIABLE` (no exemptions): Principles II, V, VI, and Principle VII core security baselines.
 - **Domain rules & redlines** (`專案素材/` is authoritative for domain logic and ethical redlines; product proposals inside only enter scope when adopted in `spec.md`):
@@ -21,7 +21,7 @@ Load each document when its branch applies — do not guess or rely on memory:
 - **Backend**: Python, FastAPI (Modular Monolith; single shared calendar foundation; all calendar & divination computation runs on backend).
 - **Frontend**: Vue 3, TypeScript, Pinia (never compute charts client-side).
 - **Data & Infra**: PostgreSQL, Git / GitHub, GitHub Actions, Docker.
-- Default `SHOULD` toolchain and pending decisions (`TODO(MVP_SCOPE)`, `TODO(CALENDAR_LIB)`, `TODO(LLM_PROVIDER)`, `TODO(AUTH_STORAGE_MODEL)`): consult `.specify/memory/constitution.md`.
+- Default `SHOULD` toolchain and pending decisions (`TODO(LLM_PROVIDER)`, `TODO(AUTH_STORAGE_MODEL)`; `TODO(MVP_SCOPE)` and `TODO(CALENDAR_LIB)` are closed): consult `.specify/memory/constitution.md`.
 
 ## SDD Workflow (Spec Kit)
 

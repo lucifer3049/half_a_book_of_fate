@@ -1,0 +1,33 @@
+case_id,material_ref,local_datetime,settings,year_pillar_lichun,year_pillar_lunar_new_year,month_pillar,day_pillar,hour_pillar,lunar_date,effective_lunar_date,coverage_notes
+bazi_s19_c1,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 1,1990-05-15T10:30+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,庚午,庚午,辛巳,庚辰,辛巳,1990-04-21,1990-04-21,
+bazi_s19_c2,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 2,2024-02-10T00:30+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丙寅,甲辰,甲子,2024-01-01,2024-01-01,
+bazi_s19_c3,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 3; spec US2 #1,2024-02-10T23:30+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丙寅,乙巳,丙子,2024-01-01,not_covered,effective_lunar_date not_covered: no lunar_python API for the late-zi advanced lunar date (R-13 寿星語意 3)
+bazi_s19_c4,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 4 (v2.1.1 勘誤); spec US2 #1,2024-02-03T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,癸卯,癸卯,乙丑,丁酉,丙午,2023-12-24,2023-12-24,
+bazi_s19_c5,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 5,2024-02-04T17:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,癸卯,丙寅,戊戌,辛酉,2023-12-25,2023-12-25,
+bazi_s19_c6,ba-zi-kai-fa-zi-liao-gui-ge-shu.md §19 案例 6,2000-01-01T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,己卯,己卯,丙子,戊午,戊午,1999-11-25,1999-11-25,
+lifa_s8_1_azhe,li-fa-he-xin.md §8.1; spec US3 #1,1996-06-18,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,丙子,丙子,甲午,丙戌,,1996-05-03,1996-05-03,date only: year/month/day equal at 00:00 and 23:59 (sect=2)
+lifa_s8_2_1600,li-fa-he-xin.md §8.2; spec US3 #2,2024-02-04T16:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,癸卯,癸卯,乙丑,戊戌,庚申,2023-12-25,2023-12-25,
+lifa_s8_2_1700,li-fa-he-xin.md §8.2; spec US3 #2,2024-02-04T17:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,癸卯,丙寅,戊戌,辛酉,2023-12-25,2023-12-25,
+lifa_s8_3,li-fa-he-xin.md §8.3; spec US2 #6,2025-01-30T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,乙巳,丁丑,己亥,庚午,2025-01-02,2025-01-02,
+us2_2_1949,spec US2 #2,1949-10-01T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,己丑,己丑,癸酉,甲子,庚午,1949-08-10,1949-08-10,
+us2_2_2000,spec US2 #2,2000-01-01T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,己卯,己卯,丙子,戊午,戊午,1999-11-25,1999-11-25,
+us2_3_no_advance,spec US2 #3,2024-02-10T23:30+08:00,late_zi_day=no_advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丙寅,甲辰,not_covered,2024-01-01,2024-01-01,hour_pillar not_covered: setting not expressible by lunar_python sect (R-13 寿星語意 2)
+us2_3_no_advance_next_day,spec US2 #3,2024-02-10T23:30+08:00,late_zi_day=no_advance;late_zi_hour_stem_basis=next_day,甲辰,甲辰,丙寅,甲辰,丙子,2024-01-01,2024-01-01,
+us2_6_lny_after_lichun,spec US2 #6; Clarifications 2026-12-14,2024-02-05T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,癸卯,丙寅,己亥,庚午,2023-12-26,2023-12-26,
+us2_4_2259,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-18T22:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,癸丑,癸亥,2024-05-13,2024-05-13,
+us2_4_2300,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-18T23:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,甲寅,甲子,2024-05-13,not_covered,effective_lunar_date not_covered: no lunar_python API for the late-zi advanced lunar date (R-13 寿星語意 3)
+us2_4_2359,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-18T23:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,甲寅,甲子,2024-05-13,not_covered,effective_lunar_date not_covered: no lunar_python API for the late-zi advanced lunar date (R-13 寿星語意 3)
+us2_4_0000,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-19T00:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,甲寅,甲子,2024-05-14,2024-05-14,
+us2_4_0059,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-19T00:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,甲寅,甲子,2024-05-14,2024-05-14,
+us2_4_0100,li-fa-he-xin.md §11.3; spec US2 #4,2024-06-19T01:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,甲寅,乙丑,2024-05-14,2024-05-14,
+edge_leap_2024_02_29,spec Edge Cases 閏年 2 月 29 日,2024-02-29T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丙寅,癸亥,戊午,2024-01-20,2024-01-20,
+edge_leap_2000_02_29,spec Edge Cases 閏年 2 月 29 日,2000-02-29T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,庚辰,庚辰,戊寅,丁巳,丙午,2000-01-25,2000-01-25,
+edge_1900_01_01,spec Edge Cases 超出支援年份（1900 年立春之前）,1900-01-01T12:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,己亥,己亥,丙子,甲戌,庚午,1899-12-01,1899-12-01,
+edge_2100_12_31_2330,spec Edge Cases 超出支援年份（2100-12-31 23:30 晚子時進日）,2100-12-31T23:30+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,庚申,庚申,戊子,戊申,壬子,2100-12-01,not_covered,effective_lunar_date not_covered: no lunar_python API for the late-zi advanced lunar date (R-13 寿星語意 3)
+edge_chuxi_2024_02_09_2330,spec Edge Cases 除夕晚子時進一日,2024-02-09T23:30+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,not_covered,丙寅,甲辰,甲子,2023-12-30,not_covered,effective_lunar_date not_covered: no lunar_python API for the late-zi advanced lunar date (R-13 寿星語意 3); year_pillar_lunar_new_year not_covered: civil date and next day are in different lunar years; getYearInGanZhi()/getYearInGanZhiExact() MUST NOT stand in (R-13 寿星語意 3)
+us3_3_jie_in_chen@start,spec US3 #3（辰時內有節交接）,2000-10-08T07:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,庚辰,庚辰,乙酉,己亥,戊辰,2000-09-11,2000-09-11,
+us3_3_no_jie_chen@start,spec US3 #3（辰時內沒有節交接）,2024-06-18T07:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,癸丑,丙辰,2024-05-13,2024-05-13,
+us3_3_jie_in_chen@end,spec US3 #3（辰時內有節交接）,2000-10-08T08:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,庚辰,庚辰,丙戌,己亥,戊辰,2000-09-11,2000-09-11,
+us3_3_no_jie_chen@end,spec US3 #3（辰時內沒有節交接）,2024-06-18T08:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,庚午,癸丑,丙辰,2024-05-13,2024-05-13,
+us3_5_jie_day@start,spec US3 #5（等級 D，節交接日）,2024-03-05T00:00+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丙寅,,,2024-01-25,,window candidate: year/month pillars only
+us3_5_jie_day@end,spec US3 #5（等級 D，節交接日）,2024-03-05T23:59+08:00,late_zi_day=advance;late_zi_hour_stem_basis=follow_day_pillar,甲辰,甲辰,丁卯,,,2024-01-25,,window candidate: year/month pillars only

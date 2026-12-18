@@ -1,0 +1,86 @@
+[project]
+name = "hbof"
+version = "0.1.0"
+description = "Half a Book of Fate backend: shared calendar foundation (spec 001)."
+# T006 (2026-12-16): skyfield 1.55 + jplephem 2.24 + numpy 2.5.5 verified on CPython 3.14.9 (research R-01, OD-11).
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi==0.168.0",
+    "uvicorn==0.57.0",
+    "pydantic==2.14.4",
+    "skyfield==1.55",
+    "tzdata==2026.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+    "pyright==1.1.414",
+    # T007 (2026-12-16): starlette 1.10.0 TestClient prefers httpx2 (httpx fallback emits a
+    # StarletteDeprecationWarning). Owner approved httpx2 replacing httpx (OD-02) on 2026-12-16.
+    "httpx2==2.18.1",
+]
+# Reference-fixture generation only (OD-06); never installed into the runtime image.
+tools = [
+    "lunar_python==1.5.0",
+    "ephem==4.2.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+# Approved transitive versions (plan Dependency Approval, OD-01; T007 verified against starlette 1.10.0).
+constraint-dependencies = [
+    "numpy==2.5.5",
+    "jplephem==2.24",
+    "starlette==1.10.0",
+]
+# Cross-platform lockfile (SPEC-015): the lock must be installable on the Windows dev machine and
+# the Linux x86_64 container; binary packages must come from wheels on both.
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+no-build-package = ["numpy", "ephem"]
+
+[tool.ruff]
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "S", "B", "UP", "I", "DTZ", "TID251"]
+
+[tool.ruff.lint.per-file-ignores]
+# Only the calendar package itself may import its internal subpackages (python-interface §1).
+"src/hbof/calendar/**" = ["TID251"]
+# S101: pytest's assertion idiom; S101 (assert) only targets production code paths.
+# TID251: the python-interface §1 boundary targets product modules; tests verify the calendar
+# internals directly (owner approved 2026-12-16).
+"tests/**" = ["S101", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"hbof.calendar.domain".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.astronomy".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.timezone".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.application".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+"hbof.calendar.data".msg = "Import from the public `hbof.calendar` interface only (python-interface §1)."
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+minversion = "9.2"
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-m", "not perf"]
+markers = [
+    "perf: SC-009 latency measurements (excluded by default; run with `-m perf`)",
+    "reference: tests against independent reference fixtures",
+]

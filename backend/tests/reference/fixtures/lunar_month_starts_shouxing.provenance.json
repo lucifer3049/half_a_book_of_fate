@@ -1,0 +1,52 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "lunar_month_starts_shouxing.csv",
+    "rows": 2513,
+    "content_sha256_lf": "d3dc8c2f6a79f4687246280b5746f9070c9dc52f15fc7b665f537ce442298c99"
+  },
+  "source": "寿星万年历 via lunar_python (LunarYear.getMonths)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "lunar_years": [
+      1898,
+      2101
+    ],
+    "api": "LunarYear.fromYear(Y).getMonths(); months with getYear() == Y"
+  },
+  "retrieved_at": "2026-12-16T14:30:05Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_lunar_shouxing.py",
+    "version": "1.0.0",
+    "sha256": "e44d365004b39f37e21f1bc24082fb7d8725df87cb5aa2b3b35f1a67fb0b152e",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "calendar date (UTC+8, as computed by lunar_python)",
+  "rounding": "none (whole dates)",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) has no explicit license (R-13 licensing risk). Only derived dates are committed.",
+  "attribution": "Lunar month starts computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-16T14:30:05Z",
+  "coverage": {
+    "dongzhi_1898_utc8_date": "1898-12-22",
+    "first_month_start": "1898-12-13",
+    "last_month_start": "2102-01-19",
+    "last_day": "2102-02-16",
+    "leap_months": 75
+  },
+  "columns": {
+    "lunar_year": "lunar year number (Gregorian year in which it starts)",
+    "month": "lunar month number 1..12",
+    "is_leap": "true for the leap month (same number as the month before)",
+    "start_date": "Gregorian date of day 1 (UTC+8 civil date)",
+    "days": "29 or 30",
+    "source": "shouxing"
+  },
+  "source_notes": "lunar_python documents low-precision algorithms with historical corrections before 1960 and truncated VSOP87 / ELP after; no JPL DE ephemeris (R-13)."
+}

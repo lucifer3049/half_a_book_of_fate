@@ -1,0 +1,89 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "lunar_month_starts_dotnet.csv",
+    "rows": 2473,
+    "content_sha256_lf": "c7a7d53848c15a1a11fc89a9fbf8770d8ef19a271ed7b4eee5afd114bd90bbfd"
+  },
+  "source": "dotnet/runtime ChineseLunisolarCalendar.s_yinfo (parsed from C#)",
+  "urls": [
+    "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/src/libraries/System.Private.CoreLib/src/System/Globalization/ChineseLunisolarCalendar.cs",
+    "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/src/libraries/System.Private.CoreLib/src/System/Globalization/EastAsianLunisolarCalendar.cs",
+    "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/LICENSE.TXT"
+  ],
+  "query_params": {
+    "repository": "https://github.com/dotnet/runtime",
+    "commit": "416e56b259b60f2d478dd1975247c081d991fc41",
+    "commit_resolution": "main HEAD via `git ls-remote https://github.com/dotnet/runtime.git refs/heads/main` on 2026-12-16",
+    "last_commit_touching_data_file": "51ec0547246b48ddd4307c9581693e7d06eff716",
+    "data_file": "src/libraries/System.Private.CoreLib/src/System/Globalization/ChineseLunisolarCalendar.cs",
+    "semantics_file": "src/libraries/System.Private.CoreLib/src/System/Globalization/EastAsianLunisolarCalendar.cs"
+  },
+  "retrieved_at": "2026-12-16T14:37:38Z",
+  "raw_files": [
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/src/libraries/System.Private.CoreLib/src/System/Globalization/ChineseLunisolarCalendar.cs",
+      "cache_path": ".cache/reference-raw/dotnet/416e56b259b60f2d478dd1975247c081d991fc41/ChineseLunisolarCalendar.cs",
+      "sha256": "f6a6a3e586571e6afeaa347ad26d7b9ade0a2a160667b62539feac4c6cf7ada6",
+      "size_bytes": 29935,
+      "retrieved_at": "2026-12-16T14:37:38Z"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/src/libraries/System.Private.CoreLib/src/System/Globalization/EastAsianLunisolarCalendar.cs",
+      "cache_path": ".cache/reference-raw/dotnet/416e56b259b60f2d478dd1975247c081d991fc41/EastAsianLunisolarCalendar.cs",
+      "sha256": "0838be24da04650f7236cf5a6b9d444c65ca8b9206924832fd4fc8d3eba16742",
+      "size_bytes": 23474,
+      "retrieved_at": "2026-12-16T14:37:40Z"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dotnet/runtime/416e56b259b60f2d478dd1975247c081d991fc41/LICENSE.TXT",
+      "cache_path": ".cache/reference-raw/dotnet/416e56b259b60f2d478dd1975247c081d991fc41/LICENSE.TXT",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
+      "size_bytes": 1116,
+      "retrieved_at": "2026-12-16T14:37:41Z"
+    }
+  ],
+  "script": {
+    "path": "tests/reference/tools/build_lunar_dotnet.py",
+    "version": "1.0.0",
+    "sha256": "9a59978fe85465d801c15506fb2e1789ba9abc607b4dcdecdde11ff3e697da9f",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "calendar date (China Standard Time, UTC+8, as tabulated by .NET)",
+  "rounding": "none (whole dates)",
+  "license": "MIT (dotnet/runtime LICENSE.TXT and the data file header)",
+  "attribution": "Copyright (c) .NET Foundation and Contributors. Licensed under the MIT License. Derived month-start dates only; no source code is redistributed.",
+  "generated_at": "2026-12-16T14:37:41Z",
+  "coverage": {
+    "gregorian_first_day": "1901-02-19",
+    "gregorian_last_day": "2101-01-28",
+    "next_lunar_new_year": "2101-01-29",
+    "lunar_years": [
+      1901,
+      2100
+    ],
+    "leap_months": 73
+  },
+  "interpretation": {
+    "LM": "0 = no leap month; else the leap month follows month LM (sequence position LM + 1; EastAsianLunisolarCalendar.GetLeapMonth)",
+    "DaysPerMonth": "bit 0x8000 >> (k - 1) set => sequence month k has 30 days, else 29 (EastAsianLunisolarCalendar.InternalGetDaysInMonth)",
+    "Lmon/Lday": "Gregorian month/day of lunar month 1 day 1",
+    "self_checks": [
+      "years 1901..2100 contiguous, one row each",
+      "bit-derived month lengths equal the per-month lengths and #Days in the source's trailing comment",
+      "no length bits set beyond the year's month count",
+      "each year starts the day after the previous year ends",
+      "first day 1901-02-19, last day 2101-01-28"
+    ]
+  },
+  "source_notes": "Source comment: data for 1901-1905 and 1907-2100 matches Calendrical Calculations (Reingold & Dershowitz) and Wang Jianmin's Xin Bian Wan Nian Li; 1906 month 4 follows the historical calendar.",
+  "columns": {
+    "lunar_year": "lunar year number (Gregorian year in which it starts)",
+    "month": "lunar month number 1..12",
+    "is_leap": "true for the leap month (same number as the month before)",
+    "start_date": "Gregorian date of day 1 (UTC+8 civil date)",
+    "days": "29 or 30",
+    "source": "dotnet"
+  }
+}

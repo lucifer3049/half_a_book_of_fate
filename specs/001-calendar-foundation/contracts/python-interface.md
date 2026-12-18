@@ -30,7 +30,7 @@ from hbof.calendar import (
 - 上列清單同時涵蓋 `build_calendar_service` 可能拋出的 `EphemerisIntegrityError` 以及所有公開方法回傳欄位所使用的子模型與列舉，確保下游模組在 `pyright --strict` 與 Ruff `TID251` 邊界約束下可直接進行完整型別標註與例外捕捉（2026-12-16 補全，plan R3-08，SPEC-008）。
 
 - `BirthMomentInput.lunar_date` 為 `LunarDateParts`（只有 `year` 必填，缺月、日或閏月標記時 `resolve_birth_moment` 拋 `INSUFFICIENT_INPUT`）；`lunar_to_gregorian` 的參數為四欄必填的 `LunarDateInput`（對應 openapi 同名 schema；2026-12-15，plan R9）。
-- 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone` 等內部子模組（以 Ruff `TID251` banned-api 規則或 import 檢查測試強制）。
+- 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone`、`.application`、`.data` 等內部子模組（以 Ruff `TID251` banned-api 規則與 import 檢查測試強制；`.application`、`.data` 於 2026-12-17 加入，plan M6）。HTTP 層 `hbof.calendar.api` 只由應用程式工廠 `hbof.main` 掛載。
 - `hbof.calendar` 不依賴 FastAPI；FastAPI router 位於 `hbof.calendar.api`，只由 `hbof.main` 掛載。
 
 ## 2. 組裝
@@ -57,15 +57,28 @@ class CalendarService:
 
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult: ...
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]: ...   # 依時間排序的 24 個
+    # settings 型別（2026-12-17，專案負責人核准）：與實作一致，見下方「公農曆轉換的 settings 與 rule」
     def gregorian_to_lunar(
-        self, d: date | str, *, settings: CalendarRuleSettingsInput | None = None,
+        self,
+        d: date | str,
+        *,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion: ...
     def lunar_to_gregorian(
-        self, ld: LunarDateInput, *, settings: CalendarRuleSettingsInput | None = None,
+        self,
+        ld: LunarDateInput,
+        *,
+        settings: CalendarRuleSettingsInput | Mapping[str, object] | None = None,
         timezone: str | None = None,
     ) -> LunarConversion: ...
     def lunar_year_info(self, lunar_year: int) -> LunarYearInfo: ...
+
+    # 預設設定的規則清單（2026-12-17，專案負責人核准）：唯讀，不觸發任何天文計算
+    def rule_manifest(self) -> RuleManifest: ...
+
+    # 維運方法（2026-12-17，專案負責人核准）：只預先計算年度快取，不回傳結果
+    def warm_up(self, years: Iterable[int]) -> None: ...
 ```
 
 | 方法 | 對應需求 | 可能拋出的 `CalendarErrorCode` |
@@ -75,12 +88,28 @@ class CalendarService:
 | `gregorian_to_lunar` | FR-010、FR-011、FR-014 | `INVALID_DATETIME`、`YEAR_OUT_OF_RANGE`、`UNKNOWN_RULE_SETTING`、`TIMEZONE_INVALID` |
 | `lunar_to_gregorian` | FR-010–FR-012、FR-014 | `INVALID_LUNAR_DATE`、`YEAR_OUT_OF_RANGE`、`UNKNOWN_RULE_SETTING`、`TIMEZONE_INVALID` |
 | `lunar_year_info` | FR-011 | `YEAR_OUT_OF_RANGE`（1899–2100 以外） |
+| `rule_manifest` | FR-027、FR-030（`SolarTermsResponse.rule`） | 無（不拋出 `CalendarError`） |
+| `warm_up`（維運） | FR-029、FR-034；plan R3-11（SPEC-011） | `YEAR_OUT_OF_RANGE`（1899–2100 以外，詳見下方說明） |
 
 `CalendarErrorCode` 的值就是 HTTP 錯誤碼字串，例如 `CalendarErrorCode.TIMEZONE_MISSING.value == "CAL_TIMEZONE_MISSING"`。FR-031 共 13 個 `CAL_*` 錯誤碼，其中 12 個屬領域層（即 `CalendarErrorCode` 的全部成員），`CAL_RATE_LIMITED` 屬 HTTP 層；`CAL_RATE_LIMITED` 與 8 個 `API_*` 都不會出現在程式內介面。
 
 `gregorian_to_lunar`、`lunar_to_gregorian` 回傳的 `LunarConversion` 與 `lunar_year_info` 回傳的 `LunarYearInfo`，欄位定義見 data-model §2.9（對應 openapi `LunarConversionResult`、`LunarYearInfo`）。
 
 - **`gregorian_to_lunar` 日期參數約定**（2026-12-16 修訂，plan R3-08／R3-10，SPEC-008／SPEC-010）：`d` 接受 `datetime.date` 或嚴格 `YYYY-MM-DD` 格式字串（以 `^\d{4}-\d{2}-\d{2}$` 搭配公曆月日檢核，不接受 `YYYYMMDD` 或 ISO 週日期）；非法格式或不存在日期一律由領域層拋出 `CalendarErrorCode.INVALID_DATETIME`（`CAL_INVALID_DATETIME`），HTTP router 直接傳遞字串，不重複實作日期解析驗證。
+- **公農曆轉換的 `settings` 與 `rule`**（2026-12-17，專案負責人核准；tasks T136）：
+  - `gregorian_to_lunar`、`lunar_to_gregorian` 的 `settings` 型別為 `CalendarRuleSettingsInput | Mapping[str, object] | None`（與 `BirthMomentInput.settings` 相同）。傳入 `Mapping` 時，未知鍵 `MUST` 原樣交給領域層，由領域層拋出 `CalendarErrorCode.UNKNOWN_RULE_SETTING`（`CAL_UNKNOWN_RULE_SETTING`）；HTTP router 也以此路徑把請求中的未知設定鍵交給領域層，不在 router 另行檢核。
+  - 合法但與公農曆轉換無關的流派設定（如 `true_solar_time`、`late_zi_day`、`year_boundary`）驗證合法後予以忽略（research R-10）；非法值或未知鍵仍拋出 `CAL_UNKNOWN_RULE_SETTING`。
+  - 回傳 `LunarConversion.rule`（及其 `LunarYearInfo.rule`）一律為**預設流派設定**的規則清單，即與 `rule_manifest()` 相等；即使傳入合法的無關設定，`rule` 也不反映這些設定，結果與不帶 `settings` 時完全相等。
+- **`rule_manifest()`**（2026-12-17，專案負責人核准）：回傳預設流派設定（`settings=None` 時採用的完整預設，FR-027）對應的 `RuleManifest`（data-model §2.13），供 `GET /api/v1/calendar/solar-terms/{year}` 的 `SolarTermsResponse.rule`（`hbof.calendar.api.router` 以 `serialize_solar_terms(year, terms, service.rule_manifest())` 組裝）。
+  - 唯讀：只以建構時記錄的執行期事實（`tzdb_version`、星曆 SHA-256、天文引擎版本、農曆覆寫表版本）與預設設定組裝新的不可變 `RuleManifest`；`MUST NOT` 讀寫年度快取、`MUST NOT` 觸發任何天文計算（不呼叫 events provider），也不讀取系統時鐘或環境時區。
+  - 確定性：同一 service 重複呼叫回傳相等（`==`）的物件；與 `resolve_birth_moment` 在預設設定下回傳的 `CalendarResult.rule` 相等。不拋出 `CalendarError`。
+  - 執行緒安全：不取任何鎖、不修改任何共享狀態（service 與其事實皆不可變），可與其他方法並行呼叫（§4 第 6 點）。
+- **`warm_up(years)` 維運方法**（2026-12-17，專案負責人核准）：供啟動時 `HBOF_WARMUP_YEARS` 使用（`hbof.calendar.api.router.build_service` 在 lifespan 中以 `range(START, END + 1)` 呼叫；設定層已把 `START..END` 限制在 `1900..2100`）。
+  - 依 `years` 的迭代順序，對每個年份 `Y` 先預先計算公曆 `Y` 年的 24 節氣快取，再計算農曆 `Y` 年的月表快取（會一併快取公曆 `Y−1`、`Y+1` 年節氣）；回傳 `None`，不產生任何結果物件。
+  - 只是純函式的記憶化：`MUST NOT` 改變任何方法的計算結果（呼叫前後、呼叫與否，結果皆相等，§4 第 1 點）。
+  - 年份檢核：`bool` 或非 `int` 拋出 `TypeError`（§4 第 8 點）；不在 `1899..2100` 的年份拋出 `CalendarError(CalendarErrorCode.YEAR_OUT_OF_RANGE)`（`CAL_YEAR_OUT_OF_RANGE`）。例外在第一個不合法的年份拋出，之後的年份不處理；之前已完成的年份快取保留（記憶化不影響結果）。邊界細節：`1898` 與 `2101` 在節氣快取範圍 `1898..2101` 內，會先算完該公曆年節氣、再於農曆月表檢核拋出 `CAL_YEAR_OUT_OF_RANGE`；`1898..2101` 以外的年份在任何計算前即拋出。
+  - 底層計算失敗（例如星曆 provider 例外）時原樣傳出，不寫入快取，下次請求重新計算。
+  - 執行緒安全：與其他方法共用同一組 per-year `threading.Lock` 雙重檢查快取與 provider 鎖（§4 第 6 點），可與請求並行呼叫，同一年度只計算一次。
 - **公農曆轉換端點的 `timezone` 約定**（plan R3-10，SPEC-010）：`timezone=None` 代表不帶時區（合法）；空字串 `""`、純空白字串或不在鎖定 `tzdata` 清單內的名稱拋出 `CalendarErrorCode.TIMEZONE_INVALID`（`CAL_TIMEZONE_INVALID`）。
 
 ## 4. 行為約定

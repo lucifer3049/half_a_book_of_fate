@@ -56,3 +56,7 @@ Desktop.ini
 
 # Built UI prototype (regenerate with: cd preview && npm run build)
 preview/index.html
+
+# Ephemeris & local caches (R-05: never commit .bsp; downloads/raw reference data stay local)
+*.bsp
+backend/.cache/

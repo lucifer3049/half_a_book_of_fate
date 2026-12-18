@@ -1,0 +1,51 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "equation_of_time.csv",
+    "rows": 60,
+    "content_sha256_lf": "5adff31bbef01d6b34e282614158698ba7a83e3ccdd4774077616276f9c2888e"
+  },
+  "source": "PyEphem (ephem, libastro VSOP87) equation of time (GAST - apparent RA of the Sun + 12 h - UT1)",
+  "urls": [
+    "https://pypi.org/project/ephem/",
+    "https://rhodesmill.org/pyephem/"
+  ],
+  "query_params": {
+    "package": "ephem",
+    "package_version": "4.2.1",
+    "years": [
+      1900,
+      1950,
+      2000,
+      2024,
+      2100
+    ],
+    "instants": "day 15 of every month, 04:00:00 civil UTC",
+    "formula": "EoT = (GAST - RA_sun + 12 h) - UT1, wrapped into [-12 h, +12 h); positive when apparent solar time is ahead of mean solar time",
+    "gast": "ephem.Observer(lon=0, lat=0, elevation=0, pressure=0, date=d, epoch=d).sidereal_time()",
+    "sun_ra": "ephem.Sun().compute(observer).g_ra (apparent geocentric, epoch of date)"
+  },
+  "retrieved_at": "2026-12-17T12:17:24Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_eot_reference.py",
+    "version": "1.0.0",
+    "sha256": "79b04f28972c03bd29fcadbfae4fb7f38dda502139c3e2e3d198f30337e44e0a",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "instant_utc is the system's D-TIME civil instant; pyephem_ut is the PyEphem UT (UT1) of the same physical moment: before 1972 equal (UT1); 2000: TT = civil + 32.184 s + 32 s (TAI-UTC, IERS Bulletin C), then UT = TT - ephem.delta_t (UTC); from 2017: TT = civil + 69.184 s, then UT = TT - ephem.delta_t (TT). EoT itself does not depend on the label. No Skyfield.",
+  "rounding": "eot_seconds to 0.01 s; pyephem_ut to 1 ms",
+  "license": "PyEphem / libastro: MIT",
+  "attribution": "Equation-of-time values computed with PyEphem (https://rhodesmill.org/pyephem/, MIT, Brandon Rhodes; libastro by Elwood Downey).",
+  "generated_at": "2026-12-17T12:17:24Z",
+  "sign_convention": "EoT = apparent solar time - mean solar time (early November about +16 min, mid-February about -14 min)",
+  "tolerance": "|EoT_system - EoT_reference| <= 30 s (research R-12)",
+  "columns": {
+    "instant_utc": "civil instant per D-TIME, Z",
+    "time_scale": "UT1, UTC or TT: the scale instant_utc was derived from",
+    "pyephem_ut": "PyEphem UT of the same physical moment, ms, Z",
+    "eot_seconds": "equation of time in seconds, 0.01 s"
+  },
+  "noaa": "NOAA Solar Calculator compared by hand only, never committed (terms of use unverified, plan TD-3)"
+}

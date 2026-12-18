@@ -1,0 +1,17 @@
+# Allow-list build context for backend/Dockerfile (tasks T161).
+# Only what the image needs; tests, fixtures, virtualenvs, caches and secrets never
+# enter the context.
+**
+
+!pyproject.toml
+!uv.lock
+!src/
+!scripts/
+# Optional local ephemeris for `--build-arg EPHEMERIS_LOCAL_FILE=...` (still SHA-256
+# verified at build time).
+!.cache/ephemeris/de440s.bsp
+
+**/__pycache__
+**/*.py[cod]
+**/.env
+**/.env.*

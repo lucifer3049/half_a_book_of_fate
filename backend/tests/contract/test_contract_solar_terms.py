@@ -1,0 +1,100 @@
+"""T094 (part 1): `GET /api/v1/calendar/solar-terms/{year}` against the contract.
+
+US1 #8; FR-006, FR-031, FR-036; research R-10, R-17 (tooling T011).
+
+- 200 bodies validate strictly against `SolarTermsResponse` (24 terms, rule manifest)
+  and carry `Cache-Control: public, max-age=86400`.
+- A non-integer year is a malformed request (400 `API_REQUEST_MALFORMED`); a year
+  outside 1900–2100 is 422 `CAL_YEAR_OUT_OF_RANGE`; errors are `ErrorResponse` with
+  `Cache-Control: no-store`.
+- `app.openapi()` equals the whole contract (all six operations; since T158 the
+  comparison is no longer restricted to a subset, see `test_error_code_matrix.py`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hbof.calendar import CalendarService
+from hbof.calendar.api.schemas import SolarTermsResponse
+from hbof.main import create_app
+from hbof.shared.config import AppSettings, Environment
+from hbof.shared.errors import ErrorResponse
+
+type JSON = Any
+Validator = Callable[[type[Any], str | bytes], Any]
+Differ = Callable[[dict[str, JSON], dict[str, JSON]], list[str]]
+
+PATH = "/api/v1/calendar/solar-terms/{year}"
+SETTINGS = AppSettings(
+    env=Environment.DEVELOPMENT, rate_limit_per_minute=10_000, rate_limit_burst=10_000
+)
+
+
+@pytest.fixture
+def client(calendar_service: CalendarService) -> TestClient:
+    return TestClient(create_app(SETTINGS, calendar_service=calendar_service))
+
+
+def test_openapi_equals_the_contract(
+    calendar_service: CalendarService,
+    openapi_contract: dict[str, JSON],
+    openapi_diff: Differ,
+) -> None:
+    actual = create_app(SETTINGS, calendar_service=calendar_service).openapi()
+    assert openapi_diff(openapi_contract, actual) == []
+
+
+@pytest.mark.parametrize("year", [1900, 2024, 2100])
+def test_solar_terms_response(
+    client: TestClient, response_validator: Validator, year: int
+) -> None:
+    response = client.get(f"/api/v1/calendar/solar-terms/{year}")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.headers["cache-control"] == "public, max-age=86400"
+    body = response_validator(SolarTermsResponse, response.content)
+    assert body.year == year
+    assert len(body.terms) == 24
+    assert body.rule.calendar_rule_version == "1.0.0"
+    assert body.rule.version_summary_code == (
+        "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+    )
+
+
+def test_2024_lichun_over_http(client: TestClient) -> None:
+    terms = client.get("/api/v1/calendar/solar-terms/2024").json()["terms"]
+    lichun = next(term for term in terms if term["code"] == "lichun")
+    assert lichun == {
+        "code": "lichun",
+        "kind": "jie",
+        "longitude_deg": 315,
+        "instant_utc": "2024-02-04T08:27:00Z",
+    }
+
+
+@pytest.mark.parametrize("year", ["abc", "2024.5", "2024.0", "1e3", "true", "%20"])
+def test_non_integer_year_is_malformed(
+    client: TestClient, response_validator: Validator, year: str
+) -> None:
+    response = client.get(f"/api/v1/calendar/solar-terms/{year}")
+    assert response.status_code == 400
+    assert response.headers["cache-control"] == "no-store"
+    body = response_validator(ErrorResponse, response.content)
+    assert body.error.code.value == "API_REQUEST_MALFORMED"
+
+
+@pytest.mark.parametrize("year", [1899, 2101, 0, -1, 99999])
+def test_year_out_of_range(
+    client: TestClient, response_validator: Validator, year: int
+) -> None:
+    response = client.get(f"/api/v1/calendar/solar-terms/{year}")
+    assert response.status_code == 422
+    assert response.headers["cache-control"] == "no-store"
+    body = response_validator(ErrorResponse, response.content)
+    assert body.error.code.value == "CAL_YEAR_OUT_OF_RANGE"
+    assert response.json()["error"]["details"] == {}

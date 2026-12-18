@@ -1,35 +1,28 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 2.0.0（MAJOR：重新定義權威順序、擴充 NON-NEGOTIABLE 核心資安底線、修正測試資料與驗證原則矛盾、釐清元辰宮確定性與危機攔截邊界、將模組規格細節移出憲法、拆層技術棧鎖定層級並重構 CI 與審查關卡）
-- Modified principles:
-  - I. 規格驅動與可追溯 → I. 規格驅動、權威順序與可追溯（明定雙軌權威與輕量變更邊界）
-  - II. 盤面事實由確定性引擎產生，不可虛構 → II. 確定性計算核心與解讀分離（NON-NEGOTIABLE；釐清元辰宮確定性映射與兩段式快照邊界、補入歷史時區／DST 與公農曆轉換要求）
-  - III. 流派與規則版本一律參數化、明示、不混用（移除欄位名與版本範例硬編碼，釐清元辰宮預設不收生日）
-  - IV. 結論附證據；不確定就明說（移出特定模組固定 UI 文案與具體輸入清單，保留通用可驗證原則）
-  - V. 測試先行 → V. 測試先行與驗證誠信（NON-NEGOTIABLE；補入 tasks 測試前置與 Red 驗證要求、修正節氣邊界測試防循環驗證、整合驗證誠信條款、移出素材章節號清單）
-  - VI. 安全與倫理紅線（NON-NEGOTIABLE；補入輸入端危機前置攔截與誤判確認流程、輸出端改寫後二次檢核、覆蓋全站自由文字與追問）
-  - VII. 隱私與資訊安全（核心安全底線升格為 NON-NEGOTIABLE；修正測試資料禁令與原則 V 矛盾；補入 TLS、Prompt Injection、第三方 AI 禁訓練政策、API 限流、XSS/CORS、依賴漏洞治理與無狀態／持久化認證邊界）
-  - VIII. 架構分層與簡單優先（允許模組拆為多個 Feature Spec、放寬共用橫切無狀態基礎設施、合併重複條款）
-- Modified / Consolidated sections:
-  - 技術棧與依賴規範（拆分為已確認核心技術棧與預設建議工具鏈；移出強制 CodeQL 與預鎖 Tailwind CSS；新增 LLM 抽象、離線測試隔離與優雅降級規範）
-  - 領域與內容約束 ＋ API、資料與使用者體驗標準 → 整併精簡為「契約、資料與跨模組工程標準」（移除錯誤引用的 §17.3 錯誤代碼與過細實作規格）
-  - 開發流程與品質關卡（補齊 Verification、依適用範圍分級 CI 關卡、收斂獨立審查為設計定案前與合併前兩關、區分正式上線關卡）
-  - Governance（修訂程序補入專案負責人核准、統一偏離豁免紀錄與核准要求、執行期指引改採工具中立 `AGENTS.md`）
-- Removed sections: 領域與內容約束（核心原則已併入原則 II／III 與「契約、資料與跨模組工程標準」，模組實作細節移交各 Feature Spec）
+- Version change: 2.0.0 → 2.0.1（PATCH：勘誤；將已結案的 `TODO(MVP_SCOPE)`、`TODO(CALENDAR_LIB)` 自 Deferred TODOs 移出並就地記錄結案內容；未變更任何原則條文）
+- Amendment approval: 專案負責人 2026-12-18 明確核准（`specs/001-calendar-foundation/tasks.md` T172）
+- Modified principles: 無
+- Modified sections:
+  - 專案定位段落：`TODO(MVP_SCOPE)` 引用改為結案紀錄
+  - 技術棧與依賴規範：`TODO(CALENDAR_LIB)` 引用改為結案紀錄
 - Templates synchronized:
-  ✅ .specify/templates/overrides/tasks-template.md（新增專案覆寫：核心邏輯與演算法測試由 OPTIONAL 改為強制 TDD 先行並要求 Red 驗證與審查收尾）
-  ✅ .specify/templates/overrides/plan-template.md（新增專案覆寫：Constitution Check 覆蓋全憲法強制條款，Complexity Tracking 新增專案負責人核准欄並標註 NON-NEGOTIABLE 不可豁免）
+  ✅ .specify/templates/overrides/plan-template.md（無需改動）
+  ✅ .specify/templates/overrides/tasks-template.md（無需改動）
   ✅ .specify/templates/spec-template.md（無需改動）
+  ✅ AGENTS.md（憲法版本與待決事項清單同步更新）
+- Resolved TODOs:
+  - TODO(MVP_SCOPE)：專案負責人於 2026-12-12 確認結案——模組開發順序為 八字 → 紫微斗數 → 元辰宮；共用曆法基礎層獨立為 Feature `001`，八字排盤為 `002`；首版採無狀態＋規則式（不含 LLM 解讀，不持久化使用者資料）。紀錄見 `specs/001-calendar-foundation/spec.md`「範圍決策與依據」。
+  - TODO(CALENDAR_LIB)：隨 `specs/001-calendar-foundation/plan.md` OD-01 於 2026-12-14 由專案負責人核准結案——依 2026-12-13 決定的「事實 vs 規則」混合方案：時區採標準庫 `zoneinfo`＋鎖版 `tzdata`，天文事實採 Skyfield＋JPL DE440s，節氣與朔以自寫求根計算，農曆依 GB/T 33661-2017 規則自寫（Plan A）。選型證據見同目錄 `research.md` R-03。
 - Deferred TODOs:
-  - TODO(MVP_SCOPE): 首版模組開發順序與納入範圍；結案門檻：第一個 `/speckit-specify` 啟動前由專案負責人確認。
-  - TODO(CALENDAR_LIB): 天文節氣與農曆轉換實作方式（自行實作或第三方函式庫）；結案門檻：共用曆法層 `/speckit-plan` 階段確認並取得同意。
   - TODO(LLM_PROVIDER): 生成式 AI 供應商與 SDK 選型；結案門檻：首個納入 AI 解讀或追問之 `/speckit-plan` 階段確認並取得同意。
   - TODO(AUTH_STORAGE_MODEL): 使用者帳號認證授權方案與備份滾動清除期限；結案門檻：首個啟用使用者敏感資料持久化之 `/speckit-specify` 階段確認。
+- 前次修訂：1.1.0 → 2.0.0（MAJOR，2026-12-12），完整 Sync Impact Report 見 Git 歷史。
 -->
 
 # Half a Book of Fate Constitution
 
-本專案是一個命理網站，規劃中的核心產品方向涵蓋**八字**、**紫微斗數**（確定性排盤＋解讀）與**元辰宮**（依使用者自述投射的自我探索）；各版本實際納入的模組順序與功能範圍由經確認的 `spec` 決定（見 `TODO(MVP_SCOPE)`）。`專案素材/` 內的文件是命理領域知識、計算規則與倫理紅線的權威依據；本憲法規定全專案長期有效的軟體工程、安全與治理原則。
+本專案是一個命理網站，規劃中的核心產品方向涵蓋**八字**、**紫微斗數**（確定性排盤＋解讀）與**元辰宮**（依使用者自述投射的自我探索）；各版本實際納入的模組順序與功能範圍由經確認的 `spec` 決定（`TODO(MVP_SCOPE)` 已於 2026-12-12 結案，見頂部 Sync Impact Report）。`專案素材/` 內的文件是命理領域知識、計算規則與倫理紅線的權威依據；本憲法規定全專案長期有效的軟體工程、安全與治理原則。
 
 ## 規範強度定義
 
@@ -146,7 +139,7 @@ Sync Impact Report
 
 ### 依賴與外部服務治理
 
-- `SHOULD` 優先使用標準函式庫與上列既有選型；新增上表以外之第三方依賴 `MUST` 於 `plan` 說明用途、必要性、替代方案與導入維護成本，並取得專案負責人同意（天文節氣與農曆轉換方案見 `TODO(CALENDAR_LIB)`）。
+- `SHOULD` 優先使用標準函式庫與上列既有選型；新增上表以外之第三方依賴 `MUST` 於 `plan` 說明用途、必要性、替代方案與導入維護成本，並取得專案負責人同意（天文節氣與農曆轉換方案：`TODO(CALENDAR_LIB)` 已於 2026-12-14 結案，見頂部 Sync Impact Report）。
 - `MUST` 採用仍受維護的穩定版本，並以 lockfile（如 `uv.lock`、`pnpm-lock.yaml`）確保環境可重現。
 - **LLM 接入與隔離**：第三方 LLM 服務 `MUST` 透過抽象介面（Adapter）接入，避免鎖死單一供應商（見 `TODO(LLM_PROVIDER)`）；每次生成 `MUST` 記錄模型版本與 Prompt 版本；自動化測試與 CI `MUST` 以確定性 Mock／Stub 隔離外部真實 LLM 呼叫；LLM 逾時或故障時，`MUST` 保留使用者已填輸入以支援重試，且確定性排盤與規則式基礎結果 `MUST` 維持獨立可用（優雅降級）。
 
@@ -178,4 +171,4 @@ Sync Impact Report
 - **修訂程序**：提出修訂理由與影響評估 → **取得專案負責人明確核准** → 更新本檔並於頂部附 Sync Impact Report → 依語意化版本升版（`MAJOR`：刪除、重新定義原則或變更不可豁免範圍；`MINOR`：新增原則、章節或實質擴充規範；`PATCH`：措辭澄清與勘誤）→ 檢查並同步更新受影響的範本、`spec` 與 `plan`。
 - **合規檢查與執行期指引**：每次技術規劃與程式碼審查 `MUST` 核對本憲法合規性；跨 AI Agent 通用之執行期開發指引與工作流命令放在專案根目錄的工具中立指引檔（`AGENTS.md` 作為單一真相來源；特定工具檔如 `CLAUDE.md` 若存在，僅作為同步引用）。
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
+**Version**: 2.0.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-18

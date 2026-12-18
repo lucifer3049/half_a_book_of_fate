@@ -1,0 +1,395 @@
+# Backend CI for the shared calendar foundation (specs/001-calendar-foundation, tasks T019).
+#
+# - Every third-party action is pinned to a full commit SHA (tag in the trailing comment;
+#   SHAs verified 2026-12-16 with `git ls-remote` and `gh api repos/<owner>/<repo>/commits/<tag>`).
+# - Standalone binaries (Gitleaks, Trivy) are downloaded from their GitHub releases and
+#   checked against SHA-256 values pinned here (verified 2026-12-16 against each release's
+#   checksums file and recomputed locally).
+# - Network is only used in preparation steps. Test steps run with UV_OFFLINE and
+#   `uv run --no-sync`; tests/conftest.py also blocks every socket connection (T018).
+# - The weekly schedule runs the dependency scan only (plan "依賴漏洞修補政策", D3).
+# - Container (T163, T164): the `docker` job builds the runtime image with the runner's
+#   own Docker CLI (no extra action) on PRs and pushes and verifies it; `image-scan`
+#   (pushes to main, release tags `v*`, manual runs) gates on a Trivy image scan with
+#   the same pinned, SHA-256-verified Trivy binary as the `deps` job.
+# - Trivy policy (owner decision 2026-12-17; plan "依賴漏洞修補政策"): the report steps
+#   list every finding, unfixed ones included, for tracking; the gate steps use
+#   `--ignore-unfixed`, so only HIGH / CRITICAL findings with an available fix block.
+name: backend-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  schedule:
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC: weekly dependency vulnerability scan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: backend
+
+env:
+  UV_VERSION: "0.11.32"
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" # gitleaks_8.30.1_linux_x64.tar.gz
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6" # trivy_0.77.0_Linux-64bit.tar.gz
+
+jobs:
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: ruff format --check
+        run: uv run --no-sync ruff format --check .
+      - name: ruff check (includes S / flake8-bandit SAST rules)
+        run: uv run --no-sync ruff check .
+
+  type:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: pyright (strict, src/)
+        run: uv run --no-sync pyright
+
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HBOF_EPHEMERIS_PATH: ${{ github.workspace }}/backend/.cache/ephemeris/de440s.bsp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        id: ephemeris-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Fetch ephemeris (cache miss; the only step that downloads it)
+        if: steps.ephemeris-cache.outputs.cache-hit != 'true'
+        run: uv run --no-sync python scripts/fetch_ephemeris.py
+      - name: Verify cached ephemeris (cache hit; size + SHA-256, no network)
+        if: steps.ephemeris-cache.outputs.cache-hit == 'true'
+        run: uv run --no-sync python scripts/fetch_ephemeris.py
+      - name: pytest tests/unit
+        env:
+          UV_OFFLINE: "1"
+        run: uv run --no-sync pytest tests/unit
+      - name: pytest tests/reference
+        env:
+          UV_OFFLINE: "1"
+        run: |
+          # Exit code 5 = "no tests collected". Tolerated (as a warning) only while the
+          # directory has no test_*.py / *_test.py files (reference tests arrive in Phase 2C);
+          # the allowance expires by itself once the first test file lands, after which an
+          # empty collection fails the step.
+          set +e
+          uv run --no-sync pytest tests/reference
+          rc=$?
+          if [ "$rc" -eq 5 ]; then
+            if [ -n "$(find tests/reference \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit)" ]; then
+              echo "::error::tests/reference contains test files but pytest collected no tests (exit 5)"
+              exit 1
+            fi
+            echo "::warning::tests/reference has no test files yet; pytest collected no tests"
+            exit 0
+          fi
+          exit "$rc"
+      - name: pytest tests/contract
+        env:
+          UV_OFFLINE: "1"
+        run: uv run --no-sync pytest tests/contract
+      - name: pytest tests/integration
+        env:
+          UV_OFFLINE: "1"
+        run: |
+          # Exit code 5 = "no tests collected". Tolerated (as a warning) only while the
+          # directory has no test_*.py / *_test.py files (integration tests arrive with
+          # Phase 2F and later); the allowance expires by itself once the first test file
+          # lands, after which an empty collection fails the step.
+          set +e
+          uv run --no-sync pytest tests/integration
+          rc=$?
+          if [ "$rc" -eq 5 ]; then
+            if [ -n "$(find tests/integration \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit)" ]; then
+              echo "::error::tests/integration contains test files but pytest collected no tests (exit 5)"
+              exit 1
+            fi
+            echo "::warning::tests/integration has no test files yet; pytest collected no tests"
+            exit 0
+          fi
+          exit "$rc"
+
+  perf:
+    # SC-009 / research R-14: tests/perf/test_latency.py (T159) measures and prints cold and
+    # warm p50 / p95 / max and fails when p95 > 1 s. The threshold lives in the test, never
+    # here, and is not relaxed for shared runners (HBOF_WARMUP_YEARS is a deployment option).
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HBOF_EPHEMERIS_PATH: ${{ github.workspace }}/backend/.cache/ephemeris/de440s.bsp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        id: ephemeris-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Fetch ephemeris (cache miss) / verify it (cache hit)
+        run: uv run --no-sync python scripts/fetch_ephemeris.py
+      - name: pytest -m perf (records p50 / p95 / max; fails when p95 > 1 s)
+        env:
+          UV_OFFLINE: "1"
+        run: |
+          # Exit code 5 = "no tests collected". Tolerated (as a warning) only while tests/perf
+          # has no test_*.py / *_test.py files (T159 adds tests/perf/test_latency.py); the
+          # allowance expires by itself once a test file lands. From then on, exit 5 (e.g. no
+          # test marked `perf`) fails the job, as does any other non-zero exit code
+          # (including a p95 > 1 s failure).
+          set +e
+          uv run --no-sync pytest tests/perf -m perf -s -rA
+          rc=$?
+          if [ "$rc" -eq 5 ]; then
+            if [ -n "$(find tests/perf \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit)" ]; then
+              echo "::error::tests/perf contains test files but pytest -m perf collected no tests (exit 5)"
+              exit 1
+            fi
+            echo "::warning::No perf tests yet (SC-009 tests arrive with T159); nothing was measured."
+            exit 0
+          fi
+          exit "$rc"
+
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for Gitleaks
+          persist-credentials: false
+      - name: Install Gitleaks (pinned release binary, SHA-256 verified)
+        run: |
+          archive="${RUNNER_TEMP}/gitleaks.tar.gz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Gitleaks scan of the full git history
+        run: |
+          "${RUNNER_TEMP}/gitleaks" version
+          "${RUNNER_TEMP}/gitleaks" git --redact --no-banner --verbose --exit-code 1 .
+
+  deps:
+    # OD-07 / T009: Trivy fs supports uv.lock, so pip-audit is not used. --include-dev-deps
+    # puts the dev and tools groups in scope. Runs on PRs, pushes and the weekly schedule.
+    # Findings are remediated per plan "依賴漏洞修補政策" (Critical 7 days, High 30 days).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Trivy (pinned release binary, SHA-256 verified)
+        run: |
+          archive="${RUNNER_TEMP}/trivy.tar.gz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" trivy
+      - name: Trivy report (all severities, informational)
+        run: |
+          "${RUNNER_TEMP}/trivy" --version
+          "${RUNNER_TEMP}/trivy" fs --scanners vuln --include-dev-deps uv.lock
+      - name: Trivy gate (fail on fixable HIGH / CRITICAL)
+        run: >-
+          "${RUNNER_TEMP}/trivy" fs --scanners vuln --include-dev-deps
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update
+          uv.lock
+
+  docker:
+    # T163 / T164 (quickstart §6): build the runtime image and verify it — non-root user,
+    # the tools group (lunar_python, ephem) not importable, /healthz answered from inside
+    # a `--network none`, read-only container, and a wrong-checksum ephemeris failing the
+    # build. The ephemeris comes from the same cache as the test job when available and
+    # is SHA-256 verified inside the build either way.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: .
+    env:
+      IMAGE: hbof-calendar:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("backend/src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: docker build (uv sync --locked --no-dev --no-group tools)
+        run: |
+          docker version
+          args=()
+          if [ -f backend/.cache/ephemeris/de440s.bsp ]; then
+            args+=(--build-arg EPHEMERIS_LOCAL_FILE=.cache/ephemeris/de440s.bsp)
+          fi
+          docker build -f backend/Dockerfile -t "$IMAGE" "${args[@]}" backend
+      - name: Runs as a non-root user
+        run: |
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "uid=${uid}"
+          test "$uid" != "0"
+      - name: Tools group is not importable in the runtime image
+        run: |
+          docker run --rm --network none --entrypoint python "$IMAGE" -c \
+            "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) is None for m in ('lunar_python', 'ephem')) else 1)"
+      - name: /healthz from inside a --network none, read-only container
+        run: |
+          docker run -d --name hbof-ci --network none --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            -e HBOF_ENV=development "$IMAGE"
+          ok=""
+          for _ in $(seq 1 30); do
+            if docker exec hbof-ci python -c \
+              "import json, urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3); assert r.status == 200; assert json.load(r)['status'] == 'ok'"; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          docker logs hbof-ci
+          docker rm -f hbof-ci
+          test -n "$ok"
+      - name: A wrong-checksum ephemeris fails the build
+        run: |
+          # pyproject.toml is not DE440s: size and SHA-256 differ from the manifest.
+          if docker build -f backend/Dockerfile -t hbof-calendar:bad-ephemeris \
+            --build-arg EPHEMERIS_LOCAL_FILE=pyproject.toml backend; then
+            echo "::error::the image built with an ephemeris that fails the manifest checksum"
+            exit 1
+          fi
+          echo "build failed as expected"
+
+  image-scan:
+    # main / release gate (constitution "開發流程與品質關卡"; research R-16): Trivy image
+    # scan of the runtime image. Same pinned Trivy binary as the deps job.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: .
+    env:
+      IMAGE: hbof-calendar:scan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("backend/src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: docker build
+        run: |
+          args=()
+          if [ -f backend/.cache/ephemeris/de440s.bsp ]; then
+            args+=(--build-arg EPHEMERIS_LOCAL_FILE=.cache/ephemeris/de440s.bsp)
+          fi
+          docker build -f backend/Dockerfile -t "$IMAGE" "${args[@]}" backend
+      - name: Install Trivy (pinned release binary, SHA-256 verified)
+        run: |
+          archive="${RUNNER_TEMP}/trivy.tar.gz"
+          curl -sSfL --retry 3 -o "$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" trivy
+      - name: Trivy image report (all severities, informational)
+        run: |
+          "${RUNNER_TEMP}/trivy" --version
+          "${RUNNER_TEMP}/trivy" image --scanners vuln "$IMAGE"
+      - name: Trivy image gate (fail on fixable HIGH / CRITICAL)
+        run: >-
+          "${RUNNER_TEMP}/trivy" image --scanners vuln
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update
+          "$IMAGE"
