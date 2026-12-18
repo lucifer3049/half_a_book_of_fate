@@ -70,13 +70,34 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:${PATH}" \
     HBOF_EPHEMERIS_PATH=/opt/hbof/ephemeris/de440s.bsp
 
+# Debian security updates, applied on every build: the python:3.14-slim tag can lag
+# behind the archive (first push-to-main image scan, run 50285535477: passwd /
+# login.defs 1:4.17.4-2, CVE-2026-150246, fixed in 1:4.17.5-0+deb13u1). A general
+# `upgrade` (not per-package pins) keeps the installed package set and picks up future
+# fixes on rebuild; the package lists are removed afterwards. Runs before useradd.
+RUN set -eu; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
+# The app runs from /opt/venv (include-system-site-packages = false) and never needs
+# the base image's pip. Its vendored pkg_resources is declared as setuptools 70.3.0 in
+# pip/_vendor/bom.cdx.json, which Trivy reads as a third-party SBOM (CVE-2025-47273).
+RUN python -m pip uninstall --yes --no-input --disable-pip-version-check \
+        --root-user-action=ignore pip
+
 RUN groupadd --system --gid 10001 hbof \
     && useradd --system --uid 10001 --gid hbof --no-create-home \
         --home-dir /nonexistent --shell /usr/sbin/nologin hbof
 
 # The builder runs as root; the runtime user 10001 only needs to read. The ephemeris
 # is pinned to 0444 here as well (fetch_ephemeris.py already sets it): the first CI
-# run failed with a root-owned 0600 file (tasks T164).
+# run failed with a root-owned 0600 file (tasks T164). Its directories are created
+# first, root-owned 0755: newer BuildKit (seen on Docker 29.8.0 / buildx 0.37.0, not on
+# CI's Docker 28.0.4) applies `COPY --chmod` to the parent directories a COPY creates,
+# which left /opt/hbof as 0444 and untraversable for uid 10001.
+RUN install -d -o root -g root -m 0755 /opt/hbof /opt/hbof/ephemeris
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=root:root --chmod=0444 \
     /opt/hbof/ephemeris/de440s.bsp /opt/hbof/ephemeris/de440s.bsp

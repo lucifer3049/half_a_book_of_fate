@@ -309,7 +309,7 @@ T172 合併核准時，專案負責人於 **2026-12-18** 在對話中核准下�
 | M8（T171 §6；FR-030 與憲法原則 III） | spec FR-030「首次發布前」例外（M3）**不構成**對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離：未發布的規則版本沒有需要依舊版本重算比對的歷史結果；`ROK` 屬地區規則資料。不需 Complexity Tracking 條目 | Approved 2026-12-18 — 專案負責人 | 本檔 Constitution Check III-3；spec FR-030、Clarifications Session 2026-12-17 |
 | M9（T172 第 6 項） | 首次 CI 的 Gitleaks 命中與 `docker` 失敗視為**已清除**：Gitleaks 命中皆為已查證的誤報，以只涵蓋該指紋的 `.gitleaksignore` 處理；`docker` 失敗已以回歸測試修正並經 CI 驗證。不需再次審查，T171 裁決維持 APPROVED WITH WARNINGS | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §9；tasks T164、T172 |
 | M10（T171 §6；憲法 Sync Impact Report） | 憲法 PATCH 修訂（2.0.0 → 2.0.1）：已結案的 `TODO(MVP_SCOPE)`（2026-12-12）與 `TODO(CALENDAR_LIB)`（OD-01，2026-12-14）移出 Deferred TODOs 並就地記錄結案內容；不改任何原則條文 | Approved 2026-12-18 — 專案負責人 | `.specify/memory/constitution.md`（Sync Impact Report、Version 2.0.1）；`AGENTS.md` |
-| M11（plan「依賴漏洞修補政策」，D3） | 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過。`image-scan` job 只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR 上未執行；合併後第一次推送到 `main` 時 `MUST` 確認其結果，列為合併後追蹤，**不視為已完成** | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §5、§9；tasks T172 |
+| M11（plan「依賴漏洞修補政策」，D3） | 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過。`image-scan` job 只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR 上未執行；合併後第一次推送到 `main` 時 `MUST` 確認其結果，列為合併後追蹤，**不視為已完成**。2026-12-18 合併後首次執行（run `50285535477`）失敗（3 筆已有修補的 HIGH），已修正、CI 重跑待補，見 `verification-report.md` §10 | Approved 2026-12-18 — 專案負責人 | `verification-report.md` §5、§9、§10；tasks T172 |
 
 ### 後續追蹤（不屬本 Feature 任務）
 
