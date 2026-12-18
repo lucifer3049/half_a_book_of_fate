@@ -11,7 +11,6 @@ checks on Debian security upgrades and on removing the base image's pip.
 
 from __future__ import annotations
 
-import re
 import shlex
 import stat
 from dataclasses import dataclass
@@ -110,6 +109,43 @@ def test_runtime_ephemeris_copy_is_read_only_and_world_readable() -> None:
     assert mode & write_any == 0, f"ephemeris must not be writable: {oct(mode)}"
 
 
+def simple_commands(cmd: str) -> list[list[str]]:
+    """Split a RUN command into simple commands at `;`, `&&`, `||` and `|`."""
+    lexer = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    commands: list[list[str]] = [[]]
+    for token in lexer:
+        if token and set(token) <= set(";&|"):
+            commands.append([])
+        else:
+            commands[-1].append(token)
+    return [words for words in commands if words]
+
+
+def install_dir_mode(words: list[str], target_dir: str) -> int | None:
+    """Mode of an `install -d ... -m <mode> ... <target_dir>` command, else None."""
+    if words[:1] != ["install"] or "-d" not in words or target_dir not in words:
+        return None
+    if "-m" not in words or words.index("-m") + 1 >= len(words):
+        return None
+    value = words[words.index("-m") + 1]
+    return int(value, 8) if value.isdigit() else None
+
+
+def test_simple_command_helpers() -> None:
+    cmd = "set -eu; install -d -o root -g root -m 0755 /a /a/b && echo 'x; y' | cat"
+    assert simple_commands(cmd) == [
+        ["set", "-eu"],
+        ["install", "-d", "-o", "root", "-g", "root", "-m", "0755", "/a", "/a/b"],
+        ["echo", "x; y"],
+        ["cat"],
+    ]
+    install = simple_commands(cmd)[1]
+    assert install_dir_mode(install, "/a/b") == 0o755
+    assert install_dir_mode(install, "/c") is None
+    assert install_dir_mode(["install", "-d", "/a/b"], "/a/b") is None
+
+
 def test_runtime_ephemeris_directories_exist_traversable_before_the_copy() -> None:
     # Newer BuildKit applies `COPY --chmod` to the parent directories a COPY creates
     # (found 2026-12-18 on Docker 29.8.0 / buildx 0.37.0: /opt/hbof became dr--r--r--
@@ -122,17 +158,14 @@ def test_runtime_ephemeris_directories_exist_traversable_before_the_copy() -> No
         if i.stage == "runtime" and i.keyword == "RUN"
     ]
     target_dir = str(Path(copy.args[-1]).parent.as_posix())
-    match = next(
-        (
-            m
-            for cmd in before_copy
-            if target_dir in cmd
-            and (m := re.search(r"install -d (?:-\S+ \S+ )*-m (\d{3,4})\b", cmd))
-        ),
-        None,
-    )
-    assert match, f"runtime stage must `install -d -m <mode>` {target_dir} before COPY"
-    mode = int(match.group(1), 8)
+    modes = [
+        mode
+        for cmd in before_copy
+        for words in simple_commands(cmd)
+        if (mode := install_dir_mode(words, target_dir)) is not None
+    ]
+    assert modes, f"runtime stage must `install -d -m <mode>` {target_dir} before COPY"
+    mode = modes[0]
     write_other = stat.S_IWGRP | stat.S_IWOTH
     assert mode & stat.S_IROTH and mode & stat.S_IXOTH, oct(mode)
     assert mode & write_other == 0, f"ephemeris directory is writable: {oct(mode)}"
@@ -146,10 +179,12 @@ def test_runtime_ephemeris_directories_exist_traversable_before_the_copy() -> No
 # image's pip ships for its vendored pkg_resources. The runtime never needs pip.
 
 
-def runtime_root_runs() -> list[str]:
+def runtime_root_runs(text: str | None = None) -> list[str]:
     """Runtime-stage RUN commands that run as root, before the first `USER`."""
+    if text is None:
+        text = DOCKERFILE.read_text(encoding="utf-8")
     commands: list[str] = []
-    for i in parse_instructions(DOCKERFILE.read_text(encoding="utf-8")):
+    for i in parse_instructions(text):
         if i.stage != "runtime":
             continue
         if i.keyword == "USER":
@@ -180,13 +215,56 @@ def test_runtime_stage_upgrades_before_creating_the_runtime_user() -> None:
     assert upgrade < useradd, "passwd must be upgraded before useradd runs"
 
 
-PIP_SELF_UNINSTALL = re.compile(r"-m pip uninstall (?:--?\S+ )*pip(?:\s|;|&|$)")
+PIP_UNINSTALL = ["-m", "pip", "uninstall"]
 
 
-def test_runtime_stage_uninstalls_the_base_image_pip_as_root() -> None:
-    removals = [cmd for cmd in runtime_root_runs() if PIP_SELF_UNINSTALL.search(cmd)]
+def pip_self_uninstall_flags(runs: list[str]) -> list[list[str]]:
+    """Flags of every `... -m pip uninstall [flags] pip` simple command in `runs`."""
+    found: list[list[str]] = []
+    for cmd in runs:
+        for words in simple_commands(cmd):
+            for start in range(len(words)):
+                if words[start : start + len(PIP_UNINSTALL)] != PIP_UNINSTALL:
+                    continue
+                rest = words[start + len(PIP_UNINSTALL) :]
+                if "pip" in [w for w in rest if not w.startswith("-")]:
+                    found.append([w for w in rest if w.startswith("-")])
+    return found
+
+
+def assert_runtime_uninstalls_pip(text: str | None = None) -> None:
+    removals = pip_self_uninstall_flags(runtime_root_runs(text))
     assert removals, (
         "runtime stage must uninstall the base image's pip (vendored setuptools "
         "70.3.0 via pip/_vendor/bom.cdx.json)"
     )
-    assert any(re.search(r"\s(?:--yes|-y)\s", cmd) for cmd in removals), removals
+    assert any("--yes" in flags or "-y" in flags for flags in removals), removals
+
+
+def test_pip_uninstall_check_on_synthetic_dockerfiles() -> None:
+    base = (
+        "FROM python AS runtime\n"
+        "RUN set -eu; apt-get update; apt-get upgrade -y\n"
+        "{extra}"
+        "USER 10001:10001\n"
+        "RUN python -m pip uninstall --yes pip\n"
+    )
+    with pytest.raises(AssertionError, match="must uninstall the base image's pip"):
+        assert_runtime_uninstalls_pip(base.format(extra=""))
+    with pytest.raises(AssertionError):
+        assert_runtime_uninstalls_pip(
+            base.format(extra="RUN python -m pip uninstall pip\n")
+        )
+    with pytest.raises(AssertionError):
+        assert_runtime_uninstalls_pip(
+            base.format(extra="RUN python -m pip uninstall --yes pipx\n")
+        )
+    assert_runtime_uninstalls_pip(
+        base.format(
+            extra="RUN python -m pip uninstall --yes \\\n    --no-input pip && true\n"
+        )
+    )
+
+
+def test_runtime_stage_uninstalls_the_base_image_pip_as_root() -> None:
+    assert_runtime_uninstalls_pip()
