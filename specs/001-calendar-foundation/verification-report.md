@@ -1,6 +1,6 @@
 # 驗證報告：曆法基礎層（001-calendar-foundation）
 
-- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新；2026-12-18 依 PR #1 的 CI 結果與 T172 合併核准更新（§4、§5、§8、§9）；2026-12-18 依合併後首次推送到 `main` 的 `image-scan` 失敗與修正更新（§4、§5、§9、§10）；2026-12-18 依 PR #2 合併後 `main` 的 CI 結果結案 `image-scan` 合併後追蹤（§4、§5、§9、§10）
+- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新；2026-12-18 依 PR #1 的 CI 結果與 T172 合併核准更新（§4、§5、§8、§9）；2026-12-18 依合併後首次推送到 `main` 的 `image-scan` 失敗與修正更新（§4、§5、§9、§10）；2026-12-18 依 PR #2 合併後 `main` 的 CI 結果結案 `image-scan` 合併後追蹤（§4、§5、§9、§10）；2026-12-18 依專案負責人決定讓 `image-scan` 也在 PR 上執行（plan M12）更新（§5、§11）
 - 日期：2026-12-17
 - 分支與 commit：§2–§6 的初版結果在分支 `001-phase8-polish`（基於 `5311908`）上執行，Phase 8 變更其後已提交為 `8af9df7`；`ROK` 補正為 `53a6f44`，Phase 9 審查報告為 `1048754`。目前分支為 `001-phase9-review`。§2a 的重跑在 `1048754` 加上 T172 合併前補正（尚未提交）的工作目錄上執行。
 - 原則：本報告只記錄**實際執行**的指令與其輸出；未執行的項目明確標示「未執行」與原因（tasks「`MUST NOT` 捏造測試、建置、掃描或驗證結果」）。
@@ -94,7 +94,7 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 - [x] runtime image 內無法 import `lunar_python`、`ephem`——步驟「Tools group is not importable in the runtime image」
 - [x] `--network none`＋唯讀檔案系統啟動後，以 Python 從容器內呼叫 `/healthz` 回 200／`ok`——步驟「/healthz from inside a --network none, read-only container」
 - [x] 錯誤 checksum 的星曆使建置失敗——步驟「A wrong-checksum ephemeris fails the build」
-- [x] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）——PR 上依設計略過。合併後首次執行（run `50285535477`）失敗，已修正並於本機 WSL2 驗證；分支手動觸發 run `50288472050`（`20322ff`）通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` 的步驟「Trivy image gate (fail on fixable HIGH / CRITICAL)」通過（§10）
+- [x] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）——PR #1 時依當時設計於 PR 略過（2026-12-18 起 PR 上亦執行，§11）。合併後首次執行（run `50285535477`）失敗，已修正並於本機 WSL2 驗證；分支手動觸發 run `50288472050`（`20322ff`）通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` 的步驟「Trivy image gate (fail on fixable HIGH / CRITICAL)」通過（§10）
 
 其他未驗證之處：
 
@@ -108,7 +108,7 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 |---|---|
 | Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報、第二次 2 筆自身造成的誤報，皆以指紋忽略；第三次執行（`fb10d53`）通過，見 §9 |
 | Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；PR #1 三次 CI 皆通過（無已有修補的 HIGH／CRITICAL） |
-| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy）；PR 上依設計略過；合併後第一次推送到 `main`（`4362e15`，run `50285535477`）**失敗**：3 筆已有修補的 HIGH（`passwd`／`login.defs` CVE-2026-150246、pip 內嵌 SBOM 的 `setuptools` 70.3.0 CVE-2025-47273）；已修正，本機 WSL2 Docker 驗證見 §10；分支手動觸發 run `50288472050`（`20322ff`）`image-scan` 通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` **通過**，合併後追蹤已結案 |
+| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy）；PR #1、PR #2 時依當時設計於 PR 略過（2026-12-18 起 PR 上亦執行，plan M12，見 §11）；合併後第一次推送到 `main`（`4362e15`，run `50285535477`）**失敗**：3 筆已有修補的 HIGH（`passwd`／`login.defs` CVE-2026-150246、pip 內嵌 SBOM 的 `setuptools` 70.3.0 CVE-2025-47273）；已修正，本機 WSL2 Docker 驗證見 §10；分支手動觸發 run `50288472050`（`20322ff`）`image-scan` 通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` **通過**，合併後追蹤已結案 |
 | Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）。已在 GitHub 執行：`deps` 閘門於 PR #1 起各次 CI 通過；`image-scan` 閘門於 run `50285535477` 失敗（§10），修正後於 run `50288472050`（分支手動觸發）與 run `50290814650`（`main`，`dae79f5`）通過 |
 | CodeQL（`codeql.yml`） | 首次與第二次 CI 各 1 筆 high（`py/clear-text-logging-sensitive-data`，來源為測試變數名稱啟發式），已修正；第三次執行（`fb10d53`，`codeql` run `50107959880`）通過，PR merge ref（`refs/pull/1/merge`）上開啟中的 CodeQL 告警 0，見 §9 |
 | GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），第二次執行於 `4da4d5c`，第三次執行於 `fb10d53` **全部通過**（`image-scan` 依設計於 PR 略過）；見 §9 |
@@ -233,3 +233,12 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 - **PR #2 的 CI（`a3b533e`）**：`backend-ci` run `50290281340` 的 `lint`、`type`、`test`、`perf`、`secrets`、`deps`、`docker` 通過，`image-scan` 依設計於 PR 略過；`codeql` run `50290281332` 通過，`refs/pull/2/merge` 上開啟中的 CodeQL 告警 0。
 - **合併後推送到 `main`：已通過（2026-12-18）**。PR #2 由專案負責人合併到 `main`（merge commit `dae79f5`）：`backend-ci` run `50290814650` 結論 success，`lint`、`type`、`test`、`perf`、`deps`、`secrets`、`docker`、`image-scan` 全部 success；`codeql` run `50290814751` success。`image-scan` 合併後追蹤據此結案。以上 run 結果依 `gh run view` 轉記。
 - 之後的建置可能因 Trivy 漏洞資料庫更新而出現新的發現（例如 base image 其他套件），屆時依 plan「依賴漏洞修補政策」處理。
+
+## 11. `image-scan` 改於 PR 上執行（2026-12-18）
+
+- **決定**：專案負責人 2026-12-18 於對話中決定（AI 依負責人指示代填；plan M12）：`image-scan` job `MUST` 也在 `pull_request` 上執行，讓已有修補的 HIGH／CRITICAL 映像漏洞在合併前即被攔下。背景：PR #1 時 `image-scan` 依當時設計於 PR 略過，合併後 `main` 才因 3 筆已有修補的 HIGH 轉紅（§10）。
+- **變更**：`.github/workflows/backend-ci.yml` 的 `image-scan` 由 `if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'` 改為 `if: github.event_name != 'schedule'`（與 `docker` 等 job 相同寫法）：PR、push 到 `main`／`v*` tag、手動觸發皆執行，每週排程不執行。閘門旗標（`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`）、job 權限（workflow 層級 `contents: read`）、`needs`（無）、concurrency 皆不變；未新增或變更任何 action 釘選。`image-scan` 仍自行建置映像，不重用 `docker` job 的映像（重用需 `docker save` 加 artifact 上傳／下載 action，本 workflow 未釘選）；job 不使用 secrets，觸發為 `pull_request`（非 `pull_request_target`），fork PR 照常執行且拿不到 secrets。檔頭註解同步更新。
+- **測試**：新增 `backend/tests/unit/test_backend_ci_workflow.py`（8 項；PyYAML 不是專案依賴，依檔案固定的兩格縮排讀取所需的行）：`image-scan` 在 `pull_request`、`push`、`workflow_dispatch` 執行、排程不執行、不使用 secrets、閘門旗標不變。Red：workflow 變更前 1 failed／7 passed（`test_image_scan_runs_on[pull_request]`），Green：8 passed，見 tasks.md Red／Green 紀錄。
+- **YAML 解析**：以 repo 外的系統 Python（PyYAML 6.0.3）`yaml.safe_load` 解析通過：`on` 觸發為 `pull_request`、`push`、`schedule`、`workflow_dispatch`；`image-scan` 的 `if` 為 `github.event_name != 'schedule'`，閘門指令如預期。
+- **本機關卡（`backend/`，Windows）**：`uv run ruff check .` 通過；`uv run ruff format --check .` 150 files 已格式化；`uv run pyright` 0 errors；`uv run pytest -q -p no:cacheprovider` 3150 passed、1 skipped、3 deselected（180.83 s；3150＝3142＋8 項新 workflow 靜態測試）。
+- **CI 結果**（PR #4，`8fe273b`）：`backend-ci` run `50295446582`（event `pull_request`）conclusion success，`image-scan` 首次在 `pull_request` 事件執行並通過（36 s），其餘 job（lint、type、test、perf、deps、secrets、docker）皆通過；`codeql` run `50295446809` 通過，`refs/pull/4/merge` 上開啟中 CodeQL 告警 0。`secrets` job 在 GitHub check 清單一度顯示 pending，但 job API 回報 conclusion success（12:29:29Z 完成），日誌為 `33 commits scanned` / `no leaks found`，屬 GitHub 端狀態顯示不一致。

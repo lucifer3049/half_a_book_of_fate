@@ -564,7 +564,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 | SAST（進階） | GitHub CodeQL（公開 repo 免費；私有 repo 需 GitHub Advanced Security）。依 repo 可見性決定（OD-08） | 否（GitHub 服務） |
 | 密鑰掃描 | Gitleaks（直接執行 binary；`gitleaks-action` 對組織帳號需要授權金鑰〔一般性已知事項，未逐字查證〕） | 否（建議工具鏈） |
 | 依賴漏洞 | Trivy `fs` 掃描 `uv.lock`（T009 已證實支援，見下方）；不支援時才改用 **pip-audit 2.10.1**（Apache-2.0，2026-06-10，PyPA）掃 `uv export` 的需求檔。觸發：PR，以及每週排程（`schedule` cron）；修補時限見下方 | 否：T009 證實 Trivy 支援 `uv.lock`，不加入 pip-audit（OD-07） |
-| 容器映像掃描（main／發版關卡） | Trivy image | 否 |
+| 容器映像掃描（main／發版關卡；2026-12-18 起亦為 PR 關卡） | Trivy image（`image-scan` job）。觸發：PR、push 到 `main`、`v*` tag、手動觸發；不含每週排程 | 否 |
 | E2E | 本功能沒有前端，依憲法「尚無對應前端……不偽造通過」暫不啟用 | — |
 
 - **Trivy 對 `uv.lock` 的支援（T009，2026-12-16；T010a 寫回）**：
@@ -574,6 +574,7 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - **結論**：Trivy `fs` 支援 `uv.lock`。依 OD-07 採用 Trivy，**不**加入 pip-audit，`pyproject.toml` 不變。CI 的 deps job `MUST` 加 `--include-dev-deps`，dev 與 tools group 才會納入掃描。
 - **依賴漏洞修補時限**（憲法 VII「第三方依賴之高危漏洞 `MUST` 納入治理並限期修補」；D3，專案負責人 2026-12-15 核准；plan「依賴漏洞修補政策」）：自漏洞揭露或偵測之日起，Critical 於 7 日內、High 於 30 日內修補。依賴掃描除 PR 外每週排程執行一次，確保沒有新 PR 時也能發現新揭露的漏洞。依賴升版依 R-07 升規則版本 PATCH 並重跑全部參考測試。
 - **上游尚無修補的漏洞**（專案負責人 2026-12-17 決定；plan M5、「依賴漏洞修補政策」；T171 R-008）：`deps` 與 `image-scan` 的 Trivy 閘門步驟加 `--ignore-unfixed`，只有已有修補版本的 HIGH／CRITICAL 會阻擋；報告步驟不加此旗標，仍列出全部發現（含尚無修補者）供追蹤。不採用：維持全擋（上游未修補時 `image-scan` 可能長期紅燈，卡住合併關卡）；附到期日與核准人的 `.trivyignore`（逐筆維護成本高，且需另訂核准流程）。
+- **映像掃描也在 PR 上執行**（專案負責人 2026-12-18 決定；plan M12）：`image-scan` 原本只在 push 到 `main`／`v*` tag 與手動觸發時執行，PR #1 因此未攔下 3 筆已有修補的 HIGH，合併後 `main` 才轉紅（run `50285535477`）。現改為 `if: github.event_name != 'schedule'`，PR 上即執行同一閘門（旗標不變）。`image-scan` 自行建置映像（約多 1 分鐘）；不採用：重用 `docker` job 的映像（需 `docker save` 加 artifact 上傳／下載 action，本 workflow 尚未釘選，新增第三方 action 不划算）。不使用 secrets，fork PR 可照常執行。每週排程仍只跑 `deps`；若日後要偵測已合併映像新揭露的漏洞，可另議加入排程映像掃描。
 
 ## R-17 測試依賴
 
