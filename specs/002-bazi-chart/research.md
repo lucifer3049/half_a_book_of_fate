@@ -119,7 +119,7 @@
 
 **決策**：
 
-- 命盤欄位一律可為 `null`，並以頂層 `undetermined_fields` 清單說明：每筆含欄位路徑（JSON Pointer，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、原因代碼（`HOUR_UNDETERMINED`、`DAY_UNDETERMINED`、`JIAOYUN_INSTANT_NOT_UNIQUE`、`DIRECTION_UNDETERMINED` 等）與上游代碼（001 `LimitationCode`，如有）。不以空字串、0 或猜測值代替。
+- 命盤欄位一律可為 `null`，並以頂層 `undetermined_fields` 清單說明：每筆含欄位路徑（JSON Pointer，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、原因代碼（`HOUR_PILLAR_UNDETERMINED`、`DAY_PILLAR_UNDETERMINED`、`JIAOYUN_INSTANT_NOT_UNIQUE`、`DIRECTION_UNDETERMINED` 等）與上游代碼（001 `LimitationCode`，如有）。不以空字串、0 或猜測值代替。
 - 計算時以「可判定柱集合」為單位：時柱不可判定時，整盤結構只以三柱計算並帶 `partial_basis: "WITHOUT_HOUR_PILLAR"`（FR-037）。日柱不可判定時，依賴日主的欄位整組不可判定（FR-038）。
 - 閘門與驗證條件有四態：`pass`、`fail`、`not_checked`、`undeterminable`；標籤上限規則依 FR-027 最後一點（有不可判定閘門時最高只到假從候選或假化）。
 - 候選：回應頂層 `result_kind` 為 `chart` 或 `candidates`。`candidates` 時恰兩張（`before_transition`、`after_transition`），各自是完整命盤，附分歧「節」代碼與時刻；頂層不給任何單張命盤欄位（FR-039、SC-007）。
@@ -244,8 +244,10 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 - CORS、Origin guard、安全標頭、HTTPS guard、信任代理、白名單日誌全部沿用；`CORS_ALLOW_METHODS` 已含 POST。
 - 回應不在應用層壓縮；由 TLS 邊緣代理處理（R-17）。
 - 限流與大小上限的回歸案例：同一來源在兩個前綴的額度互不消耗（雙向）、429 帶 `Retry-After`、本文 4,096 bytes 通過而 4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`、`/healthz` 豁免、兩個前綴以外的路徑行為不變。FR-050、FR-054 只要求八字超限回 429 `BAZI_RATE_LIMITED`；分桶與 4 KiB 是本計畫的技術選擇（OD-08）。
+- **兩個前綴以外的路徑**（U-02，裁決 2026-12-19）：只把 `/api/v1/bazi/` 拆成獨立 bucket；其他所有非 `/healthz` 路徑（含 `/api/v1/calendar/`、404 路徑、`/docs`）維持現行共用的曆法 bucket，超限回 `CAL_RATE_LIMITED`，行為不變。
+- **既有 001 測試的調整**（U-03、U-04，裁決 2026-12-19）：`backend/tests/unit/shared/test_errors_http.py:141` 的 `len(ErrorCode) == 21` 改為「001 的 21 碼與各自 HTTP 狀態以字面量清單斷言不變，全集為 25 碼」；`backend/tests/contract/test_contract_solar_terms.py:43–49` 與 `backend/tests/contract/test_error_code_matrix.py:765–772` 的整份文件比對改為只比對 001 自己的路徑與 schema（模組層），全站完整性由下述全站層比對承擔。001 原有的其他斷言一律保留。這是擴充而非放寬，經負責人核准。
 
-**全站 OpenAPI 契約的組合與比對**（SPEC-005）：現有契約測試以 `diff_openapi`（`backend/tests/contract/conftest.py:141`）比對「001 契約文件」與「應用程式實際產生的 OpenAPI」的全部 paths 與 schemas。002 掛上 router 後，同一個應用程式多出 `POST /api/v1/bazi/chart`，共用的 `ErrorCode` 由 21 個變 25 個；審查以記憶體合併模擬，既有比對會回報「002 路徑多出」與 `ErrorCode` 不符。處理方式採**嚴格合併契約**，兩層斷言並存：
+**全站 OpenAPI 契約的組合與比對**（SPEC-005）：現有契約測試以 `diff_openapi`（`backend/tests/contract/conftest.py:135`）比對「001 契約文件」與「應用程式實際產生的 OpenAPI」的全部 paths 與 schemas。002 掛上 router 後，同一個應用程式多出 `POST /api/v1/bazi/chart`，共用的 `ErrorCode` 由 21 個變 25 個；審查以記憶體合併模擬，既有比對會回報「002 路徑多出」與 `ErrorCode` 不符。處理方式採**嚴格合併契約**，兩層斷言並存：
 
 1. **全站層**：測試端把 001 與 002 兩份 `contracts/openapi.json` 合併成一份全站契約，再以既有 `diff_openapi` 與應用程式實際輸出做完整比對，比對規則不放寬。
    - paths：兩份的聯集；同一個路徑＋方法 `MUST NOT` 同時出現在兩份文件。實際輸出多出或缺少任一路徑都失敗，不設忽略清單。
@@ -331,7 +333,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
   - `MUST NOT` 以 pnpm 的 peer 規則覆寫（忽略或放寬 peer 範圍）讓兩者同裝。
 - **驗證**　兩處均以獨立 `pnpm-workspace.yaml` 設定 `strictPeerDependencies: true`、`engineStrict: true`，各執行 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies`。執行型別產生與檢查，待應用建立後再跑 ESLint、Vitest、Vite build 與 E2E。
 - **發布時間**　鎖檔生成時 pnpm 自動為明確指定的 `vue-router@5.7.6` 加入單一版本的 minimumReleaseAgeExclude。2026-12-19 核對 registry integrity 與鎖檔一致。等待期於臺北時間 2026-12-20 01:42:55 結束，屆時移除此項再跑 frozen install。此設定不放寬 peer 範圍，不適用其他版本。
-- **樣式（OD-03）**：Vue SFC 的 scoped CSS＋全域設計 token（CSS custom properties），移植 `preview/` 的 `tang.css`、`module.css` 水墨長卷樣式與色票；不引入 UI 元件庫或 CSS 框架。只移植八字頁用到的部分。原型 `preview/art/` 有 9 張 PNG，合計 20,150,260 bytes，其中 `brush.png` 582,159、`prints.png` 3,208,894（審查實測；先前「2–3 MB」的說法不準確）；只轉八字頁實際用到的圖，事先轉成 WebP 並提交（一次性轉換，不加入建置依賴），作為遮罩的圖須檢查透明度是否保留。WebP 的實際壓縮成效尚未量測，轉檔後記錄。
+- **樣式（OD-03）**：Vue SFC 的 scoped CSS＋全域設計 token（CSS custom properties），移植 `preview/` 的 `tang.css`、`module.css` 水墨長卷樣式與色票；不引入 UI 元件庫或 CSS 框架。只移植八字頁用到的部分。原型 `preview/art/` 有 9 張 PNG，合計 20,150,260 bytes，其中 `brush.png` 582,159、`prints.png` 3,208,894（審查實測；先前「2–3 MB」的說法不準確）；只轉八字頁實際用到的圖，事先轉成 WebP 並提交（一次性轉換，不加入建置依賴；U-05，裁決 2026-12-19：以本機 libwebp `cwebp` 轉檔，工具版本、參數與轉換前後大小記入 provenance 與驗收報告），作為遮罩的圖須檢查透明度是否保留。WebP 的實際壓縮成效尚未量測，轉檔後記錄。
 - **型別同步**：在 `frontend/tools/openapi/` 以 openapi-typescript 從 `specs/002-bazi-chart/contracts/openapi.json` 產生 `frontend/src/api/schema.gen.ts` 並提交；CI 重新產生後 `git diff --exit-code`，不同即失敗（憲法「前端型別與 OpenAPI 同步」）。
 
 **清單外依賴的必要性、替代方案與成本**（憲法「依賴與外部服務治理」；OD-02）。下列項目未逐名列在憲法「預設建議工具鏈」，專案負責人已於 2026-12-19 同意：
@@ -420,7 +422,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 - `backend-ci.yml`：沿用 lint、type、test、perf、secrets、依賴與映像掃描；`tests/` 新增的八字測試自動納入，含 R-12 的全站合併契約比對與各模組契約斷言、R-01 的匯入邊界測試（都在 PR 關卡執行）。
 - 新增 `exhaustive` job：`schedule`（每週）與 `workflow_dispatch`（手動）**兩種觸發都執行完整的 518,400 盤回歸**（R-14，OD-07），其他觸發不執行；job 以觸發條件限定，不以略過測試或縮小組合數達成。
-- 新增 `frontend-ci.yml`（`paths: frontend/**`、`specs/002-bazi-chart/contracts/**`；Node 24.18.1、pnpm 12.30.1，R-15）：主專案 `frontend/` 與工具專案 `frontend/tools/openapi/` 各自 `pnpm install --frozen-lockfile`（嚴格 peer 檢查）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 以工具專案重新產生 openapi 型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright E2E（含 axe；需後端與星曆快取，沿用 backend-ci 的星曆 cache 步驟）→ 兩個專案各自 `pnpm audit`（主專案 `--prod --audit-level high`；工具專案只有開發期依賴，稽核全部依賴）→ Trivy 掃描前端映像。
+- 新增 `frontend-ci.yml`（`paths: frontend/**`、`backend/src/**`、`specs/002-bazi-chart/contracts/**`，後端程式變動也觸發前端 E2E（U-06，裁決 2026-12-19）；Node 24.18.1、pnpm 12.30.1，R-15）：主專案 `frontend/` 與工具專案 `frontend/tools/openapi/` 各自 `pnpm install --frozen-lockfile`（嚴格 peer 檢查）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 以工具專案重新產生 openapi 型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright E2E（含 axe；需後端與星曆快取，沿用 backend-ci 的星曆 cache 步驟）→ 兩個專案各自 `pnpm audit`（主專案 `--prod --audit-level high`；工具專案只有開發期依賴，稽核全部依賴）→ Trivy 掃描前端映像。
 - `codeql.yml` 加入 `javascript-typescript` 語言。
 - PR 合併關卡：上列全部（憲法要求前端建置與元件測試；E2E 也在 PR 執行，比憲法要求的發版關卡更早攔截）。
 
