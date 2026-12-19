@@ -18,8 +18,8 @@ Variables (all optional):
   nobody; `/0` networks are rejected as wildcards.
 - `HBOF_RATE_LIMIT_PER_MINUTE` / `HBOF_RATE_LIMIT_BURST`: token-bucket refill rate and
   capacity per client (defaults 60 and 20, OD-10).
-- `HBOF_MAX_BODY_BYTES`: default request-body limit (64 KiB). The `/api/v1/calendar/`
-  prefix stays locked at 4 KiB (SPEC-013).
+- `HBOF_MAX_BODY_BYTES`: default request-body limit (64 KiB). Calendar and BaZi
+  prefixes stay locked at 4 KiB (SPEC-013, OD-08).
 - `HBOF_WARMUP_YEARS`: optional `START-END` year range to pre-compute at start-up
   (SPEC-011); disabled when empty.
 - `HBOF_EPHEMERIS_PATH`: path of the local DE440s file (quickstart).
@@ -42,6 +42,8 @@ DEFAULT_RATE_LIMIT_BURST = 20
 DEFAULT_MAX_BODY_BYTES = 64 * 1024
 CALENDAR_API_PREFIX = "/api/v1/calendar/"
 CALENDAR_MAX_BODY_BYTES = 4 * 1024
+BAZI_API_PREFIX = "/api/v1/bazi/"
+BAZI_MAX_BODY_BYTES = 4 * 1024
 # Gregorian years supported by the calendar foundation (spec FR-031 range checks).
 WARMUP_MIN_YEAR = 1900
 WARMUP_MAX_YEAR = 2100
@@ -97,6 +99,7 @@ class AppSettings:
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES
     body_limit_overrides: tuple[tuple[str, int], ...] = (
         (CALENDAR_API_PREFIX, CALENDAR_MAX_BODY_BYTES),
+        (BAZI_API_PREFIX, BAZI_MAX_BODY_BYTES),
     )
     warmup_years: WarmupYears | None = None
     ephemeris_path: Path | None = None

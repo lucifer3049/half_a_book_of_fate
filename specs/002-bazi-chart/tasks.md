@@ -126,25 +126,25 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - `uv run python -c "import hbof.calendar as c; print(c.CALENDAR_RULE_VERSION)"`。
   - 產生並保存 001 預設設定的 `version_summary_code`。
   - 〔OD-01；R-02「版本」〕
-- [ ] T013 修訂 `specs/001-calendar-foundation/contracts/python-interface.md`（OD-01 已核准）：
+- [x] T013 修訂 `specs/001-calendar-foundation/contracts/python-interface.md`（OD-01 已核准）：
   - §1 匯入清單加入 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant`。
   - §3 方法表加入 `jie_interval_at`、`moment_instants`，簽章、例外與筆數上限照 002 `contracts/python-interface.md` §7。
   - 標註修訂日期與條目。
   - 修訂後，既有的 `backend/tests/unit/calendar/test_public_interface.py` 會解析這份契約，因此應轉紅（`__all__` 不符；第 66 行的匯出數斷言由 T014 依 SPEC-002 擴充）。
   - 〔OD-01；FR-033；R-02〕
-- [ ] T014 [P] 擴充 `backend/tests/unit/calendar/test_public_interface.py`（SPEC-002，2026-12-19 負責人核准；比照 U-03、U-04，只擴充不放寬）。
+- [x] T014 [P] 擴充 `backend/tests/unit/calendar/test_public_interface.py`（SPEC-002，2026-12-19 負責人核准；比照 U-03、U-04，只擴充不放寬）。
   - 第 66 行 `len(names) == len(set(names)) == 41` 改為 45。
   - 001 原有的 41 個名稱以字面量清單保留，斷言全數仍在契約清單中；另斷言新增的恰為 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 4 個。
   - 同檔其他斷言（含 `SPEC_008_ADDITIONS`、`__all__` 與契約一致）不改。
   - 〔OD-01；FR-033；R-02；SPEC-002〕
-- [ ] T015 [P] 撰寫 `backend/tests/unit/calendar/test_ganzhi_offset.py`，測 `ganzhi_offset(gz, steps)`：
+- [x] T015 [P] 撰寫 `backend/tests/unit/calendar/test_ganzhi_offset.py`，測 `ganzhi_offset(gz, steps)`：
   - steps 取 0、±1、±59、±60、±61、±600，結果依 mod 60 循環。
   - 甲子 −1 為癸亥。
   - 傳入 `bool` 或非 `int` 時拋 `TypeError`。
   - 結果可以超出 1900–2100（純序號運算）。
-  - 預期值：在測試內寫入素材 §5.2 的六十甲子字面量序列，`MUST NOT` 以 `ganzhi_of` 推算。
+  - 預期值：在測試內寫入素材 §5.1 的六十甲子字面量序列，`MUST NOT` 以 `ganzhi_of` 推算。
   - 〔FR-033；OD-01；R-02〕
-- [ ] T016 [P] 撰寫 `backend/tests/unit/calendar/test_jie_interval_at.py`，測 `CalendarService.jie_interval_at(instant_utc)`：
+- [x] T016 [P] 撰寫 `backend/tests/unit/calendar/test_jie_interval_at.py`，測 `CalendarService.jie_interval_at(instant_utc)`：
   - naive datetime 拋 `ValueError`。
   - 查詢範圍是 `[1898 小寒, 2101 大雪)`：首界本身可以查；末界與末界之後、首界之前都拋 `ValueError`。
   - 涵蓋跨 1900 年與 2100 年的區間。
@@ -152,7 +152,8 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 預期的節時刻取 `solar_terms.csv` 中 `rounding_ambiguous=false` 的列的 `rounded_minute_utc`，不取系統輸出。
   - 回傳結構依 002 `contracts/python-interface.md` §7。
   - 〔OD-01；FR-029、FR-039；R-02；Edge Cases「支援範圍端點」〕
-- [ ] T017 [P] 撰寫 `backend/tests/unit/calendar/test_moment_instants.py`，測 `CalendarService.moment_instants(inp)`。筆數：
+  - ✅ 2026-12-19 主代理審查接受：`solar_terms.csv` 只涵蓋 1899 大雪～2101 小寒，缺 1898 小寒、2101 立冬、2101 大雪。三個界的預期值改以該 fixture 自己的兩支獨立產生工具（`build_solar_terms_shouxing.py`、`build_solar_terms_pyephem.py` 的 `rows_for_year`，不用 Skyfield、不用被測系統）離線算出，兩來源取到的分鐘相同且不在模糊區間，寫成字面量並在 docstring 註明出處；工具與 fixture 未改。
+- [x] T017 [P] 撰寫 `backend/tests/unit/calendar/test_moment_instants.py`，測 `CalendarService.moment_instants(inp)`。筆數：
   - 等級 A：1 筆，`instant_utc` 與 `CalendarResult.moment.instant_utc` 相同，`clock_local` 是去掉偏移後的同一個鐘面讀數。
   - 等級 B：一般時辰 120 筆；早子、晚子各 60 筆。
   - 等級 C、D：一般日 1,440 筆。
@@ -172,25 +173,25 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
   預期值依 IANA tzdb 轉換表手算，推導寫在測試 docstring。
   〔OD-01；FR-039；R-02、R-07〕
-- [ ] T018 建立 Red 樁並確認 Red：
+- [x] T018 建立 Red 樁並確認 Red：
   - 在 `backend/src/hbof/calendar/domain/sexagenary.py` 加入 `ganzhi_offset` 樁。
   - 在 `backend/src/hbof/calendar/domain/models.py` 加入 `MomentInstant`（frozen dataclass：`instant_utc`、`clock_local`）。
   - 在 `backend/src/hbof/calendar/application/service.py` 加入 `jie_interval_at`、`moment_instants` 樁（`raise NotImplementedError`）。
   - 在 `backend/src/hbof/calendar/__init__.py` 匯出上述名稱。
   - 執行 T015～T017 的測試並記錄 Red。T014 與 `__all__` 的契約比對屬契約解析，樁匯出後即通過，照實記錄，不要求 Red。
   - 〔OD-01〕
-- [ ] T019 實作 `ganzhi_offset`，並在 `backend/src/hbof/calendar/__init__.py` 公開匯出 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`。
+- [x] T019 實作 `ganzhi_offset`，並在 `backend/src/hbof/calendar/__init__.py` 公開匯出 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`。
   - 只新增，不改變既有函式的行為。
   - 〔FR-033；OD-01；R-02〕
-- [ ] T020 實作 `CalendarService.jie_interval_at`：
+- [x] T020 實作 `CalendarService.jie_interval_at`：
   - 包裝既有的 `hbof.calendar.domain.solar_terms.jie_interval_at`（`solar_terms.py:97`），沿用 1898–2101 年度快取。
   - 輸入正規化為 UTC 並保留秒；不合法時拋 `ValueError`。
   - 〔FR-029；OD-01；R-02〕
-- [ ] T021 實作 `CalendarService.moment_instants`：
+- [x] T021 實作 `CalendarService.moment_instants`：
   - 依 001 `clock_window` 在當地 `[start, end)` 逐個 :00 整分鐘列舉，取有效的 UTC 對應，依絕對時刻排序並去重。
   - 驗證與錯誤路徑和 `resolve_birth_moment` 共用同一段程式（必要的抽取重構不得改變任何既有結果）。
   - 〔FR-039；OD-01；R-02〕
-- [ ] T022 確認 OD-01 的 Green 與 001 凍結回歸。
+- [x] T022 確認 OD-01 的 Green 與 001 凍結回歸。
   - T014～T017 全綠。
   - 001 全部既有測試的通過數與 T012 基線相同。
   - `CALENDAR_RULE_VERSION` 仍是 `1.0.0`；預設設定的 `version_summary_code` 與 T012 相同。
@@ -201,7 +202,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### 2B. 匯入邊界、全站契約、錯誤碼、限流與本文上限
 
-- [ ] T023 [P] 擴充 `backend/tests/unit/test_architecture_boundaries.py`，新增八字邊界掃描 `scan_bazi_boundary`。
+- [x] T023 [P] 擴充 `backend/tests/unit/test_architecture_boundaries.py`，新增八字邊界掃描 `scan_bazi_boundary`。
 
   合法：
   - 唯一的例外配對是 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas`。
@@ -226,11 +227,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - `hbof.bazi.domain` 或 `hbof.bazi.application` 匯入 `hbof.calendar.api.schemas`。
 
   〔R-01；OD-01；FR-053〕
-- [ ] T024 [P] 撰寫 `backend/tests/contract/test_contract_merge.py`，測合併規則（合併函式放在 `backend/tests/contract/conftest.py`）。
+- [x] T024 [P] 撰寫 `backend/tests/contract/test_contract_merge.py`，測合併規則（合併函式放在 `backend/tests/contract/conftest.py`）。
   - 三種失敗情形各一案例：同一 path＋method 同時出現在兩份契約；白名單以外的同名 schema 內容不同；共用 schema 缺少 001 既有的列舉值或欄位。
   - 正向案例：合併 001 與 002 兩份 `contracts/openapi.json`，paths 為兩者聯集且不重複，同名 schema 共 36 個；只有 `ErrorCode`、`ErrorDetails` 兩者不同，且都在白名單內；合併後 `ErrorCode` 共 25 個（001 的 21 個加 4 個 `BAZI_*`），與 002 契約所載版本相同。
   - 〔R-12；OD-01〕
-- [ ] T025 [P] 撰寫 `backend/tests/contract/test_contract_site.py`。
+- [x] T025 [P] 撰寫 `backend/tests/contract/test_contract_site.py`。
 
   全站層：
   - `create_app(...).openapi()` 與合併後的全站契約以既有 `diff_openapi`（`backend/tests/contract/conftest.py:135`）完整比對，結果要是空清單。
@@ -246,7 +247,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 全站完整性由本檔的全站層比對承擔，001 原有的每一項斷言都要保留。
 
   〔R-12；OD-01；FR-053、FR-054〕
-- [ ] T026 [P] 擴充 `backend/tests/unit/shared/test_errors_http.py`。
+- [x] T026 [P] 擴充 `backend/tests/unit/shared/test_errors_http.py`。
   - 4 個新錯誤碼及其 HTTP 狀態：`BAZI_GENDER_REQUIRED`、`BAZI_GENDER_INVALID`、`BAZI_UNKNOWN_RULE_SETTING` 為 422，`BAZI_RATE_LIMITED` 為 429。
   - 以字面量清單斷言 001 的 21 個錯誤碼及其狀態完全不變。
   - 全集共 25 個。
@@ -255,7 +256,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 第 139–140 行以 001 契約比對整個 `ErrorCode`：改為 001 契約的 21 碼（順序與值）以保序子序列保留於全集中且不變（濾出全集中屬於 001 契約的碼，順序與值等於 001 契約；`BAZI_*` 依 002 契約排在 `CAL_*` 與 `API_*` 之間，不是前 21 碼），全集 25 碼與 002 契約的 `ErrorCode.enum` 相同。
     - 第 158–174 行 `test_error_models_match_contract_components`：`ErrorCode`、`ErrorDetails` 改比對 002 契約（全站版本），並斷言 001 契約版本的列舉值與欄位全數保留；其餘 schema（`ErrorResponse`、`ErrorBody`、`AmbiguousTimeCandidate`、`Occurrence`、`UtcOffset`）照舊比對 001 契約。
   - 〔FR-050；R-12；SPEC-002〕
-- [ ] T027 [P] 擴充 `backend/tests/unit/shared/http/test_rate_limit.py`，測依前綴分桶。
+- [x] T027 [P] 擴充 `backend/tests/unit/shared/http/test_rate_limit.py`，測依前綴分桶。
 
   兩桶互不消耗：
   - 同一來源用盡 `/api/v1/calendar/` 的額度後，`/api/v1/bazi/` 仍可通過；反向亦同。
@@ -271,31 +272,31 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 兩前綴以外的路徑（`/api/v1/calendar/`、404 路徑、`/docs` 等）維持共用曆法 bucket、回 `CAL_RATE_LIMITED`，行為不變（U-02，2026-12-19 核准）。
 
   〔OD-08；FR-050、FR-054；SC-012；R-12〕
-- [ ] T028 [P] 擴充 `backend/tests/unit/shared/http/test_body_limit.py` 與 `backend/tests/unit/shared/test_config.py`。
+- [x] T028 [P] 擴充 `backend/tests/unit/shared/http/test_body_limit.py` 與 `backend/tests/unit/shared/test_config.py`。
   - `body_limit_overrides` 含 `("/api/v1/bazi/", 4096)`，且優先於 `HBOF_MAX_BODY_BYTES`。
   - `/api/v1/bazi/chart` 本文 4,096 bytes 通過大小檢查；4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`。
   - 沒有 `Content-Length` 的分塊傳輸超過上限時，同樣回 413。
   - `backend/tests/unit/shared/test_config.py:274–276` 的 `body_limit_overrides` 精確斷言，依 SPEC-002（2026-12-19 負責人核准，只擴充不放寬）改為：保留 `(CALENDAR_API_PREFIX, CALENDAR_MAX_BODY_BYTES)`，新增 `("/api/v1/bazi/", 4096)`；同函式其餘斷言不改。
   - 〔OD-08；R-12；SPEC-002〕
-- [ ] T029 確認 T023～T028 為 Red。
+- [x] T029 確認 T023～T028 為 Red。
   - 掃描器 `scan_bazi_boundary` 與合併函式先建 `raise NotImplementedError` 樁；錯誤碼與設定以斷言失敗呈現。
   - 記錄 Red。
   - 〔憲法紅燈先行〕
-- [ ] T030 [P] 實作 `backend/tests/unit/test_architecture_boundaries.py` 中的 `scan_bazi_boundary`，並在 `scan_calendar_boundary` 加入 T023 的唯一配對放行（SPEC-002）。
+- [x] T030 [P] 實作 `backend/tests/unit/test_architecture_boundaries.py` 中的 `scan_bazi_boundary`，並在 `scan_calendar_boundary` 加入 T023 的唯一配對放行（SPEC-002）。
   - `CALENDAR_API_IMPORTERS` 維持 `{"hbof.main"}`。
   - `hbof.bazi.*` 內部路徑的禁令只由 AST 測試強制；Ruff `TID251` 維持只對 001 內部子模組的禁令，不修改 `backend/pyproject.toml`（SPEC-006）。
   - 〔R-01；SPEC-002、SPEC-006〕
-- [ ] T031 [P] 在 `backend/tests/contract/conftest.py` 實作合併函式與 fixture `site_contract`（讀 001、002 兩份契約），以及模組層比對的 helper。
+- [x] T031 [P] 在 `backend/tests/contract/conftest.py` 實作合併函式與 fixture `site_contract`（讀 001、002 兩份契約），以及模組層比對的 helper。
   - `diff_openapi` 本身的規則不改。
   - 〔R-12〕
-- [ ] T032 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`（順序依 002 契約 `ErrorCode.enum`），並加入狀態對應（`_STATUS`）與固定英文開發者訊息（`_MESSAGES`；`test_errors_http.py:150–156` 會遍歷全部錯誤碼）。
+- [x] T032 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`（順序依 002 契約 `ErrorCode.enum`），並加入狀態對應（`_STATUS`）與固定英文開發者訊息（`_MESSAGES`；`test_errors_http.py:150–156` 會遍歷全部錯誤碼）。
   - 001 的錯誤碼與對應不動。
   - 〔FR-050；R-12〕
-- [ ] T033 修改 `backend/src/hbof/shared/http/rate_limit.py`：`RateLimitMiddleware` 依路徑前綴選擇 token bucket 與錯誤碼。
+- [x] T033 修改 `backend/src/hbof/shared/http/rate_limit.py`：`RateLimitMiddleware` 依路徑前綴選擇 token bucket 與錯誤碼。
   - 兩組 bucket 共用同一組 `AppSettings` 限流值，不新增環境變數。
   - 必要時同步 `backend/src/hbof/main.py` 中介層的組裝。
   - 〔OD-08；R-12〕
-- [ ] T034 [P] 在 `backend/src/hbof/shared/config.py` 新增 `BAZI_API_PREFIX = "/api/v1/bazi/"`、`BAZI_MAX_BODY_BYTES = 4 * 1024`，並把它加入 `body_limit_overrides`。
+- [x] T034 [P] 在 `backend/src/hbof/shared/config.py` 新增 `BAZI_API_PREFIX = "/api/v1/bazi/"`、`BAZI_MAX_BODY_BYTES = 4 * 1024`，並把它加入 `body_limit_overrides`。
   - 〔OD-08；R-12〕
 
 ### 2C. `hbof.bazi` 骨架：代碼、模型、設定、版本、錯誤、服務與路由
@@ -553,7 +554,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US3 #2：同一時刻改為女則逆行，10 步為庚辰、己卯、戊寅、丁丑、丙子、乙亥、甲戌、癸…。
   - 童限列存在且不計步數。
   - 序號運算超過 2100 年也成立。
-  - 預期序列取 spec 字面量與素材 §5.2 甲子表。
+  - 預期序列取 spec 字面量與素材 §5.1 甲子表。
   - 〔FR-028、FR-032、FR-033；SC-002；US3 #1、#2；Edge Cases「大運與流年超過 2100 年」〕
 - [ ] T074 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_qiyun_conversion.py`（純函式，輸入為字面量秒差 S）。
   - 分鐘法：m = (S+30)//60；年 = m//4320、月 = (m%4320)//360、日 = (m%360)//12、時 = (m%12)×2（US3 #3）。
@@ -1604,8 +1605,8 @@ T160 ｜ T161
 |---|---|---|---|---|---|---|
 | T009（Setup 基線） | 2026-12-19 | 不適用（基線） | Setup 無 Red；`typecheck`、`lint`、`format:check`、`build` 全部 exit 0，建置產物無 inline script；後端 ruff、pyright 0 錯誤，pytest 收集 3151 個（與修改前相同、exhaustive 0 個） | — | 2026-12-19 | 通過（T003 待 2026-12-20 01:42:55 後執行） |
 | T012（001 基線） | 2026-12-19 | 0／3154（基線） | 改動前：`pytest` 3150 passed、1 skipped（Windows POSIX 權限測試）、3 deselected（perf），181.89 s；ruff、pyright 0 錯誤；`CALENDAR_RULE_VERSION` 1.0.0；預設 `version_summary_code` = `1.0.0\|YB:LICHUN\|LZ:ADVANCE\|LZS:FOLLOW_DAY_PILLAR\|TST:OFF\|LT:UTC8` | T022、T049 | | |
-| T018 | | | | T022 | | |
-| T029 | | | | T049 | | |
+| T018 | 2026-12-19 | 143／145 | `test_ganzhi_offset.py` 57／59、`test_jie_interval_at.py` 27／27、`test_moment_instants.py` 59／59，全為 `NotImplementedError`（通過的 2 個是字面量序列自檢與匯出同一性）；`test_public_interface.py` 屬契約解析、不要求 Red | T022 | 2026-12-19 | 四檔 151 passed；完整 pytest 3361 passed、1 failed（T025 全站層待 T048）、1 skipped；001 未改測試 2845 passed + 1 skipped；規則 1.0.0 與 `version_summary_code` 同 T012；ruff、pyright 0 錯誤（主代理重跑確認） |
+| T029 | 2026-12-19 | 59／366 | 邊界掃描與合併函式樁 `NotImplementedError`；錯誤碼仍 21 碼、八字本文上限與限流分桶未實作（斷言失敗）；無收集錯誤 | T049 | 2026-12-19（中間結果） | T030～T034 後 365／366；唯一失敗 T025 `test_site_openapi`：缺 `POST /api/v1/bazi/chart` 與 130 個 002 schema，待 T046、T048 |
 | T041 | | | | T049 | | |
 | T054 | | | | T059 | | |
 | T066 | | | | T072 | | |

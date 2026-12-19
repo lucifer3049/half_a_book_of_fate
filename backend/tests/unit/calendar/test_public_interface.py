@@ -3,7 +3,10 @@
 `hbof.calendar.__all__` must equal the import list of `contracts/python-interface.md`
 §1 exactly — parsed from the contract itself, so the two cannot drift — including
 `EphemerisIntegrityError` and the 15 public sub-types and enums added on 2026-12-16.
-Importing `hbof.calendar` must not load FastAPI (python-interface §1).
+Feature 002 OD-01 (2026-12-19, SPEC-002) extends the list from 41 to 45 names: the 41
+001 names stay (as literals below) and exactly `ganzhi_of`, `year_ganzhi`,
+`ganzhi_offset` and `MomentInstant` are added. Importing `hbof.calendar` must not load
+FastAPI (python-interface §1).
 """
 
 from __future__ import annotations
@@ -62,10 +65,67 @@ def _contract_exports() -> list[str]:
     return [alias.name for alias in imports[0].names]
 
 
+#: The 41 names of the 001 contract §1 before OD-01, kept as literals (SPEC-002).
+CALENDAR_001_EXPORTS = frozenset(
+    {
+        "CalendarService",
+        "build_calendar_service",
+        "BirthMomentInput",
+        "GregorianDateParts",
+        "LunarDateParts",
+        "LunarDateInput",
+        "MinuteTime",
+        "ShichenTime",
+        "UnknownTime",
+        "CalendarRuleSettingsInput",
+        "CalendarResult",
+        "NormalizedMoment",
+        "TrueSolarTimeCorrection",
+        "JieInterval",
+        "ShichenResult",
+        "SolarTerm",
+        "LunarDate",
+        "LunarMonth",
+        "LunarYearInfo",
+        "LunarConversion",
+        "GanZhi",
+        "CandidateSet",
+        "BoundaryFlag",
+        "Limitation",
+        "Evidence",
+        "RuleManifest",
+        "CalendarRuleSettings",
+        "DataQualityGrade",
+        "SolarTermCode",
+        "ShichenCode",
+        "BoundaryFlagCode",
+        "LimitationCode",
+        "YearBoundary",
+        "LateZiDay",
+        "LateZiHourStemBasis",
+        "TrueSolarTime",
+        "LunarTableBasis",
+        "CalendarError",
+        "CalendarErrorCode",
+        "EphemerisIntegrityError",
+        "CALENDAR_RULE_VERSION",
+    }
+)
+
+#: Feature 002 OD-01 additions to the contract §1 (2026-12-19, SPEC-002).
+OD_01_ADDITIONS = frozenset(
+    {"ganzhi_of", "year_ganzhi", "ganzhi_offset", "MomentInstant"}
+)
+
+
 def test_contract_list_is_parsed() -> None:
     names = _contract_exports()
-    assert len(names) == len(set(names)) == 41
+    # 41 → 45 (SPEC-002, owner approval 2026-12-19): extended, not relaxed.
+    assert len(names) == len(set(names)) == 45
     assert SPEC_008_ADDITIONS <= set(names)
+    assert len(CALENDAR_001_EXPORTS) == 41
+    assert CALENDAR_001_EXPORTS <= set(names)
+    assert set(names) - CALENDAR_001_EXPORTS == OD_01_ADDITIONS
 
 
 def test_all_equals_the_contract_exactly() -> None:

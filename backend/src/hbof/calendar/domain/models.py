@@ -431,6 +431,19 @@ class NormalizedMoment:
     tzdb_version: str
 
 
+@dataclass(frozen=True, slots=True)
+class MomentInstant:
+    """One real minute of an input (`CalendarService.moment_instants`, OD-01).
+
+    `instant_utc` is aware UTC and keeps its seconds (LMT offsets); `clock_local` is the
+    naive local clock reading, second 0. A repeated reading (DST end) appears twice
+    with the same `clock_local` and different `instant_utc`; skipped readings never.
+    """
+
+    instant_utc: dt.datetime
+    clock_local: dt.datetime
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TrueSolarTimeCorrection:
     applied: bool

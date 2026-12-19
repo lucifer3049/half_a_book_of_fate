@@ -13,6 +13,8 @@ Numbers only (language-neutral, data-model §0): stems 0–9 (甲 = 0), branches
 - Day: continuous day count from the anchor 1949-10-01 = 甲子 (FR-017).
 - Hour: the 子-hour stem from the day stem by 五鼠遁 (甲己 → 甲, 乙庚 → 丙, 丙辛 → 戊,
   丁壬 → 庚, 戊癸 → 壬), then forward by branch (FR-018).
+- Step: `ganzhi_offset` moves a pair along the cycle, `(index + steps) mod 60`
+  (Feature 002 OD-01; public with `ganzhi_of` and `year_ganzhi`).
 
 Pure: no I/O, no clock.
 """
@@ -54,6 +56,12 @@ def _require_branch(value: object) -> int:
     return branch
 
 
+def _require_ganzhi(value: object) -> GanZhi:
+    if not isinstance(value, GanZhi):
+        raise TypeError("expected a GanZhi")
+    return value
+
+
 def ganzhi_of(stem: int, branch: int) -> GanZhi:
     """The pair of a stem and a branch of the same parity (陰陽同性)."""
     stem, branch = _require_stem(stem), _require_branch(branch)
@@ -66,6 +74,15 @@ def ganzhi_of(stem: int, branch: int) -> GanZhi:
 def year_ganzhi(year: int) -> GanZhi:
     """The year pillar of a (立春 or lunar) year number: `(year − 4) mod 60`."""
     return GanZhi.from_index((_require_int(year) - _YEAR_OFFSET) % CYCLE)
+
+
+def ganzhi_offset(gz: GanZhi, steps: int) -> GanZhi:
+    """The pair `steps` places along the 60 甲子 cycle: `(gz.index + steps) mod 60`.
+
+    Plain cycle arithmetic, not bounded to 1900–2100 (大運, 流年; OD-01).
+    """
+    start = _require_ganzhi(gz)
+    return GanZhi.from_index((start.index + _require_int(steps)) % CYCLE)
 
 
 def yin_month_stem(year_stem: int) -> int:

@@ -188,7 +188,16 @@ def scan_skyfield_imports(source: str, package: str) -> list[Violation]:
 def scan_calendar_boundary(source: str, package: str, module: str) -> list[Violation]:
     """Imports of calendar internals by `module`, a module outside `hbof.calendar`."""
     violations: list[Violation] = []
-    for line, imported, _ in _imported_modules(ast.parse(source), package):
+    bazi_api = _matches(module, frozenset({"hbof.bazi.api"})) is not None
+    imports = iter(_imported_modules(ast.parse(source), package))
+    for line, imported, name in imports:
+        if bazi_api and imported == "hbof.calendar.api.schemas":
+            # A from-import also emits a synthetic module.symbol entry.
+            if name is not None:
+                next(imports)
+            continue
+        if bazi_api and imported == CALENDAR_API_MODULE and name == "schemas":
+            continue  # the following entry is the exact schemas module
         banned = _matches(imported, CALENDAR_INTERNAL_MODULES)
         if banned is not None:
             violations.append(Violation(line, f"imports {banned}"))
@@ -390,6 +399,150 @@ def test_importing_hbof_calendar_does_not_load_fastapi() -> None:
     context = multiprocessing.get_context("spawn")
     queue: multiprocessing.Queue[list[str]] = context.Queue()
     process = context.Process(target=_probe_calendar_import, args=(queue,))
+    process.start()
+    try:
+        loaded = queue.get(timeout=60)
+    finally:
+        process.join(timeout=60)
+    assert process.exitcode == 0
+    assert loaded == []
+
+
+# --- Feature 002 (R-01, OD-01) ------------------------------------------------------
+
+
+def scan_bazi_boundary(source: str, package: str, module: str) -> list[Violation]:
+    violations: list[Violation] = []
+    if _matches(module, frozenset({"hbof.bazi"})):
+        violations.extend(scan_calendar_boundary(source, package, module))
+        if _matches(module, frozenset({"hbof.bazi.domain"})):
+            violations.extend(scan_domain_source(source, package))
+        if _matches(module, frozenset({"hbof.bazi.application"})):
+            for line, imported, _ in _imported_modules(ast.parse(source), package):
+                if _matches(imported, frozenset({"fastapi", "starlette", "pydantic"})):
+                    violations.append(Violation(line, f"imports {imported}"))
+        return violations
+
+    imports = iter(_imported_modules(ast.parse(source), package))
+    for line, imported, name in imports:
+        if imported == "hbof.bazi" and name is not None:
+            # Distinguish a re-exported public symbol from a child module.
+            child = HBOF_ROOT / "bazi" / name
+            if not (child.is_dir() or child.with_suffix(".py").is_file()):
+                next(imports)
+        if not imported.startswith("hbof.bazi."):
+            continue
+        if module == "hbof.main" and _matches(imported, frozenset({"hbof.bazi.api"})):
+            continue
+        violations.append(Violation(line, f"imports {imported}"))
+    return violations
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import hbof.calendar.api.schemas",
+        "from hbof.calendar.api.schemas import CalendarResult",
+        "from hbof.calendar.api import schemas",
+    ],
+)
+def test_bazi_api_can_reuse_calendar_schemas(source: str) -> None:
+    assert CALENDAR_API_IMPORTERS == {"hbof.main"}
+    for module in ("hbof.bazi.api", "hbof.bazi.api.schemas"):
+        assert scan_calendar_boundary(source, "hbof.bazi.api", module) == []
+        assert scan_bazi_boundary(source, "hbof.bazi.api", module) == []
+
+
+@pytest.mark.parametrize(
+    ("module", "source"),
+    [
+        ("hbof.bazi.api", "import hbof.calendar.api.router"),
+        ("hbof.bazi.api", "import hbof.calendar.api"),
+        ("hbof.bazi.api", "from hbof.calendar.api import router"),
+        ("hbof.bazi.api", "import hbof.calendar.api.schemas.extra"),
+        ("hbof.bazi.api", "from hbof.calendar import domain"),
+        ("hbof.bazi.domain", "import hbof.calendar.api.schemas"),
+        ("hbof.bazi.application", "from hbof.calendar.api.schemas import GanZhi"),
+        ("hbof.bazi.api_extra", "import hbof.calendar.api.schemas"),
+    ],
+)
+def test_calendar_schema_exception_is_exact(module: str, source: str) -> None:
+    assert scan_calendar_boundary(source, module, module)
+    assert scan_bazi_boundary(source, module, module)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import fastapi",
+        "from pydantic import BaseModel",
+        "import starlette.requests",
+        "from skyfield.api import load",
+        "from zoneinfo import ZoneInfo",
+        "from hbof.calendar import domain",
+        "import hbof.calendar.astronomy",
+        "from ...calendar.timezone import resolver",
+        "import hbof.calendar.application",
+        "__import__('hbof.calendar.data')",
+    ],
+)
+def test_bazi_domain_rejects_dependencies(source: str) -> None:
+    assert scan_bazi_boundary(source, "hbof.bazi.domain", "hbof.bazi.domain.chart")
+
+
+@pytest.mark.parametrize(
+    ("module", "source"),
+    [
+        ("hbof.shared.config", "import hbof.bazi.domain"),
+        ("hbof.calendar", "from hbof.bazi import application"),
+        ("hbof.main", "from hbof.bazi.domain import codes"),
+        ("hbof.shared.errors", "from ..bazi.api.router import router"),
+        ("hbof.shared.errors", "from hbof.bazi import api"),
+        ("hbof.shared.errors", "import hbof.bazi.other"),
+    ],
+)
+def test_external_bazi_imports_are_restricted(module: str, source: str) -> None:
+    assert scan_bazi_boundary(source, module.rsplit(".", 1)[0], module)
+
+
+@pytest.mark.parametrize(
+    ("module", "source"),
+    [
+        ("hbof.main", "from hbof.bazi.api.router import router"),
+        ("hbof.shared.config", "import hbof.bazi"),
+        ("hbof.other", "from hbof.bazi import BaziService"),
+        ("hbof.bazi.domain", "from hbof.calendar import GanZhi"),
+        ("hbof.bazi.application", "from hbof.bazi.domain import codes"),
+    ],
+)
+def test_bazi_boundary_accepts_public_imports(module: str, source: str) -> None:
+    assert scan_bazi_boundary(source, module, module) == []
+
+
+def test_bazi_boundaries_in_source_tree() -> None:
+    paths = _python_files(HBOF_ROOT)
+    assert HBOF_ROOT / "bazi" / "__init__.py" in paths
+    for path in paths:
+        assert (
+            scan_bazi_boundary(
+                path.read_text(encoding="utf-8"), _package_of(path), _module_of(path)
+            )
+            == []
+        ), path
+
+
+def _probe_bazi_import(queue: multiprocessing.Queue[list[str]]) -> None:
+    import importlib
+    import sys
+
+    importlib.import_module("hbof.bazi")
+    queue.put(sorted({"fastapi", "starlette"}.intersection(sys.modules)))
+
+
+def test_importing_hbof_bazi_does_not_load_fastapi() -> None:
+    context = multiprocessing.get_context("spawn")
+    queue: multiprocessing.Queue[list[str]] = context.Queue()
+    process = context.Process(target=_probe_bazi_import, args=(queue,))
     process.start()
     try:
         loaded = queue.get(timeout=60)

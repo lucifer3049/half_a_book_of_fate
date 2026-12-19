@@ -1,7 +1,8 @@
 """Public interface of the shared calendar foundation (python-interface.md §1).
 
 Other modules import from here only (Ruff `TID251` bans the internal subpackages).
-`__all__` is exactly the §1 list (SPEC-008). This package does not depend on FastAPI:
+`__all__` is exactly the §1 list (SPEC-008; OD-01 adds the sexagenary tools and
+`MomentInstant`, 2026-12-19). This package does not depend on FastAPI:
 the HTTP router lives in `hbof.calendar.api` and is mounted by `hbof.main` only.
 """
 
@@ -33,6 +34,7 @@ from hbof.calendar.domain.models import (
     LunarTableBasis,
     LunarYearInfo,
     MinuteTime,
+    MomentInstant,
     NormalizedMoment,
     RuleManifest,
     ShichenCode,
@@ -46,6 +48,7 @@ from hbof.calendar.domain.models import (
     YearBoundary,
 )
 from hbof.calendar.domain.rule_version import CALENDAR_RULE_VERSION
+from hbof.calendar.domain.sexagenary import ganzhi_of, ganzhi_offset, year_ganzhi
 
 __all__ = [
     # Entry point and assembly
@@ -78,6 +81,11 @@ __all__ = [
     "Evidence",
     "RuleManifest",
     "CalendarRuleSettings",
+    "MomentInstant",
+    # Sexagenary tools (OD-01, 2026-12-19)
+    "ganzhi_of",
+    "year_ganzhi",
+    "ganzhi_offset",
     # Enums and errors
     "DataQualityGrade",
     "SolarTermCode",
