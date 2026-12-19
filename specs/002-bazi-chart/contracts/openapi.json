@@ -1,0 +1,6011 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Half a Book of Fate — BaZi Chart API",
+    "version": "1.0.0",
+    "summary": "公開唯讀八字排盤端點（Feature 002，FR-053、FR-054）",
+    "description": "八字命盤的公開唯讀 HTTP 契約，是前後端契約的單一真相來源（憲法「契約、資料與跨模組工程標準」）。前端 TS 型別由本文件產生（research R-15）。\n端點呼叫後端程式介面 `BaziService` 的同一份實作（FR-053、FR-054），曆法部分呼叫 001 `CalendarService`，不另寫計算邏輯。\n\n- 無狀態：不保存任何輸入或結果（FR-051）。出生資料只在 POST 請求本文。\n- 錯誤回應格式、`API_*` 傳輸層錯誤、CORS 允許清單與 Origin guard、HTTPS guard、信任代理、白名單日誌與回應標頭沿用 001 契約。\n- 速率限制：`/api/v1/bazi/` 與 `/api/v1/calendar/` 各自一組 token bucket（同一設定值），超過回 429 `BAZI_RATE_LIMITED`（research R-12）。\n- 請求大小上限：`/api/v1/bazi/` 4 KiB。\n- 數值：權重與分數為精確十進位值；占比另附整數分子分母（research R-03）。\n- 確定性：同輸入、同設定、同規則版本 ⇒ 序列化結果相同；不含計算時間或 request id（FR-043）。\n- 命盤只含語言中立代碼、數值、日期與時刻；不含旺衰、用神、喜忌、成敗、吉凶或任何解讀字串（FR-045–FR-048）。\n- `components/schemas` 中曆法層的 schema（`CalendarResult` 等）與 001 `contracts/openapi.json` 同名同構，修改須以 001 為準。\n",
+    "license": {
+      "name": "Proprietary (project internal)"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://{host}",
+      "variables": {
+        "host": {
+          "default": "api.example.invalid",
+          "description": "部署主機（TLS only）"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "bazi",
+      "description": "八字排盤"
+    }
+  ],
+  "paths": {
+    "/api/v1/bazi/chart": {
+      "post": {
+        "tags": [
+          "bazi"
+        ],
+        "operationId": "computeBaziChart",
+        "summary": "八字排盤（User Story 1–3、5–7）",
+        "description": "以出生時刻與性別排出完整命盤：四柱與每柱衍生欄位、整盤結構、神煞、格局名稱與候選、大運與流年。\n等級 B、C、D 的合法部分命盤回 200（`is_partial = true`）；窗口跨「節」交接時回兩張候選命盤（`result_kind = candidates`）。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaziChartRequest"
+              },
+              "examples": {
+                "demo_18_1": {
+                  "summary": "素材 §18.1 示範命盤（預設設定）",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 1990,
+                      "month": 5,
+                      "day": 15
+                    },
+                    "time": {
+                      "precision": "minute",
+                      "hour": 10,
+                      "minute": 30
+                    },
+                    "timezone": "Asia/Taipei",
+                    "gender": "male"
+                  }
+                },
+                "extended_shensha": {
+                  "summary": "擴充神煞＋童子煞",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 1990,
+                      "month": 5,
+                      "day": 15
+                    },
+                    "time": {
+                      "precision": "minute",
+                      "hour": 10,
+                      "minute": 30
+                    },
+                    "timezone": "Asia/Taipei",
+                    "gender": "male",
+                    "bazi_settings": {
+                      "shensha_set": "extended",
+                      "tongzi_sha": "on"
+                    }
+                  }
+                },
+                "hour_unknown": {
+                  "summary": "1996-06-18 時辰不詳（阿哲）",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 1996,
+                      "month": 6,
+                      "day": 18
+                    },
+                    "time": {
+                      "precision": "unknown"
+                    },
+                    "timezone": "Asia/Taipei",
+                    "gender": "male"
+                  }
+                },
+                "lunar_new_year_boundary": {
+                  "summary": "改採農曆年界",
+                  "value": {
+                    "calendar": "gregorian",
+                    "gregorian_date": {
+                      "year": 2025,
+                      "month": 1,
+                      "day": 30
+                    },
+                    "time": {
+                      "precision": "minute",
+                      "hour": 12,
+                      "minute": 0
+                    },
+                    "timezone": "Asia/Taipei",
+                    "gender": "male",
+                    "calendar_settings": {
+                      "year_boundary": "lunar_new_year"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "排盤結果（含部分命盤與候選命盤）",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaziChartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Malformed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "領域輸入錯誤（不產出任何命盤，FR-050）。錯誤判定順序：性別必填 → 性別值 → 八字層設定 → 曆法層（原碼原 details 透傳，FR-004）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "genderRequired": {
+                    "value": {
+                      "error": {
+                        "code": "BAZI_GENDER_REQUIRED",
+                        "message": "Gender is required.",
+                        "details": {
+                          "field": "gender"
+                        },
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  },
+                  "unknownSetting": {
+                    "summary": "未知名稱不回顯",
+                    "value": {
+                      "error": {
+                        "code": "BAZI_UNKNOWN_RULE_SETTING",
+                        "message": "Unknown BaZi rule setting.",
+                        "details": {
+                          "field": "<unknown>",
+                          "allowed_values": [
+                            "earth_growth",
+                            "fuyin_scope",
+                            "hidden_stem_order",
+                            "qiyun_conversion",
+                            "qiyun_display",
+                            "sanhe_shensha_basis",
+                            "shensha_self_seat",
+                            "shensha_set",
+                            "tiande_zhongyue",
+                            "tongzi_sha",
+                            "wu_wei_combination",
+                            "xiaoyun",
+                            "xueren_method",
+                            "xuetang_method",
+                            "yangren_method"
+                          ]
+                        },
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  },
+                  "ziHourUnspecified": {
+                    "summary": "曆法層錯誤原樣回傳",
+                    "value": {
+                      "error": {
+                        "code": "CAL_ZI_HOUR_UNSPECIFIED",
+                        "message": "Zi hour requires early or late.",
+                        "details": {},
+                        "request_id": "01JEXAMPLE"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "x-error-codes": [
+              "BAZI_GENDER_REQUIRED",
+              "BAZI_GENDER_INVALID",
+              "BAZI_UNKNOWN_RULE_SETTING",
+              "CAL_TIMEZONE_MISSING",
+              "CAL_TIMEZONE_INVALID",
+              "CAL_INVALID_DATETIME",
+              "CAL_YEAR_OUT_OF_RANGE",
+              "CAL_NONEXISTENT_LOCAL_TIME",
+              "CAL_AMBIGUOUS_LOCAL_TIME",
+              "CAL_INVALID_LUNAR_DATE",
+              "CAL_UNKNOWN_RULE_SETTING",
+              "CAL_LONGITUDE_REQUIRED",
+              "CAL_LONGITUDE_INVALID",
+              "CAL_ZI_HOUR_UNSPECIFIED",
+              "CAL_INSUFFICIENT_INPUT"
+            ]
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "X-Request-Id": {
+        "description": "伺服器產生的隨機請求識別碼（不含任何輸入資訊）",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cache-Control": {
+        "description": "敏感或動態回應一律 `no-store`（POST、`/healthz` 與所有錯誤回應）",
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      },
+      "Retry-After": {
+        "description": "建議重試前等待的秒數",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "responses": {
+      "Malformed": {
+        "description": "請求格式錯誤（非 JSON、型別錯誤、未知欄位、路徑參數非整數）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_REQUEST_MALFORMED"
+        ]
+      },
+      "Forbidden": {
+        "description": "來源不被允許，或正式環境下非 HTTPS",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_ORIGIN_NOT_ALLOWED",
+          "API_HTTPS_REQUIRED"
+        ]
+      },
+      "PayloadTooLarge": {
+        "description": "八字請求本文超過 4,096 bytes 回 413 API_PAYLOAD_TOO_LARGE（含分塊傳輸）。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_PAYLOAD_TOO_LARGE"
+        ]
+      },
+      "RateLimited": {
+        "description": "超過 `/api/v1/bazi/` 速率限制（FR-054；與曆法端點分桶計數，research R-12）",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "code": "BAZI_RATE_LIMITED",
+                "message": "Rate limit exceeded.",
+                "details": {},
+                "request_id": "01JEXAMPLE"
+              }
+            }
+          }
+        },
+        "x-error-codes": [
+          "BAZI_RATE_LIMITED"
+        ]
+      },
+      "Internal": {
+        "description": "未預期錯誤；不含任何細節",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_INTERNAL_ERROR"
+        ]
+      },
+      "NotFound": {
+        "description": "全域回應：任何未定義的路徑都回 404 `API_NOT_FOUND`。由框架統一處理，不掛到個別 path（research R-17，2026-12-15）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_NOT_FOUND"
+        ]
+      },
+      "MethodNotAllowed": {
+        "description": "全域回應：已定義的路徑收到未定義的 HTTP 方法時回 405 `API_METHOD_NOT_ALLOWED`。由框架統一處理，不掛到個別 path（research R-17，2026-12-15）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        },
+        "x-error-codes": [
+          "API_METHOD_NOT_ALLOWED"
+        ]
+      }
+    },
+    "schemas": {
+      "ErrorCode": {
+        "type": "string",
+        "description": "語言中立錯誤碼（全站共用 `shared.errors.ErrorCode`）。`CAL_*` 為 001 FR-031 的曆法錯誤；`BAZI_*` 為 002 FR-050 的八字錯誤；`API_*` 為共用傳輸層錯誤。\n`POST /api/v1/bazi/chart` 可觸發 16 碼：12 個曆法領域碼（`CAL_RATE_LIMITED` 除外）與 4 個 `BAZI_*`，另有適用的 `API_*`；`CAL_RATE_LIMITED` 只屬 001 端點（002 spec FR-050）。\nHTTP 對應：CAL_RATE_LIMITED、BAZI_RATE_LIMITED→429；其他 CAL_*、BAZI_*→422；API_REQUEST_MALFORMED→400；API_ORIGIN_NOT_ALLOWED、API_HTTPS_REQUIRED→403；API_NOT_FOUND→404；API_METHOD_NOT_ALLOWED→405；API_PAYLOAD_TOO_LARGE→413；API_INTERNAL_ERROR→500；API_SERVICE_UNAVAILABLE→503。\n",
+        "enum": [
+          "CAL_TIMEZONE_MISSING",
+          "CAL_TIMEZONE_INVALID",
+          "CAL_INVALID_DATETIME",
+          "CAL_YEAR_OUT_OF_RANGE",
+          "CAL_NONEXISTENT_LOCAL_TIME",
+          "CAL_AMBIGUOUS_LOCAL_TIME",
+          "CAL_INVALID_LUNAR_DATE",
+          "CAL_UNKNOWN_RULE_SETTING",
+          "CAL_LONGITUDE_REQUIRED",
+          "CAL_LONGITUDE_INVALID",
+          "CAL_ZI_HOUR_UNSPECIFIED",
+          "CAL_INSUFFICIENT_INPUT",
+          "CAL_RATE_LIMITED",
+          "BAZI_GENDER_REQUIRED",
+          "BAZI_GENDER_INVALID",
+          "BAZI_UNKNOWN_RULE_SETTING",
+          "BAZI_RATE_LIMITED",
+          "API_REQUEST_MALFORMED",
+          "API_PAYLOAD_TOO_LARGE",
+          "API_ORIGIN_NOT_ALLOWED",
+          "API_HTTPS_REQUIRED",
+          "API_NOT_FOUND",
+          "API_METHOD_NOT_ALLOWED",
+          "API_INTERNAL_ERROR",
+          "API_SERVICE_UNAVAILABLE"
+        ]
+      },
+      "AmbiguousTimeCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "occurrence",
+          "utc_offset",
+          "is_dst"
+        ],
+        "properties": {
+          "occurrence": {
+            "$ref": "#/components/schemas/Occurrence"
+          },
+          "utc_offset": {
+            "$ref": "#/components/schemas/UtcOffset"
+          },
+          "is_dst": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "只含白名單欄位，不含出生時刻、日期或經緯度（FR-032），也不回顯使用者送來的未知欄位名稱。7 個可選細節欄位皆不列入 required，序列化採 `exclude_none=True`，無細節時為 `{}`。\nCAL_AMBIGUOUS_LOCAL_TIME：candidates[{occurrence, utc_offset, is_dst}]；\nCAL_NONEXISTENT_LOCAL_TIME：offset_before、offset_after、gap_minutes；\nCAL_UNKNOWN_RULE_SETTING：field、allowed_values。已知欄位的值不合法時，field 為該已知欄位名稱、allowed_values 為允許值；未知欄位名稱時，field 固定為 \"<unknown>\"、allowed_values 為已知設定欄位名稱；\nAPI_REQUEST_MALFORMED：fields（欄位路徑清單，不含值）。每個路徑段只能是契約已知的欄位名稱、已知的 discriminator 值或陣列索引，其他路徑段（例如未知鍵）一律以 \"<unknown>\" 取代（2026-12-15，research R-10）。\nBAZI_GENDER_REQUIRED：field=\"gender\"；BAZI_GENDER_INVALID：field=\"gender\"、allowed_values=[\"male\",\"female\"]；BAZI_UNKNOWN_RULE_SETTING：已知名稱值不合法時 field 為該名稱、allowed_values 為允許值；未知名稱時 field 固定為 \"<unknown>\"、allowed_values 為已知八字層設定名稱（002 data-model §1.19）。\n",
+        "properties": {
+          "candidates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AmbiguousTimeCandidate"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcOffset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UtcOffset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "gap_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "已知欄位名稱，或固定代碼 \"<unknown>\"；不回顯使用者送來的欄位名稱"
+          },
+          "allowed_values": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "欄位路徑清單；未知的路徑段以 \"<unknown>\" 取代"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "description": "固定的英文開發者訊息，依 code 查表；不含任何輸入值"
+          },
+          "details": {
+            "$ref": "#/components/schemas/ErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        }
+      },
+      "UtcOffset": {
+        "type": "string",
+        "pattern": "^[+-]\\d{2}:\\d{2}(:\\d{2})?$"
+      },
+      "InstantUtc": {
+        "type": "string",
+        "format": "date-time",
+        "description": "RFC 3339，以 Z 結尾"
+      },
+      "LocalDateTime": {
+        "type": "string",
+        "description": "無時區的當地日期時刻 `YYYY-MM-DDTHH:MM:SS`",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+      },
+      "Occurrence": {
+        "type": "string",
+        "description": "只供回應使用（NormalizedMoment.occurrence、CAL_AMBIGUOUS_LOCAL_TIME 的 details.candidates）。請求欄位 BirthMomentRequest.occurrence 不引用本 schema，只檢查型別（SPEC-R2-002）",
+        "enum": [
+          "first",
+          "second"
+        ]
+      },
+      "GanZhi": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stem",
+          "branch",
+          "index"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "地支（子=0）"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59,
+            "description": "甲子序號（甲子=0）"
+          }
+        }
+      },
+      "CalendarRuleSettingsInput": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "未提供或為 null 的欄位採預設；未知欄位或值回 CAL_UNKNOWN_RULE_SETTING。schema 只檢查型別，值與欄位名稱由領域驗證（2026-12-14 決議；2026-12-16 對齊 Pydantic v2，選填欄位視 null 與省略同義）",
+        "properties": {
+          "year_boundary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['lichun', 'lunar_new_year']；省略或 null 採預設，其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "late_zi_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['advance', 'no_advance']；省略或 null 採預設，其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "late_zi_hour_stem_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['follow_day_pillar', 'next_day', 'original_day']；省略或 null 採預設，其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "true_solar_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['off', 'on']；省略或 null 採預設，其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "lunar_table_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['utc_plus_8']；省略或 null 採預設，其他值回 CAL_UNKNOWN_RULE_SETTING（領域驗證）"
+          }
+        }
+      },
+      "CalendarRuleSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year_boundary",
+          "late_zi_day",
+          "late_zi_hour_stem_basis",
+          "true_solar_time",
+          "lunar_table_basis"
+        ],
+        "properties": {
+          "year_boundary": {
+            "type": "string",
+            "enum": [
+              "lichun",
+              "lunar_new_year"
+            ]
+          },
+          "late_zi_day": {
+            "type": "string",
+            "enum": [
+              "advance",
+              "no_advance"
+            ]
+          },
+          "late_zi_hour_stem_basis": {
+            "type": "string",
+            "enum": [
+              "follow_day_pillar",
+              "next_day",
+              "original_day"
+            ]
+          },
+          "true_solar_time": {
+            "type": "string",
+            "enum": [
+              "off",
+              "on"
+            ]
+          },
+          "lunar_table_basis": {
+            "type": "string",
+            "enum": [
+              "utc_plus_8"
+            ]
+          }
+        }
+      },
+      "EphemerisManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "examples": [
+              "DE440s"
+            ]
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "RuleManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "calendar_rule_version",
+          "version_summary_code",
+          "sensitivity_window_minutes",
+          "tzdb_version",
+          "ephemeris",
+          "astronomy_engine",
+          "time_scale_policy",
+          "lunar_override_table_version"
+        ],
+        "properties": {
+          "calendar_rule_version": {
+            "type": "string",
+            "examples": [
+              "1.0.0"
+            ]
+          },
+          "version_summary_code": {
+            "type": "string",
+            "examples": [
+              "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+            ]
+          },
+          "sensitivity_window_minutes": {
+            "type": "integer",
+            "examples": [
+              30
+            ]
+          },
+          "tzdb_version": {
+            "type": "string",
+            "examples": [
+              "2026f"
+            ]
+          },
+          "ephemeris": {
+            "$ref": "#/components/schemas/EphemerisManifest"
+          },
+          "astronomy_engine": {
+            "type": "string",
+            "examples": [
+              "skyfield 1.55"
+            ]
+          },
+          "time_scale_policy": {
+            "type": "string",
+            "examples": [
+              "UT1<1972|UTC|UTC_FROZEN_TAI-37"
+            ]
+          },
+          "lunar_override_table_version": {
+            "type": "string"
+          }
+        }
+      },
+      "GregorianDateParts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "缺月或缺日（省略或為 null）視為等級 E，回 CAL_INSUFFICIENT_INPUT；非法日期回 CAL_INVALID_DATETIME",
+        "required": [
+          "year"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        }
+      },
+      "LunarDateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year",
+          "month",
+          "is_leap_month",
+          "day"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "description": "1–12；超出範圍回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "integer",
+            "description": "1–30；超出範圍或該月不存在此日回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          }
+        },
+        "description": "/lunar/to-gregorian 的農曆日期；四個欄位皆必填（出生時刻查詢改用 LunarDateParts）"
+      },
+      "LunarDateParts": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "出生時刻查詢（/birth-moment）的農曆日期。只有 year 必填，與 GregorianDateParts 一致；缺 month、day 或 is_leap_month 任一者（省略或為 null）視為等級 E，回 CAL_INSUFFICIENT_INPUT（領域驗證，不回 400；2026-12-15，plan R9）。/lunar/to-gregorian 仍使用四欄必填的 LunarDateInput。",
+        "required": [
+          "year"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1–12；超出範圍回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          },
+          "is_leap_month": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1–30；超出範圍或該月不存在此日回 CAL_INVALID_LUNAR_DATE（領域驗證）"
+          }
+        }
+      },
+      "MinuteTimeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "precision",
+          "hour",
+          "minute"
+        ],
+        "properties": {
+          "precision": {
+            "type": "string",
+            "const": "minute"
+          },
+          "hour": {
+            "type": "integer",
+            "description": "0–23；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+          },
+          "minute": {
+            "type": "integer",
+            "description": "0–59；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+          }
+        }
+      },
+      "ShichenTimeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "precision",
+          "branch"
+        ],
+        "properties": {
+          "precision": {
+            "type": "string",
+            "const": "shichen"
+          },
+          "branch": {
+            "type": "integer",
+            "description": "時辰地支；0–11；超出範圍回 CAL_INVALID_DATETIME（領域驗證）"
+          },
+          "zi_part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "early 或 late；branch=0（子時）時必填，省略或 null 回 CAL_ZI_HOUR_UNSPECIFIED；其他值回 CAL_INVALID_DATETIME（領域驗證）；branch≠0 時忽略（非 null 時值仍須合法，不回顯；plan R9）"
+          }
+        }
+      },
+      "UnknownTimeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "precision"
+        ],
+        "properties": {
+          "precision": {
+            "type": "string",
+            "const": "unknown"
+          }
+        }
+      },
+      "TimeInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MinuteTimeInput"
+          },
+          {
+            "$ref": "#/components/schemas/ShichenTimeInput"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownTimeInput"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "precision",
+          "mapping": {
+            "minute": "#/components/schemas/MinuteTimeInput",
+            "shichen": "#/components/schemas/ShichenTimeInput",
+            "unknown": "#/components/schemas/UnknownTimeInput"
+          }
+        }
+      },
+      "NormalizedMoment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "clock_local",
+          "instant_utc",
+          "window_start_utc",
+          "window_end_utc",
+          "local_standard",
+          "utc_offset",
+          "standard_offset",
+          "is_dst",
+          "occurrence",
+          "tzdb_version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "instant",
+              "window"
+            ]
+          },
+          "clock_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "鐘錶時刻（含偏移），kind=instant 時提供"
+          },
+          "instant_utc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window_start_utc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "kind=window 時為窗口時刻集合的最早時刻（只是界；集合可能不連續，見本 schema 描述的已知限制）"
+          },
+          "window_end_utc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "kind=window 時為窗口時刻集合最晚時刻的上界（不含；只是界，見本 schema 描述的已知限制）"
+          },
+          "local_standard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "kind=instant 時為 instant_utc + standard_offset；kind=window 時為 null"
+          },
+          "utc_offset": {
+            "$ref": "#/components/schemas/UtcOffset",
+            "description": "kind=window 時只代表窗口起點（SPEC-R2-003）"
+          },
+          "standard_offset": {
+            "$ref": "#/components/schemas/UtcOffset",
+            "description": "dst() > 0 時為 utc_offset − dst；負 DST（dst() < 0，如 Europe/Dublin 冬季）視為標準時間，等於 utc_offset（SPEC-006，2026-12-16）"
+          },
+          "is_dst": {
+            "type": "boolean",
+            "description": "僅 dst() > 0 時為 true；負 DST（dst() < 0）視為標準時間，為 false（SPEC-006，2026-12-16）"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Occurrence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tzdb_version": {
+            "type": "string"
+          }
+        },
+        "description": "kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。負 DST（dst() < 0，如 Europe/Dublin 冬季）視為標準時間（is_dst = false、standard_offset = utc_offset；SPEC-006，2026-12-16）。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）。已知限制（SPEC-R2-003，2026-12-15）：kind=window 對外只提供集合的起訖界與窗口起點的偏移；窗口跨標準偏移變更（例：Asia/Taipei 1945-09-21，+09:00→+08:00）時，終段偏移不會出現在回應中，window_end_utc − window_start_utc 也不等於名目長度；集合不連續（例：America/St_Johns 2010-11-07）時，起訖界之間的空洞不屬窗口。計算一律以完整的實際時刻集合為準，不受此表示方式影響"
+      },
+      "TrueSolarTimeCorrection": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "真太陽時校正明細（FR-024–FR-026）。經度修正採 24 小時最短同餘差（解決換日線 UTC+13/+14 −24 小時偏移，SPEC-005）。true_solar_time=off 但提供 longitude 時 applied=false、not_applied_reason=null、longitude 填入原值，其餘皆為 null；等級 B/C/D 啟用時 applied=false、not_applied_reason=PRECISION_INSUFFICIENT、longitude 保留提供值（或 null），其餘為 null（SPEC-010，2026-12-16）。",
+        "required": [
+          "applied",
+          "not_applied_reason",
+          "longitude",
+          "longitude_correction_seconds",
+          "equation_of_time_seconds",
+          "total_correction_seconds",
+          "longitude_correction_minutes",
+          "equation_of_time_minutes",
+          "total_correction_minutes",
+          "corrected_local"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "not_applied_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PRECISION_INSUFFICIENT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude_correction_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equation_of_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_correction_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude_correction_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equation_of_time_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_correction_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrected_local": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SolarTermCode": {
+        "type": "string",
+        "enum": [
+          "xiaohan",
+          "dahan",
+          "lichun",
+          "yushui",
+          "jingzhe",
+          "chunfen",
+          "qingming",
+          "guyu",
+          "lixia",
+          "xiaoman",
+          "mangzhong",
+          "xiazhi",
+          "xiaoshu",
+          "dashu",
+          "liqiu",
+          "chushu",
+          "bailu",
+          "qiufen",
+          "hanlu",
+          "shuangjiang",
+          "lidong",
+          "xiaoxue",
+          "daxue",
+          "dongzhi"
+        ]
+      },
+      "SolarTerm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "kind",
+          "longitude_deg",
+          "instant_utc"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/SolarTermCode"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "jie",
+              "zhongqi"
+            ]
+          },
+          "longitude_deg": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 345,
+            "multipleOf": 15
+          },
+          "instant_utc": {
+            "$ref": "#/components/schemas/InstantUtc"
+          }
+        }
+      },
+      "JieInterval": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start_jie",
+          "end_jie",
+          "month_branch",
+          "zhongqi"
+        ],
+        "properties": {
+          "start_jie": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "end_jie": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "month_branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "zhongqi": {
+            "$ref": "#/components/schemas/SolarTerm"
+          }
+        }
+      },
+      "ShichenResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "branch",
+          "zi_part",
+          "judgment_basis",
+          "judgment_local",
+          "judgment_date",
+          "late_zi_advanced",
+          "effective_date",
+          "hour_stem_basis_day"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "late_zi",
+              "early_zi",
+              "chou",
+              "yin",
+              "mao",
+              "chen",
+              "si",
+              "wu",
+              "wei",
+              "shen",
+              "you",
+              "xu",
+              "hai"
+            ]
+          },
+          "branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "zi_part": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "early",
+                  "late"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judgment_basis": {
+            "type": "string",
+            "enum": [
+              "local_standard",
+              "true_solar_time",
+              "local_standard_window"
+            ],
+            "description": "local_standard：等級 A 的當地標準時刻；true_solar_time：等級 A 的真太陽時校正後時刻；local_standard_window：等級 B 的鐘錶時辰換成當地標準時刻窗口後判定（DST 期間可能與輸入的時辰不同，例如鐘錶早子時判定為前一日晚子時；原名 clock_shichen_input，SPEC-R2-001，2026-12-15）"
+          },
+          "judgment_local": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalDateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judgment_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "late_zi_advanced": {
+            "type": "boolean"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hour_stem_basis_day": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "LunarDate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lunar_year",
+          "month",
+          "is_leap_month",
+          "day",
+          "table_basis",
+          "year_ganzhi"
+        ],
+        "properties": {
+          "lunar_year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "is_leap_month": {
+            "type": "boolean"
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "table_basis": {
+            "type": "string",
+            "enum": [
+              "utc_plus_8"
+            ]
+          },
+          "year_ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          }
+        }
+      },
+      "YearPillarByBoundary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lichun",
+          "lunar_new_year"
+        ],
+        "properties": {
+          "lichun": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_new_year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SolarTermTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term_code",
+          "instant_utc"
+        ],
+        "properties": {
+          "term_code": {
+            "$ref": "#/components/schemas/SolarTermCode"
+          },
+          "instant_utc": {
+            "$ref": "#/components/schemas/InstantUtc"
+          }
+        }
+      },
+      "CandidateSet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "transition",
+          "year_pillar",
+          "year_pillar_by_boundary",
+          "month_pillar"
+        ],
+        "properties": {
+          "condition": {
+            "type": "string",
+            "enum": [
+              "before_transition",
+              "after_transition"
+            ]
+          },
+          "transition": {
+            "$ref": "#/components/schemas/SolarTermTransition"
+          },
+          "year_pillar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_pillar_by_boundary": {
+            "$ref": "#/components/schemas/YearPillarByBoundary"
+          },
+          "month_pillar": {
+            "$ref": "#/components/schemas/GanZhi"
+          }
+        }
+      },
+      "BoundaryFlag": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "affected_fields",
+          "distance_minutes",
+          "reference_instant_utc",
+          "related_setting",
+          "note_code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NEAR_JIE_TRANSITION",
+              "NEAR_SHICHEN_BOUNDARY",
+              "LATE_ZI_HOUR",
+              "YEAR_BOUNDARY_DIFFERS",
+              "DST_IN_EFFECT",
+              "TRUE_SOLAR_TIME_SENSITIVE",
+              "LEAP_MONTH",
+              "LOCAL_LUNAR_TABLE_MAY_DIFFER"
+            ]
+          },
+          "affected_fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "distance_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference_instant_utc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "related_setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Limitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "affected_fields"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "HOUR_UNKNOWN",
+              "MINUTE_UNKNOWN",
+              "LATE_ZI_ADVANCE_POSSIBLE",
+              "TRANSITION_WITHIN_WINDOW",
+              "TRUE_SOLAR_TIME_NOT_APPLIED",
+              "HOUR_AMBIGUOUS_UNDER_DST",
+              "DATE_AMBIGUOUS_UNDER_DST",
+              "HISTORICAL_TZ_DATA_BASIS"
+            ]
+          },
+          "affected_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DayPillarAnchor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "index"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "const": "1949-10-01"
+          },
+          "index": {
+            "type": "integer",
+            "const": 0
+          }
+        }
+      },
+      "Evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "可核對的中間值（FR-028），僅保留不與頂層結果重複的 5 個欄位；其餘中間值（節區間、時區總偏移／標準偏移／DST 狀態、真太陽時校正明細）分別直接由 CalendarResult.jie_interval、CalendarResult.moment、CalendarResult.true_solar_time 提供（2026-12-16 精簡，SPEC-002／SPEC-014）。不可唯一判定時顯式為 null。",
+        "required": [
+          "lichun_instant_utc",
+          "lunar_new_year_date",
+          "late_zi_advanced",
+          "lunar_month_source",
+          "day_pillar_anchor"
+        ],
+        "properties": {
+          "lichun_instant_utc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstantUtc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_new_year_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "late_zi_advanced": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "是否因晚子時進一日；等級 B／C／D 窗口換成標準時刻後同時包含進位與未進位時段（不可唯一判定）時為 null"
+          },
+          "lunar_month_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "astronomical",
+                  "authority_override"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "有效農曆月份來源；等級 B／C／D 窗口因 DST 使有效農曆月不唯一時為 null"
+          },
+          "day_pillar_anchor": {
+            "$ref": "#/components/schemas/DayPillarAnchor"
+          }
+        }
+      },
+      "CalendarResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "同一輸入、設定與規則版本，本物件逐位元組相同（FR-029）；不含計算時間或 request id",
+        "required": [
+          "input_calendar",
+          "original_lunar_input",
+          "data_quality_grade",
+          "is_partial",
+          "undetermined_fields",
+          "moment",
+          "true_solar_time",
+          "shichen",
+          "jie_interval",
+          "is_after_lichun",
+          "year_pillar",
+          "year_pillar_by_boundary",
+          "month_pillar",
+          "day_pillar",
+          "hour_pillar",
+          "judgment_date",
+          "effective_date",
+          "lunar_date_original",
+          "lunar_date_effective",
+          "candidates",
+          "boundary_flags",
+          "limitations",
+          "evidence",
+          "settings_applied",
+          "rule"
+        ],
+        "properties": {
+          "input_calendar": {
+            "type": "string",
+            "enum": [
+              "gregorian",
+              "lunar"
+            ]
+          },
+          "original_lunar_input": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LunarDateInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_quality_grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "undetermined_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moment": {
+            "$ref": "#/components/schemas/NormalizedMoment"
+          },
+          "true_solar_time": {
+            "$ref": "#/components/schemas/TrueSolarTimeCorrection"
+          },
+          "shichen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShichenResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jie_interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JieInterval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_after_lichun": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_pillar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "依採用的年界（settings_applied.year_boundary）。只有跨立春（立春界）或因 DST 使農曆年界不唯一時為 null；其餘 11 個非立春「節」交接日年柱唯一，照常回傳（SPEC-007，2026-12-16）"
+          },
+          "year_pillar_by_boundary": {
+            "$ref": "#/components/schemas/YearPillarByBoundary"
+          },
+          "month_pillar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_pillar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hour_pillar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GanZhi"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "judgment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "原判定用當地日期（當地標準日期；啟用真太陽時為校正後日期）。等級 B／C／D 的窗口換成當地標準時刻後不唯一時為 null，列入 undetermined_fields 並附限制說明 DATE_AMBIGUOUS_UNDER_DST（spec FR-022，SPEC-R2-001）"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "套用晚子時規則後的有效日期（日柱、有效農曆日期、農曆年界都用它）。等級 B／C／D 的窗口換成當地標準時刻後不唯一時為 null，列入 undetermined_fields 並附限制說明 DATE_AMBIGUOUS_UNDER_DST（spec FR-022，SPEC-R2-001）"
+          },
+          "lunar_date_original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LunarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lunar_date_effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LunarDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/CandidateSet"
+            }
+          },
+          "boundary_flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoundaryFlag"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Limitation"
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "settings_applied": {
+            "$ref": "#/components/schemas/CalendarRuleSettings"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          }
+        }
+      },
+      "PillarPosition": {
+        "type": "string",
+        "description": "柱位（data-model §1.5）",
+        "enum": [
+          "year",
+          "month",
+          "day",
+          "hour"
+        ]
+      },
+      "YinYang": {
+        "type": "string",
+        "description": "陰陽",
+        "enum": [
+          "yang",
+          "yin"
+        ]
+      },
+      "Gender": {
+        "type": "string",
+        "description": "乾造／坤造；只用於大運方向（FR-048）",
+        "enum": [
+          "male",
+          "female"
+        ]
+      },
+      "TenGod": {
+        "type": "string",
+        "description": "十神（素材 §7.1、§17.2；data-model §1.1）",
+        "enum": [
+          "bijian",
+          "jiecai",
+          "shishen",
+          "shangguan",
+          "piancai",
+          "zhengcai",
+          "qisha",
+          "zhengguan",
+          "pianyin",
+          "zhengyin"
+        ]
+      },
+      "StemTenGod": {
+        "type": "string",
+        "description": "天干十神；日柱為 day_master",
+        "enum": [
+          "bijian",
+          "jiecai",
+          "shishen",
+          "shangguan",
+          "piancai",
+          "zhengcai",
+          "qisha",
+          "zhengguan",
+          "pianyin",
+          "zhengyin",
+          "day_master"
+        ]
+      },
+      "TenGodGroup": {
+        "type": "string",
+        "description": "十神類別",
+        "enum": [
+          "same",
+          "output",
+          "wealth",
+          "officer",
+          "resource"
+        ]
+      },
+      "QiPosition": {
+        "type": "string",
+        "description": "氣位（data-model §1.2）",
+        "enum": [
+          "zhuanqi",
+          "benqi",
+          "zhongqi",
+          "yuqi"
+        ]
+      },
+      "GrowthStage": {
+        "type": "string",
+        "description": "十二長生（素材 §9；data-model §1.3）",
+        "enum": [
+          "changsheng",
+          "muyu",
+          "guandai",
+          "linguan",
+          "diwang",
+          "shuai",
+          "bing",
+          "si",
+          "mu",
+          "jue",
+          "tai",
+          "yang"
+        ]
+      },
+      "NayinCode": {
+        "type": "string",
+        "description": "納音（甲子序號兩兩一組，依序 0–1 … 58–59；data-model §1.4）",
+        "enum": [
+          "hai_zhong_jin",
+          "lu_zhong_huo",
+          "da_lin_mu",
+          "lu_pang_tu",
+          "jian_feng_jin",
+          "shan_tou_huo",
+          "jian_xia_shui",
+          "cheng_tou_tu",
+          "bai_la_jin",
+          "yang_liu_mu",
+          "quan_zhong_shui",
+          "wu_shang_tu",
+          "pi_li_huo",
+          "song_bai_mu",
+          "chang_liu_shui",
+          "sha_zhong_jin",
+          "shan_xia_huo",
+          "ping_di_mu",
+          "bi_shang_tu",
+          "jin_bo_jin",
+          "fu_deng_huo",
+          "tian_he_shui",
+          "da_yi_tu",
+          "chai_chuan_jin",
+          "sang_zhe_mu",
+          "da_xi_shui",
+          "sha_zhong_tu",
+          "tian_shang_huo",
+          "shi_liu_mu",
+          "da_hai_shui"
+        ]
+      },
+      "RelationType": {
+        "type": "string",
+        "description": "原局干支關係類型（data-model §1.6）",
+        "enum": [
+          "STEM_COMBINATION",
+          "STEM_CLASH",
+          "BRANCH_SIX_COMBINATION",
+          "BRANCH_THREE_HARMONY",
+          "BRANCH_THREE_MEETING",
+          "BRANCH_SHENG_HALF_HARMONY",
+          "BRANCH_MU_HALF_HARMONY",
+          "BRANCH_ARCH_HARMONY",
+          "BRANCH_CLASH",
+          "BRANCH_HARM",
+          "BRANCH_PUNISHMENT_PAIR",
+          "BRANCH_PUNISHMENT_FULL",
+          "BRANCH_ZI_MAO_PUNISHMENT",
+          "BRANCH_SELF_PUNISHMENT",
+          "BRANCH_DESTRUCTION"
+        ]
+      },
+      "TransformationStatus": {
+        "type": "string",
+        "description": "合類關係的成化狀態；本規則版本固定未判定（FR-018）",
+        "enum": [
+          "NOT_DETERMINED_IN_THIS_RULE_VERSION"
+        ]
+      },
+      "FuyinType": {
+        "type": "string",
+        "description": "原局伏吟／支伏吟（FR-017）",
+        "enum": [
+          "NATAL_FUYIN",
+          "BRANCH_FUYIN"
+        ]
+      },
+      "ShenshaCode": {
+        "type": "string",
+        "description": "神煞代碼：前 20 項為核心集（素材 §11.1），其後為擴充集（§11.4）；data-model §1.8。不含任何吉凶分類（FR-024）",
+        "enum": [
+          "tianyi_guiren",
+          "wenchang_guiren",
+          "lushen",
+          "yangren",
+          "jinyu",
+          "guoyin_guiren",
+          "yima",
+          "taohua",
+          "huagai",
+          "jiangxing",
+          "jiesha",
+          "wangshen",
+          "hongluan",
+          "tianxi",
+          "guchen",
+          "guasu",
+          "tiande_guiren",
+          "yuede_guiren",
+          "tianyi_doctor",
+          "kuigang",
+          "xuetang",
+          "ciguan",
+          "yinyang_chacuo",
+          "shie_dabai",
+          "liuxia",
+          "xueren",
+          "sangmen",
+          "diaoke",
+          "pima",
+          "tongzi_sha"
+        ]
+      },
+      "ShenshaSet": {
+        "type": "string",
+        "description": "神煞集合",
+        "enum": [
+          "core",
+          "extended"
+        ]
+      },
+      "ShenshaBasis": {
+        "type": "string",
+        "description": "查法基準",
+        "enum": [
+          "day_stem",
+          "year_branch",
+          "day_branch",
+          "month_branch",
+          "day_pillar",
+          "year_nayin",
+          "month_season"
+        ]
+      },
+      "SourceGroup": {
+        "type": "string",
+        "description": "三合系來源組",
+        "enum": [
+          "year_branch_group",
+          "day_branch_group"
+        ]
+      },
+      "ShenshaMethodVersion": {
+        "type": "string",
+        "description": "學堂、詞館、血刃的查法版本",
+        "enum": [
+          "ziping",
+          "whole_pillar",
+          "nayin",
+          "month_branch_common",
+          "year_branch_xingxue"
+        ]
+      },
+      "ShenshaNoteCode": {
+        "type": "string",
+        "description": "口徑註記（data-model §1.8）",
+        "enum": [
+          "LIUXIA_XIN_SIKU_YIN",
+          "XUEREN_QIANJIN_BLOOD_TABOO",
+          "XUEREN_XINGXUE_DAQUAN_VOL3",
+          "PIMA_NO_CLASSICAL_SOURCE",
+          "TONGZI_FOLK_NO_CLASSICAL_SOURCE"
+        ]
+      },
+      "GejuName": {
+        "type": "string",
+        "description": "格局名稱（data-model §1.9）",
+        "enum": [
+          "jianlu_ge",
+          "yueren_ge",
+          "yuejie_ge",
+          "zaqi_ge",
+          "zhengguan_ge",
+          "qisha_ge",
+          "zhengcai_ge",
+          "piancai_ge",
+          "zhengyin_ge",
+          "pianyin_ge",
+          "shishen_ge",
+          "shangguan_ge"
+        ]
+      },
+      "GejuCategory": {
+        "type": "string",
+        "description": "格局類別（建祿月劫）",
+        "enum": [
+          "JIANLU_YUEJIE"
+        ]
+      },
+      "GejuExceptionCode": {
+        "type": "string",
+        "description": "格局判定順序例外（FR-025）",
+        "enum": [
+          "JIANLU_OVER_RESOURCE_WU_SI_JI_WU",
+          "JI_SI_ZHENGYIN",
+          "EARTH_DM_ZAQI_PRIORITY",
+          "EARTH_DM_NO_TRANSPARENT_NO_MEETING_YUEJIE",
+          "TRANSPARENT_STEM_RULE",
+          "BIJIE_TRANSPARENT_NOT_USED",
+          "ZHONG_YU_BOTH_TRANSPARENT"
+        ]
+      },
+      "CongType": {
+        "type": "string",
+        "description": "從財／從官殺／從食傷",
+        "enum": [
+          "cong_cai",
+          "cong_guansha",
+          "cong_shishang"
+        ]
+      },
+      "CongLabel": {
+        "type": "string",
+        "description": "從格判定標籤（只限三值，FR-027）",
+        "enum": [
+          "true_cong_candidate",
+          "false_cong_candidate",
+          "not_cong"
+        ]
+      },
+      "HuaqiLabel": {
+        "type": "string",
+        "description": "化氣判定標籤（只限三值，FR-027）",
+        "enum": [
+          "true_hua_candidate",
+          "false_hua",
+          "combined_not_transformed"
+        ]
+      },
+      "GateState": {
+        "type": "string",
+        "description": "閘門與條件的四態（data-model §0.3）",
+        "enum": [
+          "pass",
+          "fail",
+          "not_checked",
+          "undeterminable"
+        ]
+      },
+      "MainStatus": {
+        "type": "string",
+        "description": "主從狀態",
+        "enum": [
+          "single",
+          "main",
+          "undetermined_main"
+        ]
+      },
+      "YinbiCondition": {
+        "type": "string",
+        "description": "印比合化驗證條件",
+        "enum": [
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5a",
+          "c5b",
+          "c6",
+          "c7",
+          "c7_root_not_disturbed"
+        ]
+      },
+      "PairingGrade": {
+        "type": "string",
+        "description": "印比合化驗證配對等級（證據欄位，不是判定標籤）",
+        "enum": [
+          "combined_not_transformed_separated",
+          "contested_combination",
+          "combined_not_transformed_no_season",
+          "combination_bound",
+          "false_transformation",
+          "transformation_success",
+          "undeterminable"
+        ]
+      },
+      "ConditionSource": {
+        "type": "string",
+        "description": "條件來源標註（只作說明，不改計算）",
+        "enum": [
+          "PRODUCT_DEFINED",
+          "CLASSICAL_CORE_GATE",
+          "MODERN_TEXTBOOK",
+          "CLASSICAL_PRINCIPLE_PRODUCT_QUANTIFIED"
+        ]
+      },
+      "YinbiRootSource": {
+        "type": "string",
+        "description": "閘門 (d) 採用的印比透根來源",
+        "enum": [
+          "raw",
+          "after_combination"
+        ]
+      },
+      "StrongRootKind": {
+        "type": "string",
+        "description": "強根類別",
+        "enum": [
+          "benqi",
+          "lu",
+          "yang_ren"
+        ]
+      },
+      "RootStrength": {
+        "type": "string",
+        "description": "根的強弱（本氣、專氣為強根）",
+        "enum": [
+          "strong",
+          "weak"
+        ]
+      },
+      "DayunDirection": {
+        "type": "string",
+        "description": "大運方向",
+        "enum": [
+          "forward",
+          "backward"
+        ]
+      },
+      "QiyunConversion": {
+        "type": "string",
+        "description": "起運折算法",
+        "enum": [
+          "minute",
+          "shichen"
+        ]
+      },
+      "AttributionKind": {
+        "type": "string",
+        "description": "流年段歸屬",
+        "enum": [
+          "dayun",
+          "childhood",
+          "out_of_range"
+        ]
+      },
+      "SegmentStatus": {
+        "type": "string",
+        "description": "流年段狀態",
+        "enum": [
+          "determined",
+          "undetermined"
+        ]
+      },
+      "SegmentCondition": {
+        "type": "string",
+        "description": "未定段的兩種可能",
+        "enum": [
+          "not_yet_changed",
+          "already_changed"
+        ]
+      },
+      "BoundaryKind": {
+        "type": "string",
+        "description": "界限類別",
+        "enum": [
+          "jiaoyun",
+          "dayun_end"
+        ]
+      },
+      "EventType": {
+        "type": "string",
+        "description": "大運與流年事件類型（data-model §1.13）；SUI_KE_RI、RI_KE_SUI 分欄、不合併",
+        "enum": [
+          "STEM_COMBINATION",
+          "STEM_CLASH",
+          "BRANCH_SIX_COMBINATION",
+          "BRANCH_SHENG_HALF_HARMONY",
+          "BRANCH_MU_HALF_HARMONY",
+          "BRANCH_CLASH",
+          "BRANCH_HARM",
+          "BRANCH_PUNISHMENT_PAIR",
+          "BRANCH_PUNISHMENT_FULL",
+          "BRANCH_ZI_MAO_PUNISHMENT",
+          "BRANCH_SELF_PUNISHMENT",
+          "BRANCH_DESTRUCTION",
+          "COMPLETES_THREE_HARMONY",
+          "COMPLETES_THREE_MEETING",
+          "ARCH_FILLED",
+          "XINGYUN_FUYIN",
+          "FANYIN",
+          "SUI_KE_RI",
+          "RI_KE_SUI",
+          "SUIYUN_BINGLIN"
+        ]
+      },
+      "EventTargetKind": {
+        "type": "string",
+        "description": "事件比對對象",
+        "enum": [
+          "natal_pillar",
+          "dayun_step"
+        ]
+      },
+      "UndeterminedReason": {
+        "type": "string",
+        "description": "不可判定原因（data-model §1.15）",
+        "enum": [
+          "HOUR_PILLAR_UNDETERMINED",
+          "DAY_PILLAR_UNDETERMINED",
+          "YEAR_PILLAR_UNDETERMINED",
+          "DIRECTION_UNDETERMINED",
+          "JIE_UNDETERMINED",
+          "JIAOYUN_INSTANT_NOT_UNIQUE",
+          "DAYUN_END_NOT_UNIQUE",
+          "LICHUN_YEAR_UNDETERMINED"
+        ]
+      },
+      "PartialBasis": {
+        "type": "string",
+        "description": "部分判定基礎",
+        "enum": [
+          "WITHOUT_HOUR_PILLAR",
+          "WITHOUT_DAY_MASTER"
+        ]
+      },
+      "NoticeCode": {
+        "type": "string",
+        "description": "固定提示代碼（FR-049）",
+        "enum": [
+          "TRADITIONAL_CULTURE_REFERENCE"
+        ]
+      },
+      "LabelCode": {
+        "type": "string",
+        "description": "標示代碼（data-model §1.17）",
+        "enum": [
+          "TRADITIONAL_TERM",
+          "QUANTITATIVE_AID",
+          "GATE_EVIDENCE",
+          "CANDIDATE_NOT_CONCLUSION"
+        ]
+      },
+      "AgeNoteCode": {
+        "type": "string",
+        "description": "年齡標籤註記",
+        "enum": [
+          "VIRTUAL_AGE_BY_GREGORIAN_YEAR",
+          "WHOLE_YEAR_SHORTHAND"
+        ]
+      },
+      "ChildhoodGanzhiCode": {
+        "type": "string",
+        "description": "童限干支欄固定代碼（不以月柱干支填入，FR-032）",
+        "enum": [
+          "CHILDHOOD"
+        ]
+      },
+      "Confidence": {
+        "type": "string",
+        "description": "候選信心（暫定候選為 low）",
+        "enum": [
+          "normal",
+          "low"
+        ]
+      },
+      "ResultKind": {
+        "type": "string",
+        "description": "回應形態（FR-039）",
+        "enum": [
+          "chart",
+          "candidates"
+        ]
+      },
+      "BaziRuleSettingsInput": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "八字層流派設定（FR-040；data-model §1.18）。未提供或 null 採預設。schema 只檢查型別；未知名稱、未知值或固定設定的其他值一律由領域驗證回 BAZI_UNKNOWN_RULE_SETTING（錯誤細節不回顯未知名稱，以 \"<unknown>\" 表示）。",
+        "properties": {
+          "earth_growth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "土的長生；允許值 ['fire_earth', 'water_earth']，預設 `fire_earth`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "yangren_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "羊刃取法（神煞標籤）；允許值 ['lu_next', 'diwang', 'yang_stem_only']，預設 `lu_next`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "hidden_stem_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "藏干順序；允許值 ['software', 'book']，預設 `software`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "shensha_self_seat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "神煞自坐；允許值 ['exclude_with_flag', 'include']，預設 `exclude_with_flag`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "sanhe_shensha_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "三合系神煞基準；允許值 ['year_and_day', 'year_only', 'day_only']，預設 `year_and_day`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "wu_wei_combination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "午未合化（只影響化五行候選）；允許值 ['earth', 'fire']，預設 `earth`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "qiyun_conversion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "起運折算法；允許值 ['minute', 'shichen']，預設 `minute`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "qiyun_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "起運顯示；允許值 ['exact_with_virtual_age', 'with_whole_year_shorthand']，預設 `exact_with_virtual_age`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "shensha_set": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "神煞集合；允許值 ['core', 'extended']，預設 `core`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "xuetang_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "學堂查法（只在 extended 作用）；允許值 ['ziping', 'whole_pillar', 'nayin']，預設 `ziping`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "tongzi_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "童子煞（只在 extended 作用）；允許值 ['off', 'on']，預設 `off`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "xueren_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "血刃查法（只在 extended 作用）；允許值 ['month_branch_common', 'year_branch_xingxue']，預設 `month_branch_common`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "tiande_zhongyue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "天德四仲月取法；允許值 ['swap_branch', 'not_taken']，預設 `swap_branch`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "xiaoyun": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：小運不顯示；允許值 ['not_shown']，預設 `not_shown`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "fuyin_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：伏吟範圍含原局伏吟；允許值 ['natal_included']，預設 `natal_included`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          }
+        }
+      },
+      "BaziRuleSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "實際採用的完整八字層設定（含預設值，FR-041）",
+        "required": [
+          "earth_growth",
+          "yangren_method",
+          "hidden_stem_order",
+          "shensha_self_seat",
+          "sanhe_shensha_basis",
+          "wu_wei_combination",
+          "qiyun_conversion",
+          "qiyun_display",
+          "shensha_set",
+          "xuetang_method",
+          "tongzi_sha",
+          "xueren_method",
+          "tiande_zhongyue",
+          "xiaoyun",
+          "fuyin_scope"
+        ],
+        "properties": {
+          "earth_growth": {
+            "type": "string",
+            "enum": [
+              "fire_earth",
+              "water_earth"
+            ],
+            "description": "土的長生"
+          },
+          "yangren_method": {
+            "type": "string",
+            "enum": [
+              "lu_next",
+              "diwang",
+              "yang_stem_only"
+            ],
+            "description": "羊刃取法（神煞標籤）"
+          },
+          "hidden_stem_order": {
+            "type": "string",
+            "enum": [
+              "software",
+              "book"
+            ],
+            "description": "藏干順序"
+          },
+          "shensha_self_seat": {
+            "type": "string",
+            "enum": [
+              "exclude_with_flag",
+              "include"
+            ],
+            "description": "神煞自坐"
+          },
+          "sanhe_shensha_basis": {
+            "type": "string",
+            "enum": [
+              "year_and_day",
+              "year_only",
+              "day_only"
+            ],
+            "description": "三合系神煞基準"
+          },
+          "wu_wei_combination": {
+            "type": "string",
+            "enum": [
+              "earth",
+              "fire"
+            ],
+            "description": "午未合化（只影響化五行候選）"
+          },
+          "qiyun_conversion": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "shichen"
+            ],
+            "description": "起運折算法"
+          },
+          "qiyun_display": {
+            "type": "string",
+            "enum": [
+              "exact_with_virtual_age",
+              "with_whole_year_shorthand"
+            ],
+            "description": "起運顯示"
+          },
+          "shensha_set": {
+            "type": "string",
+            "enum": [
+              "core",
+              "extended"
+            ],
+            "description": "神煞集合"
+          },
+          "xuetang_method": {
+            "type": "string",
+            "enum": [
+              "ziping",
+              "whole_pillar",
+              "nayin"
+            ],
+            "description": "學堂查法（只在 extended 作用）"
+          },
+          "tongzi_sha": {
+            "type": "string",
+            "enum": [
+              "off",
+              "on"
+            ],
+            "description": "童子煞（只在 extended 作用）"
+          },
+          "xueren_method": {
+            "type": "string",
+            "enum": [
+              "month_branch_common",
+              "year_branch_xingxue"
+            ],
+            "description": "血刃查法（只在 extended 作用）"
+          },
+          "tiande_zhongyue": {
+            "type": "string",
+            "enum": [
+              "swap_branch",
+              "not_taken"
+            ],
+            "description": "天德四仲月取法"
+          },
+          "xiaoyun": {
+            "type": "string",
+            "enum": [
+              "not_shown"
+            ],
+            "description": "固定設定：小運不顯示"
+          },
+          "fuyin_scope": {
+            "type": "string",
+            "enum": [
+              "natal_included"
+            ],
+            "description": "固定設定：伏吟範圍含原局伏吟"
+          }
+        }
+      },
+      "BaziChartRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "敏感個資：不保存、不記錄（FR-051）。出生時刻欄位與 001 `BirthMomentRequest` 相同並原樣交給曆法層驗證；另加 `gender`、`calendar_settings`、`bazi_settings`。不收緯度、姓名或出生地名稱（FR-001）。\n錯誤判定順序（FR-050，固定）：請求格式（API_REQUEST_MALFORMED）→ 性別必填 → 性別值 → 八字層設定（依名稱字母序，第一個錯誤即回）→ 曆法層（001 research R-10 優先序，原碼原 details 透傳）。一次只回一個錯誤，錯誤時不產出任何命盤。",
+        "required": [
+          "calendar",
+          "time"
+        ],
+        "properties": {
+          "calendar": {
+            "type": "string",
+            "description": "允許值 ['gregorian', 'lunar']；schema 只檢查型別，其他值回 CAL_INVALID_DATETIME（領域驗證，優先序見 research R-10；2026-12-14 決議）"
+          },
+          "gregorian_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GregorianDateParts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "calendar=gregorian 時提供；省略或 null 回 CAL_INSUFFICIENT_INPUT；與 lunar_date 同時提供非空物件回 CAL_INVALID_DATETIME（領域驗證）"
+          },
+          "lunar_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LunarDateParts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "calendar=lunar 時提供；省略或 null 回 CAL_INSUFFICIENT_INPUT；與 gregorian_date 同時提供非空物件回 CAL_INVALID_DATETIME（領域驗證）"
+          },
+          "time": {
+            "$ref": "#/components/schemas/TimeInput"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "IANA 時區名稱；省略、null、空字串或純空白回 CAL_TIMEZONE_MISSING；schema 不設長度上限，其餘非法或過長名稱回 CAL_TIMEZONE_INVALID（領域驗證）"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "允許值 ['first', 'second']；省略或 null 視為未指定；schema 只檢查型別（不帶 enum），其他值回 CAL_INVALID_DATETIME（領域驗證，與 zi_part 相同；不論是否適用，帶了就須合法，不回顯；優先序見 research R-10；SPEC-R2-002，2026-12-15）。只用於等級 A 的重複時刻（DST 結束）；等級 A 非重複時刻與等級 B／C／D 忽略，不報錯、不回顯（plan R2、R9）"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "−180～180；省略或 null 視為未提供；超出範圍或非有限數回 CAL_LONGITUDE_INVALID（領域驗證）"
+          },
+          "date_uncertain": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 代表等級 F，回 CAL_INSUFFICIENT_INPUT"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "省略或 null 回 422 BAZI_GENDER_REQUIRED，非字串且非 null 回 400 API_REQUEST_MALFORMED，字串限 male、female，其餘回 422 BAZI_GENDER_INVALID。只用於大運方向（FR-048）。"
+          },
+          "calendar_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarRuleSettingsInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "曆法層設定，原樣交 001；未知名稱或值回 CAL_UNKNOWN_RULE_SETTING（FR-004）。未提供的欄位採八字預設（FR-003）"
+          },
+          "bazi_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaziRuleSettingsInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "八字層設定（FR-040）"
+          }
+        }
+      },
+      "BaziEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "可回溯的結構化證據（FR-044）",
+        "required": [
+          "rule_code",
+          "positions",
+          "stems",
+          "branches",
+          "values"
+        ],
+        "properties": {
+          "rule_code": {
+            "type": "string"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "stems": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9,
+              "description": "天干（甲=0）"
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            }
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "具名中間值（鍵限各規則文件列出者）；不含輸入原值"
+          }
+        }
+      },
+      "UndeterminedField": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "不可判定欄位（FR-037–FR-039）",
+        "required": [
+          "path",
+          "reason",
+          "upstream_code"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "JSON Pointer，相對於所屬 BaziChart"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UndeterminedReason"
+          },
+          "upstream_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "HOUR_UNKNOWN",
+                  "MINUTE_UNKNOWN",
+                  "LATE_ZI_ADVANCE_POSSIBLE",
+                  "TRANSITION_WITHIN_WINDOW",
+                  "TRUE_SOLAR_TIME_NOT_APPLIED",
+                  "HOUR_AMBIGUOUS_UNDER_DST",
+                  "DATE_AMBIGUOUS_UNDER_DST",
+                  "HISTORICAL_TZ_DATA_BASIS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BoundaryFlagExtension": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "曆法邊界旗標的八字層受影響欄位延伸（FR-005）",
+        "required": [
+          "code",
+          "bazi_affected_fields"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NEAR_JIE_TRANSITION",
+              "NEAR_SHICHEN_BOUNDARY",
+              "LATE_ZI_HOUR",
+              "YEAR_BOUNDARY_DIFFERS",
+              "DST_IN_EFFECT",
+              "TRUE_SOLAR_TIME_SENSITIVE",
+              "LEAP_MONTH",
+              "LOCAL_LUNAR_TABLE_MAY_DIFFER"
+            ]
+          },
+          "bazi_affected_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "JSON Pointer 清單"
+          }
+        }
+      },
+      "PercentValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "占比：精確比較以分子分母整數交叉相乘（research R-03）",
+        "required": [
+          "percent",
+          "numerator",
+          "denominator"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "description": "捨入到小數一位的百分比（half-up）"
+          },
+          "numerator": {
+            "type": "integer"
+          },
+          "denominator": {
+            "type": "integer"
+          }
+        }
+      },
+      "LocalDateTimeRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "後端逐筆計算後取輸出精度下的上下界。is_unique 當且僅當兩界相等，前端此時僅顯示一值。",
+        "required": [
+          "earliest",
+          "latest",
+          "is_unique"
+        ],
+        "properties": {
+          "earliest": {
+            "$ref": "#/components/schemas/LocalDateTime"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/LocalDateTime"
+          },
+          "is_unique": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "earliest",
+          "latest",
+          "is_unique"
+        ],
+        "properties": {
+          "earliest": {
+            "type": "integer"
+          },
+          "latest": {
+            "type": "integer"
+          },
+          "is_unique": {
+            "type": "boolean"
+          }
+        },
+        "description": "後端逐筆計算後取輸出精度下的上下界。is_unique 當且僅當兩界相等，前端此時僅顯示一值。"
+      },
+      "YMDH": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "起運間隔（年、月、天、小時）",
+        "required": [
+          "years",
+          "months",
+          "days",
+          "hours"
+        ],
+        "properties": {
+          "years": {
+            "type": "integer"
+          },
+          "months": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "hours": {
+            "type": "integer"
+          }
+        }
+      },
+      "YMD": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "精確實歲（X 歲 Y 個月 Z 天）",
+        "required": [
+          "years",
+          "months",
+          "days"
+        ],
+        "properties": {
+          "years": {
+            "type": "integer"
+          },
+          "months": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "integer"
+          }
+        }
+      },
+      "YMDHRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "earliest",
+          "latest",
+          "is_unique"
+        ],
+        "properties": {
+          "earliest": {
+            "$ref": "#/components/schemas/YMDH"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/YMDH"
+          },
+          "is_unique": {
+            "type": "boolean"
+          }
+        },
+        "description": "後端逐筆計算後取輸出精度下的上下界。is_unique 當且僅當兩界相等，前端此時僅顯示一值。"
+      },
+      "YMDRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "earliest",
+          "latest",
+          "is_unique"
+        ],
+        "properties": {
+          "earliest": {
+            "$ref": "#/components/schemas/YMD"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/YMD"
+          },
+          "is_unique": {
+            "type": "boolean"
+          }
+        },
+        "description": "後端逐筆計算後取輸出精度下的上下界。is_unique 當且僅當兩界相等，前端此時僅顯示一值。"
+      },
+      "StemAt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stem",
+          "position"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          }
+        }
+      },
+      "RootItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "stem",
+          "qi_position",
+          "weight",
+          "strength"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "qi_position": {
+            "$ref": "#/components/schemas/QiPosition"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/RootStrength"
+          }
+        }
+      },
+      "WeightItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "stem",
+          "qi_position",
+          "weight"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "qi_position": {
+            "$ref": "#/components/schemas/QiPosition"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          }
+        }
+      },
+      "Member": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "參與的干或支；大運、流年帶來者 position 為 null",
+        "required": [
+          "position",
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarPosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stem",
+              "branch"
+            ]
+          },
+          "value": {
+            "type": "integer"
+          }
+        }
+      },
+      "HiddenStem": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "藏干（FR-009）",
+        "required": [
+          "stem",
+          "element",
+          "qi_position",
+          "weight",
+          "ten_god",
+          "rule_code"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "qi_position": {
+            "$ref": "#/components/schemas/QiPosition"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "ten_god": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenGod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "Nayin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "element"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/NayinCode"
+          },
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          }
+        }
+      },
+      "InVoid": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "day_xun",
+          "year_xun"
+        ],
+        "properties": {
+          "day_xun": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_xun": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PillarDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "柱明細（FR-007）",
+        "required": [
+          "position",
+          "ganzhi",
+          "stem_element",
+          "branch_element",
+          "stem_yin_yang",
+          "branch_yin_yang",
+          "stem_ten_god",
+          "hidden_stems",
+          "growth_stage",
+          "growth_stage_evidence",
+          "nayin",
+          "in_void"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          },
+          "stem_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "branch_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "stem_yin_yang": {
+            "$ref": "#/components/schemas/YinYang"
+          },
+          "branch_yin_yang": {
+            "$ref": "#/components/schemas/YinYang"
+          },
+          "stem_ten_god": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StemTenGod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hidden_stems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HiddenStem"
+            }
+          },
+          "growth_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth_stage_evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaziEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nayin": {
+            "$ref": "#/components/schemas/Nayin"
+          },
+          "in_void": {
+            "$ref": "#/components/schemas/InVoid"
+          }
+        }
+      },
+      "Pillars": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year",
+          "month",
+          "day",
+          "hour"
+        ],
+        "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DayMaster": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stem",
+          "element",
+          "yin_yang",
+          "evidence"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "yin_yang": {
+            "$ref": "#/components/schemas/YinYang"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BaziEvidence"
+          }
+        }
+      },
+      "DayMasterRoots": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "日主通根（FR-013）",
+        "required": [
+          "basis_positions",
+          "roots",
+          "evidence"
+        ],
+        "properties": {
+          "basis_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RootItem"
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BaziEvidence"
+          }
+        }
+      },
+      "TenGodStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "十神狀態（FR-014）",
+        "required": [
+          "ten_god",
+          "weighted",
+          "count",
+          "is_transparent",
+          "transparent_positions",
+          "roots",
+          "is_floating",
+          "is_hidden_only"
+        ],
+        "properties": {
+          "ten_god": {
+            "$ref": "#/components/schemas/TenGod"
+          },
+          "weighted": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_transparent": {
+            "type": "boolean"
+          },
+          "transparent_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RootItem"
+            }
+          },
+          "is_floating": {
+            "type": "boolean"
+          },
+          "is_hidden_only": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TenGodCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "basis_positions",
+          "items",
+          "evidence"
+        ],
+        "properties": {
+          "basis_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenGodStatus"
+            },
+            "minItems": 10,
+            "maxItems": 10
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BaziEvidence"
+          }
+        }
+      },
+      "ElementScore": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "element",
+          "score",
+          "percent",
+          "numerator",
+          "denominator"
+        ],
+        "properties": {
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "score": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number"
+          },
+          "numerator": {
+            "type": "integer"
+          },
+          "denominator": {
+            "type": "integer"
+          }
+        }
+      },
+      "FiveElementDistribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "五行力量分佈（FR-015）：量化輔助，不附旺衰結論",
+        "required": [
+          "label_code",
+          "basis_positions",
+          "elements",
+          "total",
+          "month_multiplier",
+          "evidence"
+        ],
+        "properties": {
+          "label_code": {
+            "type": "string",
+            "const": "QUANTITATIVE_AID"
+          },
+          "basis_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ElementScore"
+            },
+            "minItems": 5,
+            "maxItems": 5
+          },
+          "total": {
+            "type": "number"
+          },
+          "month_multiplier": {
+            "type": "number",
+            "const": 1.5
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BaziEvidence"
+          }
+        }
+      },
+      "XunVoid": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "xun_head_index",
+          "void_branches",
+          "hit_positions"
+        ],
+        "properties": {
+          "xun_head_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59
+          },
+          "void_branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "hit_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          }
+        }
+      },
+      "VoidResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "空亡（FR-012）",
+        "required": [
+          "day_xun",
+          "year_xun"
+        ],
+        "properties": {
+          "day_xun": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XunVoid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year_xun": {
+            "$ref": "#/components/schemas/XunVoid"
+          }
+        }
+      },
+      "Relation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "干支關係（FR-016、FR-018）；不含成化分級",
+        "required": [
+          "type",
+          "members",
+          "is_adjacent",
+          "adjacency_pairs",
+          "transform_element_candidate",
+          "transformation_status",
+          "virtual_branch",
+          "rule_code"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RelationType"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            }
+          },
+          "is_adjacent": {
+            "type": "boolean"
+          },
+          "adjacency_pairs": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PillarPosition"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "transform_element_candidate": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4,
+                "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transformation_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransformationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "virtual_branch": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11,
+                "description": "地支（子=0）"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "RelationsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "basis_positions",
+          "items"
+        ],
+        "properties": {
+          "basis_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            }
+          }
+        }
+      },
+      "FuyinMark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "positions",
+          "rule_code"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/FuyinType"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "ShenshaTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stems",
+          "branches",
+          "ganzhi_indices"
+        ],
+        "properties": {
+          "stems": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9,
+              "description": "天干（甲=0）"
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            }
+          },
+          "ganzhi_indices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "ShenshaGround": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "basis",
+          "target"
+        ],
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/ShenshaBasis"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ShenshaTarget"
+          }
+        }
+      },
+      "ShenshaHit": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "神煞命中（FR-019–FR-023）；無吉凶分類（FR-024）",
+        "required": [
+          "code",
+          "set",
+          "basis",
+          "basis_position",
+          "source_groups",
+          "year_day_both",
+          "method_version",
+          "target",
+          "position",
+          "grounds",
+          "is_self_seat",
+          "is_day_stem_hit",
+          "note_codes",
+          "rule_code"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ShenshaCode"
+          },
+          "set": {
+            "$ref": "#/components/schemas/ShenshaSet"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/ShenshaBasis"
+          },
+          "basis_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarPosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceGroup"
+            }
+          },
+          "year_day_both": {
+            "type": "boolean"
+          },
+          "method_version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShenshaMethodVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/ShenshaTarget"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShenshaGround"
+            }
+          },
+          "is_self_seat": {
+            "type": "boolean"
+          },
+          "is_day_stem_hit": {
+            "type": "boolean"
+          },
+          "note_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShenshaNoteCode"
+            }
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "SelfSeatFlag": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "自坐旗標；預設設定下不計為命中",
+        "required": [
+          "code",
+          "set",
+          "basis_position",
+          "source_group",
+          "method_version",
+          "rule_code"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ShenshaCode"
+          },
+          "set": {
+            "$ref": "#/components/schemas/ShenshaSet"
+          },
+          "basis_position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "source_group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceGroup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method_version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShenshaMethodVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "ShenshaResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "set",
+          "basis_positions",
+          "undetermined_positions",
+          "hits",
+          "self_seat_flags",
+          "label_code"
+        ],
+        "properties": {
+          "set": {
+            "$ref": "#/components/schemas/ShenshaSet"
+          },
+          "basis_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "undetermined_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShenshaHit"
+            }
+          },
+          "self_seat_flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfSeatFlag"
+            }
+          },
+          "label_code": {
+            "type": "string",
+            "const": "TRADITIONAL_TERM"
+          }
+        }
+      },
+      "MonthOrderBasis": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month_branch",
+          "hidden_stem",
+          "qi_position",
+          "transparent_positions",
+          "ten_god",
+          "lu_ren_jie_position"
+        ],
+        "properties": {
+          "month_branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "地支（子=0）"
+          },
+          "hidden_stem": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9,
+                "description": "天干（甲=0）"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qi_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QiPosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transparent_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "ten_god": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenGod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lu_ren_jie_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lu",
+                  "ren",
+                  "jie"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MonthOrderGeju": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "月令格局名稱（FR-025）",
+        "required": [
+          "kind",
+          "names",
+          "category",
+          "basis",
+          "exception_codes",
+          "rule_code"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "named",
+              "zaqi"
+            ]
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GejuName"
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GejuCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthOrderBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exception_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GejuExceptionCode"
+            }
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "ZaqiGround": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "positions",
+          "meeting_type",
+          "meeting_branches"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transparent",
+              "meeting"
+            ]
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "meeting_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BRANCH_THREE_HARMONY",
+                  "BRANCH_THREE_MEETING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meeting_branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            }
+          }
+        }
+      },
+      "ZaqiCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "雜氣格候選（FR-026）；不含候選分",
+        "required": [
+          "hidden_stem",
+          "qi_position",
+          "ten_god",
+          "geju_name",
+          "material_undefined_name",
+          "grounds",
+          "is_provisional",
+          "confidence"
+        ],
+        "properties": {
+          "hidden_stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "qi_position": {
+            "$ref": "#/components/schemas/QiPosition"
+          },
+          "ten_god": {
+            "$ref": "#/components/schemas/TenGod"
+          },
+          "geju_name": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GejuName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material_undefined_name": {
+            "type": "boolean"
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZaqiGround"
+            }
+          },
+          "is_provisional": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        }
+      },
+      "GateResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "values",
+          "note_codes"
+        ],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/GateState"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "description": "比較所用數值，如 {f: 0.8, threshold: 1.0}"
+          },
+          "note_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CongGates": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "從格閘門 (a)–(g)",
+        "required": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "b": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "c": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "d": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "e": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "f": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "g": {
+            "$ref": "#/components/schemas/GateResult"
+          }
+        }
+      },
+      "HuaqiGates": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "化氣閘門 (1)–(7)；7 的子項以 note_codes 與 values 列 not_checked",
+        "required": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5a",
+          "5b",
+          "6",
+          "7"
+        ],
+        "properties": {
+          "1": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "2": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "3": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "4": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "5a": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "5b": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "6": {
+            "$ref": "#/components/schemas/GateResult"
+          },
+          "7": {
+            "$ref": "#/components/schemas/GateResult"
+          }
+        }
+      },
+      "ParallelFollower": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "element",
+          "cong_type",
+          "e",
+          "percent"
+        ],
+        "properties": {
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "cong_type": {
+            "$ref": "#/components/schemas/CongType"
+          },
+          "e": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number"
+          }
+        }
+      },
+      "FValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "日主扶助分 F（年日時三支；墓庫支本氣照計）",
+        "required": [
+          "value",
+          "items"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeightItem"
+            }
+          }
+        }
+      },
+      "EValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "五行分 E",
+        "required": [
+          "element",
+          "value",
+          "stem_count",
+          "hidden_weight"
+        ],
+        "properties": {
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "stem_count": {
+            "type": "integer"
+          },
+          "hidden_weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          }
+        }
+      },
+      "YinbiRoot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "element",
+          "ten_god_group",
+          "stems",
+          "root_weight",
+          "root_items"
+        ],
+        "properties": {
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "ten_god_group": {
+            "type": "string",
+            "enum": [
+              "same",
+              "resource"
+            ]
+          },
+          "stems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StemAt"
+            }
+          },
+          "root_weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "root_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeightItem"
+            }
+          }
+        }
+      },
+      "EffectiveYinbiRoots": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "roots"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/YinbiRootSource"
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YinbiRoot"
+            }
+          }
+        }
+      },
+      "ConditionSubItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "state"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/YinbiCondition"
+          },
+          "state": {
+            "$ref": "#/components/schemas/GateState"
+          }
+        }
+      },
+      "YinbiConditionResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "state",
+          "value",
+          "threshold",
+          "source",
+          "sub_items"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/YinbiCondition"
+          },
+          "state": {
+            "$ref": "#/components/schemas/GateState"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/ConditionSource"
+          },
+          "sub_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionSubItem"
+            }
+          }
+        }
+      },
+      "CombinationStem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stem",
+          "position",
+          "is_yinbi"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "is_yinbi": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StrongRoot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "branch",
+          "kind"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/PillarPosition"
+          },
+          "branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "地支（子=0）"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StrongRootKind"
+          }
+        }
+      },
+      "YinbiCombinationValidation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "印比合化驗證紀錄（FR-027）：只供從格閘門 (d)；不寫入干支關係、不改任何盤面欄位",
+        "required": [
+          "stems",
+          "hua_element",
+          "conditions",
+          "yinbi_stem_strong_roots",
+          "counterpart_root_state",
+          "hua_root_weight",
+          "hua_e",
+          "pairing_grade",
+          "rule_code"
+        ],
+        "properties": {
+          "stems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CombinationStem"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "hua_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YinbiConditionResult"
+            },
+            "minItems": 8,
+            "maxItems": 8
+          },
+          "yinbi_stem_strong_roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrongRoot"
+            }
+          },
+          "counterpart_root_state": {
+            "type": "string",
+            "const": "not_checked"
+          },
+          "hua_root_weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "hua_e": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "pairing_grade": {
+            "$ref": "#/components/schemas/PairingGrade"
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "FormedJu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "branches",
+          "positions",
+          "element",
+          "is_complete",
+          "is_formed_10_3"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "BRANCH_THREE_HARMONY",
+              "BRANCH_THREE_MEETING"
+            ]
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarPosition"
+            }
+          },
+          "element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "is_complete": {
+            "type": "boolean"
+          },
+          "is_formed_10_3": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CongEvidenceValues": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "從格閘門證據值（FR-027）；不是旺衰分數或等級（FR-046）",
+        "required": [
+          "f",
+          "e",
+          "followed_percent",
+          "support_percent",
+          "is_followed_max",
+          "raw_yinbi_roots",
+          "after_combination_yinbi_roots",
+          "effective_yinbi_roots",
+          "yinbi_validations",
+          "sanhe_sanhui"
+        ],
+        "properties": {
+          "f": {
+            "$ref": "#/components/schemas/FValue"
+          },
+          "e": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EValue"
+            },
+            "minItems": 5,
+            "maxItems": 5
+          },
+          "followed_percent": {
+            "$ref": "#/components/schemas/PercentValue"
+          },
+          "support_percent": {
+            "$ref": "#/components/schemas/PercentValue"
+          },
+          "is_followed_max": {
+            "type": "boolean"
+          },
+          "raw_yinbi_roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YinbiRoot"
+            }
+          },
+          "after_combination_yinbi_roots": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/YinbiRoot"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_yinbi_roots": {
+            "$ref": "#/components/schemas/EffectiveYinbiRoots"
+          },
+          "yinbi_validations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YinbiCombinationValidation"
+            }
+          },
+          "sanhe_sanhui": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormedJu"
+            }
+          }
+        }
+      },
+      "RegularAlternative": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "正格備選",
+        "required": [
+          "names",
+          "zaqi"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GejuName"
+            }
+          },
+          "zaqi": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CongEvaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "從格判定（FR-027）；永遠屬候選層級",
+        "required": [
+          "cong_type",
+          "followed_element",
+          "label",
+          "main_status",
+          "rank",
+          "parallel_followers",
+          "evidence_values",
+          "gates",
+          "is_yin_stem_following_trend",
+          "regular_alternative",
+          "is_partial",
+          "label_ceiling_applied",
+          "label_codes"
+        ],
+        "properties": {
+          "cong_type": {
+            "$ref": "#/components/schemas/CongType"
+          },
+          "followed_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "label": {
+            "$ref": "#/components/schemas/CongLabel"
+          },
+          "main_status": {
+            "$ref": "#/components/schemas/MainStatus"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "parallel_followers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParallelFollower"
+            }
+          },
+          "evidence_values": {
+            "$ref": "#/components/schemas/CongEvidenceValues"
+          },
+          "gates": {
+            "$ref": "#/components/schemas/CongGates"
+          },
+          "is_yin_stem_following_trend": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regular_alternative": {
+            "$ref": "#/components/schemas/RegularAlternative"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "label_ceiling_applied": {
+            "type": "boolean"
+          },
+          "label_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelCode"
+            }
+          }
+        }
+      },
+      "HuaqiValues": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hua_root_weight",
+          "dm_same_element_weight",
+          "hua_e"
+        ],
+        "properties": {
+          "hua_root_weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "dm_same_element_weight": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          },
+          "hua_e": {
+            "type": "number",
+            "minimum": 0,
+            "description": "精確十進位值（內部以十分之一整數計算，research R-03）"
+          }
+        }
+      },
+      "HuaqiEvaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "化氣判定（FR-027）；不改寫干支關係的成化狀態",
+        "required": [
+          "day_stem",
+          "partner",
+          "hua_element",
+          "label",
+          "gates",
+          "values",
+          "regular_alternative",
+          "is_partial",
+          "label_ceiling_applied",
+          "label_codes"
+        ],
+        "properties": {
+          "day_stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/StemAt"
+          },
+          "hua_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "label": {
+            "$ref": "#/components/schemas/HuaqiLabel"
+          },
+          "gates": {
+            "$ref": "#/components/schemas/HuaqiGates"
+          },
+          "values": {
+            "$ref": "#/components/schemas/HuaqiValues"
+          },
+          "regular_alternative": {
+            "$ref": "#/components/schemas/RegularAlternative"
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "label_ceiling_applied": {
+            "type": "boolean"
+          },
+          "label_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelCode"
+            }
+          }
+        }
+      },
+      "GejuResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "格局結果（FR-025–FR-027）；不含成敗、清濁、用神或喜忌",
+        "required": [
+          "month_order",
+          "zaqi_candidates",
+          "cong_evaluations",
+          "huaqi_evaluations",
+          "label_codes"
+        ],
+        "properties": {
+          "month_order": {
+            "$ref": "#/components/schemas/MonthOrderGeju"
+          },
+          "zaqi_candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZaqiCandidate"
+            }
+          },
+          "cong_evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CongEvaluation"
+            }
+          },
+          "huaqi_evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HuaqiEvaluation"
+            }
+          },
+          "label_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelCode"
+            }
+          }
+        }
+      },
+      "EventTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "position",
+          "step"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EventTargetKind"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PillarPosition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ChartEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "大運或流年的關係事件（FR-032、FR-035）；不含吉凶、喜忌或斷言",
+        "required": [
+          "type",
+          "members",
+          "target",
+          "upgrade_to",
+          "rule_code"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EventType"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            }
+          },
+          "target": {
+            "$ref": "#/components/schemas/EventTarget"
+          },
+          "upgrade_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BRANCH_THREE_HARMONY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "VirtualAge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "earliest",
+          "latest",
+          "is_unique",
+          "note_code"
+        ],
+        "properties": {
+          "earliest": {
+            "type": "integer"
+          },
+          "latest": {
+            "type": "integer"
+          },
+          "is_unique": {
+            "type": "boolean"
+          },
+          "note_code": {
+            "type": "string",
+            "const": "VIRTUAL_AGE_BY_GREGORIAN_YEAR"
+          }
+        },
+        "description": "後端逐筆計算後取輸出精度下的上下界。is_unique 當且僅當兩界相等，前端此時僅顯示一值。"
+      },
+      "ShorthandLabel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "years",
+          "note_code"
+        ],
+        "properties": {
+          "years": {
+            "$ref": "#/components/schemas/IntRange"
+          },
+          "note_code": {
+            "type": "string",
+            "const": "WHOLE_YEAR_SHORTHAND"
+          }
+        },
+        "description": "整歲簡法虛歲，逐分鐘以實滿天數折算後取上下界，不參與交運日期計算。"
+      },
+      "QiyunDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "起運明細（FR-029–FR-031、FR-039）",
+        "required": [
+          "jie_code",
+          "jie_instant_utc",
+          "seconds_diff",
+          "minutes_diff",
+          "conversion",
+          "interval",
+          "first_jiaoyun",
+          "age_label",
+          "virtual_age",
+          "shorthand_label",
+          "evidence"
+        ],
+        "properties": {
+          "jie_code": {
+            "$ref": "#/components/schemas/SolarTermCode"
+          },
+          "jie_instant_utc": {
+            "$ref": "#/components/schemas/InstantUtc"
+          },
+          "seconds_diff": {
+            "$ref": "#/components/schemas/IntRange",
+            "description": "先依含秒的絕對時刻選定目標節，取與該節對外時刻的非負秒差 S。"
+          },
+          "minutes_diff": {
+            "$ref": "#/components/schemas/IntRange",
+            "description": "分鐘法為 (S + 30) // 60，時辰法顯示 S // 60，折算直接用 S // 7200。"
+          },
+          "conversion": {
+            "$ref": "#/components/schemas/QiyunConversion"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/YMDHRange"
+          },
+          "first_jiaoyun": {
+            "$ref": "#/components/schemas/LocalDateTimeRange"
+          },
+          "age_label": {
+            "$ref": "#/components/schemas/YMDRange"
+          },
+          "virtual_age": {
+            "$ref": "#/components/schemas/VirtualAge"
+          },
+          "shorthand_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShorthandLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BaziEvidence"
+          }
+        }
+      },
+      "DirectionBasis": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year_stem",
+          "year_stem_yin_yang",
+          "gender",
+          "year_boundary"
+        ],
+        "properties": {
+          "year_stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "天干（甲=0）"
+          },
+          "year_stem_yin_yang": {
+            "$ref": "#/components/schemas/YinYang"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "year_boundary": {
+            "type": "string"
+          }
+        }
+      },
+      "RealAgeSpan": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "實歲起訖。童限從零歲起，各步終界為起運實歲加 10k 年，終界不含。",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/YMDRange"
+          },
+          "end": {
+            "$ref": "#/components/schemas/YMDRange"
+          }
+        }
+      },
+      "ChildhoodRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "童限列（FR-032）：不含小運與喜忌",
+        "required": [
+          "ganzhi_code",
+          "real_age",
+          "virtual_age_range",
+          "year_range",
+          "start_date",
+          "end"
+        ],
+        "properties": {
+          "ganzhi_code": {
+            "$ref": "#/components/schemas/ChildhoodGanzhiCode"
+          },
+          "real_age": {
+            "$ref": "#/components/schemas/RealAgeSpan"
+          },
+          "virtual_age_range": {
+            "$ref": "#/components/schemas/IntegerSpan"
+          },
+          "year_range": {
+            "$ref": "#/components/schemas/IntegerSpan"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "$ref": "#/components/schemas/LocalDateTimeRange"
+          }
+        }
+      },
+      "DayunStep": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "大運步（FR-032）",
+        "required": [
+          "step",
+          "ganzhi",
+          "stem_ten_god",
+          "hidden_stems",
+          "real_age",
+          "virtual_age_range",
+          "year_range",
+          "jiaoyun",
+          "events"
+        ],
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          },
+          "stem_ten_god": {
+            "$ref": "#/components/schemas/TenGod"
+          },
+          "hidden_stems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HiddenStem"
+            }
+          },
+          "real_age": {
+            "$ref": "#/components/schemas/RealAgeSpan"
+          },
+          "virtual_age_range": {
+            "$ref": "#/components/schemas/IntegerSpan"
+          },
+          "year_range": {
+            "$ref": "#/components/schemas/IntegerSpan"
+          },
+          "jiaoyun": {
+            "$ref": "#/components/schemas/LocalDateTimeRange"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartEvent"
+            }
+          }
+        }
+      },
+      "DayunTimeline": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "大運時間軸（FR-028–FR-032）；資料恆 10 步",
+        "required": [
+          "direction",
+          "direction_basis",
+          "qiyun",
+          "childhood",
+          "steps",
+          "end_boundary"
+        ],
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/DayunDirection"
+          },
+          "direction_basis": {
+            "$ref": "#/components/schemas/DirectionBasis"
+          },
+          "qiyun": {
+            "$ref": "#/components/schemas/QiyunDetail"
+          },
+          "childhood": {
+            "$ref": "#/components/schemas/ChildhoodRow"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayunStep"
+            },
+            "minItems": 10,
+            "maxItems": 10
+          },
+          "end_boundary": {
+            "$ref": "#/components/schemas/LocalDateTimeRange"
+          }
+        }
+      },
+      "Attribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "step"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AttributionKind"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SegmentAttribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "attribution",
+          "dayun_events"
+        ],
+        "properties": {
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentCondition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attribution": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "dayun_events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartEvent"
+            }
+          }
+        }
+      },
+      "SegmentBoundary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "step"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/BoundaryKind"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LiunianSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "流年段（FR-034）：[start, end)；未定段分列兩種可能",
+        "required": [
+          "start",
+          "end",
+          "status",
+          "boundary",
+          "undetermined_reason",
+          "attributions"
+        ],
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/LocalDateTime"
+          },
+          "end": {
+            "$ref": "#/components/schemas/LocalDateTime"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SegmentStatus"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentBoundary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "undetermined_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndeterminedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentAttribution"
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        }
+      },
+      "LiunianEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "流年（FR-034、FR-035）；與原局的事件整年只列一次",
+        "required": [
+          "year",
+          "ganzhi",
+          "stem_ten_god",
+          "hidden_stem_ten_gods",
+          "virtual_age",
+          "is_change_year",
+          "segments",
+          "natal_events"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          },
+          "stem_ten_god": {
+            "$ref": "#/components/schemas/TenGod"
+          },
+          "hidden_stem_ten_gods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HiddenStem"
+            }
+          },
+          "virtual_age": {
+            "type": "integer"
+          },
+          "is_change_year": {
+            "type": "boolean"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiunianSegment"
+            }
+          },
+          "natal_events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartEvent"
+            }
+          }
+        }
+      },
+      "BaziChart": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "命盤（data-model §2.5）。不含旺衰、用神、喜忌、成敗、清濁、吉凶或任何解讀字串（FR-045–FR-048）",
+        "required": [
+          "data_quality_grade",
+          "is_partial",
+          "partial_basis",
+          "pillars",
+          "day_master",
+          "day_master_roots",
+          "ten_god_counts",
+          "five_element_distribution",
+          "void",
+          "relations",
+          "fuyin_marks",
+          "shensha",
+          "geju",
+          "dayun",
+          "liunian",
+          "boundary_flag_extensions",
+          "undetermined_fields"
+        ],
+        "properties": {
+          "data_quality_grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "is_partial": {
+            "type": "boolean"
+          },
+          "partial_basis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartialBasis"
+            }
+          },
+          "pillars": {
+            "$ref": "#/components/schemas/Pillars"
+          },
+          "day_master": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayMaster"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_master_roots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayMasterRoots"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ten_god_counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenGodCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "five_element_distribution": {
+            "$ref": "#/components/schemas/FiveElementDistribution"
+          },
+          "void": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoidResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relations": {
+            "$ref": "#/components/schemas/RelationsResult"
+          },
+          "fuyin_marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuyinMark"
+            }
+          },
+          "shensha": {
+            "$ref": "#/components/schemas/ShenshaResult"
+          },
+          "geju": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GejuResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dayun": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayunTimeline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liunian": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LiunianEntry"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "boundary_flag_extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoundaryFlagExtension"
+            }
+          },
+          "undetermined_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UndeterminedField"
+            }
+          }
+        }
+      },
+      "ChartCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "候選命盤（FR-039）",
+        "required": [
+          "condition",
+          "transition",
+          "chart"
+        ],
+        "properties": {
+          "condition": {
+            "type": "string",
+            "enum": [
+              "before_transition",
+              "after_transition"
+            ]
+          },
+          "transition": {
+            "$ref": "#/components/schemas/SolarTermTransition"
+          },
+          "chart": {
+            "$ref": "#/components/schemas/BaziChart"
+          }
+        }
+      },
+      "BaziMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "命盤中繼資料（FR-041、FR-049）；不含計算時間或 request id（FR-043）",
+        "required": [
+          "settings_applied",
+          "bazi_rule_version",
+          "bazi_version_summary_code",
+          "material_version",
+          "calendar_rule",
+          "notice_codes",
+          "gender"
+        ],
+        "properties": {
+          "settings_applied": {
+            "$ref": "#/components/schemas/BaziRuleSettings"
+          },
+          "bazi_rule_version": {
+            "type": "string",
+            "description": "八字規則版本（SemVer，FR-042）"
+          },
+          "bazi_version_summary_code": {
+            "type": "string",
+            "description": "八字規則版本＋完整八字層設定的摘要代碼（research R-04）"
+          },
+          "material_version": {
+            "type": "string",
+            "description": "依據的八字素材版本，目前 2.4.6"
+          },
+          "calendar_rule": {
+            "$ref": "#/components/schemas/RuleManifest"
+          },
+          "notice_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeCode"
+            },
+            "minItems": 1
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          }
+        }
+      },
+      "BaziChartResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "八字排盤結果。result_kind=chart 時 chart 有值、candidates 為 null；result_kind=candidates 時 candidates 恰 2 張（before_transition、after_transition 依序），chart 為 null，頂層不選擇任一張（FR-039、SC-007）。calendar 為 001 CalendarResult 原樣內嵌（research R-02）",
+        "required": [
+          "result_kind",
+          "calendar",
+          "meta",
+          "chart",
+          "candidates"
+        ],
+        "properties": {
+          "result_kind": {
+            "$ref": "#/components/schemas/ResultKind"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/CalendarResult"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BaziMeta"
+          },
+          "chart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaziChart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChartCandidate"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IntegerSpan": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "虛歲或西元年起訖。兩界取交運前後的邊界標籤，終界時刻不屬本段。",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/IntRange"
+          },
+          "end": {
+            "$ref": "#/components/schemas/IntRange"
+          }
+        }
+      }
+    }
+  }
+}

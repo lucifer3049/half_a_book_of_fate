@@ -1,0 +1,439 @@
+# Research：八字命盤（002-bazi-chart）
+
+**Feature**: `002-bazi-chart` | **Date**: 2026-12-19 | **Plan**: [plan.md](./plan.md) | **Spec**: [spec.md](./spec.md)
+
+本文件記錄 Phase 0 技術決策、理由與替代方案。前端版本以 R-15 及兩份 pnpm-lock.yaml 為準，後端沿用 001。
+
+專案負責人於 2026-12-19 確認 FR-029 餘秒規則並核准 plan v1.1.0 的六項決策，詳見 spec 第十二輪 Clarifications。
+
+**核准門檻**（審查 `reviews/20261219-spec-codex-4.md` SPEC-006）：阻擋 tasks 的是 plan「Owner Decisions」表「阻擋 tasks」欄為「是」的 OD-01～OD-05、OD-08，須有附日期的核准；OD-06、OD-07 不阻擋 tasks。OD-06 只決定「選用哪個工具」，SC-003 須有完整驗證方案（R-13）是另一件事，不因 OD-06 不阻擋而免除。本文不變更任何核准狀態。
+
+**2026-12-19 修訂**：依 `reviews/20261219-spec-codex-4.md` SPEC-001～SPEC-007 修正 R-01、R-02、R-07、R-08、R-12、R-13、R-14、R-15、R-17、R-20。
+
+---
+
+## R-01 模組位置與分層
+
+**決策**：新增 `backend/src/hbof/bazi/`，比照 `hbof.calendar` 分三層：
+
+- `hbof.bazi.domain`：純函式領域層。查表、十神、藏干、長生、納音、空亡、通根、十神計數、五行分佈、干支關係、伏吟、神煞、格局名稱、雜氣候選、從格與化氣判定、印比合化驗證、大運、交運、流年分段與事件、命盤組裝、不可判定標記、證據、設定與規則版本。只依賴標準函式庫與 `hbof.calendar` 公開介面（`GanZhi`、干支工具、輸入輸出模型）；不 import FastAPI、Pydantic 或任何 I/O。
+- `hbof.bazi.application`：`BaziService`，持有一個 `CalendarService`，負責「八字層欄位驗證 → 呼叫曆法層 → 組裝單張或兩張候選命盤」，是 FR-053 的唯一實作。
+- `hbof.bazi.api`：FastAPI router 與 Pydantic schema，只做 request → 領域輸入、呼叫 service、結果 → response（比照 001 python-interface §5）。
+
+公開介面為 `hbof.bazi`（`__all__` 見 [contracts/python-interface.md](./contracts/python-interface.md)）。Ruff `TID251` 維持對 001 內部套件的禁令，不對八字整包豁免。以 AST 測試限制外部模組匯入 `hbof.bazi.{domain,application,api}`，僅允許 `hbof.main` 掛載八字路由。八字 domain 禁止匯入 FastAPI、Pydantic、Starlette、Skyfield、zoneinfo 或曆法內部套件。
+
+**`hbof.calendar.api` 的匯入例外**（SPEC-005）：現有 AST 測試以 `CALENDAR_API_IMPORTERS = frozenset({"hbof.main"})`（`backend/tests/unit/test_architecture_boundaries.py:50`）限定只有 `hbof.main` 能匯入 `hbof.calendar.api`，由 `scan_calendar_boundary`（同檔 `:196`）對 `hbof.calendar` 以外的所有模組強制。只改 Ruff 設定無效，R-02 的內嵌序列化必須同步改這項測試：
+
+- 例外只有一組：匯入者 `hbof.bazi.api`（含其子模組）→ 被匯入模組恰為 `hbof.calendar.api.schemas`。以「匯入者 × 被匯入模組」的明確配對表示，不把 `hbof.bazi.api` 加進 `CALENDAR_API_IMPORTERS`（那會連 `hbof.calendar.api.router` 一起放行）。
+- 反例測試 `MUST` 保留並新增：`hbof.bazi.api` 匯入 `hbof.calendar.api`（套件本身）、`hbof.calendar.api.router` 或任一 `hbof.calendar` 內部子套件仍判違規；`hbof.bazi.domain`、`hbof.bazi.application` 匯入 `hbof.calendar.api.schemas` 仍判違規；`hbof.main` 以外的其他模組維持原禁令。
+- 001 `contracts/python-interface.md:33–34`「`hbof.calendar.api` 只由 `hbof.main` 掛載」的敘述隨 OD-01 修訂，寫明這一組唯讀匯入例外（掛載者仍只有 `hbof.main`）。
+
+**理由**：憲法 VIII（模組化單體、核心領域不依賴 HTTP）；與 001 同構，審查與 CI 規則可沿用。
+
+**替代方案**：把八字查表放進 `hbof.calendar` — 違反 001 FR-020（曆法層不得計算藏干、十神、納音、長生、大運）；拆成多個子模組套件（shensha、geju 各自成套件）— 目前只有一個消費者，YAGNI。
+
+---
+
+## R-02 曆法層（001）的介面擴充（OD-01）
+
+002 需要三項 001 公開介面目前沒有的能力。spec FR-033、FR-039 規定不足時「依 001 的規則版本治理以擴充曆法層提供」，不得在八字模組另寫。
+
+| 需求 | 001 現況 | 擴充 |
+|---|---|---|
+| 大運逐步進退、流年干支（FR-032、033、034，含超過 2100 年） | `ganzhi_of`、`year_ganzhi` 只在內部 `hbof.calendar.domain.sexagenary`，未匯出 | 匯出 `ganzhi_of(stem, branch)`、`year_ganzhi(year)`，新增 `ganzhi_offset(gz, steps) -> GanZhi`（序號加減後 mod 60）。純函式，不受 1900–2100 限制 |
+| 起運所需的上一個、下一個「節」（FR-029），候選命盤各自的節區間（FR-039） | 只有 `CalendarResult.jie_interval`（等級 A 或窗口內無交接時才有）與 `solar_terms(year)`（限 1900–2100，邊界年取不到 1899、2101 的節）。內部已有 `hbof.calendar.domain.solar_terms.jie_interval_at(terms, instant)`（`backend/src/hbof/calendar/domain/solar_terms.py:97`），未對外 | 新增 `CalendarService.jie_interval_at(instant_utc) -> JieInterval`：把既有內部函式包成 service 方法，回傳包含該絕對時刻的節區間（左閉右開），沿用既有 1898–2101 年度快取，`instant_utc` 須帶時區。歸屬判定以含秒的絕對時刻進行，不先截到分鐘 |
+| 等級 B、C、D 窗口的完整實際分鐘集合與各分鐘的當地鐘錶時刻（FR-039；001 Clarifications 2026-12-15：跳過的分鐘排除、重複的分鐘兩次都納入，集合可能不連續） | 對外只有 `window_start_utc`、`window_end_utc`，001 Assumptions 已註明「窗口的對外表示」有已知限制。001 `spec.md:61,369`、`domain/models.py:418–431,560–566`、`application/service.py:1094–1105,1249–1260` 內部已有逐段時刻集合 | 新增 `CalendarService.moment_instants(inp: BirthMomentInput) -> tuple[MomentInstant, ...]`：依絕對時刻排序列出輸入對應的每個真實分鐘，`MomentInstant(instant_utc, clock_local)`；等級 A 恰一筆；錯誤條件與 `resolve_birth_moment` 相同（同一份驗證） |
+
+**`MomentInstant` 的兩個欄位**（SPEC-001、SPEC-007）：
+
+- `instant_utc`：帶時區的絕對時刻，**保留秒**。001 輸入到分鐘、內部計算保留秒（001 `data-model.md:16–18`）；歷史 LMT 偏移帶秒時，當地整分鐘對應的 UTC 就帶秒，`application/service.py:863,946` 的單一時刻與 `:1094,1249` 的窗口時刻都原樣保留。`moment_instants` `MUST NOT` 把 `instant_utc` 截或捨入到整分鐘；等級 A 的值 `MUST` 與 `CalendarResult.moment.instant_utc` 相同。
+- `clock_local`：naive 的當地鐘面讀數（年月日時分，秒恆為 0，不帶偏移）。與 001 `NormalizedMoment.clock_local`（帶偏移，例 `1979-08-15T07:30:00+09:00`，001 `data-model.md:196`）的對應：去掉偏移、鐘面讀數不變（上例為 `1979-08-15T07:30`）；等級 A 兩者 `MUST` 指同一個鐘面讀數。重複的鐘面讀數（DST 結束）以兩筆列出，`clock_local` 相同、`instant_utc` 不同；被跳過的讀數不出現。
+
+**區間與窗口上限**　`jie_interval_at` 將帶時區時刻正規化為 UTC，保留秒。查詢範圍為 001 對外值 `[1898 小寒, 2101 大雪)`，區間為 `[start_jie, end_jie)`，缺時區或越界拋 `ValueError`。測試兩端點與跨 1900、2100 年界。窗口依 001 `clock_window` 於當地 [start, end) 的每個 :00 秒列舉有效 UTC 對應，依絕對時刻去重及排序。A 一筆，B 一般 120 個讀數至多 240 筆，早、晚子各 60 個讀數至多 120 筆，C、D 每日 1,440 個讀數至多 2,880 筆。上限是兩個 fold 的保守界，不能截斷或補齊。全空窗口回 `CAL_NONEXISTENT_LOCAL_TIME`，見 Python 契約 §7。
+
+另允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的曆法結果序列化函式與 schema，讓八字回應內嵌的曆法段與 001 `/birth-moment` 回應逐欄一致（不重寫序列化）。這是唯一的匯入例外，強制方式見 R-01；兩份 OpenAPI 的組合與比對見 R-12。
+
+**版本**：三項都是新增介面，不改變任何既有方法的結果，`CALENDAR_RULE_VERSION` 維持 `1.0.0`，`version_summary_code` 不變；001 `contracts/python-interface.md` 加註修訂日期與條目（§1 匯入清單、§3 方法表）。新方法不開 HTTP 端點（001 FR-034 的端點清單不變）。新方法的測試排在 001 測試套件內、先紅後綠。
+
+**「MINOR 擴充」與規則版本的關係**（SPEC-005）：001 `contracts/python-interface.md:125`（§4 第 9 點）預告干支工具「由 `hbof.calendar` 以 MINOR 擴充提供」，指的是程式內介面的向後相容新增（`__all__` 與 service 方法變多、既有簽章與結果不變），以該契約文件的修訂日期與條目記錄。`CALENDAR_RULE_VERSION` 管的是另一件事：曆法規則、流派預設與計算結果（001 FR-030、plan R3-14 的 golden snapshot）。本次擴充不改任何規則常數、預設值或既有輸出，沒有升規則版本的依據，故維持 `1.0.0`。「規則 1.0.0 不變、舊結果不變」是擬議的不變條件，不是已驗證事實：實作後 `MUST` 以 001 既有的 golden snapshot、基準案例與契約測試全數回歸確認；若回歸顯示任何既有結果改變，停止並提報，不得以修改 snapshot 或預期值處理。
+
+**理由**：憲法 VIII「曆法只有一份實作」；001 python-interface §4 第 9 點已預告以擴充方式提供干支工具。分鐘集合的 DST 例外屬時區知識，只能由曆法層給。
+
+**替代方案**：
+- 八字模組以 `window_start_utc`～`window_end_utc` 逐分鐘自己轉當地時刻 — 等於另寫時區邏輯，違反 FR-002。
+- 把每分鐘清單放進 `CalendarResult` — 會改變 001 HTTP 回應與 openapi，屬破壞性變更。
+- 以 `solar_terms(year±1)` 拼出前後節 — 1900-01 與 2100-12 取不到 1899、2101 的節，spec Edge Cases「支援範圍端點」要求必須正確。
+
+---
+
+## R-03 數值的精確表示
+
+**決策**：領域層一律以整數做計算與比較，只在序列化時轉為十進位數字。
+
+| 量 | 內部單位 | 例 |
+|---|---|---|
+| 藏干權重 w | 十分之一（整數）：專氣 12、本氣 10、中氣 5、餘氣 3 | 巳庚 5 |
+| 十神加權值、F、E、印比透根、化神通根、同我藏干 w | 同上（天干計 10） | F＝2.3 存 23 |
+| 五行分佈分數 | 二十分之一（整數）：天干 200、藏干 w×20，月支藏干再 ×3/2 後仍為整數 | 火 35 存 700 |
+| 占比 | 以分子分母整數交叉相乘比較（≥30%、≥1.5 倍、全盤最大） | — |
+
+輸出規則：分數與權重以 JSON number 輸出精確值（如 `2.3`、`52.5`）；占比輸出捨入到小數一位的百分比（四捨五入，half-up，由精確有理數計算）並另附整數分子分母供追溯。所有門檻（F ≤0.5、E ≥3.0、E 差 ≥0.5、同我 w ≤1.5、根 ≥0.5、化神根 ≥1.5）以整數比較，不用容差。
+
+**理由**：FR-027 要求「以未捨入的精確值比較，不加容差」，且有多個等號邊界（SC-013）；浮點會讓 `0.3+0.5+...` 在邊界上出錯。
+
+**替代方案**：`fractions.Fraction`／`decimal.Decimal` — 正確但較慢且序列化需額外處理；浮點加容差 — spec 明文禁止。
+
+---
+
+## R-04 規則表、規則版本與版本摘要
+
+**決策**：
+
+- 查表（藏干、十神、長生兩版、納音、空亡旬、干支關係、神煞核心與擴充、格局名稱、化神月份）寫成 `hbof.bazi.domain` 內的不可變常數（`Mapping`／`tuple`），以語言中立代碼為鍵與值；不從外部檔案載入。
+- `BAZI_RULE_VERSION = "1.0.0"`、`BAZI_MATERIAL_VERSION = "2.4.6"`。變更偵測比照 001 plan R3-14：測試端的 golden snapshot（把所有規則常數與預設值序列化後比對），任一常數變動而版本未升即失敗（FR-042）。首次發布前在 1.0.0 內修正，仍須附回歸測試（FR-042 比照 001 FR-030）。
+- 八字版本摘要代碼：以「八字規則版本＋完整八字層設定（含預設值）」的正規化 JSON 計算 SHA-256，取法與長度比照 001 `version_summary_code`，於 `hbof.bazi.domain` 自行實作（不 import 曆法內部）。曆法層的 `RuleManifest` 原樣內嵌（FR-041）。
+
+**理由**：憲法 III（規則版本化、升版附回歸）；與 001 一致的治理方式，審查者不必學兩套。
+
+**替代方案**：CSV／JSON 資料檔 — 需要載入與驗證程式，且 001 只有天文資料才用檔案；目前沒有非工程人員編輯表格的需求。
+
+---
+
+## R-05 設定的輸入形狀與錯誤順序
+
+**決策**：
+
+- 請求以兩個獨立物件傳設定：`calendar_settings`（原樣交給 001，未知名稱或值由 001 回 `CAL_UNKNOWN_RULE_SETTING`）與 `bazi_settings`（13 項可切換＋2 項固定設定，未知名稱、值或固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`）。
+- 性別欄位在 schema 中為可選字串，由領域層驗證：缺少或 null 回 `BAZI_GENDER_REQUIRED`，字串但非 `male`／`female` 回 `BAZI_GENDER_INVALID`；非字串型別由 schema 擋成 `API_REQUEST_MALFORMED`（比照 001 對領域驗證字串欄位的型別錯誤處理）。
+- `bazi_settings` 有多個錯誤時，依設定名稱字母序回報第一個（結果確定，與文件列舉順序無關）。
+- 驗證順序固定（FR-050）：性別必填 → 性別值 → 八字層設定 → 交給曆法層（001 自有順序）。寫入 openapi 描述與契約測試。
+- `bazi_settings` 允許額外欄位進入領域驗證（比照 001 TD-1），錯誤細節只回固定代碼 `<unknown>`，不回顯未知欄位名稱（FR-051）。
+
+**理由**：兩層設定若放同一物件，同一個未知鍵該回 `CAL_*` 或 `BAZI_*` 會不明確；分開後 FR-004、FR-040 各自成立（US7 情境 8）。
+
+**替代方案**：扁平合併 `settings` — 錯誤歸屬不明；以 Pydantic `Literal` 直接擋 — 會變成 `API_REQUEST_MALFORMED` 而不是 spec 規定的錯誤碼。
+
+---
+
+## R-06 部分命盤、不可判定欄位與候選命盤
+
+**決策**：
+
+- 命盤欄位一律可為 `null`，並以頂層 `undetermined_fields` 清單說明：每筆含欄位路徑（JSON Pointer，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、原因代碼（`HOUR_UNDETERMINED`、`DAY_UNDETERMINED`、`JIAOYUN_INSTANT_NOT_UNIQUE`、`DIRECTION_UNDETERMINED` 等）與上游代碼（001 `LimitationCode`，如有）。不以空字串、0 或猜測值代替。
+- 計算時以「可判定柱集合」為單位：時柱不可判定時，整盤結構只以三柱計算並帶 `partial_basis: "WITHOUT_HOUR_PILLAR"`（FR-037）。日柱不可判定時，依賴日主的欄位整組不可判定（FR-038）。
+- 閘門與驗證條件有四態：`pass`、`fail`、`not_checked`、`undeterminable`；標籤上限規則依 FR-027 最後一點（有不可判定閘門時最高只到假從候選或假化）。
+- 候選：回應頂層 `result_kind` 為 `chart` 或 `candidates`。`candidates` 時恰兩張（`before_transition`、`after_transition`），各自是完整命盤，附分歧「節」代碼與時刻；頂層不給任何單張命盤欄位（FR-039、SC-007）。
+
+**理由**：憲法 IV；JSON Pointer 讓前端能把「無法判定」對到具體欄位（FR-060），測試也能逐欄斷言。
+
+**替代方案**：每個欄位各帶 `{value, undetermined_reason}` 包裝 — 回應體積倍增、前端型別複雜；以 HTTP 206 表示部分 — 不符 001 慣例（部分結果不是錯誤）。
+
+---
+
+## R-07 起運、交運與交運區間的演算法
+
+**決策**（FR-028–FR-032、FR-039）：
+
+1. **方向**：依實際採用年界下的年柱天干陰陽與性別（FR-028）。年柱不可判定（候選時每張候選各自判定）則方向不可判定，大運與流年標 `DIRECTION_UNDETERMINED`。
+2. **節與時間差**：對每個出生分鐘，以 `MomentInstant.instant_utc`（保留秒，R-02）呼叫 `jie_interval_at` 判定節歸屬，不先截到分鐘；順行用 `end_jie.instant_utc`，逆行用 `start_jie.instant_utc`（皆為四捨五入到分鐘的對外值，FR-029）。出生恰在交接分鐘時屬交接後（001 左閉右開）。
+   - **時間差不一定是整數分鐘**（SPEC-001；先前「差值為整數分鐘」的假設不成立）。001 接受當地整分鐘輸入，但歷史偏移帶秒時 UTC 帶秒（`backend/src/hbof/calendar/application/service.py:863,946` 原樣保留）。合成案例：`Asia/Kolkata` 1900-01-15 07:30，偏移 +05:21:10，UTC 02:08:50，順行至下一節（對外整分鐘值）相差 29,022 分 10 秒；逆行方向的餘數則為 50 秒。分鐘法每差 1 分鐘折 2 小時，時辰法在整商邊界上差一個時辰（折 10 天），餘秒的處理會改變可見結果。
+   - **餘秒裁決（FR-029，第十二輪）**　目標節確定後，以兩者的非負秒差 S 記錄 `seconds_diff`。分鐘法取 `m = (S + 30) // 60`（half-up，恰 30 秒進位），時辰法直接算 `S // 7200`。對外 `minutes_diff` 分別為 m 和 `S // 60`，捨入不改方向或節歸屬。
+   - **測試**：餘 10 秒（順行）與餘 50 秒（逆行）兩個方向、分鐘法與時辰法兩種折算，各設案例（含時辰法整商邊界）。預期值由 001 獨立節氣參考 fixture 與字面量偏移手算（R-13），001 的輸出只用來證實餘秒存在，不作天文驗收基準（憲法 V）。
+3. **折算**（`m` 見第 2 點）：分鐘法 `y = m // 4320`、`mo = (m % 4320) // 360`、`d = (m % 360) // 12`、`h = (m % 12) * 2`；時辰法 `q = S // 7200`、總天數 `q*10`、`mo_total = 總天數 // 30`、`d = 總天數 % 30`、`y = mo_total // 12`、`mo = mo_total % 12`、`h = 0`。
+4. **交運時刻**：以該分鐘的當地鐘面讀數 `MomentInstant.clock_local`（naive 年月日時分，見 R-02、R-08）為起點，依序加 y 年、mo 個曆法月（月底夾日）、d 天、h 小時，全部加完後才捨去分鐘（精度到小時）。第 k 步＝第 1 步加 10(k−1) 年（2 月 29 日遇平年夾到 2 月 28 日），第 10 步結束界＝第 1 步加 100 年。全部是 naive datetime 的曆法加法，不做時區換算。
+5. **區間**：等級 A 只有一個分鐘，L＝U。等級 B、C、D 對 `moment_instants` 的每個分鐘（候選時只取該候選窗口內的分鐘：`before` 為交接前、`after` 為交接當分鐘起）逐一執行 2–4 與第 6 點，**每個欄位各自**取最小、最大值，以 `{earliest, latest, is_unique}` 表示；`is_unique` 為該欄位在輸出精度下兩界相同（FR-039）。起運間隔以時間差的最小、最大值表示，對外再折成年月日時兩組。區間只表上下界，不保證中間每個值都有對應的出生分鐘（FR-039）；不同欄位的界限可能來自不同分鐘。實際分鐘集合由 001 提供：實測 `America/St_Johns` 2010-11-07 整日為兩段共 1,441 個實際分鐘、首尾跨度 1,500 分鐘，逐分鐘計算成本可忽略（見 R-19）。
+6. **由界限推得的年齡與年份欄位**（SPEC-003）：全部由後端輸出，前端 `MUST NOT` 自行推算（憲法 II）。資料模型與 OpenAPI 的欄位名稱與形狀 `MUST` 一致（[data-model.md](./data-model.md) §2.21、§2.22、§6）。兩個共用形狀：`YMDRange = {earliest: {years, months, days}, latest: {years, months, days}, is_unique}`（依年、月、天的字典序取界）、`IntRange = {earliest: int, latest: int, is_unique}`。
+
+   | 欄位 | 形狀 | 每個分鐘的值（再逐欄取界） |
+   |---|---|---|
+   | 起運實歲標籤 `age_label` | `YMDRange` | 折算結果的「X 歲 Y 個月 Z 天」（FR-031 主欄） |
+   | 起運虛歲 `virtual_age` | `IntRange`＋`note_code: VIRTUAL_AGE_BY_GREGORIAN_YEAR` | 交運西元年−出生西元年＋1；代碼說明與農曆正月初一換歲的差異 |
+   | 整歲簡法 `shorthand_label.years` | `IntRange`（整個 `shorthand_label` 只在起運顯示設為簡法時輸出，否則 `null`） | 該分鐘以 S // 86400 取滿整天，再依 FR-031 簡法算得的虛歲；不參與任何日期計算（FR-031、FR-040） |
+   | 童限 `real_age` | `{start: YMDRange, end: YMDRange}` | `start` 為 0 歲 0 個月 0 天（恆唯一），`end`＝起運實歲 |
+   | 第 k 步 `real_age`（k＝1…10） | `{start: YMDRange, end: YMDRange}` | `start`＝起運實歲加 10(k−1) 年，`end`＝起運實歲加 10k 年；第 10 步的 `end` 對應第 10 步結束界，後端直接給出，不靠下一列推得 |
+   | 童限與各步 `virtual_age_range` | `{start: IntRange, end: IntRange}` | 起、訖界限各自對應的虛歲（西元年−出生西元年＋1，FR-031） |
+   | 童限與各步 `year_range` | `{start: IntRange, end: IntRange}` | 起、訖界限各自對應的西元年 |
+
+   - 起、訖兩端都是完整區間（各有 `earliest`、`latest`、`is_unique`），不以 `end_year_earliest`／`end_year_latest` 之類的攤平欄位或只給起點的 `real_age_start` 表示。終點是否含界、兩界相同時的呈現由 data-model 統一定義，OpenAPI 照同一定義。
+   - **簡法必須是區間**：簡法「整天數除以三，餘一天捨、餘兩天進一年，再加一」在窗口內會跳值。合成案例：臺北 1996-06-17、男、時辰未知，順行至小暑的獨立參考時刻當地 7 月 7 日 04:00（`backend/tests/reference/fixtures/solar_terms.csv:1282`）；出生於 04:00 與 04:01 分別相隔整 20 天與滿 19 天，簡法虛歲為 8 與 7，`shorthand_label.years` 為 `{earliest: 7, latest: 8, is_unique: false}`。只給單一整數必漏一種可能。
+   - 這些區間只代表界限。FR-034 的「歸屬未定」分段仍由 R-09 另外列示並列入不可判定欄位清單，不因年齡欄位已給區間而省略。
+
+**理由**：spec US5 情境 6 已證明只看窗口首尾會漏掉極值（時辰法捨去與月底夾日都非單調），因此必須逐分鐘列舉；整數運算使結果可逐位比對。上下界是 001 實際分鐘集合逐一計算的結果，不是補造值（憲法 IV），所以由界限推得的欄位以區間表示、不另列為不可判定。
+
+**替代方案**：只取窗口首尾 — spec 明文禁止；以浮點年數乘 365.2425 天 — 與素材曆法加法定義不符。
+
+---
+
+## R-08 交運起點採用的當地時刻（OD-05）
+
+**決策（已核准）**：交運日期的起點採 001 的 `clock_local`（使用者輸入、經歷史時區解析後的當地鐘錶時刻，含夏令時間偏移）的當地年月日時分，不用 `local_standard`，也不用真太陽時校正後時刻。
+
+- **取值方式**：001 `NormalizedMoment.clock_local` 帶偏移（001 `data-model.md:196`）；交運加法用的是去掉偏移後的鐘面讀數，即 `MomentInstant.clock_local`（naive，R-02）。去偏移時保留鐘面讀數，`MUST NOT` 先換算成 UTC 或標準時間再取讀數。
+- **運算順序**：以含分鐘的鐘面讀數逐分鐘做曆法加法（年 → 曆法月 → 天 → 小時，月底夾日），最後才捨去分鐘（FR-030、R-07 第 4 點）。
+- **起運時間差不受此選擇影響**：仍以絕對時刻計算（FR-029），真太陽時與夏令時間都不改變它。
+
+**依據**　spec FR-030 及第十二輪 Clarifications。素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md:970–974` 與 `專案素材/li-fa-he-xin.md:157–163` 區分絕對時刻與鐘錶時間。真太陽時只影響時辰與日期判定。
+
+**影響**（SPEC-007；先前「只在夏令時間期間相差 1 小時」的概括不成立）：
+
+- **與 `local_standard` 相比**：兩者只在夏令時間期間不同，差距等於當時的夏令時間量。001 只把正的 `dst()` 視為夏令時間（`standard_offset = utcoffset − dst`，`backend/src/hbof/calendar/timezone/resolver.py:30–31`），而正的夏令時間量不固定，不能假設為 60 分鐘：臺北 1979-08-15 07:30+09:00 的標準鐘面為 06:30，差 60 分鐘；`Australia/Lord_Howe` 2024-01-15 07:15 的 `local_standard` 為 06:45，差 30 分鐘。
+- **輸出上的差別不是固定值**：交運時刻最後捨去分鐘，差 30 分鐘時兩種起點可能顯示相同的小時，也可能相差 1 小時；起點跨日，或加法遇月底夾日時，連日期都可能不同。
+- **與真太陽時校正時刻相比**：差距與夏令時間無關，非夏令時間期間也可能不同。「只有夏令時間期間才有差」只適用於和 `local_standard` 比較。
+- **測試**：臺北 60 分鐘、Lord_Howe 30 分鐘、捨分鐘後同小時與差一小時、起點跨日、月底夾日各設案例；預期值依 SC-004 由獨立參考時刻與字面量推得。
+
+OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二輪記錄為準。
+
+**替代方案**：`local_standard` — 與日柱判定基準一致，但與 spec「不做夏令時間換算」的字面不符；真太陽時校正後時刻 — 把只用於時辰與日期判定的校正帶進交運日期，spec 未採。
+
+---
+
+## R-09 流年清單與分段
+
+**決策**（FR-034、FR-035）：
+
+- 範圍：起年＝出生絕對時刻所屬的立春年（以 001 `is_after_lichun` 與 `jie_interval` 判定；等級 C、D 窗口跨元旦時依 001 不可判定欄位處理）；迄年＝第 10 步結束界最晚值所在西元年。流年干支以 `year_ganzhi(西元年)`（立春界，FR-034）。
+- 每年以 `[Y-01-01 00:00, (Y+1)-01-01 00:00)`（naive 當地時刻）裁切所有界限：各步交運的 `[L, U)`、第 10 步結束界 `[L, U)`。界限把年切成數段，每段標 `determined` 或 `undetermined`，列出一種或兩種歸屬（大運序號、`CHILDHOOD`、`OUT_OF_RANGE`），以及每種歸屬下與當步大運的事件。空段略去；L＝U 不生未定段。
+- 與原局的事件不隨大運改變，每年只列一次（FR-035）。
+- 流年清單由命盤內容決定，不讀系統時鐘（FR-043）。
+
+**理由**：把每個界限都當成 `[L, U)`（唯一時 L＝U）可以用同一套程式處理唯一時刻、區間、跨年、元旦、第 10 步結束（spec Edge Cases「換運年」三例）。
+
+**替代方案**：以月或日為格裁切 — 精度不足（交運到小時）且輸出膨脹。
+
+---
+
+## R-10 干支關係與事件偵測
+
+**決策**：以資料表驅動。兩兩關係（天干五合、天干沖、地支六合、六沖、六害、六破、三刑兩兩、子卯刑、自刑）與三支關係（三合、三會、寅巳申／丑戌未整組）各為一張常數表；原局偵測對柱位組合逐一查表，大運與流年事件以同一組表對「流年 × 原局柱」「流年 × 大運」「大運 × 原局柱」查。成局一筆時抑制其子集半合與拱合；拱合的虛支不進入任何其他查詢；拱合填實與「補成三合／三會」另行比對。天剋地沖依剋的方向分兩個事件代碼（`SUI_KE_RI`、`RI_KE_SUI`）。
+
+所有合類關係的成化狀態固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`（FR-018）。化氣判定與印比合化驗證的結果不寫回關係紀錄（FR-027）。
+
+**理由**：查表全組合測試（SC-002）可以直接對表格窮舉；原局、大運、流年共用一份規則。
+
+**替代方案**：每種關係寫獨立函式 — 重複，且容易讓原局與流年的口徑分歧。
+
+---
+
+## R-11 從格、化氣與印比合化驗證的實作結構
+
+**決策**：照 FR-027 的六步建成獨立純函式，彼此只透過不可變的證據物件傳遞：
+
+1. `evidence_values(pillars)`：E（五行）、F、原始印比透根、五行分佈百分比所需分子分母。
+2. `combinations(pillars)`：年月時三干的五合、三支俱全的三合三會及其素材 §10.3 成局判定。
+3. `validate_yinbi_combination(pair, ...)`：七條逐條結果與配對等級（先後順序固定）。
+4. `effective_yinbi_roots(...)`：只有「合化成功」才計算合化後值，並標來源。
+5. `cong_candidates(...)`：所從排序、並列集合、主從狀態（FR-027 排序規則）。
+6. `cong_evaluation(...)`、`huaqi_evaluation(...)`：閘門與標籤。
+
+印比合化驗證的結果只流進閘門 (d)；型別上它不是任何盤面欄位的輸入（以參數型別保證 FR-027「不變條件」，並以 US6 情境 14 測試）。素材的成局轉化根只留文字、不實作，程式中不得出現對應分支（SC-013「墓庫排除標記出現次數為 0」以內容掃描驗證）。
+
+**理由**：逐步函式可以對應 spec 的步驟編號寫測試（US6 情境 8 的六步、R/B 表的各欄）。
+
+**替代方案**：單一大函式 — 難以對應測試案例表的逐欄斷言。
+
+---
+
+## R-12 HTTP 端點、限流與請求大小
+
+**決策**：
+
+- `POST /api/v1/bazi/chart`。用 POST 讓出生資料只在請求本文（FR-069）；語意仍是唯讀查詢（比照 001 `/birth-moment`）。路由函式用同步 `def`，在 threadpool 執行（001 python-interface §4 第 6 點）。
+- `AppSettings.body_limit_overrides` 增加 `/api/v1/bazi/` 固定 4 KiB，優先於 `HBOF_MAX_BODY_BYTES`。超過 4,096 bytes 回 413 `API_PAYLOAD_TOO_LARGE`，分塊傳輸亦同。代理須保留此結構化錯誤與請求識別碼。
+- 限流（OD-08）：`RateLimitMiddleware` 改為依路徑前綴選擇 token bucket 與錯誤碼：`/api/v1/calendar/` → `CAL_RATE_LIMITED`，`/api/v1/bazi/` → `BAZI_RATE_LIMITED`，兩個前綴各自一組 bucket（同一來源分別計數），沿用 `HBOF_RATE_LIMIT_PER_MINUTE`、`HBOF_RATE_LIMIT_BURST`（預設每分鐘補充 60、容量 20，兩桶取相同設定且分開扣抵，不另設八字變數）。`/healthz` 不限流維持現狀。
+- 錯誤：`shared.errors.ErrorCode` 新增 4 個 `BAZI_*`，HTTP 狀態 `BAZI_GENDER_REQUIRED`／`BAZI_GENDER_INVALID`／`BAZI_UNKNOWN_RULE_SETTING` 為 422、`BAZI_RATE_LIMITED` 為 429；`CalendarError` 原碼與原 `details` 透傳（FR-004）。`API_*` 傳輸層錯誤沿用。
+- CORS、Origin guard、安全標頭、HTTPS guard、信任代理、白名單日誌全部沿用；`CORS_ALLOW_METHODS` 已含 POST。
+- 回應不在應用層壓縮；由 TLS 邊緣代理處理（R-17）。
+- 限流與大小上限的回歸案例：同一來源在兩個前綴的額度互不消耗（雙向）、429 帶 `Retry-After`、本文 4,096 bytes 通過而 4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`、`/healthz` 豁免、兩個前綴以外的路徑行為不變。FR-050、FR-054 只要求八字超限回 429 `BAZI_RATE_LIMITED`；分桶與 4 KiB 是本計畫的技術選擇（OD-08）。
+
+**全站 OpenAPI 契約的組合與比對**（SPEC-005）：現有契約測試以 `diff_openapi`（`backend/tests/contract/conftest.py:141`）比對「001 契約文件」與「應用程式實際產生的 OpenAPI」的全部 paths 與 schemas。002 掛上 router 後，同一個應用程式多出 `POST /api/v1/bazi/chart`，共用的 `ErrorCode` 由 21 個變 25 個；審查以記憶體合併模擬，既有比對會回報「002 路徑多出」與 `ErrorCode` 不符。處理方式採**嚴格合併契約**，兩層斷言並存：
+
+1. **全站層**：測試端把 001 與 002 兩份 `contracts/openapi.json` 合併成一份全站契約，再以既有 `diff_openapi` 與應用程式實際輸出做完整比對，比對規則不放寬。
+   - paths：兩份的聯集；同一個路徑＋方法 `MUST NOT` 同時出現在兩份文件。實際輸出多出或缺少任一路徑都失敗，不設忽略清單。
+   - schemas：兩份的聯集。同名 schema（審查實查 36 個）除下列共用錯誤 schema 外 `MUST` 逐欄相同，不同即合併失敗；不以「後者覆蓋前者」合併。
+   - 共用錯誤 schema `ErrorCode`、`ErrorDetails`（目前僅這兩個同名而不同）：全站版本是兩份的聯集。`ErrorCode` 為 001 的 21 個加 4 個 `BAZI_*` 共 25 個；002 契約所載版本 `MUST` 等於這個聯集，且是 001 版本的向後相容擴充（001 的列舉值與欄位全數保留、定義不變）。允許不同的同名 schema 以明列清單表示，清單外出現差異即失敗。
+2. **模組層**：各模組已凍結的對外行為各自斷言，不因合併而略過。001 契約所載的全部路徑（五條 `/api/v1/calendar/` 路徑與 `/healthz`）及其請求、回應 schema 仍逐項比對 001 契約；001 的 21 個錯誤碼、各自的 HTTP 狀態與錯誤碼矩陣測試原樣保留；002 的路徑與 schema 比對 002 契約。錯誤碼歸屬以契約測試斷言：`BAZI_*` 只出現在八字端點，曆法端點 `MUST NOT` 回 `BAZI_*`；八字端點透傳曆法領域錯誤原碼（FR-004），但超限只回 `BAZI_RATE_LIMITED`、不回 `CAL_RATE_LIMITED`（FR-050）。
+3. 測試排在實作之前（先紅）：合併規則本身另有單元測試，涵蓋路徑重複、清單外同名 schema 不同、共用 schema 缺 001 既有值三種失敗情形。
+
+**理由**：沿用 001 已審查通過的安全設計；分桶避免曆法端點流量擠掉命盤端點，錯誤碼依端點歸屬符合 FR-050（`CAL_RATE_LIMITED` 只屬 001）。嚴格合併讓「全站完整路由」與「各模組凍結行為」同時受檢，新增路徑不會被當成例外略過（憲法 V 驗證誠信、「OpenAPI 為契約單一真相來源」）。
+
+**替代方案**：共用一組 bucket 但依路徑換錯誤碼 — 兩端點互相消耗額度；新增限流套件 — 001 已決定不引入（001 plan VIII-5）；讓 001 契約測試忽略非 `/api/v1/calendar/` 路徑或只比對子集 — 等於放寬比對，新增或誤掛的路徑不再受檢；把 002 的路徑與錯誤碼寫回 001 契約文件 — 001 契約已凍結，且模糊模組邊界；各模組各自起一個只掛自己 router 的應用程式來比對 — 驗不到實際部署的全站路由與共用錯誤碼。
+
+---
+
+## R-13 獨立參考來源（SC-003、SC-004）
+
+**決策**：
+
+- **SC-003 的來源工具**（OD-06）：沿用 001 已核准的 `lunar_python==1.5.0`（tools 群組，MIT 授權，寿星傳承；001 `plan.md:169,188`、`backend/pyproject.toml:24–26`）。新增 `backend/tests/reference/tools/build_bazi_cases_shouxing.py`，以固定種子產生至少 500 組合成完整輸入（等級 A，1900–2100、四種大運方向組合、晚子時與各時辰），寫成 `bazi_cases_shouxing.csv`＋provenance。工具一律不得 import `hbof`、`skyfield`、`jplephem`（沿用 001 `test_tools_independence.py`）。001 核准的是這個工具用於 fixture；002 的驗收範圍由 SC-003 決定，不因工具已核准而縮小。
+- **SC-003**　至少 500 組相同的完整輸入都必須涵蓋每個指定欄位，與獨立且允許商業轉散布的開放授權來源 100% 一致。禁止用不同子集湊各欄數量。素材查表、自寫公式與 provenance 僅作補充。
+- **欄位覆蓋矩陣**：下表是設計；工具任務 `MUST` 逐列實測並把實際的設定對應、正規化規則與有效比對數寫入 provenance，並以測試斷言每一列的有效比對數 ≥ 500。審查只抽查到這些值「可以取得」（500 組探測涵蓋 201 個年份、12 個時支、四種性別與順逆組合），尚未證成逐欄一致。
+
+  | SC-003 欄位 | 對齊的設定（口徑） | 獨立來源取值（`lunar_python` 1.5.0） | 正規化 | 有效比對數下限 |
+  |---|---|---|---|---|
+  | 四柱干支（年、月、日、時） | 001 年界與晚子時設定；晚子時以來源的 `setSect` 對齊（對應關係實測後記錄） | `EightChar.getYear`／`getMonth`／`getDay`／`getTime` | 中文干支 → 甲子序號 | 500 組 × 4 柱 |
+  | 每柱干支五行、陰陽 | FR-007 | 來源干支序列與 `get{…}WuXing` | 分離干支五行，按來源天干地支序列奇偶正規化陰陽 | 500 組 × 4 柱 |
+  | 每柱天干十神 | 無流派設定 | `get{Year,Month,Day,Time}ShiShenGan` | 十神名稱 → 語言中立代碼；日柱天干對應日主標記 | 500 組 × 4 柱 |
+  | 每柱藏干（含順序） | 藏干順序＝軟體版（預設；來源預設順序與素材 §4.1 一致，巳為丙庚戊） | `get{…}HideGan` | 天干名稱 → 索引，保留順序，依獨立藏干表的長度與位置對應氣位，權重常數另按 FR-009 全查表 | 500 組 × 4 柱 |
+  | 每柱藏干十神 | 同上 | `get{…}ShiShenZhi` | 依藏干順序逐位對應 | 500 組 × 4 柱 |
+  | 每柱十二長生 | 土的長生＝火土同宮（預設；來源戊同丙、己同丁） | `get{…}DiShi` | 階段名稱 → 代碼 | 500 組 × 4 柱 |
+  | 每柱納音 | 無流派設定 | `get{…}NaYin` | 納音名稱 → 代碼，保留尾字的納音五行 | 500 組 × 4 柱 |
+  | 空亡 | 依 spec 採用的基準柱（來源可分取年旬空、日旬空） | `get{…}XunKong` | 兩個地支 → 索引集合，逐一核對四柱落空位置 | 500 組 × 每個基準柱 |
+  | 大運干支序列（10 步） | 方向依性別與年干（FR-028）；性別以 `getYun(性別)` 對齊 | `getYun(…).getDaYun(11)`：首筆為空干支，其後 10 步的 `getGanZhi()` | 只取干支序列；不取來源的交運年份或年齡 | 500 組 × 10 步 |
+  | 流年干支 | 立春年界（FR-034） | 對清單中每個西元年 Y，取寿星「Y 年立春之後」的年柱干支（例：Y 年 7 月 1 日 12:00 的 `EightChar.getYear()`）；審查抽查 1899、2100、2211 年皆可取值 | 中文干支 → 甲子序號 | 500 組 × 各自的全部流年 |
+
+- **流年的年份清單另行獨立驗證**：清單起年（出生絕對時刻所屬的立春年）由 001 獨立節氣參考 fixture 的立春參考時刻判定；迄年（第 10 步結束界最晚值所在西元年）由測試端獨立寫成的折算函式推得（同 SC-004 的做法）。`MUST NOT` 直接沿用來源 `Yun` 的交運年份或 `getLiuNian()` 清單當作年份範圍——那是另一套交運口徑。流年干支逐年取外部來源，不以被測系統或 `year_ganzhi` 同一公式自證。
+- **口徑不同時的處理順序**：(1) 先以雙方都能表達的設定對齊（來源的 `setSect`、`getYun` 參數；本系統的八字層與曆法層設定），在對齊的口徑下比對；(2) 對齊後仍有欄位無法由這個來源覆蓋到 500 組，補另一個獨立、允許商業轉散布的開放授權來源——這屬新依賴，須依憲法「依賴與外部服務治理」另行提報並取得核准；(3) 確實找不到獨立來源的欄位，提報專案負責人並處理上游規格，`MUST NOT` 以排除欄位宣告 SC-003 通過，也不得視為憲法 V 的豁免。
+- **同口徑不一致**：停止、查證並提報（憲法 V：素材與獨立來源不一致時先查證並經核准修正素材，再更新測試）；`MUST NOT` 改預期值、改素材遷就或把該欄移出比對來求通過。
+- **SC-004、SC-005**：起運與交運預期值由 001 既有的獨立節氣參考 fixture（`solar_terms.csv`，寿星＋PyEphem 交叉，附 USNO、CWA 官方抽樣）推得：測試端以獨立寫成的折算函式（不 import `hbof.bazi`）或字面量手算值計算，`MUST NOT` 用被測系統自算的交接時刻。spec US3 情境 15、US5 情境 1、6、US7 情境 12 的數值已由審查者以同一 fixture 驗算。
+- **素材案例**：§18.1、§19 案例 1–6、§19.1 參考命例、spec 測試案例表 B1–B3／R1–R10、US6 情境 16–19 直接寫為字面量 fixture，附素材章節與版本 provenance。
+
+**理由**：001 已建立獨立來源工具鏈與隔離規則，延用可避免新依賴；SC-003 與憲法 V 要求的是「每個欄位都經獨立來源核對」，所以以覆蓋矩陣逐欄交代來源與有效比對數，而不是以工具已核准代替驗收方案。
+
+**替代方案**：新增其他排盤函式庫作為主要來源 — 需新的依賴核准，且多數只有 GPL 或無授權聲明，不符 spec「允許商業轉散布的開放授權」（僅在上列順序第 2 步確有缺口時才提報）；以素材查表或自寫公式覆蓋異口徑欄位與流年干支 — 不是獨立來源，無法據以宣告 SC-003 達標（SPEC-002）。
+
+---
+
+## R-14 全組合回歸（518,400 盤）
+
+**決策（OD-07）**：新增 `exhaustive` pytest marker（預設排除），列舉 60 年柱 × 12 月支 × 60 日柱 × 12 時支的合成四柱，只跑格局層（不經曆法層）。斷言：(1) 第九輪歷史統計的重現方式（spec Assumptions，每盤一票）得到 不入從 480,729、假從候選 23,703、真從候選 13,968；(2) 對外清單的候選數一、二、三行分佈 387,053／125,260／6,087（審查報告 codex-2 §5）；(3) 驗證紀錄與從格證據中墓庫排除標記出現 0 次。三行全同分 972 盤是三行 6,087 盤的子集，不另成一類。CI 的每週排程（`schedule`）與手動觸發（`workflow_dispatch`）兩種觸發都執行完整 `exhaustive`，PR 與 push 不執行（R-20）。
+
+**理由**：這組數字來自審查者在 repo 外的獨立試算（不是被測系統），並經 `reviews/20261219-spec-codex-4.md` §4.2 以素材固定表獨立重現兩組各合計 518,400，可作回歸防護。它不是權威來源，只防止實作偏離 spec 的規則；結果不符時先檢查實作與 spec 的對應，再提報，不得直接改預期值，也不得依歷史計票刪減 API 回傳的候選。
+
+**替代方案**：不做全組合測試 — 門檻規則的交互作用只靠少數案例難以涵蓋；每次 PR 都跑 — 耗時（預估數十秒到數分鐘），不適合每次提交。
+
+---
+
+## R-15 前端技術選型（OD-02、OD-03）
+
+**決策**：前端放在 repo 根目錄 `frontend/`，pnpm 管理。
+
+| 類別 | 套件與版本（2026-12-19 實查存在於 npm registry） | 憲法清單 | 用途 |
+|---|---|---|---|
+| 執行環境 | Node.js **24.18.1**（24 為 LTS）、pnpm **12.30.1** | pnpm ✅ | 建置與測試 |
+| 框架 | vue 3.5.48、pinia 4.1.1、vue-router 5.7.6 | ✅ | 鎖定技術棧 |
+| 建置 | vite 8.4.4 | ✅ | 開發伺服器、正式建置 |
+| 建置（SFC） | @vitejs/plugin-vue 6.1.2 | 未單列，新增 | 讓 Vite 編譯 Vue 單檔元件 |
+| 型別 | typescript **6.0.3**、vue-tsc 3.4.3 | ✅ | 型別檢查 |
+| 測試 | vitest 5.1.2、@vue/test-utils 2.6.0、@playwright/test 1.66.1 | ✅ | 元件與 E2E 測試 |
+| 測試（DOM） | jsdom 31.3.0 | 新增 | Vitest 元件測試的 DOM 環境 |
+| 無障礙 | @axe-core/playwright 4.14.1 | 新增 | SC-017 自動化掃描 |
+| 契約型別（獨立工具專案） | openapi-typescript 7.13.0、typescript 5.9.3（只在 `frontend/tools/openapi/`） | 新增 | 由 openapi 產生 TS 型別 |
+| 品質 | eslint 10.17.0、prettier 3.10.3 | ✅ | Lint、格式 |
+| 品質（外掛） | typescript-eslint 8.76.0、eslint-plugin-vue 10.13.0 | 新增 | TS 與 Vue 模板的 Lint |
+| 字型 | @fontsource/iansui 5.3.2、@fontsource/noto-serif-tc 5.3.2（OFL） | 新增 | 自架字型，避免第三方字型請求 |
+
+- **Node 與 pnpm 鎖到修訂版**（SPEC-004）：Node 鎖 24.18.1、pnpm 鎖 12.30.1，不只寫「24 LTS」。`jsdom@31.3.0` 的 `engines` 在 Node 24 要求 `^24.15.0`，24.18.1 符合；較舊的 24.x 修訂版會不符。鎖定方式：`package.json` 的 `engines.node` 與 `packageManager: "pnpm@12.30.1"`（corepack）、Node 版本檔、CI 的 Node 設定、前端建置映像的 Node 標籤（R-17）四處一致，`frontend/` 與 `frontend/tools/openapi/` 兩個專案都鎖同一組版本。
+- **TypeScript 維持 6.0.3、不用 7.x**：2026-12-19 npm `latest` 為 7.1.2。`typescript-eslint@8.76.0` 的 peer 範圍為 `>=4.8.4 <6.1.0`，6.0.3 在範圍內、7.x 不在，這是鎖版的直接依據。`vue-tsc@3.4.3` 依賴 `@volar/typescript` 2.4.34，與 7.x 的相容性未驗證；不以「7 為原生實作」斷定所有 7.x 必然不能用。待 typescript-eslint 與 vue-tsc 都明確支援後再評估升版。
+- **openapi-typescript 隔離為獨立工具專案**（SPEC-004）：`openapi-typescript@7.13.0` 的 peer 為 `typescript ^5.x`，與主專案的 6.0.3 衝突；同裝一處時嚴格 peer 檢查可能拒絕（審查未實測安裝）。處理方式：
+  - 新增 `frontend/tools/openapi/`，是獨立的 pnpm 專案：自己的 `package.json`（只有 `openapi-typescript@7.13.0` 與 `typescript@5.9.3`）與**自己的 `pnpm-lock.yaml`**，不是 `frontend/` 的 workspace 成員，兩邊的依賴樹互不解析。
+  - 主專案 `frontend/` 不安裝 openapi-typescript；其 TypeScript 只有 6.0.3 一份。
+  - `corepack pnpm run gen:api` 在 frontend 內呼叫工具目錄的 generate，輸出 `frontend/src/api/schema.gen.ts` 並交由主專案 TS 6.0.3 與 vue-tsc 驗證。
+  - `MUST NOT` 以 pnpm 的 peer 規則覆寫（忽略或放寬 peer 範圍）讓兩者同裝。
+- **驗證**　兩處均以獨立 `pnpm-workspace.yaml` 設定 `strictPeerDependencies: true`、`engineStrict: true`，各執行 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies`。執行型別產生與檢查，待應用建立後再跑 ESLint、Vitest、Vite build 與 E2E。
+- **發布時間**　鎖檔生成時 pnpm 自動為明確指定的 `vue-router@5.7.6` 加入單一版本的 minimumReleaseAgeExclude。2026-12-19 核對 registry integrity 與鎖檔一致。等待期於臺北時間 2026-12-20 01:42:55 結束，屆時移除此項再跑 frozen install。此設定不放寬 peer 範圍，不適用其他版本。
+- **樣式（OD-03）**：Vue SFC 的 scoped CSS＋全域設計 token（CSS custom properties），移植 `preview/` 的 `tang.css`、`module.css` 水墨長卷樣式與色票；不引入 UI 元件庫或 CSS 框架。只移植八字頁用到的部分。原型 `preview/art/` 有 9 張 PNG，合計 20,150,260 bytes，其中 `brush.png` 582,159、`prints.png` 3,208,894（審查實測；先前「2–3 MB」的說法不準確）；只轉八字頁實際用到的圖，事先轉成 WebP 並提交（一次性轉換，不加入建置依賴），作為遮罩的圖須檢查透明度是否保留。WebP 的實際壓縮成效尚未量測，轉檔後記錄。
+- **型別同步**：在 `frontend/tools/openapi/` 以 openapi-typescript 從 `specs/002-bazi-chart/contracts/openapi.json` 產生 `frontend/src/api/schema.gen.ts` 並提交；CI 重新產生後 `git diff --exit-code`，不同即失敗（憲法「前端型別與 OpenAPI 同步」）。
+
+**清單外依賴的必要性、替代方案與成本**（憲法「依賴與外部服務治理」；OD-02）。下列項目未逐名列在憲法「預設建議工具鏈」，專案負責人已於 2026-12-19 同意：
+
+| 依賴 | 用途與必要性 | 替代方案 | 導入與維護成本 |
+|---|---|---|---|
+| @vitejs/plugin-vue 6.1.2 | Vite 本身不編譯 `.vue`；這是 Vue 官方的 Vite 外掛，與已列入憲法的 Vite、Vue 3 配套。憲法未單列，故補列說明 | 不用單檔元件、改寫 render function — 偏離 Composition API＋SFC 慣例，scoped CSS（OD-03）與 `vue-tsc`、eslint-plugin-vue 的 SFC 檢查都用不上；改用 JSX 外掛 — 一樣是清單外依賴 | 只在開發與建置期；升 Vite 或 Vue 時須一併核對其 peer 範圍 |
+| jsdom 31.3.0 | Vitest 元件測試需要 DOM 環境（SC-015） | happy-dom — 同為清單外依賴，省不掉核准；Vitest 瀏覽器模式 — 每次元件測試都起瀏覽器，較重，E2E 已由 Playwright 負責 | 只在測試期；綁定 Node 下限（`^24.15.0`），升 Node 或 jsdom 時須核對 `engines` |
+| @axe-core/playwright 4.14.1 | SC-017 要求自動化無障礙掃描且可回歸 | 只做人工檢查 — 無法在 CI 回歸；自寫檢查規則 — 重造且不完整 | 只在測試期；規則隨升版調整，升版後可能出現新違規，須檢視而非關閉規則 |
+| openapi-typescript 7.13.0（＋工具專案內的 typescript 5.9.3） | 憲法要求前端 TypeScript 型別與 OpenAPI 保持同步；由契約產生型別，缺漏代碼時型別檢查失敗（R-16） | 手寫型別 — 會與契約漂移；把整個前端降到 TypeScript 5.9.3 — 可免隔離，但放棄已選定的 6.0.3；改用明確支援 TypeScript 6 的產生器 — 本次未查得並驗證過的選項；覆寫 peer 規則同裝 — 隱藏不相容 | 只在開發與 CI；多一個獨立 pnpm 專案、一份 lockfile、一次安裝與一次依賴稽核；openapi-typescript 支援 TypeScript 6 後可併回主專案 |
+| typescript-eslint 8.76.0 | ESLint 需要它才能解析與檢查 TypeScript（憲法列 ESLint） | 只靠 `vue-tsc` — 失去 Lint 規則 | 只在開發與 CI；其 peer 範圍（`<6.1.0`）限制 TypeScript 升版 |
+| eslint-plugin-vue 10.13.0 | ESLint 需要它才能檢查 `.vue` 模板與 SFC | 不檢查模板 — 模板錯誤與無障礙相關寫法無 Lint | 只在開發與 CI |
+| @fontsource/iansui 5.3.2、@fontsource/noto-serif-tc 5.3.2 | 水墨參考（FR-069 指定）所用字型；自架才能滿足不發第三方請求與 CSP `font-src 'self'`（R-16） | Google Fonts 等 CDN — 第三方請求；手動下載字型檔提交 — 沒有版本與授權（OFL）追蹤；只用系統字型 — 偏離水墨參考 | 唯二進入建置產物的清單外依賴（靜態字型檔，無執行期第三方服務）；中文字型檔體積大，實作時量測並只引入用到的字重 |
+
+**理由**：憲法「預設建議工具鏈」已列 Vue Router、Vite、pnpm、Vitest、Vue Test Utils、Playwright、ESLint、Prettier、vue-tsc；清單外項目都是建置、測試、型別或字型所需，沒有執行期第三方服務。隔離產生器可同時保留 TypeScript 6.0.3 與各套件宣告的 peer 範圍，不靠覆寫規則。
+
+**替代方案**：Tailwind／UnoCSS 或 UI 元件庫 — 與水墨原型的手寫樣式差距大，且增加依賴；vue-i18n — 目前只有繁體中文，代碼對照用 TS 常數即可（YAGNI）；Google Fonts CDN — 第三方請求，違反 FR-069 精神。各清單外依賴的替代方案見上表。
+
+---
+
+## R-16 前端架構
+
+**決策**：
+
+- **路由**：`/bazi` 為八字命盤頁，`/` 轉址到 `/bazi`；HTML5 history 模式。路由不帶任何出生資料參數（FR-069）。「接著看」的紫微斗數、元辰宮只是不可點的導覽位置，標「尚未開放」。
+- **狀態**：Pinia store `chart`（表單狀態、最後一次成功的回應、請求狀態、錯誤）與 `viewPrefs`（大運 8／10、選定流年）。不使用任何持久化外掛；不寫 localStorage、sessionStorage、IndexedDB、cookie。
+- **API 用戶端**：原生 `fetch`；每次送出建立新的 `AbortController` 並遞增序號，只接受序號等於最新者的回應，較早的回應丟棄（FR-063、Edge Cases）。請求期間舊命盤標「依舊設定」。不在前端記錄 log；錯誤只顯示錯誤碼對應文案，不回顯輸入（FR-066）。
+- **代碼對照**：`frontend/src/labels/` 以 `Record<代碼型別, string>` 寫繁體中文名稱與說明，型別由 openapi 產生，缺漏代碼時型別檢查失敗。錯誤碼對照涵蓋 17 碼；`API_*` 與未知代碼顯示通用說明。
+- **元件**（對應 FR-058）：`BirthForm`、`AdvancedSettings`、`ChartView`、`BirthSummary`、`PillarsTable`、`DayMasterRoots`、`TenGodCounts`、`FiveElementDistribution`、`RelationsList`、`ShenshaList`、`GejuPanel`（含 `CongEvaluation`、`HuaqiEvaluation`）、`DayunTimeline`、`LiunianViewer`、`PartialNotice`、`CandidateCharts`、`BoundaryNotices`、`YearBoundaryNote`、`VersionSummary`、`CulturalNotice`、`ErrorPanel`、`NextModulesNav`。元件只排版與對照代碼，不計算盤面（FR-055）；唯一的「計算」是顯示範圍選擇（前 8 或 10 步、選定年份）。
+- **表單**：時區以 IANA 名稱的可搜尋下拉選單，內容由前端內建清單提供，不預選（FR-056）；出生地選單 `MAY` 留待後續，本次不做（YAGNI）。農曆可指定閏月。性別欄旁固定說明「只用來決定大運順逆」。
+- **安全標頭**：靜態站 CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`，加 `Referrer-Policy: no-referrer`。建置產物不含 inline script。
+
+**理由**：FR-055–FR-069；history 模式不需要片段即可導覽；序號＋Abort 是最簡單的「只採最後一次」做法。
+
+**替代方案**：hash 路由 — 片段也屬 FR-069 禁止的位置，雖然不放資料，但 history 模式更乾淨；以 Pinia 外掛持久化 — FR-069 禁止。
+
+---
+
+## R-17 部署拓撲與容器（OD-04）
+
+**決策**：
+
+- 正式拓撲：TLS 邊緣反向代理同時服務靜態前端（`/`）並把 `/api/` 轉給後端，使頁面與端點同源（scheme、host、port 皆同）；後端對帶 `Origin` 的請求仍以允許清單檢查（`backend/src/hbof/shared/http/origin_guard.py:3–8`），所以同源也要在 `HBOF_CORS_ALLOWED_ORIGINS` 明列頁面來源（FR-054 不用萬用字元）。部署本身不在 002 範圍，不部署正式環境。
+- 新增 `frontend/Dockerfile`：多階段建置（Node 建置階段 → `nginxinc/nginx-unprivileged` 執行階段，只放靜態檔與 R-16 的安全標頭），非 root。
+- **映像鎖定**　2026-12-19 由 Docker Hub registry 核對多架構索引，兩者均含 linux/amd64、linux/arm64。Dockerfile 的兩個 FROM 採以下完整參照，變更須經 PR 及 Trivy 掃描，執行階段另驗證非 root。
+  - `node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7`
+  - `nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03`
+- **代理後 IP**　面向外網的 TLS 代理覆寫用戶傳入的 X-Forwarded-For、X-Forwarded-Proto，以實際連線來源與協定設定，後續可信代理才可追加。後端僅在直接連線端位於 `HBOF_TRUSTED_PROXIES` 明列的 IP／CIDR 時採信。沿用 001 `TrustedProxyMiddleware` 從右向左跳過可信代理，取第一個不受信任 IP，全可信時取最左端，無效時退回回報它的可信節點。未信任時忽略標頭。限流只讀解析後的 ASGI client，以 IPv4 位址或 IPv6 /64 搭配前綴分桶，不記錄原始 IP。
+- **擴充既有的根目錄 `compose.yaml`，不是新增**：該檔已在版控內（001 T162），現有 service `calendar` 建置 `./backend`，並設有僅綁 loopback、`read_only`、`cap_drop: ALL`、`no-new-privileges` 等限制。002 在同一檔加入前端 service（開發與 E2E 用，比照同樣的限制），既有 service 的名稱與安全設定不動；`HBOF_CORS_ALLOWED_ORIGINS` 依前端 service 對外的來源明列。`compose.yaml` 只供開發與 E2E，不是正式部署設定。
+- 開發：Vite dev server 以 proxy 把 `/api` 轉到本機 uvicorn，維持同源。
+
+**理由**：憲法「以 Docker 確保環境可重現」與主分支／發版關卡的容器映像安全掃描（Trivy 是本案選型）；浮動標籤會讓同一份 Dockerfile 在不同時間建出不同映像，固定 digest 才可重現。同源讓 CORS 只是額外防線。
+
+**替代方案**：由 FastAPI 直接服務靜態檔 — 前後端耦合、違反前後端分離；不提供前端映像 — 發版關卡的容器掃描無對象；只固定版本標籤不固定 digest — 標籤可被重新指向，重現性不足；另立一份前端專用 compose 檔 — E2E 需要前後端一起啟動，兩份檔案的設定容易分歧。
+
+---
+
+## R-18 前端測試策略
+
+**決策**：
+
+- **元件測試**（Vitest＋Vue Test Utils＋jsdom）：以固定合成回應驅動（SC-015）。回應 fixture 由 `backend/scripts/export_bazi_ui_fixtures.py` 以合成輸入（§18.1、時辰不詳、立春候選、擴充神煞、年界差異、同分所從等）呼叫 `BaziService` 匯出 JSON 並提交到 `frontend/tests/fixtures/`；後端另有測試比對「目前輸出＝已提交 fixture」，漂移即失敗。錯誤回應 17 碼與無法由真實輸入觸發的組合（如 `CAL_RATE_LIMITED`）手寫，並以 openapi schema 驗證格式。
+- **需求對照表**：`frontend/tests/requirements-map.ts` 列出 SC-015 的每個區塊與互動對應的測試檔，元件測試檢查對照表完整（SC-015「覆蓋率 100%（以需求對照表核對）」）。
+- **E2E**（Playwright）：Chromium，對真實後端（uvicorn＋DE440s）與 `vite preview`。涵蓋 SC-016 全部流程、SC-018 的 360 px 與 1280 px、SC-019 隱私金絲雀（檢查網址、四種儲存、所有網路請求的 URL 與本文、主控台）、SC-020／021 畫面內容掃描。
+- **無障礙**：@axe-core/playwright 掃描 SC-017 的六種狀態，嚴重與重大違規為 0；鍵盤全流程以 Playwright 只用鍵盤操作；螢幕閱讀器（Windows NVDA）人工檢查記錄於驗收報告，不偽造結果。
+
+**理由**：以後端真實輸出產生 fixture，避免手寫回應與契約漂移；E2E 用真實後端才能驗證 SC-016 的整組重算與錯誤碼。
+
+**替代方案**：MSW 模擬 API — 新依賴，且與真實契約脫鉤；全部手寫 fixture — 單張命盤回應數百 KB，易錯。
+
+---
+
+## R-19 效能
+
+**決策**：目標 SC-011（單筆含 10 步大運與完整流年 p95 < 1 秒，冷、熱快取各 1,000 筆）。成本估計：曆法層冷年份求根為主要成本（001 已量測 p95 < 1 秒）；八字層為查表與整數運算，單張命盤（約 110 筆流年、每筆約 20 次查表）預估數毫秒；窗口逐分鐘交運計算至多 2,880 筆 × 12 個界限的 naive datetime 加法，預估 < 50 ms。不加快取層。`tests/perf/` 新增八字端點量測，沿用 001 `perf` marker 與 CI job。
+
+**理由**：沿用 001 量測方法；先量測再優化。
+
+**替代方案**：預先快取命盤 — 違反無狀態（FR-051）與 YAGNI。
+
+---
+
+## R-20 CI
+
+**決策**：
+
+- `backend-ci.yml`：沿用 lint、type、test、perf、secrets、依賴與映像掃描；`tests/` 新增的八字測試自動納入，含 R-12 的全站合併契約比對與各模組契約斷言、R-01 的匯入邊界測試（都在 PR 關卡執行）。
+- 新增 `exhaustive` job：`schedule`（每週）與 `workflow_dispatch`（手動）**兩種觸發都執行完整的 518,400 盤回歸**（R-14，OD-07），其他觸發不執行；job 以觸發條件限定，不以略過測試或縮小組合數達成。
+- 新增 `frontend-ci.yml`（`paths: frontend/**`、`specs/002-bazi-chart/contracts/**`；Node 24.18.1、pnpm 12.30.1，R-15）：主專案 `frontend/` 與工具專案 `frontend/tools/openapi/` 各自 `pnpm install --frozen-lockfile`（嚴格 peer 檢查）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 以工具專案重新產生 openapi 型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright E2E（含 axe；需後端與星曆快取，沿用 backend-ci 的星曆 cache 步驟）→ 兩個專案各自 `pnpm audit`（主專案 `--prod --audit-level high`；工具專案只有開發期依賴，稽核全部依賴）→ Trivy 掃描前端映像。
+- `codeql.yml` 加入 `javascript-typescript` 語言。
+- PR 合併關卡：上列全部（憲法要求前端建置與元件測試；E2E 也在 PR 執行，比憲法要求的發版關卡更早攔截）。
+
+**理由**：憲法「開發流程與品質關卡」第 4 點。
+
+**替代方案**：E2E 只在 main 執行 — 符合憲法最低要求，但隱私與無障礙問題會晚到合併後才發現。
+
+---
+
+## R-21 隱私與日誌
+
+**決策**：八字 router 與 service 不寫任何含輸入內容的日誌；存取日誌沿用 001 白名單（方法、路由模板、狀態碼、耗時、request id）。錯誤 `details` 只用白名單欄位，未知欄位名稱以 `<unknown>` 表示；性別、經度、出生時刻與時區名稱都不進日誌或錯誤（FR-051）。`tests/integration/test_log_redaction.py` 擴充八字端點的金絲雀測試（SC-009）。前端不使用分析或錯誤追蹤服務，不寫主控台（SC-019）。
+
+**理由**：憲法 VII 核心底線；沿用 001 已驗證的機制。
+
+**替代方案**：無。

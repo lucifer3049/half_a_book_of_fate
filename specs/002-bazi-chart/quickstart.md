@@ -1,0 +1,209 @@
+# Quickstart／驗證指南：八字命盤（002-bazi-chart）
+
+**Feature**: `002-bazi-chart` | **Date**: 2026-12-19 | **Plan**: [plan.md](./plan.md)
+
+本文件說明實作完成後，如何在本機與 CI 驗證本功能端到端可用。它是**驗證與執行指南**，不含實作程式碼。指令以 Windows PowerShell 為主（專案工作環境），CI 為 Linux。路徑見 [plan.md](./plan.md)「Project Structure」；請求與回應欄位以 [contracts/openapi.json](./contracts/openapi.json) 為準，代碼含義見 [data-model.md](./data-model.md)。
+
+> OD-01～05、08 已於 2026-12-19 核准（plan v1.1.0）。OD-06、07 非阻擋。兩套依賴的安裝及產生型別已可驗證，其他 002 測試、頁面與容器指令須待對應實作完成。
+
+## 1. 先決條件
+
+| 項目 | 要求 |
+|---|---|
+| uv、Python | 同 001（uv 0.11.x、Python 3.14） |
+| Node.js | 鎖定 **`24.18.1`**（Node 24 LTS；`jsdom@31.3.0` 要求 `^24.15.0`） |
+| pnpm | 兩份 package.json 都鎖定 `pnpm@12.30.1`。用 Corepack 避免誤用全域舊版。兩處 `pnpm-workspace.yaml` 均啟用 `strictPeerDependencies` 與 `engineStrict`。 |
+| TypeScript 與 OpenAPI 型別產生隔離 | 前端主套件 `frontend/` 鎖定 **`typescript@6.0.3`**；因 `openapi-typescript@7.13.0` peer 要求 `typescript ^5.x`，將其隔離於獨立工具目錄 **`frontend/tools/openapi/`**（搭配 **`typescript@5.9.3`**、獨立 `pnpm-lock.yaml` 與嚴格 peer 檢查，SPEC-004） |
+| 星曆 | DE440s，同 001 quickstart §2（後端測試、E2E 都需要） |
+| Playwright 瀏覽器 | Chromium（`corepack pnpm exec playwright install chromium`，只在準備步驟連網） |
+| 螢幕閱讀器 | NVDA（Windows），只用於 SC-017 人工檢查 |
+| Docker | 選用，用於前端映像與擴充既有根目錄 `compose.yaml`（已含 `calendar` 服務） |
+| 網路 | 只有下載星曆、安裝依賴、安裝瀏覽器、產生參考 fixture 需要；測試本身離線 |
+
+## 2. 安裝與準備
+
+```powershell
+# 後端（同 001）
+Set-Location backend
+uv sync --locked
+uv run python scripts/fetch_ephemeris.py
+$env:HBOF_EPHEMERIS_PATH = (Resolve-Path .cache/ephemeris/de440s.bsp)
+Set-Location ..
+
+# 在 repo 根目錄開始，先驗證兩套鎖檔與產生型別。
+Set-Location frontend
+corepack pnpm --version    # 12.30.1
+corepack pnpm install --frozen-lockfile --strict-peer-dependencies
+corepack pnpm --dir tools/openapi install --frozen-lockfile --strict-peer-dependencies
+corepack pnpm run gen:api
+corepack pnpm exec vue-tsc --ignoreConfig --noEmit --strict --target es2022 --module preserve src/api/schema.gen.ts
+git diff --exit-code -- src/api/schema.gen.ts
+
+# 僅 E2E 需要瀏覽器
+corepack pnpm exec playwright install chromium
+Set-Location ..
+
+```
+
+預期兩套 frozen install、型別產生與檢查均以 0 結束。首次產出的 schema.gen.ts 必須隨契約納入版控，此後在乾淨 checkout 重建不得有差異。R-15 記錄版本及 pnpm 發布時間限制。
+
+## 3. 靜態檢查
+
+```powershell
+# 後端
+Set-Location backend
+uv run ruff format --check .
+uv run ruff check .          # 含 S（bandit）與 TID251（禁對 src/hbof/bazi/** 設套件層級豁免）
+uv run pyright               # strict
+uv run pytest tests/unit/test_architecture_boundaries.py  # AST 邊界：僅放行 bazi.api → calendar.api.schemas，domain 嚴格隔離
+Set-Location ..
+
+# 前端（TypeScript 6.0.3；OpenAPI 產生器獨立於 tools/openapi 採 TypeScript 5.9.3）
+Set-Location frontend
+corepack pnpm run lint                # ESLint（含 eslint-plugin-vue、typescript-eslint）
+corepack pnpm run format:check        # Prettier --check
+corepack pnpm run typecheck           # vue-tsc --noEmit
+Set-Location ..
+```
+
+預期：全部以 0 結束。`MUST NOT` 以關閉規則、`# noqa`、`# type: ignore`、`@ts-ignore` 或 `eslint-disable` 讓它們通過（憲法 V）。
+
+## 4. 測試分層與對應的成功標準
+
+**Red 紀錄**：核心領域、曆法擴充（OD-01）、安全與 API 契約的測試任務，`MUST` 在實作前先執行並保存失敗輸出（測試名稱＋失敗原因），作為 tasks 勾選的依據；不得事後補寫。
+
+```powershell
+# 後端
+Set-Location backend
+uv run pytest tests/unit                  # 查表全組合、各規則、格局、從格與化氣、FR-029 秒差折算、大運、流年、設定、001 新介面與 AST 邊界
+uv run pytest tests/reference             # 素材案例、獨立開放授權外部來源交叉（含流年全欄）、獨立節氣邊界
+uv run pytest tests/contract              # 全站組合 OpenAPI 嚴格 diff_openapi、001 凍結回歸、16 碼、API_* 傳輸層錯誤（含 413 API_PAYLOAD_TOO_LARGE）
+uv run pytest tests/integration           # HTTP↔service、雙向分桶限流、受信任代理、CORS、日誌遮蔽、確定性、UI fixture 漂移
+uv run pytest tests/perf -m perf -s -rA   # SC-011
+uv run pytest -m exhaustive               # 518,400 盤回歸（數分鐘；CI 每週排程＋手動觸發 workflow_dispatch）
+Set-Location ..
+
+# 前端
+Set-Location frontend
+corepack pnpm run test                             # Vitest 元件測試（含需求對照表完整性）
+corepack pnpm run build                            # vite build
+corepack pnpm run test:e2e                         # Playwright：自動啟動 uvicorn 與 vite preview
+Set-Location ..
+```
+
+| 成功標準 | 主要測試位置 | 驗證內容 |
+|---|---|---|
+| SC-001 | `tests/reference/test_bazi_material_cases.py` | §19 案例 1–6 四柱；§18.1 每柱十神、藏干十神、長生、納音、空亡、神煞（US2 情境 1、9–11、13）、關係、十神計數、五行分佈、七殺格、10 步大運 |
+| SC-002 | `tests/unit/bazi/` 查表測試 | 十神 10×10、藏干 12 支兩版、長生 10×12 兩版、納音 60、空亡 60、每種關係每個組合、伏吟四類分欄、神煞核心與擴充每項正反例與各口徑、月令格局 120 組、大運四方向、兩種折算法、月底夾日與閏日 |
+| SC-003 | `tests/reference/test_bazi_vs_shouxing.py` | ≥500 組合成輸入涵蓋 SC-003 全部指定欄位（含每柱衍生、空亡、大運與流年干支，**不排除流年或任何欄位**），與獨立開放授權外部來源 100% 一致；流年依 FR-034 年份清單另取該年立春後年干支獨立驗證（不沿用別套交運年份）；對照表與 provenance 記錄欄位、設定對齊、來源、正規化規則與有效比對數（同口徑不合須查證並提報，`MUST NOT` 排除欄位或改預期值） |
+| SC-004 | `tests/reference/test_bazi_dayun_reference.py` | 起運與交運預期值由 001 獨立節氣 fixture 推得，對外部天文參考相差 ≤1 日。固定交接值下 US3 #16–17、US5 #9 逐項精確一致，涵蓋歷史時區秒數（FR-029 先選節再捨入、分鐘法 half-up、時辰法 `seconds // 7200`、`QiyunDetail.seconds_diff` 與 `minutes_diff`）、當地鐘錶 `clock_local` 起點（含非整小時 DST 與真太陽時）及童限／第 1–10 步實歲起訖與整歲簡法區間 |
+| SC-005 | 同上 | ≥50 個「節」交接前後 1 分鐘 × 兩種年界；US3 情境 15、US7 情境 12；同盤年柱、月柱、大運不矛盾 |
+| SC-006 | `tests/integration/test_bazi_determinism.py` | 同輸入 1,000 次序列化完全相同；以凍結不同系統日期執行，流年範圍不變 |
+| SC-007 | `tests/unit/bazi/test_undetermined.py`、`tests/reference/test_bazi_material_cases.py` | 等級 B、C、D 與日期不唯一：不可判定欄位 100% 列出、補造值 0；跨節候選兩張、頂層不選 |
+| SC-008 | `tests/contract/test_contract_bazi_errors.py` | 16 碼（12 `CAL_*`＋4 `BAZI_*`）與 400 `API_REQUEST_MALFORMED`（含非字串非 `null` 之 `gender`）、413 `API_PAYLOAD_TOO_LARGE` 契約與整合各覆蓋；全站組合 OpenAPI 嚴格比對＋001 凍結回歸；錯誤時無部分命盤；判定順序 |
+| SC-009 | `tests/integration/test_log_redaction.py`（擴充） | 金絲雀出生時刻、經度、性別在日誌、錯誤回應、錯誤追蹤出現 0 次 |
+| SC-010 | `tests/contract/test_contract_bazi_content.py`、程式碼審查 | 回應無解讀字串、吉凶、喜忌、準確率、旺衰欄位；無旺衰計算路徑 |
+| SC-011 | `tests/perf/test_bazi_latency.py` | 冷、熱各 1,000 筆 p95 < 1 秒；印出回應大小 |
+| SC-012 | `tests/integration/test_bazi_http_service_parity.py`、`test_http_security.py`（擴充） | HTTP 與 service 結果相同；沿用共用 `HBOF_RATE_LIMIT_PER_MINUTE`、`HBOF_RATE_LIMIT_BURST`，`/api/v1/bazi/` 與 `/api/v1/calendar/` 雙向分桶隔離（各自超限回 429 `BAZI_RATE_LIMITED`／`CAL_RATE_LIMITED`＋`Retry-After`，`/healthz` 豁免，其餘路徑回歸）；4,096／4,097 bytes（413 `API_PAYLOAD_TOO_LARGE`）；僅信任 `HBOF_TRUSTED_PROXIES` 代理標頭；未允許來源被拒 |
+| SC-013 | `tests/unit/bazi/test_geju*.py`、`test_cong_huaqi*.py` | 格局 120 組與各例外；雜氣候選；§19.1 六例；B1–B3、R1–R10 逐欄；US6 情境 12–19；等號邊界；墓庫排除標記 0 |
+| SC-014 | `tests/unit/bazi/test_liunian*.py` | 流年干支序列、範圍、事件；換運年分段（唯一、區間、跨年、元旦、第 10 步結束；逐界前一小時、界上、後一小時） |
+| SC-015 | `frontend/tests/component/`、`requirements-map.ts` | 每個區塊與互動有元件測試；17 個錯誤碼顯示 |
+| SC-016 | `frontend/tests/e2e/flows.spec.ts` | 完整、時辰不詳、立春候選、切換設定、8／10 切換不發請求、流年、晚子時、錯誤碼 |
+| SC-017 | `frontend/tests/e2e/a11y.spec.ts`＋人工 | axe 六種狀態嚴重與重大違規 0；鍵盤全流程；NVDA 人工紀錄 |
+| SC-018 | `frontend/tests/e2e/responsive.spec.ts` | 360 px、1280 px 無截斷、無整頁水平捲動 |
+| SC-019 | `frontend/tests/e2e/privacy.spec.ts` | 金絲雀出生資料不出現在網址、四種儲存、第三方或分析請求、主控台；只在命盤請求本文 |
+| SC-020、SC-021 | `frontend/tests/e2e/content-scan.spec.ts`、元件測試 | 禁用字串 0；神煞附中性說明、擴充與核心同樣式；後端無吉凶分類欄位 |
+
+## 5. 啟動服務並手動驗證
+
+```powershell
+# 終端機 1：後端
+Set-Location backend
+$env:HBOF_ENV = "development"
+$env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
+uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
+
+# 終端機 2：前端（Vite proxy 把 /api 轉到 127.0.0.1:8000）
+Set-Location frontend
+corepack pnpm run dev
+```
+
+> 本機只使用合成資料與素材虛構案例。環境變數沿用 001 quickstart §5：限流沿用既有共用 `HBOF_RATE_LIMIT_PER_MINUTE`、`HBOF_RATE_LIMIT_BURST`（`/api/v1/bazi/` 與 `/api/v1/calendar/` 分桶獨立計數，OD-08，2026-12-19 核准）；`/api/v1/bazi/` 請求上限固定 4 KiB（超過回 413 `API_PAYLOAD_TOO_LARGE`）；僅信任 `HBOF_TRUSTED_PROXIES` 明確設定之反向代理所送 `X-Forwarded-*` 標頭。
+
+### 5.1 API：示範命盤（US1 情境 1、US2 情境 1–4、US3 情境 1、US6 情境 1）
+
+```powershell
+$body = @{ calendar="gregorian"; gregorian_date=@{year=1990;month=5;day=15};
+           time=@{precision="minute";hour=10;minute=30}; timezone="Asia/Taipei";
+           gender="male" } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/bazi/chart `
+  -ContentType "application/json" -Body $body
+```
+
+預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞 8 項與 2 個自坐旗標（將星年支、華蓋日支）；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.4.6`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
+
+### 5.2 API：部分、候選與邊界
+
+| 輸入（Asia/Taipei、男，除非另註） | 預期 | 依據 |
+|---|---|---|
+| 2024-02-10 23:30 | 甲辰 丙寅 乙巳 丙子，日主乙 | US1 情境 3 |
+| 同上，`calendar_settings.late_zi_day = no_advance` | 日柱甲辰、時柱甲子，日主甲 | US7 情境 1 |
+| 1996-06-18，`time.precision = unknown` | 三柱丙子 甲午 丙戌；時柱相關欄位列入 `undetermined_fields`；月刃格；2002 年流年有「歸屬未定」段，午未六合只在「已交運」可能下 | US5 情境 1 |
+| 2024-02-04，`unknown` | `result_kind = candidates`，交接前癸卯 乙丑、交接後甲辰 丙寅，各自完整命盤 | US5 情境 2 |
+| 2024-02-04 未時、女、`bazi_settings.qiyun_conversion = shichen` | 交運界限 2 月 4 日 14:00 與 2 月 14 日 14:00 | US5 情境 6 |
+| 2025-01-30 12:00 | 年柱甲辰、月柱丁丑、順行，帶年界差異旗標；改農曆年界 → 乙巳、丁丑、逆行 | US7 情境 9 |
+
+### 5.3 API：錯誤與安全
+
+| 操作 | 預期 |
+|---|---|
+| 省略 `gender` 或 `gender = null` | 422 `BAZI_GENDER_REQUIRED`，無任何命盤 |
+| `gender = 123`（非字串且非 `null`） | 400 `API_REQUEST_MALFORMED` |
+| `gender = "x"`（或空字串 `""`） | 422 `BAZI_GENDER_INVALID` |
+| `bazi_settings` 含未知名稱，或 `xiaoyun = "show"` 等固定設定的其他值 | 422 `BAZI_UNKNOWN_RULE_SETTING`；錯誤細節不回顯未知名稱（`<unknown>`） |
+| 兩個無效的 `bazi_settings` 以相反順序送出 | 兩次均回原始鍵名字母序第一錯，未知鍵只顯示 `<unknown>` |
+| 同時缺性別且時區不合法 | 回 `BAZI_GENDER_REQUIRED`（八字欄位先驗證） |
+| `calendar_settings.lunar_table_basis = "utc_plus_9"` | 422 `CAL_UNKNOWN_RULE_SETTING`（原樣透傳） |
+| `time = {precision: shichen, branch: 0}` | 422 `CAL_ZI_HOUR_UNSPECIFIED` |
+| 短時間超過限額 | 429 `BAZI_RATE_LIMITED`＋`Retry-After`；同時段曆法端點不受影響 |
+| 請求本文超過 4 KiB（4,097 bytes） | 413 `API_PAYLOAD_TOO_LARGE`（沿用 001 傳輸層錯誤） |
+| 非受信任來源送出偽造 `X-Forwarded-For` | 忽略偽造標頭（僅信任 `HBOF_TRUSTED_PROXIES` 設定之代理） |
+| `Origin: https://evil.example` | 403 `API_ORIGIN_NOT_ALLOWED` |
+| 任一錯誤 | 回應與伺服器日誌都不含出生日期時刻、經度、性別 |
+
+### 5.4 頁面手動驗證（`http://localhost:5173/bazi`）
+
+1. 填 1990-05-15 10:30、時區 Asia/Taipei、男 → 看到 §5.1 的內容；大運預設 8 步，切換 10 步只多兩步、開發者工具網路面板沒有新請求。
+2. 流年選 2006、1994 → 天剋地沖分「歲剋日」「日剋歲」；1994 另列反吟；畫面無吉凶、喜忌字樣。
+3. 進階設定開啟擴充集與童子煞 → 擴充神煞附「傳統象徵說法，僅供文化參考」，童子煞標「民間說法」，顏色與圖示與其他神煞相同。
+4. 送出後立刻切換設定兩次 → 只顯示最後一次結果，請求中舊命盤標「依舊設定」或隱藏。
+5. 時辰不詳、立春當日時辰不詳 → 部分命盤「無法判定」與原因；兩張候選並列，窄視窗依序排列。
+6. 只用鍵盤完成「填表 → 送出 → 切換大運步數 → 檢視流年 → 切換設定」；以 NVDA 確認表單標籤、錯誤宣告、四柱表欄列標頭可朗讀。結果記入驗收報告。
+7. 開發者工具：網址、Local／Session Storage、IndexedDB、Cookie、主控台都不含輸入的出生資料；重新整理後表單與命盤清空。
+
+## 6. 容器驗證（選用；需要 Docker，OD-04 2026-12-19 核准）
+
+本 Feature **擴充既有根目錄 `compose.yaml`**（保留既有 `calendar` 服務並新增 `frontend` 服務與開發／E2E 反向代理拓撲；002 不部署正式環境）。實作階段前端兩個基礎映像（見 R-17 的 Node 與非 root NGINX）`MUST` 同時鎖定具體版本號與 `@sha256:...` digest，確保可重現並供 Trivy 掃描；反向代理端點僅透過 `HBOF_TRUSTED_PROXIES` 信任明確設定之代理（空值不信任任何代理，不接受 `/0`），且帶有 `Origin` 標頭的同源請求須列於 `HBOF_CORS_ALLOWED_ORIGINS`。
+
+```powershell
+docker compose -f compose.yaml build
+docker compose -f compose.yaml up -d
+docker compose -f compose.yaml exec frontend id -u    # 非 0（非 root NGINX）
+Invoke-WebRequest http://127.0.0.1:8080/bazi -Method Head | Select-Object -ExpandProperty Headers
+docker compose -f compose.yaml down
+```
+
+預期：前端回應含 CSP、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`frame-ancestors 'none'`；後端 `calendar` 服務映像驗證步驟同 001 quickstart §6。
+
+## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
+
+| 產物 | 指令 | 規則 |
+|---|---|---|
+| 獨立來源交叉 fixture `bazi_cases_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_cases_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；涵蓋 SC-003 全部欄位（含流年干支，無欄位排除）；更新欄位／來源／正規化對照表與 provenance；同口徑差異須查證並人工審查，`MUST NOT` 排除欄位或修改預期值 |
+| 前端元件 fixture | `uv run python scripts/export_bazi_ui_fixtures.py`（在 `backend/`） | 只用合成輸入；漂移測試會要求重新匯出並審查差異 |
+| 前端 API 型別 | `corepack pnpm run gen:api`（在 `frontend/`，呼叫隔離的 `frontend/tools/openapi/`：`openapi-typescript@7.13.0`＋`typescript@5.9.3`） | 契約變更後重新產生並提交；CI 檢查漂移 |
+| 規則常數 golden snapshot | 測試失敗訊息指示 | 只在升 `BAZI_RULE_VERSION` 時更新，並附回歸測試（FR-042） |
+
+## 8. 驗收紀錄
+
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-021 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

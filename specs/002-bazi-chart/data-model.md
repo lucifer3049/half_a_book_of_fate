@@ -1,0 +1,791 @@
+# Data Model：八字命盤（002-bazi-chart）
+
+**Feature**: `002-bazi-chart` | **Date**: 2026-12-19 | **Plan**: [plan.md](./plan.md) | **Research**: [research.md](./research.md) | **Spec**: [spec.md](./spec.md)
+
+本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
+
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.4.6`（§17.1 欄位、§17.2 代碼對照）。
+
+## 0. 通用約定
+
+| 項目 | 約定 |
+|---|---|
+| 天干 | 整數 0–9（甲=0 … 癸=9），沿用 001 `GanZhi` |
+| 地支 | 整數 0–11（子=0 … 亥=11） |
+| 甲子序號 | 整數 0–59（甲子=0）；`stem = i % 10`、`branch = i % 12` |
+| 五行 | 整數 0–4：木=0、火=1、土=2、金=3、水=4（生：`(e+1)%5`；剋：`(e+2)%5`）。干五行 `stem // 2`；支五行依固定表 |
+| 陰陽 | `yang` \| `yin`；天干 `stem % 2 == 0` 為陽；地支 `branch % 2 == 0` 為陽 |
+| 柱位 | `year` \| `month` \| `day` \| `hour`（§1.5） |
+| 代碼 | 領域值（十神、長生、納音、神煞、格局、設定值）採小寫 snake_case，與素材 §17.2 一致（如 `bijian`、`qisha`）；類型、旗標、原因與錯誤碼採大寫 `UPPER_SNAKE`（與 001 `BoundaryFlagCode` 一致）。中文只在展示層轉換（FR-007、FR-047） |
+| 絕對時刻 | RFC 3339 UTC 字串（同 001） |
+| 當地時刻 | 以 001 原鐘面讀數為交運錨點，完成曆法加法後捨去分鐘。交運與流年分段沿用 001 `LocalDateTime`，無時區的 `YYYY-MM-DDTHH:MM:SS`，分、秒固定為 00（research R-07、R-08）。 |
+| 區間值 | 每筆真實分鐘先獨立計算，依輸出精度逐欄取最小值與最大值。固定回傳 `{earliest, latest, is_unique}`，兩界相等當且僅當 `is_unique = true`，此時只顯示單一值。上下界不保證中間每個值都成立（FR-039）。 |
+
+### 0.1 精確數值（research R-03）
+
+- 領域層**只用整數**計算與比較：
+  - 權重類（藏干 w、十神加權值、F、E、印比透根、化神通根、同我藏干 w）以「十分之一」為單位：專氣 12、本氣 10、中氣 5、餘氣 3；天干透出計 10。
+  - 五行分佈分數以「二十分之一」為單位：天干 200、藏干 w×20（專氣 240、本氣 200、中氣 100、餘氣 60），月支藏干再 ×3/2（360、300、150、90），皆為整數。
+  - 占比以分子分母整數交叉相乘比較（≥30%、≥1.5 倍、全盤最大），不轉浮點。
+- 所有門檻以整數比較、不加容差：F ≤ 5 或 ≤ 10、E ≥ 30、E 差 ≥ 5、同我 w ≤ 15、印比透根 ≥ 5、化神根 ≥ 15、化神 E ≥ 30。
+- 序列化：權重與分數輸出為 JSON number 的精確十進位值（內部值 ÷10 或 ÷20，如 `2.3`、`52.5`）；占比輸出捨入到小數一位的百分比（由精確有理數 half-up 捨入），另附 `numerator`、`denominator` 整數供追溯。
+- 序列化結果 `MUST` 逐位元組確定（FR-043）。
+
+### 0.2 不可判定與部分命盤（research R-06）
+
+- 任何依賴不可判定欄位的欄位值為 `null`，並在所屬命盤的 `undetermined_fields` 列一筆 `UndeterminedField`（§2.25）：`path` 為 JSON Pointer（相對於該 `BaziChart`，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、`reason` 為 §1.15 原因代碼、`upstream_code` 為 001 `LimitationCode`（如有）。`MUST NOT` 以空字串、0 或猜測值代替（FR-037、FR-038）。
+- 整盤結構類欄位（通根、十神計數、五行分佈、關係、伏吟、神煞、空亡落點）在部分命盤下只以可判定的柱計算，並帶 `basis_positions`（實際納入的柱位）；命盤頂層 `partial_basis` 標 `WITHOUT_HOUR_PILLAR`（FR-037）。
+- 依賴日主的欄位在日柱不可判定時整組為 `null`（FR-038）；不依賴日主者（如納音、地支關係）照常回傳。
+
+### 0.3 閘門與條件的四態
+
+從格閘門 (a)–(g)、化氣閘門 (1)–(7) 與印比合化驗證各條，狀態一律為 `GateState`：`pass`（通過）、`fail`（未通過）、`not_checked`（未檢驗：素材未定量或依規則不檢查）、`undeterminable`（依賴不可判定欄位）。`not_checked` 不影響標籤或等級，但 `MUST` 列出（FR-027）。
+
+### 0.4 確定性與禁止欄位
+
+- 同一輸入、設定、`bazi_rule_version` 與 `calendar_rule_version` ⇒ 序列化結果逐位元組相同；不含計算時間、request id 或任何隨伺服器時鐘變動的值（FR-043）。流年範圍只由命盤內容決定。
+- 命盤結構中 `MUST NOT` 出現：旺衰分數或等級、用神、喜神、忌神、喜忌方向、格局成敗、清濁、完整度、吉凶或凶煞／吉煞分類、事件斷言、準確率、任何自然語言解讀字串（FR-045–FR-048、SC-010、SC-021）。錯誤訊息以外沒有自然語言（FR-047）。
+
+## 1. 代碼表
+
+### 1.1 十神 `TenGod`（素材 §7.1、§17.2；FR-008）
+
+| code | 中文 | 關係 | 陰陽 |
+|---|---|---|---|
+| `bijian` | 比肩 | 同我 | 同 |
+| `jiecai` | 劫財 | 同我 | 異 |
+| `shishen` | 食神 | 我生 | 同 |
+| `shangguan` | 傷官 | 我生 | 異 |
+| `piancai` | 偏財 | 我剋 | 同 |
+| `zhengcai` | 正財 | 我剋 | 異 |
+| `qisha` | 七殺 | 剋我 | 同 |
+| `zhengguan` | 正官 | 剋我 | 異 |
+| `pianyin` | 偏印 | 生我 | 同 |
+| `zhengyin` | 正印 | 生我 | 異 |
+
+日柱天干標 `day_master`（素材 §17.2），不是十神。十神類別 `TenGodGroup`：`same`（比劫）、`output`（食傷）、`wealth`（財）、`officer`（官殺）、`resource`（印）。
+
+### 1.2 氣位 `QiPosition`（素材 §4.1；FR-009）
+
+| code | 中文 | w（內部十分之一） | 說明 |
+|---|---|---:|---|
+| `zhuanqi` | 專氣（本氣） | 12 | 只藏一干的子癸、卯乙、酉辛；屬本氣，強根 |
+| `benqi` | 本氣 | 10 | 強根 |
+| `zhongqi` | 中氣 | 5 | 弱根 |
+| `yuqi` | 餘氣 | 3 | 弱根 |
+
+藏干表（軟體版，預設）：子〔癸〕、丑〔己 癸 辛〕、寅〔甲 丙 戊〕、卯〔乙〕、辰〔戊 乙 癸〕、巳〔丙 庚 戊〕、午〔丁 己〕、未〔己 丁 乙〕、申〔庚 壬 戊〕、酉〔辛〕、戌〔戊 辛 丁〕、亥〔壬 甲〕。書本版只改巳為〔丙 戊 庚〕（戊中氣 0.5、庚餘氣 0.3）。午、亥兩干依素材 §4.1 為本氣＋中氣。以上表為規則常數，任何變更升 `bazi_rule_version`（FR-042）。
+
+### 1.3 十二長生 `GrowthStage`（素材 §9、§17.2 `growth_stage`；FR-010）
+
+`changsheng` 長生、`muyu` 沐浴、`guandai` 冠帶、`linguan` 臨官、`diwang` 帝旺、`shuai` 衰、`bing` 病、`si` 死、`mu` 墓、`jue` 絕、`tai` 胎、`yang` 養。陽干順行、陰干逆行；土依設定 `earth_growth`（§1.21）：`fire_earth`（戊隨丙、己隨丁，預設）或 `water_earth`（戊長生申、己長生卯）。
+
+### 1.4 納音 `NayinCode`（素材 §5.2；FR-011）
+
+60 甲子兩兩一組，共 30 個代碼；`element` 為納音五行（§0）。
+
+| code | 中文 | 甲子序號 | 五行 | code | 中文 | 甲子序號 | 五行 |
+|---|---|---|---|---|---|---|---|
+| `hai_zhong_jin` | 海中金 | 0–1 | 3 | `sha_zhong_jin` | 沙中金 | 30–31 | 3 |
+| `lu_zhong_huo` | 爐中火 | 2–3 | 1 | `shan_xia_huo` | 山下火 | 32–33 | 1 |
+| `da_lin_mu` | 大林木 | 4–5 | 0 | `ping_di_mu` | 平地木 | 34–35 | 0 |
+| `lu_pang_tu` | 路旁土 | 6–7 | 2 | `bi_shang_tu` | 壁上土 | 36–37 | 2 |
+| `jian_feng_jin` | 劍鋒金 | 8–9 | 3 | `jin_bo_jin` | 金箔金 | 38–39 | 3 |
+| `shan_tou_huo` | 山頭火 | 10–11 | 1 | `fu_deng_huo` | 覆燈火 | 40–41 | 1 |
+| `jian_xia_shui` | 澗下水 | 12–13 | 4 | `tian_he_shui` | 天河水 | 42–43 | 4 |
+| `cheng_tou_tu` | 城頭土 | 14–15 | 2 | `da_yi_tu` | 大驛土 | 44–45 | 2 |
+| `bai_la_jin` | 白蠟金 | 16–17 | 3 | `chai_chuan_jin` | 釵釧金 | 46–47 | 3 |
+| `yang_liu_mu` | 楊柳木 | 18–19 | 0 | `sang_zhe_mu` | 桑柘木 | 48–49 | 0 |
+| `quan_zhong_shui` | 泉中水 | 20–21 | 4 | `da_xi_shui` | 大溪水 | 50–51 | 4 |
+| `wu_shang_tu` | 屋上土 | 22–23 | 2 | `sha_zhong_tu` | 沙中土 | 52–53 | 2 |
+| `pi_li_huo` | 霹靂火 | 24–25 | 1 | `tian_shang_huo` | 天上火 | 54–55 | 1 |
+| `song_bai_mu` | 松柏木 | 26–27 | 0 | `shi_liu_mu` | 石榴木 | 56–57 | 0 |
+| `chang_liu_shui` | 長流水 | 28–29 | 4 | `da_hai_shui` | 大海水 | 58–59 | 4 |
+
+### 1.5 柱位 `PillarPosition`
+
+`year`、`month`、`day`、`hour`；固定次序 year < month < day < hour（輸出排序用）。「相鄰柱」指 year–month、month–day、day–hour（FR-016）。
+
+### 1.6 干支關係類型 `RelationType`（素材 §10.1–§10.3；FR-016、FR-018）
+
+| code | 中文 | 成員 | 化五行候選 | 備註 |
+|---|---|---|---|---|
+| `STEM_COMBINATION` | 天干五合 | 2 干 | 有（甲己土、乙庚金、丙辛水、丁壬木、戊癸火） | 成化狀態固定未判定 |
+| `STEM_CLASH` | 天干相沖 | 2 干 | — | 甲庚、乙辛、丙壬、丁癸 |
+| `BRANCH_SIX_COMBINATION` | 地支六合 | 2 支 | 有（午未依設定 `wu_wei_combination`） | 成化狀態固定未判定 |
+| `BRANCH_THREE_HARMONY` | 三合局 | 3 支 | 局五行 | 三支俱全；抑制子集半合、拱合 |
+| `BRANCH_THREE_MEETING` | 三會局 | 3 支 | 局五行 | 三支俱全 |
+| `BRANCH_SHENG_HALF_HARMONY` | 生半合 | 2 支 | 局五行 | 申子、亥卯、寅午、巳酉 |
+| `BRANCH_MU_HALF_HARMONY` | 墓半合 | 2 支 | 局五行 | 子辰、卯未、午戌、酉丑 |
+| `BRANCH_ARCH_HARMONY` | 拱合 | 2 支＋虛支 | 局五行 | 申辰拱子、亥未拱卯、寅戌拱午、巳丑拱酉；`virtual_branch` 必填 |
+| `BRANCH_CLASH` | 六沖 | 2 支 | — | |
+| `BRANCH_HARM` | 六害 | 2 支 | — | |
+| `BRANCH_PUNISHMENT_PAIR` | 三刑（兩兩） | 2 支 | — | 寅巳申、丑戌未兩兩成立 |
+| `BRANCH_PUNISHMENT_FULL` | 三刑（整組） | 3 支 | — | 三支俱全時另記 |
+| `BRANCH_ZI_MAO_PUNISHMENT` | 子卯刑 | 2 支 | — | |
+| `BRANCH_SELF_PUNISHMENT` | 自刑 | 2 支（同支） | — | 只限辰、午、酉、亥 |
+| `BRANCH_DESTRUCTION` | 六破 | 2 支 | — | |
+
+成化狀態 `TransformationStatus`：只有一個值 `NOT_DETERMINED_IN_THIS_RULE_VERSION`（合類關係必填）；非合類為 `null`（FR-018）。
+
+### 1.7 伏吟類型 `FuyinType`（素材 §10.3；FR-017）
+
+`NATAL_FUYIN`（原局伏吟：兩柱干支完全相同）、`BRANCH_FUYIN`（支伏吟：只地支相同、天干不同，次級標記）。行運伏吟、歲運並臨、反吟屬事件（§1.15），不在此表。
+
+### 1.8 神煞 `ShenshaCode`（素材 §11.1、§11.4；FR-019–FR-023）
+
+| code | 中文 | 集合 | 查法基準 `ShenshaBasis` | 查找範圍 | 可能自坐 |
+|---|---|---|---|---|---|
+| `tianyi_guiren` | 天乙貴人 | core | `day_stem` | 四柱地支（含日支） | — |
+| `wenchang_guiren` | 文昌貴人 | core | `day_stem` | 同上 | — |
+| `lushen` | 祿神 | core | `day_stem` | 同上 | — |
+| `yangren` | 羊刃 | core | `day_stem` | 同上；目標依 `yangren_method` | — |
+| `jinyu` | 金輿 | core | `day_stem` | 同上 | — |
+| `guoyin_guiren` | 國印貴人 | core | `day_stem` | 同上 | — |
+| `yima` | 驛馬 | core | `year_branch`／`day_branch`（三合系） | 其餘三柱地支 | 有（理論上） |
+| `taohua` | 桃花（咸池） | core | 同上 | 同上 | 有（理論上） |
+| `huagai` | 華蓋 | core | 同上 | 同上 | 有 |
+| `jiangxing` | 將星 | core | 同上 | 同上 | 有 |
+| `jiesha` | 劫煞 | core | 同上 | 同上 | 有（理論上） |
+| `wangshen` | 亡神 | core | 同上 | 同上 | 有（理論上） |
+| `hongluan` | 紅鸞 | core | `year_branch` | 其餘三柱地支 | 有（理論上） |
+| `tianxi` | 天喜 | core | `year_branch` | 同上 | 同上 |
+| `guchen` | 孤辰 | core | `year_branch` | 同上 | 同上 |
+| `guasu` | 寡宿 | core | `year_branch` | 同上 | 同上 |
+| `tiande_guiren` | 天德貴人 | core | `month_branch` | 目標為干查四柱天干（含月干、日干）；為支查四柱地支 | — |
+| `yuede_guiren` | 月德貴人 | core | `month_branch` | 四柱天干（含日干） | — |
+| `tianyi_doctor` | 天醫 | core | `month_branch` | 月支以外三柱地支 | 有（理論上） |
+| `kuigang` | 魁罡 | core | `day_pillar` | 只看日柱 | — |
+| `xuetang` | 學堂 | extended | `day_stem`（子平本、整柱本）／`year_nayin`（納音本） | 子平本查四柱地支；整柱本查四柱；納音本查年柱以外三柱 | 納音本有 |
+| `ciguan` | 詞館 | extended | `day_stem`（整柱本）／`year_nayin`（納音本） | 整柱本查四柱；納音本查年柱以外三柱 | 納音本有 |
+| `yinyang_chacuo` | 陰陽差錯 | extended | `day_pillar` | 只看日柱 | — |
+| `shie_dabai` | 十惡大敗 | extended | `day_pillar` | 只看日柱 | — |
+| `liuxia` | 流霞 | extended | `day_stem` | 四柱地支（含日支） | — |
+| `xueren` | 血刃 | extended | `month_branch`（通行版）／`year_branch`（年支版） | 基準柱以外三柱地支 | 有（亥月；巳年、亥年） |
+| `sangmen` | 喪門 | extended | `year_branch` | 年柱以外三柱地支 | 依表不可能 |
+| `diaoke` | 弔客 | extended | `year_branch` | 同上 | 依表不可能 |
+| `pima` | 披麻 | extended | `year_branch` | 同上 | 依表不可能 |
+| `tongzi_sha` | 童子煞 | extended | `month_season`＋`year_nayin`（兩依據） | 日支、時支 | — |
+
+- 空亡（`void`，素材 §17.2）以 §2.11 `VoidResult` 輸出，不放入神煞命中清單。
+- `ShenshaSet`：`core`、`extended`。
+- `ShenshaBasis`：`day_stem`、`year_branch`、`day_branch`、`month_branch`、`day_pillar`、`year_nayin`、`month_season`。
+- `SourceGroup`（三合系來源組）：`year_branch_group`、`day_branch_group`；同柱同神煞被兩組查到時合併一筆、`source_groups` 兩個都列且 `year_day_both = true`（「年日同見」）。
+- `ShenshaMethodVersion`（查法版本）：學堂與詞館 `ziping`、`whole_pillar`、`nayin`；血刃 `month_branch_common`、`year_branch_xingxue`。
+- `ShenshaNoteCode`（口徑註記）：`LIUXIA_XIN_SIKU_YIN`（辛採卯，四庫本作寅）、`XUEREN_QIANJIN_BLOOD_TABOO`（源《千金要方》血忌表）、`XUEREN_XINGXUE_DAQUAN_VOL3`（出《星學大成》卷三；查其餘三柱為實作口徑，原書論行限）、`PIMA_NO_CLASSICAL_SOURCE`（未見古籍出處）、`TONGZI_FOLK_NO_CLASSICAL_SOURCE`（民間說法、無古籍依據）。
+- 神煞與自坐旗標 `MUST NOT` 帶吉凶、強弱、喜忌或吉煞／凶煞分類（FR-024、SC-021）。
+
+### 1.9 格局名稱 `GejuName`（素材 §14.1、§14.2；FR-025、FR-026）
+
+| code | 中文 | 判定順序 |
+|---|---|---|
+| `jianlu_ge` | 建祿格 | 1 |
+| `yueren_ge` | 月刃格（陽干） | 2 |
+| `yuejie_ge` | 月劫格（陰干；土日主雜氣月例外） | 3 |
+| `zaqi_ge` | 雜氣格（只列候選，§2.14） | 4 |
+| `zhengguan_ge`、`qisha_ge`、`zhengcai_ge`、`piancai_ge`、`zhengyin_ge`、`pianyin_ge`、`shishen_ge`、`shangguan_ge` | 正格八格 | 5 |
+
+- 類別代碼 `GejuCategory`：`JIANLU_YUEJIE`（建祿月劫，建祿與月劫共用）。
+- 順序例外代碼 `GejuExceptionCode`：`JIANLU_OVER_RESOURCE_WU_SI_JI_WU`（戊巳、己午定建祿優先於印格）、`JI_SI_ZHENGYIN`（己巳走正印格、不入月劫）、`EARTH_DM_ZAQI_PRIORITY`（土日主雜氣月：透會優先）、`EARTH_DM_NO_TRANSPARENT_NO_MEETING_YUEJIE`（無透無會定月劫格）、`TRANSPARENT_STEM_RULE`（本氣不透以透者取格）、`BIJIE_TRANSPARENT_NOT_USED`（透出的中、餘氣為比劫不據以取格）、`ZHONG_YU_BOTH_TRANSPARENT`（中、餘氣並透並列）。
+- 「素材未定義格名」：以旗標 `material_undefined_name = true` 表示，只用於雜氣格的比肩、劫財候選與比肩暫定候選（FR-025 末段）。
+
+### 1.10 從格與化氣（素材 §14.3、§10.1；FR-027）
+
+| 代碼表 | 值 |
+|---|---|
+| `CongType` | `cong_cai`（從財，所從為我剋）、`cong_guansha`（從官殺，剋我）、`cong_shishang`（從食傷／從兒，我生） |
+| `CongLabel` | `true_cong_candidate`（真從候選）、`false_cong_candidate`（假從候選）、`not_cong`（不入從） |
+| `HuaqiLabel` | `true_hua_candidate`（真化候選）、`false_hua`（假化）、`combined_not_transformed`（合而不化） |
+| `CongGate` | `a`（日主無本氣根、無祿刃根；年日時三支）、`b`（所從得月令或成局）、`c`（所從透干或成局）、`d`（印比透干有根擋真從）、`e`（所從 E ≥3.0）、`f`（占比）、`g`（扶助分 F；一般 ≤0.5，陰干從勢 ≤1.0） |
+| `HuaqiGate` | `1`（緊貼五合）、`2`（化神得令或成局）、`3`（化神有引）、`4`（化神通根 ≥1.5）、`5a`（日主無強根：同我 w ≤1.5 且無祿刃根）、`5b`（化神 E ≥3.0）、`6`（無剋化神字）、`7`（無緊貼爭合妒合；附兩個 `not_checked` 子項：`7_root_not_disturbed`、`7_counterpart_root`） |
+| `MainStatus`（主從狀態） | `single`（並列集合只有一行）、`main`（月支五行在並列集合內，該行為主）、`undetermined_main`（月支五行不在並列集合內，各行各自判定） |
+| `YinbiCondition`（印比合化驗證七條） | `c1`（緊貼）、`c2`（化神得令或成局，素材 §10.3 口徑）、`c3`（化神有引）、`c4`（化神通根 ≥1.5）、`c5a`（印比合干本身無強根）、`c5b`（化神 E ≥3.0）、`c6`（無剋化神字）、`c7`（無緊貼爭合妒合；附 `not_checked` 子項 `c7_root_not_disturbed`） |
+| `PairingGrade`（配對等級，依先後取第一個適用者） | `combined_not_transformed_separated`（(1) 未過：合而不化（隔位））→ `contested_combination`（(7) 未過：爭合妒合）→ `combined_not_transformed_no_season`（(2) 未過：合而不化（不得令不成局））→ `combination_bound`（(5a) 未過：合絆）→ `false_transformation`（(3)(4)(5b)(6) 任一未過：假化）→ `transformation_success`（全過：合化成功）；依賴不可判定條件而無法決定時 `undeterminable` |
+| `ConditionSource`（來源標註，只作說明） | `PRODUCT_DEFINED`（(1)、(5b)）、`CLASSICAL_CORE_GATE`（(2)(5a)(6)(7)）、`MODERN_TEXTBOOK`（(3)）、`CLASSICAL_PRINCIPLE_PRODUCT_QUANTIFIED`（(4)） |
+| `YinbiRootSource` | `raw`（原始）、`after_combination`（合化後） |
+| `StrongRootKind` | `benqi`（本氣或專氣）、`lu`（祿位）、`yang_ren`（陽干羊刃位） |
+
+素材的成局轉化根只留文字、不實作；本模型沒有任何墓庫排除欄位（SC-013）。
+
+### 1.11 大運與起運
+
+| 代碼表 | 值 |
+|---|---|
+| `DayunDirection` | `forward`（順行）、`backward`（逆行） |
+| `QiyunConversion` | `minute`（分鐘法，預設）、`shichen`（時辰法） |
+| `ChildhoodGanzhiCode` | `CHILDHOOD`（童限干支欄固定代碼，不用月柱干支，FR-032） |
+| `AgeNoteCode` | `VIRTUAL_AGE_BY_GREGORIAN_YEAR`（虛歲以西元年計，與農曆正月初一換歲有差，FR-031）、`WHOLE_YEAR_SHORTHAND`（整歲簡法標籤，只作標籤） |
+| `Gender` | `male`（乾造）、`female`（坤造）；只用於大運方向（FR-048） |
+
+### 1.12 流年歸屬與段狀態（FR-034）
+
+| 代碼表 | 值 |
+|---|---|
+| `AttributionKind` | `dayun`（某步大運，附 `step` 1–10）、`childhood`（童限）、`out_of_range`（已超出第 10 步） |
+| `SegmentStatus` | `determined`（歸屬確定）、`undetermined`（歸屬未定，列兩種可能） |
+| `SegmentCondition` | `not_yet_changed`（尚未交運／尚未結束）、`already_changed`（已交運／已超出）；只用於未定段 |
+| `BoundaryKind` | `jiaoyun`（第 k 步交運，附 `step`）、`dayun_end`（第 10 步結束界，不算換運） |
+
+### 1.13 事件類型 `EventType`（素材 §15.4；FR-032、FR-035）
+
+除 §1.6 的關係類型（`STEM_COMBINATION`、`STEM_CLASH`、`BRANCH_SIX_COMBINATION`、`BRANCH_CLASH`、`BRANCH_HARM`、`BRANCH_PUNISHMENT_PAIR`、`BRANCH_PUNISHMENT_FULL`、`BRANCH_ZI_MAO_PUNISHMENT`、`BRANCH_SELF_PUNISHMENT`、`BRANCH_DESTRUCTION`、`BRANCH_SHENG_HALF_HARMONY`、`BRANCH_MU_HALF_HARMONY`）外，另有：
+
+| code | 中文 | 適用 |
+|---|---|---|
+| `COMPLETES_THREE_HARMONY` | 與原局兩支補成三合局 | 流年×原局、大運×原局 |
+| `COMPLETES_THREE_MEETING` | 與原局兩支補成三會局 | 同上 |
+| `ARCH_FILLED` | 拱合填實（附 `upgrade_to = BRANCH_THREE_HARMONY`） | 流年×原局、大運×原局 |
+| `XINGYUN_FUYIN` | 行運伏吟（干支與原局某柱完全相同） | 同上 |
+| `FANYIN` | 反吟（天干相沖且地支相沖） | 流年×原局、流年×大運、大運×原局 |
+| `SUI_KE_RI` | 天剋地沖（歲剋日：流年干剋日干、流年支沖日支） | 流年×日柱 |
+| `RI_KE_SUI` | 天剋地沖（日剋歲：日干剋流年干、流年支沖日支） | 流年×日柱 |
+| `SUIYUN_BINGLIN` | 歲運並臨（流年干支＝當步大運干支） | 流年×大運 |
+
+`SUI_KE_RI` 與 `RI_KE_SUI` 為兩個獨立代碼、分欄輸出，不合併；與 `FANYIN` 可並存（US3 情境 11、12）。大運對日柱的天剋地沖不列（spec Assumptions）。
+
+### 1.14 事件比對對象 `EventTargetKind`
+
+`natal_pillar`（附 `position`）、`dayun_step`（附 `step`）。
+
+### 1.15 不可判定原因 `UndeterminedReason`（FR-037–FR-039）
+
+| code | 意義 |
+|---|---|
+| `HOUR_PILLAR_UNDETERMINED` | 時柱不可判定（等級 C、D 或 `HOUR_AMBIGUOUS_UNDER_DST`） |
+| `DAY_PILLAR_UNDETERMINED` | 日柱不可判定（`DATE_AMBIGUOUS_UNDER_DST`），連帶日主 |
+| `YEAR_PILLAR_UNDETERMINED` | 採用年界下年柱不可判定（上游 `year_pillar = null` 且無候選可分） |
+| `DIRECTION_UNDETERMINED` | 大運方向不可判定（依賴年柱） |
+| `JIE_UNDETERMINED` | 起運所需的「節」不可判定 |
+| `JIAOYUN_INSTANT_NOT_UNIQUE` | 交運時刻只知區間（流年段「歸屬未定」） |
+| `DAYUN_END_NOT_UNIQUE` | 第 10 步結束界只知區間 |
+| `LICHUN_YEAR_UNDETERMINED` | 出生所屬立春年不唯一（流年起年不可判定） |
+
+`upstream_code` 帶 001 `LimitationCode`（如 `HOUR_UNKNOWN`、`HOUR_AMBIGUOUS_UNDER_DST`、`DATE_AMBIGUOUS_UNDER_DST`）或 `null`。
+
+### 1.16 部分判定基礎 `PartialBasis`
+
+`WITHOUT_HOUR_PILLAR`（部分判定：未含時柱）；`WITHOUT_DAY_MASTER`（日主不可判定）。可同時出現，以陣列表示。
+
+### 1.17 提示與標示代碼
+
+| code | 意義 | 依據 |
+|---|---|---|
+| `TRADITIONAL_CULTURE_REFERENCE` | 本命盤為傳統文化參考與自我探索用途，結果為傾向而非斷言（每張命盤固定附） | FR-049、FR-064 |
+| `TRADITIONAL_TERM` | 神煞、格局名稱屬傳統說法（每筆神煞、格局名稱附） | FR-049、FR-065 |
+| `QUANTITATIVE_AID` | 五行分佈為量化輔助，不附旺衰結論 | FR-015 |
+| `GATE_EVIDENCE` | F、E、占比、印比透根與驗證紀錄為閘門證據值，不是旺衰 | FR-027、FR-046 |
+| `CANDIDATE_NOT_CONCLUSION` | 從格與化氣判定為候選、非定論 | FR-027、FR-058 |
+
+### 1.18 八字層流派設定 `BaziRuleSettings`（FR-040；素材 §6.7、附錄 B）
+
+13 項可切換設定：
+
+| 名稱 | 允許值（預設在前） | 中文 | 作用條件 |
+|---|---|---|---|
+| `earth_growth` | `fire_earth`、`water_earth` | 土的長生：火土同宮／水土同宮 | 恆作用（只影響長生欄位） |
+| `yangren_method` | `lu_next`、`diwang`、`yang_stem_only` | 羊刃取法（神煞標籤）：祿前一位／帝旺說／僅陽干 | 恆作用；不影響月刃格與閘門 |
+| `hidden_stem_order` | `software`、`book` | 藏干順序：巳丙庚戊／巳丙戊庚 | 恆作用 |
+| `shensha_self_seat` | `exclude_with_flag`、`include` | 神煞自坐：排除基準柱＋自坐旗標／計入自坐 | 恆作用 |
+| `sanhe_shensha_basis` | `year_and_day`、`year_only`、`day_only` | 三合系神煞基準 | 恆作用 |
+| `wu_wei_combination` | `earth`、`fire` | 午未合化：化土／化火（只影響化五行候選標籤） | 恆作用 |
+| `qiyun_conversion` | `minute`、`shichen` | 起運折算法：分鐘法／時辰法 | 恆作用 |
+| `qiyun_display` | `exact_with_virtual_age`、`with_whole_year_shorthand` | 起運顯示：精確實歲＋虛歲區間／另附整歲簡法標籤 | 恆作用（只影響標籤） |
+| `shensha_set` | `core`、`extended` | 神煞集合 | 恆作用 |
+| `xuetang_method` | `ziping`、`whole_pillar`、`nayin` | 學堂查法（詞館配對：子平本→整柱本、整柱本→整柱本、納音本→納音本） | 只在 `extended` |
+| `tongzi_sha` | `off`、`on` | 童子煞開關 | 只在 `extended` |
+| `xueren_method` | `month_branch_common`、`year_branch_xingxue` | 血刃查法：月支通行版／年支版（《星學大成》卷三） | 只在 `extended` |
+| `tiande_zhongyue` | `swap_branch`、`not_taken` | 天德四仲月取法：換支版／不取天德 | 月支為卯午酉子時 |
+
+2 項固定設定（只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
+
+| 名稱 | 唯一允許值 | 意義 |
+|---|---|---|
+| `xiaoyun` | `not_shown` | 小運：不顯示（本 Feature 不計算小運） |
+| `fuyin_scope` | `natal_included` | 伏吟範圍：含原局伏吟；原局伏吟、支伏吟、行運伏吟、歲運並臨一律分欄 |
+
+- 不受理的名稱（例：`dayun_display_steps`、`strength_rule_version`、`ciguan_method`）一律為未知名稱（FR-040 第 3 點）。學堂「只看支放寬版」、詞館「日干臨官支」等口徑不是允許值。
+- 未提供或 `null` 採預設；回傳的 `settings_applied` 一律為完整 15 項（FR-041）。不作用的設定照常記錄（FR-040 末段）。
+
+### 1.19 錯誤碼 `BaziErrorCode`（FR-050）
+
+| code | HTTP | 情境 | `details` |
+|---|---:|---|---|
+| `BAZI_GENDER_REQUIRED` | 422 | 缺性別（省略、`null`） | `{field: "gender"}` |
+| `BAZI_GENDER_INVALID` | 422 | 性別不是 `male`／`female`（含空字串、非字串型別由 schema 擋為 `API_REQUEST_MALFORMED` 者除外） | `{field: "gender", allowed_values: ["male","female"]}` |
+| `BAZI_UNKNOWN_RULE_SETTING` | 422 | 八字層設定名稱未知、值未知，或固定設定的其他值 | 已知名稱值不合法：`{field: <名稱>, allowed_values: [...]}`；未知名稱：`{field: "<unknown>", allowed_values: [已知設定名稱]}` |
+| `BAZI_RATE_LIMITED` | 429 | 超過 `/api/v1/bazi/` 速率限制 | `{}`；回應帶 `Retry-After` |
+
+**錯誤判定順序**（FR-050，固定）：(1) 請求格式（`API_REQUEST_MALFORMED`，由 HTTP 層）→ (2) 性別必填 → (3) 性別值 → (4) 八字層設定（依名稱字母序逐一檢查，第一個錯誤即回）→ (5) 交給曆法層 `resolve_birth_moment`（001 research R-10 優先序，原碼原 `details` 透傳，FR-004）。速率限制、請求大小、來源與 HTTPS 檢查在中介層先於上述步驟。一次只回一個錯誤；錯誤時不產出任何命盤。
+
+## 2. 實體
+
+### 2.1 `BaziChartInput`（八字排盤輸入）— 敏感個資，不保存、不記錄（FR-001、FR-051）
+
+| 欄位 | 型別 | 必填 | 驗證／說明 |
+|---|---|---|---|
+| `calendar`、`gregorian_date`、`lunar_date`、`time`、`timezone`、`occurrence`、`longitude`、`date_uncertain` | 同 001 `BirthMomentInput`（001 data-model §2.1） | 同 001 | 原樣交給曆法層驗證（FR-001、FR-004） |
+| `gender` | `str \| null`（schema 只檢查為字串或 null） | 是（領域） | 省略或 `null` → `BAZI_GENDER_REQUIRED`；其他字串 → `BAZI_GENDER_INVALID`；其餘型別 → `API_REQUEST_MALFORMED` |
+| `calendar_settings` | `CalendarRuleSettingsInput \| null`（001） | 否 | 原樣交 001；未知名稱或值 → `CAL_UNKNOWN_RULE_SETTING`。未指定時八字層補入八字預設（年界 `lichun`、晚子時 `advance`、`follow_day_pillar`、真太陽時 `off`、`utc_plus_8`；FR-003）——與 001 預設相同，但仍明確傳入（001 python-interface §4 第 4 點精神） |
+| `bazi_settings` | `Mapping[str, object] \| null`（允許額外欄位進入領域驗證） | 否 | §1.18；錯誤 → `BAZI_UNKNOWN_RULE_SETTING` |
+
+- 不收緯度、姓名、出生地名稱或其他個資（FR-001）。
+- 選填欄位 `null` 與省略同義；整數與數值欄位拒絕 `bool`（沿用 001）。
+
+### 2.2 `BaziRuleSettings`（採用設定，FR-040、FR-041）
+
+完整 15 項（§1.18），全部為非 null 的代碼字串。附於 `BaziMeta.settings_applied`。
+
+### 2.3 `BaziMeta`（命盤中繼資料，FR-041、FR-049）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `settings_applied` | `BaziRuleSettings` | 含預設值 |
+| `bazi_rule_version` | `str`（SemVer，目前 `1.0.0`） | FR-042 |
+| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定的正規化 JSON 之 SHA-256 摘要，取法與長度同 001（research R-04） |
+| `material_version` | `str`（目前 `2.4.6`） | FR-041 |
+| `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
+| `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
+| `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |
+
+### 2.4 `BaziChartResponse`（回應頂層）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `result_kind` | `chart` \| `candidates` | FR-039 |
+| `calendar` | 001 `CalendarResult` | 以 001 序列化原樣內嵌（research R-02）；出生資料摘要、邊界旗標、限制說明與曆法證據的來源 |
+| `meta` | `BaziMeta` | |
+| `chart` | `BaziChart \| null` | `result_kind = chart` 時有值，否則 `null` |
+| `candidates` | `[ChartCandidate] \| null` | `result_kind = candidates` 時恰 2 筆（`before_transition`、`after_transition` 依序），否則 `null`；頂層不選任何一張（SC-007） |
+
+### 2.5 `BaziChart`（命盤，FR-006–FR-049）
+
+| 欄位 | 型別 | null | 說明／FR |
+|---|---|---|---|
+| `data_quality_grade` | `A`–`D` | 否 | 取自 001 |
+| `is_partial` | `bool` | 否 | 有任何 `undetermined_fields` 時為 `true` |
+| `partial_basis` | `[PartialBasis]` | 否（可空陣列） | §1.16；FR-037 |
+| `pillars` | `{year, month, day, hour}`，各為 `PillarDetail \| null` | 各柱可 null | FR-007 |
+| `day_master` | `DayMaster \| null` | 可 | FR-006 |
+| `day_master_roots` | `DayMasterRoots \| null` | 可 | FR-013 |
+| `ten_god_counts` | `TenGodCounts \| null` | 可 | FR-014 |
+| `five_element_distribution` | `FiveElementDistribution` | 否 | FR-015（不依賴日主） |
+| `void` | `VoidResult \| null` | 可（日柱不可判定時主空亡為 null） | FR-012 |
+| `relations` | `RelationsResult` | 否 | FR-016、FR-018 |
+| `fuyin_marks` | `[FuyinMark]` | 否 | FR-017 |
+| `shensha` | `ShenshaResult` | 否 | FR-019–FR-024 |
+| `geju` | `GejuResult \| null` | 可（日主不可判定） | FR-025–FR-027 |
+| `dayun` | `DayunTimeline \| null` | 可（方向或節不可判定） | FR-028–FR-032 |
+| `liunian` | `[LiunianEntry] \| null` | 可（起年或大運不可判定時整組 null） | FR-034–FR-036 |
+| `boundary_flag_extensions` | `[BoundaryFlagExtension]` | 否 | FR-005 |
+| `undetermined_fields` | `[UndeterminedField]` | 否 | FR-037–FR-039 |
+
+不變條件：不含任何旺衰、用神、喜忌、成敗、吉凶欄位（§0.4）。
+
+### 2.6 `DayMaster`（FR-006）
+
+`stem`（0–9）、`element`（0–4）、`yin_yang`、`evidence`（`BaziEvidence`，規則代碼 `DAY_MASTER_FROM_DAY_STEM`）。
+
+### 2.7 `PillarDetail`（柱明細，FR-007、FR-009–FR-012）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `position` | `PillarPosition` | 否 | |
+| `ganzhi` | 001 `GanZhi` | 否 | 干、支、甲子序號 |
+| `stem_element`、`branch_element` | `int`（0–4） | 否 | |
+| `stem_yin_yang`、`branch_yin_yang` | `yang` \| `yin` | 否 | |
+| `stem_ten_god` | `TenGod` \| `day_master` | 是（日主不可判定時） | 日柱固定 `day_master` |
+| `hidden_stems` | `[HiddenStem]` | 否 | 依本、中、餘氣順序（FR-009） |
+| `growth_stage` | `GrowthStage` | 是 | 日主在本柱地支的長生；附 `growth_stage_evidence`（日主、所用長生表版本 `earth_growth`） |
+| `nayin` | `{code: NayinCode, element: int}` | 否 | FR-011 |
+| `in_void` | `{day_xun: bool \| null, year_xun: bool}` | 部分 | 本柱地支是否落入日柱旬空（日柱不可判定時 null）、年柱旬空（FR-012） |
+
+### 2.8 `HiddenStem`（藏干，FR-009）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `stem` | `int` | 否 | |
+| `element` | `int` | 否 | |
+| `qi_position` | `QiPosition` | 否 | 專氣以 `zhuanqi` 表示 |
+| `weight` | `number`（1.2、1.0、0.5、0.3） | 否 | 內部十分之一整數 |
+| `ten_god` | `TenGod` | 是（日主不可判定） | 天干與藏干同法判定（FR-008） |
+| `rule_code` | `str` | 否 | 查表代碼（如 `HIDDEN_STEMS_SOFTWARE_SI`） |
+
+### 2.9 `DayMasterRoots`（日主通根，FR-013）
+
+`basis_positions`（實際納入的柱位）、`roots`：`[{position, stem, qi_position, weight, strength: "strong" | "weak"}]`（本氣與專氣為 `strong`，中、餘氣為 `weak`）、`evidence`。
+
+### 2.10 `TenGodCounts`、`TenGodStatus`（十神計數與狀態，FR-014）
+
+`TenGodCounts`：`basis_positions`、`items`（10 筆，依 §1.1 次序）、`evidence`（規則代碼 `TEN_GOD_COUNT_W_V1`；不乘月令倍率）。
+
+`TenGodStatus`：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `ten_god` | `TenGod` | |
+| `weighted` | `number` | 年、月、時天干各計 1；藏干依 w；日干不計 |
+| `count` | `int` | 不加權出現次數 |
+| `is_transparent` | `bool` | 出現在年、月、時天干 |
+| `transparent_positions` | `[PillarPosition]` | |
+| `roots` | `[{position, stem, qi_position, weight, strength}]` | 該十神在地支藏干的位置（通根） |
+| `is_floating` | `bool` | 透干而無根（虛浮） |
+| `is_hidden_only` | `bool` | 有根不透（藏而不透） |
+
+### 2.11 `VoidResult`（空亡，FR-012）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `day_xun` | `{xun_head_index: int, void_branches: [int, int], hit_positions: [PillarPosition]}` | 是（日柱不可判定） | 主：日柱所屬旬；旬首甲子序號 |
+| `year_xun` | 同上 | 否 | 輔：年柱所屬旬 |
+
+`hit_positions` 只列可判定的柱；時柱不可判定時不列時柱，並由 `undetermined_fields` 註明。
+
+### 2.12 `FiveElementDistribution`（五行力量分佈，FR-015）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `label_code` | `QUANTITATIVE_AID` | 固定 |
+| `basis_positions` | `[PillarPosition]` | |
+| `elements` | `[{element, score: number, percent: number, numerator: int, denominator: int}] × 5` | `score` 為精確值（如 52.5）；`percent` 小數一位；分子分母為二十分之一單位 |
+| `total` | `number` | |
+| `month_multiplier` | `1.5` | 規則常數，附於證據 |
+| `evidence` | `BaziEvidence` | 規則代碼 `FIVE_ELEMENT_DISTRIBUTION_V1` |
+
+不附旺衰等級、偏枯判斷或評語（FR-015）。
+
+### 2.13 `RelationsResult`、`Relation`（干支關係，FR-016、FR-018）
+
+`RelationsResult`：`basis_positions`、`items: [Relation]`。
+
+`Relation`：
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `type` | `RelationType` | 否 | §1.6 |
+| `members` | `[{position, kind: "stem" \| "branch", value: int}]` | 否 | 依柱位次序 |
+| `is_adjacent` | `bool` | 否 | 參與柱兩兩皆相鄰時為 `true`（三支關係：任兩柱相鄰即標 `adjacency_pairs`） |
+| `adjacency_pairs` | `[[PillarPosition, PillarPosition]]` | 否 | 相鄰的柱對 |
+| `transform_element_candidate` | `int` | 是 | 合類與局類有值；只是候選 |
+| `transformation_status` | `NOT_DETERMINED_IN_THIS_RULE_VERSION` | 是 | 合類必填，非合類 `null` |
+| `virtual_branch` | `int` | 是 | 只拱合有值；虛支不參與任何其他判定 |
+| `rule_code` | `str` | 否 | |
+
+同組干支符合多種關係時各列一筆；三合、三會三支俱全時只列成局一筆，不列子集半合與拱合（FR-016）。天干相剋不列（FR-018）。
+
+### 2.14 `FuyinMark`（伏吟標記，FR-017）
+
+`type`（`FuyinType`）、`positions`（兩個柱位）、`rule_code`。
+
+### 2.15 `ShenshaResult`、`ShenshaHit`、`SelfSeatFlag`（神煞，FR-019–FR-024）
+
+`ShenshaResult`：`set`（`ShenshaSet`，實際採用）、`basis_positions`、`undetermined_positions`（目標柱不可判定的柱位）、`hits: [ShenshaHit]`、`self_seat_flags: [SelfSeatFlag]`、`label_code: TRADITIONAL_TERM`。
+
+`ShenshaHit`：
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `code` | `ShenshaCode` | 否 | |
+| `set` | `ShenshaSet` | 否 | |
+| `basis` | `ShenshaBasis` | 否 | 童子煞兩依據時以 `grounds` 列 |
+| `basis_position` | `PillarPosition` | 是 | 以日干、日柱、年支、日支、月支為基準者有值 |
+| `source_groups` | `[SourceGroup]` | 否（非三合系為空陣列） | |
+| `year_day_both` | `bool` | 否 | 年日同見 |
+| `method_version` | `ShenshaMethodVersion` | 是 | 學堂、詞館、血刃必填 |
+| `target` | `{stems: [int], branches: [int], ganzhi_indices: [int]}` | 否 | 查得的目標（干、支或整柱） |
+| `position` | `PillarPosition` | 否 | 所在柱位（每柱一筆） |
+| `grounds` | `[{basis: ShenshaBasis, target: {...}}]` | 否 | 依據清單；童子煞同柱兩依據合併時兩筆 |
+| `is_self_seat` | `bool` | 否 | 設定 `include` 時基準柱命中標 `true` |
+| `is_day_stem_hit` | `bool` | 否 | 天德、月德命中日干（「日上見」） |
+| `note_codes` | `[ShenshaNoteCode]` | 否 | 口徑註記 |
+| `rule_code` | `str` | 否 | |
+
+`SelfSeatFlag`：`code`、`set`、`basis_position`、`source_group`（三合系有值）、`method_version`（學堂、詞館、血刃有值）、`rule_code`。預設設定下不計為命中；設定 `include` 時改列 `ShenshaHit` 且 `is_self_seat = true`，旗標仍輸出（FR-019 自坐規則）。
+
+### 2.16 `GejuResult`（格局結果，FR-025–FR-027）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `month_order` | `MonthOrderGeju` | 否 | 月令格局名稱或雜氣 |
+| `zaqi_candidates` | `[ZaqiCandidate]` | 否（非雜氣為空） | FR-026 |
+| `cong_evaluations` | `[CongEvaluation]` | 否 | 日主可判定時至少 1 筆（FR-027 觸發） |
+| `huaqi_evaluations` | `[HuaqiEvaluation]` | 否 | 日干與年、月、時任一天干五合時各一筆 |
+| `label_codes` | `[TRADITIONAL_TERM, CANDIDATE_NOT_CONCLUSION]` | 否 | |
+
+`MonthOrderGeju`：
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `kind` | `named` \| `zaqi` | 否 | `zaqi` 時名稱見 `zaqi_candidates` |
+| `names` | `[GejuName]` | 否 | `named` 時 1 筆，中、餘氣並透時 2 筆（不定主次）；`zaqi` 時為 `[zaqi_ge]` |
+| `category` | `GejuCategory` | 是 | 建祿、月劫時為 `JIANLU_YUEJIE` |
+| `basis` | `{month_branch, hidden_stem, qi_position, transparent_positions, ten_god, lu_ren_jie_position}` | 是 | 取法依據 |
+| `exception_codes` | `[GejuExceptionCode]` | 否 | 所套用的順序例外 |
+| `rule_code` | `str` | 否 | |
+
+不受 `earth_growth`、`yangren_method` 影響（FR-025 末段）。
+
+### 2.17 `ZaqiCandidate`（雜氣格候選，FR-026）
+
+`hidden_stem`、`qi_position`、`ten_god`、`geju_name`（`GejuName \| null`，比劫為 null）、`material_undefined_name`（bool）、`grounds: [{kind: "transparent" | "meeting", positions: [PillarPosition], meeting_type: BRANCH_THREE_HARMONY | BRANCH_THREE_MEETING | null, meeting_branches: [int]}]`、`is_provisional`（月支本氣暫定候選）、`confidence`（`normal` \| `low`；暫定候選為 `low`）。不輸出候選分、不選主格（FR-026）。
+
+### 2.18 `CongEvaluation`（從格判定，FR-027）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `cong_type` | `CongType` | 否 | |
+| `followed_element` | `int` | 否 | |
+| `label` | `CongLabel` | 否 | 只限三值 |
+| `main_status` | `MainStatus` | 否 | |
+| `rank` | `int`（1–3） | 否 | 依 E 排序的位次（同分依木火土金水）；不代表主次 |
+| `parallel_followers` | `[{element, cong_type, e: number, percent: number}]` | 否 | 只在 `main_status = main` 時列其餘並列行（可多於一行）；其他情形為空 |
+| `evidence_values` | `CongEvidenceValues` | 否 | 見下 |
+| `gates` | `{a, b, c, d, e, f, g}`，各為 `GateResult` | 否 | |
+| `is_yin_stem_following_trend` | `bool \| null` | 是 | 陰干從勢（陰干、所從成局、所從透年月時干）三項皆成立；不可判定時 null |
+| `regular_alternative` | `{names: [GejuName], zaqi: bool}` | 否 | 正格備選：保留月令格局名稱或雜氣候選（FR-027 不變條件） |
+| `is_partial` | `bool` | 否 | 有閘門不可判定 |
+| `label_ceiling_applied` | `bool` | 否 | 因不可判定閘門把標籤上限壓到「假從候選」 |
+| `label_codes` | `[GATE_EVIDENCE, CANDIDATE_NOT_CONCLUSION]` | 否 | |
+
+`CongEvidenceValues`（閘門證據值，`MUST NOT` 以旺衰名稱輸出，FR-046）：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `f` | `{value: number, items: [{position, stem, qi_position, weight}]}` | 年、日、時三支同我與生我藏干 w；墓庫支本氣照計；只一筆盤面原值 |
+| `e` | `[{element, value: number, stem_count: int, hidden_weight: number}] × 5` | 五行分 E |
+| `followed_percent` | `{percent, numerator, denominator}` | 所從占比（FR-015 尺度） |
+| `support_percent` | `{percent, numerator, denominator}` | 扶助占比（同我＋生我） |
+| `is_followed_max` | `bool` | 所從五行為全盤最大 |
+| `raw_yinbi_roots` | `[YinbiRoot]` | 原始印比透根，恆輸出 |
+| `after_combination_yinbi_roots` | `[YinbiRoot] \| null` | 只在某筆驗證為 `transformation_success` 時有值 |
+| `effective_yinbi_roots` | `{source: YinbiRootSource, roots: [YinbiRoot]}` | 閘門 (d) 採用值與來源 |
+| `yinbi_validations` | `[YinbiCombinationValidation]` | 0 至多筆 |
+| `sanhe_sanhui` | `[{type, branches, positions, element, is_complete: bool, is_formed_10_3: bool}]` | 第 (2) 步：三支俱全的局與素材 §10.3 成局判定 |
+
+`YinbiRoot`：`element`、`ten_god_group`（`same` \| `resource`）、`stems: [{stem, position}]`、`root_weight: number`（四支含月支藏干 w 合計）、`root_items: [{position, stem, qi_position, weight}]`。
+
+`GateResult`：`state`（`GateState`）、`values`（該閘門比較所用數值，如 `{f: 0.8, threshold: 1.0}`）、`note_codes`（如 `YIN_STEM_TREND_THRESHOLD`）。
+
+### 2.19 `YinbiCombinationValidation`（印比合化驗證紀錄，FR-027）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `stems` | `[{stem, position, is_yinbi: bool}] × 2` | 年、月、時三干之間、至少一干為印比的五合 |
+| `hua_element` | `int` | 化神五行 |
+| `conditions` | `[{code: YinbiCondition, state: GateState, value: number \| null, threshold: number \| null, source: ConditionSource, sub_items: [{code, state}]}]` | 七條（c1–c4、c5a、c5b、c6、c7）全列 |
+| `yinbi_stem_strong_roots` | `[{position, branch, kind: StrongRootKind}]` | 只查印比干；印比干五行即化神時 `c5a` 為 `not_checked`、本清單為空 |
+| `counterpart_root_state` | `not_checked` | 對方合干的根固定不檢驗（素材 2.4.3） |
+| `hua_root_weight` | `number` | 化神五行四支 w 合計 |
+| `hua_e` | `number` | 化神 E |
+| `pairing_grade` | `PairingGrade` | 證據欄位，不是判定標籤，不寫入干支關係 |
+| `rule_code` | `str` | |
+
+只供閘門 (d) 使用；`MUST NOT` 改變任何盤面欄位（FR-027 不變條件；US6 情境 14）。
+
+### 2.20 `HuaqiEvaluation`（化氣判定，FR-027）
+
+`day_stem`、`partner: {stem, position}`、`hua_element`、`label`（`HuaqiLabel`）、`gates`（`{1, 2, 3, 4, 5a, 5b, 6, 7}`，各為 `GateResult`；`7` 的子項 `7_root_not_disturbed`、`7_counterpart_root` 恆為 `not_checked`）、`values`（`{hua_root_weight, dm_same_element_weight, hua_e}`）、`regular_alternative`、`is_partial`、`label_ceiling_applied`、`label_codes`。不改寫干支關係紀錄的成化狀態（FR-018）。
+
+### 2.21 `DayunTimeline`（大運時間軸，FR-028–FR-032、FR-039）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `direction` | `DayunDirection` | 否 | |
+| `direction_basis` | `{year_stem, year_stem_yin_yang, gender, year_boundary}` | 否 | FR-028、FR-044 |
+| `qiyun` | `QiyunDetail` | 否 | |
+| `childhood` | `ChildhoodRow` | 否 | |
+| `steps` | `[DayunStep] × 10` | 否 | 資料恆 10 步（顯示步數屬頁面偏好） |
+| `end_boundary` | `LocalDateTimeRange` | 否 | 第 10 步結束界＝第 1 步交運加 100 年 |
+
+`QiyunDetail`：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `jie_code` | 001 `SolarTermCode` | 依據的「節」 |
+| `jie_instant_utc` | 絕對時刻 | 四捨五入到分鐘的對外值 |
+| `seconds_diff` | `IntRange` | 先用含秒 UTC 判定目標節，取出生時刻與目標節對外時刻的非負秒差 S（FR-029） |
+| `minutes_diff` | `IntRange` | 分鐘法 `(S + 30) // 60`，時辰法顯示 `S // 60`，折算直接取 `S // 7200`。均不得回頭改變目標節。 |
+| `conversion` | `QiyunConversion` | |
+| `interval` | `{earliest: YMDH, latest: YMDH, is_unique}` | `YMDH = {years, months, days, hours}` |
+| `first_jiaoyun` | `LocalDateTimeRange` | 第 1 步交運時刻 |
+| `age_label` | `{earliest: {years, months, days}, latest: {...}, is_unique}` | 精確實歲「X 歲 Y 個月 Z 天」 |
+| `virtual_age` | `{earliest: int, latest: int, is_unique, note_code: VIRTUAL_AGE_BY_GREGORIAN_YEAR}` | 虛歲＝交運西元年−出生西元年＋1 |
+| `shorthand_label` | `{years: IntRange, note_code: WHOLE_YEAR_SHORTHAND}` \| `null` | 只在 `qiyun_display = with_whole_year_shorthand` 時提供。逐分鐘以滿整天 `S // 86400` 依 FR-031 取簡法虛歲，不能用來決定交運日期。 |
+| `evidence` | `BaziEvidence` | 節、時間差、折算法 |
+
+窗口內 `jie_code` 不唯一屬候選命盤情形（每張候選各自計算），因此單張命盤內恆唯一。
+
+`LocalDateTimeRange`：`{earliest: LocalDateTime, latest: LocalDateTime, is_unique: bool}`。
+
+- `IntRange` 與 `YMDRange` 採 §0 的三欄區間，界值分別為整數及 `{years, months, days}`（依年月日順序比較）。`RealAgeSpan` 為 `{start: YMDRange, end: YMDRange}`，`IntegerSpan` 為 `{start: IntRange, end: IntRange}`。
+- `ChildhoodRow`（童限，FR-032）含 `ganzhi_code: CHILDHOOD`、`real_age: RealAgeSpan`（起點恆為零歲，終界為起運實歲）、`virtual_age_range: IntegerSpan`（起點恆為 1）、`year_range: IntegerSpan`、`start_date`（出生當地日期）、`end`（第一步交運時刻區間）。不含小運與喜忌方向。
+- 童限和正式大運的時間歸屬均含起點、不含終界。年份和虛歲分別標出兩個界點所在的西元年及該年減出生西元年加 1。終界標籤不代表該年全年歸屬，元旦終界及不確定區段依 FR-034 裁切。前端只渲染後端給出的各界。
+
+### 2.22 `DayunStep`（大運步，FR-032）
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `step` | `int`（1–10） | 否 | |
+| `ganzhi` | 001 `GanZhi` | 否 | 自月柱依方向逐步 ±1（001 `ganzhi_offset`，FR-033） |
+| `stem_ten_god` | `TenGod` | 否 | |
+| `hidden_stems` | `[HiddenStem]` | 否 | 含十神 |
+| `real_age` | `RealAgeSpan` | 否 | 各分鐘的起運實歲分別加 10(k−1) 年與 10k 年，逐端取界。第十步終界直接加 100 年。 |
+| `virtual_age_range` | `IntegerSpan` | 否 | 起點及終界的虛歲 |
+| `year_range` | `IntegerSpan` | 否 | 起點及終界的西元年 |
+| `jiaoyun` | `LocalDateTimeRange` | 否 | 第 k 步＝第 1 步加 10(k−1) 年（不逐步累加） |
+| `events` | `[DayunEvent]` | 否 | 與原局的合、沖、刑、害、破、行運伏吟、反吟、拱合填實、補成三合三會 |
+
+`DayunEvent`：`type`（`EventType`）、`members`、`target: {kind: natal_pillar, position}`、`upgrade_to`（拱合填實時）、`rule_code`。
+
+### 2.23 `LiunianEntry`、`LiunianSegment`、`LiunianEvent`（流年，FR-034–FR-036）
+
+`LiunianEntry`：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `year` | `int` | 西元年 |
+| `ganzhi` | 001 `GanZhi` | `year_ganzhi(year)`（立春界；FR-034） |
+| `stem_ten_god` | `TenGod` | |
+| `hidden_stem_ten_gods` | `[HiddenStem]` | |
+| `virtual_age` | `int` | 西元年−出生西元年＋1 |
+| `is_change_year` | `bool` | 第 1–10 步任一交運界 `[L, U]` 觸及本年時為 `true`；第 10 步結束界不算換運 |
+| `segments` | `[LiunianSegment]` | 依時間排序、無重疊或缺口；可為空（結束界恰為元旦時） |
+| `natal_events` | `[LiunianEvent]` | 與原局的事件，整年只列一次 |
+
+`LiunianSegment`：
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `start`、`end` | `LocalDateTime` | 否 | `[start, end)`；以本年元旦至次年元旦裁切 |
+| `status` | `SegmentStatus` | 否 | |
+| `boundary` | `{kind: BoundaryKind, step: int \| null}` | 是 | 未定段所屬的界限 |
+| `undetermined_reason` | `UndeterminedReason` | 是 | 未定段為 `JIAOYUN_INSTANT_NOT_UNIQUE` 或 `DAYUN_END_NOT_UNIQUE` |
+| `attributions` | `[{condition: SegmentCondition \| null, attribution: {kind: AttributionKind, step: int \| null}, dayun_events: [LiunianEvent]}]` | 否 | 確定段 1 筆（`condition = null`）；未定段 2 筆（`not_yet_changed`、`already_changed`）。童限與超出範圍的 `dayun_events` 為空 |
+
+`LiunianEvent`：`type`（`EventType`）、`members`、`target: {kind: EventTargetKind, position | step}`、`upgrade_to`、`rule_code`。未定段內的大運事件只出現在對應 `attributions[*]` 之下，`MUST NOT` 列為全年確定事件（FR-035）。
+
+全年歸屬不唯一時，年層級沒有單一大運欄位（FR-034 分段）。
+
+### 2.24 `ChartCandidate`（候選命盤，FR-039）
+
+`condition`（001 `CandidateCondition`：`before_transition` \| `after_transition`）、`transition`（001 `SolarTermTransition`：分歧「節」代碼與時刻）、`chart`（`BaziChart`，以該候選的四柱完整計算，交運界限與流年分段依該候選的實際窗口分鐘集合）。
+
+### 2.25 `UndeterminedField`（FR-037–FR-039）
+
+`path`（JSON Pointer，相對於所屬 `BaziChart`）、`reason`（`UndeterminedReason`）、`upstream_code`（001 `LimitationCode \| null`）。
+
+### 2.26 `BoundaryFlagExtension`（邊界旗標延伸，FR-005）
+
+`code`（001 `BoundaryFlagCode`）、`bazi_affected_fields`（JSON Pointer 清單）。例：`NEAR_JIE_TRANSITION` → `/pillars/month`、`/five_element_distribution`、`/geju`、`/dayun`、`/liunian`（年柱隨交接變動時另含 `/pillars/year`、`/dayun/direction`）；`YEAR_BOUNDARY_DIFFERS` → `/pillars/year`、`/dayun/direction`、`/dayun/steps`。曆法層原旗標仍在 `calendar.boundary_flags`，不改寫。
+
+### 2.27 `BaziEvidence`（證據，FR-044）
+
+`rule_code`（`str`）、`positions`（`[PillarPosition]`）、`stems`（`[int]`）、`branches`（`[int]`）、`values`（`{name: number | int | str}`，鍵只限各規則文件列出的名稱，如 `day_master`、`xun_head_index`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion`）。中間值另以各實體的型別欄位提供；`values` 不含輸入原值（出生時刻、經度）。
+
+### 2.28 前端：`BirthFormState`（頁面出生資料表單狀態，FR-056、FR-069）
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `calendar` | `gregorian` \| `lunar` | |
+| `date` | `{year, month, day, is_leap_month?}` | 農曆可指定閏月 |
+| `time_precision` | `minute` \| `shichen` \| `unknown` | |
+| `time` | `{hour, minute}` \| `{branch, zi_part?}` \| `null` | 子時必選 `early`／`late` |
+| `timezone` | `string \| null` | 不預選（FR-056） |
+| `longitude` | `number \| null` | 選填 |
+| `gender` | `male` \| `female` \| `null` | |
+| `true_solar_time` | `bool` | |
+| `calendar_settings`、`bazi_settings` | 部分設定 | 進階區 |
+
+只存在頁面記憶體（Pinia store，無持久化），`MUST NOT` 寫入網址、任何瀏覽器儲存或日誌；重新整理即清空。
+
+### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
+
+`dayun_steps_shown`（`8` \| `10`，預設 8）、`selected_liunian_year`（`int \| null`；`MAY` 依裝置日期預選當年）。只影響顯示，不送往後端、不保存。
+
+## 3. 狀態轉換
+
+### 3.1 後端計算流程（`BaziService.chart`，純函式管線）
+
+```text
+八字層驗證：性別必填 → 性別值 → 八字層設定（§1.19 順序；錯誤即回，不產出命盤）
+  → 補入八字曆法預設 → CalendarService.resolve_birth_moment（錯誤原碼透傳）
+  → CalendarService.moment_instants（同一輸入；窗口分鐘集合）
+  → 依 001 candidates 分為一張或兩張（各取對應窗口分鐘）
+  → 每張：柱明細 → 日主 → 通根／十神計數／五行分佈 → 空亡 → 關係／伏吟 → 神煞
+          → 格局（月令 → 雜氣 → 從格六步 → 化氣）
+          → 大運（方向 → 逐分鐘起運與交運 → 區間 → 10 步 → 事件）
+          → 流年（起迄年 → 界限裁切 → 分段 → 事件）
+          → 不可判定欄位與旗標延伸
+  → 組裝 BaziChartResponse（meta、calendar 原樣內嵌）
+```
+
+### 3.2 前端請求狀態（FR-063）
+
+```text
+idle ──submit(n)──▶ loading(n) ──response(n), n == latest──▶ success(n) ──submit(n+1)──▶ loading(n+1)
+                         │                                       │
+                         └──error(n), n == latest──▶ error(n)     └─ 舊命盤保留並標「依舊設定」，或隱藏
+response(m) 或 error(m)，m < latest ──▶ 丟棄（AbortController 已中止）
+```
+
+- `success` 時一次替換所有區塊；`MUST NOT` 出現新舊設定混合的畫面。
+- 切換大運 8／10 步與選擇流年只改 `ChartViewPreferences`，不觸發請求（FR-062）。
+
+### 3.3 流年段狀態（FR-034）
+
+```text
+年內時刻 t：
+  t < L_k                → determined（舊運；第 1 步前為 childhood）
+  L_k ≤ t < U_k          → undetermined（not_yet_changed: 舊運；already_changed: 新運）
+  t ≥ U_k                → determined（新運）
+第 10 步結束界 [L_end, U_end)：同上，新運為 out_of_range；t ≥ U_end 不再列大運分段
+L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（US3 情境 14）
+```
+
+## 4. 錯誤模型
+
+`BaziError(code: BaziErrorCode, details: Mapping[str, str | list[str]])`：領域例外，由 API 層轉成 `ErrorResponse`（共用 `shared.errors`）。`details` 只用白名單欄位 `field`、`allowed_values`；`field` 只能是已知欄位名稱或 `"<unknown>"`，`MUST NOT` 回顯使用者送來的未知名稱或任何輸入值（FR-051）。`CalendarError` 不轉換，原碼原 `details` 傳出（FR-004）。錯誤時不產出任何命盤。
+
+## 5. FR 追溯
+
+| FR | 實體／欄位 |
+|---|---|
+| FR-001 | §2.1 `BaziChartInput` |
+| FR-002、FR-003 | §2.1 `calendar_settings`；§2.4 `calendar` |
+| FR-004 | §4（`CalendarError` 透傳） |
+| FR-005 | §2.26 `BoundaryFlagExtension` |
+| FR-006 | §2.6 `DayMaster` |
+| FR-007 | §2.7 `PillarDetail` |
+| FR-008 | §1.1；`stem_ten_god`、`HiddenStem.ten_god` |
+| FR-009 | §1.2；§2.8 `HiddenStem` |
+| FR-010 | §1.3；`PillarDetail.growth_stage` |
+| FR-011 | §1.4；`PillarDetail.nayin` |
+| FR-012 | §2.11 `VoidResult`；`PillarDetail.in_void` |
+| FR-013 | §2.9 `DayMasterRoots` |
+| FR-014 | §2.10 `TenGodCounts` |
+| FR-015 | §2.12 `FiveElementDistribution` |
+| FR-016、FR-018 | §1.6；§2.13 `Relation` |
+| FR-017 | §1.7；§2.14 `FuyinMark` |
+| FR-019–FR-024 | §1.8；§2.15 `ShenshaResult` |
+| FR-025 | §1.9；§2.16 `MonthOrderGeju` |
+| FR-026 | §2.17 `ZaqiCandidate` |
+| FR-027 | §1.10；§2.18–§2.20 |
+| FR-028–FR-032 | §1.11；§2.21 `DayunTimeline`、§2.22 `DayunStep` |
+| FR-033 | §2.22 `ganzhi`（001 介面擴充，contracts/python-interface.md §7） |
+| FR-034–FR-036 | §1.12–§1.14；§2.23 |
+| FR-037–FR-039 | §0.2；§1.15、§1.16；§2.24、§2.25 |
+| FR-040–FR-042 | §1.18；§2.2、§2.3 |
+| FR-043 | §0.4 |
+| FR-044 | §2.27 與各實體 `evidence`／`rule_code` |
+| FR-045–FR-048 | §0.4（禁止欄位） |
+| FR-049 | §1.17；`BaziMeta.notice_codes` |
+| FR-050、FR-051 | §1.19；§4 |
+| FR-053、FR-054 | contracts/python-interface.md、contracts/openapi.json |
+| FR-055–FR-069 | §2.28、§2.29、§3.2（頁面只排版與對照代碼） |
+
+## 6. 區間與驗證規則（2026-12-19 修訂）
+
+與 spec FR-029～032、039、050 及 research R-05、R-07 同步。
+
+1. **童限與十步大運區間**　依 FR-029～032、039 及第十二輪裁決，實歲、虛歲、年份各有起訖，啟用整歲簡法時也依真實分鐘取界（§2.21、§2.22）。上游無法判定方向時依 FR-038 處理，流年歸屬未定仍依 FR-034 列示。
+2. **`BAZI_GENDER_INVALID` 與型別錯誤的分界**：`gender` schema 為「字串或 null」；缺少或 null 回 `BAZI_GENDER_REQUIRED`，字串但非 `male`／`female` 回 `BAZI_GENDER_INVALID`，非字串型別（數字、布林、物件）由 schema 擋成 `API_REQUEST_MALFORMED`。比照 001 對領域驗證字串欄位（如 `calendar`、`occurrence`）的型別錯誤處理。
+3. **`bazi_settings` 多個錯誤時的回報**：依設定名稱字母序回報第一個錯誤（§1.19）；未知名稱以 `<unknown>` 表示，排序時以原始名稱比較但不回顯。理由：結果確定、與文件列舉順序無關。
