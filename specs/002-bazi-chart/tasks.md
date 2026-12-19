@@ -121,7 +121,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### 2A. OD-01：001 曆法層介面擴充與凍結回歸
 
-- [ ] T012 建立 001 凍結基線：在任何程式碼變更之前，於 `backend/` 執行下列指令並把結果記入 Red／Green 紀錄。
+- [x] T012 建立 001 凍結基線：在任何程式碼變更之前，於 `backend/` 執行下列指令並把結果記入 Red／Green 紀錄。
   - `uv run pytest`（預設篩選）、`uv run ruff check`、`uv run pyright`。
   - `uv run python -c "import hbof.calendar as c; print(c.CALENDAR_RULE_VERSION)"`。
   - 產生並保存 001 預設設定的 `version_summary_code`。
@@ -1603,7 +1603,7 @@ T160 ｜ T161
 | Red 任務 | 執行日期 | 失敗數／總數 | 失敗原因摘要 | Green 任務 | 執行日期 | 結果 |
 |---|---|---|---|---|---|---|
 | T009（Setup 基線） | 2026-12-19 | 不適用（基線） | Setup 無 Red；`typecheck`、`lint`、`format:check`、`build` 全部 exit 0，建置產物無 inline script；後端 ruff、pyright 0 錯誤，pytest 收集 3151 個（與修改前相同、exhaustive 0 個） | — | 2026-12-19 | 通過（T003 待 2026-12-20 01:42:55 後執行） |
-| T012（001 基線） | | | | T022、T049 | | |
+| T012（001 基線） | 2026-12-19 | 0／3154（基線） | 改動前：`pytest` 3150 passed、1 skipped（Windows POSIX 權限測試）、3 deselected（perf），181.89 s；ruff、pyright 0 錯誤；`CALENDAR_RULE_VERSION` 1.0.0；預設 `version_summary_code` = `1.0.0\|YB:LICHUN\|LZ:ADVANCE\|LZS:FOLLOW_DAY_PILLAR\|TST:OFF\|LT:UTC8` | T022、T049 | | |
 | T018 | | | | T022 | | |
 | T029 | | | | T049 | | |
 | T041 | | | | T049 | | |
