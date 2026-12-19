@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain（第 4 輪：餘 1 項，FR-027 從格與化氣候選閘門，待專案負責人補充素材）
+- [ ] No [NEEDS CLARIFICATION] markers remain（第 5 輪：餘 3 項，見 Notes 第 5 輪）
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -61,9 +61,13 @@
   - 內部 strength v2 旗標改為不實作（FR-046 `MUST NOT`）。
   - FR 重新編號為 FR-001–FR-069（新增 FR-020–FR-023、FR-065，其後順移）；SC-001–SC-021；User Stories 仍為 7 個。
 - 第 4 輪新增的素材待補事項（不阻擋 plan，spec 已採最窄讀法並記錄於 Assumptions「擴充神煞的查法細節」）：
-  - §11.4「三套不可混用」與「預設學堂用甲、詞館用乙」並存；詞館沒有子平本。
   - 整柱本學堂與詞館未寫明以哪一干為鍵（spec 採日干）。
   - 子平本學堂表（戊寅、己酉）是否隨土的長生設定改變未寫明（spec 採固定）。
   - 童子煞年納音依據查哪些柱未寫明（spec 採日支、時支）。
-  - 血刃《星學大成》年支版稱可切換，但未給對照表（spec 暫不支援）。
-  - 擴充項目查到基準柱本身時是否輸出自坐旗標未寫明（spec 不輸出）。
+- 驗證第 5 輪（2026-12-19，專案負責人第四輪裁決，記錄於 spec「Clarifications → Session 2026-12-19（第四輪）」）：
+  - 自坐旗標一體適用核心集與擴充集：凡排除基準柱的神煞，目標只落在基準柱時不計命中、輸出自坐旗標，可切換計入自坐（FR-019、FR-020、FR-021、FR-022；US2 情境 12；SC-002）。
+  - **待釐清事項恰為 3 項**：
+    1. FR-027：從格與化氣候選的判定閘門，待專案負責人補充素材「日主扶助分」「所從五行分」等定義。
+    2. FR-021：學堂與詞館的口徑配對，待專案負責人查證（現行讀法標為草案）。
+    3. FR-022：血刃《星學大成》年支版對照表，待專案負責人補表後改為可切換設定（補表前只實作通行版）。
+  - 編號不變：FR-001–FR-069、SC-001–SC-021、User Stories 7 個。
