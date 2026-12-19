@@ -40,12 +40,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 **Purpose**: 依 AGENTS.md「兩個獨立審查關卡」的第一關，在 spec、plan、tasks 都備齊之後、任何實作開始之前，凍結設計。
 
-- [ ] T001 以 `sdd-review` 的 spec 角色獨立審查 `specs/002-bazi-chart/` 全部設計文件（spec、plan、research、data-model、contracts、quickstart、本 tasks.md），報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-design-freeze-spec-review.md`。
+- [x] T001 以 `sdd-review` 的 spec 角色獨立審查 `specs/002-bazi-chart/` 全部設計文件（spec、plan、research、data-model、contracts、quickstart、本 tasks.md），報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-design-freeze-spec-review.md`。
   - 審查員不得是撰寫本 tasks 的代理。
   - `MUST` 逐條處理本檔末節「撰寫時發現的上游問題」U-01～U-08，並核對文末需求追溯表是否完整。
   - 首輪報告 `reviews/20261219-design-freeze-spec-review.md` 結論 FAIL（SPEC-001～009）；修正後 `MUST` 以同一角色複審，複審報告另存新檔，不改寫首輪報告。
   - 〔憲法「審查關卡」；AGENTS.md〕
-- [ ] T002 🔒 專案負責人核准設計定案；核准日期記入 T001 報告。
+- [x] T002 🔒 專案負責人核准設計定案；核准日期記入 T001 報告。
+  - ✅ 2026-12-19 專案負責人核准設計定案（首輪 FAIL → 修正 `2be4a9b` → 複審 PASS WITH WARNINGS → SPEC-010、011 修正 `f66b7f8`）；紀錄見 `reviews/20261219-design-freeze-spec-review-2.md` §7。
   - U-01～U-08 已於 2026-12-19 由負責人全部依建議核准（見本檔末節），T001 審查只需確認上游文件已照裁決更新。
   - T001 首輪報告的 SPEC-001～009 已於 2026-12-19 由負責人核准修正，上游文件與本檔已同步（見本檔末節「設計定案審查（T001）修正紀錄」）。T002 確認設計定案與 T001 複審結果。
   - ⛔ 未核准前不得開始 Phase 1。
