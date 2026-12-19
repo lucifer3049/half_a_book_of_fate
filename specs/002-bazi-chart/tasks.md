@@ -65,43 +65,45 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 兩份 lockfile 須與 `reviews/20261219-od-verification.md` 所載值相同（`C761D17B…`、`B37E53CC…`）。
     - `src/api/schema.gen.ts` 已因 SPEC-001 契約修正（2026-12-19 核准）以 `gen:api` 重新產生，須為 `DC90F53246322933605B3E4ECB55A3EBF51B01DE0915B312673BCBA2C030239B`（od-verification 所載 `D381A883…` 是修正前的值，已失效）。
   - 〔OD-02；R-15「發布時間」〕
-- [ ] T004 在 `frontend/package.json` 的 `scripts` 加入下列指令，保留既有的 `gen:api`，不新增也不更動任何依賴版本：
+- [x] T004 在 `frontend/package.json` 的 `scripts` 加入下列指令，保留既有的 `gen:api`，不新增也不更動任何依賴版本：
   - `dev`、`build`（`vue-tsc --noEmit && vite build`）、`preview`
   - `typecheck`（`vue-tsc --noEmit`）
   - `lint`（`eslint .`）、`format:check`（`prettier --check .`）
   - `test`（`vitest run`）、`test:e2e`（`playwright test`）
   - 〔OD-02；R-15、R-20〕
-- [ ] T005 [P] 建立 `frontend/tsconfig.json`、`frontend/tsconfig.app.json`、`frontend/tsconfig.node.json`。
+  - ✅ 2026-12-19 負責人核准：`lint` 改為 `eslint --flag unstable_native_nodejs_ts_config .`，並在 `package.json` 加 `"type": "module"`（見 T007）。
+- [x] T005 [P] 建立 `frontend/tsconfig.json`、`frontend/tsconfig.app.json`、`frontend/tsconfig.node.json`。
   - 開啟 `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`。
   - `include` 涵蓋 `src/**`、`tests/**`。
   - 以 TypeScript 6.0.3 編譯 `src/api/schema.gen.ts`，不得出錯。
   - 〔OD-02；R-15〕
-- [ ] T006 [P] 建立 `frontend/vite.config.ts`：
+- [x] T006 [P] 建立 `frontend/vite.config.ts`：
   - 使用 `@vitejs/plugin-vue`。
   - `server.proxy` 與 `preview.proxy` 都把 `/api` 轉到 `http://127.0.0.1:8000`，以維持同源。
   - `preview.headers` 設定 R-16 的完整 CSP 字串與 `Referrer-Policy: no-referrer`，讓 E2E 在相同 CSP 下執行。
   - `test` 區段：`environment: 'jsdom'`，`include: ['tests/component/**/*.spec.ts']`。
   - 建置產物不得含 inline script。
   - 〔R-16、R-17、R-18；FR-069〕
-- [ ] T007 [P] 建立 `frontend/eslint.config.ts`（flat config）、`frontend/.prettierrc`、`frontend/.prettierignore`。
+- [x] T007 [P] 建立 `frontend/eslint.config.ts`（flat config）、`frontend/.prettierrc`、`frontend/.prettierignore`。
   - ESLint 套用 typescript-eslint 與 eslint-plugin-vue 的 recommended 規則，並啟用 `vue/no-v-html: error`、`no-console: error`。
   - `.prettierignore` 排除 `src/api/schema.gen.ts`、`dist/`、`node_modules/`、`tools/openapi/node_modules/`。
   - ⛔ 如果 `eslint.config.ts` 要多裝依賴（例如 jiti）才能載入，停止並提報，不得自行新增依賴。
+  - ✅ 已觸發此停止條件：ESLint 10.17.0 載入 `eslint.config.ts` 需要 jiti。2026-12-19 負責人核准不加依賴，改用 Node 24 原生 TypeScript 載入（ESLint 旗標 `unstable_native_nodejs_ts_config`），保留 `.ts` 設定檔；升級 ESLint 時須確認此旗標仍有效。另核准新增 `frontend/.gitattributes`（`* text=auto eol=lf`），避免 `core.autocrlf=true` 讓 `prettier --check` 與 T003 雜湊比對失敗。
   - 〔OD-02；R-15、R-16〕
-- [ ] T008 [P] 建立 `frontend/playwright.config.ts`：
+- [x] T008 [P] 建立 `frontend/playwright.config.ts`：
   - 只用 Chromium，`testDir: 'tests/e2e'`。
   - `webServer` 兩項：後端在 `../backend` 執行 `uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log`（`HBOF_ENV=development`、`HBOF_CORS_ALLOWED_ORIGINS` 明列 preview 來源），前端執行 `vite preview`。
   - 不設 retries 來掩蓋不穩定的測試。
   - 〔R-18〕
-- [ ] T009 建立最小前端殼：`frontend/index.html`（`lang="zh-Hant-TW"`，沒有 inline script）、`frontend/src/main.ts`、`frontend/src/App.vue`（空殼）。
+- [x] T009 建立最小前端殼：`frontend/index.html`（`lang="zh-Hant-TW"`，沒有 inline script）、`frontend/src/main.ts`、`frontend/src/App.vue`（空殼）。
   - 依序執行 `typecheck`、`lint`、`format:check`、`build`，全部要通過；把結果記入 Red／Green 紀錄的 Setup 列。
   - 〔OD-02〕
-- [ ] T010 [P] 修改 `backend/pyproject.toml` 的 `[tool.pytest.ini_options]`：
+- [x] T010 [P] 修改 `backend/pyproject.toml` 的 `[tool.pytest.ini_options]`：
   - `markers` 新增 `exhaustive: R-14 518,400-chart regression (weekly schedule and manual dispatch only)`。
   - `addopts` 改為 `["--strict-markers", "-m", "not perf and not exhaustive"]`。
   - 修改前後各執行一次 `uv run pytest --collect-only -q`，確認既有測試的收集數不變。
   - 〔OD-07；R-14、R-20〕
-- [ ] T011 [P] 建立後端套件骨架：
+- [x] T011 [P] 建立後端套件骨架：
   - `backend/src/hbof/bazi/__init__.py`（暫為 `__all__: list[str] = []`）、`backend/src/hbof/bazi/domain/__init__.py`、`backend/src/hbof/bazi/domain/tables/__init__.py`、`backend/src/hbof/bazi/application/__init__.py`、`backend/src/hbof/bazi/api/__init__.py`。
   - 測試目錄 `backend/tests/unit/bazi/__init__.py`。
   - `uv run ruff check`、`uv run pyright` 須通過。
@@ -1600,7 +1602,7 @@ T160 ｜ T161
 
 | Red 任務 | 執行日期 | 失敗數／總數 | 失敗原因摘要 | Green 任務 | 執行日期 | 結果 |
 |---|---|---|---|---|---|---|
-| T009（Setup 基線） | | | | — | | |
+| T009（Setup 基線） | 2026-12-19 | 不適用（基線） | Setup 無 Red；`typecheck`、`lint`、`format:check`、`build` 全部 exit 0，建置產物無 inline script；後端 ruff、pyright 0 錯誤，pytest 收集 3151 個（與修改前相同、exhaustive 0 個） | — | 2026-12-19 | 通過（T003 待 2026-12-20 01:42:55 後執行） |
 | T012（001 基線） | | | | T022、T049 | | |
 | T018 | | | | T022 | | |
 | T029 | | | | T049 | | |

@@ -79,8 +79,9 @@ venv = ".venv"
 [tool.pytest.ini_options]
 minversion = "9.2"
 testpaths = ["tests"]
-addopts = ["--strict-markers", "-m", "not perf"]
+addopts = ["--strict-markers", "-m", "not perf and not exhaustive"]
 markers = [
     "perf: SC-009 latency measurements (excluded by default; run with `-m perf`)",
     "reference: tests against independent reference fixtures",
+    "exhaustive: R-14 518,400-chart regression (weekly schedule and manual dispatch only)",
 ]

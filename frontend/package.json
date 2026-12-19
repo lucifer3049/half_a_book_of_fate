@@ -1,11 +1,20 @@
 {
   "name": "hbof-frontend",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": "24.18.1"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
     "gen:api": "corepack pnpm --dir tools/openapi run generate"
   },
   "dependencies": {
