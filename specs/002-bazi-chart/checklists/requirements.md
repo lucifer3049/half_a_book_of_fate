@@ -4,6 +4,8 @@
 **Created**: 2026-12-19
 **Feature**: [spec.md](../spec.md)
 
+> 第 12 輪已依專案負責人裁決修正其餘四項 P2。原八項規格問題均已處理，見 [本輪複驗紀錄](../reviews/20261219-spec-codex-3.md)。此表只檢查規格品質，實作驗收與正式設計審查另行執行。
+
 ## Content Quality
 
 - [x] No implementation details (languages, frameworks, APIs)
@@ -13,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain（第 10 輪：0 項，見 Notes 第 10 輪）
+- [x] No [NEEDS CLARIFICATION] markers remain（第 12 輪：0 項，見 Notes 第 12 輪）
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -107,3 +109,14 @@
   - 影響掃描：全組合 518,400 盤 2.4.5 對照 2.4.4，判定標籤、閘門 (a)–(g)、F、配對等級、(5a) 結果與合化後印比透根改變 0 盤；唯一差別是不再輸出墓庫排除證據。
   - 素材版本引用改為 `2.4.5`（只改指向現行版本者；標示某規則於 2.4.4 定案的引用保留）。
   - 編號不變：FR-001–FR-069（69 項）、SC-001–SC-021（21 項）、User Stories 7 個；US6 情境由 16 個減為 15 個。
+- 驗證第 11 輪（2026-12-19，專案負責人第十輪裁決，八字素材 2.4.6）。本次未新增 `[NEEDS CLARIFICATION]` 標記。
+  - SPEC-001：§14.3 保留並列第二名，再按月令定主從。FR-027、058、US6 情境 16–18、SC-013、015 涵蓋三行同分、第二名同分、未定主從與 0.5 邊界。舊版每盤一票的統計只用於比對。
+  - SPEC-002、006：§15.4 與 FR-029、030、034、035、039、044、062 同步，交運取各候選實際窗口極值，未定段分列兩種可能及條件事件。US3 情境 13–14、US4 情境 3、US5 情境 1、2、6 與 SC-014–016 追蹤驗收。
+  - SPEC-003：US4 情境 11 與 FR-065 固定文案一致，SC-020、021 的掃描門檻不變。
+  - FR-001–069、SC-001–021、7 個故事共 81 個驗收情境。US3 增為 14 個，US6 增為 18 個。尚未建立 002 自動化測試。
+- 驗證第 12 輪（2026-12-19，專案負責人第十一輪裁決）。八字素材維持 2.4.6，規格無 `[NEEDS CLARIFICATION]` 標記。
+  - SPEC-004：US5 情境 2、5 與 US7 情境 9、12 分別核對兩種年界、月柱、大運方向及頁面說明（SC-005、015、016）。
+  - SPEC-005：US3 情境 15 核對中氣前後原局不變與分鐘法起運間隔差 4 小時（SC-005）。
+  - SPEC-007：FR-050、054、066 分列 002 可觸發的 16 碼與頁面 17 碼；US4 情境 7、SC-008、012、015 保留前端限流碼顯示及後端限流驗收。
+  - SPEC-008：FR-027(g)、邊界條文及 US6 情境 19 涵蓋 F＝1.0 的從勢正例、未成局與未透干兩項反例，保留 R9、R10 陽干反例（SC-013）。
+  - FR 69 項、SC 21 項、7 個故事共 84 個驗收情境。US3、US6、US7 分別增至 15、19、12 個。
