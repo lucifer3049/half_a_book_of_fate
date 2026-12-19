@@ -249,7 +249,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 全集共 25 個。
   - 第 141 行的 `len(ErrorCode) == 21`，依 U-03（2026-12-19 負責人核准）改寫為「001 子集 21 碼不變、全集 25 碼」。
   - 同檔另兩處依 SPEC-002（2026-12-19 負責人核准，只擴充不放寬）改寫：
-    - 第 139–140 行以 001 契約比對整個 `ErrorCode`：改為 001 契約的 21 碼（順序與值）是全集的前 21 碼且不變，全集 25 碼與 002 契約的 `ErrorCode.enum` 相同。
+    - 第 139–140 行以 001 契約比對整個 `ErrorCode`：改為 001 契約的 21 碼（順序與值）以保序子序列保留於全集中且不變（濾出全集中屬於 001 契約的碼，順序與值等於 001 契約；`BAZI_*` 依 002 契約排在 `CAL_*` 與 `API_*` 之間，不是前 21 碼），全集 25 碼與 002 契約的 `ErrorCode.enum` 相同。
     - 第 158–174 行 `test_error_models_match_contract_components`：`ErrorCode`、`ErrorDetails` 改比對 002 契約（全站版本），並斷言 001 契約版本的列舉值與欄位全數保留；其餘 schema（`ErrorResponse`、`ErrorBody`、`AmbiguousTimeCandidate`、`Occurrence`、`UtcOffset`）照舊比對 001 契約。
   - 〔FR-050；R-12；SPEC-002〕
 - [ ] T027 [P] 擴充 `backend/tests/unit/shared/http/test_rate_limit.py`，測依前綴分桶。
@@ -285,7 +285,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [ ] T031 [P] 在 `backend/tests/contract/conftest.py` 實作合併函式與 fixture `site_contract`（讀 001、002 兩份契約），以及模組層比對的 helper。
   - `diff_openapi` 本身的規則不改。
   - 〔R-12〕
-- [ ] T032 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`，並加入狀態對應。
+- [ ] T032 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`（順序依 002 契約 `ErrorCode.enum`），並加入狀態對應（`_STATUS`）與固定英文開發者訊息（`_MESSAGES`；`test_errors_http.py:150–156` 會遍歷全部錯誤碼）。
   - 001 的錯誤碼與對應不動。
   - 〔FR-050；R-12〕
 - [ ] T033 修改 `backend/src/hbof/shared/http/rate_limit.py`：`RateLimitMiddleware` 依路徑前綴選擇 token bucket 與錯誤碼。
@@ -657,7 +657,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ## Phase 6: User Story 6 - 基本格局名稱與候選（Priority: P6）
 
-> **排程說明**：本 Phase 排在 US4 之前執行。openapi `BaziChart.required` 含 `geju`（`contracts/openapi.json:5745`），而 data-model §2.5（`data-model.md:376`）規定 `geju` 只在日主不可判定時才可為 null。因此頁面（US4）需要的完整命盤回應，要等格局層完成才能產生。詳見 U-08，已於 2026-12-19 經負責人核准。
+> **排程說明**：本 Phase 排在 US4 之前執行。openapi `BaziChart.required` 含 `geju`（`contracts/openapi.json:5773`），而 data-model §2.5（`data-model.md:377`）規定 `geju` 只在日主不可判定時才可為 null。因此頁面（US4）需要的完整命盤回應，要等格局層完成才能產生。詳見 U-08，已於 2026-12-19 經負責人核准。
 
 **Goal**: 依月令給出格局名稱（建祿 → 月刃 → 月劫 → 雜氣 → 本氣／透干）、雜氣格候選，以及從格與化氣判定（候選層級，四態閘門）；並在本 Phase 首次經 HTTP 回傳完整命盤。
 
@@ -1682,7 +1682,7 @@ T160 ｜ T161
 | 編號 | 核准的處理 | 受影響任務 |
 |---|---|---|
 | SPEC-001 | `DayunStep.stem_ten_god`、`LiunianEntry.stem_ten_god`、`VoidResult.year_xun`、`InVoid.year_xun` 改為 nullable（`anyOf` 加 null，仍為 required）；data-model 同步；`gen:api` 重新產生 `schema.gen.ts`，新 SHA-256 為 `DC90F532…`；部分命盤測試補「日柱不可判定時大運、流年 `stem_ten_god` 為 null 且干支照常輸出」與 `year_xun` 為 null 的斷言 | T003、T135、T139 |
-| SPEC-002 | 4 處 001 既有測試以「001 原斷言保留＋新增 002 擴充」改寫，不放寬：`test_public_interface.py:66`（41 → 45）、`test_errors_http.py:139–140、158–174`（併 U-03 的第 141 行）、`test_config.py:274–276`（保留曆法 4 KiB、新增八字 4 KiB）、`test_architecture_boundaries.py:192–204`（`scan_calendar_boundary` 唯一配對放行，`CALENDAR_API_IMPORTERS` 不變）；「001 測試零修改」改為只允許已核准的擴充改寫 | T013、T014（新增）、T018、T022、T023、T026、T028、T030、T049 |
+| SPEC-002 | 4 處 001 既有測試以「001 原斷言保留＋新增 002 擴充」改寫，不放寬：`test_public_interface.py:67`（41 → 45）、`test_errors_http.py:139–140、158–174`（併 U-03 的第 141 行）、`test_config.py:274–276`（保留曆法 4 KiB、新增八字 4 KiB）、`test_architecture_boundaries.py:192–204`（`scan_calendar_boundary` 唯一配對放行，`CALENDAR_API_IMPORTERS` 不變）；「001 測試零修改」改為只允許已核准的擴充改寫 | T013、T014（新增）、T018、T022、T023、T026、T028、T030、T049 |
 | SPEC-003 | `shensha_self_seat=include` 移到 US2 實作，US7 只作回歸；US2 #11 納音本學堂與詞館、#12 年柱自坐學堂（納音本）、SC-002 整柱本詞館「癸見壬戌」補入測試；新增 `wu_wei_combination=fire` 與 `sanhe_shensha_basis=day_only` 的測試與實作 | T063、T064、T071、T151、T156、T157（新增）、Phase 9 RED GATE |
 | SPEC-004 | SC-005 節交接測試補五行分佈（Phase 5）與格局名稱（Phase 6 新增任務） | T076、T096（新增） |
 | SPEC-005 | Phase 8、9 改為兩段：後端測試 → 後端 Red → 後端實作與 Green → 匯出 UI fixture → 前端測試 → 前端 Red → 前端實作與 Green；前端 Red 補 `Undetermined.vue` 空殼 | Phase 8、9 全部任務；T140、T144、T154、T158（新增） |
@@ -1690,3 +1690,5 @@ T160 ｜ T161
 | SPEC-007 | `frontend-ci.yml` paths 加入 `.github/workflows/frontend-ci.yml`、`backend/pyproject.toml`、`backend/uv.lock` | T172、T178 |
 | SPEC-008 | frontend 服務 `read_only: true`＋`tmpfs: [/tmp]`；`nginx.conf` 只提供 server 區段（`conf.d/default.conf`），不覆蓋主設定，若覆蓋則 pid 與 temp path 指向 `/tmp`；靜態檢查納入、實際啟動驗證 | T171、T175、T176、T180 |
 | SPEC-009 | spec、plan 頁首更新到第十四輪；T002 列同步；T040 provenance 自檢不要求 Red；data-model §5 補 FR-052；T124 改為兩張 PNG 轉 WebP、`lotus.svg` 以原 SVG 提交 | T001、T002、T041、T124 |
+| SPEC-010（複審） | T026 改為「001 的 21 碼以保序子序列保留於全集中」，不是前 21 碼（`BAZI_*` 排在 `CAL_*` 與 `API_*` 之間） | T026 |
+| SPEC-011（複審） | T032 補 `_STATUS` 與 `_MESSAGES`；Phase 6 排程說明行號更新為 `openapi.json:5773`、`data-model.md:377`；`test_public_interface.py` 行號更正為 67 | T032、Phase 6 說明、T013、T014、research R-02 |

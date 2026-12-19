@@ -54,7 +54,7 @@
 
 另允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的曆法結果序列化函式與 schema，讓八字回應內嵌的曆法段與 001 `/birth-moment` 回應逐欄一致（不重寫序列化）。這是唯一的匯入例外，強制方式見 R-01；兩份 OpenAPI 的組合與比對見 R-12。
 
-**既有 001 測試的調整**（SPEC-002，裁決 2026-12-19）：`backend/tests/unit/calendar/test_public_interface.py:66` 斷言 001 契約 §1 匯入清單恰為 41 個名稱。OD-01 在該清單新增 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 後為 45 個，該行改為 45；原 41 個名稱以字面量清單保留並斷言仍全數在內，另斷言新增的恰為上述 4 個。比照 U-03、U-04，屬擴充而非放寬，經負責人核准（tasks 中緊接 001 契約修訂之後的測試任務）。
+**既有 001 測試的調整**（SPEC-002，裁決 2026-12-19）：`backend/tests/unit/calendar/test_public_interface.py:67` 斷言 001 契約 §1 匯入清單恰為 41 個名稱。OD-01 在該清單新增 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 後為 45 個，該行改為 45；原 41 個名稱以字面量清單保留並斷言仍全數在內，另斷言新增的恰為上述 4 個。比照 U-03、U-04，屬擴充而非放寬，經負責人核准（tasks 中緊接 001 契約修訂之後的測試任務）。
 
 **版本**：三項都是新增介面，不改變任何既有方法的結果，`CALENDAR_RULE_VERSION` 維持 `1.0.0`，`version_summary_code` 不變；001 `contracts/python-interface.md` 加註修訂日期與條目（§1 匯入清單、§3 方法表）。新方法不開 HTTP 端點（001 FR-034 的端點清單不變）。新方法的測試排在 001 測試套件內、先紅後綠。
 
