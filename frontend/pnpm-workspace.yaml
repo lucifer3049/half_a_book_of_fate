@@ -1,0 +1,4 @@
+strictPeerDependencies: true
+engineStrict: true
+minimumReleaseAgeExclude:
+  - vue-router@5.7.6
