@@ -43,9 +43,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [ ] T001 以 `sdd-review` 的 spec 角色獨立審查 `specs/002-bazi-chart/` 全部設計文件（spec、plan、research、data-model、contracts、quickstart、本 tasks.md），報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-design-freeze-spec-review.md`。
   - 審查員不得是撰寫本 tasks 的代理。
   - `MUST` 逐條處理本檔末節「撰寫時發現的上游問題」U-01～U-08，並核對文末需求追溯表是否完整。
+  - 首輪報告 `reviews/20261219-design-freeze-spec-review.md` 結論 FAIL（SPEC-001～009）；修正後 `MUST` 以同一角色複審，複審報告另存新檔，不改寫首輪報告。
   - 〔憲法「審查關卡」；AGENTS.md〕
 - [ ] T002 🔒 專案負責人核准設計定案；核准日期記入 T001 報告。
   - U-01～U-08 已於 2026-12-19 由負責人全部依建議核准（見本檔末節），T001 審查只需確認上游文件已照裁決更新。
+  - T001 首輪報告的 SPEC-001～009 已於 2026-12-19 由負責人核准修正，上游文件與本檔已同步（見本檔末節「設計定案審查（T001）修正紀錄」）。T002 確認設計定案與 T001 複審結果。
   - ⛔ 未核准前不得開始 Phase 1。
   - 裁決若要求修改上游文件，先修上游，再依裁決更新本檔受影響的任務。
   - 〔憲法 Governance〕
@@ -58,7 +60,9 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 - [ ] T003 移除 `frontend/pnpm-workspace.yaml` 中的 `minimumReleaseAgeExclude: [vue-router@5.7.6]`，之後在 `frontend/` 與 `frontend/tools/openapi/` 分別執行 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies`，兩處都必須通過。
   - ⛔ 臺北時間 2026-12-20 01:42:55 之前不得執行。
-  - 再以 `Get-FileHash` 核對兩份 lockfile 與 `src/api/schema.gen.ts` 的 SHA-256，須與 `reviews/20261219-od-verification.md` 所載值相同（`C761D17B…`、`B37E53CC…`、`D381A883…`）；不同即停止並提報。
+  - 再以 `Get-FileHash` 核對 SHA-256，不同即停止並提報：
+    - 兩份 lockfile 須與 `reviews/20261219-od-verification.md` 所載值相同（`C761D17B…`、`B37E53CC…`）。
+    - `src/api/schema.gen.ts` 已因 SPEC-001 契約修正（2026-12-19 核准）以 `gen:api` 重新產生，須為 `DC90F53246322933605B3E4ECB55A3EBF51B01DE0915B312673BCBA2C030239B`（od-verification 所載 `D381A883…` 是修正前的值，已失效）。
   - 〔OD-02；R-15「發布時間」〕
 - [ ] T004 在 `frontend/package.json` 的 `scripts` 加入下列指令，保留既有的 `gen:api`，不新增也不更動任何依賴版本：
   - `dev`、`build`（`vue-tsc --noEmit && vite build`）、`preview`
@@ -123,16 +127,21 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - §1 匯入清單加入 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant`。
   - §3 方法表加入 `jie_interval_at`、`moment_instants`，簽章、例外與筆數上限照 002 `contracts/python-interface.md` §7。
   - 標註修訂日期與條目。
-  - 修訂後，既有的 `backend/tests/unit/calendar/test_public_interface.py` 會解析這份契約，因此應轉紅（`__all__` 不符）。
+  - 修訂後，既有的 `backend/tests/unit/calendar/test_public_interface.py` 會解析這份契約，因此應轉紅（`__all__` 不符；第 66 行的匯出數斷言由 T014 依 SPEC-002 擴充）。
   - 〔OD-01；FR-033；R-02〕
-- [ ] T014 [P] 撰寫 `backend/tests/unit/calendar/test_ganzhi_offset.py`，測 `ganzhi_offset(gz, steps)`：
+- [ ] T014 [P] 擴充 `backend/tests/unit/calendar/test_public_interface.py`（SPEC-002，2026-12-19 負責人核准；比照 U-03、U-04，只擴充不放寬）。
+  - 第 66 行 `len(names) == len(set(names)) == 41` 改為 45。
+  - 001 原有的 41 個名稱以字面量清單保留，斷言全數仍在契約清單中；另斷言新增的恰為 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 4 個。
+  - 同檔其他斷言（含 `SPEC_008_ADDITIONS`、`__all__` 與契約一致）不改。
+  - 〔OD-01；FR-033；R-02；SPEC-002〕
+- [ ] T015 [P] 撰寫 `backend/tests/unit/calendar/test_ganzhi_offset.py`，測 `ganzhi_offset(gz, steps)`：
   - steps 取 0、±1、±59、±60、±61、±600，結果依 mod 60 循環。
   - 甲子 −1 為癸亥。
   - 傳入 `bool` 或非 `int` 時拋 `TypeError`。
   - 結果可以超出 1900–2100（純序號運算）。
   - 預期值：在測試內寫入素材 §5.2 的六十甲子字面量序列，`MUST NOT` 以 `ganzhi_of` 推算。
   - 〔FR-033；OD-01；R-02〕
-- [ ] T015 [P] 撰寫 `backend/tests/unit/calendar/test_jie_interval_at.py`，測 `CalendarService.jie_interval_at(instant_utc)`：
+- [ ] T016 [P] 撰寫 `backend/tests/unit/calendar/test_jie_interval_at.py`，測 `CalendarService.jie_interval_at(instant_utc)`：
   - naive datetime 拋 `ValueError`。
   - 查詢範圍是 `[1898 小寒, 2101 大雪)`：首界本身可以查；末界與末界之後、首界之前都拋 `ValueError`。
   - 涵蓋跨 1900 年與 2100 年的區間。
@@ -140,7 +149,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 預期的節時刻取 `solar_terms.csv` 中 `rounding_ambiguous=false` 的列的 `rounded_minute_utc`，不取系統輸出。
   - 回傳結構依 002 `contracts/python-interface.md` §7。
   - 〔OD-01；FR-029、FR-039；R-02；Edge Cases「支援範圍端點」〕
-- [ ] T016 [P] 撰寫 `backend/tests/unit/calendar/test_moment_instants.py`，測 `CalendarService.moment_instants(inp)`。筆數：
+- [ ] T017 [P] 撰寫 `backend/tests/unit/calendar/test_moment_instants.py`，測 `CalendarService.moment_instants(inp)`。筆數：
   - 等級 A：1 筆，`instant_utc` 與 `CalendarResult.moment.instant_utc` 相同，`clock_local` 是去掉偏移後的同一個鐘面讀數。
   - 等級 B：一般時辰 120 筆；早子、晚子各 60 筆。
   - 等級 C、D：一般日 1,440 筆。
@@ -160,40 +169,44 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
   預期值依 IANA tzdb 轉換表手算，推導寫在測試 docstring。
   〔OD-01；FR-039；R-02、R-07〕
-- [ ] T017 建立 Red 樁並確認 Red：
+- [ ] T018 建立 Red 樁並確認 Red：
   - 在 `backend/src/hbof/calendar/domain/sexagenary.py` 加入 `ganzhi_offset` 樁。
   - 在 `backend/src/hbof/calendar/domain/models.py` 加入 `MomentInstant`（frozen dataclass：`instant_utc`、`clock_local`）。
   - 在 `backend/src/hbof/calendar/application/service.py` 加入 `jie_interval_at`、`moment_instants` 樁（`raise NotImplementedError`）。
   - 在 `backend/src/hbof/calendar/__init__.py` 匯出上述名稱。
-  - 執行 T013～T016 的測試並記錄 Red。
+  - 執行 T015～T017 的測試並記錄 Red。T014 與 `__all__` 的契約比對屬契約解析，樁匯出後即通過，照實記錄，不要求 Red。
   - 〔OD-01〕
-- [ ] T018 實作 `ganzhi_offset`，並在 `backend/src/hbof/calendar/__init__.py` 公開匯出 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`。
+- [ ] T019 實作 `ganzhi_offset`，並在 `backend/src/hbof/calendar/__init__.py` 公開匯出 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`。
   - 只新增，不改變既有函式的行為。
   - 〔FR-033；OD-01；R-02〕
-- [ ] T019 實作 `CalendarService.jie_interval_at`：
+- [ ] T020 實作 `CalendarService.jie_interval_at`：
   - 包裝既有的 `hbof.calendar.domain.solar_terms.jie_interval_at`（`solar_terms.py:97`），沿用 1898–2101 年度快取。
   - 輸入正規化為 UTC 並保留秒；不合法時拋 `ValueError`。
   - 〔FR-029；OD-01；R-02〕
-- [ ] T020 實作 `CalendarService.moment_instants`：
+- [ ] T021 實作 `CalendarService.moment_instants`：
   - 依 001 `clock_window` 在當地 `[start, end)` 逐個 :00 整分鐘列舉，取有效的 UTC 對應，依絕對時刻排序並去重。
   - 驗證與錯誤路徑和 `resolve_birth_moment` 共用同一段程式（必要的抽取重構不得改變任何既有結果）。
   - 〔FR-039；OD-01；R-02〕
-- [ ] T021 確認 OD-01 的 Green 與 001 凍結回歸。
-  - T013～T016 全綠。
+- [ ] T022 確認 OD-01 的 Green 與 001 凍結回歸。
+  - T014～T017 全綠。
   - 001 全部既有測試的通過數與 T012 基線相同。
   - `CALENDAR_RULE_VERSION` 仍是 `1.0.0`；預設設定的 `version_summary_code` 與 T012 相同。
   - 001 契約測試照常通過（此時尚未掛 bazi router）。
-  - `git diff --stat` 顯示 `backend/tests/` 中 001 既有測試檔沒有修改（T013 只改契約文件）。
+  - `git diff --stat` 顯示 `backend/tests/` 中 001 既有測試檔只有已核准的擴充改寫（U-03、U-04、SPEC-002；此時只有 T014 的 `test_public_interface.py`），其餘零修改。
   - ruff、pyright 通過。
   - 〔OD-01；R-02〕
 
 ### 2B. 匯入邊界、全站契約、錯誤碼、限流與本文上限
 
-- [ ] T022 [P] 擴充 `backend/tests/unit/test_architecture_boundaries.py`，新增八字邊界掃描 `scan_bazi_boundary`。
+- [ ] T023 [P] 擴充 `backend/tests/unit/test_architecture_boundaries.py`，新增八字邊界掃描 `scan_bazi_boundary`。
 
   合法：
   - 唯一的例外配對是 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas`。
   - `CALENDAR_API_IMPORTERS` 仍等於 `{"hbof.main"}`。
+
+  既有 001 掃描的擴充（SPEC-002，2026-12-19 負責人核准；只擴充不放寬）：
+  - 同檔第 192–204 行的 `scan_calendar_boundary` 明確放行唯一配對 `(hbof.bazi.api.*, hbof.calendar.api.schemas)`，不把 `hbof.bazi.api` 加進 `CALENDAR_API_IMPORTERS`。
+  - 新增正例：`hbof.bazi.api.schemas` 匯入 `hbof.calendar.api.schemas` 不判違規。001 原有的判定與反例全數保留。
 
   `hbof.bazi.domain` 不得匯入下列任何一項：
   - `fastapi`、`pydantic`、`starlette`、`skyfield`、`zoneinfo`。
@@ -210,11 +223,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - `hbof.bazi.domain` 或 `hbof.bazi.application` 匯入 `hbof.calendar.api.schemas`。
 
   〔R-01；OD-01；FR-053〕
-- [ ] T023 [P] 撰寫 `backend/tests/contract/test_contract_merge.py`，測合併規則（合併函式放在 `backend/tests/contract/conftest.py`）。
+- [ ] T024 [P] 撰寫 `backend/tests/contract/test_contract_merge.py`，測合併規則（合併函式放在 `backend/tests/contract/conftest.py`）。
   - 三種失敗情形各一案例：同一 path＋method 同時出現在兩份契約；白名單以外的同名 schema 內容不同；共用 schema 缺少 001 既有的列舉值或欄位。
   - 正向案例：合併 001 與 002 兩份 `contracts/openapi.json`，paths 為兩者聯集且不重複，同名 schema 共 36 個；只有 `ErrorCode`、`ErrorDetails` 兩者不同，且都在白名單內；合併後 `ErrorCode` 共 25 個（001 的 21 個加 4 個 `BAZI_*`），與 002 契約所載版本相同。
   - 〔R-12；OD-01〕
-- [ ] T024 [P] 撰寫 `backend/tests/contract/test_contract_site.py`。
+- [ ] T025 [P] 撰寫 `backend/tests/contract/test_contract_site.py`。
 
   全站層：
   - `create_app(...).openapi()` 與合併後的全站契約以既有 `diff_openapi`（`backend/tests/contract/conftest.py:135`）完整比對，結果要是空清單。
@@ -230,13 +243,16 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 全站完整性由本檔的全站層比對承擔，001 原有的每一項斷言都要保留。
 
   〔R-12；OD-01；FR-053、FR-054〕
-- [ ] T025 [P] 擴充 `backend/tests/unit/shared/test_errors_http.py`。
+- [ ] T026 [P] 擴充 `backend/tests/unit/shared/test_errors_http.py`。
   - 4 個新錯誤碼及其 HTTP 狀態：`BAZI_GENDER_REQUIRED`、`BAZI_GENDER_INVALID`、`BAZI_UNKNOWN_RULE_SETTING` 為 422，`BAZI_RATE_LIMITED` 為 429。
   - 以字面量清單斷言 001 的 21 個錯誤碼及其狀態完全不變。
   - 全集共 25 個。
   - 第 141 行的 `len(ErrorCode) == 21`，依 U-03（2026-12-19 負責人核准）改寫為「001 子集 21 碼不變、全集 25 碼」。
-  - 〔FR-050；R-12〕
-- [ ] T026 [P] 擴充 `backend/tests/unit/shared/http/test_rate_limit.py`，測依前綴分桶。
+  - 同檔另兩處依 SPEC-002（2026-12-19 負責人核准，只擴充不放寬）改寫：
+    - 第 139–140 行以 001 契約比對整個 `ErrorCode`：改為 001 契約的 21 碼（順序與值）是全集的前 21 碼且不變，全集 25 碼與 002 契約的 `ErrorCode.enum` 相同。
+    - 第 158–174 行 `test_error_models_match_contract_components`：`ErrorCode`、`ErrorDetails` 改比對 002 契約（全站版本），並斷言 001 契約版本的列舉值與欄位全數保留；其餘 schema（`ErrorResponse`、`ErrorBody`、`AmbiguousTimeCandidate`、`Occurrence`、`UtcOffset`）照舊比對 001 契約。
+  - 〔FR-050；R-12；SPEC-002〕
+- [ ] T027 [P] 擴充 `backend/tests/unit/shared/http/test_rate_limit.py`，測依前綴分桶。
 
   兩桶互不消耗：
   - 同一來源用盡 `/api/v1/calendar/` 的額度後，`/api/v1/bazi/` 仍可通過；反向亦同。
@@ -252,38 +268,40 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 兩前綴以外的路徑（`/api/v1/calendar/`、404 路徑、`/docs` 等）維持共用曆法 bucket、回 `CAL_RATE_LIMITED`，行為不變（U-02，2026-12-19 核准）。
 
   〔OD-08；FR-050、FR-054；SC-012；R-12〕
-- [ ] T027 [P] 擴充 `backend/tests/unit/shared/http/test_body_limit.py` 與 `backend/tests/unit/shared/test_config.py`。
+- [ ] T028 [P] 擴充 `backend/tests/unit/shared/http/test_body_limit.py` 與 `backend/tests/unit/shared/test_config.py`。
   - `body_limit_overrides` 含 `("/api/v1/bazi/", 4096)`，且優先於 `HBOF_MAX_BODY_BYTES`。
   - `/api/v1/bazi/chart` 本文 4,096 bytes 通過大小檢查；4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`。
   - 沒有 `Content-Length` 的分塊傳輸超過上限時，同樣回 413。
-  - 〔OD-08；R-12〕
-- [ ] T028 確認 T022～T027 為 Red。
+  - `backend/tests/unit/shared/test_config.py:274–276` 的 `body_limit_overrides` 精確斷言，依 SPEC-002（2026-12-19 負責人核准，只擴充不放寬）改為：保留 `(CALENDAR_API_PREFIX, CALENDAR_MAX_BODY_BYTES)`，新增 `("/api/v1/bazi/", 4096)`；同函式其餘斷言不改。
+  - 〔OD-08；R-12；SPEC-002〕
+- [ ] T029 確認 T023～T028 為 Red。
   - 掃描器 `scan_bazi_boundary` 與合併函式先建 `raise NotImplementedError` 樁；錯誤碼與設定以斷言失敗呈現。
   - 記錄 Red。
   - 〔憲法紅燈先行〕
-- [ ] T029 [P] 實作 `backend/tests/unit/test_architecture_boundaries.py` 中的 `scan_bazi_boundary`，並接上 ruff 既有的 TID251 設定。
-  - 不修改 `backend/pyproject.toml` 的既有禁令。
-  - 〔R-01〕
-- [ ] T030 [P] 在 `backend/tests/contract/conftest.py` 實作合併函式與 fixture `site_contract`（讀 001、002 兩份契約），以及模組層比對的 helper。
+- [ ] T030 [P] 實作 `backend/tests/unit/test_architecture_boundaries.py` 中的 `scan_bazi_boundary`，並在 `scan_calendar_boundary` 加入 T023 的唯一配對放行（SPEC-002）。
+  - `CALENDAR_API_IMPORTERS` 維持 `{"hbof.main"}`。
+  - `hbof.bazi.*` 內部路徑的禁令只由 AST 測試強制；Ruff `TID251` 維持只對 001 內部子模組的禁令，不修改 `backend/pyproject.toml`（SPEC-006）。
+  - 〔R-01；SPEC-002、SPEC-006〕
+- [ ] T031 [P] 在 `backend/tests/contract/conftest.py` 實作合併函式與 fixture `site_contract`（讀 001、002 兩份契約），以及模組層比對的 helper。
   - `diff_openapi` 本身的規則不改。
   - 〔R-12〕
-- [ ] T031 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`，並加入狀態對應。
+- [ ] T032 [P] 在 `backend/src/hbof/shared/errors.py` 的 `ErrorCode` 新增 4 個 `BAZI_*`，並加入狀態對應。
   - 001 的錯誤碼與對應不動。
   - 〔FR-050；R-12〕
-- [ ] T032 修改 `backend/src/hbof/shared/http/rate_limit.py`：`RateLimitMiddleware` 依路徑前綴選擇 token bucket 與錯誤碼。
+- [ ] T033 修改 `backend/src/hbof/shared/http/rate_limit.py`：`RateLimitMiddleware` 依路徑前綴選擇 token bucket 與錯誤碼。
   - 兩組 bucket 共用同一組 `AppSettings` 限流值，不新增環境變數。
   - 必要時同步 `backend/src/hbof/main.py` 中介層的組裝。
   - 〔OD-08；R-12〕
-- [ ] T033 [P] 在 `backend/src/hbof/shared/config.py` 新增 `BAZI_API_PREFIX = "/api/v1/bazi/"`、`BAZI_MAX_BODY_BYTES = 4 * 1024`，並把它加入 `body_limit_overrides`。
+- [ ] T034 [P] 在 `backend/src/hbof/shared/config.py` 新增 `BAZI_API_PREFIX = "/api/v1/bazi/"`、`BAZI_MAX_BODY_BYTES = 4 * 1024`，並把它加入 `body_limit_overrides`。
   - 〔OD-08；R-12〕
 
 ### 2C. `hbof.bazi` 骨架：代碼、模型、設定、版本、錯誤、服務與路由
 
-- [ ] T034 [P] 撰寫 `backend/tests/unit/bazi/test_codes.py`：`hbof.bazi.domain.codes` 中每個列舉的值集合，必須等於 `specs/002-bazi-chart/contracts/openapi.json` 對應 schema 的 `enum`（測試解析契約 JSON），且與 data-model §1.1～§1.19 一致。
+- [ ] T035 [P] 撰寫 `backend/tests/unit/bazi/test_codes.py`：`hbof.bazi.domain.codes` 中每個列舉的值集合，必須等於 `specs/002-bazi-chart/contracts/openapi.json` 對應 schema 的 `enum`（測試解析契約 JSON），且與 data-model §1.1～§1.19 一致。
   - 涵蓋 `TenGod`、`QiPosition`、`GrowthStage`、`NayinCode`、`PillarPosition`、`RelationType`、`FuyinType`、`ShenshaCode`、`GejuName`、從格與化氣代碼（含 `CongGates` a–g、`HuaqiGates` 1、2、3、4、5a、5b、6、7）、流年歸屬與段狀態、`EventType`、`EventTargetKind`、`UndeterminedReason`、`PartialBasis`、提示代碼、`BaziErrorCode`。
   - 代碼只能是語言中立的識別字（正則 `^[A-Z0-9_]+$` 或契約列舉原值）。
   - 〔FR-042、FR-047；data-model §1〕
-- [ ] T035 [P] 撰寫 `backend/tests/unit/bazi/test_settings.py`。
+- [ ] T036 [P] 撰寫 `backend/tests/unit/bazi/test_settings.py`。
 
   設定項目與預設：
   - 共 15 個鍵：13 項可切換，加 2 項固定（`xiaoyun=not_shown`、`fuyin_scope=natal_included`）。
@@ -303,20 +321,20 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   錯誤判定順序：性別必填 → 性別值 → `bazi_settings` → 曆法層。例如缺性別且時區不合法時，回 `BAZI_GENDER_REQUIRED`。
 
   〔FR-040、FR-041、FR-050；US7 #8；R-05〕
-- [ ] T036 [P] 撰寫 `backend/tests/unit/bazi/test_rule_version.py`。
+- [ ] T037 [P] 撰寫 `backend/tests/unit/bazi/test_rule_version.py`。
   - `BAZI_RULE_VERSION == "1.0.0"`，`BAZI_MATERIAL_VERSION == "2.4.6"`。
   - 版本摘要：完整八字設定的正規化 JSON 取 SHA-256，取法與長度比照 001 `version_summary_code`。預期值由測試以 `hashlib` 對字面量 JSON 字串自行計算，不呼叫系統的正規化函式。
   - 只要任一設定不同，摘要就不同；鍵的順序不影響摘要。
-  - 實作不得 import 曆法內部套件（由 T022 把關）。
+  - 實作不得 import 曆法內部套件（由 T023 把關）。
   - 〔FR-041、FR-042；US1 #5；R-04〕
-- [ ] T037 [P] 撰寫 `backend/tests/unit/bazi/test_public_interface.py`。
+- [ ] T038 [P] 撰寫 `backend/tests/unit/bazi/test_public_interface.py`。
   - `hbof.bazi.__all__` 等於 002 `contracts/python-interface.md` §1 的匯入清單；測試直接解析契約文件（比照 001 T082 的作法）。
   - `BaziService` 的方法 `chart`、`rule_version`、`default_settings` 的簽章符合 §3。
   - `BaziChartInput(moment, gender, bazi_settings)` 符合 §3.1。
   - `BaziError` 帶 `code` 與白名單 `details`。
   - `import hbof.bazi` 不載入 FastAPI。
   - 〔FR-053；python-interface §1、§3、§4〕
-- [ ] T038 [P] 撰寫 `backend/tests/contract/test_contract_bazi_errors.py`，以 HTTP 呼叫 `POST /api/v1/bazi/chart`。
+- [ ] T039 [P] 撰寫 `backend/tests/contract/test_contract_bazi_errors.py`，以 HTTP 呼叫 `POST /api/v1/bazi/chart`。
 
   錯誤碼：
   - 16 個錯誤碼（12 個 `CAL_*` 領域碼、4 個 `BAZI_*`）逐一觸發。
@@ -333,45 +351,46 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 所有錯誤回應都通過 002 契約的 `ErrorResponse` 驗證。
   - 錯誤時不產出任何命盤欄位。
   - 回應本文不回顯出生時刻、經度、性別或時區名稱。
-  - 錯誤順序與 T035 相同（以 HTTP 驗證）。
+  - 錯誤順序與 T036 相同（以 HTTP 驗證）。
 
   〔FR-004、FR-050、FR-051、FR-054；SC-008；US5 #4；R-05、R-12〕
-- [ ] T039 [P] 建立字面量 fixture 模組 `backend/tests/reference/fixtures/bazi_material_cases.py`，並撰寫 `backend/tests/reference/test_bazi_fixture_provenance.py`。
+- [ ] T040 [P] 建立字面量 fixture 模組 `backend/tests/reference/fixtures/bazi_material_cases.py`，並撰寫 `backend/tests/reference/test_bazi_fixture_provenance.py`。
   - 模組先收錄 §18.1 示範命盤（1990-05-15 10:30 Asia/Taipei、男）、§19 案例 1–6、US1 #3（2024-02-10 23:30）。
   - 每筆 case 都附 provenance：素材檔名、章節、版本 2.4.6，或「spec 情境編號／合成」。
   - provenance 測試檢查每筆 case 欄位齊全，且不含任何真實個資欄位（例如姓名）。
   - 後續 Story 會在同一模組追加 case。
   - 〔FR-052；R-13「素材案例」〕
-- [ ] T040 確認 T034～T039 為 Red。
+- [ ] T041 確認 T035～T040 為 Red。
   - 在 `backend/src/hbof/bazi/domain/{codes,errors,rule_version,settings,models}.py`、`backend/src/hbof/bazi/application/service.py`、`backend/src/hbof/bazi/api/{schemas,router}.py` 建立樁，未實作的部分 `raise NotImplementedError`。
+  - T040 的 provenance 自檢屬夾具結構檢查，fixture 建好即通過，不要求 Red；照實記錄首次結果。
   - 記錄 Red。
   - 〔憲法紅燈先行〕
-- [ ] T041 [P] 實作 `backend/src/hbof/bazi/domain/codes.py`：data-model §1 的全部代碼都寫成 `StrEnum`。
+- [ ] T042 [P] 實作 `backend/src/hbof/bazi/domain/codes.py`：data-model §1 的全部代碼都寫成 `StrEnum`。
   - 〔FR-042；data-model §1〕
-- [ ] T042 [P] 實作 `backend/src/hbof/bazi/domain/errors.py`：`BaziErrorCode` 與 `BaziError`。
+- [ ] T043 [P] 實作 `backend/src/hbof/bazi/domain/errors.py`：`BaziErrorCode` 與 `BaziError`。
   - `details` 只允許白名單欄位，未知名稱以 `<unknown>` 表示。
   - 〔FR-050、FR-051；data-model §1.19、§4〕
-- [ ] T043 實作 `backend/src/hbof/bazi/domain/rule_version.py` 與 `backend/src/hbof/bazi/domain/settings.py`。
+- [ ] T044 實作 `backend/src/hbof/bazi/domain/rule_version.py` 與 `backend/src/hbof/bazi/domain/settings.py`。
   - 15 項設定的驗證與預設、曆法預設補入、錯誤順序、版本摘要（自行以 `hashlib` 實作，不 import 曆法內部）。
   - 〔FR-003、FR-040、FR-041；R-04、R-05；data-model §1.18、§2.2〕
-- [ ] T044 實作 `backend/src/hbof/bazi/domain/models.py`：data-model §2.1～§2.27 的不可變模型。
+- [ ] T045 實作 `backend/src/hbof/bazi/domain/models.py`：data-model §2.1～§2.27 的不可變模型。
   - 全部是 frozen dataclass，以整數內部單位運算（R-03）；對外以 `Decimal` 與 `Percent(percent, numerator, denominator)` 表示。
   - 每個可為 null 的欄位都要對應 `UndeterminedField`。
   - 〔FR-043、FR-044；R-03、R-06；data-model §0、§2〕
-- [ ] T045 實作 `backend/src/hbof/bazi/api/schemas.py`：Pydantic request／response 模型，產生的 schema 要與 `contracts/openapi.json` 逐欄一致。
+- [ ] T046 實作 `backend/src/hbof/bazi/api/schemas.py`：Pydantic request／response 模型，產生的 schema 要與 `contracts/openapi.json` 逐欄一致。
   - 曆法段直接重用 `hbof.calendar.api.schemas` 的 schema 與序列化函式，不另寫。
   - `bazi_settings` 允許額外欄位進入領域層驗證；`gender` 為可選字串。
   - 〔FR-001、FR-054；R-01、R-05、R-12〕
-- [ ] T046 實作 `backend/src/hbof/bazi/application/service.py` 的 `BaziService` 骨架，並在 `backend/src/hbof/bazi/__init__.py` 匯出 python-interface §1 的清單。
+- [ ] T047 實作 `backend/src/hbof/bazi/application/service.py` 的 `BaziService` 骨架，並在 `backend/src/hbof/bazi/__init__.py` 匯出 python-interface §1 的清單。
   - 流程：依 R-05 順序驗證 → 補曆法預設 → 呼叫 001 `CalendarService.resolve_birth_moment`（`CalendarError` 原碼與原 `details` 透傳）→ 把命盤組裝交給 `domain/chart.py`。組裝目前是樁（`raise NotImplementedError`），由各 Story 逐步完成。
   - 不寫任何含輸入內容的日誌。
   - 〔FR-002、FR-003、FR-004、FR-051、FR-053；R-05、R-21〕
-- [ ] T047 實作 `backend/src/hbof/bazi/api/router.py`，並在 `backend/src/hbof/main.py` 掛載 router、更新 API 標題，以及 `BaziError` 的錯誤處理。
+- [ ] T048 實作 `backend/src/hbof/bazi/api/router.py`，並在 `backend/src/hbof/main.py` 掛載 router、更新 API 標題，以及 `BaziError` 的錯誤處理。
   - `POST /api/v1/bazi/chart` 用同步 `def`；錯誤回應格式與 001 一致。
   - 〔FR-050、FR-054；R-12；python-interface §5〕
-- [ ] T048 確認 Phase 2 的 Green。
-  - T022～T039 全綠，含 T024 全站契約與模組層比對。
-  - 全部既有測試通過；與 T012 基線相比，001 測試只有 T024、T025 依 U-03、U-04 裁決改寫的部分不同，其餘斷言零修改。
+- [ ] T049 確認 Phase 2 的 Green。
+  - T023～T040 全綠，含 T025 全站契約與模組層比對。
+  - 全部既有測試通過；與 T012 基線相比，001 測試只允許已核准的擴充改寫（U-03、U-04、SPEC-002：T014、T023、T025、T026、T028 所列各處），其餘零修改。
   - `uv run ruff check`、`uv run pyright` 通過。
   - 〔憲法驗證誠信〕
 
@@ -391,50 +410,50 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Tests for User Story 1（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T049～T052 須先執行，並記錄失敗（`NotImplementedError` 或斷言失敗）。
+> **RED GATE**：T050～T053 須先執行，並記錄失敗（`NotImplementedError` 或斷言失敗）。
 
-- [ ] T049 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_tables_basic.py`，逐格比對全查表；預期值全部從素材抄成字面量。
+- [ ] T050 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_tables_basic.py`，逐格比對全查表；預期值全部從素材抄成字面量。
   - 十神 10×10（素材 §7.1）。
   - 藏干 12 支，預設軟體版：巳為丙（本氣）、庚（中氣）、戊（餘氣），附各氣位與權重 w（專氣 12、本氣 10、中氣 5、餘氣 3，十分之一單位）（§4.1）。
   - 十二長生 10×12，預設火土同宮（§9）。
   - 納音 60（§5.2），含納音五行。
   - 旬空 60（§11.3）。
   - 〔FR-008～FR-012；SC-002；R-03、R-04〕
-- [ ] T050 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_pillars.py`，以 §18.1 四柱（庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
+- [ ] T051 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_pillars.py`，以 §18.1 四柱（庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
   - 日主：庚、陽金。
   - 每柱：天干、地支、甲子序號、干支五行、陰陽；天干十神（日柱標日主）；藏干列表（含順序、氣位、w、藏干十神）；日主在該柱地支的長生；納音代碼與納音五行；`in_void`（主空亡依日柱旬、輔空亡依年柱旬）。
   - FR-044 證據：十神與長生附日主與對照干支；藏干與納音附查表代碼；空亡附所屬旬。
   - 預期值取 §18.1 與 US1 #1 的字面量。
   - 〔FR-006～FR-012、FR-044；US1 #1；SC-001〕
-- [ ] T051 [P] [US1] 撰寫 `backend/tests/reference/test_bazi_material_cases.py`（以 `reference` marker 標記），使用 T039 的 fixture，以真實 `CalendarService` 取得四柱，再交給 `pillars` 建構函式。
+- [ ] T052 [P] [US1] 撰寫 `backend/tests/reference/test_bazi_material_cases.py`（以 `reference` marker 標記），使用 T040 的 fixture，以真實 `CalendarService` 取得四柱，再交給 `pillars` 建構函式。
   - US1 #2：§19 案例 1–6 的四柱與素材一致（案例 4 為癸卯 乙丑 丁酉 丙午）。
   - US1 #1：§18.1 每柱衍生欄位。
   - US1 #3：2024-02-10 23:30 為甲辰 丙寅 乙巳 丙子，日主乙；晚子時進一日，時干跟隨日柱日干。
   - 〔FR-002、FR-006、FR-007；SC-001；US1 #1–#3〕
-- [ ] T052 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_chart_meta.py`，測 `domain/chart.py` 的中繼資料與旗標延伸。
+- [ ] T053 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_chart_meta.py`，測 `domain/chart.py` 的中繼資料與旗標延伸。
   - US1 #5：`settings_applied` 列出曆法 5 項加八字 15 項（含預設值）、`BAZI_RULE_VERSION`、`BAZI_MATERIAL_VERSION`、八字版本摘要、曆法 `RuleManifest` 原樣內嵌。
   - FR-049：固定的文化提示代碼一律出現。
   - FR-005：曆法層的邊界旗標與限制說明原樣保留，並延伸列出八字層的受影響欄位；例如 `NEAR_JIE_TRANSITION` 延伸到月柱衍生欄位與 `/five_element_distribution`（data-model §2.26 的字面量清單）。
   - FR-043：輸出沒有任何時間戳、請求識別碼或隨時間變動的鍵。
   - US1 #4 的柱層部分：只改性別時，四柱、每柱衍生欄位與設定摘要完全相同。
   - 〔FR-005、FR-041、FR-043、FR-049；US1 #4、#5〕
-- [ ] T053 [US1] 確認 Red。
-  - 在 `backend/src/hbof/bazi/domain/tables/{hidden_stems,ten_gods,growth,nayin,xunkong}.py`、`backend/src/hbof/bazi/domain/pillars.py`、`backend/src/hbof/bazi/domain/chart.py` 建立樁（`raise NotImplementedError`），再執行 T049～T052 並記錄。
+- [ ] T054 [US1] 確認 Red。
+  - 在 `backend/src/hbof/bazi/domain/tables/{hidden_stems,ten_gods,growth,nayin,xunkong}.py`、`backend/src/hbof/bazi/domain/pillars.py`、`backend/src/hbof/bazi/domain/chart.py` 建立樁（`raise NotImplementedError`），再執行 T050～T053 並記錄。
 
 ### Implementation for User Story 1
 
-- [ ] T054 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/hidden_stems.py`（預設軟體版藏干與氣位、w）與 `backend/src/hbof/bazi/domain/tables/ten_gods.py`（十神 10×10）。
+- [ ] T055 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/hidden_stems.py`（預設軟體版藏干與氣位、w）與 `backend/src/hbof/bazi/domain/tables/ten_gods.py`（十神 10×10）。
   - 皆為不可變常數。
   - 〔FR-008、FR-009；R-03、R-04〕
-- [ ] T055 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/growth.py`（預設火土同宮）、`backend/src/hbof/bazi/domain/tables/nayin.py`、`backend/src/hbof/bazi/domain/tables/xunkong.py`。
+- [ ] T056 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/growth.py`（預設火土同宮）、`backend/src/hbof/bazi/domain/tables/nayin.py`、`backend/src/hbof/bazi/domain/tables/xunkong.py`。
   - 〔FR-010～FR-012；R-04〕
-- [ ] T056 [US1] 實作 `backend/src/hbof/bazi/domain/pillars.py`：`DayMaster`、`PillarDetail`、`HiddenStem`、`VoidResult` 的建構，以及 FR-044 證據。
+- [ ] T057 [US1] 實作 `backend/src/hbof/bazi/domain/pillars.py`：`DayMaster`、`PillarDetail`、`HiddenStem`、`VoidResult` 的建構，以及 FR-044 證據。
   - 干支工具只用 `hbof.calendar` 公開匯出的 `ganzhi_of`。
   - 〔FR-006～FR-012、FR-033、FR-044；data-model §2.6～§2.8、§2.11〕
-- [ ] T057 [US1] 在 `backend/src/hbof/bazi/domain/chart.py` 實作 `BaziMeta` 組裝、提示代碼與 `BoundaryFlagExtension`。
+- [ ] T058 [US1] 在 `backend/src/hbof/bazi/domain/chart.py` 實作 `BaziMeta` 組裝、提示代碼與 `BoundaryFlagExtension`。
   - 各衍生區段（整盤結構、關係、神煞、格局、大運、流年）此時仍是樁。
   - 〔FR-005、FR-041、FR-049；data-model §2.3、§2.26〕
-- [ ] T058 [US1] 確認 US1 Green：T049～T052 全綠，ruff 與 pyright 通過，記錄。
+- [ ] T059 [US1] 確認 US1 Green：T050～T053 全綠，ruff 與 pyright 通過，記錄。
 
 **Checkpoint（MVP）**:
 - 四柱與每柱衍生欄位可在領域層產出，並以素材 §18.1、§19 驗證。
@@ -451,18 +470,18 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Tests for User Story 2（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T059～T064 須先執行並記錄失敗。
+> **RED GATE**：T060～T065 須先執行並記錄失敗。
 
-- [ ] T059 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_structure.py`。
+- [ ] T060 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_structure.py`。
   - 日主通根：柱位、藏干、氣位、w，以及本氣根（含專氣）與中氣、餘氣根的區分。
   - US2 #3：十神計數的加權值（年、月、時天干各計 1，藏干依 w）與不加權次數兩欄，日干不計入。
   - US2 #4：五行分佈為木 5、火 35、土 22.5、金 52.5、水 3。內部以二十分之一為單位，月支藏干乘 3/2。占比以 half-up 捨入到一位小數，並附整數分子與分母。
   - 預期值取 spec 情境的字面量，以及測試內逐項列出的手算明細。
   - 〔FR-013～FR-015、FR-044；SC-002；US2 #3、#4；R-03〕
-- [ ] T060 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations_tables.py`，從素材 §10.1～§10.3 抄字面量，逐一窮舉每種關係的全部組合。
+- [ ] T061 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations_tables.py`，從素材 §10.1～§10.3 抄字面量，逐一窮舉每種關係的全部組合。
   - 涵蓋：天干五合、天干沖、地支六合、六沖、六害、六破、三刑兩兩、子卯刑、自刑、三合、三會、寅巳申與丑戌未整組、半合、拱合。
   - 〔FR-016；SC-002；R-10〕
-- [ ] T061 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations.py`，測原局偵測。
+- [ ] T062 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations.py`，測原局偵測。
   - US2 #2：§18.1 只有一筆原局伏吟（月–時），沒有其他一般關係。
   - US2 #5：子丑六合，化五行候選為土，成化狀態固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`。
   - US2 #6：申辰拱子與半合分列；虛拱的子不參與沖、刑、害、破或神煞。
@@ -471,42 +490,45 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 成局時只列一筆，抑制其子集的半合與拱合。
   - 任何關係都不帶真化、假化、合絆等分級。
   - 〔FR-016～FR-018；US2 #2、#5–#8；Edge Cases「原局重複柱」「關係重疊」「拱合的虛支」〕
-- [ ] T062 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_core.py`。
+- [ ] T063 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_core.py`。
   - 核心集每一項至少一個正例、一個反例，查法依素材 §11.1 抄成字面量表。
   - US2 #1：§18.1 恰成立 8 項，另有 2 個自坐旗標（將星年支、華蓋日支），並附來源組、日上見與口徑註記。
   - 預設查法：三合系神煞基準、羊刃取「祿前一位」、天德四仲月取「換支版」（US7 #11 的預設部分）。
+  - SC-002：將星、華蓋自坐的排除與計入兩種口徑（`shensha_self_seat=include` 在本 Story 實作，SPEC-003）。
   - 輸出沒有吉凶、強弱、喜忌或吉凶煞分類欄位。
   - 〔FR-019、FR-024；SC-002；US2 #1；US7 #11（預設）〕
-- [ ] T063 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_extended.py`。
+- [ ] T064 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_extended.py`。
   - 擴充集每一項至少一個正例、一個反例（素材 §11.4）。
   - US2 #9：擴充集，學堂用子平本，童子煞關閉。
   - US2 #10：童子煞開啟，另成立兩筆並標「民間說法」。
-  - US2 #11：學堂整柱本。
-  - US2 #12：月支自坐血刃旗標。
-  - US2 #13、#14：血刃年支版。
+  - US2 #11：學堂整柱本（月柱、時柱成立，詞館仍不成立）；納音本以年柱納音路旁土（土）查學堂戊申、詞館丁亥，皆不成立。
+  - US2 #12：月支自坐血刃旗標；學堂納音本、年柱辛巳（白蠟金）而其他三柱沒有辛巳時，輸出「年柱自坐學堂（納音本）」旗標；神煞自坐設為「計入自坐」（`shensha_self_seat=include`）時，兩者都改列為命中並標明自坐。
+  - US2 #13、#14：血刃年支版；#14 的年支自坐旗標、日支也為巳時日支命中且年支自坐旗標仍輸出，以及「計入自坐」時年柱改列為命中並標明自坐（亥年同理）。
+  - SC-002：學堂與詞館三套查法各自正反例及三種配對，含整柱本詞館「癸見壬戌」。
   - 學堂查法三套，皆附查法代碼。
   - 神煞集合為核心集時，擴充設定照常記錄，但不產生輸出。
   - 日干系項目查到自身柱。
-  - 〔FR-020～FR-024；SC-002；US2 #9–#14；Edge Cases「擴充神煞的設定組合」「擴充神煞查到自身柱」〕
-- [ ] T064 [P] [US2] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的通根、十神計數、五行分佈、關係與伏吟、神煞（核心集，以及擴充集預設與整柱本）。
-  - 預期值取 T039 fixture 的字面量，並把本 Story 用到的 case 補進 fixture 模組。
+  - 〔FR-020～FR-024、FR-040；SC-002；US2 #9–#14；Edge Cases「擴充神煞的設定組合」「擴充神煞查到自身柱」；SPEC-003〕
+- [ ] T065 [P] [US2] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的通根、十神計數、五行分佈、關係與伏吟、神煞（核心集，以及擴充集預設與整柱本）。
+  - 預期值取 T040 fixture 的字面量，並把本 Story 用到的 case 補進 fixture 模組。
   - 〔SC-001；US2 #1–#4、#9–#11、#13〕
-- [ ] T065 [US2] 確認 Red。
-  - 在 `backend/src/hbof/bazi/domain/{structure,relations,shensha}.py` 與 `backend/src/hbof/bazi/domain/tables/{relations,shensha}.py` 建樁，執行 T059～T064 並記錄。
+- [ ] T066 [US2] 確認 Red。
+  - 在 `backend/src/hbof/bazi/domain/{structure,relations,shensha}.py` 與 `backend/src/hbof/bazi/domain/tables/{relations,shensha}.py` 建樁，執行 T060～T065 並記錄。
 
 ### Implementation for User Story 2
 
-- [ ] T066 [P] [US2] 實作 `backend/src/hbof/bazi/domain/structure.py`：通根、十神計數、五行分佈，全部用整數單位與交叉相乘比較。
+- [ ] T067 [P] [US2] 實作 `backend/src/hbof/bazi/domain/structure.py`：通根、十神計數、五行分佈，全部用整數單位與交叉相乘比較。
   - 〔FR-013～FR-015；R-03；data-model §2.9、§2.10、§2.12〕
-- [ ] T067 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/relations.py`：兩兩關係表與三支關係表。原局、大運、流年共用這一份。
+- [ ] T068 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/relations.py`：兩兩關係表與三支關係表。原局、大運、流年共用這一份。
   - 〔FR-016；R-10〕
-- [ ] T068 [US2] 實作 `backend/src/hbof/bazi/domain/relations.py`：原局偵測、成局抑制、拱合虛支隔離、伏吟分欄、固定的成化狀態。
+- [ ] T069 [US2] 實作 `backend/src/hbof/bazi/domain/relations.py`：原局偵測、成局抑制、拱合虛支隔離、伏吟分欄、固定的成化狀態。
   - 〔FR-016～FR-018；R-10；data-model §2.13、§2.14〕
-- [ ] T069 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/shensha.py`：核心集與擴充集的查法表，含學堂三套、血刃兩版、童子煞季節表。
+- [ ] T070 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/shensha.py`：核心集與擴充集的查法表，含學堂三套、血刃兩版、童子煞季節表。
   - 〔FR-019～FR-023；R-04〕
-- [ ] T070 [US2] 實作 `backend/src/hbof/bazi/domain/shensha.py`：命中、自坐旗標、日上見、口徑註記與設定開關。只輸出代碼。
-  - 〔FR-019～FR-024；data-model §2.15〕
-- [ ] T071 [US2] 確認 US2 Green：T059～T064 全綠，T049～T052 不退步，ruff 與 pyright 通過，記錄。
+- [ ] T071 [US2] 實作 `backend/src/hbof/bazi/domain/shensha.py`：命中、自坐旗標、日上見、口徑註記與設定開關。只輸出代碼。
+  - 含神煞自坐「計入自坐」（`shensha_self_seat=include`）：核心集與擴充集一體適用，改列為命中並標明自坐（SPEC-003，由 Phase 9 移入本 Story）。
+  - 〔FR-019～FR-024、FR-040；data-model §2.15；SPEC-003〕
+- [ ] T072 [US2] 確認 US2 Green：T060～T065 全綠，T050～T053 不退步，ruff 與 pyright 通過，記錄。
 
 **Checkpoint**: 整盤結構、關係與神煞可在領域層獨立驗證。
 
@@ -520,9 +542,9 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Tests for User Story 3（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T072～T078 須先執行並記錄失敗。
+> **RED GATE**：T073～T079 須先執行並記錄失敗。
 
-- [ ] T072 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_dayun_sequence.py`。
+- [ ] T073 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_dayun_sequence.py`。
   - 四種性別與年干陰陽組合的方向。
   - US3 #1：§18.1（年干庚陽、男）順行，10 步為壬午、癸未、甲申、乙酉…。
   - US3 #2：同一時刻改為女則逆行，10 步為庚辰、己卯、戊寅、丁丑、丙子、乙亥、甲戌、癸…。
@@ -530,7 +552,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 序號運算超過 2100 年也成立。
   - 預期序列取 spec 字面量與素材 §5.2 甲子表。
   - 〔FR-028、FR-032、FR-033；SC-002；US3 #1、#2；Edge Cases「大運與流年超過 2100 年」〕
-- [ ] T073 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_qiyun_conversion.py`（純函式，輸入為字面量秒差 S）。
+- [ ] T074 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_qiyun_conversion.py`（純函式，輸入為字面量秒差 S）。
   - 分鐘法：m = (S+30)//60；年 = m//4320、月 = (m%4320)//360、日 = (m%360)//12、時 = (m%12)×2（US3 #3）。
   - US3 #16 的秒數邊界：29、30、31 秒驗證分鐘法 half-up；7,199、7,200 秒驗證時辰法 `S//7200` 的整商邊界。
   - 時辰法：總天數 = q×10，30 天為一個月，12 個月為一年；時恆為 0（US7 #6）。
@@ -538,7 +560,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 整歲簡法：整天數除以三，餘一天捨、餘兩天進一年，再加一；`shorthand_label` 只在「起運顯示」設為簡法時輸出。
   - `seconds_diff` 與 `minutes_diff` 分別依兩種方法給值。
   - 〔FR-029、FR-031；SC-002；US3 #3、#5、#16；US7 #6；OD-05；R-07〕
-- [ ] T074 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_jiaoyun_dates.py`，以 naive `clock_local` 字面量做曆法加法。
+- [ ] T075 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_jiaoyun_dates.py`，以 naive `clock_local` 字面量做曆法加法。
   - 加法順序：年 → 曆法月 → 天 → 時。
   - US3 #4：1 月 31 日加 1 個月夾到 2 月底（平年 28 日、閏年 29 日）。
   - 2 月 29 日加年遇平年取 2 月 28 日。
@@ -549,7 +571,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 起點跨日一例。
   - 各步的實歲、虛歲、西元年起訖（data-model §2.22）。
   - 〔FR-030、FR-031、FR-032；SC-002；US3 #4、#17；OD-05；R-07 第 4、6 點；R-08；Edge Cases「月底夾日與閏日」〕
-- [ ] T075 [P] [US3] 撰寫 `backend/tests/reference/test_bazi_dayun_reference.py`（`reference` marker）。
+- [ ] T076 [P] [US3] 撰寫 `backend/tests/reference/test_bazi_dayun_reference.py`（`reference` marker）。
 
   預期值來源：
   - 預期值一律由 `solar_terms.csv` 的參考節時刻，經測試檔內獨立寫成的折算與曆法加法函式推得；該函式不 import `hbof.bazi`。
@@ -565,10 +587,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
   SC-005：
   - 至少 50 個「節」交接（含 1900 與 2100 年附近），前後各 1 分鐘，兩種年界都排盤。
-  - 年柱、月柱、月柱衍生欄位與大運序列彼此不矛盾。
+  - 年柱、月柱、月柱衍生欄位、五行分佈與大運序列彼此不矛盾。
+  - 五行分佈另比對預期值，由測試檔內獨立寫成的計分函式（字面量藏干表與權重，不 import `hbof.bazi`）推得（SPEC-004）。
+  - 格局名稱要等格局層完成，由 Phase 6 的 T096 補上（SPEC-004）。
 
   〔FR-029、FR-030；SC-004、SC-005；US3 #6、#15、#16；OD-05；R-07、R-13；Edge Cases「出生時刻恰等於節交接分鐘」「支援範圍端點」〕
-- [ ] T076 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_events.py`。
+- [ ] T077 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_events.py`。
 
   範圍與干支：
   - 範圍自出生所屬的立春年，至第 10 步結束的西元年（US3 #10）。
@@ -586,7 +610,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   所有列都不含吉凶標籤、喜忌方向或事件斷言。
 
   〔FR-034～FR-036；SC-014；US3 #7–#12；R-09、R-10〕
-- [ ] T077 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_segments.py`，以 `[L, U)` 界限的字面量合成資料測 R-09 分段。
+- [ ] T078 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_segments.py`，以 `[L, U)` 界限的字面量合成資料測 R-09 分段。
   - US3 #13：唯一交運時刻落在年中。
   - US3 #14：合成甲辰年，交運區間 7/1 08:00～11/1 08:00，9 月屬「歸屬未定」並列兩種可能。
   - 跨年區間（12/20 08:00～次年 1/5 12:00）兩年都標換運年。
@@ -595,37 +619,37 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 每個界限的前一小時、界上、後一小時。
   - L = U 時不產生未定段。
   - 〔FR-034、FR-035；SC-014；US3 #13、#14；R-09；Edge Cases「換運年」〕
-- [ ] T078 [P] [US3] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的 10 步大運干支，以及起運與交運日期。
-  - 起運與交運的預期值依 T075 的獨立折算函式，由 `solar_terms.csv` 的 1990 立夏與芒種推得。
+- [ ] T079 [P] [US3] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的 10 步大運干支，以及起運與交運日期。
+  - 起運與交運的預期值依 T076 的獨立折算函式，由 `solar_terms.csv` 的 1990 立夏與芒種推得。
   - 〔SC-001、SC-004；US3 #1〕
-- [ ] T079 [US3] 確認 Red。
-  - 在 `backend/src/hbof/bazi/domain/{dayun,liunian}.py` 建樁，執行 T072～T078 並記錄。
+- [ ] T080 [US3] 確認 Red。
+  - 在 `backend/src/hbof/bazi/domain/{dayun,liunian}.py` 建樁，執行 T073～T079 並記錄。
 
 ### Implementation for User Story 3
 
-- [ ] T080 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作方向、10 步干支序列（只用公開的 `ganzhi_offset`）與童限列骨架。
+- [ ] T081 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作方向、10 步干支序列（只用公開的 `ganzhi_offset`）與童限列骨架。
   - 〔FR-028、FR-032、FR-033；R-07 第 1 點〕
-- [ ] T081 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作起運。
+- [ ] T082 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作起運。
   - 以 `MomentInstant.instant_utc`（含秒）呼叫 `CalendarService.jie_interval_at` 選節，求非負秒差 S。
   - 實作分鐘法與時辰法折算、起運標籤、虛歲與整歲簡法。
   - 等級 A 為單一分鐘（L = U）。
   - 〔FR-029、FR-031；OD-05；R-07 第 2、3 點〕
-- [ ] T082 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作交運日期。
+- [ ] T083 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作交運日期。
   - 從 `clock_local` 出發，依序做年 → 月 → 天 → 時的曆法加法，月底夾日，最後捨去分鐘。
   - 各步與第 10 步結束界的 `real_age`、`virtual_age_range`、`year_range`。
   - 形狀依 `YMDRange`、`IntRange`（等級 A 時 `is_unique=true`）。
   - 〔FR-030～FR-032；OD-05；R-07 第 4、6 點；R-08；data-model §2.21、§2.22〕
-- [ ] T083 [US3] 實作 `backend/src/hbof/bazi/domain/liunian.py`。
+- [ ] T084 [US3] 實作 `backend/src/hbof/bazi/domain/liunian.py`。
   - 範圍、`year_ganzhi` 干支（公開匯出）、天干十神。
   - 以 `[Y-01-01, Y+1-01-01)` 裁切界限，產生分段與歸屬（大運序號、`CHILDHOOD`、`OUT_OF_RANGE`）。
-  - 事件以 T067 的共用關係表查詢。
+  - 事件以 T068 的共用關係表查詢。
   - 不讀系統時鐘。
   - 〔FR-034～FR-036、FR-043；R-09、R-10；data-model §2.23〕
-- [ ] T084 [US3] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`。
-  - service 把 `CalendarService`（`jie_interval_at`、`moment_instants`）以參數傳給大運建構；domain 不 import 曆法內部（T022 把關）。
+- [ ] T085 [US3] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`。
+  - service 把 `CalendarService`（`jie_interval_at`、`moment_instants`）以參數傳給大運建構；domain 不 import 曆法內部（T023 把關）。
   - chart.py 接上大運與流年區段。
   - 〔FR-002、FR-053；R-01、R-07〕
-- [ ] T085 [US3] 確認 US3 Green：T072～T078 全綠，先前 Story 的測試不退步，ruff 與 pyright 通過，記錄。
+- [ ] T086 [US3] 確認 US3 Green：T073～T079 全綠，先前 Story 的測試不退步，ruff 與 pyright 通過，記錄。
 
 **Checkpoint**: 大運與流年可在 service 層獨立驗證，起運與交運都通過獨立節氣參考比對。
 
@@ -641,9 +665,9 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Tests for User Story 6（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T086～T098 須先執行並記錄失敗。T094（exhaustive）至少以 `-m exhaustive` 執行一次。
+> **RED GATE**：T087～T100 須先執行並記錄失敗。T095（exhaustive）至少以 `-m exhaustive` 執行一次。
 
-- [ ] T086 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_names.py`。
+- [ ] T087 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_names.py`。
   - 120 種組合的名稱表，依 FR-025 手工抄成字面量。
   - 判定順序與兩項例外（戊日巳月、己日午月）。
   - US6 #1：§18.1 為七殺格（巳中庚透不據以取格）。
@@ -651,12 +675,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US6 #3：乙日寅月等為月劫格。
   - 透干取格：月令本氣不透、中氣或餘氣透時，以透者取格；兩者都透時的處理；比劫透干不取格。
   - 〔FR-025；SC-013；US6 #1–#3；Edge Cases「月令本氣為劫財且非祿位」「透干取格」〕
-- [ ] T087 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_zaqi.py`。
+- [ ] T088 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_zaqi.py`。
   - US6 #4：辰戌丑未月輸出雜氣格與候選清單（透干、會支）。
   - US6 #5：戊日丑月、時干癸時，候選為正財。
   - 沒有比劫以外的透干或會支候選時，以月支本氣暫定並標低信心；本氣為比肩時標 `material_undefined_name`。
   - 〔FR-026；SC-013；US6 #4、#5；Edge Cases「雜氣月」〕
-- [ ] T088 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evidence.py`，對應 R-11 第 1、5 步。
+- [ ] T089 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evidence.py`，對應 R-11 第 1、5 步。
   - E、F、原始印比透根，以及占比的分子分母（整數單位）。
   - 所從排序與並列：E 差恰為 0.5 時不並列，差小於 0.5 時列入。
   - 主從狀態。
@@ -664,76 +688,80 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US6 #16～#19：同分與未定主從的字面量。
   - 門檻等號邊界：F ≤ 0.5／≤ 1.0、E ≥ 3.0、同我 w ≤ 1.5、根 ≥ 0.5、化神根 ≥ 1.5。
   - 〔FR-027；SC-013；US6 #15–#19；R-03、R-11；Edge Cases「從格與化氣判定的邊界」「墓庫支本氣的邊界」〕
-- [ ] T089 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evaluation.py`，對應 R-11 第 6 步。
+- [ ] T090 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evaluation.py`，對應 R-11 第 6 步。
   - 閘門 a～g 的四態：`pass`／`fail`／`not_checked`／`undeterminable`。
   - US6 #6～#10：§19.1 六例的標籤（真從候選、假從候選、不入從）、正格備選與各閘門狀態。
   - 閘門 (g) 在 F = 0.5 時一律通過。
   - 有不可判定閘門時，標籤上限為假從候選（以合成的不可判定輸入測試）。
   - 〔FR-027；SC-013；US6 #6–#10；R-06、R-11〕
-- [ ] T090 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_yinbi_validation.py`，對應 R-11 第 2～4 步。
+- [ ] T091 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_yinbi_validation.py`，對應 R-11 第 2～4 步。
   - US6 #12、#13：B1～B3、R1～R10 逐欄比對七條件 (1)(2)(3)(4)(5a)(5b)(6)(7)、化神根與化神 E、配對等級、合化後的印比值。
   - 合化後的印比值只在合化成功時計算。
   - 不產生日干配對紀錄（日干與年干相同時記爭合）。
   - US6 #14：觸發驗證的命盤，其天干十神、藏干十神、五行分佈、十神計數與干支關係紀錄完全不受影響。以型別（參數型別）與整盤比對兩種方式驗證。
   - 〔FR-027；SC-013；US6 #12–#14；R-11；Edge Cases「印比合化驗證不涉日干」〕
-- [ ] T091 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_huaqi_evaluation.py`。
+- [ ] T092 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_huaqi_evaluation.py`。
   - 閘門 1、2、3、4、5a、5b、6、7 的四態。
   - US6 #11：孫岳例丁壬化木為真化候選。
   - R1、R2 的化氣端。
   - 化氣結果不回寫關係紀錄。
   - 〔FR-027、FR-018；SC-013；US6 #11；R-10、R-11〕
-- [ ] T092 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_content_scan.py`。
+- [ ] T093 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_content_scan.py`。
   - 掃描 `backend/src/hbof/bazi/` 原始碼與 §19.1、B、R 案例的序列化輸出：墓庫排除標記（成局轉化根分支與對應代碼）出現 0 次。
   - 輸出沒有格局成敗、清濁或日主強弱欄位。
   - 〔FR-027、FR-045；SC-013；R-11〕
-- [ ] T093 [P] [US6] 在 `backend/tests/reference/fixtures/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
+- [ ] T094 [P] [US6] 在 `backend/tests/reference/fixtures/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
   - 同時在 `backend/tests/reference/test_bazi_material_cases.py` 追加這些 case 的整盤比對。
   - 〔SC-001、SC-013；R-13「素材案例」〕
-- [ ] T094 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
+- [ ] T095 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
   - 列舉 60 年柱 × 12 月支 × 60 日柱 × 12 時支，共 518,400 盤。
   - 歷史計票（每盤一票）：不入從 480,729、假從候選 23,703、真從候選 13,968。
   - 對外清單的候選行數分佈：一行 387,053、二行 125,260、三行 6,087。
   - 墓庫排除標記出現 0 次。
   - 結果不符時 ⛔：先查實作與 spec 的對應再提報，不得修改預期值或刪減候選。
   - 〔FR-027；SC-013；OD-07；R-14〕
-- [ ] T095 [P] [US6] 撰寫 `backend/tests/contract/test_contract_bazi_chart.py`。
+- [ ] T096 [P] [US6] 擴充 `backend/tests/reference/test_bazi_dayun_reference.py` 的 SC-005 節交接案例（T076 的至少 50 個「節」交接，前後各 1 分鐘、兩種年界），補「格局名稱」斷言（SPEC-004）。
+  - 預期值以 T087 的 120 組字面量名稱表為基礎；透干取格與雜氣格依 FR-025、FR-026 在測試檔內以字面量藏干表獨立推得，不 import `hbof.bazi`，`MUST NOT` 取系統輸出。
+  - 同一張命盤內，格局名稱所據的月支與月柱一致。
+  - 〔FR-025、FR-026；SC-005；R-13；SPEC-004〕
+- [ ] T097 [P] [US6] 撰寫 `backend/tests/contract/test_contract_bazi_chart.py`。
   - US1 #1：§18.1 的 `POST /api/v1/bazi/chart` 回 200；以 002 契約的 response validator 驗證；`result_kind=chart`、`candidates=null`。
   - 回應中的 `calendar` 段與 001 `/api/v1/calendar/birth-moment` 對同一輸入的回應逐欄相同。
   - 農曆輸入（含閏月）、啟用真太陽時、重複時刻選擇、經度等 001 輸入欄位都能透傳。
   - 〔FR-001、FR-002、FR-053、FR-054；US1 #1；R-01、R-02；Edge Cases「農曆輸入」「真太陽時校正」〕
-- [ ] T096 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_http_service_parity.py`：以一組合成輸入比對 HTTP 回應本文與 `BaziService.chart` 的序列化結果，須逐位元相同。US5 完成後再追加部分命盤與候選命盤。
+- [ ] T098 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_http_service_parity.py`：以一組合成輸入比對 HTTP 回應本文與 `BaziService.chart` 的序列化結果，須逐位元相同。US5 完成後再追加部分命盤與候選命盤。
   - 〔FR-053、FR-054；SC-012〕
-- [ ] T097 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_determinism.py`。
+- [ ] T099 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_determinism.py`。
   - 同一輸入重複 1,000 次，序列化結果完全相同。
   - 沿用 001 `backend/tests/integration/test_determinism.py` 的作法，在凍結的不同系統日期下執行，流年範圍不變。
   - 〔FR-043；SC-006〕
-- [ ] T098 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_chart_invariants.py`，以整盤驗證 US1 #4、#5。
+- [ ] T100 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_chart_invariants.py`，以整盤驗證 US1 #4、#5。
   - 只改性別時，只有大運方向、大運序列、起運與交運，以及流年歸屬改變，其餘欄位逐欄相同。
   - 性別不參與任何其他計算。
   - `settings_applied` 完整。
   - 〔FR-041、FR-048；US1 #4、#5〕
-- [ ] T099 [US6] 確認 Red。
-  - 在 `backend/src/hbof/bazi/domain/{geju,cong_huaqi}.py` 與 `backend/src/hbof/bazi/domain/tables/{geju,huaqi_months}.py` 建樁，執行 T086～T098 並記錄。T094 另以 `-m exhaustive` 執行。
+- [ ] T101 [US6] 確認 Red。
+  - 在 `backend/src/hbof/bazi/domain/{geju,cong_huaqi}.py` 與 `backend/src/hbof/bazi/domain/tables/{geju,huaqi_months}.py` 建樁，執行 T087～T100 並記錄。T095 另以 `-m exhaustive` 執行。
 
 ### Implementation for User Story 6
 
-- [ ] T100 [P] [US6] 實作 `backend/src/hbof/bazi/domain/tables/geju.py`（月令名稱表與例外）與 `backend/src/hbof/bazi/domain/tables/huaqi_months.py`（化神月份）。
+- [ ] T102 [P] [US6] 實作 `backend/src/hbof/bazi/domain/tables/geju.py`（月令名稱表與例外）與 `backend/src/hbof/bazi/domain/tables/huaqi_months.py`（化神月份）。
   - 〔FR-025、FR-027；R-04〕
-- [ ] T101 [US6] 實作 `backend/src/hbof/bazi/domain/geju.py`：月令格局名稱與雜氣格候選。
+- [ ] T103 [US6] 實作 `backend/src/hbof/bazi/domain/geju.py`：月令格局名稱與雜氣格候選。
   - 〔FR-025、FR-026；data-model §2.16、§2.17〕
-- [ ] T102 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 1、2 步：`evidence_values`、`combinations`（含 §10.3 成局判定）。
+- [ ] T104 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 1、2 步：`evidence_values`、`combinations`（含 §10.3 成局判定）。
   - 〔FR-027；R-11〕
-- [ ] T103 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 3、4 步：`validate_yinbi_combination`（七條件、配對等級）、`effective_yinbi_roots`（只在合化成功時）。
+- [ ] T105 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 3、4 步：`validate_yinbi_combination`（七條件、配對等級）、`effective_yinbi_roots`（只在合化成功時）。
   - 結果只流向閘門 (d)。
   - 〔FR-027；R-11；data-model §2.19〕
-- [ ] T104 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 5、6 步：`cong_candidates`、`cong_evaluation`、`huaqi_evaluation`，含四態閘門與標籤上限。
+- [ ] T106 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 5、6 步：`cong_candidates`、`cong_evaluation`、`huaqi_evaluation`，含四態閘門與標籤上限。
   - 不實作成局轉化根。
   - 〔FR-027；R-06、R-11；data-model §2.18、§2.20〕
-- [ ] T105 [US6] 在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
+- [ ] T107 [US6] 在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
-- [ ] T106 [US6] 確認 US6 Green。
-  - T086～T098 全綠。
-  - T094 以 `uv run pytest -m exhaustive` 執行一次並記錄耗時。
+- [ ] T108 [US6] 確認 US6 Green。
+  - T087～T100 全綠。
+  - T095 以 `uv run pytest -m exhaustive` 執行一次並記錄耗時。
   - 先前 Story 與 Phase 2 的測試不退步，ruff 與 pyright 通過，記錄。
 
 **Checkpoint**: 完整命盤首度經 HTTP 回傳，通過 002 契約驗證，且與 service 結果一致、具確定性。
@@ -748,23 +776,23 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Tests for User Story 4（MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-> **RED GATE**：T107、T109～T120 須先執行並記錄失敗。T108 是 T107 的實作。
+> **RED GATE**：T109、T111～T122 須先執行並記錄失敗。T110 是 T109 的實作。
 
-- [ ] T107 [US4] 撰寫 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。
+- [ ] T109 [US4] 撰寫 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。
   - 在記憶體中執行 `backend/scripts/export_bazi_ui_fixtures.py` 的匯出函式，結果須與已提交的 `frontend/tests/fixtures/*.json` 逐位元相同；不同即失敗，並提示重新匯出、審查差異。
   - `frontend/tests/fixtures/errors/*.json` 的 17 個手寫錯誤回應（002 端點 16 碼，加上 `CAL_RATE_LIMITED`）都通過 002 契約的 `ErrorResponse` 驗證。
   - 匯出輸入只能是合成資料或素材案例。
   - 〔FR-052；SC-015；R-18〕
-- [ ] T108 [US4] 實作 `backend/scripts/export_bazi_ui_fixtures.py`，呼叫 `BaziService` 匯出 JSON 到 `frontend/tests/fixtures/`，並手寫 `frontend/tests/fixtures/errors/` 的 17 個錯誤回應。
+- [ ] T110 [US4] 實作 `backend/scripts/export_bazi_ui_fixtures.py`，呼叫 `BaziService` 匯出 JSON 到 `frontend/tests/fixtures/`，並手寫 `frontend/tests/fixtures/errors/` 的 17 個錯誤回應。
   - 匯出的情境：§18.1 預設；§18.1 擴充集＋童子煞；2024-02-10 23:30 晚子時；US6 #17 未定主從合成盤。
-  - 執行後 T107 轉綠。
+  - 執行後 T109 轉綠。
   - 〔FR-052；R-18〕
-- [ ] T109 [P] [US4] 撰寫 `frontend/tests/component/labels.spec.ts`。
+- [ ] T111 [P] [US4] 撰寫 `frontend/tests/component/labels.spec.ts`。
   - 由 `src/api/schema.gen.ts` 取出的每個代碼列舉，在 `src/labels/` 都有繁體中文名稱（以型別加執行期雙重檢查）。
   - 17 個錯誤碼各有說明、修正方式與對應欄位：`CAL_AMBIGUOUS_LOCAL_TIME` 讓使用者選較早或較晚；`CAL_ZI_HOUR_UNSPECIFIED` 要求選午夜前後；`BAZI_RATE_LIMITED` 提示稍後再試。
   - 未知錯誤碼與 `API_*` 顯示通用說明。
   - 〔FR-066；SC-015；US4 #7；R-16〕
-- [ ] T110 [P] [US4] 撰寫 `frontend/tests/component/client.spec.ts` 與 `frontend/tests/component/stores.spec.ts`。
+- [ ] T112 [P] [US4] 撰寫 `frontend/tests/component/client.spec.ts` 與 `frontend/tests/component/stores.spec.ts`。
 
   client：
   - 只對固定網址 `/api/v1/bazi/chart` 發 POST，出生資料只在本文。
@@ -776,7 +804,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 重新建立 store 後，表單與命盤都清空。
 
   〔FR-063、FR-069；US4 #10；R-16；Edge Cases「頁面請求進行中再次切換設定或重送」「頁面重新整理或離開」〕
-- [ ] T111 [P] [US4] 撰寫 `frontend/tests/component/BirthForm.spec.ts`。
+- [ ] T113 [P] [US4] 撰寫 `frontend/tests/component/BirthForm.spec.ts`。
 
   欄位（FR-056）：
   - 國曆／農曆，含閏月。
@@ -793,32 +821,32 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   表單不判斷夏令時間、節氣或日期是否存在；所有欄位都有可程式判讀的標籤，錯誤與欄位關聯。
 
   〔FR-056、FR-057、FR-067；US4 #5、#6〕
-- [ ] T112 [P] [US4] 撰寫 `frontend/tests/component/PillarsTable.spec.ts`、`BirthSummary.spec.ts`、`DayMasterRoots.spec.ts`、`TenGodCounts.spec.ts`、`FiveElementDistribution.spec.ts`（皆在 `frontend/tests/component/`），以 T108 的 §18.1 fixture 驅動。
+- [ ] T114 [P] [US4] 撰寫 `frontend/tests/component/PillarsTable.spec.ts`、`BirthSummary.spec.ts`、`DayMasterRoots.spec.ts`、`TenGodCounts.spec.ts`、`FiveElementDistribution.spec.ts`（皆在 `frontend/tests/component/`），以 T110 的 §18.1 fixture 驅動。
   - 四柱表有欄列標頭，列出天干、地支、五行、十神、藏干與十神、長生、納音、空亡。
   - 十神計數分加權、不加權兩欄。
   - 五行分佈標「量化輔助」，以顏色表示的資訊同時有文字。
   - 元件不做任何計算，只顯示 fixture 中的值。
   - 〔FR-055、FR-058、FR-067；SC-015；US4 #1〕
-- [ ] T113 [P] [US4] 撰寫 `frontend/tests/component/RelationsList.spec.ts` 與 `frontend/tests/component/ShenshaList.spec.ts`。
+- [ ] T115 [P] [US4] 撰寫 `frontend/tests/component/RelationsList.spec.ts` 與 `frontend/tests/component/ShenshaList.spec.ts`。
   - 原局伏吟與一般關係分開呈現。
   - 神煞附來源組、日上見與口徑註記，自坐旗標與命中明顯區分。
   - US4 #11：擴充項目分組呈現，每項附「傳統象徵說法，僅供文化參考」，童子煞標「民間說法」。
   - 擴充項目與核心項目使用相同的 class、顏色、字重與圖示（以計算後樣式比對）。
   - 沒有警示色或警告圖示。
   - 〔FR-058、FR-064、FR-065；SC-021；US4 #11〕
-- [ ] T114 [P] [US4] 撰寫 `frontend/tests/component/GejuPanel.spec.ts`、`CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`。
+- [ ] T116 [P] [US4] 撰寫 `frontend/tests/component/GejuPanel.spec.ts`、`CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`。
   - 格局名稱與候選（月劫格、透干取格、雜氣候選）。
   - 從格與化氣判定標「候選、非定論」。
   - 未定主從時逐筆並列，不預選、不合併。
   - 各閘門顯示四態；F、E、占比標為「閘門證據值」。
   - 不以日主強弱的名稱、量表或圖表呈現。
   - 〔FR-058、FR-059、FR-064；SC-015〕
-- [ ] T115 [P] [US4] 撰寫 `frontend/tests/component/DayunTimeline.spec.ts` 與 `frontend/tests/component/LiunianViewer.spec.ts`。
+- [ ] T117 [P] [US4] 撰寫 `frontend/tests/component/DayunTimeline.spec.ts` 與 `frontend/tests/component/LiunianViewer.spec.ts`。
   - DayunTimeline：顯示童限列、起運標籤與交運日期。US4 #2：預設顯示 8 步，切換為 10 步時多出庚寅、辛卯，且不呼叫 client（以 spy 驗證）。
   - LiunianViewer：US4 #3：選擇任一年份後，顯示干支、十神、所屬大運分段與事件；天剋地沖分兩向；原局事件另列一次。
   - 預選當年只影響顯示，不觸發請求。
   - 〔FR-058、FR-062；SC-015；US4 #2、#3〕
-- [ ] T116 [P] [US4] 撰寫 `frontend/tests/component/ChartView.spec.ts`、`CulturalNotice.spec.ts`、`VersionSummary.spec.ts`、`BoundaryNotices.spec.ts`、`ErrorPanel.spec.ts`、`NextModulesNav.spec.ts`。
+- [ ] T118 [P] [US4] 撰寫 `frontend/tests/component/ChartView.spec.ts`、`CulturalNotice.spec.ts`、`VersionSummary.spec.ts`、`BoundaryNotices.spec.ts`、`ErrorPanel.spec.ts`、`NextModulesNav.spec.ts`。
   - 文化提示固定顯示，不可關閉。
   - 版本摘要列出素材版本、八字與曆法規則版本，以及採用設定。
   - 邊界旗標與限制說明以繁體中文呈現，並列出受影響欄位。
@@ -827,11 +855,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 載入完成與錯誤以 `aria-live` 宣告。
   - US4 #4：畫面沒有日主強弱、用神、喜忌、成敗或解讀段落。
   - 〔FR-058、FR-059、FR-061、FR-064、FR-066、FR-067；SC-015；US4 #4、#7〕
-- [ ] T117 [P] [US4] 建立 `frontend/tests/requirements-map.ts`，並撰寫 `frontend/tests/component/requirements-map.spec.ts`。
+- [ ] T119 [P] [US4] 建立 `frontend/tests/requirements-map.ts`，並撰寫 `frontend/tests/component/requirements-map.spec.ts`。
   - 對照表列出 SC-015 的每個區塊與互動，以及對應的測試檔（含 US5、US7 會補上的項目，先標為待補）。
   - spec 檢查每一列指向的檔案都存在，且沒有「待補」殘留。這項在 US7 結束時才全綠，期間的紅燈須如實記錄。
   - 〔SC-015；R-18〕
-- [ ] T118 [P] [US4] 撰寫 `frontend/tests/e2e/flows.spec.ts`，對真實後端執行。
+- [ ] T120 [P] [US4] 撰寫 `frontend/tests/e2e/flows.spec.ts`，對真實後端執行。
   - US4 #1：完整排盤，1990-05-15 10:30、Asia/Taipei、男。
   - US4 #2：8／10 步切換時，網路面板沒有新請求。
   - US4 #3：流年選 2006 與 1994。
@@ -840,13 +868,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US4 #7：可由真實輸入觸發的錯誤碼，例如 `CAL_ZI_HOUR_UNSPECIFIED`。
   - US4 #11：擴充神煞與童子煞。
   - 〔FR-055、FR-062；SC-016；US4 #1–#3、#6、#7、#11〕
-- [ ] T119 [P] [US4] 撰寫 `frontend/tests/e2e/a11y.spec.ts` 與 `frontend/tests/e2e/responsive.spec.ts`。
+- [ ] T121 [P] [US4] 撰寫 `frontend/tests/e2e/a11y.spec.ts` 與 `frontend/tests/e2e/responsive.spec.ts`。
   - 以 axe 掃描空白表單、表單錯誤、完整命盤、錯誤畫面四種狀態，嚴重與重大違規為 0。部分命盤與候選命盤兩種狀態在 US5 補上。
   - US4 #8：只用鍵盤完成「填表 → 送出 → 切換步數 → 檢視流年」，焦點可見且順序合理。
   - 驗證 `prefers-reduced-motion`。
   - US4 #9：360 px 與 1280 px 下內容不截斷，沒有整頁水平捲動。
   - 〔FR-067、FR-068；SC-017、SC-018；US4 #8、#9〕
-- [ ] T120 [P] [US4] 撰寫 `frontend/tests/e2e/privacy.spec.ts` 與 `frontend/tests/e2e/content-scan.spec.ts`。
+- [ ] T122 [P] [US4] 撰寫 `frontend/tests/e2e/privacy.spec.ts` 與 `frontend/tests/e2e/content-scan.spec.ts`。
 
   privacy（US4 #10）：
   - 以可辨識的合成金絲雀出生資料執行。
@@ -860,44 +888,44 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 每項神煞都附中性說明。
 
   〔FR-059、FR-065、FR-069；SC-019、SC-020、SC-021；US4 #4、#10；OD-03；R-16〕
-- [ ] T121 [US4] 確認 Red。
+- [ ] T123 [US4] 確認 Red。
   - 在 `frontend/src/{api/client.ts,stores/chart.ts,stores/viewPrefs.ts,labels/index.ts,router.ts,pages/BaziPage.vue}` 與 `frontend/src/components/bazi/` 下建立元件空殼：只有 props 型別，不渲染內容；函式 `throw new Error('not implemented')`。
   - 執行 `corepack pnpm test` 與 `corepack pnpm test:e2e` 並記錄。
 
 ### Implementation for User Story 4
 
-- [ ] T122 [P] [US4] 建立 `frontend/src/styles/tokens.css` 與 `frontend/src/styles/ink.css`，從 `preview/tang.css`、`preview/module.css` 只移植八字頁用到的水墨樣式與色票。
-  - 把用到的圖檔（`preview/art/gorge.png`、`preview/art/brush.png`，以及 `preview/art/lotus.svg` 原檔）一次性轉成 WebP，提交到 `frontend/public/art/`；檢查遮罩圖的透明度有保留；轉換前後的大小記入驗收報告。
+- [ ] T124 [P] [US4] 建立 `frontend/src/styles/tokens.css` 與 `frontend/src/styles/ink.css`，從 `preview/tang.css`、`preview/module.css` 只移植八字頁用到的水墨樣式與色票。
+  - 把用到的點陣圖 `preview/art/gorge.png`、`preview/art/brush.png` 一次性轉成 WebP；`preview/art/lotus.svg` 以原 SVG 提交，不轉檔（SPEC-009）。三者都提交到 `frontend/public/art/`；檢查遮罩圖的透明度有保留；轉換前後的大小記入驗收報告。
   - 以本機 libwebp `cwebp` 轉檔，不加入建置依賴；工具版本與參數記入 provenance（U-05，2026-12-19 核准）。
   - 字型以 `@fontsource/iansui`、`@fontsource/noto-serif-tc` 自架，只引入用到的字重。
   - 不用 UI 元件庫或 CSS 框架；文字與圖形的對比度符合 WCAG 2.2 AA。
   - 〔OD-03；FR-067；R-15〕
-- [ ] T123 [P] [US4] 實作 `frontend/src/labels/`（`index.ts`、`codes.ts`、`errors.ts`）：以 `Record<代碼型別, string>` 對照繁體中文名稱與說明，型別取自 `src/api/schema.gen.ts`。
+- [ ] T125 [P] [US4] 實作 `frontend/src/labels/`（`index.ts`、`codes.ts`、`errors.ts`）：以 `Record<代碼型別, string>` 對照繁體中文名稱與說明，型別取自 `src/api/schema.gen.ts`。
   - 錯誤碼共 17 個，含修正方式與對應欄位。
   - 〔FR-066；R-16〕
-- [ ] T124 [P] [US4] 實作 `frontend/src/api/client.ts`（原生 fetch、`AbortController`、遞增序號、只採用最新的回應、不寫 log）、`frontend/src/stores/chart.ts`、`frontend/src/stores/viewPrefs.ts`（只存在記憶體，不用任何持久化外掛）。
+- [ ] T126 [P] [US4] 實作 `frontend/src/api/client.ts`（原生 fetch、`AbortController`、遞增序號、只採用最新的回應、不寫 log）、`frontend/src/stores/chart.ts`、`frontend/src/stores/viewPrefs.ts`（只存在記憶體，不用任何持久化外掛）。
   - 〔FR-063、FR-069；R-16〕
-- [ ] T125 [US4] 實作 `frontend/src/router.ts`（history 模式；`/bazi`；`/` 轉址到 `/bazi`；路由不帶任何參數）、`frontend/src/main.ts`、`frontend/src/App.vue`、`frontend/src/pages/BaziPage.vue`（頁面說明資料不會被保存）。
+- [ ] T127 [US4] 實作 `frontend/src/router.ts`（history 模式；`/bazi`；`/` 轉址到 `/bazi`；路由不帶任何參數）、`frontend/src/main.ts`、`frontend/src/App.vue`、`frontend/src/pages/BaziPage.vue`（頁面說明資料不會被保存）。
   - 〔FR-055、FR-069；R-16〕
-- [ ] T126 [P] [US4] 實作 `frontend/src/components/bazi/BirthForm.vue` 與 `frontend/src/components/bazi/AdvancedSettings.vue`。
+- [ ] T128 [P] [US4] 實作 `frontend/src/components/bazi/BirthForm.vue` 與 `frontend/src/components/bazi/AdvancedSettings.vue`。
   - 本 Story 中，AdvancedSettings 先提供神煞集合與童子煞；其餘設定在 US7 補齊。
   - 〔FR-056、FR-057；US4 #5、#6、#11〕
-- [ ] T127 [P] [US4] 實作 `frontend/src/components/bazi/` 的 `BirthSummary.vue`、`PillarsTable.vue`、`DayMasterRoots.vue`、`TenGodCounts.vue`、`FiveElementDistribution.vue`。
+- [ ] T129 [P] [US4] 實作 `frontend/src/components/bazi/` 的 `BirthSummary.vue`、`PillarsTable.vue`、`DayMasterRoots.vue`、`TenGodCounts.vue`、`FiveElementDistribution.vue`。
   - 〔FR-055、FR-058、FR-067〕
-- [ ] T128 [P] [US4] 實作 `frontend/src/components/bazi/RelationsList.vue` 與 `frontend/src/components/bazi/ShenshaList.vue`。
+- [ ] T130 [P] [US4] 實作 `frontend/src/components/bazi/RelationsList.vue` 與 `frontend/src/components/bazi/ShenshaList.vue`。
   - 〔FR-058、FR-064、FR-065〕
-- [ ] T129 [P] [US4] 實作 `frontend/src/components/bazi/GejuPanel.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`。
+- [ ] T131 [P] [US4] 實作 `frontend/src/components/bazi/GejuPanel.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`。
   - 〔FR-058、FR-059〕
-- [ ] T130 [P] [US4] 實作 `frontend/src/components/bazi/DayunTimeline.vue` 與 `frontend/src/components/bazi/LiunianViewer.vue`。
+- [ ] T132 [P] [US4] 實作 `frontend/src/components/bazi/DayunTimeline.vue` 與 `frontend/src/components/bazi/LiunianViewer.vue`。
   - 〔FR-058、FR-062〕
-- [ ] T131 [US4] 實作 `frontend/src/components/bazi/` 的 `ChartView.vue`、`CulturalNotice.vue`、`VersionSummary.vue`、`BoundaryNotices.vue`、`ErrorPanel.vue`、`NextModulesNav.vue`，並組進 `BaziPage.vue`。
+- [ ] T133 [US4] 實作 `frontend/src/components/bazi/` 的 `ChartView.vue`、`CulturalNotice.vue`、`VersionSummary.vue`、`BoundaryNotices.vue`、`ErrorPanel.vue`、`NextModulesNav.vue`，並組進 `BaziPage.vue`。
   - 寬表格只在自身容器內捲動。
   - 〔FR-058、FR-061、FR-064、FR-066、FR-067、FR-068〕
-- [ ] T132 [US4] 確認 US4 Green。
+- [ ] T134 [US4] 確認 US4 Green。
   - 依序執行 `typecheck`、`lint`、`format:check`、`test`。
   - 執行 `gen:api` 後 `git diff --exit-code src/api/schema.gen.ts` 無差異（以 TS 6.0.3 驗證）。
   - 執行 `build` 與 `test:e2e`。
-  - T117 預期仍標著 US5、US7 的待補項目，如實記錄。
+  - T119 預期仍標著 US5、US7 的待補項目，如實記錄。
   - 〔OD-02；憲法「前端型別與 OpenAPI 同步」〕
 
 **Checkpoint**: 完整命盤可以從頁面端對端使用，且通過無障礙、響應式、隱私與內容掃描。
@@ -914,11 +942,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 **Independent Test**: 用阿哲（1996-06-18，時辰不詳）、2024-02-04（立春交接日，時辰不詳）、只知時辰的輸入，以及夏令時間期間日期不唯一的輸入，確認部分命盤、不可判定欄位清單、候選命盤與頁面呈現。
 
-### Tests for User Story 5（MANDATORY — 先寫，實作前確認 FAIL）⚠️
+### 8A. 後端：部分命盤與候選命盤
 
-> **RED GATE**：T133～T139 須先執行並記錄失敗。
+#### Tests for User Story 5（後端；MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
-- [ ] T133 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_undetermined.py`。
+> **RED GATE（後端）**：T135～T139 須先執行並記錄失敗。
+
+- [ ] T135 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_undetermined.py`。
 
   時柱不可判定（FR-037）：
   - 適用等級 C、D，以及等級 B 的 `HOUR_AMBIGUOUS_UNDER_DST`。
@@ -927,6 +957,10 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
   日柱不可判定：
   - US5 #3：`DATE_AMBIGUOUS_UNDER_DST` 時，日主與所有依賴日主的欄位（含格局、候選、大運與流年十神）都標不可判定，且不並列日柱候選。
+  - 同一情境下，每步 `DayunStep.stem_ten_god`、每年 `LiunianEntry.stem_ten_god` 與其藏干 `ten_god` 都為 null，各列入 `undetermined_fields`（`DAY_PILLAR_UNDETERMINED`、上游 `DATE_AMBIGUOUS_UNDER_DST`）；大運方向、干支、起運與交運，以及流年干支與分段照常輸出且不為 null（FR-038；SPEC-001）。
+
+  年柱不可判定：
+  - 以合成輸入（上游 `year_pillar = null`）驗證 `VoidResult.year_xun` 與各柱 `in_void.year_xun` 為 null，並列入 `undetermined_fields`（`YEAR_PILLAR_UNDETERMINED`）（SPEC-001）。
 
   依賴時柱的細項：
   - 以時支或時柱為目標的擴充神煞項目不可判定。
@@ -936,13 +970,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   統計：在合成的 B、C、D 與日期不唯一測試集中，補造值出現 0 次。
 
   〔FR-037、FR-038；SC-007；US5 #3；R-06；Edge Cases「時辰不詳」「等級 B 時辰換算後跨兩個時辰」「日柱不可判定」「擴充神煞與部分命盤」「印比合化驗證與部分命盤」〕
-- [ ] T134 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_candidates.py`。
+- [ ] T136 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_candidates.py`。
   - 窗口跨「節」時，`result_kind=candidates`，恰兩張（`before_transition`、`after_transition`）。
   - 每張都以自己的四柱計算全部衍生欄位、格局與大運流年；大運只取自己窗口內的分鐘。
   - 附分歧的節代碼與交接時刻。
   - 頂層 `chart=null`，不給任何單張命盤的欄位。
   - 〔FR-039；SC-007；US5 #2；R-06〕
-- [ ] T135 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_dayun_window_bounds.py`。
+- [ ] T137 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_dayun_window_bounds.py`。
   - 以 `moment_instants` 逐分鐘計算，每個欄位各自取 `{earliest, latest, is_unique}`（R-07 第 5、6 點）。
   - US5 #6：時辰法的非單調性，交運界限為 2 月 4 日 14:00 與 2 月 14 日 14:00。
   - US5 #9：整歲簡法為 `{earliest: 7, latest: 8, is_unique: false}`。
@@ -950,33 +984,22 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 流年「歸屬未定」段列兩種可能的所屬大運與條件事件，並列入 `JIAOYUN_INSTANT_NOT_UNIQUE`。
   - US5 #1：2002 年午未六合只在「已交運」的可能下出現。
   - 〔FR-031、FR-034、FR-039；SC-007、SC-014；US5 #1、#6、#9；OD-05；R-07、R-09〕
-- [ ] T136 [P] [US5] 擴充 `backend/tests/reference/test_bazi_material_cases.py` 與 `backend/tests/reference/test_bazi_dayun_reference.py`。
+- [ ] T138 [P] [US5] 擴充 `backend/tests/reference/test_bazi_material_cases.py` 與 `backend/tests/reference/test_bazi_dayun_reference.py`。
   - US5 #1：阿哲三柱為丙子 甲午 丙戌，月刃格，2002 年有歸屬未定段。
   - US5 #2：交接前為癸卯 乙丑，交接後為甲辰 丙寅。
   - US5 #5：等級 A 接近節交接時帶旗標，受影響欄位延伸至月柱衍生欄位。
-  - US5 #6、#9：預期值依 T075 的獨立折算函式，由 `solar_terms.csv` 推得（1996 小暑在 `solar_terms.csv:1282`）。
+  - US5 #6、#9：預期值依 T076 的獨立折算函式，由 `solar_terms.csv` 推得（1996 小暑在 `solar_terms.csv:1282`）。
   - 〔FR-005、FR-037、FR-039；SC-004、SC-007；US5 #1、#2、#5、#6、#9；R-13〕
-- [ ] T137 [P] [US5] 撰寫 `backend/tests/contract/test_contract_bazi_partial.py`，並擴充 T096 的 parity 測試。
+- [ ] T139 [P] [US5] 撰寫 `backend/tests/contract/test_contract_bazi_partial.py`，並擴充 T098 的 parity 測試。
   - 部分命盤與候選命盤的 200 回應通過 002 契約驗證。
   - US5 #4：`CAL_ZI_HOUR_UNSPECIFIED` 原樣透傳，不產出任何命盤欄位。
+  - US5 #3：日柱不可判定的部分命盤 200 回應通過 002 契約驗證；`dayun.steps[*].stem_ten_god` 與 `liunian[*].stem_ten_god` 為 null，同列的 `ganzhi` 照常輸出（FR-038；SPEC-001）。
   - 部分命盤與候選命盤的 HTTP 結果與 service 結果相同。
-  - 〔FR-004、FR-037～FR-039；SC-008、SC-012；US5 #4〕
-- [ ] T138 [P] [US5] 撰寫 `frontend/tests/component/PartialNotice.spec.ts`、`CandidateCharts.spec.ts`、`Undetermined.spec.ts`，以及 `LiunianViewer.spec.ts` 的歸屬未定案例。
-  - US5 #7：每個不可判定欄位都顯示「無法判定」與原因，不留空白，並顯示部分判定說明。
-  - US5 #8：兩張候選並列，各自標明分歧條件與交接時刻，不預選、不合併；窄螢幕時依序排列。
-  - 流年歸屬未定段標「歸屬未定」並說明原因，分列兩種可能與會改變的事件。
-  - 〔FR-060、FR-062、FR-068；SC-015；US5 #7、#8〕
-- [ ] T139 [P] [US5] 擴充 `frontend/tests/e2e/flows.spec.ts`、`a11y.spec.ts`、`responsive.spec.ts`、`content-scan.spec.ts`。
-  - 流程：時辰不詳的部分命盤（含 US5 #1 的歸屬未定與兩種可能）、立春交接日時辰不詳的兩張候選。
-  - axe 補上部分命盤與候選命盤兩種狀態，湊滿 SC-017 的六種狀態。
-  - 360 px 與 1280 px 驗證這兩種狀態。
-  - 內容掃描涵蓋這兩種狀態。
-  - 〔SC-016、SC-017、SC-018、SC-020；US5 #7、#8〕
-- [ ] T140 [US5] 確認 Red。
-  - 在 `backend/src/hbof/bazi/domain/undetermined.py` 建樁；前端建 `PartialNotice.vue`、`CandidateCharts.vue` 空殼。
-  - 執行 T133～T139 並記錄。
+  - 〔FR-004、FR-037～FR-039；SC-008、SC-012；US5 #3、#4；SPEC-001〕
+- [ ] T140 [US5] 確認後端 Red。
+  - 在 `backend/src/hbof/bazi/domain/undetermined.py` 建樁，執行 T135～T139 並記錄。
 
-### Implementation for User Story 5
+#### Implementation for User Story 5（後端）
 
 - [ ] T141 [US5] 實作 `backend/src/hbof/bazi/domain/undetermined.py`：可判定柱集合、JSON Pointer 清單、原因與上游代碼。
   - 修改 `structure.py`、`shensha.py`、`geju.py`、`cong_huaqi.py`，讓它們接受可判定柱集合並帶出 `partial_basis`。
@@ -988,15 +1011,44 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 〔FR-031、FR-034、FR-039；R-07 第 5、6 點；R-09〕
 - [ ] T143 [US5] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`，實作候選命盤：兩個窗口各自取分鐘、各自完整組裝，`result_kind=candidates`。
   - 〔FR-039；R-06；data-model §2.24、§3.1〕
-- [ ] T144 [US5] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下情境的匯出：阿哲部分命盤、2024-02-04 候選命盤、夏令時間日期不唯一的合成部分命盤、等級 B 只知時辰。
-  - 重新匯出後，以 T107 漂移測試確認。
+- [ ] T144 [US5] 確認後端 Green：T135～T139 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
+
+### 8B. UI fixture 與頁面
+
+> 順序（SPEC-005）：後端 Green（T144）→ 匯出 UI fixture（T145）→ 前端測試 → 前端 Red → 前端實作與 Green。
+
+- [ ] T145 [US5] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下情境的匯出：阿哲部分命盤、2024-02-04 候選命盤、夏令時間日期不唯一的合成部分命盤、等級 B 只知時辰。
+  - 以 T144 已 Green 的後端匯出；重新匯出後，以 T109 漂移測試確認。
+  - 前端測試（T146、T147）要等本任務完成後才撰寫，Red 不得因缺檔或載入錯誤造成（SPEC-005）。
   - 〔R-18；FR-052〕
-- [ ] T145 [US5] 實作前端：
+
+#### Tests for User Story 5（前端；MANDATORY — 先寫，實作前確認 FAIL）⚠️
+
+> **RED GATE（前端）**：T146、T147 須先執行並記錄失敗；所用 fixture 已由 T145 匯出。
+
+- [ ] T146 [P] [US5] 撰寫 `frontend/tests/component/PartialNotice.spec.ts`、`CandidateCharts.spec.ts`、`Undetermined.spec.ts`，以及 `LiunianViewer.spec.ts` 的歸屬未定案例。
+  - US5 #7：每個不可判定欄位都顯示「無法判定」與原因，不留空白，並顯示部分判定說明。
+  - US5 #8：兩張候選並列，各自標明分歧條件與交接時刻，不預選、不合併；窄螢幕時依序排列。
+  - 流年歸屬未定段標「歸屬未定」並說明原因，分列兩種可能與會改變的事件。
+  - 〔FR-060、FR-062、FR-068；SC-015；US5 #7、#8〕
+- [ ] T147 [P] [US5] 擴充 `frontend/tests/e2e/flows.spec.ts`、`a11y.spec.ts`、`responsive.spec.ts`、`content-scan.spec.ts`。
+  - 流程：時辰不詳的部分命盤（含 US5 #1 的歸屬未定與兩種可能）、立春交接日時辰不詳的兩張候選。
+  - axe 補上部分命盤與候選命盤兩種狀態，湊滿 SC-017 的六種狀態。
+  - 360 px 與 1280 px 驗證這兩種狀態。
+  - 內容掃描涵蓋這兩種狀態。
+  - 〔SC-016、SC-017、SC-018、SC-020；US5 #7、#8〕
+- [ ] T148 [US5] 確認前端 Red。
+  - 建 `frontend/src/components/bazi/PartialNotice.vue`、`CandidateCharts.vue`、`Undetermined.vue` 空殼。
+  - 執行 T146、T147（`corepack pnpm test`、`corepack pnpm test:e2e`）並記錄。
+
+#### Implementation for User Story 5（前端）
+
+- [ ] T149 [US5] 實作前端：
   - `frontend/src/components/bazi/PartialNotice.vue`、`CandidateCharts.vue`。
   - 共用的 `frontend/src/components/bazi/Undetermined.vue`，以 JSON Pointer 對應原因。
   - 修改 US4 各元件，對 null 欄位一律顯示「無法判定」；LiunianViewer 加上歸屬未定段。
   - 〔FR-060、FR-062、FR-068〕
-- [ ] T146 [US5] 確認 US5 Green：後端與前端的全部測試、型別檢查、lint 與 E2E 都通過，記錄。
+- [ ] T150 [US5] 確認 US5 Green：後端與前端的全部測試、型別檢查、lint 與 E2E 都通過，記錄。
 
 **Checkpoint**: 缺資料時明示缺什麼，不補造值；候選命盤並列，且不預選。
 
@@ -1008,68 +1060,95 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 **Independent Test**: 對同一輸入分別以預設與各替代設定排盤，確認只有受該設定影響的欄位改變，且結果明列設定；送出未知或未支援的設定值時回錯誤；在頁面切換設定，確認整張命盤與版本摘要一起更新。
 
-### Tests for User Story 7（MANDATORY — 先寫，實作前確認 FAIL）⚠️
+### 9A. 後端：替代設定
 
-> **RED GATE**：T147～T151 須先執行並記錄失敗。
+#### Tests for User Story 7（後端；MANDATORY — 先寫，實作前確認 FAIL）⚠️
+
+> **RED GATE（後端）**：T151～T153 須先執行並記錄失敗。
 >
 > 以下行為已由先前 Phase 的實作提供，屬回歸驗證，不要求 Red，但要在紀錄中逐項註明由哪個任務實作：
-> - US7 #1：晚子時設定透傳，T046、T056。
-> - US7 #6：時辰法，T081。
-> - US7 #9、#12 的後端部分：年界設定透傳，T046、T080。
+> - US7 #1：晚子時設定透傳，T047、T057。
+> - US7 #3 與 US2 #12、#14 的神煞自坐「計入自坐」（`shensha_self_seat=include`）：T071（SPEC-003）。
+> - US7 #6：時辰法，T082。
+> - US7 #9、#12 的後端部分：年界設定透傳，T047、T081。
 >
 > 其餘案例 `MUST` 為 Red。
 
-- [ ] T147 [P] [US7] 撰寫 `backend/tests/unit/bazi/test_settings_effects.py`。
+- [ ] T151 [P] [US7] 撰寫 `backend/tests/unit/bazi/test_settings_effects.py`。
   - 每個替代設定與預設排出的整盤 JSON 相比，差異路徑集合只能落在 spec 指明的受影響欄位（字面量清單）。
   - 版本摘要會改變，`settings_applied` 反映新值。
   - 涵蓋情境：
     - US7 #2：日主乙，羊刃三種取法，目標分別為辰、寅、無。
-    - US7 #3：計入自坐時，將星與華蓋改為命中。
+    - US7 #3：計入自坐時，將星與華蓋改為命中（回歸，T071 已實作）。
     - US7 #4：書本版藏干，巳為丙戊庚，w 隨之改變，十神計數與五行分佈連動。
     - US7 #5：水土同宮，戊長生在申。
     - US7 #6：時辰法，只有起運與交運相關欄位改變。
     - US7 #7：三合系神煞只取年支。
+    - 三合系神煞只取日支（`sanhe_shensha_basis=day_only`）：以合成命盤驗證命中只以日支為基準，差異只落在三合系神煞（SPEC-003）。
+    - 午未合化化火（`wu_wei_combination=fire`）：含午未六合的合成命盤，該筆 `transform_element_candidate` 由預設的土改為火；成化狀態、其他關係與其餘欄位不變（data-model §1.6、§1.18；SPEC-003）。
     - US7 #11：天德四仲月的替代取法。
-  - 〔FR-009、FR-010、FR-019、FR-040、FR-041；SC-002；US7 #2–#7、#11〕
-- [ ] T148 [P] [US7] 撰寫 `backend/tests/reference/test_bazi_settings_reference.py`（`reference` marker）。
+  - 〔FR-009、FR-010、FR-016、FR-019、FR-040、FR-041；SC-002；US7 #2–#7、#11；SPEC-003〕
+- [ ] T152 [P] [US7] 撰寫 `backend/tests/reference/test_bazi_settings_reference.py`（`reference` marker）。
   - US7 #1：2024-02-10 23:30 晚子時設為不進日，日柱甲辰、時柱甲子、日主甲，所有衍生欄位依新日主重算。
   - US7 #9：2025-01-30 12:00，預設為甲辰、丁丑、順行，並帶 `YEAR_BOUNDARY_DIFFERS`；改為農曆年界後為乙巳、丁丑、逆行。
   - US7 #12：2024 立春（2 月 4 日 16:27，UTC+8）前後各 1 分鐘，兩種年界下的年柱、月柱與大運方向；預期值由 `solar_terms.csv` 推得。
   - 〔FR-003、FR-040；SC-005；US7 #1、#9、#12；R-13〕
-- [ ] T149 [P] [US7] 撰寫 `backend/tests/contract/test_contract_bazi_settings.py`，以 HTTP 驗證。
+- [ ] T153 [P] [US7] 撰寫 `backend/tests/contract/test_contract_bazi_settings.py`，以 HTTP 驗證。
   - US7 #8：小運「顯示」、伏吟範圍「僅行運伏吟」、學堂「只看支放寬版」、詞館「日干臨官支」推導，皆回 422 `BAZI_UNKNOWN_RULE_SETTING`。
   - `calendar_settings.lunar_table_basis = "utc_plus_9"` 回 `CAL_UNKNOWN_RULE_SETTING`（原樣透傳）。
   - 多個錯誤時依鍵名字母序回第一個；未知鍵以 `<unknown>` 遮蔽。
   - 〔FR-040、FR-050；SC-008；US7 #8；R-05〕
-- [ ] T150 [P] [US7] 撰寫 `frontend/tests/component/AdvancedSettings.spec.ts`、`YearBoundaryNote.spec.ts`、`SettingsSwitch.spec.ts`。
+- [ ] T154 [US7] 確認後端 Red。
+  - 替代設定的分支先 `raise NotImplementedError`（RED GATE 所列已實作者除外）。
+  - 執行 T151～T153 並記錄，回歸例外依本 Phase RED GATE 註明。
+
+#### Implementation for User Story 7（後端）
+
+- [ ] T155 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
+  - 〔FR-009、FR-010、FR-040〕
+- [ ] T156 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
+  - 「計入自坐」已於 T071 實作，不在本任務（SPEC-003）。
+  - 〔FR-019、FR-040；SPEC-003〕
+- [ ] T157 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
+  - 只改該筆 `transform_element_candidate`；成化狀態仍固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`，其他關係與事件不變。
+  - 〔FR-016、FR-040；data-model §1.6、§1.18；SPEC-003〕
+- [ ] T158 [US7] 確認後端 Green：T151～T153 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
+
+### 9B. UI fixture 與頁面
+
+> 順序（SPEC-005）：後端 Green（T158）→ 匯出 UI fixture（T159）→ 前端測試 → 前端 Red → 前端實作與 Green。
+
+- [ ] T159 [US7] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下匯出：2025-01-30 年界差異、§18.1 書本版藏干、羊刃帝旺說。
+  - 以 T158 已 Green 的後端匯出；重新匯出並以 T109 確認。
+  - 前端測試（T160、T161）要等本任務完成後才撰寫，Red 不得因缺檔或載入錯誤造成（SPEC-005）。
+  - 〔R-18；SC-015〕
+
+#### Tests for User Story 7（前端；MANDATORY — 先寫，實作前確認 FAIL）⚠️
+
+> **RED GATE（前端）**：T160、T161 須先執行並記錄失敗；所用 fixture 已由 T159 匯出。
+
+- [ ] T160 [P] [US7] 撰寫 `frontend/tests/component/AdvancedSettings.spec.ts`、`YearBoundaryNote.spec.ts`、`SettingsSwitch.spec.ts`。
   - AdvancedSettings：提供 13 項可切換設定與曆法層設定，不提供 2 項固定設定。
   - US7 #9：YearBoundaryNote 列出兩種年柱並標出本盤採用者，說明紫微斗數預設以農曆正月初一換年，月柱以十二節換月。
   - US7 #10：切換設定時，請求期間舊命盤標「依舊設定」或隱藏；回應後一次替換所有區塊；版本摘要同步更新；不出現新舊混合的畫面；只採用最後一次請求。
   - 〔FR-056、FR-061、FR-063；SC-015；US7 #9、#10〕
-- [ ] T151 [P] [US7] 擴充 `frontend/tests/e2e/flows.spec.ts`。
+- [ ] T161 [P] [US7] 擴充 `frontend/tests/e2e/flows.spec.ts`。
   - 切換流派設定後整盤重算，版本摘要隨之更新。
   - 連續快速切換兩次，只顯示最後一次的結果。
   - 2025-01-30 的年界說明。
   - 〔FR-061、FR-063；SC-016；US7 #9、#10〕
-- [ ] T152 [US7] 確認 Red。
-  - 前端建 `YearBoundaryNote.vue` 空殼；替代設定的分支先 `raise NotImplementedError`。
-  - 執行 T147～T151 並記錄，回歸例外依本 Phase RED GATE 註明。
+- [ ] T162 [US7] 確認前端 Red。
+  - 前端建 `YearBoundaryNote.vue` 空殼。
+  - 執行 T160、T161 並記錄。
 
-### Implementation for User Story 7
+#### Implementation for User Story 7（前端）
 
-- [ ] T153 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
-  - 〔FR-009、FR-010、FR-040〕
-- [ ] T154 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、計入自坐、三合系只取年支、天德替代取法。
-  - 〔FR-019、FR-040〕
-- [ ] T155 [US7] 前端：
+- [ ] T163 [US7] 前端：
   - 補齊 `AdvancedSettings.vue` 的全部可切換設定。
   - 實作 `YearBoundaryNote.vue`。
   - 在 `frontend/src/stores/chart.ts` 與 `ChartView.vue` 實作「依舊設定」標示，以及整盤一次替換。
   - 〔FR-056、FR-061、FR-063〕
-- [ ] T156 [US7] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下匯出：2025-01-30 年界差異、§18.1 書本版藏干、羊刃帝旺說。
-  - 重新匯出並以 T107 確認；`frontend/tests/requirements-map.ts` 不再有「待補」項目。
-  - 〔R-18；SC-015〕
-- [ ] T157 [US7] 確認 US7 Green：後端與前端的全部測試都通過，T117 全綠，記錄。
+- [ ] T164 [US7] 確認 US7 Green：後端與前端的全部測試都通過；`frontend/tests/requirements-map.ts` 不再有「待補」項目，T119 全綠，記錄。
 
 **Checkpoint**: 所有 User Story 都可以獨立運作，並已整合。
 
@@ -1081,12 +1160,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### 測試（先寫）
 
-- [ ] T158 [P] 在 `backend/tests/unit/bazi/test_rule_version.py` 加入 1.0.0 golden snapshot（比照 001 T165，只放在測試端）。
+- [ ] T165 [P] 在 `backend/tests/unit/bazi/test_rule_version.py` 加入 1.0.0 golden snapshot（比照 001 T165，只放在測試端）。
   - 釘住：w 常數、分數單位、所有門檻、FR-040 預設值與預設摘要、各查表的內容雜湊與列數。
   - 每個預期值都是取自素材或 spec 的字面量，或是已通過全查表測試的表格雜湊。
   - 這是變更偵測，不屬紅燈先行；任何常數改變而 `BAZI_RULE_VERSION` 沒有升版，就會失敗。
   - 〔FR-042；R-04〕
-- [ ] T159 [P] 擴充 `backend/tests/reference/test_tools_independence.py`，納入 `build_bazi_cases_shouxing.py`：不得 import `hbof`、`skyfield`、`jplephem`。
+- [ ] T166 [P] 擴充 `backend/tests/reference/test_tools_independence.py`，納入 `build_bazi_cases_shouxing.py`：不得 import `hbof`、`skyfield`、`jplephem`。
   - 並撰寫 `backend/tests/reference/test_bazi_vs_shouxing.py`：
     - 讀取 `bazi_cases_shouxing.csv`，至少 500 組相同的完整輸入（等級 A，1900–2100，四種大運方向組合，含晚子時與各時辰）。
     - 逐欄比對：四柱、每柱五行陰陽、十神、藏干（含順序）、藏干十神、長生、納音、空亡、10 步大運干支、流年干支。
@@ -1094,7 +1173,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 流年年份清單：起年由 `solar_terms.csv` 的立春判定，迄年由測試端的獨立折算函式推得，不沿用來源的 `Yun` 年份。
     - 同口徑不一致時 ⛔：停止、查證並提報，不得排除欄位或修改預期值。
   - 〔SC-003；OD-06；R-13〕
-- [ ] T160 [P] 撰寫 `backend/tests/contract/test_contract_bazi_content.py`。
+- [ ] T167 [P] 撰寫 `backend/tests/contract/test_contract_bazi_content.py`。
 
   回應內容掃描（完整、部分、候選、擴充神煞）：
   - 沒有自然語言解讀、吉凶、喜忌標籤、事件斷言、準確率或旺衰欄位。
@@ -1106,22 +1185,22 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 性別只在大運方向使用。
 
   〔FR-036、FR-045～FR-048；SC-010；R-11〕
-- [ ] T161 [P] 擴充 `backend/tests/integration/test_log_redaction.py`。
+- [ ] T168 [P] 擴充 `backend/tests/integration/test_log_redaction.py`。
   - 對八字端點的成功與各種錯誤請求（含 422、400、413、429、500）送出可辨識的金絲雀出生時刻、經度、性別與時區。
   - 這些值在日誌、錯誤回應與錯誤追蹤中都出現 0 次。
   - 〔FR-051；SC-009；R-21〕
-- [ ] T162 [P] 擴充 `backend/tests/integration/test_http_security.py`，對八字端點驗證：
+- [ ] T169 [P] 擴充 `backend/tests/integration/test_http_security.py`，對八字端點驗證：
   - 不允許的 `Origin` 回 403，預檢不放行。
   - 非受信任來源送出偽造的 `X-Forwarded-For` 時，標頭被忽略。
   - 多跳代理時，由右向左跳過受信任代理，取第一個不受信任的 IP。
   - 不同來源的限流各自獨立。
   - 超過限流時回 429 `BAZI_RATE_LIMITED` 並帶 `Retry-After`，同一時段的曆法端點不受影響。
   - 〔FR-054；SC-012；OD-04、OD-08；R-12、R-17〕
-- [ ] T163 [P] 撰寫 `backend/tests/perf/test_bazi_latency.py`（`perf` marker）。
+- [ ] T170 [P] 撰寫 `backend/tests/perf/test_bazi_latency.py`（`perf` marker）。
   - 單一實例、啟動就緒後開始計時，冷快取與熱快取各送 1,000 筆合成請求（含 10 步大運與完整流年），p95 < 1 秒。
   - 印出回應大小。
   - 〔SC-011；R-19〕
-- [ ] T164 [P] 撰寫 `backend/tests/unit/test_frontend_container.py`（靜態檢查，比照 `test_dockerfile.py`）。
+- [ ] T171 [P] 撰寫 `backend/tests/unit/test_frontend_container.py`（靜態檢查，比照 `test_dockerfile.py`）。
 
   `frontend/Dockerfile`：
   - 兩個 FROM 完全等於 R-17 的標籤加 digest：
@@ -1133,81 +1212,85 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - CSP 字串與 `vite.config.ts` 的 `preview.headers` 完全相同。
   - 含 `Referrer-Policy: no-referrer`、`X-Content-Type-Options: nosniff`。
   - `/api/` 轉發時以覆寫方式設定 `X-Forwarded-For`、`X-Forwarded-Proto`，不附加。
+  - 只含 server 區段，Dockerfile 把它複製到 `/etc/nginx/conf.d/default.conf`，不覆蓋映像的主 `/etc/nginx/nginx.conf`（映像已把 pid 與各 `*_temp_path` 放在 `/tmp`）。若 Dockerfile 覆蓋主設定，`pid` 與所有 `*_temp_path` 都 `MUST` 指向 `/tmp`（SPEC-008）。
 
   `compose.yaml`：
   - 既有 `calendar` 服務的名稱與安全設定逐項不變。
-  - 新增的 frontend 服務綁 `127.0.0.1:8080`，並設 `read_only`、`cap_drop: ALL`、`no-new-privileges`。
+  - 新增的 frontend 服務綁 `127.0.0.1:8080`，並設 `read_only: true`、`tmpfs: [/tmp]`、`cap_drop: ALL`、`no-new-privileges`（SPEC-008）。
   - `HBOF_CORS_ALLOWED_ORIGINS` 明列前端來源，不用萬用字元。
 
-  〔OD-04；R-16、R-17〕
-- [ ] T165 [P] 擴充 `backend/tests/unit/test_backend_ci_workflow.py`，並新增 `backend/tests/unit/test_frontend_ci_workflow.py`、`backend/tests/unit/test_codeql_workflow.py`（皆為靜態檢查）。
+  〔OD-04；R-16、R-17；SPEC-008〕
+- [ ] T172 [P] 擴充 `backend/tests/unit/test_backend_ci_workflow.py`，並新增 `backend/tests/unit/test_frontend_ci_workflow.py`、`backend/tests/unit/test_codeql_workflow.py`（皆為靜態檢查）。
 
   backend-ci：
   - `exhaustive` job 只在 `schedule` 與 `workflow_dispatch` 執行完整的 `-m exhaustive`，PR 與 push 不執行。
   - `image-scan` 的條件不變。
 
   frontend-ci：
-  - paths 為 `frontend/**`、`backend/src/**` 與 `specs/002-bazi-chart/contracts/**`（U-06，2026-12-19 核准）；Node 24.18.1、pnpm 12.30.1；actions 以 SHA 釘選。
+  - paths 為 `frontend/**`、`backend/src/**`、`backend/pyproject.toml`、`backend/uv.lock`、`specs/002-bazi-chart/contracts/**` 與 `.github/workflows/frontend-ci.yml`（U-06、SPEC-007，2026-12-19 核准）；Node 24.18.1、pnpm 12.30.1；actions 以 SHA 釘選。
   - 步驟順序：兩處 frozen install（嚴格 peer）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 重新產生型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright 與 axe（含星曆 cache）→ 兩處 `pnpm audit`（主專案 `--prod --audit-level high`，工具專案全部）→ 前端映像 Trivy 掃描。
 
   codeql：languages 含 `javascript-typescript`。
 
-  〔OD-02、OD-04、OD-07；R-20〕
-- [ ] T166 確認 T159～T165 為 Red（尚未有工具輸出、Dockerfile、nginx、compose 擴充與 workflow），記錄。
-  - T158 與 T163 屬快照與量測，照實記錄首次結果。
+  〔OD-02、OD-04、OD-07；R-20；SPEC-007〕
+- [ ] T173 確認 T166～T172 為 Red（尚未有工具輸出、Dockerfile、nginx、compose 擴充與 workflow），記錄。
+  - T165 與 T170 屬快照與量測，照實記錄首次結果。
 
 ### 實作
 
-- [ ] T167 實作 `backend/tests/reference/tools/build_bazi_cases_shouxing.py`（`lunar_python==1.5.0`，固定種子），產生 `backend/tests/reference/fixtures/bazi_cases_shouxing.csv` 與 `bazi_cases_shouxing.provenance.json`。
+- [ ] T174 實作 `backend/tests/reference/tools/build_bazi_cases_shouxing.py`（`lunar_python==1.5.0`，固定種子），產生 `backend/tests/reference/fixtures/bazi_cases_shouxing.csv` 與 `bazi_cases_shouxing.provenance.json`。
   - 對齊口徑並記錄：`setSect` 對應晚子時、`getYun(性別)`、軟體版藏干、火土同宮。
   - 記錄正規化規則與逐欄有效比對數。
   - 在 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 補上來源聲明。
   - 執行方式：`uv run --group tools python tests/reference/tools/build_bazi_cases_shouxing.py`。
   - 〔SC-003；OD-06；R-13〕
-- [ ] T168 [P] 建立 `frontend/Dockerfile`（多階段，兩個 FROM 依 R-17，執行階段為非 root，只放靜態檔）與 `frontend/nginx.conf`。
+- [ ] T175 [P] 建立 `frontend/Dockerfile`（多階段，兩個 FROM 依 R-17，執行階段為非 root，只放靜態檔）與 `frontend/nginx.conf`。
   - nginx 負責服務靜態檔、history fallback 到 `index.html`，並轉發 `/api/` 到後端。
   - 設定 R-16 的安全標頭，並覆寫轉送標頭。
-  - 〔OD-04；R-16、R-17〕
-- [ ] T169 擴充根目錄的 `compose.yaml`：新增 frontend 服務（`127.0.0.1:8080`，安全限制比照 calendar），並在 `calendar` 的 `HBOF_CORS_ALLOWED_ORIGINS` 加入前端來源。
+  - `nginx.conf` 只提供 server 區段，放在 `/etc/nginx/conf.d/default.conf`，不覆蓋映像的主 `nginx.conf`；若需覆蓋主設定，`pid` 與所有 `*_temp_path` 都指向 `/tmp`（SPEC-008）。
+  - 〔OD-04；R-16、R-17；SPEC-008〕
+- [ ] T176 擴充根目錄的 `compose.yaml`：新增 frontend 服務（`127.0.0.1:8080`，安全限制比照 calendar：`read_only: true`、`tmpfs: [/tmp]`、`cap_drop: ALL`、`no-new-privileges`），並在 `calendar` 的 `HBOF_CORS_ALLOWED_ORIGINS` 加入前端來源。
   - 既有服務的其他設定不動。
-  - 〔OD-04；R-17〕
-- [ ] T170 [P] 修改 `.github/workflows/backend-ci.yml`：新增 `exhaustive` job（`if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`，沿用星曆 cache 與 `uv run --no-sync`）。
+  - 〔OD-04；R-17；SPEC-008〕
+- [ ] T177 [P] 修改 `.github/workflows/backend-ci.yml`：新增 `exhaustive` job（`if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`，沿用星曆 cache 與 `uv run --no-sync`）。
   - 同步更新檔頭的「weekly schedule runs the dependency scan only」註解。
   - 〔OD-07；R-14、R-20〕
-- [ ] T171 [P] 建立 `.github/workflows/frontend-ci.yml`，內容依 T165 所列的觸發條件、版本與步驟順序。
+- [ ] T178 [P] 建立 `.github/workflows/frontend-ci.yml`，內容依 T172 所列的觸發條件、版本與步驟順序。
+  - paths 含工作流本身 `.github/workflows/frontend-ci.yml` 與後端依賴檔 `backend/pyproject.toml`、`backend/uv.lock`（SPEC-007）。
   - 第三方 action 以完整 commit SHA 釘選；Trivy binary 沿用 backend-ci 已驗證的 SHA-256。
-  - 〔OD-02、OD-04；R-20〕
-- [ ] T172 [P] 修改 `.github/workflows/codeql.yml`：languages 加入 `javascript-typescript`。
+  - 〔OD-02、OD-04；R-20；SPEC-007〕
+- [ ] T179 [P] 修改 `.github/workflows/codeql.yml`：languages 加入 `javascript-typescript`。
   - 〔R-20〕
-- [ ] T173 建置前端映像，並以 Trivy 掃描（`--ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL`）。
+- [ ] T180 建置前端映像，並以 Trivy 掃描（`--ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL`）。
+  - 以 `docker compose -f compose.yaml up -d` 啟動；frontend 服務在 `read_only: true` 下正常啟動並回應 `/`，日誌沒有 `Read-only file system` 錯誤（SPEC-008）。
   - `docker compose exec frontend id -u` 不是 0。
   - 依 quickstart §6 驗證回應標頭：CSP、`nosniff`、`Referrer-Policy`、`frame-ancestors 'none'`。
   - 結果記入驗收報告。
-  - 〔OD-04；R-17〕
-- [ ] T174 全面確認 Green，並記錄每一項的結果：
+  - 〔OD-04；R-17；SPEC-008〕
+- [ ] T181 全面確認 Green，並記錄每一項的結果：
   - 後端：`uv run pytest`、`-m perf`、`-m exhaustive`、`ruff`、`pyright`。
   - 前端：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e`。
   - 依賴稽核：兩處 `pnpm audit`。`reviews/20261219-od-verification.md` 所載 4 則 moderate 開發依賴公告，依憲法「依賴漏洞修補政策」處理並記錄。
   - 〔憲法驗證誠信〕
-- [ ] T175 依 `specs/002-bazi-chart/quickstart.md` §1～§7 完整走一遍，含 §5.1～§5.3 的 API 驗證與 §5.4 的頁面手動驗證。
+- [ ] T182 依 `specs/002-bazi-chart/quickstart.md` §1～§7 完整走一遍，含 §5.1～§5.3 的 API 驗證與 §5.4 的頁面手動驗證。
   - 以 Windows NVDA 人工檢查表單標籤、錯誤宣告與四柱表欄列標頭。
   - 檢查 WebP 遮罩與水墨視覺。
   - 結果只記實際觀察，不得推定。
   - 〔SC-017；OD-03；FR-067〕
-- [ ] T176 撰寫 `specs/002-bazi-chart/verification-report.md`，內容包括：
+- [ ] T183 撰寫 `specs/002-bazi-chart/verification-report.md`，內容包括：
   - SC-001～SC-021 逐項的證據（測試檔、執行指令、結果）。
   - plan「核准條件與驗收項目」中 OD-01～05、OD-08 每一條的證據；OD-06、07 的結果。
   - 本檔的 Red／Green 紀錄摘要、人工檢查紀錄、依賴稽核結果與 lockfile 雜湊。
   - FR-052 確認：測試資料只有素材與合成資料。
   - 〔憲法 V〕
-- [ ] T177 以 `sdd-review` 的 code 角色獨立審查實作，比對 spec、plan 與本 tasks。須含 SC-010「沒有旺衰或 LLM 路徑」的程式碼審查。
+- [ ] T184 以 `sdd-review` 的 code 角色獨立審查實作，比對 spec、plan 與本 tasks。須含 SC-010「沒有旺衰或 LLM 路徑」的程式碼審查。
   - 報告寫入 `specs/002-bazi-chart/reviews/`。
   - 〔憲法「審查關卡」〕
-- [ ] T178 以 `sdd-review` 的 qa 角色獨立審查測試與資安，涵蓋紅燈紀錄真實性、預期值來源、隱私與安全標頭，報告寫入 `specs/002-bazi-chart/reviews/`。
+- [ ] T185 以 `sdd-review` 的 qa 角色獨立審查測試與資安，涵蓋紅燈紀錄真實性、預期值來源、隱私與安全標頭，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 〔憲法「審查關卡」〕
-- [ ] T179 以 `sdd-review` 的 coordinator 角色整合 T177、T178 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
-  - 有阻擋項時，回到對應任務修正並重跑 T174。
-- [ ] T180 🔒 專案負責人核准合併。⛔ 未核准不得合併到 main。
+- [ ] T186 以 `sdd-review` 的 coordinator 角色整合 T184、T185 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
+  - 有阻擋項時，回到對應任務修正並重跑 T181。
+- [ ] T187 🔒 專案負責人核准合併。⛔ 未核准不得合併到 main。
 
 ---
 
@@ -1224,39 +1307,40 @@ Phase 0 設計定案審查（T001 → 🔒T002）
                           └─> Phase 5 US3
                                 └─> Phase 6 US6（完整命盤首度可經 HTTP 取得；見 U-08）
                                       └─> Phase 7 US4（頁面）
-                                            └─> Phase 8 US5（部分與候選，後端加頁面）
-                                                  └─> Phase 9 US7（流派設定，後端加頁面）
-                                                        └─> Phase 10 Polish → 合併前審查 → 🔒T180
+                                            └─> Phase 8 US5（部分與候選：8A 後端 → 8B UI fixture 與頁面）
+                                                  └─> Phase 9 US7（流派設定：9A 後端 → 9B UI fixture 與頁面）
+                                                        └─> Phase 10 Polish → 合併前審查 → 🔒T187
 ```
 
 - **Phase 執行順序與 spec 優先序不同**：US6 排在 US4 之前，原因是 openapi 規定完整命盤必須含 `geju`（U-08），已於 2026-12-19 經負責人核准。若負責人日後另有裁決（例如修改契約，讓 US4 可以先行），依裁決調整本段與 Phase 6、7 的順序。
 - **US 之間的依賴**：
   - US2 依賴 US1（四柱與藏干）。
-  - US3 依賴 US1（日主、月柱）、US2（T067 的共用關係表），以及 Phase 2A（`jie_interval_at`、`moment_instants`）。
+  - US3 依賴 US1（日主、月柱）、US2（T068 的共用關係表），以及 Phase 2A（`jie_interval_at`、`moment_instants`）。
   - US6 依賴 US1、US2（結構、關係）。
   - US4 依賴 US1～US3 與 US6。
   - US5 依賴 US1～US4、US6。
   - US7 依賴全部前述 Story。
 - **Phase 2 內部**：
   - T012 必須是第一個執行的程式相關任務，以取得乾淨基線。
-  - T013～T021 依序進行。
-  - 2B 的測試（T022～T027）可以和 2A 的實作並行撰寫，但 T024 的 Green 要等 T045～T047。
-  - 2C 的 T041～T047 依序進行；T041、T042 可以並行。
+  - T013～T022 依序進行。
+  - 2B 的測試（T023～T028）可以和 2A 的實作並行撰寫，但 T025 的 Green 要等 T046～T048。
+  - 2C 的 T042～T048 依序進行；T042、T043 可以並行。
 - **Story 內部**：測試 → 確認 Red → 實作（tables 先於使用它的模組，domain 先於 service 與 router）→ Green → Checkpoint。
-  - US4 的 T126～T130 標 `[P]`，表示它們彼此可並行；但都要等 T123（labels）、T124（client 與 store）完成後才開始。
-- **Polish**：T158～T165 可並行撰寫 → T166 → T167～T172 可並行 → T173 → T174 → T175 → T176 → T177、T178 可並行 → T179 → T180。
+  - US4 的 T128～T132 標 `[P]`，表示它們彼此可並行；但都要等 T125（labels）、T126（client 與 store）完成後才開始。
+  - US5、US7 分兩段（SPEC-005）：後端測試 → 後端 Red → 後端實作與 Green → 匯出 UI fixture（T145、T159）→ 前端元件與 E2E 測試 → 前端 Red → 前端實作與 Green。前端測試要在 fixture 匯出之後才寫，Red 不得因缺檔造成。
+- **Polish**：T165～T172 可並行撰寫 → T173 → T174～T179 可並行 → T180 → T181 → T182 → T183 → T184、T185 可並行 → T186 → T187。
 
 ### 人工核准與停止規則
 
 | 任務 | 類型 | 條件 |
 |---|---|---|
-| T002 | 🔒 | 設計定案，並裁決 U-01～U-08；未核准不得進入 Phase 1 |
+| T002 | 🔒 | 確認設計定案與 T001 複審結果（U-01～U-08、SPEC-001～009 已於 2026-12-19 核准並同步）；未核准不得進入 Phase 1 |
 | T003 | ⛔ | 臺北時間 2026-12-20 01:42:55 前不得移除 vue-router 例外；雜湊不符時停止 |
 | T007 | ⛔ | ESLint TS 設定檔需要新依賴時停止並提報 |
-| T094 | ⛔ | 518,400 盤的數字不符時，先查實作再提報；不得修改預期值 |
-| T159、T167 | ⛔ | 與 `lunar_python` 同口徑比對不一致時停止並提報；不得排除欄位 |
+| T095 | ⛔ | 518,400 盤的數字不符時，先查實作再提報；不得修改預期值 |
+| T166、T174 | ⛔ | 與 `lunar_python` 同口徑比對不一致時停止並提報；不得排除欄位 |
 | 任一 Red 任務 | ⛔ | Red 的原因若是 `ImportError` 或收集錯誤，先修測試，再記錄 Red |
-| T180 | 🔒 | 合併核准 |
+| T187 | 🔒 | 合併核准 |
 
 ---
 
@@ -1264,41 +1348,45 @@ Phase 0 設計定案審查（T001 → 🔒T002）
 
 ```text
 # US1：測試可並行
-T049 test_tables_basic.py ｜ T050 test_pillars.py ｜ T051 test_bazi_material_cases.py ｜ T052 test_chart_meta.py
+T050 test_tables_basic.py ｜ T051 test_pillars.py ｜ T052 test_bazi_material_cases.py ｜ T053 test_chart_meta.py
 # US1：查表可並行
-T054 hidden_stems.py＋ten_gods.py ｜ T055 growth.py＋nayin.py＋xunkong.py
+T055 hidden_stems.py＋ten_gods.py ｜ T056 growth.py＋nayin.py＋xunkong.py
 
 # US2：測試可並行
-T059 ｜ T060 ｜ T061 ｜ T062 ｜ T063 ｜ T064
+T060 ｜ T061 ｜ T062 ｜ T063 ｜ T064 ｜ T065
 # US2：實作的並行組
-T066 structure.py ｜ T067 tables/relations.py ｜ T069 tables/shensha.py
-# 之後依序執行 T068 relations.py、T070 shensha.py
+T067 structure.py ｜ T068 tables/relations.py ｜ T070 tables/shensha.py
+# 之後依序執行 T069 relations.py、T071 shensha.py
 
 # US3：測試可並行
-T072 ｜ T073 ｜ T074 ｜ T075 ｜ T076 ｜ T077 ｜ T078
+T073 ｜ T074 ｜ T075 ｜ T076 ｜ T077 ｜ T078 ｜ T079
 # US3：實作依序
-T080 → T081 → T082（同一檔 dayun.py）→ T083 → T084
+T081 → T082 → T083（同一檔 dayun.py）→ T084 → T085
 
 # US6：測試可並行
-T086 ｜ T087 ｜ T088 ｜ T089 ｜ T090 ｜ T091 ｜ T092 ｜ T093 ｜ T094 ｜ T095 ｜ T096 ｜ T097 ｜ T098
+T087 ｜ T088 ｜ T089 ｜ T090 ｜ T091 ｜ T092 ｜ T093 ｜ T094 ｜ T095 ｜ T096 ｜ T097 ｜ T098 ｜ T099 ｜ T100
 # US6：實作
-T100 → T101，T102 → T103 → T104（同一檔 cong_huaqi.py）→ T105
+T102 → T103，T104 → T105 → T106（同一檔 cong_huaqi.py）→ T107
 
 # US4：測試可並行
-T109 ｜ T110 ｜ T111 ｜ T112 ｜ T113 ｜ T114 ｜ T115 ｜ T116 ｜ T117 ｜ T118 ｜ T119 ｜ T120
+T111 ｜ T112 ｜ T113 ｜ T114 ｜ T115 ｜ T116 ｜ T117 ｜ T118 ｜ T119 ｜ T120 ｜ T121 ｜ T122
 # US4：基礎可並行
-T122 ｜ T123 ｜ T124
-# T123、T124 完成後，元件可並行（都用到 labels 與 store）
-T126 ｜ T127 ｜ T128 ｜ T129 ｜ T130
-# 之後依序執行 T125 → T131
+T124 ｜ T125 ｜ T126
+# T125、T126 完成後，元件可並行（都用到 labels 與 store）
+T128 ｜ T129 ｜ T130 ｜ T131 ｜ T132
+# 之後依序執行 T127 → T133
 
-# US5：測試可並行
-T133 ｜ T134 ｜ T135 ｜ T136 ｜ T137 ｜ T138 ｜ T139
+# US5：後端測試可並行
+T135 ｜ T136 ｜ T137 ｜ T138 ｜ T139
+# US5：T145 匯出 fixture 之後，前端測試可並行
+T146 ｜ T147
 
-# US7：測試可並行
-T147 ｜ T148 ｜ T149 ｜ T150 ｜ T151
-# US7：實作可並行
-T153 ｜ T154
+# US7：後端測試可並行
+T151 ｜ T152 ｜ T153
+# US7：後端實作可並行
+T155 ｜ T156 ｜ T157
+# US7：T159 匯出 fixture 之後，前端測試可並行
+T160 ｜ T161
 ```
 
 ---
@@ -1340,170 +1428,170 @@ T153 ｜ T154
 
 | FR | 任務 |
 |---|---|
-| FR-001 | T045、T046、T095 |
-| FR-002 | T046、T051、T084、T095 |
-| FR-003 | T035、T043、T046、T148 |
-| FR-004 | T038、T046、T137 |
-| FR-005 | T052、T057、T136 |
-| FR-006、FR-007 | T050、T051、T056 |
-| FR-008 | T049、T054 |
-| FR-009 | T049、T054、T147、T153 |
-| FR-010 | T049、T055、T147、T153 |
-| FR-011 | T049、T055 |
-| FR-012 | T049、T050、T055、T056 |
-| FR-013～FR-015 | T059、T066 |
-| FR-016 | T060、T061、T067、T068 |
-| FR-017、FR-018 | T061、T068、T091 |
-| FR-019 | T062、T069、T070、T147、T154 |
-| FR-020～FR-023 | T063、T069、T070 |
-| FR-024 | T062、T063、T070 |
-| FR-025 | T086、T100、T101 |
-| FR-026 | T087、T101 |
-| FR-027 | T088～T094、T100、T102～T104 |
-| FR-028 | T072、T080 |
-| FR-029 | T015、T073、T075、T081 |
-| FR-030 | T074、T075、T082 |
-| FR-031 | T073、T081、T082、T135、T142 |
-| FR-032 | T072、T074、T080、T082 |
-| FR-033 | T013、T014、T018、T056、T072、T080 |
-| FR-034、FR-035 | T076、T077、T083、T135、T142 |
-| FR-036 | T076、T083、T160 |
-| FR-037、FR-038 | T133、T141 |
-| FR-039 | T015、T016、T020、T134、T135、T142、T143 |
-| FR-040 | T035、T043、T147～T149、T153、T154 |
-| FR-041 | T035、T036、T043、T052、T057、T098 |
-| FR-042 | T034、T036、T041、T158 |
-| FR-043 | T044、T052、T083、T097 |
-| FR-044 | T044、T050、T056 |
-| FR-045 | T092、T160 |
-| FR-046、FR-047 | T034、T160、T177 |
-| FR-048 | T098、T160 |
-| FR-049 | T052、T057 |
-| FR-050 | T025、T031、T035、T038、T042、T047、T149 |
-| FR-051 | T038、T042、T046、T161 |
-| FR-052 | T039、T107、T108、T144、T176 |
-| FR-053 | T022、T037、T046、T095、T096 |
-| FR-054 | T026、T027、T038、T047、T095、T096、T162 |
-| FR-055 | T112、T118、T125、T127 |
-| FR-056 | T111、T126、T150、T155 |
-| FR-057 | T111、T126 |
-| FR-058 | T112～T116、T127～T131 |
-| FR-059 | T114、T116、T120 |
-| FR-060 | T138、T145 |
-| FR-061 | T116、T131、T150、T151、T155 |
-| FR-062 | T115、T130、T138、T145 |
-| FR-063 | T110、T124、T150、T151、T155 |
-| FR-064 | T113、T116、T131 |
-| FR-065 | T113、T120、T128 |
-| FR-066 | T109、T116、T123、T131 |
-| FR-067 | T111、T112、T116、T119、T122、T139、T175 |
-| FR-068 | T119、T131、T138、T139、T145 |
-| FR-069 | T006、T110、T120、T124、T125 |
+| FR-001 | T046、T047、T097 |
+| FR-002 | T047、T052、T085、T097 |
+| FR-003 | T036、T044、T047、T152 |
+| FR-004 | T039、T047、T139 |
+| FR-005 | T053、T058、T138 |
+| FR-006、FR-007 | T051、T052、T057 |
+| FR-008 | T050、T055 |
+| FR-009 | T050、T055、T151、T155 |
+| FR-010 | T050、T056、T151、T155 |
+| FR-011 | T050、T056 |
+| FR-012 | T050、T051、T056、T057 |
+| FR-013～FR-015 | T060、T067 |
+| FR-016 | T061、T062、T068、T069、T151、T157 |
+| FR-017、FR-018 | T062、T069、T092 |
+| FR-019 | T063、T070、T071、T151、T156 |
+| FR-020～FR-023 | T064、T070、T071 |
+| FR-024 | T063、T064、T071 |
+| FR-025 | T087、T096、T102、T103 |
+| FR-026 | T088、T096、T103 |
+| FR-027 | T089～T095、T102、T104～T106 |
+| FR-028 | T073、T081 |
+| FR-029 | T016、T074、T076、T082 |
+| FR-030 | T075、T076、T083 |
+| FR-031 | T074、T082、T083、T137、T142 |
+| FR-032 | T073、T075、T081、T083 |
+| FR-033 | T013、T014、T015、T019、T057、T073、T081 |
+| FR-034、FR-035 | T077、T078、T084、T137、T142 |
+| FR-036 | T077、T084、T167 |
+| FR-037、FR-038 | T135、T139、T141、T142 |
+| FR-039 | T016、T017、T021、T136、T137、T142、T143 |
+| FR-040 | T036、T044、T063、T064、T071、T151～T153、T155、T156、T157 |
+| FR-041 | T036、T037、T044、T053、T058、T100 |
+| FR-042 | T035、T037、T042、T165 |
+| FR-043 | T045、T053、T084、T099 |
+| FR-044 | T045、T051、T057 |
+| FR-045 | T093、T167 |
+| FR-046、FR-047 | T035、T167、T184 |
+| FR-048 | T100、T167 |
+| FR-049 | T053、T058 |
+| FR-050 | T026、T032、T036、T039、T043、T048、T153 |
+| FR-051 | T039、T043、T047、T168 |
+| FR-052 | T040、T109、T110、T145、T183 |
+| FR-053 | T023、T038、T047、T097、T098 |
+| FR-054 | T027、T028、T039、T048、T097、T098、T169 |
+| FR-055 | T114、T120、T127、T129 |
+| FR-056 | T113、T128、T160、T163 |
+| FR-057 | T113、T128 |
+| FR-058 | T114～T118、T129～T133 |
+| FR-059 | T116、T118、T122 |
+| FR-060 | T146、T149 |
+| FR-061 | T118、T133、T160、T161、T163 |
+| FR-062 | T117、T132、T146、T149 |
+| FR-063 | T112、T126、T160、T161、T163 |
+| FR-064 | T115、T118、T133 |
+| FR-065 | T115、T122、T130 |
+| FR-066 | T111、T118、T125、T133 |
+| FR-067 | T113、T114、T118、T121、T124、T147、T182 |
+| FR-068 | T121、T133、T146、T147、T149 |
+| FR-069 | T006、T112、T122、T126、T127 |
 
 ### SC → 任務
 
 | SC | 任務 |
 |---|---|
-| SC-001 | T050、T051、T064、T078、T093 |
-| SC-002 | T049、T059、T060、T062、T063、T072～T074、T086、T147 |
-| SC-003 | T159、T167 |
-| SC-004 | T075、T078、T136 |
-| SC-005 | T075、T148 |
-| SC-006 | T097 |
-| SC-007 | T133～T136 |
-| SC-008 | T038、T137、T149 |
-| SC-009 | T161 |
-| SC-010 | T160、T177 |
-| SC-011 | T163 |
-| SC-012 | T026、T096、T137、T162 |
-| SC-013 | T086～T094 |
-| SC-014 | T076、T077、T135 |
-| SC-015 | T107、T109～T117、T138、T150、T156 |
-| SC-016 | T118、T139、T151 |
-| SC-017 | T119、T139、T175 |
-| SC-018 | T119、T139 |
-| SC-019 | T120 |
-| SC-020 | T120、T139 |
-| SC-021 | T113、T120 |
+| SC-001 | T051、T052、T065、T079、T094 |
+| SC-002 | T050、T060、T061、T063、T064、T071、T073～T075、T087、T151 |
+| SC-003 | T166、T174 |
+| SC-004 | T076、T079、T138 |
+| SC-005 | T076、T096、T152 |
+| SC-006 | T099 |
+| SC-007 | T135～T139 |
+| SC-008 | T039、T139、T153 |
+| SC-009 | T168 |
+| SC-010 | T167、T184 |
+| SC-011 | T170 |
+| SC-012 | T027、T098、T139、T169 |
+| SC-013 | T087～T095 |
+| SC-014 | T077、T078、T137 |
+| SC-015 | T109、T111～T119、T146、T160、T159 |
+| SC-016 | T120、T147、T161 |
+| SC-017 | T121、T147、T182 |
+| SC-018 | T121、T147 |
+| SC-019 | T122 |
+| SC-020 | T122、T147 |
+| SC-021 | T115、T122 |
 
 ### OD 與驗收條件 → 任務
 
 | OD | 驗收條件（plan「核准條件與驗收項目」） | 任務 |
 |---|---|---|
-| OD-01 | `jie_interval_at`：只收 tz-aware；範圍 [1898 小寒, 2101 大雪)；首界可查，末界與範圍外拋錯；與對外節時刻比較 | T015、T019 |
-| OD-01 | `moment_instants`：A 1 筆；B 至多 240 筆；早子、晚子各至多 120 筆；C、D 至多 2,880 筆；整分鐘列舉、UTC 排序去重、不補空洞、保留重疊；跳時、回撥、不連續、全空、年界 | T016、T020 |
-| OD-01 | 匯出干支工具與 `ganzhi_offset` | T014、T018 |
-| OD-01 | 修訂 001 python-interface | T013 |
-| OD-01 | AST 例外 | T022、T029 |
-| OD-01 | 全站契約聯集 | T023、T024、T030 |
-| OD-01 | 001 凍結回歸 | T012、T021、T048 |
-| OD-02 | 兩處 manifest、lockfile、嚴格 peer、frozen install | T003、T171 |
-| OD-02 | 產生型別、可重現性、以 TS 6.0.3 驗證 | T005、T132、T165、T171 |
-| OD-02 | 依賴稽核 | T174 |
-| OD-03 | scoped CSS 與全域變數；只轉用到的 PNG；WebP 遮罩；字型自架 | T122 |
-| OD-03 | 沒有 Google Fonts 請求 | T120 |
-| OD-03 | 視覺、無障礙與實際操作驗收 | T119、T175 |
-| OD-04 | 映像標籤加 digest 鎖定、非 root、Trivy | T164、T168、T173 |
-| OD-04 | 代理重設轉送標頭；只信任 `HBOF_TRUSTED_PROXIES`；偽造標頭、多跳、來源隔離 | T162、T164、T168 |
-| OD-04 | 只擴充既有 compose.yaml | T164、T169 |
-| OD-05 | 方向；含秒 UTC 選節；非負 S；分鐘法 `(S+30)//60`、時辰法 `S//7200` | T073、T075、T081 |
-| OD-05 | `clock_local` 錨點 | T074、T082 |
-| OD-05 | 29／30／31 秒、7,199／7,200 秒；雙方向 | T073、T075 |
-| OD-05 | 非整小時夏令時間；夾日 | T074 |
-| OD-05 | 逐欄區間（US3 #16–17、US5 #9） | T135、T136、T142 |
-| OD-06 | `lunar_python` 工具與逐欄覆蓋矩陣（≥500） | T159、T167 |
-| OD-07 | 518,400 盤 exhaustive；marker；每週與手動觸發 | T010、T094、T165、T170 |
-| OD-08 | 依前綴分桶；共用兩個限流變數；雙向互不影響；429 錯誤碼與 Retry-After；healthz 豁免 | T026、T032、T162 |
-| OD-08 | 4,096 bytes 通過、4,097 bytes 回 413（含分塊傳輸） | T027、T033、T038 |
+| OD-01 | `jie_interval_at`：只收 tz-aware；範圍 [1898 小寒, 2101 大雪)；首界可查，末界與範圍外拋錯；與對外節時刻比較 | T016、T020 |
+| OD-01 | `moment_instants`：A 1 筆；B 至多 240 筆；早子、晚子各至多 120 筆；C、D 至多 2,880 筆；整分鐘列舉、UTC 排序去重、不補空洞、保留重疊；跳時、回撥、不連續、全空、年界 | T017、T021 |
+| OD-01 | 匯出干支工具與 `ganzhi_offset` | T015、T019 |
+| OD-01 | 修訂 001 python-interface（含 `test_public_interface.py` 匯出數 41 → 45，SPEC-002） | T013、T014 |
+| OD-01 | AST 例外（含 `scan_calendar_boundary` 唯一配對放行，SPEC-002） | T023、T030 |
+| OD-01 | 全站契約聯集 | T024、T025、T031 |
+| OD-01 | 001 凍結回歸（001 測試只允許 U-03、U-04、SPEC-002 核准的擴充改寫） | T012、T022、T049 |
+| OD-02 | 兩處 manifest、lockfile、嚴格 peer、frozen install | T003、T178 |
+| OD-02 | 產生型別、可重現性、以 TS 6.0.3 驗證 | T005、T134、T172、T178 |
+| OD-02 | 依賴稽核 | T181 |
+| OD-03 | scoped CSS 與全域變數；只轉用到的 PNG；WebP 遮罩；字型自架 | T124 |
+| OD-03 | 沒有 Google Fonts 請求 | T122 |
+| OD-03 | 視覺、無障礙與實際操作驗收 | T121、T182 |
+| OD-04 | 映像標籤加 digest 鎖定、非 root、Trivy；唯讀根目錄與 `/tmp` tmpfs（SPEC-008） | T171、T175、T176、T180 |
+| OD-04 | 代理重設轉送標頭；只信任 `HBOF_TRUSTED_PROXIES`；偽造標頭、多跳、來源隔離 | T169、T171、T175 |
+| OD-04 | 只擴充既有 compose.yaml | T171、T176 |
+| OD-05 | 方向；含秒 UTC 選節；非負 S；分鐘法 `(S+30)//60`、時辰法 `S//7200` | T074、T076、T082 |
+| OD-05 | `clock_local` 錨點 | T075、T083 |
+| OD-05 | 29／30／31 秒、7,199／7,200 秒；雙方向 | T074、T076 |
+| OD-05 | 非整小時夏令時間；夾日 | T075 |
+| OD-05 | 逐欄區間（US3 #16–17、US5 #9） | T137、T138、T142 |
+| OD-06 | `lunar_python` 工具與逐欄覆蓋矩陣（≥500） | T166、T174 |
+| OD-07 | 518,400 盤 exhaustive；marker；每週與手動觸發 | T010、T095、T172、T177 |
+| OD-08 | 依前綴分桶；共用兩個限流變數；雙向互不影響；429 錯誤碼與 Retry-After；healthz 豁免 | T027、T033、T169 |
+| OD-08 | 4,096 bytes 通過、4,097 bytes 回 413（含分塊傳輸）；`test_config.py` 覆寫斷言擴充（SPEC-002） | T028、T034、T039 |
 
 ### 驗收情境 → 測試任務（87 個）
 
 | Story | 情境 → 測試任務 |
 |---|---|
-| US1（5） | #1 T050、T051、T095；#2 T051；#3 T051；#4 T052、T098；#5 T052、T098 |
-| US2（14） | #1 T062、T064；#2 T061、T064；#3 T059、T064；#4 T059、T064；#5～#8 T061；#9 T063、T064；#10 T063；#11 T063、T064；#12 T063；#13 T063、T064；#14 T063 |
-| US3（17） | #1、#2 T072、T078；#3 T073；#4 T074；#5 T073；#6 T075；#7～#12 T076；#13、#14 T077；#15 T075；#16 T073、T075；#17 T074 |
-| US4（11） | #1 T112、T118；#2 T115、T118；#3 T115、T118；#4 T116、T120；#5 T111；#6 T111、T118；#7 T109、T116、T118；#8 T119；#9 T119；#10 T110、T120；#11 T113、T118 |
-| US5（9） | #1 T135、T136、T139；#2 T134、T136、T139；#3 T133；#4 T038、T137；#5 T136；#6 T135、T136；#7 T138、T139；#8 T138、T139；#9 T135、T136 |
-| US6（19） | #1～#3 T086；#4、#5 T087；#6～#10 T089、T093；#11 T091；#12、#13 T090；#14 T090；#15 T088；#16～#19 T088、T093 |
-| US7（12） | #1 T148；#2～#5 T147；#6 T073、T147；#7 T147；#8 T035、T149；#9 T148、T150、T151；#10 T150、T151；#11 T062、T147；#12 T075、T148 |
+| US1（5） | #1 T051、T052、T097；#2 T052；#3 T052；#4 T053、T100；#5 T053、T100 |
+| US2（14） | #1 T063、T065；#2 T062、T065；#3 T060、T065；#4 T060、T065；#5～#8 T062；#9 T064、T065；#10 T064；#11 T064、T065；#12 T064（含計入自坐）；#13 T064、T065；#14 T064（含計入自坐） |
+| US3（17） | #1、#2 T073、T079；#3 T074；#4 T075；#5 T074；#6 T076；#7～#12 T077；#13、#14 T078；#15 T076；#16 T074、T076；#17 T075 |
+| US4（11） | #1 T114、T120；#2 T117、T120；#3 T117、T120；#4 T118、T122；#5 T113；#6 T113、T120；#7 T111、T118、T120；#8 T121；#9 T121；#10 T112、T122；#11 T115、T120 |
+| US5（9） | #1 T137、T138、T147；#2 T136、T138、T147；#3 T135、T139；#4 T039、T139；#5 T138；#6 T137、T138；#7 T146、T147；#8 T146、T147；#9 T137、T138 |
+| US6（19） | #1～#3 T087；#4、#5 T088；#6～#10 T090、T094；#11 T092；#12、#13 T091；#14 T091；#15 T089；#16～#19 T089、T094 |
+| US7（12） | #1 T152；#2 T151；#3 T063、T151；#4、#5 T151；#6 T074、T151；#7 T151；#8 T036、T153；#9 T152、T160、T161；#10 T160、T161；#11 T063、T151；#12 T076、T152 |
 
 ### Edge Cases → 任務
 
 | Edge Case | 任務 |
 |---|---|
-| 晚子時 | T051、T118、T148 |
-| 立春交接前後各一分鐘 | T075、T148 |
-| 其他節交接 | T075、T136 |
-| 中氣交接前後 | T075（以中氣前後 1 分鐘的原局衍生欄位不變為案例） |
-| 出生恰等於節交接分鐘 | T015、T075 |
-| 真太陽時校正 | T095 |
-| 夏令時間與歷史時區 | T016、T074、T135 |
-| 時辰不詳 | T133、T136 |
-| 等級 B 跨兩個時辰 | T133 |
-| 日柱不可判定 | T133 |
-| 原局重複柱 | T061 |
-| 關係重疊 | T061 |
-| 拱合的虛支 | T061、T076 |
-| 雜氣月沒有候選 | T087 |
-| 月令本氣為劫財 | T086 |
-| 透干取格 | T086 |
-| 從格與化氣判定的邊界 | T088、T089 |
-| 印比合化驗證與部分命盤 | T133 |
-| 墓庫支本氣的邊界 | T088、T092、T094 |
-| 印比合化驗證不涉日干 | T090 |
-| 擴充神煞的設定組合 | T063 |
-| 擴充神煞與部分命盤 | T133 |
-| 擴充神煞查到自身柱 | T063 |
-| 換運年 | T077 |
-| 大運與流年超過 2100 年 | T014、T072 |
-| 支援範圍端點 | T015、T075 |
-| 月底夾日與閏日 | T074 |
-| 農曆輸入 | T095、T111 |
-| 缺性別或性別值不合法 | T035、T038 |
-| 曆法層錯誤原樣透傳 | T038 |
-| 頁面請求中再次切換 | T110、T150、T151 |
-| 頁面重新整理或離開 | T110、T120 |
+| 晚子時 | T052、T120、T152 |
+| 立春交接前後各一分鐘 | T076、T152 |
+| 其他節交接 | T076、T138 |
+| 中氣交接前後 | T076（以中氣前後 1 分鐘的原局衍生欄位不變為案例） |
+| 出生恰等於節交接分鐘 | T016、T076 |
+| 真太陽時校正 | T097 |
+| 夏令時間與歷史時區 | T017、T075、T137 |
+| 時辰不詳 | T135、T138 |
+| 等級 B 跨兩個時辰 | T135 |
+| 日柱不可判定 | T135、T139 |
+| 原局重複柱 | T062 |
+| 關係重疊 | T062 |
+| 拱合的虛支 | T062、T077 |
+| 雜氣月沒有候選 | T088 |
+| 月令本氣為劫財 | T087 |
+| 透干取格 | T087 |
+| 從格與化氣判定的邊界 | T089、T090 |
+| 印比合化驗證與部分命盤 | T135 |
+| 墓庫支本氣的邊界 | T089、T093、T095 |
+| 印比合化驗證不涉日干 | T091 |
+| 擴充神煞的設定組合 | T064 |
+| 擴充神煞與部分命盤 | T135 |
+| 擴充神煞查到自身柱 | T064 |
+| 換運年 | T078 |
+| 大運與流年超過 2100 年 | T015、T073 |
+| 支援範圍端點 | T016、T076 |
+| 月底夾日與閏日 | T075 |
+| 農曆輸入 | T097、T113 |
+| 缺性別或性別值不合法 | T036、T039 |
+| 曆法層錯誤原樣透傳 | T039 |
+| 頁面請求中再次切換 | T112、T160、T161 |
+| 頁面重新整理或離開 | T112、T122 |
 
 ---
 
@@ -1512,18 +1600,20 @@ T153 ｜ T154
 | Red 任務 | 執行日期 | 失敗數／總數 | 失敗原因摘要 | Green 任務 | 執行日期 | 結果 |
 |---|---|---|---|---|---|---|
 | T009（Setup 基線） | | | | — | | |
-| T012（001 基線） | | | | T021、T048 | | |
-| T017 | | | | T021 | | |
-| T028 | | | | T048 | | |
-| T040 | | | | T048 | | |
-| T053 | | | | T058 | | |
-| T065 | | | | T071 | | |
-| T079 | | | | T085 | | |
-| T099 | | | | T106 | | |
-| T121 | | | | T132 | | |
-| T140 | | | | T146 | | |
-| T152 | | | | T157 | | |
-| T166 | | | | T174 | | |
+| T012（001 基線） | | | | T022、T049 | | |
+| T018 | | | | T022 | | |
+| T029 | | | | T049 | | |
+| T041 | | | | T049 | | |
+| T054 | | | | T059 | | |
+| T066 | | | | T072 | | |
+| T080 | | | | T086 | | |
+| T101 | | | | T108 | | |
+| T123 | | | | T134 | | |
+| T140（US5 後端） | | | | T144 | | |
+| T148（US5 前端） | | | | T150 | | |
+| T154（US7 後端） | | | | T158 | | |
+| T162（US7 前端） | | | | T164 | | |
+| T173 | | | | T181 | | |
 
 ---
 
@@ -1538,17 +1628,17 @@ T153 ｜ T154
 
 ## 撰寫時發現的上游問題
 
-**裁決**：2026-12-19 專案負責人於對話中全部依下列建議核准。上游文件已同步：research R-06（U-01）、R-12（U-02、U-03、U-04、行號）、R-15（U-05）、R-20（U-06）；spec US4 Why this priority（U-08）。U-07 由 T170 處理。
+**裁決**：2026-12-19 專案負責人於對話中全部依下列建議核准。上游文件已同步：research R-06（U-01）、R-12（U-02、U-03、U-04、行號）、R-15（U-05）、R-20（U-06）；spec US4 Why this priority（U-08）。U-07 由 T177 處理。
 
 | 編號 | 核准的處理 |
 |---|---|
 | U-01 | research.md 改用 `HOUR_PILLAR_UNDETERMINED`、`DAY_PILLAR_UNDETERMINED`；`diff_openapi` 行號改為 135 |
 | U-02 | 只把 `/api/v1/bazi/` 拆成獨立 bucket，其他非 `/healthz` 路徑維持共用曆法 bucket、回 `CAL_RATE_LIMITED` |
 | U-03 | 001 的 21 碼與狀態以字面量清單斷言不變，全集 25 碼 |
-| U-04 | 兩個既有整份比對改為 001 模組層比對，全站完整性由 T024 全站層承擔 |
+| U-04 | 兩個既有整份比對改為 001 模組層比對，全站完整性由 T025 全站層承擔 |
 | U-05 | 本機 libwebp `cwebp` 一次性轉檔，版本與參數記入 provenance |
 | U-06 | `frontend-ci.yml` 的 paths 加入 `backend/src/**` |
-| U-07 | T170 同步更新 backend-ci 檔頭註解 |
+| U-07 | T177 同步更新 backend-ci 檔頭註解 |
 | U-08 | 執行順序 US1→US2→US3→US6→US4→US5→US7；spec US4 的依賴說明已更正 |
 
 以下為撰寫時的原始紀錄。
@@ -1556,29 +1646,47 @@ T153 ｜ T154
 - **U-01　不可判定原因代碼名稱不一致**
   - `research.md:122`（R-06）寫 `HOUR_UNDETERMINED`、`DAY_UNDETERMINED`。
   - `data-model.md:250–259`（§1.15）與 `contracts/openapi.json:2413` 起的 `UndeterminedReason` 都是 `HOUR_PILLAR_UNDETERMINED`、`DAY_PILLAR_UNDETERMINED`。
-  - 本檔暫以 openapi 與 data-model 為準（T034、T133）。建議修正 research.md:122。
+  - 本檔暫以 openapi 與 data-model 為準（T035、T135）。建議修正 research.md:122。
 - **U-02　兩個前綴以外路徑的限流歸桶未定義**
   - `research.md:242、246`（R-12）與 plan OD-08 只規定兩個前綴分桶，以及「兩個前綴以外的路徑行為不變」。
   - 現行 `backend/src/hbof/shared/http/rate_limit.py` 讓所有非 `/healthz` 路徑共用一個 bucket，並一律回 `CAL_RATE_LIMITED`。
-  - 分桶後，非兩前綴路徑（例如 404 路徑、`/docs`）要沿用曆法桶、另設一桶，還是不限流，文件沒有定義。T026、T032 依裁決實作。
+  - 分桶後，非兩前綴路徑（例如 404 路徑、`/docs`）要沿用曆法桶、另設一桶，還是不限流，文件沒有定義。T027、T033 依裁決實作。
 - **U-03　既有測試斷言與錯誤碼擴充衝突**
   - `backend/tests/unit/shared/test_errors_http.py:141` 斷言 `len(ErrorCode) == 21`。
   - R-12（`research.md:253`）要求 `ErrorCode` 變為 25 碼，同時要求「001 的 21 個錯誤碼、各自的 HTTP 狀態與錯誤碼矩陣測試原樣保留」（`research.md:255`）。兩者在字面上無法同時成立。
-  - T025 擬改為「001 子集 21 碼與狀態不變，全集 25 碼」。因為這涉及修改既有測試的預期值，須負責人確認（憲法禁止擅自修改預期值）。
+  - T026 擬改為「001 子集 21 碼與狀態不變，全集 25 碼」。因為這涉及修改既有測試的預期值，須負責人確認（憲法禁止擅自修改預期值）。
 - **U-04　既有的整份文件契約比對會因掛上 bazi router 而必然失敗**
   - `backend/tests/contract/test_contract_solar_terms.py:43–49` 與 `backend/tests/contract/test_error_code_matrix.py:765–772`，都以 001 契約對 `app.openapi()` 做整份比對。
-  - R-12 已規定改為「全站層加模組層」兩層斷言，但沒有點名這兩個既有測試要怎麼改。T024 擬把它們改為模組層比對，由新的全站層承擔完整性，須負責人確認。
+  - R-12 已規定改為「全站層加模組層」兩層斷言，但沒有點名這兩個既有測試要怎麼改。T025 擬把它們改為模組層比對，由新的全站層承擔完整性，須負責人確認。
   - 另外，`research.md:248` 寫 `diff_openapi` 在 `conftest.py:141`，實際位置是第 135 行（行號誤植）。
 - **U-05　WebP 轉檔工具未指定**
-  - `research.md:334`（OD-03、R-15）要求把原型 PNG 一次性轉成 WebP，並且「不加入建置依賴」，但沒有指定轉檔工具（例如 cwebp 或其他本機工具），也沒有說明工具版本與參數是否要記錄。T122 待裁決。
+  - `research.md:334`（OD-03、R-15）要求把原型 PNG 一次性轉成 WebP，並且「不加入建置依賴」，但沒有指定轉檔工具（例如 cwebp 或其他本機工具），也沒有說明工具版本與參數是否要記錄。T124 待裁決。
 - **U-06　frontend-ci 不會因後端變更而觸發**
   - `research.md:423`（R-20）的 `frontend-ci.yml` paths 只有 `frontend/**` 與 `specs/002-bazi-chart/contracts/**`。
-  - E2E 依賴真實後端，但 `backend/**` 的變更不會觸發前端 E2E，後端回應改變可能要到下一次前端 PR 才被發現。請負責人決定是否把 `backend/**` 加入 paths（屬觀察項，T171 依現文實作）。
+  - E2E 依賴真實後端，但 `backend/**` 的變更不會觸發前端 E2E，後端回應改變可能要到下一次前端 PR 才被發現。請負責人決定是否把 `backend/**` 加入 paths（屬觀察項，T178 依現文實作）。
 - **U-07　backend-ci 檔頭註解需要同步**
   - `.github/workflows/backend-ci.yml:10` 註明「The weekly schedule runs the dependency scan only」，與 R-14、R-20 新增的每週 exhaustive job 衝突。
-  - T170 會同步更新註解，T165 會同步更新 `test_backend_ci_workflow.py`。只列出供確認，不另補規則。
+  - T177 會同步更新註解，T172 會同步更新 `test_backend_ci_workflow.py`。只列出供確認，不另補規則。
 - **U-08　「US4 只依賴 US1–US3」與契約的必填區段衝突**
   - `spec.md:242`（US4 Why this priority）寫「只要 US1–US3 完成，就能端對端展示一張完整命盤」。
   - 但 `contracts/openapi.json:5728–5746` 的 `BaziChart.required` 含 `geju`，`data-model.md:376` 又規定 `geju` 只在日主不可判定時才可為 null；FR-058 也要求頁面呈現格局與從格、化氣判定。
   - 因此沒有 US6，就無法產生符合契約的完整命盤回應。以 null 頂替則是補造的不可判定，違反憲法 IV 與 R-06。
   - 本檔把 Phase 6（US6）排在 Phase 7（US4）之前執行，MVP 的交付範圍也據此說明（HTTP 完整命盤要到 Phase 6 結束才有）。這偏離了「依 US1→US7 排 Phase」的要求，須 T002 核准，或由負責人改以修改契約等方式處理。
+
+---
+
+## 設計定案審查（T001）修正紀錄
+
+**裁決**：T001 首輪報告 `reviews/20261219-design-freeze-spec-review.md`（結論 FAIL）經主代理逐項核實，2026-12-19 專案負責人全部核准下列修正（SPEC-008 由主代理降為 P3）。上游文件已同步：spec（頁首狀態、Clarifications 第十四輪）、plan（頁首）、research R-01、R-02、R-06、R-12、R-17、R-20、data-model §0.2、§2.7、§2.11、§2.22、§2.23、§5、contracts/openapi.json、contracts/python-interface.md §1，以及 `frontend/src/api/schema.gen.ts`（以 `gen:api` 重新產生）。任務編號已全檔重排，本檔全部引用與下表都是重排後的編號。首輪審查報告使用舊編號，對照如下：舊 T001～T013 不變；舊 T014～T094 各加 1（新增 T014）；舊 T095～T137 各加 2（新增 T096）；Phase 8、9 依兩段式重排——舊 T141～T143 不變、T144→T145、T138→T146、T139→T147、T140→T148、T145→T149、T146→T150、T147～T149→T151～T153、T153→T155、T154→T156、T156→T159、T150→T160、T151→T161、T152→T162、T155→T163、T157→T164（新增 T140、T144、T154、T157、T158）；舊 T158～T180 各加 7（T165～T187）。
+
+| 編號 | 核准的處理 | 受影響任務 |
+|---|---|---|
+| SPEC-001 | `DayunStep.stem_ten_god`、`LiunianEntry.stem_ten_god`、`VoidResult.year_xun`、`InVoid.year_xun` 改為 nullable（`anyOf` 加 null，仍為 required）；data-model 同步；`gen:api` 重新產生 `schema.gen.ts`，新 SHA-256 為 `DC90F532…`；部分命盤測試補「日柱不可判定時大運、流年 `stem_ten_god` 為 null 且干支照常輸出」與 `year_xun` 為 null 的斷言 | T003、T135、T139 |
+| SPEC-002 | 4 處 001 既有測試以「001 原斷言保留＋新增 002 擴充」改寫，不放寬：`test_public_interface.py:66`（41 → 45）、`test_errors_http.py:139–140、158–174`（併 U-03 的第 141 行）、`test_config.py:274–276`（保留曆法 4 KiB、新增八字 4 KiB）、`test_architecture_boundaries.py:192–204`（`scan_calendar_boundary` 唯一配對放行，`CALENDAR_API_IMPORTERS` 不變）；「001 測試零修改」改為只允許已核准的擴充改寫 | T013、T014（新增）、T018、T022、T023、T026、T028、T030、T049 |
+| SPEC-003 | `shensha_self_seat=include` 移到 US2 實作，US7 只作回歸；US2 #11 納音本學堂與詞館、#12 年柱自坐學堂（納音本）、SC-002 整柱本詞館「癸見壬戌」補入測試；新增 `wu_wei_combination=fire` 與 `sanhe_shensha_basis=day_only` 的測試與實作 | T063、T064、T071、T151、T156、T157（新增）、Phase 9 RED GATE |
+| SPEC-004 | SC-005 節交接測試補五行分佈（Phase 5）與格局名稱（Phase 6 新增任務） | T076、T096（新增） |
+| SPEC-005 | Phase 8、9 改為兩段：後端測試 → 後端 Red → 後端實作與 Green → 匯出 UI fixture → 前端測試 → 前端 Red → 前端實作與 Green；前端 Red 補 `Undetermined.vue` 空殼 | Phase 8、9 全部任務；T140、T144、T154、T158（新增） |
+| SPEC-006 | python-interface §1 改為：`hbof.bazi.*` 內部路徑禁令由 AST 測試強制，Ruff `TID251` 維持只對 001 內部子模組 | T030 |
+| SPEC-007 | `frontend-ci.yml` paths 加入 `.github/workflows/frontend-ci.yml`、`backend/pyproject.toml`、`backend/uv.lock` | T172、T178 |
+| SPEC-008 | frontend 服務 `read_only: true`＋`tmpfs: [/tmp]`；`nginx.conf` 只提供 server 區段（`conf.d/default.conf`），不覆蓋主設定，若覆蓋則 pid 與 temp path 指向 `/tmp`；靜態檢查納入、實際啟動驗證 | T171、T175、T176、T180 |
+| SPEC-009 | spec、plan 頁首更新到第十四輪；T002 列同步；T040 provenance 自檢不要求 Red；data-model §5 補 FR-052；T124 改為兩張 PNG 轉 WebP、`lotus.svg` 以原 SVG 提交 | T001、T002、T041、T124 |

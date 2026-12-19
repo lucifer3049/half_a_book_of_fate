@@ -27,6 +27,7 @@
 - 例外只有一組：匯入者 `hbof.bazi.api`（含其子模組）→ 被匯入模組恰為 `hbof.calendar.api.schemas`。以「匯入者 × 被匯入模組」的明確配對表示，不把 `hbof.bazi.api` 加進 `CALENDAR_API_IMPORTERS`（那會連 `hbof.calendar.api.router` 一起放行）。
 - 反例測試 `MUST` 保留並新增：`hbof.bazi.api` 匯入 `hbof.calendar.api`（套件本身）、`hbof.calendar.api.router` 或任一 `hbof.calendar` 內部子套件仍判違規；`hbof.bazi.domain`、`hbof.bazi.application` 匯入 `hbof.calendar.api.schemas` 仍判違規；`hbof.main` 以外的其他模組維持原禁令。
 - 001 `contracts/python-interface.md:33–34`「`hbof.calendar.api` 只由 `hbof.main` 掛載」的敘述隨 OD-01 修訂，寫明這一組唯讀匯入例外（掛載者仍只有 `hbof.main`）。
+- **既有 001 測試的調整**（SPEC-002，裁決 2026-12-19）：`backend/tests/unit/test_architecture_boundaries.py:192–204` 的 `scan_calendar_boundary` 明確放行唯一配對 `(hbof.bazi.api.*, hbof.calendar.api.schemas)`，`CALENDAR_API_IMPORTERS` 維持 `{"hbof.main"}`；001 原有的其他判定與反例一律保留。比照 U-03、U-04，屬擴充而非放寬，經負責人核准（tasks 的邊界測試與實作任務）。
 
 **理由**：憲法 VIII（模組化單體、核心領域不依賴 HTTP）；與 001 同構，審查與 CI 規則可沿用。
 
@@ -52,6 +53,8 @@
 **區間與窗口上限**　`jie_interval_at` 將帶時區時刻正規化為 UTC，保留秒。查詢範圍為 001 對外值 `[1898 小寒, 2101 大雪)`，區間為 `[start_jie, end_jie)`，缺時區或越界拋 `ValueError`。測試兩端點與跨 1900、2100 年界。窗口依 001 `clock_window` 於當地 [start, end) 的每個 :00 秒列舉有效 UTC 對應，依絕對時刻去重及排序。A 一筆，B 一般 120 個讀數至多 240 筆，早、晚子各 60 個讀數至多 120 筆，C、D 每日 1,440 個讀數至多 2,880 筆。上限是兩個 fold 的保守界，不能截斷或補齊。全空窗口回 `CAL_NONEXISTENT_LOCAL_TIME`，見 Python 契約 §7。
 
 另允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的曆法結果序列化函式與 schema，讓八字回應內嵌的曆法段與 001 `/birth-moment` 回應逐欄一致（不重寫序列化）。這是唯一的匯入例外，強制方式見 R-01；兩份 OpenAPI 的組合與比對見 R-12。
+
+**既有 001 測試的調整**（SPEC-002，裁決 2026-12-19）：`backend/tests/unit/calendar/test_public_interface.py:66` 斷言 001 契約 §1 匯入清單恰為 41 個名稱。OD-01 在該清單新增 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 後為 45 個，該行改為 45；原 41 個名稱以字面量清單保留並斷言仍全數在內，另斷言新增的恰為上述 4 個。比照 U-03、U-04，屬擴充而非放寬，經負責人核准（tasks 中緊接 001 契約修訂之後的測試任務）。
 
 **版本**：三項都是新增介面，不改變任何既有方法的結果，`CALENDAR_RULE_VERSION` 維持 `1.0.0`，`version_summary_code` 不變；001 `contracts/python-interface.md` 加註修訂日期與條目（§1 匯入清單、§3 方法表）。新方法不開 HTTP 端點（001 FR-034 的端點清單不變）。新方法的測試排在 001 測試套件內、先紅後綠。
 
@@ -120,7 +123,7 @@
 **決策**：
 
 - 命盤欄位一律可為 `null`，並以頂層 `undetermined_fields` 清單說明：每筆含欄位路徑（JSON Pointer，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、原因代碼（`HOUR_PILLAR_UNDETERMINED`、`DAY_PILLAR_UNDETERMINED`、`JIAOYUN_INSTANT_NOT_UNIQUE`、`DIRECTION_UNDETERMINED` 等）與上游代碼（001 `LimitationCode`，如有）。不以空字串、0 或猜測值代替。
-- 計算時以「可判定柱集合」為單位：時柱不可判定時，整盤結構只以三柱計算並帶 `partial_basis: "WITHOUT_HOUR_PILLAR"`（FR-037）。日柱不可判定時，依賴日主的欄位整組不可判定（FR-038）。
+- 計算時以「可判定柱集合」為單位：時柱不可判定時，整盤結構只以三柱計算並帶 `partial_basis: "WITHOUT_HOUR_PILLAR"`（FR-037）。日柱不可判定時，依賴日主的欄位整組不可判定（FR-038）；大運與流年只有十神（`stem_ten_god` 與藏干 `ten_god`）為 null，方向、干支、交運與流年干支照常輸出（US5 #3）。年柱不可判定時，空亡 `year_xun` 為 null（SPEC-001，裁決 2026-12-19）。
 - 閘門與驗證條件有四態：`pass`、`fail`、`not_checked`、`undeterminable`；標籤上限規則依 FR-027 最後一點（有不可判定閘門時最高只到假從候選或假化）。
 - 候選：回應頂層 `result_kind` 為 `chart` 或 `candidates`。`candidates` 時恰兩張（`before_transition`、`after_transition`），各自是完整命盤，附分歧「節」代碼與時刻；頂層不給任何單張命盤欄位（FR-039、SC-007）。
 
@@ -245,7 +248,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 - 回應不在應用層壓縮；由 TLS 邊緣代理處理（R-17）。
 - 限流與大小上限的回歸案例：同一來源在兩個前綴的額度互不消耗（雙向）、429 帶 `Retry-After`、本文 4,096 bytes 通過而 4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`、`/healthz` 豁免、兩個前綴以外的路徑行為不變。FR-050、FR-054 只要求八字超限回 429 `BAZI_RATE_LIMITED`；分桶與 4 KiB 是本計畫的技術選擇（OD-08）。
 - **兩個前綴以外的路徑**（U-02，裁決 2026-12-19）：只把 `/api/v1/bazi/` 拆成獨立 bucket；其他所有非 `/healthz` 路徑（含 `/api/v1/calendar/`、404 路徑、`/docs`）維持現行共用的曆法 bucket，超限回 `CAL_RATE_LIMITED`，行為不變。
-- **既有 001 測試的調整**（U-03、U-04，裁決 2026-12-19）：`backend/tests/unit/shared/test_errors_http.py:141` 的 `len(ErrorCode) == 21` 改為「001 的 21 碼與各自 HTTP 狀態以字面量清單斷言不變，全集為 25 碼」；`backend/tests/contract/test_contract_solar_terms.py:43–49` 與 `backend/tests/contract/test_error_code_matrix.py:765–772` 的整份文件比對改為只比對 001 自己的路徑與 schema（模組層），全站完整性由下述全站層比對承擔。001 原有的其他斷言一律保留。這是擴充而非放寬，經負責人核准。
+- **既有 001 測試的調整**（U-03、U-04，裁決 2026-12-19；SPEC-002 補齊，裁決 2026-12-19）：`backend/tests/unit/shared/test_errors_http.py:141` 的 `len(ErrorCode) == 21` 改為「001 的 21 碼與各自 HTTP 狀態以字面量清單斷言不變，全集為 25 碼」；同檔 `:139–140` 以 001 契約比對整個 `ErrorCode` 列舉，以及 `:158–174` `test_error_models_match_contract_components` 以 001 契約比對 `ErrorCode`、`ErrorDetails` schema，一併改為：001 子集 21 碼（順序與值）與 001 錯誤 schema 的列舉值、欄位不變（以 001 契約斷言其為全集的子集），全集 25 碼及 `ErrorCode`、`ErrorDetails` 全站 schema 與 002 契約一致，其他錯誤 schema（`ErrorResponse`、`ErrorBody` 等）照舊比對 001 契約；`backend/tests/unit/shared/test_config.py:274–276` 的 `body_limit_overrides` 精確斷言改為保留 `(CALENDAR_API_PREFIX, 4096)` 並新增 `("/api/v1/bazi/", 4096)`；`backend/tests/contract/test_contract_solar_terms.py:43–49` 與 `backend/tests/contract/test_error_code_matrix.py:765–772` 的整份文件比對改為只比對 001 自己的路徑與 schema（模組層），全站完整性由下述全站層比對承擔。001 原有的其他斷言一律保留。這是擴充而非放寬，經負責人核准。
 
 **全站 OpenAPI 契約的組合與比對**（SPEC-005）：現有契約測試以 `diff_openapi`（`backend/tests/contract/conftest.py:135`）比對「001 契約文件」與「應用程式實際產生的 OpenAPI」的全部 paths 與 schemas。002 掛上 router 後，同一個應用程式多出 `POST /api/v1/bazi/chart`，共用的 `ErrorCode` 由 21 個變 25 個；審查以記憶體合併模擬，既有比對會回報「002 路徑多出」與 `ErrorCode` 不符。處理方式採**嚴格合併契約**，兩層斷言並存：
 
@@ -382,7 +385,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
   - `node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7`
   - `nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03`
 - **代理後 IP**　面向外網的 TLS 代理覆寫用戶傳入的 X-Forwarded-For、X-Forwarded-Proto，以實際連線來源與協定設定，後續可信代理才可追加。後端僅在直接連線端位於 `HBOF_TRUSTED_PROXIES` 明列的 IP／CIDR 時採信。沿用 001 `TrustedProxyMiddleware` 從右向左跳過可信代理，取第一個不受信任 IP，全可信時取最左端，無效時退回回報它的可信節點。未信任時忽略標頭。限流只讀解析後的 ASGI client，以 IPv4 位址或 IPv6 /64 搭配前綴分桶，不記錄原始 IP。
-- **擴充既有的根目錄 `compose.yaml`，不是新增**：該檔已在版控內（001 T162），現有 service `calendar` 建置 `./backend`，並設有僅綁 loopback、`read_only`、`cap_drop: ALL`、`no-new-privileges` 等限制。002 在同一檔加入前端 service（開發與 E2E 用，比照同樣的限制），既有 service 的名稱與安全設定不動；`HBOF_CORS_ALLOWED_ORIGINS` 依前端 service 對外的來源明列。`compose.yaml` 只供開發與 E2E，不是正式部署設定。
+- **擴充既有的根目錄 `compose.yaml`，不是新增**：該檔已在版控內（001 T162），現有 service `calendar` 建置 `./backend`，並設有僅綁 loopback、`read_only`、`cap_drop: ALL`、`no-new-privileges` 等限制。002 在同一檔加入前端 service（開發與 E2E 用，比照同樣的限制），既有 service 的名稱與安全設定不動；前端 service 設 `read_only: true` 並掛 `tmpfs: [/tmp]`。`nginxinc/nginx-unprivileged` 映像已把 pid 與各 `*_temp_path` 放在 `/tmp`，所以 `frontend/nginx.conf` 只提供 server 區段（放 `/etc/nginx/conf.d/default.conf`），不覆蓋映像的主 `nginx.conf`；若需覆蓋主設定，pid 與所有 temp path `MUST` 指向 `/tmp`（SPEC-008，裁決 2026-12-19）；`HBOF_CORS_ALLOWED_ORIGINS` 依前端 service 對外的來源明列。`compose.yaml` 只供開發與 E2E，不是正式部署設定。
 - 開發：Vite dev server 以 proxy 把 `/api` 轉到本機 uvicorn，維持同源。
 
 **理由**：憲法「以 Docker 確保環境可重現」與主分支／發版關卡的容器映像安全掃描（Trivy 是本案選型）；浮動標籤會讓同一份 Dockerfile 在不同時間建出不同映像，固定 digest 才可重現。同源讓 CORS 只是額外防線。
@@ -422,7 +425,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 - `backend-ci.yml`：沿用 lint、type、test、perf、secrets、依賴與映像掃描；`tests/` 新增的八字測試自動納入，含 R-12 的全站合併契約比對與各模組契約斷言、R-01 的匯入邊界測試（都在 PR 關卡執行）。
 - 新增 `exhaustive` job：`schedule`（每週）與 `workflow_dispatch`（手動）**兩種觸發都執行完整的 518,400 盤回歸**（R-14，OD-07），其他觸發不執行；job 以觸發條件限定，不以略過測試或縮小組合數達成。
-- 新增 `frontend-ci.yml`（`paths: frontend/**`、`backend/src/**`、`specs/002-bazi-chart/contracts/**`，後端程式變動也觸發前端 E2E（U-06，裁決 2026-12-19）；Node 24.18.1、pnpm 12.30.1，R-15）：主專案 `frontend/` 與工具專案 `frontend/tools/openapi/` 各自 `pnpm install --frozen-lockfile`（嚴格 peer 檢查）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 以工具專案重新產生 openapi 型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright E2E（含 axe；需後端與星曆快取，沿用 backend-ci 的星曆 cache 步驟）→ 兩個專案各自 `pnpm audit`（主專案 `--prod --audit-level high`；工具專案只有開發期依賴，稽核全部依賴）→ Trivy 掃描前端映像。
+- 新增 `frontend-ci.yml`（`paths: frontend/**`、`backend/src/**`、`backend/pyproject.toml`、`backend/uv.lock`、`specs/002-bazi-chart/contracts/**`、`.github/workflows/frontend-ci.yml`，後端程式變動也觸發前端 E2E（U-06，裁決 2026-12-19）；後端依賴變動（影響 E2E 啟動的後端）與工作流本身的修改也觸發（SPEC-007，裁決 2026-12-19）；Node 24.18.1、pnpm 12.30.1，R-15）：主專案 `frontend/` 與工具專案 `frontend/tools/openapi/` 各自 `pnpm install --frozen-lockfile`（嚴格 peer 檢查）→ ESLint、Prettier `--check`、`vue-tsc --noEmit` → 以工具專案重新產生 openapi 型別並 `git diff --exit-code` → Vitest → `vite build` → Playwright E2E（含 axe；需後端與星曆快取，沿用 backend-ci 的星曆 cache 步驟）→ 兩個專案各自 `pnpm audit`（主專案 `--prod --audit-level high`；工具專案只有開發期依賴，稽核全部依賴）→ Trivy 掃描前端映像。
 - `codeql.yml` 加入 `javascript-typescript` 語言。
 - PR 合併關卡：上列全部（憲法要求前端建置與元件測試；E2E 也在 PR 執行，比憲法要求的發版關卡更早攔截）。
 

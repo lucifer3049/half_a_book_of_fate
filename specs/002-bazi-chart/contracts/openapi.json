@@ -3407,7 +3407,14 @@
             ]
           },
           "year_xun": {
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -3812,7 +3819,14 @@
             ]
           },
           "year_xun": {
-            "$ref": "#/components/schemas/XunVoid"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XunVoid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -5477,7 +5491,14 @@
             "$ref": "#/components/schemas/GanZhi"
           },
           "stem_ten_god": {
-            "$ref": "#/components/schemas/TenGod"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenGod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hidden_stems": {
             "type": "array",
@@ -5697,7 +5718,14 @@
             "$ref": "#/components/schemas/GanZhi"
           },
           "stem_ten_god": {
-            "$ref": "#/components/schemas/TenGod"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenGod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hidden_stem_ten_gods": {
             "type": "array",

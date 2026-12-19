@@ -35,7 +35,8 @@
 
 - 任何依賴不可判定欄位的欄位值為 `null`，並在所屬命盤的 `undetermined_fields` 列一筆 `UndeterminedField`（§2.25）：`path` 為 JSON Pointer（相對於該 `BaziChart`，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、`reason` 為 §1.15 原因代碼、`upstream_code` 為 001 `LimitationCode`（如有）。`MUST NOT` 以空字串、0 或猜測值代替（FR-037、FR-038）。
 - 整盤結構類欄位（通根、十神計數、五行分佈、關係、伏吟、神煞、空亡落點）在部分命盤下只以可判定的柱計算，並帶 `basis_positions`（實際納入的柱位）；命盤頂層 `partial_basis` 標 `WITHOUT_HOUR_PILLAR`（FR-037）。
-- 依賴日主的欄位在日柱不可判定時整組為 `null`（FR-038）；不依賴日主者（如納音、地支關係）照常回傳。
+- 依賴日主的欄位在日柱不可判定時整組為 `null`（FR-038）；不依賴日主者（如納音、地支關係）照常回傳。大運與流年只有十神依賴日主：`DayunStep.stem_ten_god`、`LiunianEntry.stem_ten_god` 與其藏干 `ten_god` 為 null，大運方向、干支、起運交運與流年干支、分段、事件只要其依賴欄位可判定就照常回傳（US5 #3）。
+- 年柱不可判定（`YEAR_PILLAR_UNDETERMINED`）時，`VoidResult.year_xun` 與各柱 `in_void.year_xun` 為 null，並列入 `undetermined_fields`。
 
 ### 0.3 閘門與條件的四態
 
@@ -397,7 +398,7 @@
 | `hidden_stems` | `[HiddenStem]` | 否 | 依本、中、餘氣順序（FR-009） |
 | `growth_stage` | `GrowthStage` | 是 | 日主在本柱地支的長生；附 `growth_stage_evidence`（日主、所用長生表版本 `earth_growth`） |
 | `nayin` | `{code: NayinCode, element: int}` | 否 | FR-011 |
-| `in_void` | `{day_xun: bool \| null, year_xun: bool}` | 部分 | 本柱地支是否落入日柱旬空（日柱不可判定時 null）、年柱旬空（FR-012） |
+| `in_void` | `{day_xun: bool \| null, year_xun: bool \| null}` | 部分 | 本柱地支是否落入日柱旬空（日柱不可判定時 null）、年柱旬空（年柱不可判定時 null，原因 `YEAR_PILLAR_UNDETERMINED`）（FR-012） |
 
 ### 2.8 `HiddenStem`（藏干，FR-009）
 
@@ -436,7 +437,7 @@
 | 欄位 | 型別 | null | 說明 |
 |---|---|---|---|
 | `day_xun` | `{xun_head_index: int, void_branches: [int, int], hit_positions: [PillarPosition]}` | 是（日柱不可判定） | 主：日柱所屬旬；旬首甲子序號 |
-| `year_xun` | 同上 | 否 | 輔：年柱所屬旬 |
+| `year_xun` | 同上 | 是（年柱不可判定） | 輔：年柱所屬旬；年柱不可判定時為 null，並列入 `undetermined_fields`（`YEAR_PILLAR_UNDETERMINED`） |
 
 `hit_positions` 只列可判定的柱；時柱不可判定時不列時柱，並由 `undetermined_fields` 註明。
 
@@ -626,8 +627,8 @@
 |---|---|---|---|
 | `step` | `int`（1–10） | 否 | |
 | `ganzhi` | 001 `GanZhi` | 否 | 自月柱依方向逐步 ±1（001 `ganzhi_offset`，FR-033） |
-| `stem_ten_god` | `TenGod` | 否 | |
-| `hidden_stems` | `[HiddenStem]` | 否 | 含十神 |
+| `stem_ten_god` | `TenGod` | 是（日主不可判定時） | 日主不可判定（`DAY_PILLAR_UNDETERMINED`）時為 null，並列入 `undetermined_fields`；同步驟的 `ganzhi`、年齡、年份、交運與事件照常回傳（FR-038） |
+| `hidden_stems` | `[HiddenStem]` | 否 | 含十神（日主不可判定時各筆 `ten_god` 為 null） |
 | `real_age` | `RealAgeSpan` | 否 | 各分鐘的起運實歲分別加 10(k−1) 年與 10k 年，逐端取界。第十步終界直接加 100 年。 |
 | `virtual_age_range` | `IntegerSpan` | 否 | 起點及終界的虛歲 |
 | `year_range` | `IntegerSpan` | 否 | 起點及終界的西元年 |
@@ -644,8 +645,8 @@
 |---|---|---|
 | `year` | `int` | 西元年 |
 | `ganzhi` | 001 `GanZhi` | `year_ganzhi(year)`（立春界；FR-034） |
-| `stem_ten_god` | `TenGod` | |
-| `hidden_stem_ten_gods` | `[HiddenStem]` | |
+| `stem_ten_god` | `TenGod` \| `null` | 日主不可判定（`DAY_PILLAR_UNDETERMINED`）時為 null，並列入 `undetermined_fields`；`ganzhi`、虛歲、分段與事件照常回傳（FR-038） |
+| `hidden_stem_ten_gods` | `[HiddenStem]` | 日主不可判定時各筆 `ten_god` 為 null |
 | `virtual_age` | `int` | 西元年−出生西元年＋1 |
 | `is_change_year` | `bool` | 第 1–10 步任一交運界 `[L, U]` 觸及本年時為 `true`；第 10 步結束界不算換運 |
 | `segments` | `[LiunianSegment]` | 依時間排序、無重疊或缺口；可為空（結束界恰為元旦時） |
@@ -779,6 +780,7 @@ L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（U
 | FR-045–FR-048 | §0.4（禁止欄位） |
 | FR-049 | §1.17；`BaziMeta.notice_codes` |
 | FR-050、FR-051 | §1.19；§4 |
+| FR-052 | 不適用（測試資料治理：測試只用素材基準案例、素材 §19.1 參考命例或合成資料；對應 tasks T040（fixture provenance 檢查）、T109、T110 等，不對應實體欄位） |
 | FR-053、FR-054 | contracts/python-interface.md、contracts/openapi.json |
 | FR-055–FR-069 | §2.28、§2.29、§3.2（頁面只排版與對照代碼） |
 

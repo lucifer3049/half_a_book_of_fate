@@ -957,7 +957,7 @@ export interface components {
         };
         InVoid: {
             day_xun: boolean | null;
-            year_xun: boolean;
+            year_xun: boolean | null;
         };
         /** @description 柱明細（FR-007） */
         PillarDetail: {
@@ -1040,7 +1040,7 @@ export interface components {
         /** @description 空亡（FR-012） */
         VoidResult: {
             day_xun: components["schemas"]["XunVoid"] | null;
-            year_xun: components["schemas"]["XunVoid"];
+            year_xun: components["schemas"]["XunVoid"] | null;
         };
         /** @description 干支關係（FR-016、FR-018）；不含成化分級 */
         Relation: {
@@ -1395,7 +1395,7 @@ export interface components {
         DayunStep: {
             step: number;
             ganzhi: components["schemas"]["GanZhi"];
-            stem_ten_god: components["schemas"]["TenGod"];
+            stem_ten_god: components["schemas"]["TenGod"] | null;
             hidden_stems: components["schemas"]["HiddenStem"][];
             real_age: components["schemas"]["RealAgeSpan"];
             virtual_age_range: components["schemas"]["IntegerSpan"];
@@ -1438,7 +1438,7 @@ export interface components {
         LiunianEntry: {
             year: number;
             ganzhi: components["schemas"]["GanZhi"];
-            stem_ten_god: components["schemas"]["TenGod"];
+            stem_ten_god: components["schemas"]["TenGod"] | null;
             hidden_stem_ten_gods: components["schemas"]["HiddenStem"][];
             virtual_age: number;
             is_change_year: boolean;
