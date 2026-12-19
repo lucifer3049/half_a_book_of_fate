@@ -1,6 +1,6 @@
 # 驗證報告：曆法基礎層（001-calendar-foundation）
 
-- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新；2026-12-18 依 PR #1 的 CI 結果與 T172 合併核准更新（§4、§5、§8、§9）；2026-12-18 依合併後首次推送到 `main` 的 `image-scan` 失敗與修正更新（§4、§5、§9、§10）
+- 任務：`T168`（集中留存 `T155`–`T165` 的驗證結果）；2026-12-17 依 T172 合併前補正（T171 裁決 R-012）更新；2026-12-18 依 PR #1 的 CI 結果與 T172 合併核准更新（§4、§5、§8、§9）；2026-12-18 依合併後首次推送到 `main` 的 `image-scan` 失敗與修正更新（§4、§5、§9、§10）；2026-12-18 依 PR #2 合併後 `main` 的 CI 結果結案 `image-scan` 合併後追蹤（§4、§5、§9、§10）
 - 日期：2026-12-17
 - 分支與 commit：§2–§6 的初版結果在分支 `001-phase8-polish`（基於 `5311908`）上執行，Phase 8 變更其後已提交為 `8af9df7`；`ROK` 補正為 `53a6f44`，Phase 9 審查報告為 `1048754`。目前分支為 `001-phase9-review`。§2a 的重跑在 `1048754` 加上 T172 合併前補正（尚未提交）的工作目錄上執行。
 - 原則：本報告只記錄**實際執行**的指令與其輸出；未執行的項目明確標示「未執行」與原因（tasks「`MUST NOT` 捏造測試、建置、掃描或驗證結果」）。
@@ -84,7 +84,7 @@ http hot: n=1000 p50=5.81 ms p95=8.18 ms max=77.82 ms
 |---|---|
 | T161 `backend/Dockerfile`、`backend/.dockerignore` | 已撰寫；本機未建置（無 Docker）；CI `docker` job 建置成功（第三次執行 `fb10d53`，§9） |
 | T162 `compose.yaml` | 已撰寫；以 PyYAML 解析通過；**未執行**（CI 不使用 compose） |
-| T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；已在 PR #1 執行：`docker` 第三次執行通過；`image-scan` 依設計於 PR 略過，**合併後第一次推送到 `main` 時執行，結果待確認** |
+| T163 CI `docker`、`image-scan` job | 已加入 `.github/workflows/backend-ci.yml`；以 PyYAML 解析通過（8 個 job、`on.push.tags: ["v*"]`）；已在 PR #1 執行：`docker` 第三次執行通過；`image-scan` 依設計於 PR 略過；合併後第一次推送到 `main`（run `50285535477`）失敗，修正後 PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` 通過（§10） |
 | T164 容器驗證 | 本機未執行（未安裝 Docker）。**首次 CI（PR #1，2026-12-17）`docker` job 失敗**：容器以 uid 10001 啟動時星曆檔權限不足，已修正；第二次（`4da4d5c`）與第三次（`fb10d53`，run `50107959916`）執行的 `docker` job 皆通過，T164 已勾選，見 §9 |
 
 T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `fb10d53`、`backend-ci` run `50107959916` 的 job 步驟，全部 success）：
@@ -94,7 +94,7 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 - [x] runtime image 內無法 import `lunar_python`、`ephem`——步驟「Tools group is not importable in the runtime image」
 - [x] `--network none`＋唯讀檔案系統啟動後，以 Python 從容器內呼叫 `/healthz` 回 200／`ok`——步驟「/healthz from inside a --network none, read-only container」
 - [x] 錯誤 checksum 的星曆使建置失敗——步驟「A wrong-checksum ephemeris fails the build」
-- [ ] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）——PR 上依設計略過；**合併後追蹤**（§9「合併後追蹤」）。合併後首次執行（run `50285535477`）失敗，已修正並於本機 WSL2 驗證；分支 `001-postmerge-image-scan`（`20322ff`）手動觸發 run `50288472050` 的 `image-scan` 通過；合併後推送到 `main` 的重跑待補（§10）
+- [x] Trivy image 掃描（`image-scan` job；HIGH／CRITICAL 即失敗）——PR 上依設計略過。合併後首次執行（run `50285535477`）失敗，已修正並於本機 WSL2 驗證；分支手動觸發 run `50288472050`（`20322ff`）通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` 的步驟「Trivy image gate (fail on fixable HIGH / CRITICAL)」通過（§10）
 
 其他未驗證之處：
 
@@ -108,8 +108,8 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 |---|---|
 | Gitleaks（`secrets` job） | **本機未執行**（未安裝）。首次 CI 1 筆誤報、第二次 2 筆自身造成的誤報，皆以指紋忽略；第三次執行（`fb10d53`）通過，見 §9 |
 | Trivy 依賴掃描（`deps` job） | **本機未執行**（未安裝）；PR #1 三次 CI 皆通過（無已有修補的 HIGH／CRITICAL） |
-| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy）；PR 上依設計略過；合併後第一次推送到 `main`（`4362e15`，run `50285535477`）**失敗**：3 筆已有修補的 HIGH（`passwd`／`login.defs` CVE-2026-150246、pip 內嵌 SBOM 的 `setuptools` 70.3.0 CVE-2025-47273）；已修正，本機 WSL2 Docker 驗證見 §10；分支手動觸發 run `50288472050`（`20322ff`）`image-scan` 通過；**合併後推送到 `main` 的重跑待補** |
-| Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）；**尚未在 GitHub 執行** |
+| Trivy 映像掃描（`image-scan` job） | **本機未執行**（未安裝 Trivy）；PR 上依設計略過；合併後第一次推送到 `main`（`4362e15`，run `50285535477`）**失敗**：3 筆已有修補的 HIGH（`passwd`／`login.defs` CVE-2026-150246、pip 內嵌 SBOM 的 `setuptools` 70.3.0 CVE-2025-47273）；已修正，本機 WSL2 Docker 驗證見 §10；分支手動觸發 run `50288472050`（`20322ff`）`image-scan` 通過；PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` **通過**，合併後追蹤已結案 |
+| Trivy 閘門政策 | 專案負責人 2026-12-17 決定：`deps` 與 `image-scan` 的閘門步驟加 `--ignore-unfixed`（只有已有修補的 HIGH／CRITICAL 阻擋），報告步驟仍列出全部發現（plan「依賴漏洞修補政策」）。workflow 已以 PyYAML 6.0.3（repo 外拋棄式環境）解析通過（8 個 job）。已在 GitHub 執行：`deps` 閘門於 PR #1 起各次 CI 通過；`image-scan` 閘門於 run `50285535477` 失敗（§10），修正後於 run `50288472050`（分支手動觸發）與 run `50290814650`（`main`，`dae79f5`）通過 |
 | CodeQL（`codeql.yml`） | 首次與第二次 CI 各 1 筆 high（`py/clear-text-logging-sensitive-data`，來源為測試變數名稱啟發式），已修正；第三次執行（`fb10d53`，`codeql` run `50107959880`）通過，PR merge ref（`refs/pull/1/merge`）上開啟中的 CodeQL 告警 0，見 §9 |
 | GitHub Actions 整體 | 首次在 GitHub 執行於 PR #1（2026-12-17 UTC），第二次執行於 `4da4d5c`，第三次執行於 `fb10d53` **全部通過**（`image-scan` 依設計於 PR 略過）；見 §9 |
 
@@ -177,11 +177,11 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
   2. spec FR-030「首次發布前」例外不構成對憲法原則 III「權重或預設值變更 `MUST` 升版」的偏離：未發布的版本沒有需要重算比對的歷史結果，`ROK` 屬地區規則資料；不需 Complexity Tracking 條目（M8）。
   3. 憲法 Sync Impact Report 的 PATCH 修訂 2.0.0 → 2.0.1 核准：已結案的 `TODO(MVP_SCOPE)`、`TODO(CALENDAR_LIB)` 移出 Deferred TODOs，不改原則條文（M10）。
   4. 沒有逾期未修補的 Critical／High 依賴漏洞：`deps` job 通過；`image-scan` 列為合併後追蹤（M11）。
-- PR #1 合併到 `main` 由專案負責人執行；本紀錄撰寫時**尚未合併**。
+- PR #1 合併到 `main` 由專案負責人執行；本紀錄撰寫時尚未合併，之後已於 2026-12-18 合併（merge commit `4362e15`）。
 
 ### 合併後追蹤
 
-- **`image-scan`**：合併後第一次推送到 `main` 時 `image-scan` job 才會執行。`MUST` 確認其結果（已有修補的 HIGH／CRITICAL 即失敗），補記於本報告；在確認前不視為已完成。**2026-12-18 首次執行失敗**（3 筆已有修補的 HIGH），修正與本機驗證見 §10；分支手動觸發 run `50288472050` 全部 job 通過（含 `image-scan`），合併後推送到 `main` 的重跑待補。
+- **`image-scan`**：合併後第一次推送到 `main` 時 `image-scan` job 才會執行。`MUST` 確認其結果（已有修補的 HIGH／CRITICAL 即失敗），補記於本報告；在確認前不視為已完成。**2026-12-18 首次執行失敗**（3 筆已有修補的 HIGH），修正與本機驗證見 §10；分支手動觸發 run `50288472050` 全部 job 通過（含 `image-scan`）。**已完成 2026-12-18**：PR #2 合併後推送到 `main`（merge commit `dae79f5`）的 `backend-ci` run `50290814650` 全部 job 通過（含 `image-scan`）。
 - base image digest 釘選（R-008 其餘部分）與 T171 §4.6 的 P3 追蹤項（R-004～R-007、R-009、R-010、R-013）維持合併後追蹤。
 
 ## 10. 合併後首次推送到 `main` 的 `image-scan`（2026-12-18）
@@ -205,7 +205,7 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 - **移除系統 pip**：`python -m pip uninstall --yes --no-input --disable-pip-version-check --root-user-action=ignore pip`，連同 `pip/_vendor/bom.cdx.json` 與內嵌的 `pkg_resources` 一併移除。未新增 `.trivyignore`、未調整嚴重度或閘門參數。`ensurepip/_bundled/pip-26.3-py3-none-any.whl` 保留（wheel 壓縮檔，Trivy 本次未將其列為 target）。
 - **附帶修正（本機驗證時發現，非本次 Trivy 發現）**：在本機 Docker 29.8.0（buildx 0.37.0）建置時，修正前後的映像都無法 `import hbof.main`（`PermissionError: [Errno 13] Permission denied: '.'`，skyfield `Loader('.')`）：`/opt/hbof` 與 `/opt/hbof/ephemeris` 被建立為 `dr--r--r--`。以最小重現（busybox，`COPY --chmod=0444 f /a/b/f`）確認此版本的 BuildKit 會把 `COPY --chmod` 套用到 COPY 自行建立的上層目錄；CI runner 的 Docker 28.0.4 不會，因此 CI `docker` job 通過。修正：在星曆 COPY 之前 `install -d -o root -g root -m 0755 /opt/hbof /opt/hbof/ephemeris`，避免 runner 升級 Docker 後 `docker` job 失敗。
 - 回歸測試：`backend/tests/unit/test_dockerfile.py` 新增 4 項靜態測試，先 Red 後 Green，見 tasks.md Red／Green 紀錄「image-scan 合併後回歸」。
-- **CodeQL `py/redos`（HIGH，PR #2）**：上述新測試以 regex（`(?:--?\S+ )*` 等重疊的巢狀量詞）比對 `pip uninstall` 與 `install -d`，CodeQL 判定可能指數回溯。已改為以 `shlex`（`punctuation_chars=True`）把 RUN 指令切成 token 並在 `;`、`&&`、`||`、`|` 處分成簡單指令後比對，不再使用 regex；未加抑制註解、未改 CodeQL 設定。另加 2 項自我檢查（token 切分與合成 Dockerfile：缺 uninstall、缺 `--yes`、套件為 `pipx` 皆失敗）；以記憶體中移除 uninstall 那一行的 Dockerfile 副本執行同一檢查得 `AssertionError: runtime stage must uninstall the base image's pip (vendored setuptools 70.3.0 via pip/_vendor/bom.cdx.json)`，真實 Dockerfile 通過；移除 `install -d` 行的副本找不到目錄模式，真實檔得 `0o755`。CodeQL 重跑結果待補。
+- **CodeQL `py/redos`（HIGH，PR #2）**：上述新測試以 regex（`(?:--?\S+ )*` 等重疊的巢狀量詞）比對 `pip uninstall` 與 `install -d`，CodeQL 判定可能指數回溯。已改為以 `shlex`（`punctuation_chars=True`）把 RUN 指令切成 token 並在 `;`、`&&`、`||`、`|` 處分成簡單指令後比對，不再使用 regex；未加抑制註解、未改 CodeQL 設定。另加 2 項自我檢查（token 切分與合成 Dockerfile：缺 uninstall、缺 `--yes`、套件為 `pipx` 皆失敗）；以記憶體中移除 uninstall 那一行的 Dockerfile 副本執行同一檢查得 `AssertionError: runtime stage must uninstall the base image's pip (vendored setuptools 70.3.0 via pip/_vendor/bom.cdx.json)`，真實 Dockerfile 通過；移除 `install -d` 行的副本找不到目錄模式，真實檔得 `0o755`。修正提交為 `a3b533e`：PR #2 的 `codeql` run `50290281332` 通過，`refs/pull/2/merge` 上開啟中的 CodeQL 告警 0。
 
 ### 本機驗證（2026-12-18，WSL2 Ubuntu，Docker Engine 29.8.0，buildx 0.37.0；未安裝或下載 Trivy）
 
@@ -227,8 +227,9 @@ T164 驗證項目（CI `docker` job 逐項自動化；證據為第三次執行 `
 
 - 本機關卡（`backend/`，Windows）：`uv run ruff check .` 通過；`uv run ruff format --check .` 149 files 已格式化；`uv run pyright` 0 errors；`uv run pytest -q -p no:cacheprovider` 3140 passed、1 skipped、3 deselected（173.40 s；3140＝3136＋4 項新 Dockerfile 靜態測試）。CodeQL `py/redos` 修正後重跑：`ruff check .`、`ruff format --check .`（149 files）、`pyright` 0 errors 皆通過；全套 3142 passed、1 skipped、3 deselected（177.18 s；另加 2 項自我檢查）。
 
-### 未驗證
+### CI 結果
 
 - **分支層級 CI：已通過**。修正提交為 `20322ff`（PR #2），在分支 `001-postmerge-image-scan` 手動觸發 `backend-ci` run `50288472050`（workflow_dispatch）：`lint`、`type`、`test`、`perf`、`secrets`、`deps`、`docker`、`image-scan` 全部 success（依 `gh run view 50288472050` 轉記）。本機未執行 Trivy，Trivy 閘門不再命中由此次 CI 確認。
-- **合併後推送到 `main` 的 `image-scan` 重跑：待補**（PR #2 尚未合併）。
-- Trivy 漏洞資料庫在 CI 重跑時可能已有新的發現（例如 base image 其他套件），屆時依 plan「依賴漏洞修補政策」處理。
+- **PR #2 的 CI（`a3b533e`）**：`backend-ci` run `50290281340` 的 `lint`、`type`、`test`、`perf`、`secrets`、`deps`、`docker` 通過，`image-scan` 依設計於 PR 略過；`codeql` run `50290281332` 通過，`refs/pull/2/merge` 上開啟中的 CodeQL 告警 0。
+- **合併後推送到 `main`：已通過（2026-12-18）**。PR #2 由專案負責人合併到 `main`（merge commit `dae79f5`）：`backend-ci` run `50290814650` 結論 success，`lint`、`type`、`test`、`perf`、`deps`、`secrets`、`docker`、`image-scan` 全部 success；`codeql` run `50290814751` success。`image-scan` 合併後追蹤據此結案。以上 run 結果依 `gh run view` 轉記。
+- 之後的建置可能因 Trivy 漏洞資料庫更新而出現新的發現（例如 base image 其他套件），屆時依 plan「依賴漏洞修補政策」處理。
