@@ -19,6 +19,7 @@
 | 代碼 | 領域值（十神、長生、納音、神煞、格局、設定值）採小寫 snake_case，與素材 §17.2 一致（如 `bijian`、`qisha`）；類型、旗標、原因與錯誤碼採大寫 `UPPER_SNAKE`（與 001 `BoundaryFlagCode` 一致）。中文只在展示層轉換（FR-007、FR-047） |
 | 絕對時刻 | RFC 3339 UTC 字串（同 001） |
 | 當地時刻 | 以 001 原鐘面讀數為交運錨點，完成曆法加法後捨去分鐘。交運與流年分段沿用 001 `LocalDateTime`，無時區的 `YYYY-MM-DDTHH:MM:SS`，分、秒固定為 00（research R-07、R-08）。 |
+| 出生當地日期、出生西元年 | 取 001 `MomentInstant.clock_local` 的鐘面日期與其西元年（含夏令時間讀數，與交運錨點同一參考系；不採 `judgment_date`、`local_standard` 或真太陽時）。等級 B、C、D 窗口內每筆鐘面讀數都落在輸入的民用日期（等級 D 為換算後的公曆日期），所以恆唯一。用於童限 `start_date`（§2.21）與一切「虛歲＝西元年−出生西元年＋1」（§2.21、§2.23）（research R-22；2026-12-20 裁決 H-5）。 |
 | 區間值 | 每筆真實分鐘先獨立計算，依輸出精度逐欄取最小值與最大值。固定回傳 `{earliest, latest, is_unique}`，兩界相等當且僅當 `is_unique = true`，此時只顯示單一值。上下界不保證中間每個值都成立（FR-039）。 |
 
 ### 0.1 精確數值（research R-03）
@@ -37,6 +38,7 @@
 - 整盤結構類欄位（通根、十神計數、五行分佈、關係、伏吟、神煞、空亡落點）在部分命盤下只以可判定的柱計算，並帶 `basis_positions`（實際納入的柱位）；命盤頂層 `partial_basis` 標 `WITHOUT_HOUR_PILLAR`（FR-037）。
 - 依賴日主的欄位在日柱不可判定時整組為 `null`（FR-038）；不依賴日主者（如納音、地支關係）照常回傳。大運與流年只有十神依賴日主：`DayunStep.stem_ten_god`、`LiunianEntry.stem_ten_god` 與其藏干 `ten_god` 為 null，大運方向、干支、起運交運與流年干支、分段、事件只要其依賴欄位可判定就照常回傳（US5 #3）。
 - 年柱不可判定（`YEAR_PILLAR_UNDETERMINED`）時，`VoidResult.year_xun` 與各柱 `in_void.year_xun` 為 null，並列入 `undetermined_fields`。
+- `undetermined_fields` 與 `boundary_flag_extensions`（§2.26）正交：前者說明「值為 null 及原因」，後者說明「此旗標的上游欄位 → 依賴的八字欄位」。兩者不互相推導，同一 pointer 可同時出現在兩處；`MUST NOT` 由限制說明產生旗標延伸，也 `MUST NOT` 由旗標延伸產生不可判定欄位。旗標延伸在部分命盤下依 §2.26.6 的可解析規則去除祖先為 null 的 pointer。
 
 ### 0.3 閘門與條件的四態
 
@@ -384,7 +386,7 @@
 
 ### 2.6 `DayMaster`（FR-006）
 
-`stem`（0–9）、`element`（0–4）、`yin_yang`、`evidence`（`BaziEvidence`，規則代碼 `DAY_MASTER_FROM_DAY_STEM`）。
+`stem`（0–9）、`element`（0–4）、`yin_yang`、`evidence`（`BaziEvidence`，規則代碼 `DAY_MASTER_FROM_DAY_STEM`，§2.27）。
 
 ### 2.7 `PillarDetail`（柱明細，FR-007、FR-009–FR-012）
 
@@ -394,9 +396,9 @@
 | `ganzhi` | 001 `GanZhi` | 否 | 干、支、甲子序號 |
 | `stem_element`、`branch_element` | `int`（0–4） | 否 | |
 | `stem_yin_yang`、`branch_yin_yang` | `yang` \| `yin` | 否 | |
-| `stem_ten_god` | `TenGod` \| `day_master` | 是（日主不可判定時） | 日柱固定 `day_master` |
+| `stem_ten_god` | `TenGod` \| `day_master` | 是（日主不可判定時） | 日柱固定 `day_master`。本欄不另附證據物件：FR-044 證據由同盤 `day_master`（含其 `evidence`）加本柱 `ganzhi` 構成（§2.27） |
 | `hidden_stems` | `[HiddenStem]` | 否 | 依本、中、餘氣順序（FR-009） |
-| `growth_stage` | `GrowthStage` | 是 | 日主在本柱地支的長生；附 `growth_stage_evidence`（日主、所用長生表版本 `earth_growth`） |
+| `growth_stage` | `GrowthStage` | 是 | 日主在本柱地支的長生；附 `growth_stage_evidence`（`BaziEvidence`，日主不可判定時為 null；規則代碼與內容見 §2.27） |
 | `nayin` | `{code: NayinCode, element: int}` | 否 | FR-011 |
 | `in_void` | `{day_xun: bool \| null, year_xun: bool \| null}` | 部分 | 本柱地支是否落入日柱旬空（日柱不可判定時 null）、年柱旬空（年柱不可判定時 null，原因 `YEAR_PILLAR_UNDETERMINED`）（FR-012） |
 
@@ -409,7 +411,7 @@
 | `qi_position` | `QiPosition` | 否 | 專氣以 `zhuanqi` 表示 |
 | `weight` | `number`（1.2、1.0、0.5、0.3） | 否 | 內部十分之一整數 |
 | `ten_god` | `TenGod` | 是（日主不可判定） | 天干與藏干同法判定（FR-008） |
-| `rule_code` | `str` | 否 | 查表代碼（如 `HIDDEN_STEMS_SOFTWARE_SI`） |
+| `rule_code` | `str` | 否 | 查表代碼 `HIDDEN_STEMS_SOFTWARE_<地支代碼>`（如 `HIDDEN_STEMS_SOFTWARE_SI`；命名規則見 §2.27） |
 
 ### 2.9 `DayMasterRoots`（日主通根，FR-013）
 
@@ -609,7 +611,7 @@
 | `interval` | `{earliest: YMDH, latest: YMDH, is_unique}` | `YMDH = {years, months, days, hours}` |
 | `first_jiaoyun` | `LocalDateTimeRange` | 第 1 步交運時刻 |
 | `age_label` | `{earliest: {years, months, days}, latest: {...}, is_unique}` | 精確實歲「X 歲 Y 個月 Z 天」 |
-| `virtual_age` | `{earliest: int, latest: int, is_unique, note_code: VIRTUAL_AGE_BY_GREGORIAN_YEAR}` | 虛歲＝交運西元年−出生西元年＋1 |
+| `virtual_age` | `{earliest: int, latest: int, is_unique, note_code: VIRTUAL_AGE_BY_GREGORIAN_YEAR}` | 虛歲＝交運西元年−出生西元年＋1（出生西元年依 §0：`clock_local`） |
 | `shorthand_label` | `{years: IntRange, note_code: WHOLE_YEAR_SHORTHAND}` \| `null` | 只在 `qiyun_display = with_whole_year_shorthand` 時提供。逐分鐘以滿整天 `S // 86400` 依 FR-031 取簡法虛歲，不能用來決定交運日期。 |
 | `evidence` | `BaziEvidence` | 節、時間差、折算法 |
 
@@ -618,7 +620,7 @@
 `LocalDateTimeRange`：`{earliest: LocalDateTime, latest: LocalDateTime, is_unique: bool}`。
 
 - `IntRange` 與 `YMDRange` 採 §0 的三欄區間，界值分別為整數及 `{years, months, days}`（依年月日順序比較）。`RealAgeSpan` 為 `{start: YMDRange, end: YMDRange}`，`IntegerSpan` 為 `{start: IntRange, end: IntRange}`。
-- `ChildhoodRow`（童限，FR-032）含 `ganzhi_code: CHILDHOOD`、`real_age: RealAgeSpan`（起點恆為零歲，終界為起運實歲）、`virtual_age_range: IntegerSpan`（起點恆為 1）、`year_range: IntegerSpan`、`start_date`（出生當地日期）、`end`（第一步交運時刻區間）。不含小運與喜忌方向。
+- `ChildhoodRow`（童限，FR-032）含 `ganzhi_code: CHILDHOOD`、`real_age: RealAgeSpan`（起點恆為零歲，終界為起運實歲）、`virtual_age_range: IntegerSpan`（起點恆為 1）、`year_range: IntegerSpan`、`start_date`（出生當地日期，依 §0 取 `clock_local` 的鐘面日期；不採 `judgment_date`，因等級 C 的夏令時間窗口下 `judgment_date` 可能不可判定，而 `start_date` 必填）、`end`（第一步交運時刻區間）。不含小運與喜忌方向。
 - 童限和正式大運的時間歸屬均含起點、不含終界。年份和虛歲分別標出兩個界點所在的西元年及該年減出生西元年加 1。終界標籤不代表該年全年歸屬，元旦終界及不確定區段依 FR-034 裁切。前端只渲染後端給出的各界。
 
 ### 2.22 `DayunStep`（大運步，FR-032）
@@ -647,7 +649,7 @@
 | `ganzhi` | 001 `GanZhi` | `year_ganzhi(year)`（立春界；FR-034） |
 | `stem_ten_god` | `TenGod` \| `null` | 日主不可判定（`DAY_PILLAR_UNDETERMINED`）時為 null，並列入 `undetermined_fields`；`ganzhi`、虛歲、分段與事件照常回傳（FR-038） |
 | `hidden_stem_ten_gods` | `[HiddenStem]` | 日主不可判定時各筆 `ten_god` 為 null |
-| `virtual_age` | `int` | 西元年−出生西元年＋1 |
+| `virtual_age` | `int` | 西元年−出生西元年＋1（出生西元年依 §0：`clock_local`） |
 | `is_change_year` | `bool` | 第 1–10 步任一交運界 `[L, U]` 觸及本年時為 `true`；第 10 步結束界不算換運 |
 | `segments` | `[LiunianSegment]` | 依時間排序、無重疊或缺口；可為空（結束界恰為元旦時） |
 | `natal_events` | `[LiunianEvent]` | 與原局的事件，整年只列一次 |
@@ -674,13 +676,240 @@
 
 `path`（JSON Pointer，相對於所屬 `BaziChart`）、`reason`（`UndeterminedReason`）、`upstream_code`（001 `LimitationCode \| null`）。
 
-### 2.26 `BoundaryFlagExtension`（邊界旗標延伸，FR-005）
+### 2.26 `BoundaryFlagExtension`（邊界旗標延伸，FR-005；2026-12-20 定案，research R-22）
 
-`code`（001 `BoundaryFlagCode`）、`bazi_affected_fields`（JSON Pointer 清單）。例：`NEAR_JIE_TRANSITION` → `/pillars/month`、`/five_element_distribution`、`/geju`、`/dayun`、`/liunian`（年柱隨交接變動時另含 `/pillars/year`、`/dayun/direction`）；`YEAR_BOUNDARY_DIFFERS` → `/pillars/year`、`/dayun/direction`、`/dayun/steps`。曆法層原旗標仍在 `calendar.boundary_flags`，不改寫。
+`code`（001 `BoundaryFlagCode`）、`bazi_affected_fields`（JSON Pointer 清單，RFC 6901，相對於所屬 `BaziChart`）。曆法層原旗標仍在 `calendar.boundary_flags`，不改寫；001 `limitations` 原樣保留在 `calendar.limitations`，`MUST NOT` 轉成旗標或旗標延伸。
+
+本節取代先前的兩個舉例；原例不完整（`NEAR_JIE_TRANSITION` 漏通根、十神計數、空亡、關係、伏吟、神煞與起運時間軸，`YEAR_BOUNDARY_DIFFERS` 漏整盤結構與流年），以下列規則為準。
+
+#### 2.26.1 語意與計算式
+
+- `bazi_affected_fields` 列出：在該旗標所指的曆法邊界或流派差異下，**計算上依賴**該旗標 `affected_fields` 所列曆法欄位（直接或間接）的八字欄位。
+  - 上游欄位是否改變，只以 001 的 `affected_fields` 為準；八字層 `MUST NOT` 重建反事實命盤、比對整盤差異，或判斷下游值是否恰好相同。
+  - 經由大運方向的間接依賴一律列入，不以年干陰陽是否實際翻轉為條件。
+- 計算式（每個旗標各自計算，`MUST NOT` 混入同盤其他旗標）：
+
+  ```text
+  extension(flag) = canonical_order(prune(subsume(⋃ deps(field, ctx) for field in flag.affected_fields)))
+  ```
+
+  - `deps(field, ctx)`：§2.26.4 的對照表。`ctx` 只含 001 結果欄位 `settings_applied.year_boundary` 與 `data_quality_grade`；`MUST NOT` 依旗標名稱分支。相同欄位在相同 `ctx` 下的依賴恆相同。
+  - `subsume`：§2.26.5 父子吸收。
+  - `prune`：§2.26.6 可解析規則。
+  - `canonical_order`：§2.26.2 的編號次序。
+- 每個 `calendar.boundary_flags[i]` 恰對應一筆 `boundary_flag_extensions[i]`，代碼與次序相同；清單可為空（§2.26.7）。
+- 與 `undetermined_fields`（§2.25）正交：前者表達「此旗標的上游欄位 → 依賴欄位」，後者表達「此值為 null 及原因」；兩者不互相推導，同一 pointer 可同時出現在兩處。
+
+#### 2.26.2 封閉 pointer 詞彙與固定次序（38 項）
+
+`bazi_affected_fields` 的每一項 `MUST` 屬於下列詞彙，依編號遞增排列、不重複。次序取自 §2.5／openapi `BaziChart` 欄位順序，柱依年、月、日、時，柱內依 §2.7 欄位順序（`in_void` 內 `day_xun` 先於 `year_xun`），`dayun` 內依 §2.21 欄位順序。`MUST NOT` 使用萬用字元、陣列索引或 JSONPath。
+
+| # | pointer | # | pointer |
+|---|---|---|---|
+| 1 | `/pillars/year` | 20 | `/pillars/hour/growth_stage_evidence` |
+| 2 | `/pillars/year/stem_ten_god` | 21 | `/pillars/hour/in_void/day_xun` |
+| 3 | `/pillars/year/hidden_stems` | 22 | `/pillars/hour/in_void/year_xun` |
+| 4 | `/pillars/year/growth_stage` | 23 | `/day_master` |
+| 5 | `/pillars/year/growth_stage_evidence` | 24 | `/day_master_roots` |
+| 6 | `/pillars/year/in_void/day_xun` | 25 | `/ten_god_counts` |
+| 7 | `/pillars/month` | 26 | `/five_element_distribution` |
+| 8 | `/pillars/month/stem_ten_god` | 27 | `/void` |
+| 9 | `/pillars/month/hidden_stems` | 28 | `/relations` |
+| 10 | `/pillars/month/growth_stage` | 29 | `/fuyin_marks` |
+| 11 | `/pillars/month/growth_stage_evidence` | 30 | `/shensha` |
+| 12 | `/pillars/month/in_void/day_xun` | 31 | `/geju` |
+| 13 | `/pillars/month/in_void/year_xun` | 32 | `/dayun/direction` |
+| 14 | `/pillars/day` | 33 | `/dayun/direction_basis` |
+| 15 | `/pillars/day/in_void/year_xun` | 34 | `/dayun/qiyun` |
+| 16 | `/pillars/hour` | 35 | `/dayun/childhood` |
+| 17 | `/pillars/hour/stem_ten_god` | 36 | `/dayun/steps` |
+| 18 | `/pillars/hour/hidden_stems` | 37 | `/dayun/end_boundary` |
+| 19 | `/pillars/hour/growth_stage` | 38 | `/liunian` |
+
+刻意不列入詞彙的路徑與理由：
+- 裸 `/pillars`、裸 `/dayun`：會吸收 `/dayun/direction` 等子路徑，讓「只換月柱」看起來像方向也可能改變。
+- `/pillars/year/in_void/year_xun`、`/pillars/day/{stem_ten_god,hidden_stems,growth_stage,…}`、各柱 `ganzhi`、`nayin`、五行、陰陽：只依本柱干支（日柱固定標 `day_master`），由柱 pointer 涵蓋。
+- `/void/day_xun`、`/void/year_xun`：任一柱改變都同時影響兩者（旬本身或 `hit_positions`），只用 `/void`。
+- `/dayun/steps`、`/liunian` 只用陣列級：表示「清單中至少一筆的某些欄位可能受影響」，不指出哪幾筆（流年起年改變時索引會整體位移）；內部子面向見 §2.26.3 末表，只作文件說明。
+
+#### 2.26.3 依賴總表（八字 pointer × 上游依賴）
+
+記號：O＝有計算依賴；－＝經確認無依賴；⊂＝有依賴但由祖先 pointer 涵蓋（輸出只列祖先）。欄位代號：**Y** 採用年柱（`year_pillar`）、**M** 月柱、**D** 日柱、**H** 時柱、**J** 節區間（`jie_interval`）、**L** 立春年（`is_after_lichun`、`year_pillar_by_boundary.lichun`）。
+
+| Pointer | Y | M | D | H | J | L | 依據 |
+|---|---|---|---|---|---|---|---|
+| `/pillars/year` | O | － | （子路徑） | － | － | － | FR-007、FR-011；素材 §6.3、§6.8 |
+| `/pillars/year/{stem_ten_god,hidden_stems,growth_stage,growth_stage_evidence}` | ⊂ | － | O | － | － | － | FR-007～FR-010（以日主查）；素材 §7.1、§9 |
+| `/pillars/year/in_void/day_xun` | ⊂ | － | O | － | － | － | FR-012；素材 §11.3 |
+| `/pillars/month` | － | O | （子路徑） | － | － | － | FR-003、FR-007；素材 §6.4 |
+| `/pillars/month/{stem_ten_god,hidden_stems,growth_stage,growth_stage_evidence}` | － | ⊂ | O | － | － | － | FR-007～FR-010 |
+| `/pillars/month/in_void/day_xun` | － | ⊂ | O | － | － | － | FR-012 |
+| `/pillars/month/in_void/year_xun` | O | ⊂ | － | － | － | － | FR-012 |
+| `/pillars/day` | － | － | O | － | － | － | FR-006、FR-007；素材 §6.5 |
+| `/pillars/day/in_void/year_xun` | O | － | ⊂ | － | － | － | FR-012 |
+| `/pillars/hour` | － | － | （子路徑） | O | － | － | FR-007；素材 §6.6 |
+| `/pillars/hour/{stem_ten_god,hidden_stems,growth_stage,growth_stage_evidence}` | － | － | O | ⊂ | － | － | FR-007～FR-010 |
+| `/pillars/hour/in_void/day_xun` | － | － | O | ⊂ | － | － | FR-012 |
+| `/pillars/hour/in_void/year_xun` | O | － | － | ⊂ | － | － | FR-012 |
+| `/day_master` | － | － | O | － | － | － | FR-006 |
+| `/day_master_roots` | O | O | O | O | － | － | FR-013；素材 §7.2 |
+| `/ten_god_counts` | O | O | O | O | － | － | FR-014；素材 §4.1、§7.2 |
+| `/five_element_distribution` | O | O | O | O | － | － | FR-015；素材 §12.2 |
+| `/void` | O | O | O | O | － | － | FR-012；§2.11 |
+| `/relations` | O | O | O | O | － | － | FR-016 |
+| `/fuyin_marks` | O | O | O | O | － | － | FR-017 |
+| `/shensha` | O | O | O | O | － | － | FR-019～FR-023 |
+| `/geju` | O | O | O | O | － | － | FR-025～FR-027 |
+| `/dayun/direction` | O | － | － | － | － | － | FR-028；素材 §15.1 |
+| `/dayun/direction_basis` | O | － | － | － | － | － | FR-028、FR-044 |
+| `/dayun/qiyun` | O（經方向） | － | － | － | O | － | FR-029；R-07 #2；素材 §15.2 |
+| `/dayun/childhood` | O（經方向） | － | － | － | O | － | FR-032 |
+| `/dayun/steps` | O | O | O | O | O | － | FR-032、FR-033；素材 §15.1、§15.2 |
+| `/dayun/end_boundary` | O（經方向） | － | － | － | O | － | FR-034；§2.21 |
+| `/liunian` | O | O | O | O | O | O | FR-034、FR-035；R-09；素材 §15.4 |
+
+`/dayun/steps` 與 `/liunian` 的內部子面向（說明用，不另立 pointer）：
+
+| 子面向 | 依賴 |
+|---|---|
+| 大運步 `ganzhi` | M；Y（方向） |
+| 大運步 `stem_ten_god`、`hidden_stems[].ten_god` | D；並隨干支依 M、Y |
+| 大運步 `real_age`、`virtual_age_range`、`year_range`、`jiaoyun` | J；Y（方向） |
+| 大運步 `events` | Y、M、D、H（原局）；並隨干支依 M、Y |
+| 流年起年 | L（FR-034「出生絕對時刻所屬的立春年」） |
+| 流年迄年、`is_change_year`、`segments` 與歸屬 | J；Y（方向）。M 不影響分段與步序 |
+| 流年 `ganzhi` | 無（`year_ganzhi(西元年)`） |
+| 流年 `stem_ten_god`、`hidden_stem_ten_gods` | D |
+| 流年 `virtual_age` | 出生西元年（§0，`clock_local`），不依任何旗標欄位 |
+| `segments[*].attributions[*].dayun_events` | M、Y（大運干支）；J、Y（分段） |
+| 流年 `natal_events` | Y、M、D、H |
+
+#### 2.26.4 具名依賴集合與 `deps(field, ctx)`
+
+具名集合（實作與文件以集合名稱引用；括號內為項數）：
+
+```text
+Y = /pillars/year, /pillars/month/in_void/year_xun, /pillars/day/in_void/year_xun,
+    /pillars/hour/in_void/year_xun, /day_master_roots, /ten_god_counts,
+    /five_element_distribution, /void, /relations, /fuyin_marks, /shensha, /geju,
+    /dayun/direction, /dayun/direction_basis, /dayun/qiyun, /dayun/childhood,
+    /dayun/steps, /dayun/end_boundary, /liunian                                    (19)
+M = /pillars/month, /day_master_roots, /ten_god_counts, /five_element_distribution,
+    /void, /relations, /fuyin_marks, /shensha, /geju, /dayun/steps, /liunian        (11)
+D = /pillars/{year,month,hour}/{stem_ten_god, hidden_stems, growth_stage,
+    growth_stage_evidence, in_void/day_xun}, /pillars/day, /day_master,
+    /day_master_roots, /ten_god_counts, /five_element_distribution, /void,
+    /relations, /fuyin_marks, /shensha, /geju, /dayun/steps, /liunian              (27)
+H = /pillars/hour, /day_master_roots, /ten_god_counts, /five_element_distribution,
+    /void, /relations, /fuyin_marks, /shensha, /geju, /dayun/steps, /liunian        (11)
+J = /dayun/qiyun, /dayun/childhood, /dayun/steps, /dayun/end_boundary, /liunian     (5)
+L = /liunian                                                                        (1)
+```
+
+`deps(field, ctx)`：001 出生時刻情境的全部 16 個 `affected_fields` 欄位（001 `flags.py`、`service.py` 現行輸出）：
+
+| 001 欄位 | 分類 | `deps` | 依據 |
+|---|---|---|---|
+| `year_pillar` | 直接使用 | Y | FR-003、FR-028 |
+| `month_pillar` | 直接使用 | M | FR-003 |
+| `day_pillar` | 直接使用 | D | FR-006 |
+| `hour_pillar` | 直接使用 | H | FR-007 |
+| `jie_interval` | 直接使用（起運選節） | J | FR-029；R-07 #2 |
+| `is_after_lichun` | 直接使用（流年起年） | L | FR-034；R-09 |
+| `year_pillar_by_boundary.lichun` | 間接（同一立春年事實） | L | FR-034；R-22 |
+| `year_pillar_by_boundary.lunar_new_year` | 只供顯示 | 空 | 不等於採用年柱；採用年柱改變時 001 另列 `year_pillar` |
+| `shichen` | 只供顯示 | 空 | 八字效果經 `hour_pillar`／`day_pillar`，二者改變時 001 另列 |
+| `judgment_date` | 只供顯示 | 空 | 日柱效果經 `day_pillar`；童限 `start_date` 與出生西元年採 `clock_local`（§0），不依判定日期 |
+| `effective_date` | 只供顯示 | 空 | 同上 |
+| `lunar_date_original`、`lunar_date_effective` | 只供顯示 | 空 | 八字用節氣曆，不用農曆月日（FR-003；`li-fa-he-xin.md` §3.1） |
+| `moment.local_standard` | 事實類（DST，等級 A） | D ∪ H；`year_boundary = lunar_new_year` 時再 ∪ Y | 001 data-model §1.4「下游欄位皆由它推得」；`li-fa-he-xin.md` §8.7。不含 J：起運依絕對時刻（FR-029），交運以 `clock_local` 為錨（FR-030） |
+| `moment.window_start_utc`、`moment.window_end_utc` | 事實類（DST，等級 B／C／D） | J ∪ D；`data_quality_grade = B` 時再 ∪ H；`year_boundary = lunar_new_year` 時再 ∪ Y | FR-039（逐分鐘起運、交運、分段）；001 data-model §2.3（窗口以標準時刻判定日期與時辰）；等級 C、D 時柱恆不可判定（001 `HOUR_UNKNOWN`），所以不加 H |
+
+- 「空」代表**已確認沒有八字衍生依賴**，不代表未實作或未知。
+- 不在上表的欄位，包括 001 公農曆互轉專用的 `lunar_date`、`lunar_year_info`，以及未來新增的欄位，`MUST` fail loud：拋出內部例外，經既有未處理例外路徑回 `API_INTERNAL_ERROR`（500），不新增錯誤碼。`MUST NOT` 靜默忽略、回空清單或保守地列整盤（research R-22）。測試端另以字面量欄位清單檢查完整性（tasks T053）。
+- 001 限制說明的 `affected_fields`（如 `shichen.judgment_local`、`true_solar_time`、`moment`）不是旗標，不延伸。
+
+#### 2.26.5 父子吸收
+
+同一份清單 `MUST NOT` 同時含某 pointer 與它的祖先（以 `/` 分段的前綴）；祖先出現時省略其子路徑。詞彙中只有 `/pillars/<pos>` 是其他詞彙的祖先，所以吸收只發生在柱 pointer 與該柱子路徑之間。
+
+#### 2.26.6 可解析規則（部分命盤）
+
+- 祖先值為 `null` 的 pointer 不列：`/pillars/<pos>` 為 `null` 時去除 `/pillars/<pos>/…`；`dayun` 為 `null` 時去除全部 `/dayun/…`。詞彙中只有這兩類會被去除。
+- 本身值為 `null` 但可解析的 pointer 照列，例如時柱不可判定時的 `/pillars/hour`、日柱不可判定時的 `/pillars/day`、`/day_master`、`liunian` 為 null 時的 `/liunian`。
+- 此規則不會把非空清單削成空清單：Y、M、D、H、J、L 各至少含一個不可能被去除的頂層 pointer（例如 `/liunian`、`/ten_god_counts`）。
+- `MUST NOT` 為了得到完整清單而補造時辰、日期、柱位、方向或交運界限。
+
+#### 2.26.7 空清單語意
+
+`[]` 只代表「旗標所列欄位經 §2.26.4 確認全部屬於『空』」。`MUST NOT` 用 `[]` 表示未實作、未知欄位、規格未定或略過。例：`LEAP_MONTH` 恆為 `[]`；`NEAR_SHICHEN_BOUNDARY` 只列 `shichen`、`judgment_date`、`lunar_date_original` 時為 `[]`。
+
+#### 2.26.8 候選命盤
+
+- `result_kind = candidates` 時，兩張 `ChartCandidate.chart` 各自帶 `boundary_flag_extensions`：依同一組頂層 `calendar.boundary_flags` 逐筆產生、次序相同；pointer 相對於該候選的 `BaziChart`，可解析性依各自實例判定。
+- 001 對窗口只輸出頂層旗標（候選情形下不輸出 `YEAR_BOUNDARY_DIFFERS`）。八字層 `MUST NOT` 依候選子窗口重判 DST，`MUST NOT` 補出等級 A 才有的 `NEAR_JIE_TRANSITION` 或其他旗標。窗口跨節交接由 001 `TRANSITION_WITHIN_WINDOW` 限制說明與兩張候選表達，不產生旗標延伸。
+
+#### 2.26.9 八種旗標的規則與範例
+
+範例的 `affected_fields` 為 001 實際輸出（Asia/Taipei、預設設定，除非註明）；延伸以集合式表示，依 §2.26.2 次序展開，`n` 為項數。
+
+| 旗標 | 001 可能列出的欄位 | 規則 |
+|---|---|---|
+| `NEAR_JIE_TRANSITION`（只在等級 A） | `jie_interval`、`month_pillar` 恆有；立春時另有 `is_after_lichun`、`year_pillar_by_boundary.lichun`；立春且採立春年界時另有 `year_pillar` | J ∪ M；有 L 類欄位時 ∪ L；有 `year_pillar` 時 ∪ Y |
+| `NEAR_SHICHEN_BOUNDARY`（只在等級 A） | `shichen`、`year_pillar`（只在農曆年界）、`year_pillar_by_boundary.lunar_new_year`、`day_pillar`、`hour_pillar`、`judgment_date`、`effective_date`、`lunar_date_original`、`lunar_date_effective` 的非空子集合 | 只依實際欄位：`day_pillar`→D、`hour_pillar`→H、`year_pillar`→Y，其餘為空 |
+| `LATE_ZI_HOUR`（等級 A；等級 B 唯一判定為晚子時） | `year_pillar`（只在農曆年界）、`year_pillar_by_boundary.lunar_new_year`、`day_pillar`、`hour_pillar`（只在 `follow_day_pillar`）、`effective_date`、`lunar_date_effective` | 同上。時柱干支不變時不列 `/pillars/hour`，時柱的日主相依子欄位由 D 帶入 |
+| `YEAR_BOUNDARY_DIFFERS` | 恆為 `year_pillar` | Y。`MUST NOT` 加月柱或流年起年 |
+| `TRUE_SOLAR_TIME_SENSITIVE`（只在等級 A 且有經度） | 同 `NEAR_SHICHEN_BOUNDARY` | 同 `NEAR_SHICHEN_BOUNDARY`；不加 J（真太陽時不改變絕對時刻，FR-029） |
+| `DST_IN_EFFECT` | 等級 A：`moment.local_standard`；窗口：`moment.window_start_utc`、`moment.window_end_utc` | 見 §2.26.4 兩列；不依 DST 量、不由窗口起訖推算分鐘集合 |
+| `LEAP_MONTH` | `lunar_date_original`、`lunar_date_effective`（非 null 的閏月日期） | 恆為 `[]` |
+| `LOCAL_LUNAR_TABLE_MAY_DIFFER` | `lunar_date_original`、`lunar_date_effective`、`year_pillar_by_boundary.lunar_new_year`；農曆年界時另有 `year_pillar` | 有 `year_pillar` 時為 Y，否則 `[]` |
+
+範例：
+
+| # | 情境 | 001 `affected_fields` | 延伸 | n |
+|---|---|---|---|---|
+| E1 | 2024-03-05 10:22／10:23／10:24 驚蟄（`solar_terms.csv` 02:23Z） | `jie_interval, month_pillar` | J ∪ M | 14 |
+| E2 | 2024-02-04 16:26 立春，立春年界（`solar_terms.csv` 08:27Z） | `jie_interval, is_after_lichun, year_pillar, year_pillar_by_boundary.lichun, month_pillar` | J ∪ L ∪ Y ∪ M | 19 |
+| E3 | 同 E2，農曆年界 | `jie_interval, is_after_lichun, year_pillar_by_boundary.lichun, month_pillar` | J ∪ L ∪ M | 14 |
+| E4 | 1990-05-15 10:59 `NEAR_SHICHEN_BOUNDARY` | `shichen, hour_pillar` | H | 11 |
+| E5 | 2024-06-18 22:59 `NEAR_SHICHEN_BOUNDARY`（晚子時進日） | `shichen, day_pillar, hour_pillar, effective_date, lunar_date_effective` | D ∪ H | 23 |
+| E6 | 2024-06-18 00:01 `NEAR_SHICHEN_BOUNDARY` | `shichen, judgment_date, lunar_date_original` | 空 | 0 |
+| E7 | 2024-02-09 23:30 `NEAR_SHICHEN_BOUNDARY`，農曆年界 | `shichen, year_pillar, year_pillar_by_boundary.lunar_new_year, day_pillar, hour_pillar, effective_date, lunar_date_effective` | Y ∪ D ∪ H | 25 |
+| E8 | 2024-06-18 23:30 `LATE_ZI_HOUR`，`follow_day_pillar` | `day_pillar, hour_pillar, effective_date, lunar_date_effective` | D ∪ H | 23 |
+| E9 | 同 E8，`original_day` 或 `next_day` | `day_pillar, effective_date, lunar_date_effective` | D | 27 |
+| E10 | 2024-02-09 23:30 `LATE_ZI_HOUR`，農曆年界、`next_day` | `year_pillar, year_pillar_by_boundary.lunar_new_year, day_pillar, effective_date, lunar_date_effective` | Y ∪ D | 30 |
+| E11 | 2025-01-30 12:00 `YEAR_BOUNDARY_DIFFERS` | `year_pillar` | Y | 19 |
+| E12 | Asia/Shanghai 2024-06-18 12:30、經度 87.6，`TRUE_SOLAR_TIME_SENSITIVE` | `shichen, hour_pillar` | H | 11 |
+| E13 | Asia/Shanghai 2024-06-18 00:05、經度 118.0，`TRUE_SOLAR_TIME_SENSITIVE` | `shichen, judgment_date, lunar_date_original` | 空 | 0 |
+| E14 | 1979-08-15 07:30 等級 A `DST_IN_EFFECT`，立春年界 | `moment.local_standard` | D ∪ H | 23 |
+| E15 | 同 E14，農曆年界 | `moment.local_standard` | D ∪ H ∪ Y | 25 |
+| E16 | 1979-08-15 時辰不詳（等級 C）`DST_IN_EFFECT`，立春年界 | `moment.window_start_utc, moment.window_end_utc` | J ∪ D，去除 `/pillars/hour/…` 5 項 | 25 |
+| E17 | 1979-08-15 辰時（等級 B）`DST_IN_EFFECT` | 同 E16 | J ∪ D ∪ H（`/pillars/hour` 值為 null，照列） | 26 |
+| E18 | 2025-08-01 12:00 `LEAP_MONTH` | `lunar_date_original, lunar_date_effective` | 空 | 0 |
+| E19 | Asia/Seoul 2024-06-18 12:00 `LOCAL_LUNAR_TABLE_MAY_DIFFER`，立春年界 | `lunar_date_original, lunar_date_effective, year_pillar_by_boundary.lunar_new_year` | 空 | 0 |
+| E20 | 同 E19，農曆年界 | 同上加 `year_pillar` | Y | 19 |
+| E21 | Asia/Seoul 2024-03-05 時辰不詳（窗口跨驚蟄，兩張候選），農曆年界 | 同 E20 | 每張候選 Y，去除 `/pillars/hour/in_void/year_xun` | 18 |
+
+E1 展開為：`/pillars/month, /day_master_roots, /ten_god_counts, /five_element_distribution, /void, /relations, /fuyin_marks, /shensha, /geju, /dayun/qiyun, /dayun/childhood, /dayun/steps, /dayun/end_boundary, /liunian`；不得出現 `/pillars/year`、`/pillars/day`、`/pillars/hour`、`/day_master`、`/dayun/direction`、`/dayun/direction_basis`。
+
+E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_stage_evidence, in_void/day_xun}`、`/pillars/month/{同上 5 項}`、`/pillars/day`、`/pillars/hour/{同上 5 項}`、`/day_master`、`/day_master_roots`、`/ten_god_counts`、`/five_element_distribution`、`/void`、`/relations`、`/fuyin_marks`、`/shensha`、`/geju`、`/dayun/steps`、`/liunian`；不得出現 `/pillars/hour`（時柱干支不變）。
+
+多旗標：同盤多個旗標各自延伸、不合併。例：2024-02-04 16:27 立春年界同時有 `NEAR_JIE_TRANSITION`（E2 的 19 項）與 `YEAR_BOUNDARY_DIFFERS`（E11 的 19 項），兩份清單不同（前者含 `/pillars/month`，後者含 `/pillars/month/in_void/year_xun`）；1979-08-15 07:30 同時有 `NEAR_SHICHEN_BOUNDARY`（H，11 項）、`DST_IN_EFFECT`（23 項）與 `LEAP_MONTH`（`[]`）。
 
 ### 2.27 `BaziEvidence`（證據，FR-044）
 
 `rule_code`（`str`）、`positions`（`[PillarPosition]`）、`stems`（`[int]`）、`branches`（`[int]`）、`values`（`{name: number | int | str}`，鍵只限各規則文件列出的名稱，如 `day_master`、`xun_head_index`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion`）。中間值另以各實體的型別欄位提供；`values` 不含輸入原值（出生時刻、經度）。
+
+規則代碼命名（2026-12-20 裁決 P-1、P-2）：
+
+| 對象 | `rule_code` | 其餘內容 |
+|---|---|---|
+| `DayMaster.evidence`（§2.6） | `DAY_MASTER_FROM_DAY_STEM` | 日主取自日柱天干 |
+| `HiddenStem.rule_code`（§2.8） | `HIDDEN_STEMS_SOFTWARE_<地支代碼>`，地支代碼依子至亥為 `ZI`、`CHOU`、`YIN`、`MAO`、`CHEN`、`SI`、`WU`、`WEI`、`SHEN`、`YOU`、`XU`、`HAI`（如 `HIDDEN_STEMS_SOFTWARE_SI`、`HIDDEN_STEMS_SOFTWARE_WU`、`HIDDEN_STEMS_SOFTWARE_CHEN`） | 適用預設 `hidden_stem_order = software` |
+| `PillarDetail.growth_stage_evidence`（§2.7） | `GROWTH_STAGE_FIRE_EARTH` | `positions` = [本柱]、`stems` = [日主天干]、`branches` = [本柱地支]、`values` = `{"day_master": 日干, "earth_growth": "fire_earth"}`；適用預設 `earth_growth = fire_earth` |
+| 各柱天干十神（§2.7 `stem_ten_god`） | 不另立代碼 | FR-044 證據由同盤 `day_master`（含其 `evidence`）加本柱 `ganzhi` 構成，不改契約 |
+
+非預設設定 `hidden_stem_order = book` 與 `earth_growth = water_earth` 的規則代碼本次未裁決，於該設定實作時（US7）另行定案。
 
 ### 2.28 前端：`BirthFormState`（頁面出生資料表單狀態，FR-056、FR-069）
 
@@ -718,6 +947,8 @@
           → 不可判定欄位與旗標延伸
   → 組裝 BaziChartResponse（meta、calendar 原樣內嵌）
 ```
+
+旗標延伸放在每張命盤的最後一步：依賴集合只由 001 旗標與 `ctx`（§2.26.1）決定，但 §2.26.6 的可解析規則需要該命盤實例中哪些柱與 `dayun` 為 null。延伸只讀 001 的 `boundary_flags`、`settings_applied.year_boundary` 與 `data_quality_grade`，不改寫 001 結果物件，也不 import 001 內部模組；遇到 §2.26.4 對照表沒有的上游欄位時拋出內部例外（回 `API_INTERNAL_ERROR`）。
 
 ### 3.2 前端請求狀態（FR-063）
 
