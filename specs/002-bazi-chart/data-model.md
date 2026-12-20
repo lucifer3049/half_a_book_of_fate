@@ -466,8 +466,8 @@
 |---|---|---|---|
 | `type` | `RelationType` | 否 | §1.6 |
 | `members` | `[{position, kind: "stem" \| "branch", value: int}]` | 否 | 依柱位次序 |
-| `is_adjacent` | `bool` | 否 | 參與柱兩兩皆相鄰時為 `true`（三支關係：任兩柱相鄰即標 `adjacency_pairs`） |
-| `adjacency_pairs` | `[[PillarPosition, PillarPosition]]` | 否 | 相鄰的柱對 |
+| `is_adjacent` | `bool` | 否 | 兩柱關係以兩柱是否相鄰判定；三支關係以參與柱依柱位順序連續、中間無隔柱時為 `true`（年月日、月日時為 `true`；年月時、年日時為 `false`）（2026-12-20 裁決） |
+| `adjacency_pairs` | `[[PillarPosition, PillarPosition]]` | 否 | 一律列出實際相鄰的參與柱對（如年月時列年月） |
 | `transform_element_candidate` | `int` | 是 | 合類與局類有值；只是候選 |
 | `transformation_status` | `NOT_DETERMINED_IN_THIS_RULE_VERSION` | 是 | 合類必填，非合類 `null` |
 | `virtual_branch` | `int` | 是 | 只拱合有值；虛支不參與任何其他判定 |
@@ -475,9 +475,15 @@
 
 同組干支符合多種關係時各列一筆；三合、三會三支俱全時只列成局一筆，不列子集半合與拱合（FR-016）。天干相剋不列（FR-018）。
 
+`transformation_status` 的「合類」指帶 `transform_element_candidate` 的七種：天干五合、地支六合、三合、三會、生地半合、墓地半合、拱合，一律為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`；其餘八種為 `null`（FR-018）。
+
+排序（FR-043，2026-12-20 裁決）：`items` 依 §1.6 `RelationType` 的文件列舉順序，同類型內依參與柱位；柱位一律依年、月、日、時。不得改用英文字母排序。
+
 ### 2.14 `FuyinMark`（伏吟標記，FR-017）
 
 `type`（`FuyinType`）、`positions`（兩個柱位）、`rule_code`。
+
+排序（2026-12-20 裁決）：原局伏吟在前、支伏吟在後；各類內依柱位（年、月、日、時）。
 
 ### 2.15 `ShenshaResult`、`ShenshaHit`、`SelfSeatFlag`（神煞，FR-019–FR-024）
 
@@ -503,6 +509,14 @@
 | `rule_code` | `str` | 否 | |
 
 `SelfSeatFlag`：`code`、`set`、`basis_position`、`source_group`（三合系有值）、`method_version`（學堂、詞館、血刃有值）、`rule_code`。預設設定下不計為命中；設定 `include` 時改列 `ShenshaHit` 且 `is_self_seat = true`，旗標仍輸出（FR-019 自坐規則）。
+
+同神煞、同柱只輸出一筆 `ShenshaHit`（2026-12-20 裁決）：
+
+- 年支組、日支組在同一柱都命中時，合併為一筆，`year_day_both = true`，`source_groups` 與 `grounds` 保留兩組。
+- 設定 `include` 時，某組在自己基準柱的自坐命中，若同柱也被另一組查到，合併為一筆，`year_day_both = true`、`is_self_seat = true`，保留兩組 `source_groups`、兩筆 `grounds`，`SelfSeatFlag` 照常輸出。
+- 預設排除自坐時，自坐組不計命中，另一組在該柱的正常命中仍須保留。
+
+排序（FR-043，2026-12-20 裁決）：`hits` 依 §1.8 `ShenshaCode` 的文件列舉順序，再依柱位；`self_seat_flags` 依神煞代碼列舉順序、基準柱位、來源組（年支組在前）。柱位一律依年、月、日、時，不得改用英文字母排序。
 
 ### 2.16 `GejuResult`（格局結果，FR-025–FR-027）
 
@@ -910,6 +924,32 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | 各柱天干十神（§2.7 `stem_ten_god`） | 不另立代碼 | FR-044 證據由同盤 `day_master`（含其 `evidence`）加本柱 `ganzhi` 構成，不改契約 |
 
 非預設設定 `hidden_stem_order = book` 與 `earth_growth = water_earth` 的規則代碼本次未裁決，於該設定實作時（US7）另行定案。
+
+整盤結構、關係與神煞的規則代碼（2026-12-20 裁決）：
+
+| 對象 | `rule_code` |
+|---|---|
+| 日主通根（§2.9） | `DAY_MASTER_ROOTS_BY_ELEMENT` |
+| 十神計數（§2.10） | `TEN_GOD_COUNT_W_V1` |
+| 五行分佈（§2.12） | `FIVE_ELEMENT_DISTRIBUTION_V1` |
+| 干支關係（§2.13，15 種） | `REL_<RelationType>`，如 `REL_STEM_CLASH`、`REL_BRANCH_ARCH_HARMONY`；午未六合不論 `wu_wei_combination` 皆為 `REL_BRANCH_SIX_COMBINATION` |
+| 原局伏吟（§2.14） | `FUYIN_NATAL` |
+| 支伏吟（§2.14） | `FUYIN_BRANCH` |
+| 一般神煞（§2.15） | `SHENSHA_<CODE>`，`<CODE>` 為 `ShenshaCode` 值轉大寫，如 `SHENSHA_TIANYI_GUIREN` |
+| 有查法變體的神煞 | `SHENSHA_<CODE>_<VARIANT>`，`SelfSeatFlag` 用同一代碼 |
+
+目前已用的變體後綴（新增變體 `MUST` 先列入本表並經負責人定案，不得由實作者自行命名）：
+
+| 神煞 | 變體 | `rule_code` |
+|---|---|---|
+| 羊刃 | 祿前一位（預設） | `SHENSHA_YANGREN_LU_NEXT` |
+| 天德貴人 | 一般月份 | `SHENSHA_TIANDE_GUIREN`（無後綴） |
+| 天德貴人 | 四仲月換支版（預設） | `SHENSHA_TIANDE_GUIREN_SWAP_BRANCH` |
+| 學堂 | 子平本、整柱本、納音本 | `SHENSHA_XUETANG_ZIPING`、`SHENSHA_XUETANG_WHOLE_PILLAR`、`SHENSHA_XUETANG_NAYIN` |
+| 詞館 | 整柱本、納音本 | `SHENSHA_CIGUAN_WHOLE_PILLAR`、`SHENSHA_CIGUAN_NAYIN` |
+| 血刃 | 月支通行版、年支版（《星學大成》卷三） | `SHENSHA_XUEREN_MONTH_BRANCH_COMMON`、`SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE` |
+
+羊刃另兩種取法、天德四仲月不取的代碼，於該設定實作時依上表格式補列。
 
 ### 2.28 前端：`BirthFormState`（頁面出生資料表單狀態，FR-056、FR-069）
 

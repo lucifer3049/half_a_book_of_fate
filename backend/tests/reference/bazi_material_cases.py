@@ -1,7 +1,7 @@
-"""Literal BaZi reference cases with provenance (tasks T040; FR-052; research R-13).
+"""Literal BaZi reference cases with provenance (T040, T065; FR-052; research R-13).
 
-Every input and expected value is copied verbatim from the cited source; nothing here
-is computed by the system under test. Inputs are wall-clock readings in the stated
+Inputs and expectations are source literals or documented hand calculations.
+Nothing here is computed by the system under test. Inputs are wall-clock readings in the
 time zone with default settings unless `bazi_settings` / `calendar_settings` list
 overrides. Later stories append cases to `BAZI_MATERIAL_CASES` (e.g. T094).
 
@@ -14,8 +14,9 @@ Standard library only; never imports product code.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
-from typing import Final
+from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
 BAZI_MATERIAL_VERSION: Final = "2.4.6"
@@ -61,6 +62,26 @@ class PillarLiteral:
     nayin: str
 
 
+class TargetLiteral(NamedTuple):
+    stems: tuple[int, ...] = ()
+    branches: tuple[int, ...] = ()
+    ganzhi_indices: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class HitLiteral:
+    code: str
+    position: str
+    basis_position: str
+    grounds: tuple[tuple[str, TargetLiteral], ...]
+    rule_code: str
+    set: str = "core"
+    source_groups: tuple[str, ...] = ()
+    method_version: str | None = None
+    is_day_stem_hit: bool = False
+    note_codes: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True, slots=True)
 class BaziMaterialCase:
     """A literal reference case: synthetic or published input, literal expectations."""
@@ -79,6 +100,8 @@ class BaziMaterialCase:
     expected_day_xun: str | None = None
     expected_day_kongwang: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    expected_shensha_set: str | None = None
+    expected_hits: tuple[HitLiteral, ...] = ()
 
 
 def _material(section: str) -> Provenance:
@@ -109,6 +132,327 @@ _LICHUN_NOTE: Final = (
     "案例 4、5 的節氣交接時刻以天文時刻為準（2024 立春約 2 月 4 日 16:27 CST）："
     "驗證方式為取立春時刻前後各一分鐘排盤，斷言年月柱進位正確，不把時刻寫死。"
 )
+
+# T065：素材 v2.4.6 §18.1、§4.1、§7.2、§12.2。代碼與欄序見 data-model
+# §0、§1、§2.9–§2.15。未定名的 rule_code 沿用 T060、T062–064 的測試約定。
+DEMO_STRUCTURE_SOURCE: Final = _spec("User Story 2 Acceptance Scenarios #2–#4")
+DEMO_POSITIONS: Final = ("year", "month", "day", "hour")
+DEMO_STEMS: Final = (6, 7, 6, 7)  # 庚辛庚辛
+DEMO_BRANCHES: Final = (6, 5, 4, 5)  # 午巳辰巳
+DEMO_RELATIONS: Final = ()
+DEMO_FUYIN: Final = (("NATAL_FUYIN", ("month", "hour"), "FUYIN_NATAL"),)
+
+# §7.2 通根依五行，同五行共用根。每筆為柱位、藏干、氣位、w、根類型。
+# 日主庚金只在月、時的巳中見庚，兩處皆為中氣。
+DEMO_METAL_ROOTS: Final = (
+    ("month", 6, "zhongqi", Decimal("0.5"), "weak"),
+    ("hour", 6, "zhongqi", Decimal("0.5"), "weak"),
+)
+_WATER: Final = (("day", 9, "yuqi", Decimal("0.3"), "weak"),)
+_WOOD: Final = (("day", 1, "zhongqi", Decimal("0.5"), "weak"),)
+_FIRE: Final = (
+    ("year", 3, "benqi", Decimal("1.0"), "strong"),
+    ("month", 2, "benqi", Decimal("1.0"), "strong"),
+    ("hour", 2, "benqi", Decimal("1.0"), "strong"),
+)
+_EARTH: Final = (
+    ("year", 5, "zhongqi", Decimal("0.5"), "weak"),
+    ("month", 4, "yuqi", Decimal("0.3"), "weak"),
+    ("day", 4, "benqi", Decimal("1.0"), "strong"),
+    ("hour", 4, "yuqi", Decimal("0.3"), "weak"),
+)
+
+# US2 #3：比肩年庚 1＋月時庚各 0.5，劫財月時辛各 1，日庚不計。
+# 七殺月時丙各 1，偏印月時戊各 0.3＋日戊 1。年丁 1、己 0.5，
+# 日乙 0.5、癸 0.3 各一次。食神、偏財各零次，仍各有水、木根。
+# 十神、加權、次數、透干、透干柱位、根、虛浮、藏而不透（§2.10）。
+DEMO_TEN_GODS: Final = (
+    ("bijian", Decimal("2.0"), 3, True, ("year",), DEMO_METAL_ROOTS, False, False),
+    (
+        "jiecai",
+        Decimal("2.0"),
+        2,
+        True,
+        ("month", "hour"),
+        DEMO_METAL_ROOTS,
+        False,
+        False,
+    ),
+    ("shishen", Decimal("0"), 0, False, (), _WATER, False, True),
+    ("shangguan", Decimal("0.3"), 1, False, (), _WATER, False, True),
+    ("piancai", Decimal("0"), 0, False, (), _WOOD, False, True),
+    ("zhengcai", Decimal("0.5"), 1, False, (), _WOOD, False, True),
+    ("qisha", Decimal("2.0"), 2, False, (), _FIRE, False, True),
+    ("zhengguan", Decimal("1.0"), 1, False, (), _FIRE, False, True),
+    ("pianyin", Decimal("1.6"), 3, False, (), _EARTH, False, True),
+    ("zhengyin", Decimal("0.5"), 1, False, (), _EARTH, False, True),
+)
+
+# US2 #4：木乙 5，火丁 10＋月丙 15＋時丙 10，土己 5＋戊 4.5＋10＋3，
+# 金四干 40＋月庚 7.5＋時庚 5，水癸 3。合計 118，即 2360 個二十分之一。
+# 五行、分數、占比（分子／2360 × 100，half-up 至小數一位）、分子、分母。
+DEMO_TOTAL: Final = Decimal("118")
+DEMO_MONTH_MULTIPLIER: Final = Decimal("1.5")
+DEMO_ELEMENTS: Final = (
+    (0, Decimal("5"), Decimal("4.2"), 100, 2360),
+    (1, Decimal("35"), Decimal("29.7"), 700, 2360),
+    (2, Decimal("22.5"), Decimal("19.1"), 450, 2360),
+    (3, Decimal("52.5"), Decimal("44.5"), 1050, 2360),
+    (4, Decimal("3"), Decimal("2.5"), 60, 2360),
+)
+
+
+# US2 #1、素材 §5.1、§11.1、§18.1。八項按命中柱位分成十二筆。
+_CHEN: Final = TargetLiteral(branches=(4,))
+_SI: Final = TargetLiteral(branches=(5,))
+_XIN: Final = TargetLiteral(stems=(7,))
+_GENG: Final = TargetLiteral(stems=(6,))
+_GENG_CHEN: Final = TargetLiteral(ganzhi_indices=(16,))
+_XIN_SI: Final = TargetLiteral(ganzhi_indices=(17,))
+_CORE: Final = (
+    HitLiteral(
+        "guoyin_guiren", "day", "day", (("day_stem", _CHEN),), "SHENSHA_GUOYIN_GUIREN"
+    ),
+    HitLiteral(
+        "jiesha",
+        "month",
+        "day",
+        (("day_branch", _SI),),
+        "SHENSHA_JIESHA",
+        source_groups=("day_branch_group",),
+    ),
+    HitLiteral(
+        "jiesha",
+        "hour",
+        "day",
+        (("day_branch", _SI),),
+        "SHENSHA_JIESHA",
+        source_groups=("day_branch_group",),
+    ),
+    HitLiteral(
+        "wangshen",
+        "month",
+        "year",
+        (("year_branch", _SI),),
+        "SHENSHA_WANGSHEN",
+        source_groups=("year_branch_group",),
+    ),
+    HitLiteral(
+        "wangshen",
+        "hour",
+        "year",
+        (("year_branch", _SI),),
+        "SHENSHA_WANGSHEN",
+        source_groups=("year_branch_group",),
+    ),
+    HitLiteral("guasu", "day", "year", (("year_branch", _CHEN),), "SHENSHA_GUASU"),
+    HitLiteral(
+        "tiande_guiren",
+        "month",
+        "month",
+        (("month_branch", _XIN),),
+        "SHENSHA_TIANDE_GUIREN",
+    ),
+    HitLiteral(
+        "tiande_guiren",
+        "hour",
+        "month",
+        (("month_branch", _XIN),),
+        "SHENSHA_TIANDE_GUIREN",
+    ),
+    HitLiteral(
+        "yuede_guiren",
+        "year",
+        "month",
+        (("month_branch", _GENG),),
+        "SHENSHA_YUEDE_GUIREN",
+    ),
+    HitLiteral(
+        "yuede_guiren",
+        "day",
+        "month",
+        (("month_branch", _GENG),),
+        "SHENSHA_YUEDE_GUIREN",
+        is_day_stem_hit=True,
+    ),
+    HitLiteral(
+        "tianyi_doctor",
+        "day",
+        "month",
+        (("month_branch", _CHEN),),
+        "SHENSHA_TIANYI_DOCTOR",
+    ),
+    HitLiteral(
+        "kuigang", "day", "day", (("day_pillar", _GENG_CHEN),), "SHENSHA_KUIGANG"
+    ),
+)
+DEMO_SELF_SEAT_FLAGS: Final = (
+    ("huagai", "core", "day", "day_branch_group", None, "SHENSHA_HUAGAI"),
+    ("jiangxing", "core", "year", "year_branch_group", None, "SHENSHA_JIANGXING"),
+)
+
+# US2 #9–#11、#13，素材 §11.4。子平本查巳，整柱本查辛巳。
+# 納音本路旁土查戊申、丁亥，均未見。三套查法皆無詞館。
+_ZIPING: Final = (
+    HitLiteral(
+        "xuetang",
+        "month",
+        "day",
+        (("day_stem", _SI),),
+        "SHENSHA_XUETANG_ZIPING",
+        set="extended",
+        method_version="ziping",
+    ),
+    HitLiteral(
+        "xuetang",
+        "hour",
+        "day",
+        (("day_stem", _SI),),
+        "SHENSHA_XUETANG_ZIPING",
+        set="extended",
+        method_version="ziping",
+    ),
+)
+_WHOLE: Final = (
+    HitLiteral(
+        "xuetang",
+        "month",
+        "day",
+        (("day_stem", _XIN_SI),),
+        "SHENSHA_XUETANG_WHOLE_PILLAR",
+        set="extended",
+        method_version="whole_pillar",
+    ),
+    HitLiteral(
+        "xuetang",
+        "hour",
+        "day",
+        (("day_stem", _XIN_SI),),
+        "SHENSHA_XUETANG_WHOLE_PILLAR",
+        set="extended",
+        method_version="whole_pillar",
+    ),
+)
+_SHIE_AND_LIUXIA: Final = (
+    HitLiteral(
+        "shie_dabai",
+        "day",
+        "day",
+        (("day_pillar", _GENG_CHEN),),
+        "SHENSHA_SHIE_DABAI",
+        set="extended",
+    ),
+    HitLiteral(
+        "liuxia", "day", "day", (("day_stem", _CHEN),), "SHENSHA_LIUXIA", set="extended"
+    ),
+)
+_DIAOKE: Final = HitLiteral(
+    "diaoke", "day", "year", (("year_branch", _CHEN),), "SHENSHA_DIAOKE", set="extended"
+)
+_EXTENDED: Final = (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE)
+_XUEREN: Final = HitLiteral(
+    "xueren",
+    "day",
+    "year",
+    (("year_branch", _CHEN),),
+    "SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
+    set="extended",
+    method_version="year_branch_xingxue",
+    note_codes=("XUEREN_XINGXUE_DAQUAN_VOL3",),
+)
+# 巳月夏季查卯未辰，年納音土查辰巳。日支辰併列兩據，時支巳只列年納音。
+_SUMMER: Final = TargetLiteral(branches=(3, 7, 4))
+_YEAR_EARTH: Final = TargetLiteral(branches=(4, 5))
+_TONGZI: Final = (
+    HitLiteral(
+        "tongzi_sha",
+        "day",
+        "month",
+        (("month_season", _SUMMER), ("year_nayin", _YEAR_EARTH)),
+        "SHENSHA_TONGZI_SHA",
+        set="extended",
+        note_codes=("TONGZI_FOLK_NO_CLASSICAL_SOURCE",),
+    ),
+    HitLiteral(
+        "tongzi_sha",
+        "hour",
+        "year",
+        (("year_nayin", _YEAR_EARTH),),
+        "SHENSHA_TONGZI_SHA",
+        set="extended",
+        note_codes=("TONGZI_FOLK_NO_CLASSICAL_SOURCE",),
+    ),
+)
+
+
+def _shensha_case(
+    case_id: str,
+    scenario: str,
+    verification_point: str,
+    settings: tuple[tuple[str, str], ...],
+    expected_set: str,
+    hits: tuple[HitLiteral, ...],
+) -> BaziMaterialCase:
+    return BaziMaterialCase(
+        case_id=case_id,
+        birth_local="1990-05-15 10:30",
+        timezone="Asia/Taipei",
+        gender="男",
+        expected_pillars=("庚午", "辛巳", "庚辰", "辛巳"),
+        verification_point=verification_point,
+        provenance=_spec(
+            f"User Story 2 Acceptance Scenario #{scenario}（輸入同 US1 #1）"
+        ),
+        bazi_settings=settings,
+        expected_shensha_set=expected_set,
+        expected_hits=hits,
+    )
+
+
+DEMO_SHENSHA_CASES: Final = (
+    _shensha_case("spec-us2-1", "1", "成立的神煞恰為以下 8 項", (), "core", _CORE),
+    _shensha_case(
+        "spec-us2-9",
+        "9",
+        "擴充集另外成立的恰為以下 4 項",
+        (("shensha_set", "extended"),),
+        "extended",
+        _EXTENDED,
+    ),
+    _shensha_case(
+        "spec-us2-10",
+        "10",
+        "另成立童子煞兩筆",
+        (("shensha_set", "extended"), ("tongzi_sha", "on")),
+        "extended",
+        (*_EXTENDED, *_TONGZI),
+    ),
+    _shensha_case(
+        "spec-us2-11-whole",
+        "11",
+        "學堂改為月柱、時柱",
+        (("shensha_set", "extended"), ("xuetang_method", "whole_pillar")),
+        "extended",
+        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _DIAOKE),
+    ),
+    _shensha_case(
+        "spec-us2-11-nayin",
+        "11",
+        "查學堂戊申、詞館丁亥，皆不成立",
+        (("shensha_set", "extended"), ("xuetang_method", "nayin")),
+        "extended",
+        (*_CORE, *_SHIE_AND_LIUXIA, _DIAOKE),
+    ),
+    _shensha_case(
+        "spec-us2-13",
+        "13",
+        "血刃改以年支午查得辰",
+        (("shensha_set", "extended"), ("xueren_method", "year_branch_xingxue")),
+        "extended",
+        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE),
+    ),
+)
+
 
 BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
     BaziMaterialCase(
@@ -227,4 +571,5 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
         provenance=_spec("User Story 1 Acceptance Scenario #3"),
         expected_day_master="乙",
     ),
+    *DEMO_SHENSHA_CASES,
 )

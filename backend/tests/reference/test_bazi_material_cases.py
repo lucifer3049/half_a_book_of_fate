@@ -1,9 +1,10 @@
 """T052（FR-002、FR-006、FR-007；SC-001；US1 #1–#3）。
+T065（FR-013–024、FR-040、FR-044；SC-001；US2 #1–#4、#9–#11、#13）。
 
 以真實 `CalendarService` 取得四柱，再交給 `hbof.bazi.domain.pillars` 的建構函式。
 輸入與預期值全部取自 T040 字面量 fixture `tests/reference/bazi_material_cases.py`
 （素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §18.1、§19；spec US1 #3），
-中文標籤只經下方的對照表轉成 data-model §0、§1 的代碼，不由被測程式推算。
+US2 的代碼與手算明細也在該模組，不由被測程式推算。
 
 曆法設定明確傳入八字預設（FR-003）：年界立春、晚子時進一日、晚子時時干跟隨日柱、
 真太陽時不校正、農曆表基準東八區。
@@ -12,13 +13,22 @@
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import astuple
 from typing import Final
 
 import pytest
 
 from hbof.bazi.domain.codes import GrowthStage, NayinCode, PillarPosition, StemTenGod
-from hbof.bazi.domain.models import PillarDetail, Pillars
+from hbof.bazi.domain.models import BaziEvidence, PillarDetail, Pillars, ShenshaHit
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
+from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
+from hbof.bazi.domain.settings import resolve_bazi_settings
+from hbof.bazi.domain.shensha import build_shensha
+from hbof.bazi.domain.structure import (
+    build_day_master_roots,
+    build_five_element_distribution,
+    build_ten_god_counts,
+)
 from hbof.calendar import (
     BirthMomentInput,
     CalendarResult,
@@ -27,10 +37,12 @@ from hbof.calendar import (
     GregorianDateParts,
     MinuteTime,
 )
+from tests.reference import bazi_material_cases as material
 from tests.reference._fixtures import ganzhi_index
 from tests.reference.bazi_material_cases import (
     BAZI_MATERIAL_CASES,
     BaziMaterialCase,
+    HitLiteral,
     PillarLiteral,
 )
 
@@ -290,3 +302,111 @@ def test_late_zi_hour_day_master_is_yi(calendar_service: CalendarService) -> Non
         assert detail.growth_stage_evidence is not None
         assert detail.growth_stage_evidence.stems == (YI,)
         assert detail.growth_stage_evidence.values["day_master"] == YI
+
+
+# --- T065：§18.1 整盤結構、原局關係與神煞（SC-001） ------------------------------
+
+
+def _check_demo_evidence(evidence: BaziEvidence, rule_code: str) -> None:
+    assert evidence.rule_code == rule_code
+    assert evidence.positions == material.DEMO_POSITIONS
+    assert evidence.stems == material.DEMO_STEMS
+    assert evidence.branches == material.DEMO_BRANCHES
+
+
+def test_demo_day_master_roots(calendar_service: CalendarService) -> None:
+    pillars = chart_pillars(resolve(calendar_service, DEMO))
+    result = build_day_master_roots(pillars)
+    assert result is not None
+    assert result.basis_positions == material.DEMO_POSITIONS
+    assert tuple(map(astuple, result.roots)) == material.DEMO_METAL_ROOTS
+    _check_demo_evidence(result.evidence, "DAY_MASTER_ROOTS_BY_ELEMENT")
+    assert result.evidence.values == {"day_master": 6}
+
+
+def test_demo_ten_god_counts(calendar_service: CalendarService) -> None:
+    """US2 #3：按 §2.10 欄序展開實際值，包含每個十神的全部根與狀態。"""
+    pillars = chart_pillars(resolve(calendar_service, DEMO))
+    result = build_ten_god_counts(pillars)
+    assert result is not None
+    assert result.basis_positions == material.DEMO_POSITIONS
+    assert tuple(map(astuple, result.items)) == material.DEMO_TEN_GODS
+    _check_demo_evidence(result.evidence, "TEN_GOD_COUNT_W_V1")
+    assert result.evidence.values == {"day_master": 6}
+
+
+def test_demo_five_element_distribution(calendar_service: CalendarService) -> None:
+    """US2 #4：分數、占比及未約分的分子、分母皆精確比對。"""
+    pillars = chart_pillars(resolve(calendar_service, DEMO))
+    result = build_five_element_distribution(pillars)
+    assert result.label_code == "QUANTITATIVE_AID"
+    assert result.basis_positions == material.DEMO_POSITIONS
+    assert tuple(map(astuple, result.elements)) == material.DEMO_ELEMENTS
+    assert result.total == material.DEMO_TOTAL
+    assert result.month_multiplier == material.DEMO_MONTH_MULTIPLIER
+    _check_demo_evidence(result.evidence, "FIVE_ELEMENT_DISTRIBUTION_V1")
+    assert result.evidence.values == {
+        "month_multiplier": material.DEMO_MONTH_MULTIPLIER
+    }
+
+
+def test_demo_natal_relations_and_fuyin(calendar_service: CalendarService) -> None:
+    """US2 #2：月時辛巳只列一筆原局伏吟，無支伏吟或一般關係。"""
+    result = resolve(calendar_service, DEMO)
+    relations = build_natal_relations(
+        year=result.year_pillar,
+        month=result.month_pillar,
+        day=result.day_pillar,
+        hour=result.hour_pillar,
+    )
+    assert relations.basis_positions == material.DEMO_POSITIONS
+    assert relations.items == material.DEMO_RELATIONS
+    marks = build_natal_fuyin(
+        year=result.year_pillar,
+        month=result.month_pillar,
+        day=result.day_pillar,
+        hour=result.hour_pillar,
+    )
+    assert tuple(map(astuple, marks)) == material.DEMO_FUYIN
+
+
+def _check_demo_hit(hit: ShenshaHit, expected: HitLiteral) -> None:
+    # T063、T064 的表示方式：主欄取首筆依據，童子煞另列所有依據。
+    basis, target = expected.grounds[0]
+    assert hit.code == expected.code
+    assert hit.set == expected.set
+    assert hit.position == expected.position
+    assert hit.basis == basis
+    assert hit.basis_position == expected.basis_position
+    assert astuple(hit.target) == target
+    assert tuple(map(astuple, hit.grounds)) == expected.grounds
+    assert hit.source_groups == expected.source_groups
+    assert hit.year_day_both is False
+    assert hit.is_self_seat is False
+    assert hit.is_day_stem_hit is expected.is_day_stem_hit
+    assert hit.method_version == expected.method_version
+    assert hit.note_codes == expected.note_codes
+    assert hit.rule_code == expected.rule_code
+
+
+@pytest.mark.parametrize("case", material.DEMO_SHENSHA_CASES, ids=lambda c: c.case_id)
+def test_demo_shensha(
+    calendar_service: CalendarService, case: BaziMaterialCase
+) -> None:
+    """US2 #1、#9–#11、#13：逐柱比對完整清單，保留重複項以偵測多報。"""
+    result = resolve(calendar_service, case)
+    actual = build_shensha(
+        year=result.year_pillar,
+        month=result.month_pillar,
+        day=result.day_pillar,
+        hour=result.hour_pillar,
+        settings=resolve_bazi_settings(dict(case.bazi_settings)),
+    )
+    assert actual.set == case.expected_shensha_set
+    assert actual.label_code == "TRADITIONAL_TERM"
+    assert actual.basis_positions == material.DEMO_POSITIONS
+    assert actual.undetermined_positions == ()
+    assert tuple(map(astuple, actual.self_seat_flags)) == material.DEMO_SELF_SEAT_FLAGS
+    assert len(actual.hits) == len(case.expected_hits)
+    for index, expected in enumerate(case.expected_hits):
+        _check_demo_hit(actual.hits[index], expected)

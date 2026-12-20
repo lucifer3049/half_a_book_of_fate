@@ -490,16 +490,16 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE**：T060～T065 須先執行並記錄失敗。
 
-- [ ] T060 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_structure.py`。
+- [x] T060 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_structure.py`。
   - 日主通根：柱位、藏干、氣位、w，以及本氣根（含專氣）與中氣、餘氣根的區分。
   - US2 #3：十神計數的加權值（年、月、時天干各計 1，藏干依 w）與不加權次數兩欄，日干不計入。
   - US2 #4：五行分佈為木 5、火 35、土 22.5、金 52.5、水 3。內部以二十分之一為單位，月支藏干乘 3/2。占比以 half-up 捨入到一位小數，並附整數分子與分母。
   - 預期值取 spec 情境的字面量，以及測試內逐項列出的手算明細。
   - 〔FR-013～FR-015、FR-044；SC-002；US2 #3、#4；R-03〕
-- [ ] T061 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations_tables.py`，從素材 §10.1～§10.3 抄字面量，逐一窮舉每種關係的全部組合。
+- [x] T061 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations_tables.py`，從素材 §10.1～§10.3 抄字面量，逐一窮舉每種關係的全部組合。
   - 涵蓋：天干五合、天干沖、地支六合、六沖、六害、六破、三刑兩兩、子卯刑、自刑、三合、三會、寅巳申與丑戌未整組、半合、拱合。
   - 〔FR-016；SC-002；R-10〕
-- [ ] T062 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations.py`，測原局偵測。
+- [x] T062 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_relations.py`，測原局偵測。
   - US2 #2：§18.1 只有一筆原局伏吟（月–時），沒有其他一般關係。
   - US2 #5：子丑六合，化五行候選為土，成化狀態固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`。
   - US2 #6：申辰拱子與半合分列；虛拱的子不參與沖、刑、害、破或神煞。
@@ -508,14 +508,14 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 成局時只列一筆，抑制其子集的半合與拱合。
   - 任何關係都不帶真化、假化、合絆等分級。
   - 〔FR-016～FR-018；US2 #2、#5–#8；Edge Cases「原局重複柱」「關係重疊」「拱合的虛支」〕
-- [ ] T063 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_core.py`。
+- [x] T063 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_core.py`。
   - 核心集每一項至少一個正例、一個反例，查法依素材 §11.1 抄成字面量表。
   - US2 #1：§18.1 恰成立 8 項，另有 2 個自坐旗標（將星年支、華蓋日支），並附來源組、日上見與口徑註記。
   - 預設查法：三合系神煞基準、羊刃取「祿前一位」、天德四仲月取「換支版」（US7 #11 的預設部分）。
   - SC-002：將星、華蓋自坐的排除與計入兩種口徑（`shensha_self_seat=include` 在本 Story 實作，SPEC-003）。
   - 輸出沒有吉凶、強弱、喜忌或吉凶煞分類欄位。
   - 〔FR-019、FR-024；SC-002；US2 #1；US7 #11（預設）〕
-- [ ] T064 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_extended.py`。
+- [x] T064 [P] [US2] 撰寫 `backend/tests/unit/bazi/test_shensha_extended.py`。
   - 擴充集每一項至少一個正例、一個反例（素材 §11.4）。
   - US2 #9：擴充集，學堂用子平本，童子煞關閉。
   - US2 #10：童子煞開啟，另成立兩筆並標「民間說法」。
@@ -527,23 +527,23 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 神煞集合為核心集時，擴充設定照常記錄，但不產生輸出。
   - 日干系項目查到自身柱。
   - 〔FR-020～FR-024、FR-040；SC-002；US2 #9–#14；Edge Cases「擴充神煞的設定組合」「擴充神煞查到自身柱」；SPEC-003〕
-- [ ] T065 [P] [US2] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的通根、十神計數、五行分佈、關係與伏吟、神煞（核心集，以及擴充集預設與整柱本）。
+- [x] T065 [P] [US2] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的通根、十神計數、五行分佈、關係與伏吟、神煞（核心集，以及擴充集預設與整柱本）。
   - 預期值取 T040 fixture 的字面量，並把本 Story 用到的 case 補進 fixture 模組。
   - 〔SC-001；US2 #1–#4、#9–#11、#13〕
-- [ ] T066 [US2] 確認 Red。
+- [x] T066 [US2] 確認 Red。
   - 在 `backend/src/hbof/bazi/domain/{structure,relations,shensha}.py` 與 `backend/src/hbof/bazi/domain/tables/{relations,shensha}.py` 建樁，執行 T060～T065 並記錄。
 
 ### Implementation for User Story 2
 
-- [ ] T067 [P] [US2] 實作 `backend/src/hbof/bazi/domain/structure.py`：通根、十神計數、五行分佈，全部用整數單位與交叉相乘比較。
+- [x] T067 [P] [US2] 實作 `backend/src/hbof/bazi/domain/structure.py`：通根、十神計數、五行分佈，全部用整數單位與交叉相乘比較。
   - 〔FR-013～FR-015；R-03；data-model §2.9、§2.10、§2.12〕
-- [ ] T068 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/relations.py`：兩兩關係表與三支關係表。原局、大運、流年共用這一份。
+- [x] T068 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/relations.py`：兩兩關係表與三支關係表。原局、大運、流年共用這一份。
   - 〔FR-016；R-10〕
-- [ ] T069 [US2] 實作 `backend/src/hbof/bazi/domain/relations.py`：原局偵測、成局抑制、拱合虛支隔離、伏吟分欄、固定的成化狀態。
+- [x] T069 [US2] 實作 `backend/src/hbof/bazi/domain/relations.py`：原局偵測、成局抑制、拱合虛支隔離、伏吟分欄、固定的成化狀態。
   - 〔FR-016～FR-018；R-10；data-model §2.13、§2.14〕
-- [ ] T070 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/shensha.py`：核心集與擴充集的查法表，含學堂三套、血刃兩版、童子煞季節表。
+- [x] T070 [P] [US2] 實作 `backend/src/hbof/bazi/domain/tables/shensha.py`：核心集與擴充集的查法表，含學堂三套、血刃兩版、童子煞季節表。
   - 〔FR-019～FR-023；R-04〕
-- [ ] T071 [US2] 實作 `backend/src/hbof/bazi/domain/shensha.py`：命中、自坐旗標、日上見、口徑註記與設定開關。只輸出代碼。
+- [x] T071 [US2] 實作 `backend/src/hbof/bazi/domain/shensha.py`：命中、自坐旗標、日上見、口徑註記與設定開關。只輸出代碼。
   - 含神煞自坐「計入自坐」（`shensha_self_seat=include`）：核心集與擴充集一體適用，改列為命中並標明自坐（SPEC-003，由 Phase 9 移入本 Story）。
   - 〔FR-019～FR-024、FR-040；data-model §2.15；SPEC-003〕
 - [ ] T072 [US2] 確認 US2 Green：T060～T065 全綠，T050～T053 不退步，ruff 與 pyright 通過，記錄。
@@ -775,6 +775,14 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [ ] T106 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 5、6 步：`cong_candidates`、`cong_evaluation`、`huaqi_evaluation`，含四態閘門與標籤上限。
   - 不實作成局轉化根。
   - 〔FR-027；R-06、R-11；data-model §2.18、§2.20〕
+- [ ] T106a [US7] 從 T151 拆出神煞替代設定的領域層測試，寫入 `backend/tests/unit/bazi/test_shensha_settings.py`，執行並記錄 Red（2026-12-20 負責人裁決，比照 SPEC-003）。
+  - 涵蓋：US7 #2（日主乙，羊刃三種取法，目標分別為辰、寅、無）、US7 #7（三合系只取年支）、三合系只取日支（`sanhe_shensha_basis=day_only`）、US7 #11（天德四仲月不取）。
+  - 預期值為素材與 spec 的字面量；Red 原因須為目前實作拋出的 `NotImplementedError` 或斷言失敗。
+  - 新查法的 `rule_code` 依 data-model §2.27 的變體表格式，先列入該表並經負責人定案。
+  - 〔FR-019、FR-040；US7 #2、#7、#11；SPEC-003〕
+- [ ] T106b [US7] 提前完成 T156：在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 實作上述替代設定，T106a 轉綠，T060～T065 不退步。
+  - 目的：T107 接上完整命盤後，這些設定不得造成 500。
+  - 〔FR-019、FR-040；SPEC-003〕
 - [ ] T107 [US6] 在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
 - [ ] T108 [US6] 確認 US6 Green。
@@ -1096,6 +1104,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 > - US7 #1：晚子時設定透傳，T047、T057。
 > - US7 #3 與 US2 #12、#14 的神煞自坐「計入自坐」（`shensha_self_seat=include`）：T071（SPEC-003）。
 > - US7 #6：時辰法，T082。
+> - US7 #2、#7、#11 與三合系只取日支的神煞替代設定：T106a（領域層 Red）、T106b（實作）；T151 保留整盤差異比對，屬回歸驗證（2026-12-20 裁決）。
 > - US7 #9、#12 的後端部分：年界設定透傳，T047、T081。
 >
 > 其餘案例 `MUST` 為 Red。
@@ -1132,7 +1141,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 - [ ] T155 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
   - 〔FR-009、FR-010、FR-040〕
-- [ ] T156 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
+- [ ] T156 [P] [US7] （已由 T106b 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
   - 「計入自坐」已於 T071 實作，不在本任務（SPEC-003）。
   - 〔FR-019、FR-040；SPEC-003〕
 - [ ] T157 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
@@ -1631,7 +1640,7 @@ T160 ｜ T161
 | T029 | 2026-12-19 | 59／366 | 邊界掃描與合併函式樁 `NotImplementedError`；錯誤碼仍 21 碼、八字本文上限與限流分桶未實作（斷言失敗）；無收集錯誤 | T049 | 2026-12-19（中間結果） | T030～T034 後 365／366；唯一失敗 T025 `test_site_openapi`：缺 `POST /api/v1/bazi/chart` 與 130 個 002 schema，待 T046、T048 |
 | T041 | 2026-12-19／2026-12-20 | 158／167 | Gemini：T035～T039 共 132／138（`test_codes` 66／67、`test_settings` 29／29、`test_rule_version` 2／2、`test_public_interface` 10／12、`test_contract_bazi_errors` 25／28；空列舉樁斷言失敗、`NotImplementedError`、未掛路由回 404），無收集錯誤。IMPL-01 後重寫 `test_rule_version` 26／29（`NotImplementedError`）。T040 provenance 自檢不要求 Red，首次 27 passed | T049 | 2026-12-20 | 完整 pytest 3554 passed、1 skipped、3 deselected（含 T025 全站契約）；ruff check、ruff format、pyright 0 錯誤；規則 1.0.0 與 `version_summary_code` 同 T012；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `215c261` 零修改（主代理重跑確認） |
 | T054 | 2026-12-20 | 查表 352／352；pillars 27／27；meta 18／18；旗標延伸 69／84 | 查表 `test_tables_basic` 352／352（`NotImplementedError`）；`test_pillars` 12／12、`test_bazi_material_cases` 15／15（`NotImplementedError`）；Gemini 首版 `test_chart_meta` 18／18（`NotImplementedError`）。FR-005 裁決後重寫：`test_boundary_flag_extensions` 69／84（55 依賴清單不符、1 裸 `/dayun`、6 未知欄位未報錯、7 `prune_unresolvable` 不存在之 `pytest.fail`），`test_chart_meta` 9／9 通過；無收集錯誤、無 skip／xfail | T059 | 2026-12-20 | 查表 352、pillars＋素材案例 27、meta 9、旗標延伸 84 全綠；完整 pytest 4026 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `2b1f349` 零修改（主代理重跑確認）。BF-17～19 端對端、BF-27～29、BF-31 實例可解析性留待 T138 |
-| T066 | | | | T072 | | |
+| T066 | 2026-12-20 | 818／818 | 建樁後：`test_structure` 11／11（Codex）、`test_relations_tables` 332／332 與 `test_relations` 21／21（Gemini）、`test_shensha_core` 303／303 與 `test_shensha_extended` 151／151（Opus 子代理），全為 `NotImplementedError`；無收集錯誤、無 skip／xfail。T065 於實作後撰寫，無 Red（首次執行 10／10 通過，照實記錄） | T072 | 2026-12-20 | structure 11、relations 353、shensha 454、素材案例新增 10 全綠。Gemini 首次 Green 時 2 筆失敗，為測試預期漏列月干丙與時干壬的 `STEM_CLASH`（素材 §10.1 第 449 行「相沖：甲庚、乙辛、丙壬、丁癸」），補入後預期更嚴格，主代理已核對素材。完整 pytest 見下方 Phase 4 裁決節 |
 | T080 | | | | T086 | | |
 | T101 | | | | T108 | | |
 | T123 | | | | T134 | | |
@@ -1802,3 +1811,21 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
 | BF-32 | 原始曆法資料不變 | BFE `test_calendar_unchanged` 與每案 `_check` | US1 ✅ |
 
 回歸案例 A（驚蟄十神加權）屬 `/ten_god_counts` 的數值，於 US2 十神計數測試（T060 `test_structure.py`）另以字面量核對；負責人與草案已獨立手算核對（比肩 2.6→2.3、偏印 2.5→1.0、七殺 2.0→1.0、正官 1.0→2.2、正印 1.0→2.0）；本表只驗其旗標延伸（BF-02）。
+
+## Phase 4（US2）裁決與審查紀錄（2026-12-20）
+
+負責人於 2026-12-20 裁決：
+
+1. **規則代碼**：採 `DAY_MASTER_ROOTS_BY_ELEMENT`、`REL_<RelationType>`、`FUYIN_NATAL`、`FUYIN_BRANCH`、`SHENSHA_<CODE>`、`SHENSHA_<CODE>_<VARIANT>`；變體後綴明列於 data-model §2.27，新增變體須先列表並經負責人定案。
+2. **三支關係 `is_adjacent`**：參與柱依柱位順序連續、中間無隔柱時為 `true`；`adjacency_pairs` 一律列出實際相鄰的柱對（data-model §2.13）。
+3. **神煞非預設設定**：Phase 4 維持範圍（目前拋 `NotImplementedError`）。最遲在 T107 之前，由 T106a 拆出領域層測試並驗證 Red，T106b 提前完成 T156；T151 保留整盤差異與回歸。憲法原則 V 不可豁免，不採「記錄 Red 豁免」。
+4. **合併與排序**：同神煞同柱只輸出一筆；計入自坐且另一組也命中時 `year_day_both = true`、`is_self_seat = true`，保留兩組來源與依據並照常輸出旗標；預設排除自坐時另一組正常命中須保留。關係、伏吟、神煞命中與旗標的排序依文件列舉順序與年月日時（data-model §2.13～§2.15）。
+
+主代理審查：
+
+- 主代理獨立重跑（含 T065）：ruff、ruff format（198 檔）、pyright 0 錯誤；完整 pytest 4872 passed、1 skipped、3 deselected，exit 0；`hbof/calendar`、`hbof/shared`、001 既有測試與 US1 的 `chart.py`、`pillars.py` 及其測試相對 `0031e8f` 零修改。
+- §18.1 神煞實跑結果與 US2 #1 逐項一致：8 項命中，另有年支自坐將星、日支自坐華蓋兩個旗標。
+- 十神「通根」依素材 §7.2「十神五行出現在任一地支藏干」，只看同五行（示範盤劫財有兩處庚根，出現次數仍為 2）；屬素材既有定義，不另行裁決。
+- 合類的 `transformation_status` 範圍依 FR-018 寫入 data-model §2.13（七種帶化五行候選的關係）。
+- **待負責人裁決（T107 之前）**：`hidden_stem_order=book`、`earth_growth=water_earth`、`wu_wei_combination=fire` 目前由查表與關係模組直接採預設值、不報錯（T153、T155、T157 才實作）。T107 接上完整命盤後，若未處理，這些設定會回傳以預設值計算、卻標示為非預設設定的結果。
+
