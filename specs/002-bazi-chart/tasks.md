@@ -562,7 +562,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE**：T073～T079 須先執行並記錄失敗。
 
-- [ ] T073 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_dayun_sequence.py`。
+- [x] T073 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_dayun_sequence.py`。
   - 四種性別與年干陰陽組合的方向。
   - US3 #1：§18.1（年干庚陽、男）順行，10 步為壬午、癸未、甲申、乙酉…。
   - US3 #2：同一時刻改為女則逆行，10 步為庚辰、己卯、戊寅、丁丑、丙子、乙亥、甲戌、癸…。
@@ -570,7 +570,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 序號運算超過 2100 年也成立。
   - 預期序列取 spec 字面量與素材 §5.1 甲子表。
   - 〔FR-028、FR-032、FR-033；SC-002；US3 #1、#2；Edge Cases「大運與流年超過 2100 年」〕
-- [ ] T074 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_qiyun_conversion.py`（純函式，輸入為字面量秒差 S）。
+- [x] T074 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_qiyun_conversion.py`（純函式，輸入為字面量秒差 S）。
   - 分鐘法：m = (S+30)//60；年 = m//4320、月 = (m%4320)//360、日 = (m%360)//12、時 = (m%12)×2（US3 #3）。
   - US3 #16 的秒數邊界：29、30、31 秒驗證分鐘法 half-up；7,199、7,200 秒驗證時辰法 `S//7200` 的整商邊界。
   - 時辰法：總天數 = q×10，30 天為一個月，12 個月為一年；時恆為 0（US7 #6）。
@@ -578,7 +578,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 整歲簡法：整天數除以三，餘一天捨、餘兩天進一年，再加一；`shorthand_label` 只在「起運顯示」設為簡法時輸出。
   - `seconds_diff` 與 `minutes_diff` 分別依兩種方法給值。
   - 〔FR-029、FR-031；SC-002；US3 #3、#5、#16；US7 #6；OD-05；R-07〕
-- [ ] T075 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_jiaoyun_dates.py`，以 naive `clock_local` 字面量做曆法加法。
+- [x] T075 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_jiaoyun_dates.py`，以 naive `clock_local` 字面量做曆法加法。
   - 加法順序：年 → 曆法月 → 天 → 時。
   - US3 #4：1 月 31 日加 1 個月夾到 2 月底（平年 28 日、閏年 29 日）。
   - 2 月 29 日加年遇平年取 2 月 28 日。
@@ -610,7 +610,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 格局名稱要等格局層完成，由 Phase 6 的 T096 補上（SPEC-004）。
 
   〔FR-029、FR-030；SC-004、SC-005；US3 #6、#15、#16；OD-05；R-07、R-13；Edge Cases「出生時刻恰等於節交接分鐘」「支援範圍端點」〕
-- [ ] T077 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_events.py`。
+- [x] T077 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_events.py`。
 
   範圍與干支：
   - 範圍自出生所屬的立春年，至第 10 步結束的西元年（US3 #10）。
@@ -628,7 +628,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   所有列都不含吉凶標籤、喜忌方向或事件斷言。
 
   〔FR-034～FR-036；SC-014；US3 #7–#12；R-09、R-10〕
-- [ ] T078 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_segments.py`，以 `[L, U)` 界限的字面量合成資料測 R-09 分段。
+- [x] T078 [P] [US3] 撰寫 `backend/tests/unit/bazi/test_liunian_segments.py`，以 `[L, U)` 界限的字面量合成資料測 R-09 分段。
   - US3 #13：唯一交運時刻落在年中。
   - US3 #14：合成甲辰年，交運區間 7/1 08:00～11/1 08:00，9 月屬「歸屬未定」並列兩種可能。
   - 跨年區間（12/20 08:00～次年 1/5 12:00）兩年都標換運年。
@@ -645,19 +645,19 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Implementation for User Story 3
 
-- [ ] T081 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作方向、10 步干支序列（只用公開的 `ganzhi_offset`）與童限列骨架。
+- [x] T081 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作方向、10 步干支序列（只用公開的 `ganzhi_offset`）與童限列骨架。
   - 〔FR-028、FR-032、FR-033；R-07 第 1 點〕
-- [ ] T082 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作起運。
+- [x] T082 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作起運。
   - 以 `MomentInstant.instant_utc`（含秒）呼叫 `CalendarService.jie_interval_at` 選節，求非負秒差 S。
   - 實作分鐘法與時辰法折算、起運標籤、虛歲與整歲簡法。
   - 等級 A 為單一分鐘（L = U）。
   - 〔FR-029、FR-031；OD-05；R-07 第 2、3 點〕
-- [ ] T083 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作交運日期。
+- [x] T083 [US3] 在 `backend/src/hbof/bazi/domain/dayun.py` 實作交運日期。
   - 從 `clock_local` 出發，依序做年 → 月 → 天 → 時的曆法加法，月底夾日，最後捨去分鐘。
   - 各步與第 10 步結束界的 `real_age`、`virtual_age_range`、`year_range`。
   - 形狀依 `YMDRange`、`IntRange`（等級 A 時 `is_unique=true`）。
   - 〔FR-030～FR-032；OD-05；R-07 第 4、6 點；R-08；data-model §2.21、§2.22〕
-- [ ] T084 [US3] 實作 `backend/src/hbof/bazi/domain/liunian.py`。
+- [x] T084 [US3] 實作 `backend/src/hbof/bazi/domain/liunian.py`。
   - 範圍、`year_ganzhi` 干支（公開匯出）、天干十神。
   - 以 `[Y-01-01, Y+1-01-01)` 裁切界限，產生分段與歸屬（大運序號、`CHILDHOOD`、`OUT_OF_RANGE`）。
   - 事件以 T068 的共用關係表查詢。
@@ -1847,4 +1847,23 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
   - 規則代碼 `HIDDEN_STEMS_BOOK_<地支代碼>`（十二支一律）、`GROWTH_STAGE_WATER_EARTH` 定案，見 data-model §2.8、§2.27 與上方 P-1。
   - 化火的 142 組支對與 47 筆總表比對，預期值改由 T061 字面量表 `EXPECTED_BRANCH_PAIR_MAP`（移至 `backend/tests/unit/bazi/_relation_expectations.py` 共用，內容逐字不變）只換午未一格為火（1），不得以 `WuWeiCombination.EARTH` 的查表結果作預期值（本檔「格式與慣例」：預期值 `MUST NOT` 由被測系統自算）。改寫後 `test_relations_tables` 仍 332 項。
 - 未涵蓋：US7 #5「建祿格、月刃格判定不受水土同宮影響」待格局模組（T103）完成後由 T151 補驗。
+
+## Phase 5（US3）裁決紀錄（2026-12-20）
+
+負責人於 2026-12-20 裁決：
+
+1. **規則代碼**：起運 `QIYUN_MINUTE`／`QIYUN_SHICHEN`；8 種非關係事件 `EVENT_<EventType>`；關係類事件沿用 `REL_<RelationType>`；`jie_code` 列入 §2.27 證據合法鍵（data-model §2.27）。
+2. **流年×當步大運**：照 FR-035 字面，不列生半合、墓半合、自刑；「三刑」含三刑兩兩與子卯刑。理由：素材 §15.4 未細分，FR-035 為唯一依據，spec 優先於程式。以流年×大運專用的字面量對照表實作，不與原局共用；先補 Red（甲辰×甲辰只列歲運並臨、生半合、墓半合）再改實作（data-model §2.23）。
+3. **大運×原局**：改用字面量白名單（§1.6 關係類型＋補成三合、補成三會、拱合填實、行運伏吟、反吟），刪除黑名單；依據為 §1.13 ＋ FR-032／§2.22（data-model §2.22）。
+4. **兩柱事件的 target**：`position` 為 `null`，原局柱位依年月日時列在 `members`，行運支（流年或大運）放最後；柱位從 `members` 讀，不改契約（data-model §1.14、§2.22、§2.23）。
+
+其他紀錄：
+
+- Codex 於大運實作中途額度用盡；由 Opus 子代理接手審查並完成（預期值逐一手算核對無誤；補 US3 #17 走 `build_dayun` 路徑的測試，於實作後補寫，首次執行即通過，無 Red）。
+- 已知限制：`build_dayun` 目前只處理單一分鐘（等級 A）；多分鐘窗口待 T142。
+- Red／Green 紀錄（大運、流年領域層；T076、T079、T085 另記）：
+  - 大運（Codex）：建樁後 `test_dayun_sequence` 12、`test_qiyun_conversion` 21、`test_jiaoyun_dates` 12 failed（皆 `NotImplementedError`）；測試調整後 22、13 failed 重跑確認；Green 三檔 47 passed。之後補 `test_dayun_excludes_annual_only_events`：2 failed／49（斷言失敗），由 Opus 接手修正轉綠。
+  - 流年（Gemini）：`test_liunian_events` 18／18、`test_liunian_segments` 12／12 failed（皆 `NotImplementedError`）；Green 30 passed。
+  - 裁決 2、3 的補測：`test_liunian_events` 4 failed／31（甲辰×甲辰多自刑、甲辰×丙辰多自刑、甲子×丙申多生半合、甲子×丙辰多墓半合）；`test_dayun_sequence` 2 failed／19（`SUIYUN_BINGLIN` 未被濾掉）；皆斷言失敗。另 9 個正例在舊實作下即通過（照實記錄）。既有斷言未改。
+  - Green：Phase 5 五個測試檔 98 passed；完整 pytest 5297 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤，exit 0。
 

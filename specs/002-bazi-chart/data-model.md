@@ -250,6 +250,8 @@
 
 `natal_pillar`（附 `position`）、`dayun_step`（附 `step`）。
 
+涉及原局兩柱的三支事件（`ARCH_FILLED`、`COMPLETES_THREE_HARMONY`、`COMPLETES_THREE_MEETING`、`BRANCH_PUNISHMENT_FULL`）的 `target.position` 為 `null`；原局柱位依年、月、日、時順序列在 `members`，行運支（流年或大運）放最後。這類事件的柱位 `MUST` 從 `members` 讀取，不讀 `target.position`（2026-12-20 裁決，不改契約）。
+
 ### 1.15 不可判定原因 `UndeterminedReason`（FR-037–FR-039）
 
 | code | 意義 |
@@ -653,6 +655,8 @@
 
 `DayunEvent`：`type`（`EventType`）、`members`、`target: {kind: natal_pillar, position}`、`upgrade_to`（拱合填實時）、`rule_code`。
 
+大運×原局的事件類型以字面量白名單決定（2026-12-20 裁決；依據 §1.13 ＋ spec FR-032／本節）：§1.6 的關係類型（合、沖、刑、害、破，含三刑整組；與流年×原局相同，含生半合、墓半合、自刑），加上 `COMPLETES_THREE_HARMONY`、`COMPLETES_THREE_MEETING`、`ARCH_FILLED`、`XINGYUN_FUYIN`、`FANYIN`。天剋地沖兩型（`SUI_KE_RI`、`RI_KE_SUI`）與 `SUIYUN_BINGLIN` 不列。兩柱事件的柱位讀法見 §1.14。
+
 ### 2.23 `LiunianEntry`、`LiunianSegment`、`LiunianEvent`（流年，FR-034–FR-036）
 
 `LiunianEntry`：
@@ -679,6 +683,8 @@
 | `attributions` | `[{condition: SegmentCondition \| null, attribution: {kind: AttributionKind, step: int \| null}, dayun_events: [LiunianEvent]}]` | 否 | 確定段 1 筆（`condition = null`）；未定段 2 筆（`not_yet_changed`、`already_changed`）。童限與超出範圍的 `dayun_events` 為空 |
 
 `LiunianEvent`：`type`（`EventType`）、`members`、`target: {kind: EventTargetKind, position | step}`、`upgrade_to`、`rule_code`。未定段內的大運事件只出現在對應 `attributions[*]` 之下，`MUST NOT` 列為全年確定事件（FR-035）。
+
+流年×當步大運（`dayun_events`）只比對 FR-035 字面所列（2026-12-20 裁決）：`SUIYUN_BINGLIN`、天干五合、天干相沖、地支六合、六沖、六害、三刑（三刑兩兩與子卯刑）、六破、`FANYIN`。不列生半合、墓半合、自刑；以流年×大運專用的字面量對照表實作，不與原局偵測共用。流年×原局（`natal_events`）依 FR-035 第一點全列。兩柱事件的柱位讀法見 §1.14。
 
 全年歸屬不唯一時，年層級沒有單一大運欄位（FR-034 分段）。
 
@@ -912,7 +918,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.27 `BaziEvidence`（證據，FR-044）
 
-`rule_code`（`str`）、`positions`（`[PillarPosition]`）、`stems`（`[int]`）、`branches`（`[int]`）、`values`（`{name: number | int | str}`，鍵只限各規則文件列出的名稱，如 `day_master`、`xun_head_index`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion`）。中間值另以各實體的型別欄位提供；`values` 不含輸入原值（出生時刻、經度）。
+`rule_code`（`str`）、`positions`（`[PillarPosition]`）、`stems`（`[int]`）、`branches`（`[int]`）、`values`（`{name: number | int | str}`，鍵只限各規則文件列出的名稱，如 `day_master`、`xun_head_index`、`jie_code`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion`；`jie_code` 於 2026-12-20 裁決列入，供起運證據標示所選的節）。中間值另以各實體的型別欄位提供；`values` 不含輸入原值（出生時刻、經度）。
 
 規則代碼命名（2026-12-20 裁決 P-1、P-2）：
 
@@ -950,6 +956,14 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | 血刃 | 月支通行版、年支版（《星學大成》卷三） | `SHENSHA_XUEREN_MONTH_BRANCH_COMMON`、`SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE` |
 
 羊刃另兩種取法、天德四仲月不取的代碼，於該設定實作時依上表格式補列。
+
+大運與流年的規則代碼（2026-12-20 裁決）：
+
+| 對象 | `rule_code` |
+|---|---|
+| 起運證據（§2.21 `QiyunDetail`） | `QIYUN_<折算法>`：`QIYUN_MINUTE`（分鐘法）、`QIYUN_SHICHEN`（時辰法）；`values` 含 `jie_code`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion` |
+| 關係類事件（§2.22、§2.23） | 沿用 `REL_<RelationType>`（三刑整組為 `REL_BRANCH_PUNISHMENT_FULL`） |
+| 非關係事件（§1.13 的 8 種） | `EVENT_<EventType>`：`EVENT_COMPLETES_THREE_HARMONY`、`EVENT_COMPLETES_THREE_MEETING`、`EVENT_ARCH_FILLED`、`EVENT_XINGYUN_FUYIN`、`EVENT_FANYIN`、`EVENT_SUI_KE_RI`、`EVENT_RI_KE_SUI`、`EVENT_SUIYUN_BINGLIN` |
 
 ### 2.28 前端：`BirthFormState`（頁面出生資料表單狀態，FR-056、FR-069）
 
