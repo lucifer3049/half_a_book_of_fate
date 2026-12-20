@@ -418,25 +418,25 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE**：T050～T053 須先執行，並記錄失敗（`NotImplementedError` 或斷言失敗）。
 
-- [ ] T050 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_tables_basic.py`，逐格比對全查表；預期值全部從素材抄成字面量。
+- [x] T050 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_tables_basic.py`，逐格比對全查表；預期值全部從素材抄成字面量。
   - 十神 10×10（素材 §7.1）。
   - 藏干 12 支，預設軟體版：巳為丙（本氣）、庚（中氣）、戊（餘氣），附各氣位與權重 w（專氣 12、本氣 10、中氣 5、餘氣 3，十分之一單位）（§4.1）。
   - 十二長生 10×12，預設火土同宮（§9）。
   - 納音 60（§5.2），含納音五行。
   - 旬空 60（§11.3）。
   - 〔FR-008～FR-012；SC-002；R-03、R-04〕
-- [ ] T051 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_pillars.py`，以 §18.1 四柱（庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
+- [x] T051 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_pillars.py`，以 §18.1 四柱（庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
   - 日主：庚、陽金。
   - 每柱：天干、地支、甲子序號、干支五行、陰陽；天干十神（日柱標日主）；藏干列表（含順序、氣位、w、藏干十神）；日主在該柱地支的長生；納音代碼與納音五行；`in_void`（主空亡依日柱旬、輔空亡依年柱旬）。
   - FR-044 證據：十神與長生附日主與對照干支；藏干與納音附查表代碼；空亡附所屬旬。
   - 預期值取 §18.1 與 US1 #1 的字面量。
   - 〔FR-006～FR-012、FR-044；US1 #1；SC-001〕
-- [ ] T052 [P] [US1] 撰寫 `backend/tests/reference/test_bazi_material_cases.py`（以 `reference` marker 標記），使用 T040 的 fixture，以真實 `CalendarService` 取得四柱，再交給 `pillars` 建構函式。
+- [x] T052 [P] [US1] 撰寫 `backend/tests/reference/test_bazi_material_cases.py`（以 `reference` marker 標記），使用 T040 的 fixture，以真實 `CalendarService` 取得四柱，再交給 `pillars` 建構函式。
   - US1 #2：§19 案例 1–6 的四柱與素材一致（案例 4 為癸卯 乙丑 丁酉 丙午）。
   - US1 #1：§18.1 每柱衍生欄位。
   - US1 #3：2024-02-10 23:30 為甲辰 丙寅 乙巳 丙子，日主乙；晚子時進一日，時干跟隨日柱日干。
   - 〔FR-002、FR-006、FR-007；SC-001；US1 #1–#3〕
-- [ ] T053 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_chart_meta.py`（中繼資料）與 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`（旗標延伸的 US1 階段範圍，由 `test_chart_meta.py` 拆出），測 `domain/chart.py`。
+- [x] T053 [P] [US1] 撰寫 `backend/tests/unit/bazi/test_chart_meta.py`（中繼資料）與 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`（旗標延伸的 US1 階段範圍，由 `test_chart_meta.py` 拆出），測 `domain/chart.py`。
   - `test_chart_meta.py`（中繼資料）：
     - US1 #5：`settings_applied` 列出曆法 5 項加八字 15 項（含預設值）、`BAZI_RULE_VERSION`、`BAZI_MATERIAL_VERSION`、八字版本摘要、曆法 `RuleManifest` 原樣內嵌。
     - FR-041：採用設定與版本摘要。
@@ -452,26 +452,26 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - BF-32：延伸前後 `calendar.boundary_flags` 與 `calendar.limitations` 相等。
     - 既有 `test_chart_meta.py` 的旗標延伸測試搬入本檔並依 §2.26 修正預期（裁決 H-10，差異見檔末「FR-005 依賴規則裁決」）；仍然正確的斷言保留（例如等級 C 1996-06-18 無旗標 → `()`）。
   - 〔FR-005、FR-041、FR-043、FR-049；US1 #4、#5；data-model §2.26；research R-22〕
-- [ ] T054 [US1] 確認 Red。
+- [x] T054 [US1] 確認 Red。
   - 在 `backend/src/hbof/bazi/domain/tables/{hidden_stems,ten_gods,growth,nayin,xunkong}.py`、`backend/src/hbof/bazi/domain/pillars.py`、`backend/src/hbof/bazi/domain/chart.py` 建立樁（`raise NotImplementedError`），再執行 T050～T053 並記錄。
 
 ### Implementation for User Story 1
 
-- [ ] T055 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/hidden_stems.py`（預設軟體版藏干與氣位、w）與 `backend/src/hbof/bazi/domain/tables/ten_gods.py`（十神 10×10）。
+- [x] T055 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/hidden_stems.py`（預設軟體版藏干與氣位、w）與 `backend/src/hbof/bazi/domain/tables/ten_gods.py`（十神 10×10）。
   - 皆為不可變常數。
   - 〔FR-008、FR-009；R-03、R-04〕
-- [ ] T056 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/growth.py`（預設火土同宮）、`backend/src/hbof/bazi/domain/tables/nayin.py`、`backend/src/hbof/bazi/domain/tables/xunkong.py`。
+- [x] T056 [P] [US1] 實作 `backend/src/hbof/bazi/domain/tables/growth.py`（預設火土同宮）、`backend/src/hbof/bazi/domain/tables/nayin.py`、`backend/src/hbof/bazi/domain/tables/xunkong.py`。
   - 〔FR-010～FR-012；R-04〕
-- [ ] T057 [US1] 實作 `backend/src/hbof/bazi/domain/pillars.py`：`DayMaster`、`PillarDetail`、`HiddenStem`、`VoidResult` 的建構，以及 FR-044 證據。
+- [x] T057 [US1] 實作 `backend/src/hbof/bazi/domain/pillars.py`：`DayMaster`、`PillarDetail`、`HiddenStem`、`VoidResult` 的建構，以及 FR-044 證據。
   - 干支工具只用 `hbof.calendar` 公開匯出的 `ganzhi_of`。
   - 〔FR-006～FR-012、FR-033、FR-044；data-model §2.6～§2.8、§2.11〕
-- [ ] T058 [US1] 在 `backend/src/hbof/bazi/domain/chart.py` 實作 `BaziMeta` 組裝、提示代碼與 `BoundaryFlagExtension`。
+- [x] T058 [US1] 在 `backend/src/hbof/bazi/domain/chart.py` 實作 `BaziMeta` 組裝、提示代碼與 `BoundaryFlagExtension`。
   - 各衍生區段（整盤結構、關係、神煞、格局、大運、流年）此時仍是樁。
   - 旗標延伸依 data-model §2.26 的統一依賴規則實作：38 項 pointer 詞彙與次序、具名集合 Y／M／D／H／J／L、`deps(field, ctx)` 對照表（`ctx` 只取 `settings_applied.year_boundary` 與 `data_quality_grade`）、父子吸收、可解析規則（輸入為該命盤中為 null 的柱與 `dayun`）。
   - 以資料表加少量條件實作，純函式、只用標準函式庫；`MUST NOT` 依旗標名稱分支，`MUST NOT` import `hbof.calendar` 內部模組，`MUST NOT` 改寫 001 結果物件。不建立規則引擎；檔案過長時可拆出 `domain/flag_extension.py`。
   - 對照表沒有的上游欄位拋內部例外（回 `API_INTERNAL_ERROR`），不得靜默忽略或回空清單。
   - 〔FR-005、FR-041、FR-049；data-model §2.3、§2.26；research R-22〕
-- [ ] T059 [US1] 確認 US1 Green：T050～T053 全綠，ruff 與 pyright 通過，記錄。
+- [x] T059 [US1] 確認 US1 Green：T050～T053 全綠，ruff 與 pyright 通過，記錄。
 
 **Checkpoint（MVP）**:
 - 四柱與每柱衍生欄位可在領域層產出，並以素材 §18.1、§19 驗證。
@@ -1630,7 +1630,7 @@ T160 ｜ T161
 | T018 | 2026-12-19 | 143／145 | `test_ganzhi_offset.py` 57／59、`test_jie_interval_at.py` 27／27、`test_moment_instants.py` 59／59，全為 `NotImplementedError`（通過的 2 個是字面量序列自檢與匯出同一性）；`test_public_interface.py` 屬契約解析、不要求 Red | T022 | 2026-12-19 | 四檔 151 passed；完整 pytest 3361 passed、1 failed（T025 全站層待 T048）、1 skipped；001 未改測試 2845 passed + 1 skipped；規則 1.0.0 與 `version_summary_code` 同 T012；ruff、pyright 0 錯誤（主代理重跑確認） |
 | T029 | 2026-12-19 | 59／366 | 邊界掃描與合併函式樁 `NotImplementedError`；錯誤碼仍 21 碼、八字本文上限與限流分桶未實作（斷言失敗）；無收集錯誤 | T049 | 2026-12-19（中間結果） | T030～T034 後 365／366；唯一失敗 T025 `test_site_openapi`：缺 `POST /api/v1/bazi/chart` 與 130 個 002 schema，待 T046、T048 |
 | T041 | 2026-12-19／2026-12-20 | 158／167 | Gemini：T035～T039 共 132／138（`test_codes` 66／67、`test_settings` 29／29、`test_rule_version` 2／2、`test_public_interface` 10／12、`test_contract_bazi_errors` 25／28；空列舉樁斷言失敗、`NotImplementedError`、未掛路由回 404），無收集錯誤。IMPL-01 後重寫 `test_rule_version` 26／29（`NotImplementedError`）。T040 provenance 自檢不要求 Red，首次 27 passed | T049 | 2026-12-20 | 完整 pytest 3554 passed、1 skipped、3 deselected（含 T025 全站契約）；ruff check、ruff format、pyright 0 錯誤；規則 1.0.0 與 `version_summary_code` 同 T012；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `215c261` 零修改（主代理重跑確認） |
-| T054 | | | | T059 | | |
+| T054 | 2026-12-20 | 查表 352／352；pillars 27／27；meta 18／18；旗標延伸 69／84 | 查表 `test_tables_basic` 352／352（`NotImplementedError`）；`test_pillars` 12／12、`test_bazi_material_cases` 15／15（`NotImplementedError`）；Gemini 首版 `test_chart_meta` 18／18（`NotImplementedError`）。FR-005 裁決後重寫：`test_boundary_flag_extensions` 69／84（55 依賴清單不符、1 裸 `/dayun`、6 未知欄位未報錯、7 `prune_unresolvable` 不存在之 `pytest.fail`），`test_chart_meta` 9／9 通過；無收集錯誤、無 skip／xfail | T059 | 2026-12-20 | 查表 352、pillars＋素材案例 27、meta 9、旗標延伸 84 全綠；完整 pytest 4026 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `2b1f349` 零修改（主代理重跑確認）。BF-17～19 端對端、BF-27～29、BF-31 實例可解析性留待 T138 |
 | T066 | | | | T072 | | |
 | T080 | | | | T086 | | |
 | T101 | | | | T108 | | |
@@ -1761,3 +1761,44 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
 | `DST_AFFECTED_POINTERS` | 日柱、時柱、`/dayun`、`/liunian`（4 項，不分等級） | 等級 A：D ∪ H（23 項）或農曆年界 D ∪ H ∪ Y（25 項）；窗口：依 H-2 | 沒有依據的固定清單；漏日主相依欄位；整個 `/dayun` 與 FR-029、FR-030 衝突；不分等級 A 與窗口 |
 
 另外修正：測試名稱去掉「matches_data_model_2_26」的誤稱；合法性檢查由「不重複、以 `/` 開頭」改為詞彙、語法、次序與可解析性（BF-31）；同一時刻有多個旗標的案例（2024-06-18 23:30、1979-08-15 07:30、2024-02-04 16:27）改為斷言完整的延伸清單（BF-24）。
+
+### BF 案例矩陣與測試對照（2026-12-20，負責人 FR-005 要求 10.2）
+
+測試檔：`backend/tests/unit/bazi/test_boundary_flag_extensions.py`（下稱 BFE）。預期值依 data-model §2.26 人工撰寫為字面量；E 編號見 §2.26.9。
+
+| BF | 情境（負責人定義） | 測試 | 階段 |
+|---|---|---|---|
+| BF-01 | 無旗標 | BFE `test_no_flags` | US1 ✅ |
+| BF-02 | 一般節交接，只有月柱變動 | BFE `test_jingzhe`（E1，±1 分鐘） | US1 ✅ |
+| BF-03 | 立春交接，立春年界 | BFE `test_lichun[lichun]`（E2） | US1 ✅ |
+| BF-04 | 立春交接，農曆年界 | BFE `test_lichun[lunar]`（E3） | US1 ✅ |
+| BF-05 | 一般時辰交界 | BFE `test_near_shichen[hour]` | US1 ✅ |
+| BF-06 | 跨晚子時 | BFE `test_near_shichen[day-hour]` | US1 ✅ |
+| BF-07 | 午夜交界但四柱未變（回歸案例 D） | BFE `test_near_shichen[display]` | US1 ✅ |
+| BF-08 | 晚子時跟隨日干 | BFE `test_late_zi_follow_day[E8/US1-3/late-B/no-advance]` | US1 ✅ |
+| BF-09 | 晚子時固定原日日干（回歸案例 B） | BFE `test_late_zi_fixed_stem[E9-original]` | US1 ✅ |
+| BF-10 | 晚子時固定次日日干 | BFE `test_late_zi_fixed_stem[E9-next]` | US1 ✅ |
+| BF-11 | 晚子時跨農曆年界 | BFE `test_late_zi_fixed_stem[E10]`、`test_near_shichen[lunar-eve]` | US1 ✅ |
+| BF-12 | 年界差異 | BFE `test_year_boundary_differs[E11/E11-lunar]` | US1 ✅ |
+| BF-13 | 真太陽時只改變時柱 | BFE `test_true_solar[hour]`（E12）；四柱未變 `[display]`（E13） | US1 ✅ |
+| BF-14 | 真太陽時跨日 | BFE `test_true_solar[eve]` | US1 ✅ |
+| BF-15 | 真太陽時跨農曆年界 | BFE `test_true_solar[eve-lunar]` | US1 ✅ |
+| BF-16 | DST 等級 A（回歸案例 E） | BFE `test_dst_minute[E14/E15]` | US1 ✅ |
+| BF-17 | DST 等級 B | BFE `test_dst_window_before_pruning[B/B-lunar]`（依賴集合，去除前） | US1 部分；端對端 T138 |
+| BF-18 | DST 等級 C／D | BFE `test_dst_window_before_pruning[C/C-lunar/C-fixed/C-fixed-lunar/D/D-lunar]`、`test_prune_unresolvable`（合成 null 祖先） | US1 部分；端對端 T138 |
+| BF-19 | DST 跳過或重複分鐘 | BFE `test_dst_window_before_pruning[gap/fold]` | US1 部分；端對端 T138 |
+| BF-20 | 閏月 | BFE `test_leap_month` | US1 ✅ |
+| BF-21 | 當地曆表，立春年界 | BFE `test_local_lunar_table[E19]` | US1 ✅ |
+| BF-22 | 當地曆表，農曆年界 | BFE `test_local_lunar_table[E20]` | US1 ✅ |
+| BF-23 | 一個旗標含多個受影響欄位 | BFE `test_lichun`、`test_parent_absorbs_children`（聯集、去重、父子吸收） | US1 ✅ |
+| BF-24 | 多個旗標同時出現 | BFE `test_multiple_flags_stay_separate[late/fixed/dst/lichun]` | US1 ✅ |
+| BF-25 | `affected_fields` 排列順序不同 | BFE `test_parent_absorbs_children`（反轉輸入順序）、`test_same_fields_across_codes` | US1 ✅ |
+| BF-26 | 相同輸入重複運算 | BFE `test_extension_schema_and_determinism` | US1 ✅ |
+| BF-27 | 等級 B／C／D 跨節候選 | — | T138 |
+| BF-28 | 日柱不可判定 | — | T138 |
+| BF-29 | 年柱不可判定 | — | T138 |
+| BF-30 | 上游欄位完整性 | BFE `test_public_field_inventory`、`test_single_field`（16 欄位）、`test_unknown_field_raises` | US1 ✅ |
+| BF-31 | JSON Pointer 合法性 | BFE `test_pointer_vocabulary_and_order`（詞彙、RFC 6901、次序）；實例可解析性 | US1 部分；T138 |
+| BF-32 | 原始曆法資料不變 | BFE `test_calendar_unchanged` 與每案 `_check` | US1 ✅ |
+
+回歸案例 A（驚蟄十神加權）屬 `/ten_god_counts` 的數值，於 US2 十神計數測試（T060 `test_structure.py`）另以字面量核對；負責人與草案已獨立手算核對（比肩 2.6→2.3、偏印 2.5→1.0、七殺 2.0→1.0、正官 1.0→2.2、正印 1.0→2.0）；本表只驗其旗標延伸（BF-02）。
