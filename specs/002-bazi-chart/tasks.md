@@ -546,7 +546,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [x] T071 [US2] 實作 `backend/src/hbof/bazi/domain/shensha.py`：命中、自坐旗標、日上見、口徑註記與設定開關。只輸出代碼。
   - 含神煞自坐「計入自坐」（`shensha_self_seat=include`）：核心集與擴充集一體適用，改列為命中並標明自坐（SPEC-003，由 Phase 9 移入本 Story）。
   - 〔FR-019～FR-024、FR-040；data-model §2.15；SPEC-003〕
-- [ ] T072 [US2] 確認 US2 Green：T060～T065 全綠，T050～T053 不退步，ruff 與 pyright 通過，記錄。
+- [x] T072 [US2] 確認 US2 Green：T060～T065 全綠，T050～T053 不退步，ruff 與 pyright 通過，記錄。
 
 **Checkpoint**: 整盤結構、關係與神煞可在領域層獨立驗證。
 
