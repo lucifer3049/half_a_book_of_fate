@@ -59,12 +59,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 **Purpose**: 在已提交的前端依賴（`frontend/package.json`、`pnpm-lock.yaml`、`tools/openapi/`、`src/api/schema.gen.ts`）上補齊工程骨架，並調整後端的測試設定與套件目錄。
 
-- [ ] T003 移除 `frontend/pnpm-workspace.yaml` 中的 `minimumReleaseAgeExclude: [vue-router@5.7.6]`，之後在 `frontend/` 與 `frontend/tools/openapi/` 分別執行 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies`，兩處都必須通過。
+- [x] T003 移除 `frontend/pnpm-workspace.yaml` 中的 `minimumReleaseAgeExclude: [vue-router@5.7.6]`，之後在 `frontend/` 與 `frontend/tools/openapi/` 分別執行 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies`，兩處都必須通過。
   - ⛔ 臺北時間 2026-12-20 01:42:55 之前不得執行。
   - 再以 `Get-FileHash` 核對 SHA-256，不同即停止並提報：
     - 兩份 lockfile 須與 `reviews/20261219-od-verification.md` 所載值相同（`C761D17B…`、`B37E53CC…`）。
     - `src/api/schema.gen.ts` 已因 SPEC-001 契約修正（2026-12-19 核准）以 `gen:api` 重新產生，須為 `DC90F53246322933605B3E4ECB55A3EBF51B01DE0915B312673BCBA2C030239B`（od-verification 所載 `D381A883…` 是修正前的值，已失效）。
   - 〔OD-02；R-15「發布時間」〕
+  - ✅ 2026-12-20 18:40（臺北）執行，依負責人要求先做惡意程式檢查：`vue-router@5.7.6` registry 完整性雜湊與 lockfile 相同、無安裝腳本、未棄用，SLSA provenance 指向 `github.com/vuejs/router` tag `v5.7.6`（commit `c9f603db`）官方 release workflow；兩份 lockfile 均無 `requiresBuild` 套件。`pnpm audit`：openapi 工具 0 件；主專案 4 件 moderate（`minimatch`、`glob` 的 DoS／比對問題，僅經 dev 依賴 `@vue/test-utils → js-beautify` 引入，不進正式建置，非惡意程式），依 T003 不更動依賴，留待負責人決定。移除例外後兩處 frozen install 皆 exit 0；SHA-256 三項全符（`C761D17B…ADC5`、`B37E53CC…F69D`、`DC90F532…239B`）。pnpm 12 提示 `vue-router` 附帶 agent skill（`migrate-v5-experimental-router`）待核准；未核准，不會連結進任何代理設定。
 - [x] T004 在 `frontend/package.json` 的 `scripts` 加入下列指令，保留既有的 `gen:api`，不新增也不更動任何依賴版本：
   - `dev`、`build`（`vue-tsc --noEmit && vite build`）、`preview`
   - `typecheck`（`vue-tsc --noEmit`）
