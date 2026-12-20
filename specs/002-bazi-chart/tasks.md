@@ -783,6 +783,14 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [ ] T106b [US7] 提前完成 T156：在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 實作上述替代設定，T106a 轉綠，T060～T065 不退步。
   - 目的：T107 接上完整命盤後，這些設定不得造成 500。
   - 〔FR-019、FR-040；SPEC-003〕
+- [x] T106c [US7] 撰寫三個非預設設定的領域層測試，執行並記錄 Red（2026-12-20 負責人裁決：提前實作）。
+  - `backend/tests/unit/bazi/test_settings_tables.py`：書本版藏干順序（`hidden_stem_order=book`）與水土同宮（`earth_growth=water_earth`）的查表全組合，從素材抄字面量。
+  - `backend/tests/unit/bazi/test_settings_domain.py`：US7 #4（§18.1 書本版：巳藏干依序丙、戊 0.5、庚 0.3；比肩 1.6、偏印 2.0；土 27.5、金 47.5，其他不變）、US7 #5（戊日主水土同宮長生在申，預設在寅）、午未合化化火（`wu_wei_combination=fire`，只改該筆 `transform_element_candidate`，成化狀態與其他關係不變）。
+  - 新規則代碼依 data-model §2.27 格式提出，經負責人定案後寫入。
+  - 〔FR-009、FR-010、FR-016、FR-040；US7 #4、#5；SPEC-003〕
+- [x] T106d [US7] 提前完成 T155、T157：依設定選表，T106c 轉綠，T050～T065 不退步。
+  - 目的：T107 接上完整命盤後，這些設定不得回傳以預設值計算、卻標示為非預設設定的結果。
+  - 〔FR-009、FR-010、FR-016、FR-040〕
 - [ ] T107 [US6] 在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
 - [ ] T108 [US6] 確認 US6 Green。
@@ -1104,6 +1112,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 > - US7 #1：晚子時設定透傳，T047、T057。
 > - US7 #3 與 US2 #12、#14 的神煞自坐「計入自坐」（`shensha_self_seat=include`）：T071（SPEC-003）。
 > - US7 #6：時辰法，T082。
+> - US7 #4、#5 與午未合化化火：T106c（領域層 Red）、T106d（實作）；T151 保留整盤差異比對，屬回歸驗證（2026-12-20 裁決）。
 > - US7 #2、#7、#11 與三合系只取日支的神煞替代設定：T106a（領域層 Red）、T106b（實作）；T151 保留整盤差異比對，屬回歸驗證（2026-12-20 裁決）。
 > - US7 #9、#12 的後端部分：年界設定透傳，T047、T081。
 >
@@ -1139,12 +1148,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 #### Implementation for User Story 7（後端）
 
-- [ ] T155 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
+- [ ] T155 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
   - 〔FR-009、FR-010、FR-040〕
 - [ ] T156 [P] [US7] （已由 T106b 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
   - 「計入自坐」已於 T071 實作，不在本任務（SPEC-003）。
   - 〔FR-019、FR-040；SPEC-003〕
-- [ ] T157 [P] [US7] 在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
+- [ ] T157 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
   - 只改該筆 `transform_element_candidate`；成化狀態仍固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`，其他關係與事件不變。
   - 〔FR-016、FR-040；data-model §1.6、§1.18；SPEC-003〕
 - [ ] T158 [US7] 確認後端 Green：T151～T153 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
@@ -1754,7 +1763,7 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
 | H-9 | 本次不改 openapi 描述或列舉；`schema.gen.ts` 與其 SHA-256 不變 | R-22 #10 |
 | H-10 | 核准依新 §2.26 修正 Gemini `test_chart_meta.py:129-202` 七組舊常數及相關測試（差異見下表） | T053 |
 | H-11 | 經大運方向的間接依賴列為 O，不以年干陰陽實際翻轉為條件 | data-model §2.26.1、§2.26.3；R-22 #1 |
-| P-1 | 規則代碼命名定案：藏干 `HIDDEN_STEMS_SOFTWARE_<地支代碼>`；長生證據 `GROWTH_STAGE_FIRE_EARTH`（positions＝本柱、stems＝日主、branches＝本柱地支、values＝`{"day_master": 日干, "earth_growth": "fire_earth"}`）；日主證據 `DAY_MASTER_FROM_DAY_STEM` | data-model §2.6、§2.7、§2.8、§2.27；T051、T057 |
+| P-1 | 規則代碼命名定案：藏干 `HIDDEN_STEMS_SOFTWARE_<地支代碼>`；長生證據 `GROWTH_STAGE_FIRE_EARTH`（positions＝本柱、stems＝日主、branches＝本柱地支、values＝`{"day_master": 日干, "earth_growth": "fire_earth"}`）；日主證據 `DAY_MASTER_FROM_DAY_STEM`。2026-12-20 補定：`hidden_stem_order=book` 時十二支一律 `HIDDEN_STEMS_BOOK_<地支代碼>`；`earth_growth=water_earth` 時長生證據 `GROWTH_STAGE_WATER_EARTH`（適用所有日主，values＝`{"day_master": 日干, "earth_growth": "water_earth"}`）。理由：`rule_code` 是 FR-044 證據，標示實際查的表與設定，不標示該格是否與預設版不同 | data-model §2.6、§2.7、§2.8、§2.27；T051、T057、T106c、T106d |
 | P-2 | 天干十神的 FR-044 證據由同盤 `day_master`（含其 `evidence`）加本柱 `ganzhi` 構成，不改契約 | data-model §2.7、§2.27；T051、T057 |
 
 **H-10 舊常數 → 新規則差異**（舊值見 `backend/tests/unit/bazi/test_chart_meta.py:129-202`；新集合定義見 data-model §2.26.4）：
@@ -1827,5 +1836,15 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
 - §18.1 神煞實跑結果與 US2 #1 逐項一致：8 項命中，另有年支自坐將星、日支自坐華蓋兩個旗標。
 - 十神「通根」依素材 §7.2「十神五行出現在任一地支藏干」，只看同五行（示範盤劫財有兩處庚根，出現次數仍為 2）；屬素材既有定義，不另行裁決。
 - 合類的 `transformation_status` 範圍依 FR-018 寫入 data-model §2.13（七種帶化五行候選的關係）。
-- **待負責人裁決（T107 之前）**：`hidden_stem_order=book`、`earth_growth=water_earth`、`wu_wei_combination=fire` 目前由查表與關係模組直接採預設值、不報錯（T153、T155、T157 才實作）。T107 接上完整命盤後，若未處理，這些設定會回傳以預設值計算、卻標示為非預設設定的結果。
+- **已裁決（2026-12-20）：提前實作，排入 T106c、T106d。** 原問題：`hidden_stem_order=book`、`earth_growth=water_earth`、`wu_wei_combination=fire` 目前由查表與關係模組直接採預設值、不報錯（T153、T155、T157 才實作）。T107 接上完整命盤後，若未處理，這些設定會回傳以預設值計算、卻標示為非預設設定的結果。
+
+### T106c／T106d 紀錄（2026-12-20，三個非預設設定提前實作）
+
+- Red：替代分支建 `NotImplementedError` 樁後，`test_settings_tables` 281／307（書本版 12、水土同宮 120、化火 149；其餘 26 為預設對照組通過）、`test_settings_domain` 11／20（其餘 9 為預設對照組），皆為 `NotImplementedError`，無收集錯誤。
+- Green：兩檔 327 passed；主代理獨立重跑完整 pytest 5199 passed、1 skipped、3 deselected，ruff、ruff format、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`chart.py`、`structure.py`、`shensha.py` 零修改。
+- 介面：設定參數一律必填、無預設 fallback（`hidden_stems`、`growth_stage`、`branch_pair_relations`、`build_pillars`、`build_hidden_stems`、`build_natal_relations`、`detect_relations`）。既有測試只做機械式補參數，主代理逐檔核對無預期值變動、無刪測試。
+- 負責人裁決（2026-12-20）：
+  - 規則代碼 `HIDDEN_STEMS_BOOK_<地支代碼>`（十二支一律）、`GROWTH_STAGE_WATER_EARTH` 定案，見 data-model §2.8、§2.27 與上方 P-1。
+  - 化火的 142 組支對與 47 筆總表比對，預期值改由 T061 字面量表 `EXPECTED_BRANCH_PAIR_MAP`（移至 `backend/tests/unit/bazi/_relation_expectations.py` 共用，內容逐字不變）只換午未一格為火（1），不得以 `WuWeiCombination.EARTH` 的查表結果作預期值（本檔「格式與慣例」：預期值 `MUST NOT` 由被測系統自算）。改寫後 `test_relations_tables` 仍 332 項。
+- 未涵蓋：US7 #5「建祿格、月刃格判定不受水土同宮影響」待格局模組（T103）完成後由 T151 補驗。
 

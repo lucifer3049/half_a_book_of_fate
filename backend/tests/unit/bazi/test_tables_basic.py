@@ -6,7 +6,14 @@
 
 import pytest
 
-from hbof.bazi.domain.codes import GrowthStage, NayinCode, QiPosition, TenGod
+from hbof.bazi.domain.codes import (
+    EarthGrowth,
+    GrowthStage,
+    HiddenStemOrder,
+    NayinCode,
+    QiPosition,
+    TenGod,
+)
 from hbof.bazi.domain.tables.growth import growth_stage
 from hbof.bazi.domain.tables.hidden_stems import hidden_stems
 from hbof.bazi.domain.tables.nayin import nayin
@@ -56,7 +63,7 @@ _HIDDEN_STEMS = (
 
 @pytest.mark.parametrize("branch", range(12))
 def test_hidden_stems(branch: int) -> None:
-    entries = hidden_stems(branch)
+    entries = hidden_stems(branch, HiddenStemOrder.SOFTWARE)
     assert isinstance(entries, tuple)
     assert len(entries) == len(_HIDDEN_STEMS[branch])
     for entry, expected in zip(entries, _HIDDEN_STEMS[branch], strict=True):
@@ -83,7 +90,7 @@ _GROWTH = (
 @pytest.mark.parametrize("stem", range(10))
 @pytest.mark.parametrize("branch", range(12))
 def test_growth_stage(stem: int, branch: int) -> None:
-    actual = growth_stage(stem, branch)
+    actual = growth_stage(stem, branch, EarthGrowth.FIRE_EARTH)
     assert isinstance(actual, GrowthStage)
     assert actual.value == _GROWTH[stem].split()[branch]
 

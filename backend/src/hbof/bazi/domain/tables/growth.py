@@ -1,8 +1,8 @@
-"""Twelve growth stages, fire and earth together (BaZi material §9, FR-010)."""
+"""Twelve growth stages, fire-earth or water-earth (BaZi material §9, FR-010)."""
 
 from types import MappingProxyType
 
-from hbof.bazi.domain.codes import GrowthStage
+from hbof.bazi.domain.codes import EarthGrowth, GrowthStage
 
 # §9 lists branches in GrowthStage order (CHANGSHENG through YANG).
 # Fire and earth share the same two rows.
@@ -21,15 +21,32 @@ _BRANCHES_BY_STAGE = (
     (3, 2, 1, 0, 11, 10, 9, 8, 7, 6, 5, 4),
 )
 
+# §9 water-earth text: 戊 長生申 … 養未 (forward), 己 長生卯 … 養辰 (backward).
+# Only the 戊 and 己 rows change; the other eight stems keep the §9 table.
+_WATER_EARTH_BRANCHES_BY_STAGE = (
+    *_BRANCHES_BY_STAGE[:4],
+    (8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7),
+    (3, 2, 1, 0, 11, 10, 9, 8, 7, 6, 5, 4),
+    *_BRANCHES_BY_STAGE[6:],
+)
+
+_ROWS = MappingProxyType(
+    {
+        EarthGrowth.FIRE_EARTH: _BRANCHES_BY_STAGE,
+        EarthGrowth.WATER_EARTH: _WATER_EARTH_BRANCHES_BY_STAGE,
+    }
+)
+
 _GROWTH = MappingProxyType(
     {
-        (stem, branch): stage
-        for stem, branches in enumerate(_BRANCHES_BY_STAGE)
+        (earth_growth, stem, branch): stage
+        for earth_growth, rows in _ROWS.items()
+        for stem, branches in enumerate(rows)
         for branch, stage in zip(branches, GrowthStage, strict=True)
     }
 )
 
 
-def growth_stage(stem: int, branch: int) -> GrowthStage:
-    """Return the stage of the stem at the given branch."""
-    return _GROWTH[stem, branch]
+def growth_stage(stem: int, branch: int, earth_growth: EarthGrowth) -> GrowthStage:
+    """Return the stage of the stem at the given branch under `earth_growth`."""
+    return _GROWTH[earth_growth, stem, branch]

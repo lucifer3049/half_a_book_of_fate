@@ -46,6 +46,7 @@ from hbof.bazi.domain.pillars import (
     build_pillars,
     build_void,
 )
+from hbof.bazi.domain.settings import DEFAULT_BAZI_SETTINGS
 from hbof.calendar import GanZhi
 
 YEAR, MONTH, DAY, HOUR = (
@@ -189,7 +190,13 @@ EXPECTED_HOUR: Final = PillarDetail(
 
 
 def _demo_pillars() -> Pillars:
-    return build_pillars(year=GENG_WU, month=XIN_SI, day=GENG_CHEN, hour=XIN_SI)
+    return build_pillars(
+        year=GENG_WU,
+        month=XIN_SI,
+        day=GENG_CHEN,
+        hour=XIN_SI,
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
 
 
 # --- 日主（FR-006） ------------------------------------------------------------------
@@ -252,14 +259,16 @@ def test_demo_pillar_fields(row: _Row) -> None:
 
 def test_hidden_stem_weights_are_exact_tenths() -> None:
     """w 以十分之一精確十進位呈現（data-model §0.1、§2.8；不得是 float）。"""
-    weights = [hs.weight for hs in build_hidden_stems(5, GENG)]
+    weights = [
+        hs.weight for hs in build_hidden_stems(5, GENG, settings=DEFAULT_BAZI_SETTINGS)
+    ]
     assert weights == [Decimal("1.0"), Decimal("0.5"), Decimal("0.3")]
     assert all(type(w) is Decimal for w in weights)
     assert [str(w) for w in weights] == ["1.0", "0.5", "0.3"]
 
 
 def test_build_hidden_stems_matches_si_row() -> None:
-    assert build_hidden_stems(5, GENG) == SI_HIDDEN
+    assert build_hidden_stems(5, GENG, settings=DEFAULT_BAZI_SETTINGS) == SI_HIDDEN
 
 
 # --- 空亡（FR-012） ------------------------------------------------------------------
@@ -292,7 +301,13 @@ def test_void_hit_positions_and_in_void_flags() -> None:
             xun_head_index=40, void_branches=(2, 3), hit_positions=(MONTH,)
         ),
     )
-    pillars = build_pillars(year=JIA_CHEN, month=BING_YIN, day=JIA_CHEN, hour=JIA_ZI)
+    pillars = build_pillars(
+        year=JIA_CHEN,
+        month=BING_YIN,
+        day=JIA_CHEN,
+        hour=JIA_ZI,
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
     assert pillars.month is not None
     assert pillars.month.in_void == InVoid(day_xun=True, year_xun=True)
     for detail in (pillars.year, pillars.day, pillars.hour):
@@ -304,7 +319,13 @@ def test_void_hit_positions_and_in_void_flags() -> None:
 
 
 def test_missing_hour_pillar_is_none_and_not_a_hit_candidate() -> None:
-    pillars = build_pillars(year=GENG_WU, month=XIN_SI, day=GENG_CHEN, hour=None)
+    pillars = build_pillars(
+        year=GENG_WU,
+        month=XIN_SI,
+        day=GENG_CHEN,
+        hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
     assert pillars == Pillars(
         year=EXPECTED_YEAR, month=EXPECTED_MONTH, day=EXPECTED_DAY, hour=None
     )
@@ -316,7 +337,13 @@ def test_missing_hour_pillar_is_none_and_not_a_hit_candidate() -> None:
 
 def test_missing_day_pillar_nulls_day_master_dependent_fields() -> None:
     """日柱不可判定：十神、藏干十神、長生與主空亡為 null；不依賴日主者照常回傳。"""
-    pillars = build_pillars(year=GENG_WU, month=XIN_SI, day=None, hour=XIN_SI)
+    pillars = build_pillars(
+        year=GENG_WU,
+        month=XIN_SI,
+        day=None,
+        hour=XIN_SI,
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
     assert pillars.day is None
     assert pillars.year == PillarDetail(
         position=YEAR,
@@ -342,7 +369,13 @@ def test_missing_day_pillar_nulls_day_master_dependent_fields() -> None:
 
 
 def test_missing_year_pillar_nulls_year_xun() -> None:
-    pillars = build_pillars(year=None, month=XIN_SI, day=GENG_CHEN, hour=XIN_SI)
+    pillars = build_pillars(
+        year=None,
+        month=XIN_SI,
+        day=GENG_CHEN,
+        hour=XIN_SI,
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
     assert pillars.year is None
     assert pillars.day is not None
     assert pillars.day.in_void == InVoid(day_xun=False, year_xun=None)

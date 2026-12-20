@@ -16,7 +16,7 @@ from typing import Final
 
 import pytest
 
-from hbof.bazi.domain.codes import RelationType
+from hbof.bazi.domain.codes import RelationType, WuWeiCombination
 from hbof.bazi.domain.tables.relations import (
     BranchPairRelationEntry,
     BranchTripleRelationEntry,
@@ -28,6 +28,7 @@ from hbof.bazi.domain.tables.relations import (
     branch_triple_relations,
     stem_pair_relations,
 )
+from tests.unit.bazi._relation_expectations import EXPECTED_BRANCH_PAIR_MAP
 
 # --- §10.1 天干關係字面量 ------------------------------------------------------------
 
@@ -153,135 +154,6 @@ EXPECTED_BRANCH_DESTRUCTIONS: Final[tuple[tuple[int, int], ...]] = (
     (7, 10),  # 未戌
 )
 
-# 全部 40 組非空地支兩兩對（合計 47 筆關係，重疊依 RelationType 列舉次序）
-EXPECTED_BRANCH_PAIR_MAP: Final[
-    dict[
-        tuple[int, int],
-        tuple[tuple[RelationType, int | None, int | None, str], ...],
-    ]
-] = {
-    (0, 1): (
-        (RelationType.BRANCH_SIX_COMBINATION, 2, None, "REL_BRANCH_SIX_COMBINATION"),
-    ),
-    (0, 3): (
-        (
-            RelationType.BRANCH_ZI_MAO_PUNISHMENT,
-            None,
-            None,
-            "REL_BRANCH_ZI_MAO_PUNISHMENT",
-        ),
-    ),
-    (0, 4): (
-        (RelationType.BRANCH_MU_HALF_HARMONY, 4, None, "REL_BRANCH_MU_HALF_HARMONY"),
-    ),
-    (0, 6): ((RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),),
-    (0, 7): ((RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),),
-    (0, 8): (
-        (
-            RelationType.BRANCH_SHENG_HALF_HARMONY,
-            4,
-            None,
-            "REL_BRANCH_SHENG_HALF_HARMONY",
-        ),
-    ),
-    (0, 9): ((RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),),
-    (1, 4): ((RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),),
-    (1, 5): ((RelationType.BRANCH_ARCH_HARMONY, 3, 9, "REL_BRANCH_ARCH_HARMONY"),),
-    (1, 6): ((RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),),
-    (1, 7): (
-        (RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-    ),
-    (1, 9): (
-        (RelationType.BRANCH_MU_HALF_HARMONY, 3, None, "REL_BRANCH_MU_HALF_HARMONY"),
-    ),
-    (1, 10): (
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-    ),
-    (2, 5): (
-        (RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-    ),
-    (2, 6): (
-        (
-            RelationType.BRANCH_SHENG_HALF_HARMONY,
-            1,
-            None,
-            "REL_BRANCH_SHENG_HALF_HARMONY",
-        ),
-    ),
-    (2, 8): (
-        (RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-    ),
-    (2, 10): ((RelationType.BRANCH_ARCH_HARMONY, 1, 6, "REL_BRANCH_ARCH_HARMONY"),),
-    (2, 11): (
-        (RelationType.BRANCH_SIX_COMBINATION, 0, None, "REL_BRANCH_SIX_COMBINATION"),
-        (RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),
-    ),
-    (3, 4): ((RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),),
-    (3, 6): ((RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),),
-    (3, 7): (
-        (RelationType.BRANCH_MU_HALF_HARMONY, 0, None, "REL_BRANCH_MU_HALF_HARMONY"),
-    ),
-    (3, 9): ((RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),),
-    (3, 10): (
-        (RelationType.BRANCH_SIX_COMBINATION, 1, None, "REL_BRANCH_SIX_COMBINATION"),
-    ),
-    (3, 11): (
-        (
-            RelationType.BRANCH_SHENG_HALF_HARMONY,
-            0,
-            None,
-            "REL_BRANCH_SHENG_HALF_HARMONY",
-        ),
-    ),
-    (4, 4): (
-        (RelationType.BRANCH_SELF_PUNISHMENT, None, None, "REL_BRANCH_SELF_PUNISHMENT"),
-    ),
-    (4, 8): ((RelationType.BRANCH_ARCH_HARMONY, 4, 0, "REL_BRANCH_ARCH_HARMONY"),),
-    (4, 9): (
-        (RelationType.BRANCH_SIX_COMBINATION, 3, None, "REL_BRANCH_SIX_COMBINATION"),
-    ),
-    (4, 10): ((RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),),
-    (5, 8): (
-        (RelationType.BRANCH_SIX_COMBINATION, 4, None, "REL_BRANCH_SIX_COMBINATION"),
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-        (RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),
-    ),
-    (5, 9): (
-        (
-            RelationType.BRANCH_SHENG_HALF_HARMONY,
-            3,
-            None,
-            "REL_BRANCH_SHENG_HALF_HARMONY",
-        ),
-    ),
-    (5, 11): ((RelationType.BRANCH_CLASH, None, None, "REL_BRANCH_CLASH"),),
-    (6, 6): (
-        (RelationType.BRANCH_SELF_PUNISHMENT, None, None, "REL_BRANCH_SELF_PUNISHMENT"),
-    ),
-    (6, 7): (
-        (RelationType.BRANCH_SIX_COMBINATION, 2, None, "REL_BRANCH_SIX_COMBINATION"),
-    ),
-    (6, 10): (
-        (RelationType.BRANCH_MU_HALF_HARMONY, 1, None, "REL_BRANCH_MU_HALF_HARMONY"),
-    ),
-    (7, 10): (
-        (RelationType.BRANCH_PUNISHMENT_PAIR, None, None, "REL_BRANCH_PUNISHMENT_PAIR"),
-        (RelationType.BRANCH_DESTRUCTION, None, None, "REL_BRANCH_DESTRUCTION"),
-    ),
-    (7, 11): ((RelationType.BRANCH_ARCH_HARMONY, 0, 3, "REL_BRANCH_ARCH_HARMONY"),),
-    (8, 11): ((RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),),
-    (9, 9): (
-        (RelationType.BRANCH_SELF_PUNISHMENT, None, None, "REL_BRANCH_SELF_PUNISHMENT"),
-    ),
-    (9, 10): ((RelationType.BRANCH_HARM, None, None, "REL_BRANCH_HARM"),),
-    (11, 11): (
-        (RelationType.BRANCH_SELF_PUNISHMENT, None, None, "REL_BRANCH_SELF_PUNISHMENT"),
-    ),
-}
-
 
 # --- §10.2 地支三支關係字面量 --------------------------------------------------------
 
@@ -397,8 +269,8 @@ def test_branch_six_combinations(b1: int, b2: int, element: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_SIX_COMBINATION",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2", "element"), EXPECTED_SHENG_HALF_HARMONIES)
@@ -410,8 +282,8 @@ def test_branch_sheng_half_harmonies(b1: int, b2: int, element: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_SHENG_HALF_HARMONY",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2", "element"), EXPECTED_MU_HALF_HARMONIES)
@@ -423,8 +295,8 @@ def test_branch_mu_half_harmonies(b1: int, b2: int, element: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_MU_HALF_HARMONY",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2", "element", "virtual"), EXPECTED_ARCH_HARMONIES)
@@ -436,8 +308,8 @@ def test_branch_arch_harmonies(b1: int, b2: int, element: int, virtual: int) -> 
         virtual_branch=virtual,
         rule_code="REL_BRANCH_ARCH_HARMONY",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_BRANCH_CLASHES)
@@ -449,8 +321,8 @@ def test_branch_clashes(b1: int, b2: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_CLASH",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_BRANCH_HARMS)
@@ -462,8 +334,8 @@ def test_branch_harms(b1: int, b2: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_HARM",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_BRANCH_PUNISHMENT_PAIRS)
@@ -475,8 +347,8 @@ def test_branch_punishment_pairs(b1: int, b2: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_PUNISHMENT_PAIR",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_ZI_MAO_PUNISHMENT)
@@ -490,8 +362,8 @@ def test_branch_zi_mao_punishment(b1: int, b2: int) -> None:
             rule_code="REL_BRANCH_ZI_MAO_PUNISHMENT",
         ),
     )
-    assert branch_pair_relations(b1, b2) == expected
-    assert branch_pair_relations(b2, b1) == expected
+    assert branch_pair_relations(b1, b2, WuWeiCombination.EARTH) == expected
+    assert branch_pair_relations(b2, b1, WuWeiCombination.EARTH) == expected
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_SELF_PUNISHMENTS)
@@ -505,13 +377,13 @@ def test_branch_self_punishments(b1: int, b2: int) -> None:
             rule_code="REL_BRANCH_SELF_PUNISHMENT",
         ),
     )
-    assert branch_pair_relations(b1, b2) == expected
+    assert branch_pair_relations(b1, b2, WuWeiCombination.EARTH) == expected
 
 
 @pytest.mark.parametrize("branch", (0, 1, 2, 3, 5, 7, 8, 10))
 def test_non_self_punishment_same_branches_return_empty(branch: int) -> None:
     """除辰午酉亥外，同支不構成自刑（如巳巳不屬自刑）。"""
-    assert branch_pair_relations(branch, branch) == ()
+    assert branch_pair_relations(branch, branch, WuWeiCombination.EARTH) == ()
 
 
 @pytest.mark.parametrize(("b1", "b2"), EXPECTED_BRANCH_DESTRUCTIONS)
@@ -523,8 +395,8 @@ def test_branch_destructions(b1: int, b2: int) -> None:
         virtual_branch=None,
         rule_code="REL_BRANCH_DESTRUCTION",
     )
-    assert expected_entry in branch_pair_relations(b1, b2)
-    assert expected_entry in branch_pair_relations(b2, b1)
+    assert expected_entry in branch_pair_relations(b1, b2, WuWeiCombination.EARTH)
+    assert expected_entry in branch_pair_relations(b2, b1, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize("branch_a", range(12))
@@ -545,11 +417,11 @@ def test_all_144_branch_pairs_match_material_exhaustively(
         )
         for rel_type, elem, virtual, rule_code in expected_specs
     )
-    assert branch_pair_relations(branch_a, branch_b) == expected
+    assert branch_pair_relations(branch_a, branch_b, WuWeiCombination.EARTH) == expected
 
 
 def test_all_branch_pair_relations_catalog_counts() -> None:
-    catalog = all_branch_pair_relations()
+    catalog = all_branch_pair_relations(WuWeiCombination.EARTH)
     assert len(catalog) == 47
     counts = {
         rel_type: sum(1 for e in catalog if e.type is rel_type)
@@ -673,7 +545,7 @@ def test_stem_pair_out_of_range_raises_value_error(a: int, b: int) -> None:
 @pytest.mark.parametrize(("a", "b"), [(-1, 0), (0, 12), (12, 0)])
 def test_branch_pair_out_of_range_raises_value_error(a: int, b: int) -> None:
     with pytest.raises(ValueError):
-        branch_pair_relations(a, b)
+        branch_pair_relations(a, b, WuWeiCombination.EARTH)
 
 
 @pytest.mark.parametrize(("a", "b", "c"), [(-1, 0, 1), (0, 12, 1), (0, 1, 12)])

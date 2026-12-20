@@ -408,6 +408,7 @@ def test_changing_only_gender_preserves_pillars_and_settings_summary(
             month=cal.month_pillar,
             day=cal.day_pillar,
             hour=cal.hour_pillar,
+            settings=settings,
         )
         return meta, pillars
 

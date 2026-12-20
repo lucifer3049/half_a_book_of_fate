@@ -18,6 +18,7 @@ from hbof.bazi.domain.codes import (
 )
 from hbof.bazi.domain.models import BaziEvidence, ElementScore, Pillars, RootItem
 from hbof.bazi.domain.pillars import build_pillars
+from hbof.bazi.domain.settings import DEFAULT_BAZI_SETTINGS
 from hbof.bazi.domain.structure import (
     build_day_master_roots,
     build_five_element_distribution,
@@ -47,6 +48,7 @@ def example() -> Pillars:
         month=GanZhi(7, 5, 17),
         day=GanZhi(6, 4, 16),
         hour=GanZhi(7, 5, 17),
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
 
@@ -75,6 +77,7 @@ def test_day_master_roots_all_qi_positions() -> None:
         month=GanZhi(3, 5, 53),
         day=GanZhi(6, 8, 56),
         hour=GanZhi(3, 1, 13),
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     result = build_day_master_roots(pillars)
     assert result is not None
@@ -170,6 +173,7 @@ def three_wu() -> Pillars:
         month=GanZhi(2, 2, 2),
         day=GanZhi(0, 6, 30),
         hour=GanZhi(6, 6, 6),
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
 
@@ -200,7 +204,11 @@ def test_transparent_without_root_and_absent(three_wu: Pillars) -> None:
 def test_without_hour_uses_only_known_pillars() -> None:
     # §18.1 去時柱。金根剩月巳庚，比肩年庚 1 + 月巳庚 0.5，總分 118 − 28。
     pillars = build_pillars(
-        year=GanZhi(6, 6, 6), month=GanZhi(7, 5, 17), day=GanZhi(6, 4, 16), hour=None
+        year=GanZhi(6, 6, 6),
+        month=GanZhi(7, 5, 17),
+        day=GanZhi(6, 4, 16),
+        hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     roots = build_day_master_roots(pillars)
     counts = build_ten_god_counts(pillars)
@@ -222,7 +230,11 @@ def test_without_hour_uses_only_known_pillars() -> None:
 def test_missing_day_keeps_independent_distribution() -> None:
     # 合成盤只取 §18.1 年月，20 + 午 15 + 巳 27 = 62。
     pillars = build_pillars(
-        year=GanZhi(6, 6, 6), month=GanZhi(7, 5, 17), day=None, hour=None
+        year=GanZhi(6, 6, 6),
+        month=GanZhi(7, 5, 17),
+        day=None,
+        hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     assert build_day_master_roots(pillars) is None
     assert build_ten_god_counts(pillars) is None
@@ -263,6 +275,7 @@ def test_jingzhe_case_a(
         month=calendar.month_pillar,
         day=calendar.day_pillar,
         hour=calendar.hour_pillar,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     # 甲辰 丙寅→丁卯 戊辰 丁巳。日干戊不計，月藏干不加倍。
     # 比肩 年辰戊 1 + 日辰戊 1 + 時巳戊 0.3 + 月寅戊 0.3→0，2.6→2.3。

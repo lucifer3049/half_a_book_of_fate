@@ -17,8 +17,15 @@ from hbof.bazi.domain.codes import (
     PillarPosition,
     RelationType,
     TransformationStatus,
+    WuWeiCombination,
 )
-from hbof.bazi.domain.models import FuyinMark, Member, Relation, RelationsResult
+from hbof.bazi.domain.models import (
+    BaziRuleSettings,
+    FuyinMark,
+    Member,
+    Relation,
+    RelationsResult,
+)
 from hbof.bazi.domain.tables.relations import (
     BRANCH_FUYIN_RULE_CODE,
     NATAL_FUYIN_RULE_CODE,
@@ -172,10 +179,13 @@ def _detect_branch_triples(
 def _detect_branch_pairs(
     ordered: tuple[PositionedGanZhi, ...],
     formed_ju_sets: set[frozenset[int]],
+    wu_wei_combination: WuWeiCombination,
 ) -> list[Relation]:
     found: list[Relation] = []
     for left, right in combinations(ordered, 2):
-        entries = branch_pair_relations(left.ganzhi.branch, right.ganzhi.branch)
+        entries = branch_pair_relations(
+            left.ganzhi.branch, right.ganzhi.branch, wu_wei_combination
+        )
         if not entries:
             continue
         pair_branches = frozenset((left.ganzhi.branch, right.ganzhi.branch))
@@ -207,12 +217,20 @@ def _detect_branch_pairs(
     return found
 
 
-def detect_relations(entries: Sequence[PositionedGanZhi]) -> tuple[Relation, ...]:
-    """Detect stem/branch relations across a sequence of positioned GanZhi."""
+def detect_relations(
+    entries: Sequence[PositionedGanZhi], *, settings: BaziRuleSettings
+) -> tuple[Relation, ...]:
+    """Detect stem/branch relations across a sequence of positioned GanZhi.
+
+    `settings.wu_wei_combination` selects the Wu-Wei six-combination candidate
+    element (FR-016, FR-040); every other relation is setting-independent.
+    """
     ordered = _order_entries(entries)
     stem_rels = _detect_stem_pairs(ordered)
     triple_rels, formed_ju_sets = _detect_branch_triples(ordered)
-    branch_pair_rels = _detect_branch_pairs(ordered, formed_ju_sets)
+    branch_pair_rels = _detect_branch_pairs(
+        ordered, formed_ju_sets, settings.wu_wei_combination
+    )
     combined = [*stem_rels, *triple_rels, *branch_pair_rels]
     combined.sort(key=lambda rel: _RELATION_TYPE_ORDER[rel.type])
     return tuple(combined)
@@ -275,6 +293,7 @@ def build_natal_relations(
     month: GanZhi | None,
     day: GanZhi | None,
     hour: GanZhi | None,
+    settings: BaziRuleSettings,
 ) -> RelationsResult:
     """Detect all natal chart stem/branch relations (FR-016, FR-018)."""
     entries = _natal_entries(year=year, month=month, day=day, hour=hour)
@@ -283,7 +302,7 @@ def build_natal_relations(
     )
     return RelationsResult(
         basis_positions=basis_positions,
-        items=detect_relations(entries),
+        items=detect_relations(entries, settings=settings),
     )
 
 

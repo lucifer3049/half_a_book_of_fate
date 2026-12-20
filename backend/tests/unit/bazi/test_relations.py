@@ -29,6 +29,7 @@ from hbof.bazi.domain.relations import (
     detect_fuyin,
     detect_relations,
 )
+from hbof.bazi.domain.settings import DEFAULT_BAZI_SETTINGS
 from hbof.calendar import GanZhi, ganzhi_of
 
 YEAR, MONTH, DAY, HOUR = (
@@ -59,7 +60,11 @@ def _branch(position: PillarPosition | None, value: int) -> Member:
 def test_us2_2_demo_chart_has_only_natal_fuyin_and_no_general_relations() -> None:
     """§18.1（庚午 辛巳 庚辰 辛巳）：無任何一般關係；僅月–時一筆原局伏吟，無支伏吟。"""
     relations = build_natal_relations(
-        year=GENG_WU, month=XIN_SI, day=GENG_CHEN, hour=XIN_SI
+        year=GENG_WU,
+        month=XIN_SI,
+        day=GENG_CHEN,
+        hour=XIN_SI,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     fuyin = build_natal_fuyin(year=GENG_WU, month=XIN_SI, day=GENG_CHEN, hour=XIN_SI)
 
@@ -89,6 +94,7 @@ def test_us2_5_zi_chou_six_combination_earth_candidate_and_fixed_status() -> Non
         month=ganzhi_of(1, 1),  # 乙丑
         day=ganzhi_of(2, 2),  # 丙寅
         hour=ganzhi_of(4, 2),  # 戊寅
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations == RelationsResult(
@@ -115,6 +121,7 @@ def test_non_adjacent_pair_sets_is_adjacent_false_and_empty_pairs() -> None:
         month=ganzhi_of(2, 2),  # 丙寅
         day=ganzhi_of(1, 1),  # 乙丑
         hour=ganzhi_of(4, 2),  # 戊寅
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations.items == (
@@ -148,6 +155,7 @@ def test_us2_6_shen_chen_arch_zi_separated_from_half_and_virtual_zi_isolated() -
         month=ganzhi_of(4, 4),  # 戊辰
         day=ganzhi_of(2, 6),  # 丙午
         hour=ganzhi_of(5, 7),  # 己未
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations == RelationsResult(
@@ -196,6 +204,7 @@ def test_virtual_arch_branch_does_not_trigger_punishment_or_destruction() -> Non
         month=ganzhi_of(4, 4),  # 戊辰
         day=ganzhi_of(3, 3),  # 丁卯
         hour=ganzhi_of(5, 9),  # 己酉
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     types = {r.type for r in relations.items}
 
@@ -219,6 +228,7 @@ def test_us2_6_complete_three_harmony_suppresses_subset_half_and_arch() -> None:
         month=ganzhi_of(2, 0),  # 丙子
         day=ganzhi_of(4, 4),  # 戊辰
         hour=ganzhi_of(8, 2),  # 壬寅
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations == RelationsResult(
@@ -277,6 +287,7 @@ def test_three_harmony_with_gap_reports_partial_adjacency_pairs() -> None:
         month=ganzhi_of(2, 2),  # 丙寅
         day=ganzhi_of(4, 0),  # 戊子
         hour=ganzhi_of(8, 4),  # 壬辰
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     three_harmonies = [
         r for r in relations.items if r.type is RelationType.BRANCH_THREE_HARMONY
@@ -313,6 +324,7 @@ def test_three_harmony_with_duplicate_branch_suppresses_all_subset_half_and_arch
         month=ganzhi_of(2, 0),  # 丙子
         day=ganzhi_of(4, 4),  # 戊辰
         hour=ganzhi_of(8, 8),  # 壬申
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     fuyin = build_natal_fuyin(
         year=ganzhi_of(0, 8),
@@ -372,6 +384,7 @@ def test_three_meeting_keeps_non_half_harm_pair_relation() -> None:
         month=ganzhi_of(3, 3),  # 丁卯
         day=ganzhi_of(4, 4),  # 戊辰
         hour=ganzhi_of(2, 2),  # 丙寅
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations.items == (
@@ -422,6 +435,7 @@ def test_us2_7_yin_hai_lists_both_six_combination_and_destruction() -> None:
         month=ganzhi_of(1, 11),  # 乙亥
         day=ganzhi_of(2, 4),  # 丙辰
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations == RelationsResult(
@@ -461,6 +475,7 @@ def test_us2_7_si_shen_lists_six_combination_punishment_pair_and_destruction() -
         month=ganzhi_of(2, 8),  # 丙申
         day=ganzhi_of(4, 6),  # 戊午
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations == RelationsResult(
@@ -511,6 +526,7 @@ def test_full_three_punishment_adds_full_record_while_keeping_all_pair_relations
         month=ganzhi_of(1, 5),  # 乙巳
         day=ganzhi_of(4, 8),  # 戊申
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations.items == (
@@ -609,6 +625,7 @@ def test_us2_8_branch_fuyin_is_secondary_mark_and_separate_from_natal_fuyin() ->
         month=ganzhi_of(2, 0),  # 丙子
         day=ganzhi_of(4, 2),  # 戊寅
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     fuyin = build_natal_fuyin(
         year=ganzhi_of(0, 0),
@@ -638,6 +655,7 @@ def test_duplicate_self_punishment_branch_emits_both_self_punishment_and_fuyin()
         month=ganzhi_of(0, 4),  # 甲辰
         day=ganzhi_of(2, 4),  # 丙辰
         hour=ganzhi_of(4, 2),  # 戊寅
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     fuyin = build_natal_fuyin(
         year=ganzhi_of(0, 4),
@@ -704,6 +722,7 @@ def test_duplicate_pillars_compare_pairwise_with_other_pillars() -> None:
         month=ganzhi_of(1, 5),  # 乙巳
         day=ganzhi_of(4, 8),  # 戊申
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     six_combs = [
         r for r in relations.items if r.type is RelationType.BRANCH_SIX_COMBINATION
@@ -733,6 +752,7 @@ def test_stem_clash_detected_and_stem_control_omitted() -> None:
         month=ganzhi_of(4, 2),  # 戊寅（甲剋戊，非沖非合）
         day=ganzhi_of(6, 4),  # 庚辰（甲庚相沖）
         hour=None,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
     assert relations.items == (
@@ -769,6 +789,7 @@ def test_no_grading_or_value_label_fields_and_status_invariant() -> None:
         month=ganzhi_of(5, 5),  # 己巳（甲己合、寅巳害刑）
         day=ganzhi_of(6, 8),  # 庚申（甲庚沖、寅申沖刑、巳申合刑破、寅巳申整組刑）
         hour=ganzhi_of(2, 6),  # 丙午（寅午生半合）
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     assert len(relations.items) > 0
     for rel in relations.items:
@@ -789,7 +810,7 @@ def test_reusable_detect_relations_supports_external_none_position() -> None:
         ganzhi=ganzhi_of(0, 4),
         source="liunian",  # 甲辰
     )
-    rels = detect_relations((natal_day, liunian_2024))
+    rels = detect_relations((natal_day, liunian_2024), settings=DEFAULT_BAZI_SETTINGS)
 
     assert rels == (
         Relation(
@@ -829,6 +850,7 @@ def test_partial_chart_with_missing_day_pillar_tracks_basis_positions() -> None:
         month=ganzhi_of(2, 0),  # 丙子
         day=None,
         hour=ganzhi_of(4, 4),  # 戊辰
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     assert relations == RelationsResult(
         basis_positions=(YEAR, MONTH, HOUR),
@@ -855,8 +877,8 @@ def test_deterministic_repeated_calls_return_identical_results() -> None:
         "day": ganzhi_of(6, 8),
         "hour": ganzhi_of(2, 6),
     }
-    first_rel = build_natal_relations(**args)
-    second_rel = build_natal_relations(**args)
+    first_rel = build_natal_relations(**args, settings=DEFAULT_BAZI_SETTINGS)
+    second_rel = build_natal_relations(**args, settings=DEFAULT_BAZI_SETTINGS)
     first_fuyin = build_natal_fuyin(**args)
     second_fuyin = build_natal_fuyin(**args)
     assert first_rel == second_rel

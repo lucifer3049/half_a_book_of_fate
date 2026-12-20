@@ -1,8 +1,8 @@
 """Stem/branch pair and triple relation tables (BaZi material §10.1–§10.3; FR-016).
 
 Shared across natal chart, Dayun, and Liunian relation/event detection (research R-10).
-Default Wu-Wei six-combination candidate element is earth (2); settings-dependent
-fire (1) arrives in T157.
+The Wu-Wei six-combination candidate element is earth (2) by default and fire (1)
+under `wu_wei_combination=fire` (material §6.7, §10.2); every other entry is shared.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
-from hbof.bazi.domain.codes import RelationType
+from hbof.bazi.domain.codes import RelationType, WuWeiCombination
 
 NATAL_FUYIN_RULE_CODE: Final[str] = "FUYIN_NATAL"
 BRANCH_FUYIN_RULE_CODE: Final[str] = "FUYIN_BRANCH"
@@ -121,7 +121,13 @@ _STEM_PAIR_ENTRIES: Final[tuple[StemPairRelationEntry, ...]] = (
 )
 
 # §10.2 地支兩兩關係（47 筆）：六合、生半合、墓半合、拱合、六沖、六害、三刑兩兩、
-# 子卯刑、自刑、六破。午未預設化土（2）；化火（1）於 T157 依設定切換。
+# 子卯刑、自刑、六破。午未預設化土（2）；化火（1）見 _WU_WEI_FIRE。
+_WU_WEI_EARTH: Final = _branch_pair_entry(
+    RelationType.BRANCH_SIX_COMBINATION, 6, 7, element=2
+)  # 午未土（預設）
+_WU_WEI_FIRE: Final = _branch_pair_entry(
+    RelationType.BRANCH_SIX_COMBINATION, 6, 7, element=1
+)  # 午未火（另說，《淵海子平》）
 _BRANCH_PAIR_ENTRIES: Final[tuple[BranchPairRelationEntry, ...]] = (
     # 六合（6 組）
     _branch_pair_entry(RelationType.BRANCH_SIX_COMBINATION, 0, 1, element=2),  # 子丑土
@@ -129,7 +135,7 @@ _BRANCH_PAIR_ENTRIES: Final[tuple[BranchPairRelationEntry, ...]] = (
     _branch_pair_entry(RelationType.BRANCH_SIX_COMBINATION, 3, 10, element=1),  # 卯戌火
     _branch_pair_entry(RelationType.BRANCH_SIX_COMBINATION, 4, 9, element=3),  # 辰酉金
     _branch_pair_entry(RelationType.BRANCH_SIX_COMBINATION, 5, 8, element=4),  # 巳申水
-    _branch_pair_entry(RelationType.BRANCH_SIX_COMBINATION, 6, 7, element=2),  # 午未土
+    _WU_WEI_EARTH,  # 午未土
     # 生半合（4 組）
     _branch_pair_entry(RelationType.BRANCH_SHENG_HALF_HARMONY, 8, 0, element=4),  # 申子
     _branch_pair_entry(
@@ -269,7 +275,23 @@ def _index_branch_triples(
 
 
 _STEM_PAIR_INDEX: Final = _index_stem_pairs(_STEM_PAIR_ENTRIES)
-_BRANCH_PAIR_INDEX: Final = _index_branch_pairs(_BRANCH_PAIR_ENTRIES)
+_BRANCH_PAIR_ENTRIES_BY_WU_WEI: Final[
+    Mapping[WuWeiCombination, tuple[BranchPairRelationEntry, ...]]
+] = MappingProxyType(
+    {
+        WuWeiCombination.EARTH: _BRANCH_PAIR_ENTRIES,
+        WuWeiCombination.FIRE: tuple(
+            _WU_WEI_FIRE if entry is _WU_WEI_EARTH else entry
+            for entry in _BRANCH_PAIR_ENTRIES
+        ),
+    }
+)
+_BRANCH_PAIR_INDEX: Final = MappingProxyType(
+    {
+        setting: _index_branch_pairs(entries)
+        for setting, entries in _BRANCH_PAIR_ENTRIES_BY_WU_WEI.items()
+    }
+)
 _BRANCH_TRIPLE_INDEX: Final = _index_branch_triples(_BRANCH_TRIPLE_ENTRIES)
 
 
@@ -289,13 +311,13 @@ def stem_pair_relations(stem_a: int, stem_b: int) -> tuple[StemPairRelationEntry
 
 
 def branch_pair_relations(
-    branch_a: int, branch_b: int
+    branch_a: int, branch_b: int, wu_wei_combination: WuWeiCombination
 ) -> tuple[BranchPairRelationEntry, ...]:
     """Look up all pair relations between two branches (order-independent)."""
     _validate_index(branch_a, 12, "branch")
     _validate_index(branch_b, 12, "branch")
     key = (branch_a, branch_b) if branch_a <= branch_b else (branch_b, branch_a)
-    return _BRANCH_PAIR_INDEX.get(key, ())
+    return _BRANCH_PAIR_INDEX[wu_wei_combination].get(key, ())
 
 
 def branch_triple_relations(
@@ -316,9 +338,11 @@ def all_stem_pair_relations() -> tuple[StemPairRelationEntry, ...]:
     return _STEM_PAIR_ENTRIES
 
 
-def all_branch_pair_relations() -> tuple[BranchPairRelationEntry, ...]:
+def all_branch_pair_relations(
+    wu_wei_combination: WuWeiCombination,
+) -> tuple[BranchPairRelationEntry, ...]:
     """Return every branch-pair relation in canonical order."""
-    return _BRANCH_PAIR_ENTRIES
+    return _BRANCH_PAIR_ENTRIES_BY_WU_WEI[wu_wei_combination]
 
 
 def all_branch_triple_relations() -> tuple[BranchTripleRelationEntry, ...]:

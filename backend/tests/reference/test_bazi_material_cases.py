@@ -22,7 +22,7 @@ from hbof.bazi.domain.codes import GrowthStage, NayinCode, PillarPosition, StemT
 from hbof.bazi.domain.models import BaziEvidence, PillarDetail, Pillars, ShenshaHit
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
 from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
-from hbof.bazi.domain.settings import resolve_bazi_settings
+from hbof.bazi.domain.settings import DEFAULT_BAZI_SETTINGS, resolve_bazi_settings
 from hbof.bazi.domain.shensha import build_shensha
 from hbof.bazi.domain.structure import (
     build_day_master_roots,
@@ -166,6 +166,7 @@ def chart_pillars(result: CalendarResult) -> Pillars:
         month=result.month_pillar,
         day=result.day_pillar,
         hour=result.hour_pillar,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
 
 
@@ -358,6 +359,7 @@ def test_demo_natal_relations_and_fuyin(calendar_service: CalendarService) -> No
         month=result.month_pillar,
         day=result.day_pillar,
         hour=result.hour_pillar,
+        settings=DEFAULT_BAZI_SETTINGS,
     )
     assert relations.basis_positions == material.DEMO_POSITIONS
     assert relations.items == material.DEMO_RELATIONS

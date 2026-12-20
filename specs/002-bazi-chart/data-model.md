@@ -411,7 +411,7 @@
 | `qi_position` | `QiPosition` | 否 | 專氣以 `zhuanqi` 表示 |
 | `weight` | `number`（1.2、1.0、0.5、0.3） | 否 | 內部十分之一整數 |
 | `ten_god` | `TenGod` | 是（日主不可判定） | 天干與藏干同法判定（FR-008） |
-| `rule_code` | `str` | 否 | 查表代碼 `HIDDEN_STEMS_SOFTWARE_<地支代碼>`（如 `HIDDEN_STEMS_SOFTWARE_SI`；命名規則見 §2.27） |
+| `rule_code` | `str` | 否 | 查表代碼依 `hidden_stem_order`：`software` 為 `HIDDEN_STEMS_SOFTWARE_<地支代碼>`，`book` 為 `HIDDEN_STEMS_BOOK_<地支代碼>`（十二支一律，不只巳）（如 `HIDDEN_STEMS_SOFTWARE_SI`、`HIDDEN_STEMS_BOOK_SI`；命名規則見 §2.27） |
 
 ### 2.9 `DayMasterRoots`（日主通根，FR-013）
 
@@ -921,9 +921,9 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | `DayMaster.evidence`（§2.6） | `DAY_MASTER_FROM_DAY_STEM` | 日主取自日柱天干 |
 | `HiddenStem.rule_code`（§2.8） | `HIDDEN_STEMS_SOFTWARE_<地支代碼>`，地支代碼依子至亥為 `ZI`、`CHOU`、`YIN`、`MAO`、`CHEN`、`SI`、`WU`、`WEI`、`SHEN`、`YOU`、`XU`、`HAI`（如 `HIDDEN_STEMS_SOFTWARE_SI`、`HIDDEN_STEMS_SOFTWARE_WU`、`HIDDEN_STEMS_SOFTWARE_CHEN`） | 適用預設 `hidden_stem_order = software` |
 | `PillarDetail.growth_stage_evidence`（§2.7） | `GROWTH_STAGE_FIRE_EARTH` | `positions` = [本柱]、`stems` = [日主天干]、`branches` = [本柱地支]、`values` = `{"day_master": 日干, "earth_growth": "fire_earth"}`；適用預設 `earth_growth = fire_earth` |
+| `HiddenStem.rule_code`，`hidden_stem_order = book`（§2.8） | `HIDDEN_STEMS_BOOK_<地支代碼>` | 選書本版時十二支一律用 BOOK 前綴，標示實際查的表（2026-12-20 裁決） |
+| `PillarDetail.growth_stage_evidence`，`earth_growth = water_earth`（§2.7） | `GROWTH_STAGE_WATER_EARTH` | 適用所有日主；`positions` = [本柱]、`stems` = [日主天干]、`branches` = [本柱地支]、`values` = `{"day_master": 日干, "earth_growth": "water_earth"}`，與 `GROWTH_STAGE_FIRE_EARTH` 對稱（2026-12-20 裁決） |
 | 各柱天干十神（§2.7 `stem_ten_god`） | 不另立代碼 | FR-044 證據由同盤 `day_master`（含其 `evidence`）加本柱 `ganzhi` 構成，不改契約 |
-
-非預設設定 `hidden_stem_order = book` 與 `earth_growth = water_earth` 的規則代碼本次未裁決，於該設定實作時（US7）另行定案。
 
 整盤結構、關係與神煞的規則代碼（2026-12-20 裁決）：
 

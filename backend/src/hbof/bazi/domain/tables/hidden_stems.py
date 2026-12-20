@@ -1,9 +1,9 @@
-"""Default software hidden stems and weights (BaZi material §4.1, FR-009)."""
+"""Hidden stems and weights, software or book order (BaZi material §4.1, FR-009)."""
 
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from hbof.bazi.domain.codes import QiPosition
+from hbof.bazi.domain.codes import HiddenStemOrder, QiPosition
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +73,26 @@ _HIDDEN_STEMS = MappingProxyType(
 )
 
 
-def hidden_stems(branch: int) -> tuple[HiddenStemEntry, ...]:
-    """Return the branch's hidden stems in descending qi order."""
-    return _HIDDEN_STEMS[branch]
+# §4.1 and §6.7: the book order differs only at 巳, 丙 (benqi) 戊 (zhongqi) 庚 (yuqi).
+_BOOK_HIDDEN_STEMS = MappingProxyType(
+    {
+        **_HIDDEN_STEMS,
+        5: (
+            _entry(2, QiPosition.BENQI),
+            _entry(4, QiPosition.ZHONGQI),
+            _entry(6, QiPosition.YUQI),
+        ),
+    }
+)
+
+_TABLES = MappingProxyType(
+    {
+        HiddenStemOrder.SOFTWARE: _HIDDEN_STEMS,
+        HiddenStemOrder.BOOK: _BOOK_HIDDEN_STEMS,
+    }
+)
+
+
+def hidden_stems(branch: int, order: HiddenStemOrder) -> tuple[HiddenStemEntry, ...]:
+    """Return the branch's hidden stems in descending qi order for `order`."""
+    return _TABLES[order][branch]
