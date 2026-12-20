@@ -251,7 +251,7 @@ backend/
     ├── reference/
     │   ├── tools/build_bazi_cases_shouxing.py
     │   ├── fixtures/bazi_cases_shouxing.csv (+ .provenance.json)
-    │   ├── fixtures/bazi_material_cases.py  # §18.1、§19、§19.1、B/R 表、US6 16–19（字面量＋provenance）
+    │   ├── bazi_material_cases.py           # §18.1、§19、§19.1、B/R 表、US6 16–19（字面量＋provenance）
     │   ├── test_bazi_material_cases.py
     │   ├── test_bazi_vs_shouxing.py     # SC-003
     │   ├── test_bazi_dayun_reference.py # SC-004、SC-005、US3.15–17、US5.1/6/9、US7.12

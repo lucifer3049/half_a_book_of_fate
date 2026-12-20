@@ -342,7 +342,7 @@
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
 | `bazi_rule_version` | `str`（SemVer，目前 `1.0.0`） | FR-042 |
-| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定的正規化 JSON 之 SHA-256 摘要，取法與長度同 001（research R-04） |
+| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（15 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
 | `material_version` | `str`（目前 `2.4.6`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |

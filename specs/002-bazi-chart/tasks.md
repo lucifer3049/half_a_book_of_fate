@@ -301,11 +301,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### 2C. `hbof.bazi` 骨架：代碼、模型、設定、版本、錯誤、服務與路由
 
-- [ ] T035 [P] 撰寫 `backend/tests/unit/bazi/test_codes.py`：`hbof.bazi.domain.codes` 中每個列舉的值集合，必須等於 `specs/002-bazi-chart/contracts/openapi.json` 對應 schema 的 `enum`（測試解析契約 JSON），且與 data-model §1.1～§1.19 一致。
+- [x] T035 [P] 撰寫 `backend/tests/unit/bazi/test_codes.py`：`hbof.bazi.domain.codes` 中每個列舉的值集合，必須等於 `specs/002-bazi-chart/contracts/openapi.json` 對應 schema 的 `enum`（測試解析契約 JSON），且與 data-model §1.1～§1.19 一致。
   - 涵蓋 `TenGod`、`QiPosition`、`GrowthStage`、`NayinCode`、`PillarPosition`、`RelationType`、`FuyinType`、`ShenshaCode`、`GejuName`、從格與化氣代碼（含 `CongGates` a–g、`HuaqiGates` 1、2、3、4、5a、5b、6、7）、流年歸屬與段狀態、`EventType`、`EventTargetKind`、`UndeterminedReason`、`PartialBasis`、提示代碼、`BaziErrorCode`。
   - 代碼只能是語言中立的識別字（正則 `^[A-Z0-9_]+$` 或契約列舉原值）。
   - 〔FR-042、FR-047；data-model §1〕
-- [ ] T036 [P] 撰寫 `backend/tests/unit/bazi/test_settings.py`。
+- [x] T036 [P] 撰寫 `backend/tests/unit/bazi/test_settings.py`。
 
   設定項目與預設：
   - 共 15 個鍵：13 項可切換，加 2 項固定（`xiaoyun=not_shown`、`fuyin_scope=natal_included`）。
@@ -325,20 +325,21 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   錯誤判定順序：性別必填 → 性別值 → `bazi_settings` → 曆法層。例如缺性別且時區不合法時，回 `BAZI_GENDER_REQUIRED`。
 
   〔FR-040、FR-041、FR-050；US7 #8；R-05〕
-- [ ] T037 [P] 撰寫 `backend/tests/unit/bazi/test_rule_version.py`。
+- [x] T037 [P] 撰寫 `backend/tests/unit/bazi/test_rule_version.py`。
   - `BAZI_RULE_VERSION == "1.0.0"`，`BAZI_MATERIAL_VERSION == "2.4.6"`。
-  - 版本摘要：完整八字設定的正規化 JSON 取 SHA-256，取法與長度比照 001 `version_summary_code`。預期值由測試以 `hashlib` 對字面量 JSON 字串自行計算，不呼叫系統的正規化函式。
+  - 版本摘要（2026-12-20 負責人裁決，research R-04）：`{"bazi_rule_version":"1.0.0","settings":{15 項}}` 的正規化 JSON（遞迴鍵名排序、緊湊分隔、UTF-8、非 ASCII 不跳脫、無 BOM、無尾端換行）取 SHA-256，輸出 64 字元小寫十六進位；001 `version_summary_code` 不變。預期值由測試以 `hashlib` 對手寫的字面量 JSON 字串自行計算，不呼叫系統的正規化函式。
+  - 涵蓋：預設設定、每一項可切換設定逐一改值、固定設定（`xiaoyun`、`fuyin_scope`）出現在 JSON 中、規則版本變更會改變摘要。
   - 只要任一設定不同，摘要就不同；鍵的順序不影響摘要。
   - 實作不得 import 曆法內部套件（由 T023 把關）。
   - 〔FR-041、FR-042；US1 #5；R-04〕
-- [ ] T038 [P] 撰寫 `backend/tests/unit/bazi/test_public_interface.py`。
+- [x] T038 [P] 撰寫 `backend/tests/unit/bazi/test_public_interface.py`。
   - `hbof.bazi.__all__` 等於 002 `contracts/python-interface.md` §1 的匯入清單；測試直接解析契約文件（比照 001 T082 的作法）。
   - `BaziService` 的方法 `chart`、`rule_version`、`default_settings` 的簽章符合 §3。
   - `BaziChartInput(moment, gender, bazi_settings)` 符合 §3.1。
   - `BaziError` 帶 `code` 與白名單 `details`。
   - `import hbof.bazi` 不載入 FastAPI。
   - 〔FR-053；python-interface §1、§3、§4〕
-- [ ] T039 [P] 撰寫 `backend/tests/contract/test_contract_bazi_errors.py`，以 HTTP 呼叫 `POST /api/v1/bazi/chart`。
+- [x] T039 [P] 撰寫 `backend/tests/contract/test_contract_bazi_errors.py`，以 HTTP 呼叫 `POST /api/v1/bazi/chart`。
 
   錯誤碼：
   - 16 個錯誤碼（12 個 `CAL_*` 領域碼、4 個 `BAZI_*`）逐一觸發。
@@ -358,41 +359,41 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 錯誤順序與 T036 相同（以 HTTP 驗證）。
 
   〔FR-004、FR-050、FR-051、FR-054；SC-008；US5 #4；R-05、R-12〕
-- [ ] T040 [P] 建立字面量 fixture 模組 `backend/tests/reference/fixtures/bazi_material_cases.py`，並撰寫 `backend/tests/reference/test_bazi_fixture_provenance.py`。
+- [x] T040 [P] 建立字面量 fixture 模組 `backend/tests/reference/bazi_material_cases.py`（2026-12-20 負責人裁決：001 `test_fixture_provenance.py` 規定 `fixtures/` 只收 `.csv`、`.provenance.json` 與授權聲明，故移出 `fixtures/`；001 測試零修改、不加白名單例外），並撰寫 `backend/tests/reference/test_bazi_fixture_provenance.py`。
   - 模組先收錄 §18.1 示範命盤（1990-05-15 10:30 Asia/Taipei、男）、§19 案例 1–6、US1 #3（2024-02-10 23:30）。
   - 每筆 case 都附 provenance：素材檔名、章節、版本 2.4.6，或「spec 情境編號／合成」。
   - provenance 測試檢查每筆 case 欄位齊全，且不含任何真實個資欄位（例如姓名）。
   - 後續 Story 會在同一模組追加 case。
   - 〔FR-052；R-13「素材案例」〕
-- [ ] T041 確認 T035～T040 為 Red。
+- [x] T041 確認 T035～T040 為 Red。
   - 在 `backend/src/hbof/bazi/domain/{codes,errors,rule_version,settings,models}.py`、`backend/src/hbof/bazi/application/service.py`、`backend/src/hbof/bazi/api/{schemas,router}.py` 建立樁，未實作的部分 `raise NotImplementedError`。
   - T040 的 provenance 自檢屬夾具結構檢查，fixture 建好即通過，不要求 Red；照實記錄首次結果。
   - 記錄 Red。
   - 〔憲法紅燈先行〕
-- [ ] T042 [P] 實作 `backend/src/hbof/bazi/domain/codes.py`：data-model §1 的全部代碼都寫成 `StrEnum`。
+- [x] T042 [P] 實作 `backend/src/hbof/bazi/domain/codes.py`：data-model §1 的全部代碼都寫成 `StrEnum`。
   - 〔FR-042；data-model §1〕
-- [ ] T043 [P] 實作 `backend/src/hbof/bazi/domain/errors.py`：`BaziErrorCode` 與 `BaziError`。
+- [x] T043 [P] 實作 `backend/src/hbof/bazi/domain/errors.py`：`BaziErrorCode` 與 `BaziError`。
   - `details` 只允許白名單欄位，未知名稱以 `<unknown>` 表示。
   - 〔FR-050、FR-051；data-model §1.19、§4〕
-- [ ] T044 實作 `backend/src/hbof/bazi/domain/rule_version.py` 與 `backend/src/hbof/bazi/domain/settings.py`。
-  - 15 項設定的驗證與預設、曆法預設補入、錯誤順序、版本摘要（自行以 `hashlib` 實作，不 import 曆法內部）。
+- [x] T044 實作 `backend/src/hbof/bazi/domain/rule_version.py` 與 `backend/src/hbof/bazi/domain/settings.py`。
+  - 15 項設定的驗證與預設、曆法預設補入、錯誤順序、版本摘要（依 T037 與 research R-04 的正規化規則，自行以 `hashlib`、`json` 實作，不 import 曆法內部）。
   - 〔FR-003、FR-040、FR-041；R-04、R-05；data-model §1.18、§2.2〕
-- [ ] T045 實作 `backend/src/hbof/bazi/domain/models.py`：data-model §2.1～§2.27 的不可變模型。
+- [x] T045 實作 `backend/src/hbof/bazi/domain/models.py`：data-model §2.1～§2.27 的不可變模型。
   - 全部是 frozen dataclass，以整數內部單位運算（R-03）；對外以 `Decimal` 與 `Percent(percent, numerator, denominator)` 表示。
   - 每個可為 null 的欄位都要對應 `UndeterminedField`。
   - 〔FR-043、FR-044；R-03、R-06；data-model §0、§2〕
-- [ ] T046 實作 `backend/src/hbof/bazi/api/schemas.py`：Pydantic request／response 模型，產生的 schema 要與 `contracts/openapi.json` 逐欄一致。
+- [x] T046 實作 `backend/src/hbof/bazi/api/schemas.py`：Pydantic request／response 模型，產生的 schema 要與 `contracts/openapi.json` 逐欄一致。
   - 曆法段直接重用 `hbof.calendar.api.schemas` 的 schema 與序列化函式，不另寫。
   - `bazi_settings` 允許額外欄位進入領域層驗證；`gender` 為可選字串。
   - 〔FR-001、FR-054；R-01、R-05、R-12〕
-- [ ] T047 實作 `backend/src/hbof/bazi/application/service.py` 的 `BaziService` 骨架，並在 `backend/src/hbof/bazi/__init__.py` 匯出 python-interface §1 的清單。
+- [x] T047 實作 `backend/src/hbof/bazi/application/service.py` 的 `BaziService` 骨架，並在 `backend/src/hbof/bazi/__init__.py` 匯出 python-interface §1 的清單。
   - 流程：依 R-05 順序驗證 → 補曆法預設 → 呼叫 001 `CalendarService.resolve_birth_moment`（`CalendarError` 原碼與原 `details` 透傳）→ 把命盤組裝交給 `domain/chart.py`。組裝目前是樁（`raise NotImplementedError`），由各 Story 逐步完成。
   - 不寫任何含輸入內容的日誌。
   - 〔FR-002、FR-003、FR-004、FR-051、FR-053；R-05、R-21〕
-- [ ] T048 實作 `backend/src/hbof/bazi/api/router.py`，並在 `backend/src/hbof/main.py` 掛載 router、更新 API 標題，以及 `BaziError` 的錯誤處理。
+- [x] T048 實作 `backend/src/hbof/bazi/api/router.py`，並在 `backend/src/hbof/main.py` 掛載 router、更新 API 標題，以及 `BaziError` 的錯誤處理。
   - `POST /api/v1/bazi/chart` 用同步 `def`；錯誤回應格式與 001 一致。
   - 〔FR-050、FR-054；R-12；python-interface §5〕
-- [ ] T049 確認 Phase 2 的 Green。
+- [x] T049 確認 Phase 2 的 Green。
   - T023～T040 全綠，含 T025 全站契約與模組層比對。
   - 全部既有測試通過；與 T012 基線相比，001 測試只允許已核准的擴充改寫（U-03、U-04、SPEC-002：T014、T023、T025、T026、T028 所列各處），其餘零修改。
   - `uv run ruff check`、`uv run pyright` 通過。
@@ -714,7 +715,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 掃描 `backend/src/hbof/bazi/` 原始碼與 §19.1、B、R 案例的序列化輸出：墓庫排除標記（成局轉化根分支與對應代碼）出現 0 次。
   - 輸出沒有格局成敗、清濁或日主強弱欄位。
   - 〔FR-027、FR-045；SC-013；R-11〕
-- [ ] T094 [P] [US6] 在 `backend/tests/reference/fixtures/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
+- [ ] T094 [P] [US6] 在 `backend/tests/reference/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
   - 同時在 `backend/tests/reference/test_bazi_material_cases.py` 追加這些 case 的整盤比對。
   - 〔SC-001、SC-013；R-13「素材案例」〕
 - [ ] T095 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
@@ -1607,7 +1608,7 @@ T160 ｜ T161
 | T012（001 基線） | 2026-12-19 | 0／3154（基線） | 改動前：`pytest` 3150 passed、1 skipped（Windows POSIX 權限測試）、3 deselected（perf），181.89 s；ruff、pyright 0 錯誤；`CALENDAR_RULE_VERSION` 1.0.0；預設 `version_summary_code` = `1.0.0\|YB:LICHUN\|LZ:ADVANCE\|LZS:FOLLOW_DAY_PILLAR\|TST:OFF\|LT:UTC8` | T022、T049 | | |
 | T018 | 2026-12-19 | 143／145 | `test_ganzhi_offset.py` 57／59、`test_jie_interval_at.py` 27／27、`test_moment_instants.py` 59／59，全為 `NotImplementedError`（通過的 2 個是字面量序列自檢與匯出同一性）；`test_public_interface.py` 屬契約解析、不要求 Red | T022 | 2026-12-19 | 四檔 151 passed；完整 pytest 3361 passed、1 failed（T025 全站層待 T048）、1 skipped；001 未改測試 2845 passed + 1 skipped；規則 1.0.0 與 `version_summary_code` 同 T012；ruff、pyright 0 錯誤（主代理重跑確認） |
 | T029 | 2026-12-19 | 59／366 | 邊界掃描與合併函式樁 `NotImplementedError`；錯誤碼仍 21 碼、八字本文上限與限流分桶未實作（斷言失敗）；無收集錯誤 | T049 | 2026-12-19（中間結果） | T030～T034 後 365／366；唯一失敗 T025 `test_site_openapi`：缺 `POST /api/v1/bazi/chart` 與 130 個 002 schema，待 T046、T048 |
-| T041 | | | | T049 | | |
+| T041 | 2026-12-19／2026-12-20 | 158／167 | Gemini：T035～T039 共 132／138（`test_codes` 66／67、`test_settings` 29／29、`test_rule_version` 2／2、`test_public_interface` 10／12、`test_contract_bazi_errors` 25／28；空列舉樁斷言失敗、`NotImplementedError`、未掛路由回 404），無收集錯誤。IMPL-01 後重寫 `test_rule_version` 26／29（`NotImplementedError`）。T040 provenance 自檢不要求 Red，首次 27 passed | T049 | 2026-12-20 | 完整 pytest 3554 passed、1 skipped、3 deselected（含 T025 全站契約）；ruff check、ruff format、pyright 0 錯誤；規則 1.0.0 與 `version_summary_code` 同 T012；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `215c261` 零修改（主代理重跑確認） |
 | T054 | | | | T059 | | |
 | T066 | | | | T072 | | |
 | T080 | | | | T086 | | |
@@ -1696,3 +1697,12 @@ T160 ｜ T161
 | SPEC-009 | spec、plan 頁首更新到第十四輪；T002 列同步；T040 provenance 自檢不要求 Red；data-model §5 補 FR-052；T124 改為兩張 PNG 轉 WebP、`lotus.svg` 以原 SVG 提交 | T001、T002、T041、T124 |
 | SPEC-010（複審） | T026 改為「001 的 21 碼以保序子序列保留於全集中」，不是前 21 碼（`BAZI_*` 排在 `CAL_*` 與 `API_*` 之間） | T026 |
 | SPEC-011（複審） | T032 補 `_STATUS` 與 `_MESSAGES`；Phase 6 排程說明行號更新為 `openapi.json:5773`、`data-model.md:377`；`test_public_interface.py` 行號更正為 67 | T032、Phase 6 說明、T013、T014、research R-02 |
+
+## Phase 2C 實作衝突裁決（2026-12-20）
+
+2C 實作時發現兩處上游文件與既有程式衝突，代理依規則停止並回報，主代理核實後由專案負責人於 2026-12-20 裁決如下。
+
+| 編號 | 衝突 | 裁決 | 影響文件 |
+|---|---|---|---|
+| IMPL-01 | research R-04、data-model §2.3、T037 寫八字版本摘要「正規化 JSON 取 SHA-256，取法與長度比照 001 `version_summary_code`」，但 001 實作與 001 research R-07 是可讀管線字串，沒有雜湊，比照對象不存在 | 採 SHA-256 全長：`{"bazi_rule_version":"1.0.0","settings":{15 項}}`，含預設與固定設定、列舉實際值；遞迴鍵名排序、緊湊分隔、UTF-8、非 ASCII 不跳脫、無 BOM、無尾端換行；輸出 64 字元小寫十六進位。001 格式與曆法模組不變；FR-041、FR-042、FR-061 與 API 契約不變 | research R-04、data-model §2.3、T037、T044 |
+| IMPL-02 | T040 把字面量 fixture 模組放 `tests/reference/fixtures/`，但 001 `test_fixture_provenance.py` 只允許該目錄放 `.csv`、`.provenance.json` 與授權聲明 | fixture 模組改放 `backend/tests/reference/bazi_material_cases.py`；provenance 與個資檢查要求不變；T174 的 CSV 與 provenance.json 路徑不變；001 測試零修改、不加白名單例外 | plan.md 結構圖、T040、T094 |
