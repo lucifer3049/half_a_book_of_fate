@@ -1,32 +1,44 @@
 """BaZi chart metadata, boundary-flag extensions & assembly (tasks T047, T054, T058).
 
 FR-005, FR-041, FR-043, FR-049; data-model §2.3, §2.26; research R-22.
+Dayun and Liunian sections (task T085): FR-028–FR-036; research R-07, R-09.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from datetime import datetime
 from types import MappingProxyType
 from typing import Final
 
 from hbof.bazi.domain.codes import Gender, NoticeCode
+from hbof.bazi.domain.dayun import build_dayun
+from hbof.bazi.domain.liunian import build_liunian, detect_liunian_natal_events
 from hbof.bazi.domain.models import (
     BaziChartResult,
     BaziMeta,
     BaziRuleSettings,
     BoundaryFlagExtension,
+    ChartEvent,
+    DayunTimeline,
+    LiunianEntry,
 )
+from hbof.bazi.domain.pillars import build_pillars
 from hbof.bazi.domain.rule_version import (
     BAZI_MATERIAL_VERSION,
     BAZI_RULE_VERSION,
     bazi_version_summary_code,
 )
 from hbof.calendar import (
+    BirthMomentInput,
     BoundaryFlag,
     CalendarResult,
     DataQualityGrade,
+    GanZhi,
+    JieInterval,
     MomentInstant,
     YearBoundary,
+    year_ganzhi,
 )
 
 # FR-049: fixed cultural-reference notice attached to every chart.
@@ -298,3 +310,76 @@ def assemble_bazi_chart(
     derived sections are implemented in subsequent rounds.
     """
     raise NotImplementedError("BaZi chart assembly is implemented in Phase 3+")
+
+
+def _lichun_year(calendar_result: CalendarResult, clock_year: int) -> int:
+    """Gregorian year of the 立春 year holding the birth (FR-034).
+
+    Read from 001's 立春-boundary year pillar, which always lies within one year of
+    the local clock reading; matching the sexagenary label avoids re-deriving 001's
+    立春 reference.
+    """
+    pillar = calendar_result.year_pillar_by_boundary.lichun
+    if pillar is None:
+        raise ValueError("liunian requires the 立春-boundary year pillar")
+    for year in (clock_year - 1, clock_year, clock_year + 1):
+        if year_ganzhi(year) == pillar:
+            return year
+    raise ValueError("立春-boundary year pillar is not within one year of the birth")
+
+
+def build_timeline(
+    *,
+    calendar_result: CalendarResult,
+    moment: BirthMomentInput,
+    gender: Gender,
+    settings: BaziRuleSettings,
+    moment_instants: Callable[[BirthMomentInput], tuple[MomentInstant, ...]],
+    jie_interval_at: Callable[[datetime], JieInterval],
+) -> tuple[DayunTimeline, tuple[LiunianEntry, ...]]:
+    """Dayun timeline and Liunian list of one chart (T085).
+
+    The calendar arrives as callbacks (`CalendarService.moment_instants` and
+    `jie_interval_at`), so the domain never imports calendar internals (T023).
+    Dayun x natal events reuse the Liunian detector; `build_dayun` keeps only its
+    whitelist. Grade A only, as `build_dayun` (multi-minute windows: T142).
+    """
+    year = calendar_result.year_pillar
+    month = calendar_result.month_pillar
+    day = calendar_result.day_pillar
+    hour = calendar_result.hour_pillar
+
+    def events_for_step(step: GanZhi) -> tuple[ChartEvent, ...]:
+        return detect_liunian_natal_events(
+            liunian_gz=step,
+            year=year,
+            month=month,
+            day=day,
+            hour=hour,
+            settings=settings,
+        )
+
+    dayun = build_dayun(
+        pillars=build_pillars(
+            year=year, month=month, day=day, hour=hour, settings=settings
+        ),
+        gender=gender,
+        year_boundary=calendar_result.settings_applied.year_boundary,
+        settings=settings,
+        moment=moment,
+        moment_instants=moment_instants,
+        jie_interval_at=jie_interval_at,
+        events_for_step=events_for_step,
+    )
+    birth_year = dayun.childhood.start_date.year
+    liunian = build_liunian(
+        start_year=_lichun_year(calendar_result, birth_year),
+        birth_gregorian_year=birth_year,
+        year=year,
+        month=month,
+        day=day,
+        hour=hour,
+        dayun=dayun,
+        settings=settings,
+    )
+    return dayun, liunian

@@ -688,6 +688,8 @@
 
 全年歸屬不唯一時，年層級沒有單一大運欄位（FR-034 分段）。
 
+流年起年（2026-12-21 裁決，FR-034；research R-09）：讀 001 的 `year_pillar_by_boundary.lichun`，在出生鐘面年 ±1 年內找 `year_ganzhi` 相同的西元年，即出生所屬的立春年；八字層不重算立春。虛歲的出生年沿用 H-5（`clock_local` 的西元年），因此立春前出生者首筆流年的 `virtual_age` 可為 0。候選命盤（T143）改由 `candidate.year_pillar_by_boundary.lichun` 傳入同一規則。
+
 ### 2.24 `ChartCandidate`（候選命盤，FR-039）
 
 `condition`（001 `CandidateCondition`：`before_transition` \| `after_transition`）、`transition`（001 `SolarTermTransition`：分歧「節」代碼與時刻）、`chart`（`BaziChart`，以該候選的四柱完整計算，交運界限與流年分段依該候選的實際窗口分鐘集合）。

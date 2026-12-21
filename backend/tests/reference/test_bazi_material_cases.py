@@ -1,5 +1,8 @@
 """T052（FR-002、FR-006、FR-007；SC-001；US1 #1–#3）。
 T065（FR-013–024、FR-040、FR-044；SC-001；US2 #1–#4、#9–#11、#13）。
+T079（SC-001、SC-004；US3 #1、#2）：§18.1 大運 10 步干支、起運與交運，經
+`BaziService.timeline`；起運與交運的預期值依 T076 的獨立折算函式，由
+`solar_terms.csv` 的 1990 立夏與芒種推得，另與 fixture 模組的手算字面量互相核對。
 
 以真實 `CalendarService` 取得四柱，再交給 `hbof.bazi.domain.pillars` 的建構函式。
 輸入與預期值全部取自 T040 字面量 fixture `tests/reference/bazi_material_cases.py`
@@ -14,12 +17,20 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import astuple
+from pathlib import Path
 from typing import Final
 
 import pytest
 
+from hbof.bazi.application.service import build_bazi_service
 from hbof.bazi.domain.codes import GrowthStage, NayinCode, PillarPosition, StemTenGod
-from hbof.bazi.domain.models import BaziEvidence, PillarDetail, Pillars, ShenshaHit
+from hbof.bazi.domain.models import (
+    BaziChartInput,
+    BaziEvidence,
+    PillarDetail,
+    Pillars,
+    ShenshaHit,
+)
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
 from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
 from hbof.bazi.domain.settings import DEFAULT_BAZI_SETTINGS, resolve_bazi_settings
@@ -45,6 +56,7 @@ from tests.reference.bazi_material_cases import (
     HitLiteral,
     PillarLiteral,
 )
+from tests.reference.test_bazi_dayun_reference import check_timeline, ref_year_index
 
 pytestmark = pytest.mark.reference
 
@@ -412,3 +424,67 @@ def test_demo_shensha(
     assert len(actual.hits) == len(case.expected_hits)
     for index, expected in enumerate(case.expected_hits):
         _check_demo_hit(actual.hits[index], expected)
+
+
+# --- T079：§18.1 大運 10 步干支、起運與交運（SC-001、SC-004；US3 #1、#2） -----------
+
+SPEC_TEXT: Final = (
+    Path(__file__).resolve().parents[3] / material.BAZI_SPEC_FILE
+).read_text(encoding="utf-8")
+# §18.1：1990-05-15 10:30 Asia/Taipei（1990 年無夏令時間，+08:00）。
+DEMO_CLOCK: Final = dt.datetime.combine(dt.date(1990, 5, 15), dt.time(10, 30))
+DEMO_BIRTH_UTC: Final = (DEMO_CLOCK - dt.timedelta(hours=8)).replace(tzinfo=dt.UTC)
+
+
+@pytest.mark.parametrize(
+    ("gender", "steps", "jie_code", "hand"),
+    [
+        ("male", material.DEMO_DAYUN_FORWARD, "mangzhong", material.DEMO_QIYUN_MALE),
+        ("female", material.DEMO_DAYUN_BACKWARD, "lixia", material.DEMO_QIYUN_FEMALE),
+    ],
+    ids=["male-forward", "female-backward"],
+)
+def test_demo_dayun_steps_qiyun_and_jiaoyun(
+    calendar_service: CalendarService,
+    gender: str,
+    steps: tuple[str, ...],
+    jie_code: str,
+    hand: tuple[tuple[int, tuple[int, int, int, int], str], ...],
+) -> None:
+    assert material.DEMO_DAYUN_SOURCE.section.startswith("User Story 3")
+    assert "、".join(steps) in SPEC_TEXT
+    date_text, time_text = DEMO.birth_local.split(" ")
+    assert (date_text, time_text) == ("1990-05-15", "10:30")
+    service = build_bazi_service(calendar_service)
+    dayun, liunian = service.timeline(
+        BaziChartInput(
+            moment=BirthMomentInput(
+                calendar="gregorian",
+                gregorian_date=GregorianDateParts(1990, 5, 15),
+                time=MinuteTime(hour=10, minute=30),
+                timezone=DEMO.timezone,
+                settings=dict(BAZI_CALENDAR_DEFAULTS),
+            ),
+            gender=gender,
+        )
+    )
+    assert [step.ganzhi for step in dayun.steps] == [gz(label) for label in steps]
+    # 年柱庚午（1990）；T076 獨立函式由 csv 推得全部起運、交運、年齡與年份欄位。
+    expected = check_timeline(
+        dayun,
+        liunian,
+        birth_utc=DEMO_BIRTH_UTC,
+        clock_local=DEMO_CLOCK,
+        gender=gender,
+        conversion="minute",
+        year_index=ref_year_index(1990),
+        year_boundary="lichun",
+    )
+    assert expected.jie_code == jie_code
+    # 與手算字面量互相核對（模稜的立夏兩種對外分鐘各一組）。
+    derived = (
+        expected.minutes_diff,
+        expected.interval,
+        f"{expected.first_jiaoyun:%Y-%m-%d %H:%M}",
+    )
+    assert derived in hand

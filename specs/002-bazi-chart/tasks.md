@@ -589,7 +589,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 起點跨日一例。
   - 各步的實歲、虛歲、西元年起訖（data-model §2.22）。
   - 〔FR-030、FR-031、FR-032；SC-002；US3 #4、#17；OD-05；R-07 第 4、6 點；R-08；Edge Cases「月底夾日與閏日」〕
-- [ ] T076 [P] [US3] 撰寫 `backend/tests/reference/test_bazi_dayun_reference.py`（`reference` marker）。
+- [x] T076 [P] [US3] 撰寫 `backend/tests/reference/test_bazi_dayun_reference.py`（`reference` marker）。
 
   預期值來源：
   - 預期值一律由 `solar_terms.csv` 的參考節時刻，經測試檔內獨立寫成的折算與曆法加法函式推得；該函式不 import `hbof.bazi`。
@@ -637,10 +637,10 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 每個界限的前一小時、界上、後一小時。
   - L = U 時不產生未定段。
   - 〔FR-034、FR-035；SC-014；US3 #13、#14；R-09；Edge Cases「換運年」〕
-- [ ] T079 [P] [US3] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的 10 步大運干支，以及起運與交運日期。
+- [x] T079 [P] [US3] 在 `backend/tests/reference/test_bazi_material_cases.py` 追加 §18.1 的 10 步大運干支，以及起運與交運日期。
   - 起運與交運的預期值依 T076 的獨立折算函式，由 `solar_terms.csv` 的 1990 立夏與芒種推得。
   - 〔SC-001、SC-004；US3 #1〕
-- [ ] T080 [US3] 確認 Red。
+- [x] T080 [US3] 確認 Red。
   - 在 `backend/src/hbof/bazi/domain/{dayun,liunian}.py` 建樁，執行 T073～T079 並記錄。
 
 ### Implementation for User Story 3
@@ -663,11 +663,11 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 事件以 T068 的共用關係表查詢。
   - 不讀系統時鐘。
   - 〔FR-034～FR-036、FR-043；R-09、R-10；data-model §2.23〕
-- [ ] T085 [US3] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`。
+- [x] T085 [US3] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`。
   - service 把 `CalendarService`（`jie_interval_at`、`moment_instants`）以參數傳給大運建構；domain 不 import 曆法內部（T023 把關）。
   - chart.py 接上大運與流年區段。
   - 〔FR-002、FR-053；R-01、R-07〕
-- [ ] T086 [US3] 確認 US3 Green：T073～T079 全綠，先前 Story 的測試不退步，ruff 與 pyright 通過，記錄。
+- [x] T086 [US3] 確認 US3 Green：T073～T079 全綠，先前 Story 的測試不退步，ruff 與 pyright 通過，記錄。
 
 **Checkpoint**: 大運與流年可在 service 層獨立驗證，起運與交運都通過獨立節氣參考比對。
 
@@ -791,7 +791,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [x] T106d [US7] 提前完成 T155、T157：依設定選表，T106c 轉綠，T050～T065 不退步。
   - 目的：T107 接上完整命盤後，這些設定不得回傳以預設值計算、卻標示為非預設設定的結果。
   - 〔FR-009、FR-010、FR-016、FR-040〕
-- [ ] T107 [US6] 在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
+- [ ] T107 [US6] （2026-12-21 裁決：完成後把 `test_bazi_dayun_reference.py` 與 `test_bazi_material_cases.py` 改走 `BaziService.chart()`，並刪除 `BaziService.timeline`，不得留成無用的私有方法；領域層 `chart.build_timeline` 保留供 `assemble_bazi_chart` 呼叫。`timeline` 不寫進契約）在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
 - [ ] T108 [US6] 確認 US6 Green。
   - T087～T100 全綠。
@@ -1051,7 +1051,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 流年未定段的兩種歸屬與條件事件。
   - 方向、節、立春年不可判定時，給出對應的原因代碼。
   - 〔FR-031、FR-034、FR-039；R-07 第 5、6 點；R-09〕
-- [ ] T143 [US5] 修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`，實作候選命盤：兩個窗口各自取分鐘、各自完整組裝，`result_kind=candidates`。
+- [ ] T143 [US5] （2026-12-21 裁決：流年起年改由 `candidate.year_pillar_by_boundary.lichun` 傳入，`chart._lichun_year` 改收 `GanZhi | None`；見 research R-09）修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`，實作候選命盤：兩個窗口各自取分鐘、各自完整組裝，`result_kind=candidates`。
   - 〔FR-039；R-06；data-model §2.24、§3.1〕
 - [ ] T144 [US5] 確認後端 Green：T135～T139 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
 
@@ -1650,7 +1650,7 @@ T160 ｜ T161
 | T041 | 2026-12-19／2026-12-20 | 158／167 | Gemini：T035～T039 共 132／138（`test_codes` 66／67、`test_settings` 29／29、`test_rule_version` 2／2、`test_public_interface` 10／12、`test_contract_bazi_errors` 25／28；空列舉樁斷言失敗、`NotImplementedError`、未掛路由回 404），無收集錯誤。IMPL-01 後重寫 `test_rule_version` 26／29（`NotImplementedError`）。T040 provenance 自檢不要求 Red，首次 27 passed | T049 | 2026-12-20 | 完整 pytest 3554 passed、1 skipped、3 deselected（含 T025 全站契約）；ruff check、ruff format、pyright 0 錯誤；規則 1.0.0 與 `version_summary_code` 同 T012；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `215c261` 零修改（主代理重跑確認） |
 | T054 | 2026-12-20 | 查表 352／352；pillars 27／27；meta 18／18；旗標延伸 69／84 | 查表 `test_tables_basic` 352／352（`NotImplementedError`）；`test_pillars` 12／12、`test_bazi_material_cases` 15／15（`NotImplementedError`）；Gemini 首版 `test_chart_meta` 18／18（`NotImplementedError`）。FR-005 裁決後重寫：`test_boundary_flag_extensions` 69／84（55 依賴清單不符、1 裸 `/dayun`、6 未知欄位未報錯、7 `prune_unresolvable` 不存在之 `pytest.fail`），`test_chart_meta` 9／9 通過；無收集錯誤、無 skip／xfail | T059 | 2026-12-20 | 查表 352、pillars＋素材案例 27、meta 9、旗標延伸 84 全綠；完整 pytest 4026 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `2b1f349` 零修改（主代理重跑確認）。BF-17～19 端對端、BF-27～29、BF-31 實例可解析性留待 T138 |
 | T066 | 2026-12-20 | 818／818 | 建樁後：`test_structure` 11／11（Codex）、`test_relations_tables` 332／332 與 `test_relations` 21／21（Gemini）、`test_shensha_core` 303／303 與 `test_shensha_extended` 151／151（Opus 子代理），全為 `NotImplementedError`；無收集錯誤、無 skip／xfail。T065 於實作後撰寫，無 Red（首次執行 10／10 通過，照實記錄） | T072 | 2026-12-20 | structure 11、relations 353、shensha 454、素材案例新增 10 全綠。Gemini 首次 Green 時 2 筆失敗，為測試預期漏列月干丙與時干壬的 `STEM_CLASH`（素材 §10.1 第 449 行「相沖：甲庚、乙辛、丙壬、丁癸」），補入後預期更嚴格，主代理已核對素材。完整 pytest 見下方 Phase 4 裁決節 |
-| T080 | | | | T086 | | |
+| T080 | 2026-12-20 | 大運 45→35、流年 30／30、參考 155／185 | 大運（Codex）建樁後 `test_dayun_sequence` 12、`test_qiyun_conversion` 21、`test_jiaoyun_dates` 12 failed，測試調整後 22、13 重跑確認；流年（Gemini）18／18、12／12；皆 `NotImplementedError`。T076 `test_bazi_dayun_reference` 153／158、T079 新增 2／27（service `timeline` 樁 `NotImplementedError`）；T076 有 4 個直接呼叫已完成 `build_dayun` 的測試與 1 個選樣自檢無法 Red（照實記錄）。首輪另有 121 個五行斷言失敗，原因為參考函式本身單位寫錯（×2 應為 ×20），修正參考函式後重跑 | T086 | 2026-12-21 | 主代理獨立重跑：完整 pytest 5457 passed、1 skipped、3 deselected，ruff、ruff format（209 檔）、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`tests/unit`、contract、integration 相對 `271a7a5` 零修改；`chart.py` 只加 import 與檔尾 `build_timeline`，FR-005 程式零修改；參考函式（`ref_*`）經 AST 檢查不使用任何 `hbof` 名稱 |
 | T101 | | | | T108 | | |
 | T123 | | | | T134 | | |
 | T140（US5 後端） | | | | T144 | | |
@@ -1866,4 +1866,8 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
   - 流年（Gemini）：`test_liunian_events` 18／18、`test_liunian_segments` 12／12 failed（皆 `NotImplementedError`）；Green 30 passed。
   - 裁決 2、3 的補測：`test_liunian_events` 4 failed／31（甲辰×甲辰多自刑、甲辰×丙辰多自刑、甲子×丙申多生半合、甲子×丙辰多墓半合）；`test_dayun_sequence` 2 failed／19（`SUIYUN_BINGLIN` 未被濾掉）；皆斷言失敗。另 9 個正例在舊實作下即通過（照實記錄）。既有斷言未改。
   - Green：Phase 5 五個測試檔 98 passed；完整 pytest 5297 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤，exit 0。
+- 2026-12-21 裁決：
+  5. **`BaziService.timeline`**：不寫進契約（憲法原則 I、VIII；簽章只支援等級 A，不宜受 SemVer 保護）。暫留供參考測試使用；T107 遷移參考測試改走 `chart()` 後刪除，不留私有殘留（已註記於 T107）。
+  6. **流年起年**：讀 001 `year_pillar_by_boundary.lichun`，在鐘面年 ±1 年內比對 `year_ganzhi`；同步修訂 research R-09 與 data-model §2.23；虛歲出生年沿用 H-5；T143 改由候選命盤傳入（已註記於 T143）。
+- T076 涵蓋：指名案例 24 個（US3 #6、#15、#16、Kolkata 1900、支援範圍端點、恰在交接分鐘）；US3 #16 的「交接前 29 秒順行」與 7199 秒因 tzdata 無對應偏移，改以 `build_dayun` 搭配真實 `jie_interval_at` 與合成 `MomentInstant` 測（4 個）。SC-005：1900、1901、1950、2000、2099、2100 年的 60 個非模稜節 × 前後 1 分鐘 × 兩種年界 × 兩種性別，共 480 次排盤。模稜列比照 001 T092 以 `T_low`／`T_high` 各算一組預期。
 
