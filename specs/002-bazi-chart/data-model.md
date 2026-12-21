@@ -543,9 +543,19 @@
 
 不受 `earth_growth`、`yangren_method` 影響（FR-025 末段）。
 
+`MonthOrderBasis` 填法（2026-12-21 裁決）：
+
+- 建祿格、月刃格：`hidden_stem`、`qi_position`、`ten_god` 為 `null`，`transparent_positions` 為 `[]`，`lu_ren_jie_position` 為 `lu`／`ren`。建祿與月刃依祿位、陽刃位立格，不依本氣十神；填 `null` 可避免戊巳、己午、戊午的本氣印星被誤記為取格依據。
+- 月劫格（陰干 4 組與土日主無透無會 4 組）：`hidden_stem` 為本氣、`qi_position = benqi`、`ten_god = jiecai`、`lu_ren_jie_position = jie`；`transparent_positions` 照實記錄該本氣劫財在年、月、時干的透出柱位。
+- 雜氣格：只保留 `month_branch`，其餘為 `null`／`[]`；具體依據全放 `zaqi_candidates`。
+- 中氣、餘氣並透：`hidden_stem`、`qi_position`、`ten_god` 為 `null`（契約為單值）；`transparent_positions` 列兩干的所有透出柱位（依年、月、時序，2 至 3 柱）；`names` 依當前 `hidden_stem_order` 排序，中氣在前、餘氣在後。
+- `JI_SI_ZHENGYIN` 只在己日巳月實際走本氣丙正印格時附上（丙透、三干皆不透、或僅戊劫財透而回退正印格）；丙不透而庚透改取傷官格時不附。
+
 ### 2.17 `ZaqiCandidate`（雜氣格候選，FR-026）
 
 `hidden_stem`、`qi_position`、`ten_god`、`geju_name`（`GejuName \| null`，比劫為 null）、`material_undefined_name`（bool）、`grounds: [{kind: "transparent" | "meeting", positions: [PillarPosition], meeting_type: BRANCH_THREE_HARMONY | BRANCH_THREE_MEETING | null, meeting_branches: [int]}]`、`is_provisional`（月支本氣暫定候選）、`confidence`（`normal` \| `low`；暫定候選為 `low`）。不輸出候選分、不選主格（FR-026）。
+
+雜氣月本氣為比肩（戊辰、戊戌、己丑、己未）且只有本氣本身透干、無其他透會時（2026-12-21 裁決）：不另增第二筆同藏干候選，而把該筆標為 `is_provisional = true`、`confidence = low`、`geju_name = null`、`material_undefined_name = true`，並保留原本的透干 `grounds`（不清空）。同一藏干在 `zaqi_candidates` 中至多出現一次。
 
 ### 2.18 `CongEvaluation`（從格判定，FR-027）
 
@@ -584,6 +594,22 @@
 
 `GateResult`：`state`（`GateState`）、`values`（該閘門比較所用數值，如 `{f: 0.8, threshold: 1.0}`）、`note_codes`（如 `YIN_STEM_TREND_THRESHOLD`）。
 
+從格閘門的判定細節（2026-12-21 裁決）：
+
+- 閘門 (f) 所從五行為最大時含同分（`≥`）；窮舉 518,400 盤計票 480,729／23,703／13,968 只在此讀法下吻合（改為嚴格 `>` 會偏移為 480,729／23,722／13,949）。
+- `label_ceiling_applied`：至少一項閘門為 `undeterminable`，且無任何閘門為 `fail`（從格亦非 F > 1.0）時為 `true`；其餘情形為 `false`。化氣同此。
+- `GateResult.values` 鍵名（`passed`／`fail` 時；不可判定閘門省略無法計算的鍵或輸出 `{}`，不得填 `null`，契約不允許；數值一律為 JSON number）：
+
+| 閘門 | `values` 鍵 |
+|---|---|
+| (a) | `benqi_root_count`、`lu_ren_root_count` |
+| (b) | `month_benqi_element`、`is_wang`、`is_xiang`、`complete_ju` |
+| (c) | `transparent_count`、`complete_ju` |
+| (d) | `max_root_weight`、`threshold`、`source` |
+| (e) | `e`、`threshold` |
+| (f) | `followed_percent`、`support_percent`、`is_followed_max`、`percent_threshold`、`support_multiplier` |
+| (g) | `f`、`threshold`（陰干從勢時 `note_codes` 附 `YIN_STEM_TREND_THRESHOLD`） |
+
 ### 2.19 `YinbiCombinationValidation`（印比合化驗證紀錄，FR-027）
 
 | 欄位 | 型別 | 說明 |
@@ -603,6 +629,25 @@
 ### 2.20 `HuaqiEvaluation`（化氣判定，FR-027）
 
 `day_stem`、`partner: {stem, position}`、`hua_element`、`label`（`HuaqiLabel`）、`gates`（`{1, 2, 3, 4, 5a, 5b, 6, 7}`，各為 `GateResult`；`7` 的子項 `7_root_not_disturbed`、`7_counterpart_root` 恆為 `not_checked`）、`values`（`{hua_root_weight, dm_same_element_weight, hua_e}`）、`regular_alternative`、`is_partial`、`label_ceiling_applied`、`label_codes`。不改寫干支關係紀錄的成化狀態（FR-018）。
+
+化氣閘門的判定細節（2026-12-21 裁決）：
+
+- 閘門 2「成局」採素材 §10.3（三支俱全，且化神得令或透干），與印比合化第 (2) 條同一口徑。
+- 閘門 5a 的祿刃根只看年、日、時三支（同從格閘門 (a) 的祿刃定義，spec 化氣 (5a)）。
+- 閘門 7：月干與時干都與日干五合為爭合；合干為月干且年干與日干相同為妒合；兩者皆未通過。
+- `label_ceiling_applied` 同 §2.18。
+- `GateResult.values` 鍵名（不可判定時同 §2.18 規則）：
+
+| 閘門 | `values` 鍵 |
+|---|---|
+| 1 | `partner_position` |
+| 2 | `month_branch`、`in_hua_months`、`formed_ju` |
+| 3 | `inducing_count` |
+| 4 | `hua_root_weight`、`threshold` |
+| 5a | `dm_same_element_weight`、`threshold`、`lu_ren_root_count` |
+| 5b | `hua_e`、`threshold` |
+| 6 | `controlling_count` |
+| 7 | `7_root_not_disturbed`、`7_counterpart_root`（值皆為 `"not_checked"`，同時列於 `note_codes`） |
 
 ### 2.21 `DayunTimeline`（大運時間軸，FR-028–FR-032、FR-039）
 
@@ -957,7 +1002,21 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | 詞館 | 整柱本、納音本 | `SHENSHA_CIGUAN_WHOLE_PILLAR`、`SHENSHA_CIGUAN_NAYIN` |
 | 血刃 | 月支通行版、年支版（《星學大成》卷三） | `SHENSHA_XUEREN_MONTH_BRANCH_COMMON`、`SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE` |
 
-羊刃另兩種取法、天德四仲月不取的代碼，於該設定實作時依上表格式補列。
+神煞替代設定、格局與印比合化的規則代碼（2026-12-21 裁決）：
+
+| 對象 | `rule_code` |
+|---|---|
+| 羊刃帝旺說（`yangren_method = diwang`） | 十干一律 `SHENSHA_YANGREN_DIWANG` |
+| 羊刃僅陽干（`yangren_method = yang_stem_only`） | 五陽干一律 `SHENSHA_YANGREN_YANG_STEM_ONLY`；陰干無刃、不產生命中 |
+| 三合系只取年支／只取日支 | 不另立代碼，沿用 `SHENSHA_<CODE>`；來源由 `source_groups`、`basis`、`basis_position` 與 `settings_applied` 標示 |
+| 天德四仲月不取（`tiande_zhongyue = not_taken`） | 四仲月不輸出命中與自坐旗標，不立代碼；非四仲月沿用 `SHENSHA_TIANDE_GUIREN` |
+| 格局：建祿格（含戊巳、己午例外） | `GEJU_JIANLU` |
+| 格局：陽干月刃格 | `GEJU_YUEREN` |
+| 格局：陰干月劫格，及土日主無透無會改定月劫格 | `GEJU_YUEJIE`（兩者以 `exception_codes` 區分） |
+| 格局：雜氣格 | `GEJU_ZAQI` |
+| 格局：依月支本氣取格（本氣透出，或本氣不透且無可用中餘氣透出而回退本氣） | `GEJU_MONTH_BENQI`（是否透出見 `basis.transparent_positions`） |
+| 格局：本氣不透、改以透出的中氣或餘氣取格（含中餘氣並透） | `GEJU_TRANSPARENT_STEM` |
+| 印比合化驗證（§2.19） | `YINBI_COMBINATION_VALIDATION` |
 
 大運與流年的規則代碼（2026-12-20 裁決）：
 

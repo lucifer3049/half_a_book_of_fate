@@ -53,7 +53,7 @@ from hbof.bazi.domain.tables.relations import (
 from hbof.bazi.domain.tables.ten_gods import ten_god
 from hbof.calendar import GanZhi, year_ganzhi
 
-# Event-specific rule codes (data-model §2.27 convention; pending owner confirmation).
+# Event-specific rule codes, approved 2026-12-20 (data-model §2.27).
 EVENT_COMPLETES_THREE_HARMONY_RULE_CODE: Final[str] = "EVENT_COMPLETES_THREE_HARMONY"
 EVENT_COMPLETES_THREE_MEETING_RULE_CODE: Final[str] = "EVENT_COMPLETES_THREE_MEETING"
 EVENT_ARCH_FILLED_RULE_CODE: Final[str] = "EVENT_ARCH_FILLED"

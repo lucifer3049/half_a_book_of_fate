@@ -16,8 +16,12 @@ basis pillar, then source group. Finds of one code on one pillar merge into one 
 (Sanhe "year and day both", Tongzi two grounds); the first ground supplies `basis`,
 `basis_position` and `target`.
 
-Alternative settings of T156 (Yangren Diwang / yang-stem-only, Sanhe year-only /
-day-only, Tiande not-taken) are not implemented yet and raise `NotImplementedError`.
+Settings alternatives (§6.7; tasks T106b, FR-040): `yangren_method` picks the Yangren
+table (rule code suffix `LU_NEXT`, `DIWANG` or `YANG_STEM_ONLY`; yin stems have no
+Yangren under yang-stem-only); `sanhe_shensha_basis` picks which source groups look up
+the Sanhe family (rule codes unchanged); `tiande_zhongyue=not_taken` looks up no Tiande
+in the four zhongyue months (no hit, no flag). Every setting is read as given; there is
+no fallback to the default.
 """
 
 from __future__ import annotations
@@ -112,6 +116,18 @@ _DAY_STEM_HIT_CODES: Final = frozenset(
     {ShenshaCode.TIANDE_GUIREN, ShenshaCode.YUEDE_GUIREN}
 )
 _TONGZI_SCOPE: Final = (DAY, HOUR)
+_YANGREN_VARIANT: Final = {
+    YangrenMethod.LU_NEXT: "LU_NEXT",
+    YangrenMethod.DIWANG: "DIWANG",
+    YangrenMethod.YANG_STEM_ONLY: "YANG_STEM_ONLY",
+}
+_SANHE_GROUPS: Final = {
+    SanheShenshaBasis.YEAR_AND_DAY: frozenset(
+        {SourceGroup.YEAR_BRANCH_GROUP, SourceGroup.DAY_BRANCH_GROUP}
+    ),
+    SanheShenshaBasis.YEAR_ONLY: frozenset({SourceGroup.YEAR_BRANCH_GROUP}),
+    SanheShenshaBasis.DAY_ONLY: frozenset({SourceGroup.DAY_BRANCH_GROUP}),
+}
 
 
 def _rule_code(code: ShenshaCode, variant: str | None = None) -> str:
@@ -247,28 +263,26 @@ def _merge(founds: list[_Found]) -> ShenshaHit:
     )
 
 
-def _require_implemented_settings(settings: BaziRuleSettings) -> None:
-    if (
-        settings.yangren_method is not YangrenMethod.LU_NEXT
-        or settings.sanhe_shensha_basis is not SanheShenshaBasis.YEAR_AND_DAY
-        or settings.tiande_zhongyue is not TiandeZhongyue.SWAP_BRANCH
-    ):
-        raise NotImplementedError("alternative Shensha settings arrive in T156")
-
-
 # --- Core set (§11.1; FR-019) --------------------------------------------------------
 
 
-def _day_stem_core_rules(day: GanZhi) -> list[_Rule]:
+def _day_stem_core_rules(day: GanZhi, yangren_method: YangrenMethod) -> list[_Rule]:
     rules: list[_Rule] = []
     for code in _DAY_STEM_TABLE_CODES:
-        variant = "LU_NEXT" if code is ShenshaCode.YANGREN else None
+        if code is ShenshaCode.YANGREN:
+            targets = table.YANGREN_TARGETS[yangren_method][day.stem]
+            variant: str | None = _YANGREN_VARIANT[yangren_method]
+        else:
+            targets = table.DAY_STEM_BRANCH_TARGETS[code][day.stem]
+            variant = None
+        if not targets:  # yang-stem-only: a yin day stem has no Yangren
+            continue
         rules.append(
             _Rule(
                 code=code,
                 basis=ShenshaBasis.DAY_STEM,
                 basis_position=DAY,
-                target=_branches(*table.DAY_STEM_BRANCH_TARGETS[code][day.stem]),
+                target=_branches(*targets),
                 rule_code=_rule_code(code, variant),
             )
         )
@@ -315,26 +329,34 @@ def _year_branch_rules(year: GanZhi, codes: tuple[ShenshaCode, ...]) -> list[_Ru
     ]
 
 
-def _month_core_rules(month: GanZhi) -> list[_Rule]:
-    basis = ShenshaBasis.MONTH_BRANCH
+def _tiande_rule(month: GanZhi, zhongyue: TiandeZhongyue) -> _Rule | None:
+    """Stem target outside the zhongyue months; there `tiande_zhongyue` decides."""
     if month.branch in table.TIANDE_STEM:
-        tiande = _Rule(
+        return _Rule(
             code=ShenshaCode.TIANDE_GUIREN,
-            basis=basis,
+            basis=ShenshaBasis.MONTH_BRANCH,
             basis_position=MONTH,
             target=_stem(table.TIANDE_STEM[month.branch]),
             rule_code=_rule_code(ShenshaCode.TIANDE_GUIREN),
         )
-    else:
-        tiande = _Rule(
-            code=ShenshaCode.TIANDE_GUIREN,
-            basis=basis,
-            basis_position=MONTH,
-            target=_branches(table.TIANDE_ZHONGYUE_SWAP_BRANCH[month.branch]),
-            rule_code=_rule_code(ShenshaCode.TIANDE_GUIREN, "SWAP_BRANCH"),
-        )
+    match zhongyue:
+        case TiandeZhongyue.SWAP_BRANCH:
+            return _Rule(
+                code=ShenshaCode.TIANDE_GUIREN,
+                basis=ShenshaBasis.MONTH_BRANCH,
+                basis_position=MONTH,
+                target=_branches(table.TIANDE_ZHONGYUE_SWAP_BRANCH[month.branch]),
+                rule_code=_rule_code(ShenshaCode.TIANDE_GUIREN, "SWAP_BRANCH"),
+            )
+        case TiandeZhongyue.NOT_TAKEN:
+            return None
+
+
+def _month_core_rules(month: GanZhi, zhongyue: TiandeZhongyue) -> list[_Rule]:
+    basis = ShenshaBasis.MONTH_BRANCH
+    tiande = _tiande_rule(month, zhongyue)
     return [
-        tiande,
+        *([] if tiande is None else [tiande]),
         _Rule(
             code=ShenshaCode.YUEDE_GUIREN,
             basis=basis,
@@ -368,23 +390,26 @@ def _day_pillar_rules(day: GanZhi, codes: tuple[ShenshaCode, ...]) -> list[_Rule
     ]
 
 
-def _core_rules(pillars: dict[PillarPosition, GanZhi | None]) -> list[_Rule]:
+def _core_rules(
+    pillars: dict[PillarPosition, GanZhi | None], settings: BaziRuleSettings
+) -> list[_Rule]:
     year, month, day = pillars[YEAR], pillars[MONTH], pillars[DAY]
+    sanhe_groups = _SANHE_GROUPS[settings.sanhe_shensha_basis]
     rules: list[_Rule] = []
     if day is not None:
-        rules += _day_stem_core_rules(day)
-    if year is not None:
+        rules += _day_stem_core_rules(day, settings.yangren_method)
+    if year is not None and SourceGroup.YEAR_BRANCH_GROUP in sanhe_groups:
         rules += _sanhe_rules(
             year, ShenshaBasis.YEAR_BRANCH, YEAR, SourceGroup.YEAR_BRANCH_GROUP
         )
-    if day is not None:
+    if day is not None and SourceGroup.DAY_BRANCH_GROUP in sanhe_groups:
         rules += _sanhe_rules(
             day, ShenshaBasis.DAY_BRANCH, DAY, SourceGroup.DAY_BRANCH_GROUP
         )
     if year is not None:
         rules += _year_branch_rules(year, _YEAR_BRANCH_CORE_CODES)
     if month is not None:
-        rules += _month_core_rules(month)
+        rules += _month_core_rules(month, settings.tiande_zhongyue)
     if day is not None:
         rules += _day_pillar_rules(day, (ShenshaCode.KUIGANG,))
     return rules
@@ -554,7 +579,6 @@ def build_shensha(
     Undetermined pillars (`None`) are neither a basis nor a target; they are listed in
     `undetermined_positions`.
     """
-    _require_implemented_settings(settings)
     pillars: dict[PillarPosition, GanZhi | None] = {
         YEAR: year,
         MONTH: month,
@@ -564,7 +588,7 @@ def build_shensha(
     collector = _Collector(
         pillars, settings.shensha_self_seat is ShenshaSelfSeat.INCLUDE
     )
-    rules = _core_rules(pillars)
+    rules = _core_rules(pillars, settings)
     if settings.shensha_set is ShenshaSet.EXTENDED:
         rules += _extended_rules(pillars, settings)
     for rule in rules:

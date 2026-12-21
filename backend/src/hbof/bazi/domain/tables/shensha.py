@@ -2,8 +2,8 @@
 
 BaZi material v2.4.6 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
 branches from 子 = 0, sexagenary indices from 甲子 = 0 (data-model §0). Every target
-tuple keeps the order the material lists it in. Settings alternatives arriving in T156
-(Yangren Diwang / yang-stem-only) are not tabulated here yet.
+tuple keeps the order the material lists it in. Settings alternatives of §6.7 (tasks
+T106b): Yangren methods (`YANGREN_TARGETS`) and the Tiande zhongyue months.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-from hbof.bazi.domain.codes import ShenshaCode
+from hbof.bazi.domain.codes import ShenshaCode, YangrenMethod
 
 # --- Day stem → target branches (§11.1; §11.4 Xuetang Ziping, Liuxia) -----------------
 
@@ -130,6 +130,43 @@ DAY_STEM_BRANCH_TARGETS: Final[Mapping[ShenshaCode, tuple[tuple[int, ...], ...]]
 )
 LIUXIA_NOTED_STEM: Final = 7  # 辛: material notes the Siku edition reading 寅
 
+# Yangren by `yangren_method` (§6.7, §11.1). Yang stems: the Diwang branch equals the
+# Lu-next branch under every method. Yin stems: Lu-next (default, above), Diwang
+# 乙寅、丁巳、己巳、辛申、癸亥, or no Yangren at all (yang-stem-only).
+YANGREN_TARGETS: Final[Mapping[YangrenMethod, tuple[tuple[int, ...], ...]]] = (
+    MappingProxyType(
+        {
+            YangrenMethod.LU_NEXT: DAY_STEM_BRANCH_TARGETS[ShenshaCode.YANGREN],
+            # 甲卯、乙寅、丙午、丁巳、戊午、己巳、庚酉、辛申、壬子、癸亥
+            YangrenMethod.DIWANG: (
+                (3,),
+                (2,),
+                (6,),
+                (5,),
+                (6,),
+                (5,),
+                (9,),
+                (8,),
+                (0,),
+                (11,),
+            ),
+            # 甲卯、丙午、戊午、庚酉、壬子; yin stems none
+            YangrenMethod.YANG_STEM_ONLY: (
+                (3,),
+                (),
+                (6,),
+                (),
+                (6,),
+                (),
+                (9,),
+                (),
+                (0,),
+                (),
+            ),
+        }
+    )
+)
+
 # --- Sanhe family by year/day branch (§11.1) -----------------------------------------
 
 # Sanhe group of each branch 子…亥: 0 申子辰, 1 寅午戌, 2 巳酉丑, 3 亥卯未.
@@ -182,7 +219,8 @@ XUEREN_MONTH_BRANCH: Final = (6, 0, 1, 7, 2, 8, 3, 9, 4, 10, 5, 11)
 TIANDE_STEM: Final[Mapping[int, int]] = MappingProxyType(
     {1: 6, 2: 3, 4: 8, 5: 7, 7: 0, 8: 9, 10: 2, 11: 1}
 )
-# Tiande four zhongyue months, swap-branch version: 卯申、午亥、酉寅、子巳
+# Tiande four zhongyue months 卯午酉子, swap-branch version: 卯申、午亥、酉寅、子巳.
+# With `tiande_zhongyue=not_taken` these four months look up no Tiande at all.
 TIANDE_ZHONGYUE_SWAP_BRANCH: Final[Mapping[int, int]] = MappingProxyType(
     {3: 8, 6: 11, 9: 2, 0: 5}
 )

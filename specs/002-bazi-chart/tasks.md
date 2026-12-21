@@ -685,7 +685,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE**：T087～T100 須先執行並記錄失敗。T095（exhaustive）至少以 `-m exhaustive` 執行一次。
 
-- [ ] T087 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_names.py`。
+- [x] T087 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_names.py`。
   - 120 種組合的名稱表，依 FR-025 手工抄成字面量。
   - 判定順序與兩項例外（戊日巳月、己日午月）。
   - US6 #1：§18.1 為七殺格（巳中庚透不據以取格）。
@@ -693,12 +693,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US6 #3：乙日寅月等為月劫格。
   - 透干取格：月令本氣不透、中氣或餘氣透時，以透者取格；兩者都透時的處理；比劫透干不取格。
   - 〔FR-025；SC-013；US6 #1–#3；Edge Cases「月令本氣為劫財且非祿位」「透干取格」〕
-- [ ] T088 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_zaqi.py`。
+- [x] T088 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_zaqi.py`。
   - US6 #4：辰戌丑未月輸出雜氣格與候選清單（透干、會支）。
   - US6 #5：戊日丑月、時干癸時，候選為正財。
   - 沒有比劫以外的透干或會支候選時，以月支本氣暫定並標低信心；本氣為比肩時標 `material_undefined_name`。
   - 〔FR-026；SC-013；US6 #4、#5；Edge Cases「雜氣月」〕
-- [ ] T089 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evidence.py`，對應 R-11 第 1、5 步。
+- [x] T089 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evidence.py`，對應 R-11 第 1、5 步。
   - E、F、原始印比透根，以及占比的分子分母（整數單位）。
   - 所從排序與並列：E 差恰為 0.5 時不並列，差小於 0.5 時列入。
   - 主從狀態。
@@ -706,35 +706,35 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US6 #16～#19：同分與未定主從的字面量。
   - 門檻等號邊界：F ≤ 0.5／≤ 1.0、E ≥ 3.0、同我 w ≤ 1.5、根 ≥ 0.5、化神根 ≥ 1.5。
   - 〔FR-027；SC-013；US6 #15–#19；R-03、R-11；Edge Cases「從格與化氣判定的邊界」「墓庫支本氣的邊界」〕
-- [ ] T090 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evaluation.py`，對應 R-11 第 6 步。
+- [x] T090 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_cong_evaluation.py`，對應 R-11 第 6 步。
   - 閘門 a～g 的四態：`pass`／`fail`／`not_checked`／`undeterminable`。
   - US6 #6～#10：§19.1 六例的標籤（真從候選、假從候選、不入從）、正格備選與各閘門狀態。
   - 閘門 (g) 在 F = 0.5 時一律通過。
   - 有不可判定閘門時，標籤上限為假從候選（以合成的不可判定輸入測試）。
   - 〔FR-027；SC-013；US6 #6–#10；R-06、R-11〕
-- [ ] T091 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_yinbi_validation.py`，對應 R-11 第 2～4 步。
+- [x] T091 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_yinbi_validation.py`，對應 R-11 第 2～4 步。
   - US6 #12、#13：B1～B3、R1～R10 逐欄比對七條件 (1)(2)(3)(4)(5a)(5b)(6)(7)、化神根與化神 E、配對等級、合化後的印比值。
   - 合化後的印比值只在合化成功時計算。
   - 不產生日干配對紀錄（日干與年干相同時記爭合）。
   - US6 #14：觸發驗證的命盤，其天干十神、藏干十神、五行分佈、十神計數與干支關係紀錄完全不受影響。以型別（參數型別）與整盤比對兩種方式驗證。
   - 〔FR-027；SC-013；US6 #12–#14；R-11；Edge Cases「印比合化驗證不涉日干」〕
-- [ ] T092 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_huaqi_evaluation.py`。
+- [x] T092 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_huaqi_evaluation.py`。
   - 閘門 1、2、3、4、5a、5b、6、7 的四態。
   - US6 #11：孫岳例丁壬化木為真化候選。
   - R1、R2 的化氣端。
   - 化氣結果不回寫關係紀錄。
   - 〔FR-027、FR-018；SC-013；US6 #11；R-10、R-11〕
-- [ ] T093 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_content_scan.py`。
+- [x] T093 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_geju_content_scan.py`。
   - 掃描 `backend/src/hbof/bazi/` 原始碼與 §19.1、B、R 案例的序列化輸出：墓庫排除標記（成局轉化根分支與對應代碼）出現 0 次。
   - 輸出沒有格局成敗、清濁或日主強弱欄位。
   - 〔FR-027、FR-045；SC-013；R-11〕
 - [ ] T094 [P] [US6] 在 `backend/tests/reference/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
   - 同時在 `backend/tests/reference/test_bazi_material_cases.py` 追加這些 case 的整盤比對。
   - 〔SC-001、SC-013；R-13「素材案例」〕
-- [ ] T095 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
+- [x] T095 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
   - 列舉 60 年柱 × 12 月支 × 60 日柱 × 12 時支，共 518,400 盤。
   - 歷史計票（每盤一票）：不入從 480,729、假從候選 23,703、真從候選 13,968。
-  - 對外清單的候選行數分佈：一行 387,053、二行 125,260、三行 6,087。
+  - 對外清單的候選集合大小分佈（主所從計 1＋並列所從數；來源審查報告 codex-2 §5「候選集合」）：一行 387,053、二行 125,260、三行 6,087。
   - 墓庫排除標記出現 0 次。
   - 結果不符時 ⛔：先查實作與 spec 的對應再提報，不得修改預期值或刪減候選。
   - 〔FR-027；SC-013；OD-07；R-14〕
@@ -763,24 +763,24 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Implementation for User Story 6
 
-- [ ] T102 [P] [US6] 實作 `backend/src/hbof/bazi/domain/tables/geju.py`（月令名稱表與例外）與 `backend/src/hbof/bazi/domain/tables/huaqi_months.py`（化神月份）。
+- [x] T102 [P] [US6] 實作 `backend/src/hbof/bazi/domain/tables/geju.py`（月令名稱表與例外）與 `backend/src/hbof/bazi/domain/tables/huaqi_months.py`（化神月份）。
   - 〔FR-025、FR-027；R-04〕
-- [ ] T103 [US6] 實作 `backend/src/hbof/bazi/domain/geju.py`：月令格局名稱與雜氣格候選。
+- [x] T103 [US6] 實作 `backend/src/hbof/bazi/domain/geju.py`：月令格局名稱與雜氣格候選。
   - 〔FR-025、FR-026；data-model §2.16、§2.17〕
-- [ ] T104 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 1、2 步：`evidence_values`、`combinations`（含 §10.3 成局判定）。
+- [x] T104 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 1、2 步：`evidence_values`、`combinations`（含 §10.3 成局判定）。
   - 〔FR-027；R-11〕
-- [ ] T105 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 3、4 步：`validate_yinbi_combination`（七條件、配對等級）、`effective_yinbi_roots`（只在合化成功時）。
+- [x] T105 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 3、4 步：`validate_yinbi_combination`（七條件、配對等級）、`effective_yinbi_roots`（只在合化成功時）。
   - 結果只流向閘門 (d)。
   - 〔FR-027；R-11；data-model §2.19〕
-- [ ] T106 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 5、6 步：`cong_candidates`、`cong_evaluation`、`huaqi_evaluation`，含四態閘門與標籤上限。
+- [x] T106 [US6] 在 `backend/src/hbof/bazi/domain/cong_huaqi.py` 實作 R-11 第 5、6 步：`cong_candidates`、`cong_evaluation`、`huaqi_evaluation`，含四態閘門與標籤上限。
   - 不實作成局轉化根。
   - 〔FR-027；R-06、R-11；data-model §2.18、§2.20〕
-- [ ] T106a [US7] 從 T151 拆出神煞替代設定的領域層測試，寫入 `backend/tests/unit/bazi/test_shensha_settings.py`，執行並記錄 Red（2026-12-20 負責人裁決，比照 SPEC-003）。
+- [x] T106a [US7] 從 T151 拆出神煞替代設定的領域層測試，寫入 `backend/tests/unit/bazi/test_shensha_settings.py`，執行並記錄 Red（2026-12-20 負責人裁決，比照 SPEC-003）。
   - 涵蓋：US7 #2（日主乙，羊刃三種取法，目標分別為辰、寅、無）、US7 #7（三合系只取年支）、三合系只取日支（`sanhe_shensha_basis=day_only`）、US7 #11（天德四仲月不取）。
   - 預期值為素材與 spec 的字面量；Red 原因須為目前實作拋出的 `NotImplementedError` 或斷言失敗。
   - 新查法的 `rule_code` 依 data-model §2.27 的變體表格式，先列入該表並經負責人定案。
   - 〔FR-019、FR-040；US7 #2、#7、#11；SPEC-003〕
-- [ ] T106b [US7] 提前完成 T156：在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 實作上述替代設定，T106a 轉綠，T060～T065 不退步。
+- [x] T106b [US7] 提前完成 T156：在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 實作上述替代設定，T106a 轉綠，T060～T065 不退步。
   - 目的：T107 接上完整命盤後，這些設定不得造成 500。
   - 〔FR-019、FR-040；SPEC-003〕
 - [x] T106c [US7] 撰寫三個非預設設定的領域層測試，執行並記錄 Red（2026-12-20 負責人裁決：提前實作）。
@@ -791,7 +791,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [x] T106d [US7] 提前完成 T155、T157：依設定選表，T106c 轉綠，T050～T065 不退步。
   - 目的：T107 接上完整命盤後，這些設定不得回傳以預設值計算、卻標示為非預設設定的結果。
   - 〔FR-009、FR-010、FR-016、FR-040〕
-- [ ] T107 [US6] （2026-12-21 裁決：完成後把 `test_bazi_dayun_reference.py` 與 `test_bazi_material_cases.py` 改走 `BaziService.chart()`，並刪除 `BaziService.timeline`，不得留成無用的私有方法；領域層 `chart.build_timeline` 保留供 `assemble_bazi_chart` 呼叫。`timeline` 不寫進契約）在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
+- [ ] T107 [US6] （2026-12-21 裁決二：只支援等級 A 單張完整四柱命盤。`assemble_bazi_chart` 入口在 `data_quality_grade` 非 A、`is_partial`、有 `candidates`、任一柱為 `null` 或 `moment_instants` 不只一筆時，明確拋 `NotImplementedError`（經既有 handler 為 500 `API_INTERNAL_ERROR`，不新增錯誤碼），並先寫測試鎖定；部分與候選命盤待 Phase 8（T141～T143），Phase 8 完成前不得對外開放或合併。）（2026-12-21 裁決：完成後把 `test_bazi_dayun_reference.py` 與 `test_bazi_material_cases.py` 改走 `BaziService.chart()`，並刪除 `BaziService.timeline`，不得留成無用的私有方法；領域層 `chart.build_timeline` 保留供 `assemble_bazi_chart` 呼叫。`timeline` 不寫進契約）在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
 - [ ] T108 [US6] 確認 US6 Green。
   - T087～T100 全綠。
@@ -1870,4 +1870,22 @@ US1 實作 T053、T058 時發現原 data-model §2.26 只有兩個不完整的�
   5. **`BaziService.timeline`**：不寫進契約（憲法原則 I、VIII；簽章只支援等級 A，不宜受 SemVer 保護）。暫留供參考測試使用；T107 遷移參考測試改走 `chart()` 後刪除，不留私有殘留（已註記於 T107）。
   6. **流年起年**：讀 001 `year_pillar_by_boundary.lichun`，在鐘面年 ±1 年內比對 `year_ganzhi`；同步修訂 research R-09 與 data-model §2.23；虛歲出生年沿用 H-5；T143 改由候選命盤傳入（已註記於 T143）。
 - T076 涵蓋：指名案例 24 個（US3 #6、#15、#16、Kolkata 1900、支援範圍端點、恰在交接分鐘）；US3 #16 的「交接前 29 秒順行」與 7199 秒因 tzdata 無對應偏移，改以 `build_dayun` 搭配真實 `jie_interval_at` 與合成 `MomentInstant` 測（4 個）。SC-005：1900、1901、1950、2000、2099、2100 年的 60 個非模稜節 × 前後 1 分鐘 × 兩種年界 × 兩種性別，共 480 次排盤。模稜列比照 001 T092 以 `T_low`／`T_high` 各算一組預期。
+
+## Phase 6（US6）裁決與紀錄（2026-12-21）
+
+負責人於 2026-12-21 裁決：
+
+1. **規則代碼**：`GEJU_JIANLU`、`GEJU_YUEREN`、`GEJU_YUEJIE`、`GEJU_ZAQI`、`GEJU_MONTH_BENQI`、`GEJU_TRANSPARENT_STEM`、`YINBI_COMBINATION_VALIDATION`、`SHENSHA_YANGREN_DIWANG`（十干一律）、`SHENSHA_YANGREN_YANG_STEM_ONLY`（五陽干；陰干無刃）；三合系只取年支／日支與天德四仲月不取不立代碼（data-model §2.27）。
+2. **格局細節**：`MonthOrderBasis` 填法、雜氣暫定候選原地標記並保留 grounds、`JI_SI_ZHENGYIN` 附掛條件（data-model §2.16、§2.17）。
+3. **從格化氣解讀**：化氣 2 採素材 §10.3、5a 只看年日時、爭合與妒合定義、閘門 (f) 含同分、`label_ceiling_applied` 條件、15 閘 `values` 鍵名表；不可判定閘門不得填 `null`（data-model §2.18、§2.20）。
+4. **部分命盤**：T107 只支援等級 A 完整四柱，入口明確拋 `NotImplementedError` 並先以測試鎖定；部分與候選命盤待 Phase 8，Phase 8 完成前不得對外開放或合併（已註記於 T107）。
+
+T095 用詞修正：「候選行數」改為「候選集合大小」（主所從計 1＋並列所從數），與 OD-07 的來源審查報告 codex-2 §5 一致。從格化氣代理首跑以判定列數計量得 {1: 452,392, 2: 63,159, 3: 2,849}，經查 FR-027（單一或已定主從恰一筆）與 codex-2 §5 後改正計量方式；預期值與候選未改，主代理已核對來源。
+
+第一階段 Red／Green（T101 中 geju、cong_huaqi、huaqi_months 部分，與 T106a）：
+
+- 格局名稱（Gemini）：`test_geju_names` 284／285、`test_geju_zaqi` 24／25（23 為 `NotImplementedError`；1 為夾具非法干支「庚卯」造成的 `ValueError`，轉綠前改為「辛卯」，預期由正財改偏財，主代理手算核對：辛日見亥卯未取未中乙木，同陰為偏財）。另 US6 #5 夾具原四柱意外成亥子丑三會，日柱改為戊午（spec 只指定戊日、丑月、時干癸），預期不變。通過的 2 項為模型欄位紅線檢查。Green 310 passed。
+- 從格化氣（Opus）：`test_cong_evidence` 26／26、`test_cong_evaluation` 39／39、`test_yinbi_validation` 39／40、`test_huaqi_evaluation` 18／18、`test_geju_content_scan` 17／19（通過者為「不得出現」類檢查），皆 `NotImplementedError`；T095 以 `-m exhaustive` 1／1。Green 142 passed；T095 計票 480,729／23,703／13,968、候選集合 387,053／125,260／6,087、墓庫排除標記 0。
+- 神煞替代設定（Opus，T106a）：`test_shensha_settings` 66／81（`NotImplementedError`；其餘 15 為預設對照組）。Green 81 passed；既有神煞測試零修改。
+- 主代理獨立重跑：完整 pytest 5990 passed、1 skipped、4 deselected；`-m exhaustive` 1 passed（230 秒）；ruff、ruff format、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`chart.py`、`models.py`、`codes.py`、contract、integration 零修改。
 
