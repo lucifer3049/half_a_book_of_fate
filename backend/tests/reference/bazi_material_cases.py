@@ -5,6 +5,15 @@ Nothing here is computed by the system under test. Inputs are wall-clock reading
 time zone with default settings unless `bazi_settings` / `calendar_settings` list
 overrides. Later stories append cases to `BAZI_MATERIAL_CASES` (e.g. T094).
 
+T094 (US6) cases carry only four pillars in their source (material §19.1, the spec
+US6 scenarios and the spec's Yinbi combination validation table). Their inputs are
+synthetic wall-clock readings (time zone `UTC`, except `material-19.1-yu-hede` and
+`spec-us6-table-b3` in `Asia/Taipei`) chosen so that the independent reference of T076
+(`solar_terms.csv` and the §18.1 day anchor) yields exactly those pillars, at least
+48 hours (real elapsed time, time zone applied) from any 節 handover — checked by
+`test_geju_synthetic_inputs_are_48_hours_from_jie` against `solar_terms.csv`;
+expected pillars and geju literals are copied verbatim.
+
 Kept outside `fixtures/` because 001 `test_fixture_provenance.py` only allows CSV,
 `.provenance.json` and the notices file there (owner ruling IMPL-02, 2026-12-20).
 
@@ -83,6 +92,83 @@ class HitLiteral:
 
 
 @dataclass(frozen=True, slots=True)
+class RootLiteral:
+    """One Yinbi transparent root: group 印／比劫, element 木火土金水, w total."""
+
+    group: str
+    element: str
+    weight: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class YinbiLiteral:
+    """One Yinbi combination validation record (spec table columns)."""
+
+    pairing_grade: str
+    # (1)(2)(3)(4)(5a)(5b)(6)(7) in order; ✓ pass, ✗ fail.
+    conditions: str | None = None
+    hua_root_weight: Decimal | None = None
+    hua_e: Decimal | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CongLiteral:
+    """One `CongEvaluation` row; `None` / `?` mean the source is silent."""
+
+    element: str
+    cong_type: str
+    label: str | None
+    # Gates a–g in order: ✓ pass, ✗ fail, ? not stated by the source.
+    gates: str = "???????"
+    f: Decimal | None = None
+    e: Decimal | None = None
+    followed_percent: Decimal | None = None
+    support_percent: Decimal | None = None
+    raw_roots: tuple[RootLiteral, ...] | None = None
+    # () = no validation record; None = not stated.
+    validations: tuple[YinbiLiteral, ...] | None = None
+    # Post-combination roots; only stated for 合化成功 rows.
+    after_roots: tuple[RootLiteral, ...] | None = None
+    effective_source: str | None = None
+    yin_trend: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HuaqiLiteral:
+    partner_position: str
+    hua_element: str
+    label: str
+    # Gates (1)(2)(3)(4)(5a)(5b)(6)(7) in order.
+    gates: str
+    hua_root_weight: Decimal
+    dm_same_element_weight: Decimal
+    hua_e: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class GejuExpectation:
+    """Literal geju expectations of one chart (spec US6, material §18.3, §19.1).
+
+    `source_quote` is a verbatim excerpt of `source` that states the pillars.
+    """
+
+    source: Provenance
+    source_quote: str
+    month_order: tuple[str, ...] | None = None
+    # Zaqi candidates in order: (ten god, ground kinds).
+    zaqi: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    main_status: str | None = None
+    # Candidate followers in order (rows, then parallel followers) and their E.
+    followers: tuple[tuple[str, Decimal | None], ...] | None = None
+    cong: tuple[CongLiteral, ...] = ()
+    # () = no Huaqi evaluation; None = not stated.
+    huaqi: tuple[HuaqiLiteral, ...] | None = None
+    stem_ten_gods: tuple[tuple[str, str], ...] = ()
+    # Stem five-combinations whose status stays NOT_DETERMINED (FR-018).
+    undetermined_combinations: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class BaziMaterialCase:
     """A literal reference case: synthetic or published input, literal expectations."""
 
@@ -102,6 +188,7 @@ class BaziMaterialCase:
     notes: tuple[str, ...] = ()
     expected_shensha_set: str | None = None
     expected_hits: tuple[HitLiteral, ...] = ()
+    expected_geju: GejuExpectation | None = None
 
 
 def _material(section: str) -> Provenance:
@@ -499,6 +586,684 @@ DEMO_QIYUN_FEMALE: Final = (
     (13434, (3, 1, 9, 12), "1993-06-24 22:00"),
 )
 
+
+# --- T094：US6 格局名稱、從格與化氣（SC-001、SC-013） -------------------------------
+# 來源只有四柱；輸入為合成鐘面讀數（`UTC`；虞和德與表 B3 為 `Asia/Taipei`，2047-07-05
+# 06:00 於 UTC 只距小暑交接 45 小時 30 分 36 秒，改用東八區後為 53 小時 30 分 36 秒；見
+# 模組說明），不是任何人物的出生時刻；距「節」交接至少 48 小時。
+# 預期值逐字抄自 spec US6 #1、#4、#6–#11、#16–#19、「從格印比合化驗證測試案例」表
+# B1–B3、R1–R10，與素材 §18.3、§19.1「從格與化氣門檻試算」。代碼見 data-model §1.9、
+# §1.10。五行以中文字記，測試端換成 0–4（木火土金水）。
+
+_D = Decimal
+_ALL_GATES_OK: Final = "✓✓✓✓✓✓✓"
+# 合成輸入的時區：預設 `UTC`；距小暑交接不足 48 小時的兩例改用 `Asia/Taipei`。
+_SYNTHETIC_TIMEZONE: Final = "UTC"
+_TAIPEI: Final = "Asia/Taipei"
+
+
+def _synthetic(section: str, timezone: str) -> Provenance:
+    return Provenance(
+        kind=SourceKind.SYNTHETIC,
+        source_file=BAZI_SPEC_FILE,
+        section=f"合成 {timezone} 輸入（T094）；四柱與預期：{section}",
+        version=BAZI_SPEC_VERSION,
+    )
+
+
+def _r(group: str, element: str, weight: str) -> RootLiteral:
+    return RootLiteral(group=group, element=element, weight=_D(weight))
+
+
+def _geju_case(
+    case_id: str,
+    birth_local: str,
+    pillars: str,
+    verification_point: str,
+    expectation: GejuExpectation,
+    timezone: str = _SYNTHETIC_TIMEZONE,
+) -> BaziMaterialCase:
+    year, month, day, hour = pillars.split()
+    return BaziMaterialCase(
+        case_id=case_id,
+        birth_local=birth_local,
+        timezone=timezone,
+        gender="男",
+        expected_pillars=(year, month, day, hour),
+        verification_point=verification_point,
+        provenance=_synthetic(expectation.source.section, timezone),
+        expected_geju=expectation,
+    )
+
+
+def _from_spec(section: str, quote: str, **values: object) -> GejuExpectation:
+    return GejuExpectation(source=_spec(section), source_quote=quote, **values)  # type: ignore[arg-type]
+
+
+def _from_material(section: str, quote: str, **values: object) -> GejuExpectation:
+    return GejuExpectation(source=_material(section), source_quote=quote, **values)  # type: ignore[arg-type]
+
+
+# US6 #1、素材 §18.3：§18.1 示範盤（與 BAZI_MATERIAL_CASES 第一筆同一輸入）。
+SPEC_US6_1: Final = BaziMaterialCase(
+    case_id="spec-us6-1",
+    birth_local="1990-05-15 10:30",
+    timezone="Asia/Taipei",
+    gender="男",
+    expected_pillars=("庚午", "辛巳", "庚辰", "辛巳"),
+    verification_point="格局名稱為七殺格",
+    provenance=_spec("User Story 6 Acceptance Scenario #1（輸入同 US1 #1）"),
+    expected_geju=_from_spec(
+        "User Story 6 Acceptance Scenario #1",
+        "格局名稱為七殺格",
+        month_order=("qisha_ge",),
+        zaqi=(),
+        followers=(("火", _D("3.0")),),
+        cong=(
+            CongLiteral(
+                element="火",
+                cong_type="cong_guansha",
+                label="not_cong",
+                gates="✓✓✗✗✓✗✗",
+                f=_D("2.3"),
+                e=_D("3.0"),
+                followed_percent=_D("29.7"),
+                support_percent=_D("63.6"),
+            ),
+        ),
+        huaqi=(),
+    ),
+)
+
+_S191 = "§19.1 權重校準命例集／從格與化氣門檻試算"
+
+GEJU_MATERIAL_CASES: Final = (
+    # US6 #6；素材 §19.1 任鐵樵從殺。
+    _geju_case(
+        "material-19.1-ren-tieqiao",
+        "1910-09-06 02:00",
+        "庚戌 甲申 甲戌 乙丑",
+        "從格：真從候選（從官殺），土並列",
+        _from_spec(
+            "User Story 6 Acceptance Scenario #6（素材 §19.1 任鐵樵例）",
+            "四柱庚戌 甲申 甲戌 乙丑",
+            month_order=("qisha_ge",),
+            main_status="main",
+            followers=(("金", _D("3.3")), ("土", _D("3.3"))),
+            cong=(
+                CongLiteral(
+                    element="金",
+                    cong_type="cong_guansha",
+                    label="true_cong_candidate",
+                    gates=_ALL_GATES_OK,
+                    f=_D("0.5"),
+                    e=_D("3.3"),
+                    followed_percent=_D("31.4"),
+                    support_percent=_D("35.1"),
+                    raw_roots=(_r("比劫", "木", "0"),),
+                    validations=(YinbiLiteral("combined_not_transformed_separated"),),
+                    effective_source="raw",
+                ),
+            ),
+        ),
+    ),
+    # US6 #7；素材 §19.1 宣統。
+    _geju_case(
+        "material-19.1-xuantong",
+        "2086-02-22 04:00",
+        "丙午 庚寅 壬午 壬寅",
+        "從格：真從候選（從財）",
+        _from_spec(
+            "User Story 6 Acceptance Scenario #7（素材 §19.1 宣統例）",
+            "四柱丙午 庚寅 壬午 壬寅",
+            month_order=("piancai_ge",),
+            cong=(
+                CongLiteral(
+                    element="火",
+                    cong_type="cong_cai",
+                    label="true_cong_candidate",
+                    gates="?✓?✓???",
+                    f=_D("0.0"),
+                    e=_D("4.0"),
+                    followed_percent=_D("37.0"),
+                    support_percent=_D("26.1"),
+                    raw_roots=(_r("印", "金", "0"), _r("比劫", "水", "0")),
+                ),
+            ),
+        ),
+    ),
+    # US6 #4、#8；素材 §19.1 伍廷芳。
+    _geju_case(
+        "material-19.1-wu-tingfang",
+        "2022-07-25 22:00",
+        "壬寅 丁未 己卯 乙亥",
+        "雜氣格候選與從格：真從候選（從官殺）",
+        _from_spec(
+            "User Story 6 Acceptance Scenarios #4、#8（素材 §19.1 伍廷芳例）",
+            "四柱壬寅 丁未 己卯 乙亥",
+            month_order=("zaqi_ge",),
+            zaqi=(
+                ("pianyin", ("transparent",)),
+                ("qisha", ("transparent", "meeting")),
+            ),
+            cong=(
+                CongLiteral(
+                    element="木",
+                    cong_type="cong_guansha",
+                    label="true_cong_candidate",
+                    gates=_ALL_GATES_OK,
+                    f=_D("0.8"),
+                    e=_D("4.0"),
+                    followed_percent=_D("37.1"),
+                    support_percent=_D("45.1"),
+                    raw_roots=(_r("印", "火", "1.0"),),
+                    validations=(
+                        YinbiLiteral(
+                            "transformation_success",
+                            "✓✓✓✓✓✓✓✓",
+                            _D("3.0"),
+                            _D("4.0"),
+                        ),
+                    ),
+                    after_roots=(),
+                    effective_source="after_combination",
+                    yin_trend=True,
+                ),
+            ),
+            stem_ten_gods=(("年", "正財"), ("月", "偏印")),
+            undetermined_combinations=(("年", "月"),),
+        ),
+    ),
+    # US6 #9；素材 §19.1 虞和德。
+    _geju_case(
+        "material-19.1-yu-hede",
+        "2047-07-05 06:00",
+        "丁卯 丙午 庚午 己卯",
+        "從格：假從候選（從官殺），只因 (d)",
+        _from_spec(
+            "User Story 6 Acceptance Scenario #9（素材 §19.1 虞和德例）",
+            "四柱丁卯 丙午 庚午 己卯",
+            month_order=("zhengguan_ge",),
+            cong=(
+                CongLiteral(
+                    element="火",
+                    cong_type="cong_guansha",
+                    label="false_cong_candidate",
+                    gates="✓✓✓✗✓✓✓",
+                    f=_D("0.5"),
+                    e=_D("4.0"),
+                    followed_percent=_D("44.3"),
+                    support_percent=_D("32.0"),
+                    raw_roots=(_r("印", "土", "1.0"),),
+                    validations=(),
+                    effective_source="raw",
+                ),
+            ),
+        ),
+        _TAIPEI,
+    ),
+    # US6 #10；素材 §19.1 許世英。
+    _geju_case(
+        "material-19.1-xu-shiying",
+        "2053-09-26 10:00",
+        "癸酉 辛酉 乙丑 辛巳",
+        "從格：假從候選（從官殺），陰干從勢不豁免 (d)",
+        _from_spec(
+            "User Story 6 Acceptance Scenario #10（素材 §19.1 許世英例）",
+            "四柱癸酉 辛酉 乙丑 辛巳",
+            month_order=("qisha_ge",),
+            cong=(
+                CongLiteral(
+                    element="金",
+                    cong_type="cong_guansha",
+                    label="false_cong_candidate",
+                    gates="✓✓✓✗✓✓✓",
+                    f=_D("0.5"),
+                    e=_D("5.2"),
+                    followed_percent=_D("54.7"),
+                    support_percent=_D("23.6"),
+                    raw_roots=(_r("印", "水", "0.5"),),
+                    validations=(),
+                    effective_source="raw",
+                    yin_trend=True,
+                ),
+            ),
+        ),
+    ),
+    # US6 #11；素材 §19.1 孫岳。
+    _geju_case(
+        "material-19.1-sun-yue",
+        "1938-03-16 04:00",
+        "戊寅 乙卯 丁未 壬寅",
+        "化氣：丁壬化木真化候選；從格不入從",
+        _from_spec(
+            "User Story 6 Acceptance Scenario #11（素材 §19.1 孫岳例）",
+            "四柱戊寅 乙卯 丁未 壬寅",
+            month_order=("pianyin_ge",),
+            cong=(
+                CongLiteral(
+                    element="土",
+                    cong_type="cong_shishang",
+                    label="not_cong",
+                    gates="?✗?????",
+                    f=_D("3.8"),
+                    e=_D("2.6"),
+                ),
+            ),
+            huaqi=(
+                HuaqiLiteral(
+                    partner_position="時",
+                    hua_element="木",
+                    label="true_hua_candidate",
+                    gates="✓✓✓✓✓✓✓✓",
+                    hua_root_weight=_D("3.5"),
+                    dm_same_element_weight=_D("1.5"),
+                    hua_e=_D("4.5"),
+                ),
+            ),
+            undetermined_combinations=(("日", "時"),),
+        ),
+    ),
+)
+
+
+# spec「從格印比合化驗證測試案例」表；「其餘閘門」欄只列未通過者，其餘為通過。
+def _table_row(
+    row: str,
+    birth_local: str,
+    pillars: str,
+    cong: CongLiteral,
+    timezone: str = _SYNTHETIC_TIMEZONE,
+) -> BaziMaterialCase:
+    return _geju_case(
+        f"spec-us6-table-{row.lower()}",
+        birth_local,
+        pillars,
+        f"表 {row}：配對等級、閘門 (d) 與從格判定",
+        _from_spec(
+            f"User Story 6「從格印比合化驗證測試案例」表 {row}",
+            f"| {row} | {pillars}",
+            cong=(cong,),
+        ),
+        timezone,
+    )
+
+
+def _gates(d: str, g: str = "✓", a: str = "✓") -> str:
+    return f"{a}✓✓{d}✓✓{g}"
+
+
+GEJU_TABLE_CASES: Final = (
+    _table_row(
+        "B1",
+        "2022-07-25 22:00",
+        "壬寅 丁未 己卯 乙亥",
+        CongLiteral(
+            "木",
+            "cong_guansha",
+            "true_cong_candidate",
+            _gates("✓"),
+            f=_D("0.8"),
+            followed_percent=_D("37.1"),
+            support_percent=_D("45.1"),
+            raw_roots=(_r("印", "火", "1.0"),),
+            validations=(
+                YinbiLiteral(
+                    "transformation_success", "✓✓✓✓✓✓✓✓", _D("3.0"), _D("4.0")
+                ),
+            ),
+            after_roots=(),
+            effective_source="after_combination",
+        ),
+    ),
+    _table_row(
+        "B2",
+        "2053-09-26 10:00",
+        "癸酉 辛酉 乙丑 辛巳",
+        CongLiteral(
+            "金",
+            "cong_guansha",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.5"),
+            followed_percent=_D("54.7"),
+            support_percent=_D("23.6"),
+            raw_roots=(_r("印", "水", "0.5"),),
+            validations=(),
+        ),
+    ),
+    _table_row(
+        "B3",
+        "2047-07-05 06:00",
+        "丁卯 丙午 庚午 己卯",
+        CongLiteral(
+            "火",
+            "cong_guansha",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.5"),
+            followed_percent=_D("44.3"),
+            support_percent=_D("32.0"),
+            raw_roots=(_r("印", "土", "1.0"),),
+            validations=(),
+        ),
+        _TAIPEI,
+    ),
+    _table_row(
+        "R1",
+        "1987-02-28 06:00",
+        "丁卯 壬寅 戊申 乙卯",
+        CongLiteral(
+            "木",
+            "cong_guansha",
+            "true_cong_candidate",
+            _gates("✓"),
+            f=_D("0.3"),
+            followed_percent=_D("45.0"),
+            support_percent=_D("32.1"),
+            raw_roots=(_r("印", "火", "0.5"),),
+            validations=(
+                YinbiLiteral(
+                    "transformation_success", "✓✓✓✓✓✓✓✓", _D("3.4"), _D("4.4")
+                ),
+            ),
+            after_roots=(),
+            effective_source="after_combination",
+        ),
+    ),
+    _table_row(
+        "R2",
+        "1927-02-14 22:00",
+        "丁卯 壬寅 己卯 乙亥",
+        CongLiteral(
+            "木",
+            "cong_guansha",
+            "true_cong_candidate",
+            _gates("✓"),
+            f=_D("0.0"),
+            followed_percent=_D("50.9"),
+            support_percent=_D("30.2"),
+            raw_roots=(_r("印", "火", "0.5"),),
+            validations=(
+                YinbiLiteral(
+                    "transformation_success", "✓✓✓✓✓✓✓✓", _D("3.9"), _D("4.9")
+                ),
+            ),
+            after_roots=(),
+            effective_source="after_combination",
+        ),
+    ),
+    _table_row(
+        "R3",
+        "1985-04-28 02:00",
+        "乙丑 庚辰 丁酉 辛丑",
+        CongLiteral(
+            "金",
+            "cong_cai",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.0"),
+            followed_percent=_D("33.0"),
+            support_percent=_D("23.9"),
+            raw_roots=(_r("印", "木", "0.5"),),
+            validations=(
+                YinbiLiteral(
+                    "combined_not_transformed_no_season",
+                    "✓✗✓✓✓✓✓✓",
+                    _D("1.8"),
+                    _D("3.8"),
+                ),
+            ),
+            effective_source="raw",
+        ),
+    ),
+    _table_row(
+        "R4",
+        "1940-09-30 16:00",
+        "庚辰 乙酉 丙子 丙申",
+        CongLiteral(
+            "金",
+            "cong_cai",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.5"),
+            followed_percent=_D("35.8"),
+            support_percent=_D("33.0"),
+            raw_roots=(_r("印", "木", "0.5"), _r("比劫", "火", "0.0")),
+            validations=(
+                YinbiLiteral("false_transformation", "✓✓✗✓✓✓✗✓", _D("2.2"), _D("3.2")),
+            ),
+            effective_source="raw",
+        ),
+    ),
+    _table_row(
+        "R5",
+        "1925-05-01 10:00",
+        "乙丑 庚辰 乙酉 辛巳",
+        CongLiteral(
+            "金",
+            "cong_guansha",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.5"),
+            followed_percent=_D("34.8"),
+            support_percent=_D("32.2"),
+            raw_roots=(_r("比劫", "木", "0.5"),),
+            validations=(
+                YinbiLiteral("contested_combination", "✓✓✓✓✓✓✓✗", _D("2.0"), _D("4.0")),
+            ),
+            effective_source="raw",
+        ),
+    ),
+    _table_row(
+        "R6",
+        "1997-04-24 02:00",
+        "丁丑 甲辰 丙申 己丑",
+        CongLiteral(
+            "土",
+            "cong_shishang",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.0"),
+            followed_percent=_D("39.7"),
+            support_percent=_D("31.0"),
+            raw_roots=(_r("比劫", "火", "0.0"), _r("印", "木", "0.5")),
+            validations=(
+                YinbiLiteral(
+                    "combined_not_transformed_separated",
+                    "✗✓✓✓✓✓✓✓",
+                    _D("3.3"),
+                    _D("4.3"),
+                ),
+            ),
+            effective_source="raw",
+        ),
+    ),
+    _table_row(
+        "R7",
+        "1959-10-31 16:00",
+        "己亥 甲戌 丙戌 丙申",
+        CongLiteral(
+            "土",
+            "cong_shishang",
+            "false_cong_candidate",
+            _gates("✗", g="✗"),
+            f=_D("0.8"),
+            raw_roots=(_r("印", "木", "0.5"), _r("比劫", "火", "0.6")),
+            validations=(
+                YinbiLiteral(
+                    "transformation_success", "✓✓✓✓✓✓✓✓", _D("2.3"), _D("3.3")
+                ),
+            ),
+            after_roots=(_r("比劫", "火", "0.6"),),
+            effective_source="after_combination",
+        ),
+    ),
+    _table_row(
+        "R8",
+        "1903-06-11 00:30",
+        "癸卯 戊午 庚午 丙子",
+        CongLiteral(
+            "火",
+            "cong_guansha",
+            "false_cong_candidate",
+            _gates("✗"),
+            f=_D("0.5"),
+            followed_percent=_D("34.5"),
+            support_percent=_D("32.0"),
+            raw_roots=(_r("印", "土", "1.0"),),
+            validations=(
+                YinbiLiteral("combination_bound", "✓✓✓✓✗✓✓✓", _D("2.0"), _D("3.0")),
+            ),
+            effective_source="raw",
+        ),
+    ),
+    _table_row(
+        "R9",
+        "1924-08-17 00:30",
+        "甲子 壬申 戊辰 壬子",
+        CongLiteral(
+            "水",
+            "cong_cai",
+            "not_cong",
+            _gates("✓", g="✗", a="✗"),
+            f=_D("1.0"),
+            followed_percent=_D("50.0"),
+            support_percent=_D("22.5"),
+            raw_roots=(),
+            validations=(),
+        ),
+    ),
+    _table_row(
+        "R10",
+        "1903-02-21 00:30",
+        "癸卯 甲寅 庚辰 丙子",
+        CongLiteral(
+            "木",
+            "cong_cai",
+            "false_cong_candidate",
+            _gates("✓", g="✗"),
+            f=_D("1.0"),
+            followed_percent=_D("38.5"),
+            support_percent=_D("22.5"),
+            raw_roots=(),
+            validations=(),
+        ),
+    ),
+)
+
+
+def _scenario(
+    case_id: str,
+    birth_local: str,
+    pillars: str,
+    scenario: str,
+    quote: str,
+    **values: object,
+) -> BaziMaterialCase:
+    return _geju_case(
+        case_id,
+        birth_local,
+        pillars,
+        f"所從候選集合（US6 #{scenario}）",
+        _from_spec(f"User Story 6 Acceptance Scenario #{scenario}", quote, **values),
+    )
+
+
+GEJU_SCENARIO_CASES: Final = (
+    _scenario(
+        "spec-us6-16-a",
+        "1924-03-10 18:00",
+        "甲子 丁卯 戊子 辛酉",
+        "16",
+        "合成盤甲子 丁卯 戊子 辛酉",
+        main_status="main",
+        followers=(("木", _D("2.2")), ("水", _D("2.4")), ("金", _D("2.2"))),
+        cong=(CongLiteral("木", "cong_guansha", "false_cong_candidate"),),
+    ),
+    _scenario(
+        "spec-us6-16-b",
+        "1924-03-02 12:00",
+        "甲子 丙寅 庚辰 壬午",
+        "16",
+        "甲子 丙寅 庚辰 壬午",
+        main_status="main",
+        followers=(("木", _D("2.5")), ("火", _D("2.5")), ("水", _D("2.5"))),
+        cong=(CongLiteral("木", "cong_cai", "not_cong"),),
+    ),
+    _scenario(
+        "spec-us6-17",
+        "2044-05-27 02:00",
+        "甲子 己巳 丙子 己丑",
+        "17",
+        "合成盤甲子 己巳 丙子 己丑",
+        main_status="undetermined_main",
+        followers=(("土", _D("3.3")), ("水", _D("2.9"))),
+        cong=(
+            CongLiteral("土", "cong_shishang", "true_cong_candidate"),
+            CongLiteral("水", "cong_guansha", "not_cong"),
+        ),
+    ),
+    _scenario(
+        "spec-us6-18-a",
+        "1924-02-15 16:00",
+        "甲子 丙寅 甲子 壬申",
+        "18",
+        "合成盤甲子 丙寅 甲子 壬申",
+        main_status="single",
+        followers=(("火", _D("1.5")),),
+    ),
+    _scenario(
+        "spec-us6-18-b",
+        "1924-02-16 16:00",
+        "甲子 丙寅 乙丑 甲申",
+        "18",
+        "甲子 丙寅 乙丑 甲申",
+        followers=(("土", _D("1.6")), ("火", _D("1.5"))),
+    ),
+    _scenario(
+        "spec-us6-19-a",
+        "1984-02-27 08:00",
+        "甲子 丙寅 辛卯 壬辰",
+        "19",
+        "合成盤甲子 丙寅 辛卯 壬辰",
+        cong=(
+            CongLiteral(
+                "木", "cong_cai", "true_cong_candidate", _ALL_GATES_OK, f=_D("1.0")
+            ),
+        ),
+    ),
+    # 「改為乙未時」：同盤時柱換乙未（辛日五鼠遁：戊子起，未時乙未）。
+    _scenario(
+        "spec-us6-19-b",
+        "1984-02-27 14:00",
+        "甲子 丙寅 辛卯 乙未",
+        "19",
+        "改為乙未時",
+        cong=(
+            CongLiteral(
+                "木", "cong_cai", "false_cong_candidate", "✓✓✓✓✓✓✗", f=_D("1.0")
+            ),
+        ),
+    ),
+    _scenario(
+        "spec-us6-19-c",
+        "2044-11-24 10:00",
+        "甲子 乙亥 丁丑 乙巳",
+        "19",
+        "甲子 乙亥 丁丑 乙巳",
+        cong=(CongLiteral("水", "cong_guansha", None, "?✓✓???✗", f=_D("1.0")),),
+    ),
+)
+
+GEJU_CASES: Final[tuple[BaziMaterialCase, ...]] = (
+    SPEC_US6_1,
+    *GEJU_MATERIAL_CASES,
+    *GEJU_TABLE_CASES,
+    *GEJU_SCENARIO_CASES,
+)
+
+
 BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
     BaziMaterialCase(
         case_id="material-18.1-demo",
@@ -617,4 +1382,5 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
         expected_day_master="乙",
     ),
     *DEMO_SHENSHA_CASES,
+    *GEJU_CASES,
 )

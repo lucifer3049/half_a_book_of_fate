@@ -728,7 +728,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 掃描 `backend/src/hbof/bazi/` 原始碼與 §19.1、B、R 案例的序列化輸出：墓庫排除標記（成局轉化根分支與對應代碼）出現 0 次。
   - 輸出沒有格局成敗、清濁或日主強弱欄位。
   - 〔FR-027、FR-045；SC-013；R-11〕
-- [ ] T094 [P] [US6] 在 `backend/tests/reference/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
+- [x] T094 [P] [US6] 在 `backend/tests/reference/bazi_material_cases.py` 追加字面量 case 並附 provenance：§19.1 六例、spec 測試案例表 B1–B3、R1–R10、US6 #16～#19 合成盤，以及 §18.1 的格局預期（七殺格、不入從，F 2.3、火 E 3.0）。
   - 同時在 `backend/tests/reference/test_bazi_material_cases.py` 追加這些 case 的整盤比對。
   - 〔SC-001、SC-013；R-13「素材案例」〕
 - [x] T095 [P] [US6] 撰寫 `backend/tests/reference/test_bazi_exhaustive.py`（`@pytest.mark.exhaustive`），只跑格局層，不經曆法層。
@@ -738,27 +738,27 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 墓庫排除標記出現 0 次。
   - 結果不符時 ⛔：先查實作與 spec 的對應再提報，不得修改預期值或刪減候選。
   - 〔FR-027；SC-013；OD-07；R-14〕
-- [ ] T096 [P] [US6] 擴充 `backend/tests/reference/test_bazi_dayun_reference.py` 的 SC-005 節交接案例（T076 的至少 50 個「節」交接，前後各 1 分鐘、兩種年界），補「格局名稱」斷言（SPEC-004）。
+- [x] T096 [P] [US6] 擴充 `backend/tests/reference/test_bazi_dayun_reference.py` 的 SC-005 節交接案例（T076 的至少 50 個「節」交接，前後各 1 分鐘、兩種年界），補「格局名稱」斷言（SPEC-004）。
   - 預期值以 T087 的 120 組字面量名稱表為基礎；透干取格與雜氣格依 FR-025、FR-026 在測試檔內以字面量藏干表獨立推得，不 import `hbof.bazi`，`MUST NOT` 取系統輸出。
   - 同一張命盤內，格局名稱所據的月支與月柱一致。
   - 〔FR-025、FR-026；SC-005；R-13；SPEC-004〕
-- [ ] T097 [P] [US6] 撰寫 `backend/tests/contract/test_contract_bazi_chart.py`。
+- [x] T097 [P] [US6] 撰寫 `backend/tests/contract/test_contract_bazi_chart.py`。
   - US1 #1：§18.1 的 `POST /api/v1/bazi/chart` 回 200；以 002 契約的 response validator 驗證；`result_kind=chart`、`candidates=null`。
   - 回應中的 `calendar` 段與 001 `/api/v1/calendar/birth-moment` 對同一輸入的回應逐欄相同。
   - 農曆輸入（含閏月）、啟用真太陽時、重複時刻選擇、經度等 001 輸入欄位都能透傳。
   - 〔FR-001、FR-002、FR-053、FR-054；US1 #1；R-01、R-02；Edge Cases「農曆輸入」「真太陽時校正」〕
-- [ ] T098 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_http_service_parity.py`：以一組合成輸入比對 HTTP 回應本文與 `BaziService.chart` 的序列化結果，須逐位元相同。US5 完成後再追加部分命盤與候選命盤。
+- [x] T098 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_http_service_parity.py`：以一組合成輸入比對 HTTP 回應本文與 `BaziService.chart` 的序列化結果，須逐位元相同。US5 完成後再追加部分命盤與候選命盤。
   - 〔FR-053、FR-054；SC-012〕
-- [ ] T099 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_determinism.py`。
+- [x] T099 [P] [US6] 撰寫 `backend/tests/integration/test_bazi_determinism.py`。
   - 同一輸入重複 1,000 次，序列化結果完全相同。
   - 沿用 001 `backend/tests/integration/test_determinism.py` 的作法，在凍結的不同系統日期下執行，流年範圍不變。
   - 〔FR-043；SC-006〕
-- [ ] T100 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_chart_invariants.py`，以整盤驗證 US1 #4、#5。
-  - 只改性別時，只有大運方向、大運序列、起運與交運，以及流年歸屬改變，其餘欄位逐欄相同。
+- [x] T100 [P] [US6] 撰寫 `backend/tests/unit/bazi/test_chart_invariants.py`，以整盤驗證 US1 #4、#5。
+  - 只改性別時，只有大運方向、大運序列、起運與交運，以及流年歸屬改變，其餘欄位逐欄相同。流年筆數可因第 10 步結束年不同而不同（2026-12-21 裁決，見檔末 Phase 6 第二階段紀錄）。
   - 性別不參與任何其他計算。
   - `settings_applied` 完整。
   - 〔FR-041、FR-048；US1 #4、#5〕
-- [ ] T101 [US6] 確認 Red。
+- [x] T101 [US6] 確認 Red。
   - 在 `backend/src/hbof/bazi/domain/{geju,cong_huaqi}.py` 與 `backend/src/hbof/bazi/domain/tables/{geju,huaqi_months}.py` 建樁，執行 T087～T100 並記錄。T095 另以 `-m exhaustive` 執行。
 
 ### Implementation for User Story 6
@@ -791,9 +791,9 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 - [x] T106d [US7] 提前完成 T155、T157：依設定選表，T106c 轉綠，T050～T065 不退步。
   - 目的：T107 接上完整命盤後，這些設定不得回傳以預設值計算、卻標示為非預設設定的結果。
   - 〔FR-009、FR-010、FR-016、FR-040〕
-- [ ] T107 [US6] （2026-12-21 裁決二：只支援等級 A 單張完整四柱命盤。`assemble_bazi_chart` 入口在 `data_quality_grade` 非 A、`is_partial`、有 `candidates`、任一柱為 `null` 或 `moment_instants` 不只一筆時，明確拋 `NotImplementedError`（經既有 handler 為 500 `API_INTERNAL_ERROR`，不新增錯誤碼），並先寫測試鎖定；部分與候選命盤待 Phase 8（T141～T143），Phase 8 完成前不得對外開放或合併。）（2026-12-21 裁決：完成後把 `test_bazi_dayun_reference.py` 與 `test_bazi_material_cases.py` 改走 `BaziService.chart()`，並刪除 `BaziService.timeline`，不得留成無用的私有方法；領域層 `chart.build_timeline` 保留供 `assemble_bazi_chart` 呼叫。`timeline` 不寫進契約）在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
+- [x] T107 [US6] （2026-12-21 裁決二：只支援等級 A 單張完整四柱命盤。`assemble_bazi_chart` 入口在 `data_quality_grade` 非 A、`is_partial`、有 `candidates`、任一柱為 `null` 或 `moment_instants` 不只一筆時，明確拋 `NotImplementedError`（經既有 handler 為 500 `API_INTERNAL_ERROR`，不新增錯誤碼），並先寫測試鎖定；部分與候選命盤待 Phase 8（T141～T143），Phase 8 完成前不得對外開放或合併。）（2026-12-21 裁決：完成後把 `test_bazi_dayun_reference.py` 與 `test_bazi_material_cases.py` 改走 `BaziService.chart()`，並刪除 `BaziService.timeline`，不得留成無用的私有方法；領域層 `chart.build_timeline` 保留供 `assemble_bazi_chart` 呼叫。`timeline` 不寫進契約）在 `backend/src/hbof/bazi/domain/chart.py` 完成單張命盤組裝（所有區段，`result_kind=chart`），`BaziService.chart` 回傳完整結果，router 回 200。
   - 〔FR-053、FR-054；data-model §2.4、§2.5、§3.1〕
-- [ ] T108 [US6] 確認 US6 Green。
+- [x] T108 [US6] 確認 US6 Green。
   - T087～T100 全綠。
   - T095 以 `uv run pytest -m exhaustive` 執行一次並記錄耗時。
   - 先前 Story 與 Phase 2 的測試不退步，ruff 與 pyright 通過，記錄。
@@ -1888,4 +1888,34 @@ T095 用詞修正：「候選行數」改為「候選集合大小」（主所從
 - 從格化氣（Opus）：`test_cong_evidence` 26／26、`test_cong_evaluation` 39／39、`test_yinbi_validation` 39／40、`test_huaqi_evaluation` 18／18、`test_geju_content_scan` 17／19（通過者為「不得出現」類檢查），皆 `NotImplementedError`；T095 以 `-m exhaustive` 1／1。Green 142 passed；T095 計票 480,729／23,703／13,968、候選集合 387,053／125,260／6,087、墓庫排除標記 0。
 - 神煞替代設定（Opus，T106a）：`test_shensha_settings` 66／81（`NotImplementedError`；其餘 15 為預設對照組）。Green 81 passed；既有神煞測試零修改。
 - 主代理獨立重跑：完整 pytest 5990 passed、1 skipped、4 deselected；`-m exhaustive` 1 passed（230 秒）；ruff、ruff format、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`chart.py`、`models.py`、`codes.py`、contract、integration 零修改。
+
+### Phase 6 第二階段（T094、T096～T101、T107、T108）紀錄與裁決（2026-12-21）
+
+負責人於 2026-12-21 裁決：
+
+1. **`assemble_bazi_chart` 簽章**：接受新增 `moment` 與 `jie_interval_at`（由 application service 注入，符合原則 VIII 與共用曆法基礎層）。不在 python-interface 公開契約內，`BaziService.chart()` 不變，不需改契約或規則版本。
+2. **T100 性別不變式**：原預期「改性別後流年筆數相同」錯誤。依 FR-028、FR-029、FR-034、FR-048，性別只決定大運方向，但方向影響起運、交運與第 10 步結束年，流年筆數可以不同。改為：男女流年起年相同且等於出生所屬立春年；各自完整涵蓋至第 10 步結束年（含首尾、連續、無重複與缺漏）；共同年份除 `segments`、`is_change_year` 外逐欄相同；§18.1 示範盤男 1990–2097 共 108 筆、女 1990–2093 共 104 筆（字面量，由 US3 交運字面量手推）。獨立審查發現舊測試刪掉男盤最後一筆仍通過，已修補。
+3. **T099 確定性**：保留三組代表輸入各 1,000 次與 1900、2026、2099 三個凍結日期，PR CI 必跑，不得降次或改選跑。凍結時鐘固定測試本地時區為 UTC；修正 Windows 1900 年 OSError 22、2099 年末 `date.today()` 與 `datetime.now().date()` 不一致、無參數 `time.gmtime()` 等入口未涵蓋；補凍結正向驗證、離開後還原驗證與 `src/hbof/bazi/` 靜態掃描（不得讀系統時鐘）。`monotonic`、`perf_counter`、`process_time` 只量時長、不產生日期，不凍結。
+4. **T094 合成輸入**：接受以獨立腳本挑選能排出來源四柱的合成日期（provenance 標 `SYNTHETIC`，與真實出生資料區分；宣統例用 2086-02-22）。`material-19.1-yu-hede` 與 `spec-us6-table-b3` 在 UTC 下距小暑僅 45:30:36，改用 `Asia/Taipei`（同一鐘面 2047-07-05 06:00，距 53:30:36）。新增以獨立 `solar_terms.csv` 按實際時間差驗證每個合成輸入距最近「節」至少 48 小時的檢查；此檢查不取代 SC-003。
+
+T101 Red（組裝為 `NotImplementedError` 樁；無 ImportError 或收集錯誤）：
+
+| 測試檔 | 失敗／總數 | 原因 |
+|---|---|---|
+| `test_bazi_material_cases` | 28／56 | `NotImplementedError`（通過者為不經組裝的既有測試） |
+| `test_bazi_dayun_reference` | 120／164 | SC-005 參數組，`NotImplementedError` |
+| `test_contract_bazi_chart` | 7／10 | 斷言失敗：500 非 200 |
+| `test_bazi_http_service_parity` | 2／2 | 斷言失敗：500 非 200 |
+| `test_bazi_determinism` | 1 failed＋7 errors／8 | module fixture `NotImplementedError`；另 1 為 500≠200 |
+| `test_chart_invariants` | 6／6 | `NotImplementedError` |
+| `test_chart_assembly_guard` | 1／11 | 正向對照組失敗；10 個負向測試在樁上即通過（樁本就拋 `NotImplementedError`），無法 Red |
+
+- 化氣閘門 2 對照組（`test_huaqi_evaluation`，負責人建議補）：實作已存在，於實作後補寫，首次執行即 2 passed（辛卯 己亥 丁未 壬寅 → fail；辛卯 乙未 丁亥 壬寅 → pass）。
+- 裁決後補強的變異驗證：T100 暫改 `chart.py` 為「男盤刪最後一筆流年」得 11 failed／14 passed，還原後逐位元組相同、25 passed；另含 22 個測試內變異斷言。T094 兩例改回 UTC 時 48 小時檢查失敗（45:30:36），`Asia/Taipei` 通過。
+
+T107：`assemble_bazi_chart` 組裝等級 A 單張完整命盤，入口防呆（非 A、`is_partial`、有候選、缺柱、瞬間數 ≠ 1）拋 `NotImplementedError`，HTTP 為 500 `API_INTERNAL_ERROR`、本文不含輸入。FR-005 程式（`_deps`、`_subsume`、`_canonical_order`、`prune_unresolvable`、`extend_boundary_flags`）未修改。兩個參考測試改經 `BaziService.chart()` 取大運與流年（斷言不變），`BaziService.timeline` 已刪除；`chart.build_timeline` 保留。
+
+**已知限制**：T107 只支援等級 A 單張完整四柱；等級 B／C／D 部分命盤與跨節候選命盤待 Phase 8（T141～T143）。Phase 8 完成前不得對外開放或合併。
+
+T108 Green（主代理獨立重跑，裁決修補後）：完整 pytest 6200 passed、1 skipped、4 deselected（310 秒）；`-m exhaustive` 1 passed（217 秒）；ruff、ruff format（227 檔）、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`models.py`、`codes.py`、contracts、001 測試零修改。
 

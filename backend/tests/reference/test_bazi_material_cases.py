@@ -1,7 +1,10 @@
 """T052（FR-002、FR-006、FR-007；SC-001；US1 #1–#3）。
 T065（FR-013–024、FR-040、FR-044；SC-001；US2 #1–#4、#9–#11、#13）。
+T094（SC-001、SC-013；US6 #1、#4、#6–#11、#16–#19、表 B1–B3、R1–R10）：§19.1
+六例、spec 測試案例表與合成盤經 `BaziService.chart()` 整盤比對格局、從格與化氣。
 T079（SC-001、SC-004；US3 #1、#2）：§18.1 大運 10 步干支、起運與交運，經
-`BaziService.timeline`；起運與交運的預期值依 T076 的獨立折算函式，由
+`BaziService.chart()` 的 `dayun`、`liunian` 區段（T107 起；原經已刪除的
+`BaziService.timeline`）；起運與交運的預期值依 T076 的獨立折算函式，由
 `solar_terms.csv` 的 1990 立夏與芒種推得，另與 fixture 模組的手算字面量互相核對。
 
 以真實 `CalendarService` 取得四柱，再交給 `hbof.bazi.domain.pillars` 的建構函式。
@@ -17,19 +20,25 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import astuple
+from decimal import Decimal as D
 from pathlib import Path
 from typing import Final
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from hbof.bazi.application.service import build_bazi_service
+from hbof.bazi.application.service import BaziService, build_bazi_service
 from hbof.bazi.domain.codes import GrowthStage, NayinCode, PillarPosition, StemTenGod
 from hbof.bazi.domain.models import (
+    BaziChart,
     BaziChartInput,
     BaziEvidence,
+    CongEvaluation,
+    GateResult,
     PillarDetail,
     Pillars,
     ShenshaHit,
+    YinbiRoot,
 )
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
 from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
@@ -49,12 +58,13 @@ from hbof.calendar import (
     MinuteTime,
 )
 from tests.reference import bazi_material_cases as material
-from tests.reference._fixtures import ganzhi_index
+from tests.reference._fixtures import ganzhi_index, solar_terms
 from tests.reference.bazi_material_cases import (
     BAZI_MATERIAL_CASES,
     BaziMaterialCase,
     HitLiteral,
     PillarLiteral,
+    SourceKind,
 )
 from tests.reference.test_bazi_dayun_reference import check_timeline, ref_year_index
 
@@ -456,7 +466,7 @@ def test_demo_dayun_steps_qiyun_and_jiaoyun(
     date_text, time_text = DEMO.birth_local.split(" ")
     assert (date_text, time_text) == ("1990-05-15", "10:30")
     service = build_bazi_service(calendar_service)
-    dayun, liunian = service.timeline(
+    chart = service.chart(
         BaziChartInput(
             moment=BirthMomentInput(
                 calendar="gregorian",
@@ -467,7 +477,11 @@ def test_demo_dayun_steps_qiyun_and_jiaoyun(
             ),
             gender=gender,
         )
-    )
+    ).chart
+    assert chart is not None
+    assert chart.dayun is not None
+    assert chart.liunian is not None
+    dayun, liunian = chart.dayun, chart.liunian
     assert [step.ganzhi for step in dayun.steps] == [gz(label) for label in steps]
     # 年柱庚午（1990）；T076 獨立函式由 csv 推得全部起運、交運、年齡與年份欄位。
     expected = check_timeline(
@@ -488,3 +502,272 @@ def test_demo_dayun_steps_qiyun_and_jiaoyun(
         f"{expected.first_jiaoyun:%Y-%m-%d %H:%M}",
     )
     assert derived in hand
+
+
+# --- T094：US6 格局名稱、從格與化氣的整盤比對（SC-001、SC-013） ---------------------
+# 每盤經 `BaziService.chart()` 排出完整命盤，再逐項比對 fixture 字面量。字面量中的
+# `None`／`?` 表示來源未列，該項不比對。
+
+ELEMENTS: Final = "木火土金水"
+ROOT_GROUPS: Final = {"印": "resource", "比劫": "same"}
+GATE_MARKS: Final = {"✓": "pass", "✗": "fail"}
+GEJU_CASES: Final = material.GEJU_CASES
+
+
+def chart_input(case: BaziMaterialCase) -> BaziChartInput:
+    date_text, time_text = case.birth_local.split(" ")
+    date = dt.date.fromisoformat(date_text)
+    clock = dt.time.fromisoformat(time_text)
+    return BaziChartInput(
+        moment=BirthMomentInput(
+            calendar="gregorian",
+            gregorian_date=GregorianDateParts(date.year, date.month, date.day),
+            time=MinuteTime(hour=clock.hour, minute=clock.minute),
+            timezone=case.timezone,
+            settings=dict(BAZI_CALENDAR_DEFAULTS),
+        ),
+        gender={"男": "male", "女": "female"}[case.gender],
+        bazi_settings=dict(case.bazi_settings) or None,
+    )
+
+
+def full_chart(service: BaziService, case: BaziMaterialCase) -> BaziChart:
+    result = service.chart(chart_input(case))
+    assert result.result_kind == "chart"
+    assert result.candidates is None
+    assert result.chart is not None
+    return result.chart
+
+
+def _gate_states(gates: tuple[GateResult, ...]) -> str:
+    return "".join(
+        {"pass": "✓", "fail": "✗"}.get(gate.state.value, "·") for gate in gates
+    )
+
+
+def _check_marks(expected: str, actual: str) -> None:
+    assert len(expected) == len(actual)
+    for want, got in zip(expected, actual, strict=True):
+        if want != "?":
+            assert got == want, (expected, actual)
+
+
+def _roots(literals: tuple[material.RootLiteral, ...]) -> list[tuple[str, int, D]]:
+    return sorted(
+        (ROOT_GROUPS[r.group], ELEMENTS.index(r.element), r.weight) for r in literals
+    )
+
+
+def _actual_roots(roots: tuple[YinbiRoot, ...]) -> list[tuple[str, int, D]]:
+    return sorted((r.ten_god_group, r.element, r.root_weight) for r in roots)
+
+
+def _check_cong(row: CongEvaluation, literal: material.CongLiteral) -> None:
+    assert row.cong_type.value == literal.cong_type
+    if literal.label is not None:
+        assert row.label.value == literal.label
+    gates = row.gates
+    _check_marks(
+        literal.gates,
+        _gate_states((gates.a, gates.b, gates.c, gates.d, gates.e, gates.f, gates.g)),
+    )
+    values = row.evidence_values
+    if literal.f is not None:
+        assert values.f.value == literal.f
+    if literal.e is not None:
+        e = next(item for item in values.e if item.element == row.followed_element)
+        assert e.value == literal.e
+    if literal.followed_percent is not None:
+        assert values.followed_percent.percent == literal.followed_percent
+    if literal.support_percent is not None:
+        assert values.support_percent.percent == literal.support_percent
+    if literal.raw_roots is not None:
+        assert _actual_roots(values.raw_yinbi_roots) == _roots(literal.raw_roots)
+    if literal.validations is not None:
+        assert len(values.yinbi_validations) == len(literal.validations)
+        for actual, expected in zip(
+            values.yinbi_validations, literal.validations, strict=True
+        ):
+            assert actual.pairing_grade.value == expected.pairing_grade
+            if expected.conditions is not None:
+                main = tuple(
+                    c for c in actual.conditions if c.code.value[1:] in CONDITIONS
+                )
+                assert (
+                    "".join(
+                        {"pass": "✓", "fail": "✗"}.get(c.state.value, "·") for c in main
+                    )
+                    == expected.conditions
+                )
+            if expected.hua_root_weight is not None:
+                assert actual.hua_root_weight == expected.hua_root_weight
+            if expected.hua_e is not None:
+                assert actual.hua_e == expected.hua_e
+    if literal.after_roots is not None:
+        assert values.after_combination_yinbi_roots is not None
+        assert _actual_roots(values.after_combination_yinbi_roots) == _roots(
+            literal.after_roots
+        )
+    elif literal.validations is not None and not any(
+        v.pairing_grade == "transformation_success" for v in literal.validations
+    ):
+        # 只有合化成功才計算合化後印比透根（FR-027）。
+        assert values.after_combination_yinbi_roots is None
+    if literal.effective_source is not None:
+        assert values.effective_yinbi_roots.source.value == literal.effective_source
+    if literal.yin_trend is not None:
+        assert row.is_yin_stem_following_trend is literal.yin_trend
+
+
+# (1)(2)(3)(4)(5a)(5b)(6)(7)：條件代碼去掉前綴 c。
+CONDITIONS: Final = ("1", "2", "3", "4", "5a", "5b", "6", "7")
+
+
+def test_geju_case_sources_are_verbatim() -> None:
+    """四柱與預期的出處：`source_quote` 逐字出現在所引文件。"""
+    root = Path(__file__).resolve().parents[3]
+    for case in (*GEJU_CASES,):
+        expectation = case.expected_geju
+        assert expectation is not None
+        text = (root / expectation.source.source_file).read_text(encoding="utf-8")
+        assert expectation.source_quote in text, case.case_id
+    # §19.1 六例的四柱也逐字見於素材「從格與化氣門檻試算」表。
+    material_text = (root / material.BAZI_MATERIAL_FILE).read_text(encoding="utf-8")
+    for case in material.GEJU_MATERIAL_CASES:
+        assert f"| {' '.join(case.expected_pillars)} |" in material_text
+
+
+JIE_MARGIN: Final = dt.timedelta(hours=48)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [c for c in GEJU_CASES if c.provenance.kind is SourceKind.SYNTHETIC],
+    ids=lambda case: case.case_id,
+)
+def test_geju_synthetic_inputs_are_48_hours_from_jie(case: BaziMaterialCase) -> None:
+    """T094 合成輸入距最近「節」交接至少 48 小時。
+
+    以獨立的 `solar_terms.csv`（寿星，經 `tests.reference._fixtures` 讀取，不經被測
+    系統）比對實際時間差：鐘面讀數依 `zoneinfo` 換成 UTC 後與每個「節」的
+    `instant_utc` 相減，不只比日期。不取代 SC-003 獨立來源交叉核對。
+    """
+    birth_utc = (
+        dt.datetime.strptime(case.birth_local, "%Y-%m-%d %H:%M")
+        .replace(tzinfo=ZoneInfo(case.timezone))
+        .astimezone(dt.UTC)
+    )
+    nearest = min(
+        abs(row.instant_utc - birth_utc) for row in solar_terms() if row.is_jie
+    )
+    assert nearest >= JIE_MARGIN, (case.case_id, nearest)
+
+
+def test_jie_margin_check_uses_elapsed_time() -> None:
+    """自檢：2047-07-05 06:00 在 UTC 距小暑 45:30:36（不足），東八區 53:30:36。"""
+    xiaoshu = next(
+        row.instant_utc
+        for row in solar_terms()
+        if (row.year, row.term_code) == (2047, "xiaoshu")
+    )
+    utc = dt.datetime(2047, 7, 5, 6, 0, tzinfo=dt.UTC)
+    taipei = dt.datetime(2047, 7, 5, 6, 0, tzinfo=ZoneInfo("Asia/Taipei"))
+    assert xiaoshu - utc == dt.timedelta(hours=45, minutes=30, seconds=36)
+    assert xiaoshu - taipei == dt.timedelta(hours=53, minutes=30, seconds=36)
+
+
+@pytest.mark.parametrize("case", GEJU_CASES, ids=lambda case: case.case_id)
+def test_geju_whole_chart(
+    calendar_service: CalendarService, case: BaziMaterialCase
+) -> None:
+    expectation = case.expected_geju
+    assert expectation is not None
+    chart = full_chart(build_bazi_service(calendar_service), case)
+    pillars = tuple(
+        pillar_at(chart.pillars, position).ganzhi
+        for position in (
+            PillarPosition.YEAR,
+            PillarPosition.MONTH,
+            PillarPosition.DAY,
+            PillarPosition.HOUR,
+        )
+    )
+    assert pillars == tuple(gz(label) for label in case.expected_pillars)
+    assert chart.data_quality_grade.value == "A"
+    assert chart.is_partial is False
+    assert chart.undetermined_fields == ()
+    geju = chart.geju
+    assert geju is not None
+    assert geju.label_codes == ("TRADITIONAL_TERM", "CANDIDATE_NOT_CONCLUSION")
+    month_order = geju.month_order
+    assert month_order.basis is not None
+    assert month_order.basis.month_branch == pillars[1].branch
+    if expectation.month_order is not None:
+        assert tuple(n.value for n in month_order.names) == expectation.month_order
+        assert month_order.kind == (
+            "zaqi" if expectation.month_order == ("zaqi_ge",) else "named"
+        )
+    if expectation.zaqi is not None:
+        assert [
+            (c.ten_god.value, tuple(g.kind for g in c.grounds))
+            for c in geju.zaqi_candidates
+        ] == list(expectation.zaqi)
+
+    rows = geju.cong_evaluations
+    assert rows, "日主可判定時至少 1 筆從格判定（data-model §2.16）"
+    # 正格備選保留月令格局名稱或雜氣候選（FR-027）。
+    for row in rows:
+        assert row.regular_alternative.names == month_order.names
+        assert row.regular_alternative.zaqi is (month_order.kind == "zaqi")
+    if expectation.main_status is not None:
+        assert {row.main_status.value for row in rows} == {expectation.main_status}
+    if expectation.followers is not None:
+        actual: list[tuple[int, D]] = []
+        for row in rows:
+            e = next(
+                i for i in row.evidence_values.e if i.element == row.followed_element
+            )
+            actual.append((row.followed_element, e.value))
+        actual += [(p.element, p.e) for p in rows[0].parallel_followers]
+        assert [element for element, _ in actual] == [
+            ELEMENTS.index(element) for element, _ in expectation.followers
+        ]
+        for (_, got), (_, want) in zip(actual, expectation.followers, strict=True):
+            if want is not None:
+                assert got == want
+    for literal in expectation.cong:
+        (row,) = [
+            r for r in rows if r.followed_element == ELEMENTS.index(literal.element)
+        ]
+        _check_cong(row, literal)
+
+    if expectation.huaqi is not None:
+        assert len(geju.huaqi_evaluations) == len(expectation.huaqi)
+        for hua, want in zip(geju.huaqi_evaluations, expectation.huaqi, strict=True):
+            assert hua.partner.position == POSITIONS[want.partner_position]
+            assert hua.hua_element == ELEMENTS.index(want.hua_element)
+            assert hua.label.value == want.label
+            g = hua.gates
+            assert (
+                _gate_states((g.g1, g.g2, g.g3, g.g4, g.g5a, g.g5b, g.g6, g.g7))
+                == want.gates
+            )
+            assert (
+                hua.values.hua_root_weight,
+                hua.values.dm_same_element_weight,
+                hua.values.hua_e,
+            ) == (want.hua_root_weight, want.dm_same_element_weight, want.hua_e)
+
+    # US6 #8、#14：十神與干支關係不因判定改寫（FR-018）。
+    for position, ten_god in expectation.stem_ten_gods:
+        detail = pillar_at(chart.pillars, POSITIONS[position])
+        assert detail.stem_ten_god == STEM_TEN_GODS[ten_god]
+    for first, second in expectation.undetermined_combinations:
+        positions = (POSITIONS[first], POSITIONS[second])
+        (relation,) = [
+            r
+            for r in chart.relations.items
+            if r.type == "STEM_COMBINATION"
+            and tuple(m.position for m in r.members) == positions
+        ]
+        assert relation.transformation_status == "NOT_DETERMINED_IN_THIS_RULE_VERSION"

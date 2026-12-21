@@ -1,4 +1,4 @@
-"""BaZi application service (tasks T047, T085; FR-002–FR-004, FR-051, FR-053; R-05).
+"""BaZi application service (tasks T047, T107; FR-002–FR-004, FR-051, FR-053; R-05).
 
 Validates inputs in fixed FR-050 / R-05 order:
 1. gender required → `BAZI_GENDER_REQUIRED`
@@ -6,10 +6,8 @@ Validates inputs in fixed FR-050 / R-05 order:
 3. `bazi_settings` (alphabetical key order) → `BAZI_UNKNOWN_RULE_SETTING`
 4. fill explicit BaZi calendar defaults (FR-003) → `resolve_birth_moment`
    (propagating `CalendarError` unchanged, FR-004)
-5. delegate chart assembly to `hbof.bazi.domain.chart.assemble_bazi_chart` (stub in 2C).
-
-`timeline` runs the same steps 1–4, then hands `CalendarService.moment_instants` and
-`jie_interval_at` to the domain as callbacks (T085; R-07).
+5. delegate chart assembly to `hbof.bazi.domain.chart.assemble_bazi_chart`, handing
+   it the real instants of the window and `CalendarService.jie_interval_at` (R-07).
 
 Stateless, thread-safe, and never logs any input content.
 """
@@ -18,14 +16,12 @@ from __future__ import annotations
 
 import dataclasses
 
-from hbof.bazi.domain.chart import assemble_bazi_chart, build_timeline
+from hbof.bazi.domain.chart import assemble_bazi_chart
 from hbof.bazi.domain.codes import Gender
 from hbof.bazi.domain.models import (
     BaziChartInput,
     BaziChartResult,
     BaziRuleSettings,
-    DayunTimeline,
-    LiunianEntry,
 )
 from hbof.bazi.domain.rule_version import BAZI_RULE_VERSION
 from hbof.bazi.domain.settings import (
@@ -62,27 +58,10 @@ class BaziService:
         instants = self._calendar.moment_instants(moment)
         return assemble_bazi_chart(
             calendar_result=calendar_result,
+            moment=moment,
             instants=instants,
             gender=gender,
             settings=bazi_settings,
-        )
-
-    def timeline(
-        self, inp: BaziChartInput
-    ) -> tuple[DayunTimeline, tuple[LiunianEntry, ...]]:
-        """Dayun timeline and Liunian list of a grade A input (T085).
-
-        Same validation and calendar errors as `chart`. Grade B/C/D windows, missing
-        year or month pillars and candidate charts are not handled yet (`ValueError`
-        from the domain; T137, T142).
-        """
-        gender, bazi_settings, moment = self._validated(inp)
-        return build_timeline(
-            calendar_result=self._calendar.resolve_birth_moment(moment),
-            moment=moment,
-            gender=gender,
-            settings=bazi_settings,
-            moment_instants=self._calendar.moment_instants,
             jie_interval_at=self._calendar.jie_interval_at,
         )
 

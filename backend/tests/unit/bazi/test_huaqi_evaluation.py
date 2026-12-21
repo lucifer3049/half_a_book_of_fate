@@ -228,3 +228,36 @@ def test_label_with_undeterminable_gates(
     pattern: str, expected: LabelOutcome[HuaqiLabel]
 ) -> None:
     assert huaqi_label(_gates(pattern)) == expected
+
+
+# 閘門 2（成局路徑）對照組：於實作後補寫（負責人建議，2026-12-21），首次執行結果
+# 照實記入 tasks.md「Phase 6」紀錄，不屬紅燈先行。data-model §2.20：閘門 2「成局」
+# 採素材 §10.3——三支俱全，且化神得令或透干。兩盤都是丁日、時干壬（丁壬化木），
+# 月支亥或未不在化木月（寅卯），地支亥卯未三支俱全；差別只在有無木干透出。
+# 辛卯 己亥 丁未 壬寅：天干辛、己、丁、壬無木 → 不成局 → 閘門 2 未通過。
+# 辛卯 乙未 丁亥 壬寅：月干乙木透 → 成局 → 閘門 2 通過。
+# （辛年五虎遁庚寅起：亥月己亥、未月乙未；丁日五鼠遁庚子起：寅時壬寅。）
+@pytest.mark.parametrize(
+    ("text", "state", "values"),
+    [
+        (
+            "辛卯 己亥 丁未 壬寅",
+            F,
+            {"month_branch": 11, "in_hua_months": False, "formed_ju": False},
+        ),
+        (
+            "辛卯 乙未 丁亥 壬寅",
+            P,
+            {"month_branch": 7, "in_hua_months": False, "formed_ju": True},
+        ),
+    ],
+    ids=["no-hua-stem-fail", "hua-stem-transparent-pass"],
+)
+def test_gate_2_formation_needs_season_or_transparent_hua_stem(
+    text: str, state: GateState, values: dict[str, object]
+) -> None:
+    (evaluation,) = huaqi_evaluations(chart(text), ALT)
+    assert evaluation.partner == StemAt(8, HOUR)
+    assert evaluation.hua_element == WOOD
+    assert evaluation.gates.g2.state is state
+    assert evaluation.gates.g2.values == values

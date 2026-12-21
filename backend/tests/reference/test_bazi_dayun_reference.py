@@ -3,7 +3,8 @@
 追溯：FR-029、FR-030；SC-004、SC-005；US3 #6、#15、#16；OD-05；R-07、R-13；
 Edge Cases「出生時刻恰等於節交接分鐘」「支援範圍端點」。
 
-被測對象是 service 層：`BaziService.timeline`（T085）回傳大運時間軸與流年清單；
+被測對象是 service 層：`BaziService.chart()` 的 `dayun`、`liunian` 區段（T107 起；
+原經已刪除的 `BaziService.timeline`，T085）；
 SC-005 的四柱、月柱衍生欄位與五行分佈另以真實 `CalendarService` 的曆法結果交給
 `build_pillars`、`build_five_element_distribution`（與 T052、T065 相同路徑）。
 
@@ -28,7 +29,9 @@ US3 #16 的五種距離：當地整分鐘輸入只能經由帶秒的歷史偏移
 SC-005：`SC005_YEARS` 各年所有 `rounding_ambiguous = false` 的「節」（含 1900、1901、
 2099、2100 年），以 `UTC` 時區（無夏令時間，鐘面即絕對時刻）在交接前後各 1 分鐘、
 立春與農曆兩種年界、男女兩種性別排盤。農曆年界的年柱以
-`lunar_month_starts_shouxing.csv` 的正月初一推得。格局名稱由 Phase 6 的 T096 補上。
+`lunar_month_starts_shouxing.csv` 的正月初一推得。T096（Phase 6）補「格局名稱」：
+經 `BaziService.chart()` 取月令格局，預期值由 `ref_geju`（T087 的 120 組字面量名稱表
+與 §4.1 字面量藏干表，依 FR-025、FR-026 推得）獨立算出，另核對所據月支與月柱一致。
 """
 
 from __future__ import annotations
@@ -306,6 +309,112 @@ def ref_five_elements(indices: tuple[int, int, int, int]) -> tuple[list[int], in
     return units, sum(units)
 
 
+# 月令格局基礎名稱表（T096）：逐字抄自 T087 `test_geju_names.py` 的 120 組字面量
+# （10 天干 × 子…亥；月支藏干皆不透、月支不成局；FR-025 順序與兩項例外已展開）。
+# 代碼省略 `_ge` 字尾。
+REF_GEJU_BASE: Final = {
+    "甲": (
+        "zhengyin zaqi jianlu yueren zaqi shishen "  # 子丑寅卯辰巳
+        "shangguan zaqi qisha zhengguan zaqi pianyin"  # 午未申酉戌亥
+    ),
+    "乙": (
+        "pianyin zaqi yuejie jianlu zaqi shangguan "  # 子丑寅卯辰巳
+        "shishen zaqi zhengguan qisha zaqi zhengyin"  # 午未申酉戌亥
+    ),
+    "丙": (
+        "zhengguan zaqi pianyin zhengyin zaqi jianlu "  # 子丑寅卯辰巳
+        "yueren zaqi piancai zhengcai zaqi qisha"  # 午未申酉戌亥
+    ),
+    "丁": (
+        "qisha zaqi zhengyin pianyin zaqi yuejie "  # 子丑寅卯辰巳
+        "jianlu zaqi zhengcai piancai zaqi zhengguan"  # 午未申酉戌亥
+    ),
+    "戊": (
+        "zhengcai yuejie qisha zhengguan zaqi jianlu "  # 子丑寅卯辰巳
+        "yueren yuejie shishen shangguan zaqi piancai"  # 午未申酉戌亥
+    ),
+    "己": (
+        "piancai zaqi zhengguan qisha yuejie zhengyin "  # 子丑寅卯辰巳
+        "jianlu zaqi shangguan shishen yuejie zhengcai"  # 午未申酉戌亥
+    ),
+    "庚": (
+        "shangguan zaqi piancai zhengcai zaqi qisha "  # 子丑寅卯辰巳
+        "zhengguan zaqi jianlu yueren zaqi shishen"  # 午未申酉戌亥
+    ),
+    "辛": (
+        "shishen zaqi zhengcai piancai zaqi zhengguan "  # 子丑寅卯辰巳
+        "qisha zaqi yuejie jianlu zaqi shangguan"  # 午未申酉戌亥
+    ),
+    "壬": (
+        "yueren zaqi shishen shangguan zaqi piancai "  # 子丑寅卯辰巳
+        "zhengcai zaqi pianyin zhengyin zaqi jianlu"  # 午未申酉戌亥
+    ),
+    "癸": (
+        "jianlu zaqi shangguan shishen zaqi zhengcai "  # 子丑寅卯辰巳
+        "piancai zaqi zhengyin pianyin zaqi yuejie"  # 午未申酉戌亥
+    ),
+}
+REF_ZAQI_BRANCHES: Final = "辰戌丑未"
+# FR-016 三合、三會（三支俱全）與局五行（木火土金水 0–4）。
+REF_JU: Final = (
+    ("申子辰", 4),
+    ("亥卯未", 0),
+    ("寅午戌", 1),
+    ("巳酉丑", 3),
+    ("寅卯辰", 0),
+    ("巳午未", 1),
+    ("申酉戌", 3),
+    ("亥子丑", 4),
+)
+
+
+def ref_geju(indices: tuple[int, int, int, int]) -> tuple[str, tuple[str, ...]]:
+    """FR-025、FR-026：月令格局 `(kind, names)`。
+
+    1–3. 建祿、月刃、月劫照基礎表。4. 辰戌丑未為雜氣；土日主本氣劫財（基礎表為
+    月劫）時先找透干、會支候選，有比劫以外的候選才改列雜氣。5. 正格八格：本氣透
+    依本氣；本氣不透時取透出的非比劫中氣、餘氣（並透者依藏干次序並列）；都不透依本氣。
+    """
+    year, month, day, hour = indices
+    day_stem = day % 10
+    month_branch = REF_BRANCHES[month % 12]
+    base = REF_GEJU_BASE[REF_STEMS[day_stem]].split()[month % 12]
+    visible = {year % 10, month % 10, hour % 10}
+    hidden = [REF_STEMS.index(stem) for stem, _, _ in REF_HIDDEN[month_branch]]
+    if base in ("jianlu", "yueren") or (
+        base == "yuejie" and month_branch not in REF_ZAQI_BRANCHES
+    ):
+        return "named", (f"{base}_ge",)
+    if base == "zaqi":
+        return "zaqi", ("zaqi_ge",)
+    if base == "yuejie":  # 土日主雜氣月例外
+        branches = {REF_BRANCHES[index % 12] for index in indices}
+        candidates = {stem for stem in hidden if stem in visible}
+        for members, element in REF_JU:
+            if month_branch in members and set(members) <= branches:
+                candidates |= {stem for stem in hidden if stem // 2 == element}
+        if any(
+            ref_ten_god(day_stem, stem) not in ("bijian", "jiecai")
+            for stem in candidates
+        ):
+            return "zaqi", ("zaqi_ge",)
+        return "named", ("yuejie_ge",)
+    benqi, *others = hidden
+    if benqi not in visible:
+        transparent = [
+            stem
+            for stem in others
+            if stem in visible
+            and ref_ten_god(day_stem, stem) not in ("bijian", "jiecai")
+        ]
+        if transparent:
+            return "named", tuple(
+                f"{ref_ten_god(day_stem, stem)}_ge" for stem in transparent
+            )
+    assert ref_ten_god(day_stem, benqi) == base
+    return "named", (f"{base}_ge",)
+
+
 def ref_convert(seconds: int, conversion: str) -> tuple[int, tuple[int, int, int, int]]:
     """FR-029：回傳 (對外分鐘差, (年, 月, 天, 小時))。"""
     if conversion == "minute":
@@ -564,13 +673,17 @@ def run_timeline(
     conversion: str = "minute",
     year_boundary: str = "lichun",
 ) -> tuple[DayunTimeline, tuple[LiunianEntry, ...]]:
-    return service.timeline(
+    chart = service.chart(
         BaziChartInput(
             moment=moment_input(local, timezone, year_boundary),
             gender=gender,
             bazi_settings={"qiyun_conversion": conversion},
         )
-    )
+    ).chart
+    assert chart is not None
+    assert chart.dayun is not None
+    assert chart.liunian is not None
+    return chart.dayun, chart.liunian
 
 
 def resolve(
@@ -1031,6 +1144,24 @@ def test_sc005_jie_handover_consistency(
             for element, points in enumerate(units)
         ]
 
+        # 格局名稱（SPEC-004、T096）：測試內獨立推得；所據月支與同盤月柱一致。
+        chart = bazi_service.chart(
+            BaziChartInput(
+                moment=moment_input(clock_local, "UTC", year_boundary), gender="male"
+            )
+        ).chart
+        assert chart is not None
+        assert chart.geju is not None
+        month_order = chart.geju.month_order
+        kind, names = ref_geju(indices)
+        assert (month_order.kind, tuple(n.value for n in month_order.names)) == (
+            kind,
+            names,
+        )
+        assert month_order.basis is not None
+        assert month_order.basis.month_branch == month_index % 12
+        assert _detail(chart.pillars, 1).ganzhi.index == month_index
+
         for gender in ("male", "female"):
             dayun, liunian = run_timeline(
                 bazi_service, clock_local, "UTC", gender, year_boundary=year_boundary
@@ -1049,3 +1180,36 @@ def test_sc005_jie_handover_consistency(
             assert dayun.direction_basis.year_stem == _detail(pillars, 0).ganzhi.stem
             step_one = dayun.steps[0].ganzhi.index
             assert step_one in {(month_index + 1) % 60, (month_index - 1) % 60}
+
+
+def test_ref_geju_base_table_is_t087_literal() -> None:
+    """`REF_GEJU_BASE` 與 T087 字面量表逐格相同（防抄寫錯誤；兩者皆為字面量）。"""
+    from tests.unit.bazi import test_geju_names
+
+    table = test_geju_names._BASE_GEJU_NAMES  # noqa: SLF001
+    assert [
+        [f"{name}_ge" for name in REF_GEJU_BASE[stem].split()] for stem in REF_STEMS
+    ] == [list(row) for row in table]
+
+
+@pytest.mark.parametrize(
+    ("pillars", "expected"),
+    [
+        # FR-025 第 5 項與 US6 #1：§18.1 巳中庚透（比肩）不取，仍為七殺格。
+        ("庚午 辛巳 庚辰 辛巳", ("named", ("qisha_ge",))),
+        # US6 #7：寅本氣甲不透、中氣丙透年干 → 偏財格。
+        ("丙午 庚寅 壬午 壬寅", ("named", ("piancai_ge",))),
+        # US6 #4：未月雜氣。
+        ("壬寅 丁未 己卯 乙亥", ("zaqi", ("zaqi_ge",))),
+        # US6 #5：戊日丑月時干癸透 → 雜氣；丑中無透無會 → 月劫格。
+        ("甲子 丁丑 戊午 癸丑", ("zaqi", ("zaqi_ge",))),
+        ("甲子 丁丑 戊午 戊午", ("named", ("yuejie_ge",))),
+    ],
+)
+def test_ref_geju_spec_examples(
+    pillars: str, expected: tuple[str, tuple[str, ...]]
+) -> None:
+    """`ref_geju` 自檢：以 spec 字面量例子核對參考函式本身。"""
+    indices = tuple(ref_label_index(label) for label in pillars.split())
+    assert len(indices) == 4
+    assert ref_geju((indices[0], indices[1], indices[2], indices[3])) == expected
