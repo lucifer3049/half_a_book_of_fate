@@ -132,7 +132,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
       </label>
     </fieldset>
 
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="大運表（可水平捲動）">
       <table class="dayun__table">
         <caption class="sr-only">
           大運各步與童限

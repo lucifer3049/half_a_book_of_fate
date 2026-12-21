@@ -25,13 +25,18 @@ export interface BirthSummaryProps {
 
 const props = defineProps<BirthSummaryProps>();
 
+/** 後端 ISO 時刻只把 `T` 換成空格以便閱讀，值不變、不做時區或日期運算。 */
+function readableIso(value: string): string {
+  return value.replace('T', ' ');
+}
+
 const gregorianDisplay = computed(() => {
   const { moment } = props.calendar;
   if (moment.kind === 'instant' && moment.clock_local) {
-    return moment.clock_local;
+    return readableIso(moment.clock_local);
   }
   if (moment.window_start_utc && moment.window_end_utc) {
-    return `${moment.window_start_utc} ～ ${moment.window_end_utc}`;
+    return `${readableIso(moment.window_start_utc)} ～ ${readableIso(moment.window_end_utc)}`;
   }
   return props.calendar.judgment_date ?? '無法判定';
 });

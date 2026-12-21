@@ -77,7 +77,7 @@ function formatXunVoid(xun: XunVoid): string {
       </span>
     </div>
 
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="四柱表（可水平捲動）">
       <table class="pillars-table">
         <caption class="sr-only">
           八字四柱明細

@@ -893,7 +893,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 對照表列出 SC-015 的每個區塊與互動，以及對應的測試檔（含 US5、US7 會補上的項目，先標為待補）。
   - spec 檢查每一列指向的檔案都存在，且沒有「待補」殘留。這項在 US7 結束時才全綠，期間的紅燈須如實記錄。
   - 〔SC-015；R-18〕
-- [ ] T120 [P] [US4] 撰寫 `frontend/tests/e2e/flows.spec.ts`，對真實後端執行。
+- [x] T120 [P] [US4] 撰寫 `frontend/tests/e2e/flows.spec.ts`，對真實後端執行。
   - US4 #1：完整排盤，1990-05-15 10:30、Asia/Taipei、男。
   - US4 #2：8／10 步切換時，網路面板沒有新請求。
   - US4 #3：流年選 2006 與 1994。
@@ -902,13 +902,13 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US4 #7：可由真實輸入觸發的錯誤碼，例如 `CAL_ZI_HOUR_UNSPECIFIED`。
   - US4 #11：擴充神煞與童子煞。
   - 〔FR-055、FR-062；SC-016；US4 #1–#3、#6、#7、#11〕
-- [ ] T121 [P] [US4] 撰寫 `frontend/tests/e2e/a11y.spec.ts` 與 `frontend/tests/e2e/responsive.spec.ts`。
+- [x] T121 [P] [US4] 撰寫 `frontend/tests/e2e/a11y.spec.ts` 與 `frontend/tests/e2e/responsive.spec.ts`。
   - 以 axe 掃描空白表單、表單錯誤、完整命盤、錯誤畫面四種狀態，嚴重與重大違規為 0。部分命盤與候選命盤兩種狀態在 US5 補上。
   - US4 #8：只用鍵盤完成「填表 → 送出 → 切換步數 → 檢視流年」，焦點可見且順序合理。
   - 驗證 `prefers-reduced-motion`。
   - US4 #9：360 px 與 1280 px 下內容不截斷，沒有整頁水平捲動。
   - 〔FR-067、FR-068；SC-017、SC-018；US4 #8、#9〕
-- [ ] T122 [P] [US4] 撰寫 `frontend/tests/e2e/privacy.spec.ts` 與 `frontend/tests/e2e/content-scan.spec.ts`。
+- [x] T122 [P] [US4] 撰寫 `frontend/tests/e2e/privacy.spec.ts` 與 `frontend/tests/e2e/content-scan.spec.ts`。
 
   privacy（US4 #10）：
   - 以可辨識的合成金絲雀出生資料執行。
@@ -922,7 +922,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 每項神煞都附中性說明。
 
   〔FR-059、FR-065、FR-069；SC-019、SC-020、SC-021；US4 #4、#10；OD-03；R-16〕
-- [ ] T123 [US4] 確認 Red。
+- [x] T123 [US4] 確認 Red。
   - 在 `frontend/src/{api/client.ts,stores/chart.ts,stores/viewPrefs.ts,labels/index.ts,router.ts,pages/BaziPage.vue}` 與 `frontend/src/components/bazi/` 下建立元件空殼：只有 props 型別，不渲染內容；函式 `throw new Error('not implemented')`。
   - 執行 `corepack pnpm test` 與 `corepack pnpm test:e2e` 並記錄。
 
@@ -956,7 +956,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 寬表格只在自身容器內捲動。
   - `BoundaryNotices.vue` 依 `src/labels/` 的 38 項 pointer 繁中標籤顯示 `bazi_affected_fields`（data-model §2.26.2）。
   - 〔FR-058、FR-061、FR-064、FR-066、FR-067、FR-068〕
-- [ ] T134 [US4] 確認 US4 Green。
+- [x] T134 [US4] 確認 US4 Green。
   - 依序執行 `typecheck`、`lint`、`format:check`、`test`。
   - 執行 `gen:api` 後 `git diff --exit-code src/api/schema.gen.ts` 無差異（以 TS 6.0.3 驗證）。
   - 執行 `build` 與 `test:e2e`。
@@ -1962,4 +1962,19 @@ Green（主代理獨立重跑）：`typecheck`、`lint`（`--max-warnings 0`）�
 - **favicon**：`index.html` 加 `<link rel="icon" href="/art/lotus.svg">`（同源），消除 `/favicon.ico` 404。
 - **瀏覽器驗收**（真實後端＋`vite preview`，§18.1 1990-05-15 10:30 Asia/Taipei 男）：四柱庚午、辛巳、庚辰、辛巳；`.mod-head::before` 背景為 `gorge.webp`（200）、opacity 0.42、雙層遮罩生效；`.ink header::before` 的 `lotus.svg` 生效；主控台 0 錯誤 0 警告；1280 px 與 360 px 皆無整頁水平捲動。
 - 本機啟動後端需 `HBOF_EPHEMERIS_PATH`（`backend/.cache/ephemeris/de440s.bsp`）；`playwright.config.ts` 的 webServer 未設定此變數，T120 執行 E2E 時須處理。
+
+### Phase 7 第三批（T120～T123、T134）紀錄（2026-12-21）
+
+- **T123 Red（照實記錄）**：E2E 於元件實作後補寫，以暫時空殼頁觀察 Red。`BaziPage.vue` 暫改為 `<template><div /></template>` 並重新 build：24／24 失敗（flows 7/7、a11y 6/6、responsive 6/6、privacy 1/1、content-scan 4/4），原因皆為找不到 h1「八字命盤」的斷言失敗，後端與 preview 正常啟動。還原後 `git diff --exit-code src/pages/BaziPage.vue` exit 0。
+- **E2E 發現並修正的產品缺陷**：axe `scrollable-region-focusable`（serious）——大運表的水平捲動容器鍵盤無法到達。大運、四柱、十神計數三個寬表格容器加 `tabindex="0" role="region" aria-label="…表（可水平捲動）"`；修前「完整命盤」axe 測試失敗，修後通過，元件測試仍全綠。
+- **BirthSummary 國曆時刻**（主代理審查發現）：原顯示 ISO 字串，改為只把 `T` 換成空格（不改值、不做時區計算）；先補斷言得 Red 1/4，修後 4/4。
+- `playwright.config.ts`：webServer 加 `HBOF_EPHEMERIS_PATH`（相對 config 換算的 `backend/.cache/ephemeris/de440s.bsp` 絕對路徑），其餘設定未動。
+- `.prettierignore` 加 `test-results/`、`playwright-report/`（負責人 2026-12-21 核准；與 .gitignore、eslint 一致，避免 E2E 失敗產物讓 format:check 失敗）。
+- **瀏覽器**：Playwright 1.66.1 需 chromium build 1260，本機原只有 1228～1248。負責人 2026-12-21 授權由主代理執行 `corepack pnpm exec playwright install chromium`（下載到使用者快取，不動專案依賴）。安裝前曾以 scratchpad 的 Edge 包裝設定跑通 24／24（不在 repo）。
+- **axe**：空白表單、表單錯誤、完整命盤（10 步）、錯誤畫面四態，critical 與 serious 違規皆 0。
+- **隱私**（合成金絲雀 1987-11-23 04:56、Asia/Taipei、經度 121.4321、女）：金絲雀只出現在 `POST /api/v1/bazi/chart` 請求本文與畫面命盤內容；網址、history.state、localStorage、IndexedDB、cookie、主控台、其他請求皆 0；sessionStorage 只有 vue-router 的 `vue-router:scroll={}`；全部同源，無 Google Fonts；`securitypolicyviolation` 為 0；重新整理後表單與命盤清空。
+- **規格未明而由實作訂定**：headless 下原生 `<input type="time">` 收不到合成按鍵，鍵盤測試的時間欄改用 `fill()`，仍斷言 Tab 可到達（原生時間元件的實體鍵盤操作待人工驗收）；`CAL_ZI_HOUR_UNSPECIFIED` 與 `BAZI_GENDER_REQUIRED` 以 `page.route` 改寫請求本文觸發，另以真實輸入觸發 `CAL_INVALID_DATETIME` 與 `CAL_AMBIGUOUS_LOCAL_TIME`；禁用字串依 FR-059 另加強弱、旺衰、身強、身弱、成敗、怎麼看這張盤、解讀，神煞區另掃 SC-021 恐慌用語。
+- **已知限制**：表單選「只知時辰」或「時辰不詳」時後端回 500 `API_INTERNAL_ERROR`（T107 裁決二，待 Phase 8）。E2E 約送 20 次命盤請求，目前單一 worker 在速率限制內；CI 若改多 worker 可能觸發 `BAZI_RATE_LIMITED`。
+
+T134 Green（主代理獨立重跑）：`typecheck`、`lint`、`format:check` exit 0；`test` 23 檔 337 passed、2 failed（T119 依設計的紅燈，US5、US7 待補）；`gen:api` 後 `git diff --exit-code src/api/schema.gen.ts` exit 0（TS 6.0.3）；`build` exit 0；正式 `test:e2e` 24 passed、exit 0。
 

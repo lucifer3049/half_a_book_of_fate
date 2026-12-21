@@ -5,6 +5,18 @@ const PREVIEW_HOST = '127.0.0.1';
 const PREVIEW_PORT = 4173;
 const PREVIEW_ORIGIN = `http://${PREVIEW_HOST}:${PREVIEW_PORT}`;
 
+/**
+ * Absolute filesystem path of a file given relative to this config file. Uses only the
+ * URL API (no Node type dependency); strips the leading slash of Windows drive paths.
+ */
+function pathFromConfig(relative: string): string {
+  const pathname = decodeURIComponent(new URL(relative, import.meta.url).pathname);
+  return /^\/[A-Za-z]:\//.test(pathname) ? pathname.slice(1) : pathname;
+}
+
+// The backend refuses to start without the local DE440s ephemeris (never committed, R-05).
+const EPHEMERIS_PATH = pathFromConfig('../backend/.cache/ephemeris/de440s.bsp');
+
 export default defineConfig({
   testDir: 'tests/e2e',
   retries: 0,
@@ -27,6 +39,7 @@ export default defineConfig({
       env: {
         HBOF_ENV: 'development',
         HBOF_CORS_ALLOWED_ORIGINS: PREVIEW_ORIGIN,
+        HBOF_EPHEMERIS_PATH: EPHEMERIS_PATH,
       },
     },
     {

@@ -32,6 +32,9 @@ describe('BirthSummary (T114 / FR-058)', () => {
     expect(text).toContain('1990-05-15');
     expect(text).toContain('10:30');
     expect(text).toContain('+08:00');
+    // 國曆時刻只把 ISO 的 `T` 換成空格，值不變、不做時區計算。
+    expect(text).toContain('1990-05-15 10:30:00+08:00');
+    expect(text).not.toContain('1990-05-15T10:30:00+08:00');
     expect(text).toContain('巳時');
     expect(text).toContain('當地標準時間');
     expect(text).toContain('庚午');

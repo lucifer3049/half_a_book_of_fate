@@ -39,7 +39,13 @@ function statusSummary(item: TenGodStatus): string {
       <span>加權與不加權分欄</span>
     </div>
 
-    <div v-if="tenGodCounts" class="table-scroll">
+    <div
+      v-if="tenGodCounts"
+      class="table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="十神計數表（可水平捲動）"
+    >
       <table class="tengod-table">
         <caption class="sr-only">
           十神加權與不加權計數
