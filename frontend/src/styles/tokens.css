@@ -1,0 +1,74 @@
+/*
+ * Design tokens for the BaZi chart page (tasks T124; OD-03, FR-067, R-15).
+ * Ported from preview/tang.css and preview/module.css (BaZi subset only).
+ * Self-hosted fonts: only the weights actually used on the BaZi page are imported.
+ */
+@import '@fontsource/iansui/400.css';
+@import '@fontsource/noto-serif-tc/400.css';
+@import '@fontsource/noto-serif-tc/600.css';
+
+:root {
+  /* Typography */
+  --serif: 'Noto Serif TC', 'Songti TC', serif;
+  --hand: 'Iansui', 'KaiTi', serif;
+  --sans: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+
+  /* Ink-scroll palette (WCAG 2.2 AA verified: normal text >= 4.5:1, UI borders >= 3:1) */
+  --paper: #f3f2eb;
+  --panel: #fbfaf5;
+  --surface: #ffffff;
+  --soft: #e8ece6;
+  --pill: #f1eee5;
+  --highlight-bg: #eef2ee;
+  --tag-bg: #faf3e4;
+  --disabled-bg: #eeece5;
+  --disabled-text: #5c635c;
+
+  --ink: #344747;
+  --body: #2f3e3e;
+  --heading: #2c4646;
+  --muted: #56625f;
+
+  --accent: #914d40;
+  --accent-hover: #7a3e33;
+  --accent-ink: #fff8e9;
+
+  --jade: #37595a;
+  --jade-ink: #fffaf0;
+
+  /* --gilt is decorative (dividers/borders); use --gilt-text for AA text contrast */
+  --gilt: #b18a56;
+  --gilt-text: #6b5530;
+
+  --line: #d9d1bf;
+  --control-border: #8c8372;
+
+  --error: #8b2c22;
+  --error-bg: #fdf2f0;
+  --error-border: #b84a3d;
+
+  --notice-bg: #f6edd9;
+  --notice-border: #c3a367;
+  --notice-text: #5c4a2a;
+
+  /* Five elements (each >= 5.1:1 on paper/panel/surface; always paired with text labels) */
+  --wood: #3f6b4b;
+  --fire: #9a3d31;
+  --earth: #7d5a2c;
+  --metal: #6a6150;
+  --water: #345673;
+
+  /* Surfaces & ornament */
+  --sky: linear-gradient(105deg, #f5f0e9 0%, #f1ede8 34%, #e6e5e7 68%, #d3dce1 100%);
+  --brocade: url('/art/lotus.svg');
+  --head-art: url('/art/gorge.webp');
+
+  /* Radii, elevation & focus */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-panel: 0 1px 0 #ffffff inset, 0 10px 30px #34474712;
+  --shadow-action: 0 5px 16px #723c2d1a;
+  --focus-ring: 2px solid var(--jade);
+}

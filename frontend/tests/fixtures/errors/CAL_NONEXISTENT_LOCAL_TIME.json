@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "CAL_NONEXISTENT_LOCAL_TIME",
+    "message": "The local time does not exist in the time zone.",
+    "details": {
+      "offset_before": "+08:00",
+      "offset_after": "+09:00",
+      "gap_minutes": 60
+    },
+    "request_id": "fixture0000000000000000000000005"
+  }
+}

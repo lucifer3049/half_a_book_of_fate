@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_INSUFFICIENT_INPUT",
+    "message": "The input is insufficient for a calendar result.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000012"
+  }
+}

@@ -11,7 +11,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config --max-warnings 0 .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",

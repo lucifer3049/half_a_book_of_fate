@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#c99b4d" stroke-width=".75" fill="none">
+  <defs>
+    <g id="leaf">
+      <path d="M0-6C-5-15-16-16-11-28Q-7-33-5-27Q0-30 0-39Q0-30 5-27Q7-33 11-28C16-16 5-15 0-6Z"/>
+      <path d="M0-11C-1-17-10-18-7-24Q-1-21 0-29Q1-21 7-24C10-18 1-17 0-11Z"/>
+      <path d="M10-26Q11-37 19-40Q22-28 12-22M0-40V-50"/>
+      <circle cx="0" cy="-44" r="2"/>
+    </g>
+    <g id="bloom"><use href="#leaf"/><use href="#leaf" transform="rotate(45)"/><use href="#leaf" transform="rotate(90)"/><use href="#leaf" transform="rotate(135)"/></g>
+  </defs>
+  <g transform="translate(50 50)"><circle r="6"/><circle r="3"/><use href="#bloom"/><use href="#bloom" transform="rotate(180)"/></g>
+  <path d="M0 0Q20 2 17 12T0 25Q2 14 9 13M100 0Q80 2 83 12T100 25Q98 14 91 13M0 100Q20 98 17 88T0 75Q2 86 9 87M100 100Q80 98 83 88T100 75Q98 86 91 87"/>
+</svg>

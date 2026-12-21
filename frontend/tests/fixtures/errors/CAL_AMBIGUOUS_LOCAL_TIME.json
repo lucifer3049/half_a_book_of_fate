@@ -1,0 +1,21 @@
+{
+  "error": {
+    "code": "CAL_AMBIGUOUS_LOCAL_TIME",
+    "message": "The local time occurs twice in the time zone; specify the occurrence.",
+    "details": {
+      "candidates": [
+        {
+          "occurrence": "first",
+          "utc_offset": "+09:00",
+          "is_dst": true
+        },
+        {
+          "occurrence": "second",
+          "utc_offset": "+08:00",
+          "is_dst": false
+        }
+      ]
+    },
+    "request_id": "fixture0000000000000000000000006"
+  }
+}

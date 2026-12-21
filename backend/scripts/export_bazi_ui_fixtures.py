@@ -1,0 +1,260 @@
+"""Export the BaZi UI fixtures for the frontend component tests (tasks T110; R-18).
+
+Each scenario is charted by the real `BaziService` (the same `BaziChartRequest`
+conversion and `serialize_bazi_chart_result` serializer as the HTTP endpoint) and
+written to `frontend/tests/fixtures/<name>.json`. `tests/integration/
+test_bazi_ui_fixtures_drift.py` re-runs `export_chart_fixtures` in memory and requires
+the committed files to match byte for byte.
+
+Inputs are material or synthetic cases only (FR-052, constitution VII); each scenario
+names the literal case in `backend/tests/reference/bazi_material_cases.py` it copies,
+and the drift test checks the copy field by field.
+
+Output format is deterministic and matches what Prettier (frontend `.prettierrc`:
+`printWidth` 100, two-space indent) leaves unchanged, so `pnpm format:check` passes
+on the generated files:
+
+- object keys keep the serializer's (contract) order; non-empty objects are always
+  expanded, one property per line;
+- an array is printed on one line when it fits in 100 columns, otherwise one element
+  per line (an array of numbers is filled line by line, as Prettier does); an array of
+  two or more objects or arrays that each have two or more entries always breaks;
+- UTF-8 without BOM, LF line endings, exactly one trailing newline.
+
+The hand-written error responses in `frontend/tests/fixtures/errors/` are not produced
+here.
+
+Usage (in `backend/`): `uv run python scripts/export_bazi_ui_fixtures.py`
+(`--ephemeris PATH` or `HBOF_EPHEMERIS_PATH`, default `.cache/ephemeris/de440s.bsp`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import unicodedata
+from collections.abc import Mapping, Sequence, Sized
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final, cast
+
+from hbof.bazi import BaziService, build_bazi_service
+from hbof.bazi.api.schemas import BaziChartRequest, serialize_bazi_chart_result
+from hbof.calendar.api.router import build_service
+from hbof.shared.config import AppSettings, Environment
+
+BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
+FIXTURE_DIR: Final = BACKEND_DIR.parent / "frontend" / "tests" / "fixtures"
+DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
+EPHEMERIS_ENV: Final = "HBOF_EPHEMERIS_PATH"
+
+PRINT_WIDTH: Final = 100
+INDENT: Final = "  "
+
+
+@dataclass(frozen=True, slots=True)
+class Scenario:
+    """One exported chart: file name, source case id and the request body."""
+
+    file_name: str
+    case_id: str
+    body: Mapping[str, Any]
+
+
+_DEMO_INPUT: Final[Mapping[str, Any]] = {
+    "calendar": "gregorian",
+    "gregorian_date": {"year": 1990, "month": 5, "day": 15},
+    "time": {"precision": "minute", "hour": 10, "minute": 30},
+    "timezone": "Asia/Taipei",
+    "gender": "male",
+}
+
+SCENARIOS: Final[tuple[Scenario, ...]] = (
+    # Material §18.1 demo chart with default settings (spec US1 #1, US4 #1).
+    Scenario("bazi-18-1-default.json", "material-18.1-demo", _DEMO_INPUT),
+    # Spec US2 #10 / US4 #11: §18.1 with the extended set and 童子煞 on.
+    Scenario(
+        "bazi-18-1-extended-tongzi.json",
+        "spec-us2-10",
+        {
+            **_DEMO_INPUT,
+            "bazi_settings": {"shensha_set": "extended", "tongzi_sha": "on"},
+        },
+    ),
+    # Material §19 case 3: 2024-02-10 23:30 Asia/Taipei, late Zi hour (晚子時).
+    Scenario(
+        "bazi-late-zi-2024-02-10.json",
+        "material-19-case-3",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2024, "month": 2, "day": 10},
+            "time": {"precision": "minute", "hour": 23, "minute": 30},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+        },
+    ),
+    # Spec US6 #17 synthetic chart 甲子 己巳 丙子 己丑 (undetermined main follower);
+    # synthetic wall-clock input of tasks T094 (UTC).
+    Scenario(
+        "bazi-us6-17-undetermined-main.json",
+        "spec-us6-17",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2044, "month": 5, "day": 27},
+            "time": {"precision": "minute", "hour": 2, "minute": 0},
+            "timezone": "UTC",
+            "gender": "male",
+        },
+    ),
+)
+
+
+# --- Prettier-compatible JSON -------------------------------------------------------
+
+
+def _width(text: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+def _scalar(value: Any) -> str:
+    if isinstance(value, float) and ("e" in repr(value) or "n" in repr(value)):
+        # Prettier rewrites exponents; such values never occur in a chart response.
+        raise ValueError(f"unsupported float for fixture output: {value!r}")
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _flat(value: Any) -> str | None:
+    """Single-line form, or None when the value must break (non-empty object)."""
+    if isinstance(value, dict):
+        return "{}" if not value else None
+    if isinstance(value, list):
+        parts = [_flat(item) for item in cast(list[Any], value)]
+        if any(part is None for part in parts):
+            return None
+        return "[" + ", ".join(part for part in parts if part is not None) + "]"
+    return _scalar(value)
+
+
+def _must_break(items: Sequence[Any]) -> bool:
+    if len(items) < 2:
+        return False
+    first_type: type = type(cast(object, items[0]))
+    return all(_is_multi_entry(item, first_type) for item in items)
+
+
+def _is_multi_entry(item: object, first_type: type) -> bool:
+    """An object or array with more than one entry, of the same kind as the first."""
+    return (
+        type(item) is first_type
+        and isinstance(item, dict | list)
+        and len(cast(Sized, item)) > 1
+    )
+
+
+def _render(value: Any, level: int, head: int, tail: int) -> str:
+    """Render `value` whose first line already holds `head` columns.
+
+    `tail` is the number of columns printed right after the value on its last line
+    (a separating comma).
+    """
+    inner = INDENT * (level + 1)
+    closing = INDENT * level
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        lines: list[str] = []
+        entries = list(cast(dict[str, Any], value).items())
+        for index, (key, item) in enumerate(entries):
+            prefix = f"{inner}{json.dumps(key, ensure_ascii=False)}: "
+            comma = "," if index < len(entries) - 1 else ""
+            body = _render(item, level + 1, _width(prefix), len(comma))
+            lines.append(f"{prefix}{body}{comma}")
+        return "{\n" + "\n".join(lines) + "\n" + closing + "}"
+    if isinstance(value, list):
+        items = cast(list[Any], value)
+        if not items:
+            return "[]"
+        flat = _flat(items)
+        if (
+            flat is not None
+            and not _must_break(items)
+            and head + _width(flat) + tail <= PRINT_WIDTH
+        ):
+            return flat
+        if len(items) > 1 and all(_is_number(item) for item in items):
+            return _fill(items, inner, closing)
+        lines = []
+        for index, item in enumerate(items):
+            comma = "," if index < len(items) - 1 else ""
+            body = _render(item, level + 1, _width(inner), len(comma))
+            lines.append(f"{inner}{body}{comma}")
+        return "[\n" + "\n".join(lines) + "\n" + closing + "]"
+    return _scalar(value)
+
+
+def _fill(items: Sequence[Any], inner: str, closing: str) -> str:
+    lines: list[str] = []
+    current = ""
+    for index, item in enumerate(items):
+        text = _scalar(item) + ("," if index < len(items) - 1 else "")
+        if not current:
+            current = inner + text
+        elif _width(current) + 1 + _width(text) <= PRINT_WIDTH:
+            current = f"{current} {text}"
+        else:
+            lines.append(current)
+            current = inner + text
+    lines.append(current)
+    return "[\n" + "\n".join(lines) + "\n" + closing + "]"
+
+
+def format_fixture(document: Any) -> bytes:
+    """Deterministic, Prettier-stable JSON bytes with one trailing newline."""
+    return (_render(document, 0, 0, 0) + "\n").encode("utf-8")
+
+
+# --- Export -------------------------------------------------------------------------
+
+
+def export_chart_fixtures(service: BaziService) -> dict[str, bytes]:
+    """Chart every scenario and return `{file name: fixture bytes}` (sorted keys)."""
+    exported: dict[str, bytes] = {}
+    for scenario in SCENARIOS:
+        request = BaziChartRequest.model_validate_json(json.dumps(scenario.body))
+        payload = serialize_bazi_chart_result(service.chart(request.to_domain()))
+        exported[scenario.file_name] = format_fixture(json.loads(payload))
+    return dict(sorted(exported.items()))
+
+
+def _service(ephemeris: Path) -> BaziService:
+    settings = AppSettings(env=Environment.DEVELOPMENT, ephemeris_path=ephemeris)
+    return build_bazi_service(build_service(settings))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument(
+        "--ephemeris",
+        type=Path,
+        default=Path(os.environ.get(EPHEMERIS_ENV) or DEFAULT_EPHEMERIS),
+        help=f"DE440s file (default: ${EPHEMERIS_ENV} or {DEFAULT_EPHEMERIS})",
+    )
+    parser.add_argument(
+        "--out", type=Path, default=FIXTURE_DIR, help="output directory"
+    )
+    args = parser.parse_args(argv)
+    out: Path = args.out
+    out.mkdir(parents=True, exist_ok=True)
+    for name, content in export_chart_fixtures(_service(args.ephemeris)).items():
+        (out / name).write_bytes(content)
+        print(f"wrote {out / name} ({len(content)} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

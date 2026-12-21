@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_ZI_HOUR_UNSPECIFIED",
+    "message": "The Zi hour must state before or after midnight.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000011"
+  }
+}

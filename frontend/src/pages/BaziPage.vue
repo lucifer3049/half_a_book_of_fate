@@ -1,0 +1,102 @@
+<script setup lang="ts">
+/**
+ * 八字命盤頁（tasks T127、T133；FR-055、FR-058、FR-063、FR-066、FR-067、FR-069）。
+ * 表單送出的請求本文交給 chart store；成功時顯示 ChartView，錯誤時顯示 ErrorPanel。
+ * 請求進行中暫時隱藏舊命盤，避免新舊設定混合（FR-063）。載入狀態與完成以常駐的
+ * aria-live 區域宣告；錯誤由 ErrorPanel 的 role="alert" 宣告。
+ * 頁面只做代碼對照與排版，不計算命盤；出生資料只存在頁面記憶體。
+ */
+import { computed } from 'vue';
+import type { components } from '../api/schema.gen';
+import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue';
+import ChartView from '../components/bazi/ChartView.vue';
+import ErrorPanel from '../components/bazi/ErrorPanel.vue';
+import { errorLabel } from '../labels';
+import { useChartStore } from '../stores/chart';
+
+type BaziChartRequest = components['schemas']['BaziChartRequest'];
+
+const FORM_FIELDS: readonly BirthFormField[] = [
+  'calendar',
+  'date',
+  'time',
+  'shichen',
+  'zi_part',
+  'timezone',
+  'longitude',
+  'gender',
+  'occurrence',
+];
+
+const chart = useChartStore();
+
+const failureLabel = computed(() =>
+  chart.status === 'error' ? errorLabel(chart.failure?.code ?? null) : null,
+);
+
+const fieldErrors = computed<Partial<Record<BirthFormField, string>>>(() => {
+  const field = failureLabel.value?.field;
+  const match = FORM_FIELDS.find((name) => name === field);
+  return match && failureLabel.value ? { [match]: failureLabel.value.remedy } : {};
+});
+
+const ambiguousCandidates = computed(() =>
+  chart.failure?.code === 'CAL_AMBIGUOUS_LOCAL_TIME'
+    ? (chart.failure.details?.candidates ?? [])
+    : [],
+);
+
+const announcement = computed(() => {
+  if (chart.status === 'loading') return '排盤中，請稍候。';
+  if (chart.status === 'success') return '命盤已更新。';
+  return '';
+});
+
+function onSubmit(request: BaziChartRequest): void {
+  void chart.submit(request);
+}
+</script>
+
+<template>
+  <div class="ink">
+    <header>
+      <p class="brand">半卷命書</p>
+    </header>
+
+    <main class="mod bazi-page">
+      <div class="mod-head">
+        <div class="mod-title">
+          <div>
+            <h1>八字命盤</h1>
+            <p class="bazi-page__privacy">資料只用於這次排盤、不會被保存。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-body">
+        <aside class="mod-side">
+          <BirthForm
+            :submitting="chart.isLoading"
+            :field-errors="fieldErrors"
+            :ambiguous-candidates="ambiguousCandidates"
+            @submit="onSubmit"
+          />
+        </aside>
+
+        <section class="mod-main" aria-label="命盤">
+          <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
+
+          <ErrorPanel v-if="chart.status === 'error'" :code="chart.failure?.code ?? null" />
+          <ChartView
+            v-else-if="chart.status === 'success' && chart.response"
+            :response="chart.response"
+          />
+          <div v-else class="empty">
+            <p v-if="chart.isLoading">排盤中，請稍候。</p>
+            <p v-else>填好出生資料並送出，命盤會排在這裡。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</template>

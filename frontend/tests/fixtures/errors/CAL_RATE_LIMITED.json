@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_RATE_LIMITED",
+    "message": "Rate limit exceeded.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000013"
+  }
+}

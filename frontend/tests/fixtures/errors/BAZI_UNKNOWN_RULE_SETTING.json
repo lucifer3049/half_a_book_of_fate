@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "BAZI_UNKNOWN_RULE_SETTING",
+    "message": "Unknown BaZi rule setting.",
+    "details": {
+      "field": "shensha_set",
+      "allowed_values": ["core", "extended"]
+    },
+    "request_id": "fixture0000000000000000000000016"
+  }
+}

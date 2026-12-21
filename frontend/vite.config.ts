@@ -16,6 +16,10 @@ const API_PROXY = {
 
 export default defineConfig({
   plugins: [vue()],
+  build: {
+    // Never inline assets as data: URIs: the CSP allows fonts only from 'self'.
+    assetsInlineLimit: 0,
+  },
   server: {
     proxy: API_PROXY,
   },

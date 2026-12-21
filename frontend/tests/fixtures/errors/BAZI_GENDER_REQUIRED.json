@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "BAZI_GENDER_REQUIRED",
+    "message": "Gender is required.",
+    "details": {
+      "field": "gender"
+    },
+    "request_id": "fixture0000000000000000000000014"
+  }
+}

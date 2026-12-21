@@ -1,0 +1,90 @@
+/**
+ * T118（VersionSummary）：版本摘要列出素材版本、八字與曆法規則版本，以及採用設定（FR-061；SC-015）。
+ *
+ * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
+ * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`；預期值抄自 fixture 字面值
+ * （material_version 2.4.6、bazi_rule_version 1.0.0、calendar_rule_version 1.0.0、tzdb 2026f）
+ * 與設定代碼的繁中名稱。
+ */
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import type { components } from '../../src/api/schema.gen';
+import VersionSummary from '../../src/components/bazi/VersionSummary.vue';
+
+type BaziChartResponse = components['schemas']['BaziChartResponse'];
+
+const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
+  eager: true,
+  import: 'default',
+});
+const DEFAULT = CHARTS['../fixtures/bazi-18-1-default.json']!;
+const EXTENDED = CHARTS['../fixtures/bazi-18-1-extended-tongzi.json']!;
+
+function mountSummary(response: BaziChartResponse) {
+  return mount(VersionSummary, {
+    props: { meta: response.meta, calendarSettings: response.calendar.settings_applied },
+  });
+}
+
+function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): string {
+  const term = wrapper.findAll('dt').find((dt) => dt.text() === name);
+  if (!term) throw new Error(`setting ${name} not listed`);
+  const value = term.element.nextElementSibling;
+  if (!value || value.tagName !== 'DD') throw new Error(`setting ${name} has no value`);
+  return value.textContent?.trim() ?? '';
+}
+
+describe('VersionSummary（T118）', () => {
+  it('列出素材版本、八字規則版本與曆法規則版本', () => {
+    const wrapper = mountSummary(DEFAULT);
+    expect(settingValue(wrapper, '素材版本')).toContain('2.4.6');
+    expect(settingValue(wrapper, '八字規則版本')).toContain('1.0.0');
+    expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.0');
+    expect(wrapper.text()).toContain('2026f');
+  });
+
+  it('列出八字層 15 項採用設定（預設）', () => {
+    const wrapper = mountSummary(DEFAULT);
+    const expected: Record<string, string> = {
+      土的長生: '火土同宮',
+      '羊刃取法（神煞標籤）': '祿前一位',
+      藏干順序: '軟體版（巳藏丙庚戊）',
+      神煞自坐: '排除基準柱，另標自坐旗標',
+      三合系神煞基準: '年支與日支',
+      午未合化: '化土',
+      起運折算法: '分鐘法',
+      起運顯示: '精確實歲＋虛歲區間',
+      神煞集合: '核心集',
+      學堂查法: '子平本',
+      童子煞: '關閉',
+      血刃查法: '月支通行版',
+      天德四仲月取法: '換支版',
+      小運: '不顯示',
+      伏吟範圍: '含原局伏吟',
+    };
+    for (const [name, value] of Object.entries(expected)) {
+      expect(settingValue(wrapper, name)).toBe(value);
+    }
+  });
+
+  it('列出曆法層 5 項採用設定', () => {
+    const wrapper = mountSummary(DEFAULT);
+    expect(settingValue(wrapper, '年界')).toBe('立春換年');
+    expect(settingValue(wrapper, '晚子時換日')).toBe('晚子時進一日');
+    expect(settingValue(wrapper, '晚子時時干')).toBe('時干隨日柱日干');
+    expect(settingValue(wrapper, '真太陽時')).toBe('不採用真太陽時');
+    expect(settingValue(wrapper, '農曆曆表')).toBe('東八區農曆曆表');
+  });
+
+  it('依後端採用設定顯示，非預設設定也如實呈現（擴充集、童子煞開啟）', () => {
+    const wrapper = mountSummary(EXTENDED);
+    expect(settingValue(wrapper, '神煞集合')).toBe('擴充集');
+    expect(settingValue(wrapper, '童子煞')).toBe('開啟');
+  });
+
+  it('顯示八字與曆法的版本摘要代碼', () => {
+    const text = mountSummary(DEFAULT).text();
+    expect(text).toContain('103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76');
+    expect(text).toContain('1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
+  });
+});

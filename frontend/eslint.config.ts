@@ -22,6 +22,16 @@ export default defineConfig([
     },
   },
   {
+    files: ['**/*.vue'],
+    rules: {
+      // Formatting overlaps with Prettier (owner ruling 2026-12-21): Prettier owns
+      // layout; all semantic and safety rules stay on.
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+      'vue/html-self-closing': ['warn', { html: { void: 'always' } }],
+    },
+  },
+  {
     rules: {
       'vue/no-v-html': 'error',
       'no-console': 'error',

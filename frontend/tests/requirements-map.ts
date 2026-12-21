@@ -1,0 +1,212 @@
+/**
+ * SC-015 需求對照表（tasks T119；R-18）：頁面每個展示區塊與互動 → 以固定合成回應驅動的
+ * 測試檔。`status: '待補'` 的列屬 US5（T146）或 US7（T160）才補上的測試；US7 結束
+ * （T164）時不得再有「待補」。
+ *
+ * `sc015` 取自 spec SC-015 原文列舉的項目；FR-058 另列、SC-015 以「每個展示區塊」
+ * 涵蓋的區塊（出生資料摘要、日主與通根、命盤總覽、接著看）另立列。
+ */
+export type Sc015Item =
+  | '表單'
+  | '四柱表'
+  | '五行分佈'
+  | '十神計數'
+  | '關係'
+  | '神煞與自坐旗標'
+  | '格局與候選'
+  | '大運 8／10 切換'
+  | '流年檢視'
+  | '部分命盤'
+  | '候選命盤'
+  | '每個邊界旗標與限制說明'
+  | '版本摘要'
+  | '兩種年界說明與採用年柱'
+  | '傳統文化提示'
+  | '17 個錯誤碼的錯誤顯示'
+  | '其他展示區塊與互動';
+
+export interface RequirementRow {
+  /** 穩定識別碼。 */
+  readonly id: string;
+  readonly sc015: Sc015Item;
+  /** 區塊或互動的說明（含需求出處）。 */
+  readonly item: string;
+  /** 相對於 `frontend/` 的測試檔路徑。 */
+  readonly tests: readonly string[];
+  readonly status: '已涵蓋' | '待補';
+  /** 待補列由哪個 User Story 補上。 */
+  readonly pendingStory?: 'US5' | 'US7';
+}
+
+export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
+  {
+    id: 'form',
+    sc015: '表單',
+    item: '出生資料表單（FR-056、FR-057；US4 #5、#6）',
+    tests: ['tests/component/BirthForm.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'pillars',
+    sc015: '四柱表',
+    item: '四柱表：天干、地支、五行、十神、藏干與十神、長生、納音、空亡（FR-058；US4 #1）',
+    tests: ['tests/component/PillarsTable.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'five-elements',
+    sc015: '五行分佈',
+    item: '五行分佈，標「量化輔助」（FR-015、FR-058）',
+    tests: ['tests/component/FiveElementDistribution.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'ten-gods',
+    sc015: '十神計數',
+    item: '十神計數，加權與不加權分欄（FR-058）',
+    tests: ['tests/component/TenGodCounts.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'relations',
+    sc015: '關係',
+    item: '干支關係與原局伏吟（FR-058）',
+    tests: ['tests/component/RelationsList.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'shensha',
+    sc015: '神煞與自坐旗標',
+    item: '神煞、來源組、日上見、口徑註記、自坐旗標、擴充集與童子煞（FR-058、FR-065；US4 #11）',
+    tests: ['tests/component/ShenshaList.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'geju',
+    sc015: '格局與候選',
+    item: '格局名稱與候選、同分候選、未定主從各筆標籤、從格與化氣閘門狀態與證據值（FR-058、FR-059）',
+    tests: [
+      'tests/component/GejuPanel.spec.ts',
+      'tests/component/CongEvaluation.spec.ts',
+      'tests/component/HuaqiEvaluation.spec.ts',
+    ],
+    status: '已涵蓋',
+  },
+  {
+    id: 'dayun-toggle',
+    sc015: '大運 8／10 切換',
+    item: '大運童限列、起運標籤、交運日期與 8／10 步切換不發請求（FR-062；US4 #2）',
+    tests: ['tests/component/DayunTimeline.spec.ts', 'tests/component/stores.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'liunian',
+    sc015: '流年檢視',
+    item: '流年檢視：干支、十神、所屬大運分段、事件、天剋地沖分兩向、原局事件另列（FR-062；US4 #3）',
+    tests: ['tests/component/LiunianViewer.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'liunian-undetermined',
+    sc015: '流年檢視',
+    item: '流年歸屬未定段、換運前後的條件事件與不變的原局事件（FR-062；US5 #1）',
+    tests: ['tests/component/LiunianViewer.spec.ts'],
+    status: '待補',
+    pendingStory: 'US5',
+  },
+  {
+    id: 'partial',
+    sc015: '部分命盤',
+    item: '部分命盤：每個不可判定欄位顯示「無法判定」與原因，並有部分判定說明（FR-060；US5 #7）',
+    tests: ['tests/component/PartialNotice.spec.ts', 'tests/component/Undetermined.spec.ts'],
+    status: '待補',
+    pendingStory: 'US5',
+  },
+  {
+    id: 'candidates',
+    sc015: '候選命盤',
+    item: '候選命盤並列、各自標明分歧條件與交接時刻，不預選、不合併（FR-060；US5 #8）',
+    tests: ['tests/component/CandidateCharts.spec.ts'],
+    status: '待補',
+    pendingStory: 'US5',
+  },
+  {
+    id: 'boundary-notices',
+    sc015: '每個邊界旗標與限制說明',
+    item: '邊界旗標與限制說明以繁中呈現並列出受影響欄位（38 項 pointer）（FR-061）',
+    tests: ['tests/component/BoundaryNotices.spec.ts', 'tests/component/labels.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'version-summary',
+    sc015: '版本摘要',
+    item: '版本摘要：素材版本、八字與曆法規則版本、採用設定（FR-061）',
+    tests: ['tests/component/VersionSummary.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'year-boundary',
+    sc015: '兩種年界說明與採用年柱',
+    item: '兩種年柱與本盤採用者、紫微斗數年界說明、月柱以十二節換月（FR-061；US7 #9）',
+    tests: ['tests/component/YearBoundaryNote.spec.ts'],
+    status: '待補',
+    pendingStory: 'US7',
+  },
+  {
+    id: 'cultural-notice',
+    sc015: '傳統文化提示',
+    item: '傳統文化提示固定顯示、不可關閉（FR-064）',
+    tests: ['tests/component/CulturalNotice.spec.ts', 'tests/component/labels.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'errors',
+    sc015: '17 個錯誤碼的錯誤顯示',
+    item: '17 個錯誤碼（含 CAL_RATE_LIMITED）的說明、修正方式與對應欄位，不回顯輸入（FR-066；US4 #7）',
+    tests: ['tests/component/ErrorPanel.spec.ts', 'tests/component/labels.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'birth-summary',
+    sc015: '其他展示區塊與互動',
+    item: '出生資料摘要（FR-058）',
+    tests: ['tests/component/BirthSummary.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'day-master-roots',
+    sc015: '其他展示區塊與互動',
+    item: '日主與通根（FR-058）',
+    tests: ['tests/component/DayMasterRoots.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'chart-view',
+    sc015: '其他展示區塊與互動',
+    item: '命盤總覽、aria-live 宣告、無判斷層內容（FR-058、FR-059、FR-067；US4 #4）',
+    tests: ['tests/component/ChartView.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'next-modules',
+    sc015: '其他展示區塊與互動',
+    item: '「接著看」：紫微斗數、元辰宮標「尚未開放」且不可點（FR-058）',
+    tests: ['tests/component/NextModulesNav.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'request-latest-only',
+    sc015: '其他展示區塊與互動',
+    item: '只採用最後一次請求、請求只送往命盤端點、只存在記憶體（FR-063、FR-069）',
+    tests: ['tests/component/client.spec.ts', 'tests/component/stores.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'settings-switch',
+    sc015: '其他展示區塊與互動',
+    item: '進階設定 13 項與曆法層設定；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063；US7 #10）',
+    tests: ['tests/component/AdvancedSettings.spec.ts', 'tests/component/SettingsSwitch.spec.ts'],
+    status: '待補',
+    pendingStory: 'US7',
+  },
+];

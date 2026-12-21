@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_LONGITUDE_REQUIRED",
+    "message": "Longitude is required for true solar time.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000009"
+  }
+}

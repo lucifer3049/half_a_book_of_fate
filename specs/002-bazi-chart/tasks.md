@@ -812,21 +812,21 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE**：T109、T111～T122 須先執行並記錄失敗。T110 是 T109 的實作。
 
-- [ ] T109 [US4] 撰寫 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。
+- [x] T109 [US4] 撰寫 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。
   - 在記憶體中執行 `backend/scripts/export_bazi_ui_fixtures.py` 的匯出函式，結果須與已提交的 `frontend/tests/fixtures/*.json` 逐位元相同；不同即失敗，並提示重新匯出、審查差異。
   - `frontend/tests/fixtures/errors/*.json` 的 17 個手寫錯誤回應（002 端點 16 碼，加上 `CAL_RATE_LIMITED`）都通過 002 契約的 `ErrorResponse` 驗證。
   - 匯出輸入只能是合成資料或素材案例。
   - 〔FR-052；SC-015；R-18〕
-- [ ] T110 [US4] 實作 `backend/scripts/export_bazi_ui_fixtures.py`，呼叫 `BaziService` 匯出 JSON 到 `frontend/tests/fixtures/`，並手寫 `frontend/tests/fixtures/errors/` 的 17 個錯誤回應。
+- [x] T110 [US4] 實作 `backend/scripts/export_bazi_ui_fixtures.py`，呼叫 `BaziService` 匯出 JSON 到 `frontend/tests/fixtures/`，並手寫 `frontend/tests/fixtures/errors/` 的 17 個錯誤回應。
   - 匯出的情境：§18.1 預設；§18.1 擴充集＋童子煞；2024-02-10 23:30 晚子時；US6 #17 未定主從合成盤。
   - 執行後 T109 轉綠。
   - 〔FR-052；R-18〕
-- [ ] T111 [P] [US4] 撰寫 `frontend/tests/component/labels.spec.ts`。
+- [x] T111 [P] [US4] 撰寫 `frontend/tests/component/labels.spec.ts`。
   - 由 `src/api/schema.gen.ts` 取出的每個代碼列舉，在 `src/labels/` 都有繁體中文名稱（以型別加執行期雙重檢查）。
   - 17 個錯誤碼各有說明、修正方式與對應欄位：`CAL_AMBIGUOUS_LOCAL_TIME` 讓使用者選較早或較晚；`CAL_ZI_HOUR_UNSPECIFIED` 要求選午夜前後；`BAZI_RATE_LIMITED` 提示稍後再試。
   - 未知錯誤碼與 `API_*` 顯示通用說明。
   - 〔FR-066；SC-015；US4 #7；R-16〕
-- [ ] T112 [P] [US4] 撰寫 `frontend/tests/component/client.spec.ts` 與 `frontend/tests/component/stores.spec.ts`。
+- [x] T112 [P] [US4] 撰寫 `frontend/tests/component/client.spec.ts` 與 `frontend/tests/component/stores.spec.ts`。
 
   client：
   - 只對固定網址 `/api/v1/bazi/chart` 發 POST，出生資料只在本文。
@@ -838,7 +838,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 重新建立 store 後，表單與命盤都清空。
 
   〔FR-063、FR-069；US4 #10；R-16；Edge Cases「頁面請求進行中再次切換設定或重送」「頁面重新整理或離開」〕
-- [ ] T113 [P] [US4] 撰寫 `frontend/tests/component/BirthForm.spec.ts`。
+- [x] T113 [P] [US4] 撰寫 `frontend/tests/component/BirthForm.spec.ts`。
 
   欄位（FR-056）：
   - 國曆／農曆，含閏月。
@@ -855,32 +855,32 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   表單不判斷夏令時間、節氣或日期是否存在；所有欄位都有可程式判讀的標籤，錯誤與欄位關聯。
 
   〔FR-056、FR-057、FR-067；US4 #5、#6〕
-- [ ] T114 [P] [US4] 撰寫 `frontend/tests/component/PillarsTable.spec.ts`、`BirthSummary.spec.ts`、`DayMasterRoots.spec.ts`、`TenGodCounts.spec.ts`、`FiveElementDistribution.spec.ts`（皆在 `frontend/tests/component/`），以 T110 的 §18.1 fixture 驅動。
+- [x] T114 [P] [US4] 撰寫 `frontend/tests/component/PillarsTable.spec.ts`、`BirthSummary.spec.ts`、`DayMasterRoots.spec.ts`、`TenGodCounts.spec.ts`、`FiveElementDistribution.spec.ts`（皆在 `frontend/tests/component/`），以 T110 的 §18.1 fixture 驅動。
   - 四柱表有欄列標頭，列出天干、地支、五行、十神、藏干與十神、長生、納音、空亡。
   - 十神計數分加權、不加權兩欄。
   - 五行分佈標「量化輔助」，以顏色表示的資訊同時有文字。
   - 元件不做任何計算，只顯示 fixture 中的值。
   - 〔FR-055、FR-058、FR-067；SC-015；US4 #1〕
-- [ ] T115 [P] [US4] 撰寫 `frontend/tests/component/RelationsList.spec.ts` 與 `frontend/tests/component/ShenshaList.spec.ts`。
+- [x] T115 [P] [US4] 撰寫 `frontend/tests/component/RelationsList.spec.ts` 與 `frontend/tests/component/ShenshaList.spec.ts`。
   - 原局伏吟與一般關係分開呈現。
   - 神煞附來源組、日上見與口徑註記，自坐旗標與命中明顯區分。
   - US4 #11：擴充項目分組呈現，每項附「傳統象徵說法，僅供文化參考」，童子煞標「民間說法」。
   - 擴充項目與核心項目使用相同的 class、顏色、字重與圖示（以計算後樣式比對）。
   - 沒有警示色或警告圖示。
   - 〔FR-058、FR-064、FR-065；SC-021；US4 #11〕
-- [ ] T116 [P] [US4] 撰寫 `frontend/tests/component/GejuPanel.spec.ts`、`CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`。
+- [x] T116 [P] [US4] 撰寫 `frontend/tests/component/GejuPanel.spec.ts`、`CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`。
   - 格局名稱與候選（月劫格、透干取格、雜氣候選）。
   - 從格與化氣判定標「候選、非定論」。
   - 未定主從時逐筆並列，不預選、不合併。
   - 各閘門顯示四態；F、E、占比標為「閘門證據值」。
   - 不以日主強弱的名稱、量表或圖表呈現。
   - 〔FR-058、FR-059、FR-064；SC-015〕
-- [ ] T117 [P] [US4] 撰寫 `frontend/tests/component/DayunTimeline.spec.ts` 與 `frontend/tests/component/LiunianViewer.spec.ts`。
+- [x] T117 [P] [US4] 撰寫 `frontend/tests/component/DayunTimeline.spec.ts` 與 `frontend/tests/component/LiunianViewer.spec.ts`。
   - DayunTimeline：顯示童限列、起運標籤與交運日期。US4 #2：預設顯示 8 步，切換為 10 步時多出庚寅、辛卯，且不呼叫 client（以 spy 驗證）。
   - LiunianViewer：US4 #3：選擇任一年份後，顯示干支、十神、所屬大運分段與事件；天剋地沖分兩向；原局事件另列一次。
   - 預選當年只影響顯示，不觸發請求。
   - 〔FR-058、FR-062；SC-015；US4 #2、#3〕
-- [ ] T118 [P] [US4] 撰寫 `frontend/tests/component/ChartView.spec.ts`、`CulturalNotice.spec.ts`、`VersionSummary.spec.ts`、`BoundaryNotices.spec.ts`、`ErrorPanel.spec.ts`、`NextModulesNav.spec.ts`。
+- [x] T118 [P] [US4] 撰寫 `frontend/tests/component/ChartView.spec.ts`、`CulturalNotice.spec.ts`、`VersionSummary.spec.ts`、`BoundaryNotices.spec.ts`、`ErrorPanel.spec.ts`、`NextModulesNav.spec.ts`。
   - 文化提示固定顯示，不可關閉。
   - 版本摘要列出素材版本、八字與曆法規則版本，以及採用設定。
   - 邊界旗標與限制說明以繁體中文呈現，並列出受影響欄位。`bazi_affected_fields` 的 38 項 pointer（data-model §2.26.2）各有繁體中文標籤；子欄位 pointer（如 `/pillars/hour/stem_ten_god`）的標籤不得寫成整柱干支改變；陣列級 `/dayun/steps`、`/liunian` 表示「部分項目可能受影響」。前端只渲染後端清單，不自行推算依賴。
@@ -928,31 +928,31 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### Implementation for User Story 4
 
-- [ ] T124 [P] [US4] 建立 `frontend/src/styles/tokens.css` 與 `frontend/src/styles/ink.css`，從 `preview/tang.css`、`preview/module.css` 只移植八字頁用到的水墨樣式與色票。
-  - 把用到的點陣圖 `preview/art/gorge.png`、`preview/art/brush.png` 一次性轉成 WebP；`preview/art/lotus.svg` 以原 SVG 提交，不轉檔（SPEC-009）。三者都提交到 `frontend/public/art/`；檢查遮罩圖的透明度有保留；轉換前後的大小記入驗收報告。
+- [x] T124 [P] [US4] 建立 `frontend/src/styles/tokens.css` 與 `frontend/src/styles/ink.css`，從 `preview/tang.css`、`preview/module.css` 只移植八字頁用到的水墨樣式與色票。
+  - 把用到的點陣圖 `preview/art/gorge.png` 一次性轉成 WebP（2026-12-21 裁決：`brush.png` 只用於原型首頁書法標題，八字頁未使用，本階段不轉換、不提交，依 OD-03、R-15「只轉八字頁實際用到的圖」）；`preview/art/lotus.svg` 以原 SVG 提交，不轉檔（SPEC-009）。三者都提交到 `frontend/public/art/`；檢查遮罩圖的透明度有保留；轉換前後的大小記入驗收報告。
   - 以本機 libwebp `cwebp` 轉檔，不加入建置依賴；工具版本與參數記入 provenance（U-05，2026-12-19 核准）。
   - 字型以 `@fontsource/iansui`、`@fontsource/noto-serif-tc` 自架，只引入用到的字重。
   - 不用 UI 元件庫或 CSS 框架；文字與圖形的對比度符合 WCAG 2.2 AA。
   - 〔OD-03；FR-067；R-15〕
-- [ ] T125 [P] [US4] 實作 `frontend/src/labels/`（`index.ts`、`codes.ts`、`errors.ts`）：以 `Record<代碼型別, string>` 對照繁體中文名稱與說明，型別取自 `src/api/schema.gen.ts`。
+- [x] T125 [P] [US4] 實作 `frontend/src/labels/`（`index.ts`、`codes.ts`、`errors.ts`）：以 `Record<代碼型別, string>` 對照繁體中文名稱與說明，型別取自 `src/api/schema.gen.ts`。
   - 錯誤碼共 17 個，含修正方式與對應欄位。
   - 〔FR-066；R-16〕
-- [ ] T126 [P] [US4] 實作 `frontend/src/api/client.ts`（原生 fetch、`AbortController`、遞增序號、只採用最新的回應、不寫 log）、`frontend/src/stores/chart.ts`、`frontend/src/stores/viewPrefs.ts`（只存在記憶體，不用任何持久化外掛）。
+- [x] T126 [P] [US4] 實作 `frontend/src/api/client.ts`（原生 fetch、`AbortController`、遞增序號、只採用最新的回應、不寫 log）、`frontend/src/stores/chart.ts`、`frontend/src/stores/viewPrefs.ts`（只存在記憶體，不用任何持久化外掛）。
   - 〔FR-063、FR-069；R-16〕
-- [ ] T127 [US4] 實作 `frontend/src/router.ts`（history 模式；`/bazi`；`/` 轉址到 `/bazi`；路由不帶任何參數）、`frontend/src/main.ts`、`frontend/src/App.vue`、`frontend/src/pages/BaziPage.vue`（頁面說明資料不會被保存）。
+- [x] T127 [US4] 實作 `frontend/src/router.ts`（history 模式；`/bazi`；`/` 轉址到 `/bazi`；路由不帶任何參數）、`frontend/src/main.ts`、`frontend/src/App.vue`、`frontend/src/pages/BaziPage.vue`（頁面說明資料不會被保存）。
   - 〔FR-055、FR-069；R-16〕
-- [ ] T128 [P] [US4] 實作 `frontend/src/components/bazi/BirthForm.vue` 與 `frontend/src/components/bazi/AdvancedSettings.vue`。
+- [x] T128 [P] [US4] 實作 `frontend/src/components/bazi/BirthForm.vue` 與 `frontend/src/components/bazi/AdvancedSettings.vue`。
   - 本 Story 中，AdvancedSettings 先提供神煞集合與童子煞；其餘設定在 US7 補齊。
   - 〔FR-056、FR-057；US4 #5、#6、#11〕
-- [ ] T129 [P] [US4] 實作 `frontend/src/components/bazi/` 的 `BirthSummary.vue`、`PillarsTable.vue`、`DayMasterRoots.vue`、`TenGodCounts.vue`、`FiveElementDistribution.vue`。
+- [x] T129 [P] [US4] 實作 `frontend/src/components/bazi/` 的 `BirthSummary.vue`、`PillarsTable.vue`、`DayMasterRoots.vue`、`TenGodCounts.vue`、`FiveElementDistribution.vue`。
   - 〔FR-055、FR-058、FR-067〕
-- [ ] T130 [P] [US4] 實作 `frontend/src/components/bazi/RelationsList.vue` 與 `frontend/src/components/bazi/ShenshaList.vue`。
+- [x] T130 [P] [US4] 實作 `frontend/src/components/bazi/RelationsList.vue` 與 `frontend/src/components/bazi/ShenshaList.vue`。
   - 〔FR-058、FR-064、FR-065〕
-- [ ] T131 [P] [US4] 實作 `frontend/src/components/bazi/GejuPanel.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`。
+- [x] T131 [P] [US4] 實作 `frontend/src/components/bazi/GejuPanel.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`。
   - 〔FR-058、FR-059〕
-- [ ] T132 [P] [US4] 實作 `frontend/src/components/bazi/DayunTimeline.vue` 與 `frontend/src/components/bazi/LiunianViewer.vue`。
+- [x] T132 [P] [US4] 實作 `frontend/src/components/bazi/DayunTimeline.vue` 與 `frontend/src/components/bazi/LiunianViewer.vue`。
   - 〔FR-058、FR-062〕
-- [ ] T133 [US4] 實作 `frontend/src/components/bazi/` 的 `ChartView.vue`、`CulturalNotice.vue`、`VersionSummary.vue`、`BoundaryNotices.vue`、`ErrorPanel.vue`、`NextModulesNav.vue`，並組進 `BaziPage.vue`。
+- [x] T133 [US4] 實作 `frontend/src/components/bazi/` 的 `ChartView.vue`、`CulturalNotice.vue`、`VersionSummary.vue`、`BoundaryNotices.vue`、`ErrorPanel.vue`、`NextModulesNav.vue`，並組進 `BaziPage.vue`。
   - 寬表格只在自身容器內捲動。
   - `BoundaryNotices.vue` 依 `src/labels/` 的 38 項 pointer 繁中標籤顯示 `bazi_affected_fields`（data-model §2.26.2）。
   - 〔FR-058、FR-061、FR-064、FR-066、FR-067、FR-068〕
@@ -1918,4 +1918,48 @@ T107：`assemble_bazi_chart` 組裝等級 A 單張完整命盤，入口防呆（
 **已知限制**：T107 只支援等級 A 單張完整四柱；等級 B／C／D 部分命盤與跨節候選命盤待 Phase 8（T141～T143）。Phase 8 完成前不得對外開放或合併。
 
 T108 Green（主代理獨立重跑，裁決修補後）：完整 pytest 6200 passed、1 skipped、4 deselected（310 秒）；`-m exhaustive` 1 passed（217 秒）；ruff、ruff format（227 檔）、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`models.py`、`codes.py`、contracts、001 測試零修改。
+
+## Phase 7（US4）裁決與紀錄（2026-12-21）
+
+負責人於 2026-12-21 裁決：
+
+1. **ESLint 與 Prettier 衝突**：lint 原有 84 個警告（`vue/max-attributes-per-line` 51、`vue/singleline-html-element-content-newline` 14、`vue/html-self-closing` 19），皆為 eslint-plugin-vue `flat/recommended` 的排版規則與 Prettier 互相衝突，照任一方修改都會讓另一方失敗。`eslint.config.ts` 對 `.vue` 只調整這三條：前兩條關閉，`vue/html-self-closing` 改為 `['warn', { html: { void: 'always' } }]`；其他 recommended 規則、全部語意與安全規則、`vue/no-v-html: error`、`no-console: error` 保留；`lint` 指令加入 `--max-warnings 0`，保留 `--flag unstable_native_nodejs_ts_config`；Prettier `format:check` 仍強制。不新增依賴。調整後主代理實測 lint 0 errors、0 warnings，exit 0；`prettier --check` 通過。
+2. **T124 WebP 轉換**：只轉八字頁實際用到的 `gorge.png`；`brush.png` 不轉換、不提交；`lotus.svg` 原樣提交（與 `preview/art/lotus.svg` 逐位元組相同，`cmp` 確認）。授權使用 Google 官方 Windows 預編譯 libwebp，下載到暫存目錄執行，不永久安裝、不加入建置依賴。
+
+T124 轉檔 provenance：
+
+- 工具：libwebp 1.6.0 官方 Windows 預編譯版 `libwebp-1.6.0-windows-x64.zip`（來源 `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/`；SHA-256 `48886f506b21f62e4661f0f4cbfca19800897c385128e8902542d29a950c93f1`；GPG 簽章驗證為 Good signature，簽署者「WebP release signing key」，主金鑰指紋 `6B0E 6B70 976D E303 EDF2 F601 F9C3 D6BD B823 2B5D`）；`cwebp -version` 1.6.0（libsharpyuv 0.4.2）。
+- 參數：`cwebp -q 80 -m 6 -metadata none preview/art/gorge.png -o frontend/public/art/gorge.webp`。
+- 大小：2,274,146 → 99,518 bytes（為原檔 4.38%，減少 95.6%）；2172×724，有損 WebP。
+- 透明度：來源 PNG 為 RGB（color type 2），沒有 alpha 通道；遮罩由 CSS 漸層提供，不依賴圖檔透明度。
+- 畫質：`get_disto` PSNR 39.29 dB、SSIM 13.85 dB（約 0.96），且圖片以 42% 不透明度作背景顯示。
+- 樣式：`tokens.css` 以 `--head-art` 取代原本暫代的 `--head-wash` 漸層；`.mod-head::before` 照原型移植背景位置、`opacity: 0.42` 與雙層 `mask-image`（`mask-composite: intersect`）。原型的 `inset: 0 -6vw` 改為 `inset: 0`，避免 360 px 下產生整頁水平捲動（US4 #9）。`preview/` 來源檔未修改。
+
+### Phase 7 第一、二批（元件測試與實作）紀錄（2026-12-21）
+
+Red（正式檔為空殼；失敗原因皆為 not implemented 或斷言失敗，無 import、編譯或收集錯誤）：
+
+| 測試檔 | 失敗／總數 |
+|---|---|
+| `test_bazi_ui_fixtures_drift.py`（T109） | 28／30（1 為匯出函式 `NotImplementedError`，27 為缺 fixture、情境或錯誤碼的斷言；通過 2 為自我檢查） |
+| `client.spec` | 10／10 |
+| `stores.spec` | 12／12 |
+| `labels.spec` | 161／164（首跑 5 個讀 undefined 的 TypeError，改為先斷言存在後重跑皆為斷言失敗） |
+| `requirements-map.spec`（T119） | 2／5 |
+| `BirthForm.spec` | 12／12 |
+| T114、T115 七檔（BirthSummary、PillarsTable、DayMasterRoots、TenGodCounts、FiveElementDistribution、RelationsList、ShenshaList） | 23／26（通過 3 為空畫面上的禁用詞反向檢查） |
+| T116～T118 十一檔 | 75／110（首跑 NextModulesNav 空殼 `<script setup>` 為空造成 SFC 編譯錯誤，修正空殼後重跑；分檔：Cong 7/8、Geju 7/8、Dayun 7/8、Liunian 9/9、Huaqi 5/6、ChartView 5/12、CulturalNotice 2/3、VersionSummary 5/5、BoundaryNotices 5/7、ErrorPanel 22/41、NextModulesNav 1/3） |
+
+- `labels.spec` 中「子欄位 pointer 共 17 項」為代理計數錯誤，依 data-model §2.26.2 第 1～22 項扣 4 個整柱 pointer 為 18 項，改正；38 項清單本身未改。
+- T116 中 fixture 未涵蓋的情境（透干取格 US6 #7、雜氣候選 US6 #4／#5、化氣 US6 #11、閘門「未檢查」「無法判定」）依契約型別與 spec 字面值手寫最小資料。
+- 未呈現欄位（無對應標籤或不在 FR-058 範圍）：大運各步 `events`、`GateResult.values` 與 `note_codes`、從格 `is_yin_stem_following_trend`、`label_ceiling_applied`、曆法層 `affected_fields`。FR-058 對大運只要求童限列、起運標籤、交運日期。
+
+Green（主代理獨立重跑）：`typecheck`、`lint`（`--max-warnings 0`）、`format:check`、`build` 皆 exit 0；`test` 23 檔 337 passed、2 failed，失敗的 2 項皆為 T119 依設計保留的紅燈（US5 的 CandidateCharts、PartialNotice、Undetermined，US7 的 AdvancedSettings、SettingsSwitch、YearBoundaryNote 尚待補）。後端 drift 測試 30 passed；ruff、ruff format、pyright 0 錯誤。
+
+主代理審查修正：
+
+- **CSP 字型**：瀏覽器實測發現 Vite 把小於 4 KB 的字型檔內嵌成 `data:` URI，被 `font-src 'self'` 擋下 19 次（違反 T122 的 `securitypolicyviolation` 為 0）。`vite.config.ts` 設 `build.assetsInlineLimit: 0`，不放寬 CSP；重建後 `dist` CSS 中 `data:font` 為 0。
+- **favicon**：`index.html` 加 `<link rel="icon" href="/art/lotus.svg">`（同源），消除 `/favicon.ico` 404。
+- **瀏覽器驗收**（真實後端＋`vite preview`，§18.1 1990-05-15 10:30 Asia/Taipei 男）：四柱庚午、辛巳、庚辰、辛巳；`.mod-head::before` 背景為 `gorge.webp`（200）、opacity 0.42、雙層遮罩生效；`.ink header::before` 的 `lotus.svg` 生效；主控台 0 錯誤 0 警告；1280 px 與 360 px 皆無整頁水平捲動。
+- 本機啟動後端需 `HBOF_EPHEMERIS_PATH`（`backend/.cache/ephemeris/de440s.bsp`）；`playwright.config.ts` 的 webServer 未設定此變數，T120 執行 E2E 時須處理。
 

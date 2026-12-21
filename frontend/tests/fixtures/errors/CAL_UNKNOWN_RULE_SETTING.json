@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "CAL_UNKNOWN_RULE_SETTING",
+    "message": "A rule setting is not recognised.",
+    "details": {
+      "field": "year_boundary",
+      "allowed_values": ["lichun", "lunar_new_year"]
+    },
+    "request_id": "fixture0000000000000000000000008"
+  }
+}
