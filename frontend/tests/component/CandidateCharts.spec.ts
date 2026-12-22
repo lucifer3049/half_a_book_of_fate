@@ -1,0 +1,512 @@
+/**
+ * T146（CandidateCharts）：兩張候選命盤並列（FR-039、FR-059～FR-062、FR-067、FR-068；SC-015；
+ * US5 #2、#8；data-model §2.29）。
+ *
+ * - 兩張各自標明分歧條件與交接時刻，各有單張命盤的全部區塊；不預先選定、不合併，標記相同。
+ * - 大運步數與選定流年由兩張共用，切換不送出請求；選定的年份不在其中一張的範圍時只提示，
+ *   不改掉共用年份。
+ * - 全頁 `id`、`name` 不重複，標籤都指得到元素，區塊名稱分得出是哪一張。
+ * - jsdom 不做版面：左右並列與窄螢幕依序排列由 e2e（T147）驗證。
+ *
+ * 資料來源：
+ * - `bazi-us5-2-lichun-candidates.json`（2024-02-04 時辰不詳、Asia/Taipei、男）。四柱抄自 spec
+ *   US5 #2；立春 16:27（UTC+8）抄自 US5 #6 的獨立參考時刻，即 08:27Z。
+ * - 大運手算：癸屬陰、男命逆行，乙丑前一位甲子；甲屬陽、男命順行，丙寅後一位丁卯。
+ * - 流年範圍手算：起於各自的立春年 2023、2024；兩張首步交運在 2033 年與 2033～2034 年，
+ *   第 10 步結束在百年後，所以止於 2133、2134。
+ * - 負偏移、帶秒偏移、邊界旗標與年柱不明：fixture 複本改值，於各測試內註明。
+ */
+import { mount, type DOMWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BaziPage from '../../src/pages/BaziPage.vue';
+import { useChartStore } from '../../src/stores/chart';
+import { useViewPrefsStore } from '../../src/stores/viewPrefs';
+import {
+  BEFORE_LICHUN,
+  CHART_SECTIONS,
+  FORBIDDEN_WORDS,
+  HOUR_UNKNOWN,
+  candidateChart,
+  chooseYear,
+  expectAllSections,
+  expectBefore,
+  expectNoText,
+  expectText,
+  factOf,
+  loadFixture,
+  mountChart,
+  must,
+  pillarCells,
+  pillarChars,
+  section,
+  setDeviceTimezone,
+  showTenSteps,
+  squash,
+  type BaziChartResponse,
+  type Scope,
+  type TransitionCondition,
+} from './us5-support';
+
+const LICHUN = '2024-02-04 16:27（UTC+08:00）';
+const YEAR_SELECT = 'select[id$="liunian-year"]';
+const OUT_OF_RANGE = '[data-testid="liunian-out-of-range"]';
+
+let pinia: Pinia;
+
+beforeEach(() => {
+  pinia = createPinia();
+  setActivePinia(pinia);
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+    throw new Error('rendering must not send requests');
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+function mountCandidates(edit?: (response: BaziChartResponse) => void) {
+  const response = loadFixture(BEFORE_LICHUN.fixture);
+  edit?.(response);
+  const wrapper = mountChart(response, pinia);
+  return {
+    wrapper,
+    root: must(wrapper, '[data-testid="candidates"]'),
+    before: candidateChart(wrapper, 'before_transition'),
+    after: candidateChart(wrapper, 'after_transition'),
+  };
+}
+
+/** 合成：同一時段若在夏令時間內，兩張各有受影響欄位（兩張刻意不同，才看得出有沒有混用）。 */
+function addBoundaryFlags(response: BaziChartResponse): void {
+  response.calendar.boundary_flags = [
+    {
+      code: 'DST_IN_EFFECT',
+      affected_fields: [],
+      distance_minutes: null,
+      reference_instant_utc: null,
+      related_setting: null,
+      note_code: null,
+    },
+  ];
+  const [before, after] = response.candidates!;
+  before!.chart.boundary_flag_extensions = [
+    { code: 'DST_IN_EFFECT', bazi_affected_fields: ['/pillars/year'] },
+  ];
+  after!.chart.boundary_flag_extensions = [
+    { code: 'DST_IN_EFFECT', bazi_affected_fields: ['/dayun/qiyun'] },
+  ];
+}
+
+describe('分歧條件與交接時刻（US5 #8）', () => {
+  it('標題與說明：為何有兩張、不預先選定、顯示偏好共用', () => {
+    const { root } = mountCandidates();
+    expect(root.element.tagName).toBe('SECTION');
+    expect(root.attributes('aria-labelledby')).toBe('candidates-title');
+    expect(must(root, 'h2[id="candidates-title"]').text()).toBe('兩張候選命盤');
+    expectText(
+      root,
+      `出生的可能時段跨過「立春」交接時刻（${LICHUN}），交接前後的月柱不同，所以並列兩張完整的命盤。`,
+    );
+    expectText(root, '頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。');
+    expectText(
+      root,
+      '「大運顯示步數」與「選擇流年」由兩張命盤共用，改一張會同時套用到另一張，方便對照。',
+    );
+  });
+
+  it('頁內連結各寫年柱與月柱，連到那一張的標題', () => {
+    const { root } = mountCandidates();
+    const links = root.findAll('a[href^="#"]');
+    expect(links.map((link) => [link.attributes('href'), squash(link.text())])).toEqual([
+      ['#before-candidate-title', '交接前：癸卯年乙丑月'],
+      ['#after-candidate-title', '交接後：甲辰年丙寅月'],
+    ]);
+  });
+
+  it('依後端次序：交接前在前、交接後在後', () => {
+    const { root } = mountCandidates();
+    const order = root
+      .findAll('[data-testid="candidate-chart"]')
+      .map((chart) => chart.attributes('data-condition'));
+    expect(order).toEqual(['before_transition', 'after_transition']);
+  });
+
+  it.each<{
+    condition: TransitionCondition;
+    titleId: string;
+    title: string;
+    when: string;
+    pillars: string;
+  }>([
+    {
+      condition: 'before_transition',
+      titleId: 'before-candidate-title',
+      title: '交接前',
+      when: '若出生在立春交接之前',
+      pillars: '癸卯年 乙丑月',
+    },
+    {
+      condition: 'after_transition',
+      titleId: 'after-candidate-title',
+      title: '交接後',
+      when: '若出生在立春交接當時或之後',
+      pillars: '甲辰年 丙寅月',
+    },
+  ])('$title：寫明分歧條件、交接時刻與年月柱', ({ condition, titleId, title, when, pillars }) => {
+    const chart = candidateChart(mountCandidates().wrapper, condition);
+    expect(chart.element.tagName).toBe('ARTICLE');
+    expect(chart.attributes('aria-labelledby')).toBe(titleId);
+    expect(must(chart, `h2[id="${titleId}"]`).text()).toBe(title);
+    expectText(chart, when);
+    expectText(chart, pillars);
+    const transition = must(chart, '[data-testid="candidate-transition"]');
+    expect(squash(transition.text())).toBe(squash(`立春交接時刻：${LICHUN}`));
+    expect(must(transition, 'time').attributes('datetime')).toBe('2024-02-04T08:27:00Z');
+  });
+
+  it.each([
+    // 08:27:00 ＋ 8:05:43 ＝ 16:32:43，只顯示到分、捨去秒。
+    { offset: '+08:05:43', shown: '2024-02-04 16:32（UTC+08:05:43）' },
+    // 08:27:00 － 3:30:52 ＝ 04:56:08。
+    { offset: '-03:30:52', shown: '2024-02-04 04:56（UTC-03:30:52）' },
+    // 08:27 － 9:30 ＝ 前一日 22:57。
+    { offset: '-09:30', shown: '2024-02-03 22:57（UTC-09:30）' },
+  ])('交接時刻以出生地偏移 $offset 改寫（合成）', ({ offset, shown }) => {
+    const { root, before, after } = mountCandidates((response) => {
+      response.calendar.moment.utc_offset = offset;
+    });
+    expectText(root, `「立春」交接時刻（${shown}）`);
+    for (const chart of [before, after]) {
+      expect(squash(must(chart, '[data-testid="candidate-transition"]').text())).toBe(
+        squash(`立春交接時刻：${shown}`),
+      );
+    }
+  });
+
+  it.each(['America/New_York', 'Pacific/Kiritimati'] as const)(
+    '交接時刻不受裝置時區（%s）影響',
+    (timezone) => {
+      setDeviceTimezone(timezone);
+      const { before } = mountCandidates();
+      expectText(must(before, '[data-testid="candidate-transition"]'), LICHUN);
+    },
+  );
+
+  it('年柱不明的候選：頁內連結寫「年柱無法判定」，不猜年柱（合成）', () => {
+    const { root } = mountCandidates((response) => {
+      response.candidates![0]!.chart.pillars.year = null;
+    });
+    expect(squash(must(root, 'a[href="#before-candidate-title"]').text())).toBe(
+      '交接前：年柱無法判定乙丑月',
+    );
+  });
+});
+
+describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
+  it.each<{
+    condition: TransitionCondition;
+    stems: string;
+    branches: string;
+    direction: string;
+    firstStep: string;
+  }>([
+    {
+      condition: 'before_transition',
+      stems: '癸乙戊',
+      branches: '卯丑戌',
+      direction: '逆行',
+      firstStep: '甲子',
+    },
+    {
+      condition: 'after_transition',
+      stems: '甲丙戊',
+      branches: '辰寅戌',
+      direction: '順行',
+      firstStep: '丁卯',
+    },
+  ])('$condition：四柱與大運只屬於這一張，時柱無法判定', (expected) => {
+    const { wrapper } = mountCandidates();
+    const chart = candidateChart(wrapper, expected.condition);
+    expect(chart.findAll('section[aria-labelledby$="pillars-title"]')).toHaveLength(1);
+    expect(pillarChars(chart, '天干')).toBe(expected.stems);
+    expect(pillarChars(chart, '地支')).toBe(expected.branches);
+    expect(squash(pillarCells(chart, '十神').at(-1)!.text())).toBe('無法判定（時辰不詳）');
+    const dayun = section(chart, 'dayun-title');
+    expectText(factOf(dayun, '方向'), expected.direction);
+    expect(must(dayun, 'tr[data-step="1"] th').text()).toBe(expected.firstStep);
+  });
+
+  it('兩張都有單張命盤的全部區塊，次序相同；兩張之外沒有命盤區塊', () => {
+    const { wrapper, before, after } = mountCandidates();
+    for (const chart of [before, after]) {
+      expectAllSections(chart);
+      const sections = CHART_SECTIONS.map(({ titleId }) => section(chart, titleId));
+      sections.slice(1).forEach((current, index) => expectBefore(sections[index]!, current));
+    }
+    for (const { titleId } of CHART_SECTIONS) {
+      expect(wrapper.findAll(`section[aria-labelledby$="${titleId}"]`), titleId).toHaveLength(2);
+    }
+  });
+
+  it('每個區塊（含邊界旗標）都在畫面上，且沒有判斷層字樣（FR-059；US4 #4）', () => {
+    const { wrapper, before, after } = mountCandidates(addBoundaryFlags);
+    for (const chart of [before, after]) {
+      expectAllSections(chart);
+      must(chart, '[data-flag="DST_IN_EFFECT"]');
+    }
+    must(wrapper, '[data-limitation]');
+    for (const word of FORBIDDEN_WORDS) expectNoText(wrapper, word);
+    expect(wrapper.findAll('.reading, .readings')).toHaveLength(0);
+  });
+
+  it('不預先選定：沒有選擇命盤的控制項、收合或推薦字樣，兩張的標記相同', () => {
+    const { root, before, after } = mountCandidates();
+    expectAllSections(before);
+    expectAllSections(after);
+    // 單選鈕只有各自的「大運顯示步數」。
+    expect(root.findAll('input').map((input) => input.attributes('name'))).toEqual([
+      'before-dayun-steps',
+      'before-dayun-steps',
+      'after-dayun-steps',
+      'after-dayun-steps',
+    ]);
+    expect(
+      root.findAll(
+        '[role="tab"], [role="tablist"], [role="radio"], [aria-selected], [aria-current], [aria-pressed], details, [hidden]',
+      ),
+    ).toHaveLength(0);
+    for (const word of ['建議', '較可能', '推薦']) expectNoText(root, word);
+    expect(after.classes()).toEqual(before.classes());
+    expect(after.attributes('style')).toBe(before.attributes('style'));
+  });
+});
+
+describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）', () => {
+  it('出生資料摘要、傳統文化提示、版本摘要各一次，不在任何一張之內', () => {
+    const { wrapper } = mountCandidates();
+    for (const selector of [
+      'section[aria-labelledby="birth-summary-title"]',
+      '[role="note"][aria-label="傳統文化提示"]',
+      'section[aria-labelledby="version-title"]',
+    ]) {
+      const shown = wrapper.findAll(selector);
+      expect(shown, selector).toHaveLength(1);
+      expect(shown[0]!.element.closest('[data-testid="candidate-chart"]'), selector).toBeNull();
+    }
+  });
+
+  it('限制說明由兩張共用，只在兩張之後出現一次', () => {
+    const { wrapper, before, after } = mountCandidates();
+    for (const code of ['HOUR_UNKNOWN', 'LATE_ZI_ADVANCE_POSSIBLE', 'TRANSITION_WITHIN_WINDOW']) {
+      const shown = wrapper.findAll(`[data-limitation="${code}"]`);
+      expect(shown, code).toHaveLength(1);
+      expectBefore(before, shown[0]!);
+      expectBefore(after, shown[0]!);
+      expect(after.element.contains(shown[0]!.element), code).toBe(false);
+    }
+  });
+
+  it('邊界旗標：每張只列自己的受影響欄位（合成）', () => {
+    const { wrapper, before, after } = mountCandidates(addBoundaryFlags);
+    const affected = (chart: Scope): string[] =>
+      must(chart, '[data-flag="DST_IN_EFFECT"]')
+        .findAll('[data-testid="affected-field"]')
+        .map((item) => item.text());
+    expect(affected(before)).toEqual(['年柱（整柱）']);
+    expect(affected(after)).toEqual(['起運']);
+    expect(wrapper.findAll('[data-flag]')).toHaveLength(2);
+    expect(wrapper.findAll('[data-limitation="HOUR_UNKNOWN"]')).toHaveLength(1);
+  });
+});
+
+describe('大運步數與選定流年由兩張共用（FR-062；data-model §2.29）', () => {
+  it('切換大運步數：兩張一起變，不送出請求', async () => {
+    const submit = vi.spyOn(useChartStore(), 'submit');
+    const { before, after } = mountCandidates();
+    const stepCounts = (): number[] =>
+      [before, after].map((chart) => chart.findAll('tr[data-step]').length);
+    expect(stepCounts()).toEqual([8, 8]);
+    await showTenSteps(before);
+    expect(stepCounts()).toEqual([10, 10]);
+    expect((must(after, 'input[value="10"]').element as HTMLInputElement).checked).toBe(true);
+    await must(after, 'input[value="8"]').setValue(true);
+    expect(stepCounts()).toEqual([8, 8]);
+    expect((must(before, 'input[value="8"]').element as HTMLInputElement).checked).toBe(true);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('選擇流年：在任一張選，兩張都切到那一年，不送出請求', async () => {
+    const submit = vi.spyOn(useChartStore(), 'submit');
+    const { before, after } = mountCandidates();
+    for (const [chart, year] of [
+      [after, 2040],
+      [before, 2051],
+    ] as const) {
+      await chooseYear(chart, year);
+      expect(useViewPrefsStore().selectedLiunianYear).toBe(year);
+      for (const shown of [before, after]) {
+        expect((must(shown, YEAR_SELECT).element as HTMLSelectElement).value).toBe(String(year));
+        expectText(must(shown, '[data-testid="liunian-detail"]'), `${year} 年`);
+        expect(shown.findAll(OUT_OF_RANGE)).toHaveLength(0);
+      }
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it.each<{ year: number; owner: TransitionCondition; other: TransitionCondition; range: string }>([
+    { year: 2023, owner: 'before_transition', other: 'after_transition', range: '2024～2134' },
+    { year: 2134, owner: 'after_transition', other: 'before_transition', range: '2023～2133' },
+  ])(
+    '選了只有其中一張有的 $year 年：另一張提示另選，不自動改年份',
+    async ({ year, owner, other, range }) => {
+      const { wrapper } = mountCandidates();
+      const inRange = candidateChart(wrapper, owner);
+      const outOfRange = candidateChart(wrapper, other);
+      await chooseYear(inRange, year);
+
+      expect(squash(must(outOfRange, OUT_OF_RANGE).text())).toBe(
+        squash(`${year} 年不在這張命盤的流年範圍（${range} 年）內，請另選一年。`),
+      );
+      const shown = (must(outOfRange, YEAR_SELECT).element as HTMLSelectElement).selectedOptions[0];
+      expect(shown?.textContent?.trim()).toBe('請選擇流年');
+      expect(shown?.disabled).toBe(true);
+      expect(outOfRange.findAll('[data-testid="liunian-detail"]')).toHaveLength(0);
+
+      expect(useViewPrefsStore().selectedLiunianYear).toBe(year);
+      expectText(must(inRange, '[data-testid="liunian-detail"]'), `${year} 年`);
+      expect(inRange.findAll(OUT_OF_RANGE)).toHaveLength(0);
+
+      await chooseYear(outOfRange, 2050);
+      expect(wrapper.findAll(OUT_OF_RANGE)).toHaveLength(0);
+      for (const chart of [inRange, outOfRange]) {
+        expectText(must(chart, '[data-testid="liunian-detail"]'), '2050 年');
+      }
+    },
+  );
+
+  it.each([
+    { rule: '已選年份在任一張的範圍內就沿用', selected: 2134, today: 2030, expected: 2134 },
+    { rule: '已選年份兩張都沒有，改用裝置的當年', selected: 1990, today: 2030, expected: 2030 },
+    { rule: '裝置的當年只要在任一張的範圍內', selected: null, today: 2134, expected: 2134 },
+    { rule: '兩張都沒有當年，用第一張的第一年', selected: null, today: 2200, expected: 2023 },
+  ])('預選流年：$rule', async ({ selected, today, expected }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(today, 5, 1, 12, 0, 0));
+    const prefs = useViewPrefsStore();
+    prefs.selectLiunianYear(selected);
+    const { wrapper } = mountCandidates();
+    await wrapper.vm.$nextTick();
+    expect(prefs.selectedLiunianYear).toBe(expected);
+  });
+});
+
+describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
+  async function mountPage(fixture: string) {
+    const page = mount(BaziPage, { global: { plugins: [pinia] } });
+    const chart = useChartStore();
+    chart.response = loadFixture(fixture);
+    chart.status = 'success';
+    await page.vm.$nextTick();
+    return page;
+  }
+
+  /** 候選命盤的整頁；先確認兩張都在，避免只檢查到表單。 */
+  async function mountCandidatePage() {
+    const page = await mountPage(BEFORE_LICHUN.fixture);
+    expectAllSections(candidateChart(page, 'before_transition'));
+    expectAllSections(candidateChart(page, 'after_transition'));
+    return page;
+  }
+
+  function idsOf(page: Scope): string[] {
+    return page.findAll('[id]').map((element) => element.attributes('id')!);
+  }
+
+  function duplicates(values: readonly string[]): string[] {
+    return values.filter((value, index) => values.indexOf(value) !== index);
+  }
+
+  /** `aria-label`，或 `aria-labelledby` 所指元素的文字。 */
+  function nameOf(page: Scope, element: DOMWrapper<Element>): string {
+    const labelledBy = element.attributes('aria-labelledby');
+    if (labelledBy === undefined) return element.attributes('aria-label') ?? '';
+    return labelledBy
+      .split(' ')
+      .map((id) => must(page, `[id="${id}"]`).text())
+      .join(' ');
+  }
+
+  it('id 全頁不重複；兩張的 id 各加前綴', async () => {
+    const page = await mountCandidatePage();
+    const ids = idsOf(page);
+    const expected = [...CHART_SECTIONS.map(({ titleId }) => titleId), 'liunian-year'];
+    for (const id of expected) {
+      expect(ids).toContain(`before-${id}`);
+      expect(ids).toContain(`after-${id}`);
+      expect(ids).not.toContain(id);
+    }
+    expect(duplicates(ids)).toEqual([]);
+  });
+
+  it('單選群組的 name 各屬一張，兩張的步數不會互相取消勾選', async () => {
+    const page = await mountCandidatePage();
+    const owners = new Map<string, Set<Element | null>>();
+    for (const input of page.findAll('input[name]')) {
+      const name = input.attributes('name')!;
+      const owner = input.element.closest('[data-testid="candidate-chart"]');
+      owners.set(name, (owners.get(name) ?? new Set()).add(owner));
+    }
+    expect([...owners.keys()]).toEqual(
+      expect.arrayContaining(['before-dayun-steps', 'after-dayun-steps']),
+    );
+    const shared = [...owners].filter(([, elements]) => elements.size > 1).map(([name]) => name);
+    expect(shared).toEqual([]);
+  });
+
+  it('每個 label 與 aria-labelledby 都指得到元素', async () => {
+    const page = await mountCandidatePage();
+    const ids = new Set(idsOf(page));
+    const references = [
+      ...page.findAll('label[for]').map((label) => label.attributes('for')!),
+      ...page
+        .findAll('[aria-labelledby]')
+        .flatMap((element) => element.attributes('aria-labelledby')!.split(' ')),
+    ];
+    expect(references).toEqual(
+      expect.arrayContaining(['before-liunian-year', 'after-liunian-year']),
+    );
+    expect(references.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it('區塊、可捲動表格與註記的名稱不重複，聽得出是哪一張', async () => {
+    const page = await mountCandidatePage();
+    const names = page
+      .findAll(
+        'section[aria-labelledby], [data-testid="candidate-chart"], [role="region"], [role="note"]',
+      )
+      .map((element) => squash(nameOf(page, element)));
+    for (const title of ['交接前', '交接後']) {
+      expect(names).toContain(title);
+      for (const { heading } of CHART_SECTIONS) expect(names).toContain(`${title}${heading}`);
+      for (const table of ['四柱表', '十神計數表', '大運表']) {
+        expect(names).toContain(`${title}${table}（可水平捲動）`);
+      }
+      expect(names).toContain(`${title}部分判定說明`);
+    }
+    expect(duplicates(names)).toEqual([]);
+  });
+
+  it.each([
+    { name: '候選命盤', fixture: BEFORE_LICHUN.fixture, text: '已排出兩張候選命盤。' },
+    { name: '單張部分命盤', fixture: HOUR_UNKNOWN.fixture, text: '命盤已更新。' },
+  ])('$name：排盤完成以 aria-live 宣告「$text」', async ({ fixture, text }) => {
+    const page = await mountPage(fixture);
+    expect(must(page, '[aria-live="polite"]').text()).toBe(text);
+  });
+});

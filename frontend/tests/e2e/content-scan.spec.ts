@@ -1,17 +1,23 @@
 /**
- * 畫面內容掃描（tasks T122；FR-059、FR-065；SC-020、SC-021；US4 #4、#11）。
+ * 畫面內容掃描（tasks T122、T147；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（核心集；10 步大運；多個流年）、擴充集＋童子煞命盤、
- * 錯誤畫面中，禁用字串出現 0 次；每項神煞都附中性說明，神煞區塊沒有警示或恐慌性用語。
+ * 部分命盤與候選命盤（10 步大運；多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
+ * 中性說明，神煞區塊沒有警示或恐慌性用語。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
- * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11。
+ * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11，部分與候選命盤抄自 US5 #1、#2。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  candidateChart,
+  chartView,
   errorPanel,
   fillBirthForm,
   liunianDetail,
   openBaziPage,
+  sectionOf,
+  showCandidateCharts,
+  showPartialChart,
   submitAndWait,
   submitAndWaitForChart,
   submitButton,
@@ -61,6 +67,18 @@ async function expectNoForbidden(page: Page, state: string): Promise<void> {
   expect(hits, `${state}：禁用字串`).toEqual([]);
 }
 
+/**
+ * 約定 §0：命盤上不出現英文代碼或 JSON Pointer。版本摘要本來就列出設定與版本代碼，不在此列。
+ */
+async function expectNoCodes(page: Page, state: string): Promise<void> {
+  const text = await chartView(page).evaluate((view) => {
+    const copy = view.cloneNode(true) as Element;
+    copy.querySelector('section.version')?.remove();
+    return copy.textContent ?? '';
+  });
+  expect(text.match(/[A-Za-z]+_\w+|\/[a-z]\w*/g) ?? [], `${state}：代碼`).toEqual([]);
+}
+
 async function expectNeutralShensha(shensha: Locator): Promise<void> {
   const entries = shensha.locator('[data-shensha-item], [data-shensha-flag]');
   const count = await entries.count();
@@ -104,6 +122,45 @@ test('US4 #11：擴充集＋童子煞命盤沒有禁用字串與恐慌性用語�
   await submitAndWaitForChart(page);
   await expectNoForbidden(page, '擴充集命盤');
   await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
+});
+
+test('US5 #7：部分命盤（10 步、多個流年）沒有禁用字串與代碼，神煞皆附中性說明', async ({
+  page,
+}) => {
+  await showPartialChart(page);
+  await expectNoForbidden(page, '部分命盤');
+  await page.getByRole('radio', { name: '10 步' }).check();
+  // 出生年、首步與第 2 步交運年、一般年份、第 10 步結束年（首步 2002 年加 100 年，FR-034）。
+  for (const year of ['1996', '2002', '2012', '2026', '2102']) {
+    await page.getByLabel('選擇流年').selectOption(year);
+    await expect(liunianDetail(page)).toContainText(`${year} 年`);
+    await expectNoForbidden(page, `部分命盤，流年 ${year}`);
+    await expectNoCodes(page, `部分命盤，流年 ${year}`);
+  }
+  await expectNeutralShensha(sectionOf(page, 'shensha-title'));
+});
+
+test('US5 #8：候選命盤（10 步、多個流年）沒有禁用字串與代碼，兩張的神煞皆附中性說明', async ({
+  page,
+}) => {
+  await showCandidateCharts(page);
+  await expectNoForbidden(page, '候選命盤');
+  const before = candidateChart(page, 'before_transition');
+  const after = candidateChart(page, 'after_transition');
+  await before.getByRole('radio', { name: '10 步' }).check();
+  // 2023 年只有交接前那張有，2134 年只有交接後那張有（FR-034）；2033 年兩張都有未定段。
+  for (const [year, chart] of [
+    ['2023', before],
+    ['2033', before],
+    ['2134', after],
+  ] as const) {
+    await chart.getByLabel('選擇流年').selectOption(year);
+    await expect(liunianDetail(chart)).toContainText(`${year} 年`);
+    await expectNoForbidden(page, `候選命盤，流年 ${year}`);
+    await expectNoCodes(page, `候選命盤，流年 ${year}`);
+  }
+  await expectNeutralShensha(sectionOf(page, 'before-shensha-title'));
+  await expectNeutralShensha(sectionOf(page, 'after-shensha-title'));
 });
 
 test('錯誤畫面沒有禁用字串', async ({ page }) => {

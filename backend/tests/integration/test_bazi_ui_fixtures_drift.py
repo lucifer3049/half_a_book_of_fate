@@ -1,11 +1,16 @@
-"""T109: the committed UI fixtures never drift from the backend (FR-052; SC-015; R-18).
+"""T109, T145: the committed UI fixtures never drift from the backend.
+
+Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6.
 
 - The export function of `scripts/export_bazi_ui_fixtures.py`, run in memory against
   the real `BaziService`, yields exactly the committed `frontend/tests/fixtures/*.json`,
   byte for byte. Any difference fails: re-run the script and review the diff.
 - Every export input is a material or synthetic case: it is checked field by field
   against the literal case of the same id in `tests/reference/bazi_material_cases.py`
-  (material §18.1 / §19, spec US2 #10, spec US6 #17 synthetic input).
+  (material §18.1 / §19, spec US2 #10, spec US6 #17 synthetic input; spec US5 #1–#3
+  and #6 for the inputs without an exact birth time).
+- The committed fixtures of those US5 inputs are checked again against the literal
+  case: one chart or two candidates, pillars, partial basis and null sections.
 - The 17 hand-written error responses in `frontend/tests/fixtures/errors/` (the 16
   codes of `POST /api/v1/bazi/chart` in the 002 contract, plus `CAL_RATE_LIMITED`;
   spec US4 #7, FR-066) validate against the 002 contract's `ErrorResponse` schema
@@ -33,7 +38,11 @@ from hbof.bazi.application.service import build_bazi_service
 from hbof.calendar import CalendarService
 from hbof.shared.errors import ErrorResponse
 from tests.contract.conftest import load_bazi_contract, validate_response_body
-from tests.reference.bazi_material_cases import BAZI_MATERIAL_CASES
+from tests.reference.bazi_material_cases import (
+    BAZI_MATERIAL_CASES,
+    BAZI_UI_INCOMPLETE_CASES,
+    BaziUiIncompleteCase,
+)
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[2]
 SCRIPT_PATH: Final = BACKEND_DIR / "scripts" / "export_bazi_ui_fixtures.py"
@@ -70,14 +79,21 @@ ENDPOINT_CODES: Final = frozenset(
 )
 UI_ERROR_CODES: Final = ENDPOINT_CODES | {"CAL_RATE_LIMITED"}
 
-# Material case id → export file name (tasks T110 scenario list).
+# Literal case id → export file name (tasks T110, T145 scenario lists).
 EXPECTED_SCENARIOS: Final = {
     "material-18.1-demo": "bazi-18-1-default.json",
     "spec-us2-10": "bazi-18-1-extended-tongzi.json",
     "material-19-case-3": "bazi-late-zi-2024-02-10.json",
     "spec-us6-17": "bazi-us6-17-undetermined-main.json",
+    "spec-us5-1": "bazi-us5-1-hour-unknown.json",
+    "spec-us5-2": "bazi-us5-2-lichun-candidates.json",
+    "spec-us5-3-day-undetermined": "bazi-us5-3-day-undetermined.json",
+    "spec-us5-3-month-pillar-only": "bazi-us5-3-month-pillar-only.json",
+    "spec-us5-6": "bazi-us5-6-shichen-only.json",
 }
 GENDER_BY_LITERAL: Final = {"男": "male", "女": "female"}
+STEMS: Final = "甲乙丙丁戊己庚辛壬癸"
+BRANCHES: Final = "子丑寅卯辰巳午未申酉戌亥"
 
 
 def _load_exporter() -> ModuleType:
@@ -117,15 +133,25 @@ def test_export_scenarios_are_the_task_list(exporter: ModuleType) -> None:
     assert scenarios == EXPECTED_SCENARIOS
 
 
-def _birth_local(body: dict[str, Any]) -> str:
+def _birth_date(body: dict[str, Any]) -> str:
     date = body["gregorian_date"]
-    time = body["time"]
     assert body["calendar"] == "gregorian"
+    return f"{date['year']:04d}-{date['month']:02d}-{date['day']:02d}"
+
+
+def _birth_local(body: dict[str, Any]) -> str:
+    time = body["time"]
     assert time["precision"] == "minute"
-    return (
-        f"{date['year']:04d}-{date['month']:02d}-{date['day']:02d} "
-        f"{time['hour']:02d}:{time['minute']:02d}"
-    )
+    return f"{_birth_date(body)} {time['hour']:02d}:{time['minute']:02d}"
+
+
+def _time_input(case: BaziUiIncompleteCase) -> dict[str, Any]:
+    if case.shichen_branch is None:
+        return {"precision": case.time_precision}
+    return {
+        "precision": case.time_precision,
+        "branch": BRANCHES.index(case.shichen_branch),
+    }
 
 
 @pytest.mark.parametrize("case_id", sorted(EXPECTED_SCENARIOS))
@@ -133,12 +159,20 @@ def test_export_inputs_are_material_or_synthetic_cases(
     exporter: ModuleType, case_id: str
 ) -> None:
     scenarios = [s for s in exporter.SCENARIOS if s.case_id == case_id]
-    cases = [c for c in BAZI_MATERIAL_CASES if c.case_id == case_id]
+    cases = [
+        c
+        for c in (*BAZI_MATERIAL_CASES, *BAZI_UI_INCOMPLETE_CASES)
+        if c.case_id == case_id
+    ]
     assert len(scenarios) == 1, f"export scenario for {case_id}"
     assert len(cases) == 1, f"literal material case {case_id}"
     scenario, case = scenarios[0], cases[0]
     body: dict[str, Any] = dict(scenario.body)
-    assert _birth_local(body) == case.birth_local
+    if isinstance(case, BaziUiIncompleteCase):
+        assert _birth_date(body) == case.birth_date
+        assert body["time"] == _time_input(case)
+    else:
+        assert _birth_local(body) == case.birth_local
     assert body["timezone"] == case.timezone
     assert body["gender"] == GENDER_BY_LITERAL[case.gender]
     assert dict(body.get("bazi_settings") or {}) == dict(case.bazi_settings)
@@ -164,6 +198,45 @@ def test_committed_chart_fixture_format(name: str) -> None:
     assert not raw.startswith(b"\xef\xbb\xbf")
     document = json.loads(raw.decode("utf-8"))
     assert set(document) == {"result_kind", "calendar", "meta", "chart", "candidates"}
+
+
+def _pillar_labels(chart: dict[str, Any]) -> tuple[str | None, ...]:
+    """The four pillars written as in the literal cases; null stays `None`."""
+    pillars = [chart["pillars"][name] for name in ("year", "month", "day", "hour")]
+    return tuple(
+        None
+        if pillar is None
+        else STEMS[pillar["ganzhi"]["stem"]] + BRANCHES[pillar["ganzhi"]["branch"]]
+        for pillar in pillars
+    )
+
+
+@pytest.mark.parametrize("case", BAZI_UI_INCOMPLETE_CASES, ids=lambda c: c.case_id)
+def test_committed_incomplete_fixture_matches_literal_case(
+    case: BaziUiIncompleteCase,
+) -> None:
+    """What the input cannot determine is null in the fixture, never filled in."""
+    path = FIXTURE_DIR / EXPECTED_SCENARIOS[case.case_id]
+    assert path.is_file(), f"missing fixture {path.name}: {REEXPORT_HINT}"
+    document = json.loads(path.read_bytes())
+    if len(case.expected_pillars) == 1:
+        assert document["result_kind"] == "chart"
+        assert document["candidates"] is None
+        charts = [document["chart"]]
+    else:
+        assert document["result_kind"] == "candidates"
+        assert document["chart"] is None
+        candidates = document["candidates"]
+        assert [c["condition"] for c in candidates] == [
+            "before_transition",
+            "after_transition",
+        ]
+        charts = [c["chart"] for c in candidates]
+    assert tuple(_pillar_labels(chart) for chart in charts) == case.expected_pillars
+    for chart in charts:
+        assert chart["partial_basis"] == list(case.expected_partial_basis)
+        null_sections = {name for name, value in chart.items() if value is None}
+        assert null_sections == set(case.expected_null_sections)
 
 
 # --- Hand-written error responses ---------------------------------------------------

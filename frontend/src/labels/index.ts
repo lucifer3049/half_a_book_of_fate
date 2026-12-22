@@ -6,13 +6,16 @@ import {
   AFFECTED_FIELD_LABELS,
   BRANCH_NAMES,
   ELEMENT_NAMES,
+  GEJU_NAME_LABELS,
   OTHER_AFFECTED_FIELD_LABEL,
   STEM_NAMES,
   type AffectedFieldPointer,
 } from './codes';
 
 export * from './codes';
+export * from './datetime';
 export * from './errors';
+export * from './partial';
 
 const UNKNOWN_CODE = '？';
 
@@ -34,6 +37,11 @@ export function elementName(element: number): string {
 /** 干支名稱：只把後端給的天干與地支代碼並列，不由甲子序號推算。 */
 export function ganzhiName(ganzhi: { readonly stem: number; readonly branch: number }): string {
   return stemName(ganzhi.stem) + branchName(ganzhi.branch);
+}
+
+/** 格局名稱，有兩個以上時並列，例如「正官格、七殺格」。 */
+export function gejuNames(names: readonly (keyof typeof GEJU_NAME_LABELS)[]): string {
+  return names.map((name) => GEJU_NAME_LABELS[name]).join('、');
 }
 
 export function isAffectedFieldPointer(pointer: string): pointer is AffectedFieldPointer {

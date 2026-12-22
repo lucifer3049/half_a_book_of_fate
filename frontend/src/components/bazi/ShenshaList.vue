@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 神煞清單（tasks T130；FR-058、FR-064、FR-065；SC-021）。
+ * 神煞清單（tasks T130、T149；FR-037、FR-058、FR-064、FR-065；SC-021）。
  * 核心集與擴充集分組呈現，視覺樣式完全一致、無警示色與警告圖示；
  * 自坐旗標與命中分區呈現；每項固定附「傳統象徵說法，僅供文化參考」。
  */
@@ -16,16 +16,21 @@ import {
   SHENSHA_NOTE_LABELS,
   SHENSHA_SET_LABELS,
   SOURCE_GROUP_LABELS,
+  emptyListText,
 } from '../../labels';
+import BasisNote from './BasisNote.vue';
+import { useChartScope } from './chartScope';
 
 type ShenshaHit = components['schemas']['ShenshaHit'];
 type ShenshaSet = components['schemas']['ShenshaSet'];
 
 export interface ShenshaListProps {
   shensha: components['schemas']['ShenshaResult'];
+  partialBasis?: readonly components['schemas']['PartialBasis'][];
 }
 
-const props = defineProps<ShenshaListProps>();
+const props = withDefaults(defineProps<ShenshaListProps>(), { partialBasis: () => [] });
+const scope = useChartScope();
 
 interface HitGroup {
   readonly set: ShenshaSet;
@@ -40,7 +45,7 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
     {
       set: 'core',
       title: SHENSHA_SET_LABELS.core,
-      emptyText: '無核心集命中',
+      emptyText: emptyListText('核心集命中', props.partialBasis),
       items: coreHits,
     },
   ];
@@ -49,7 +54,7 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
     groups.push({
       set: 'extended',
       title: SHENSHA_SET_LABELS.extended,
-      emptyText: '無擴充集命中',
+      emptyText: emptyListText('擴充集命中', props.partialBasis),
       items: extendedHits,
     });
   }
@@ -84,13 +89,14 @@ function sourceGroupText(hit: ShenshaHit): string | null {
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="shensha-title">
+  <section class="panel" :aria-labelledby="scope.labelledBy('shensha-title')">
     <div class="panel-head">
-      <h2 id="shensha-title">神煞</h2>
+      <h2 :id="scope.id('shensha-title')">神煞</h2>
       <span class="shensha-badge">
         {{ LABEL_CODE_LABELS[shensha.label_code] }}・{{ SHENSHA_SET_LABELS[shensha.set] }}
       </span>
     </div>
+    <BasisNote :partial-basis="partialBasis" />
 
     <div
       v-for="group in hitGroups"
@@ -151,7 +157,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
           <p class="shensha-note">{{ SHENSHA_NEUTRAL_NOTE }}</p>
         </li>
       </ul>
-      <p v-else class="empty-note">無自坐旗標</p>
+      <p v-else class="empty-note">{{ emptyListText('自坐旗標', partialBasis) }}</p>
     </div>
   </section>
 </template>

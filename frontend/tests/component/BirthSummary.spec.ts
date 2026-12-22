@@ -5,13 +5,30 @@
  * - bazi-18-1-default.json: BaZi material v2.4.6 §18.1 benchmark case (1990-05-15 10:30 Asia/Taipei male).
  * - bazi-late-zi-2024-02-10.json: synthetic late-zi benchmark case (2024-02-10 23:30 Asia/Taipei).
  * - Cloned true-solar-time / leap-month variants: synthetic modifications to verify verbatim display.
+ *
+ * T146（FR-038、FR-058、FR-060；US5 #1～#3、#6）：可能時段改以出生地時間書寫，時辰、農曆、節氣區間
+ * 無法判定時附原因。US5 合成 fixture（tasks T145）的可能時段就是輸入的當地整日或時辰（未時
+ * 13:00～15:00）；帶秒與負的偏移為複本改值，手算見各列註解。
  */
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BirthSummary from '../../src/components/bazi/BirthSummary.vue';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
+import {
+  AFTER_LICHUN,
+  DAY_UNDETERMINED,
+  DEVICE_TIMEZONES,
+  HOUR_UNKNOWN,
+  MONTH_PILLAR_ONLY,
+  SHICHEN_ONLY,
+  expectText,
+  factOf,
+  loadFixture,
+  setDeviceTimezone,
+  squash,
+} from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 
@@ -118,5 +135,125 @@ describe('BirthSummary (T114 / FR-058)', () => {
     for (const forbidden of ['日主強弱', '用神', '喜神', '忌神', '喜忌', '吉凶', '格局成敗']) {
       expect(text).not.toContain(forbidden);
     }
+  });
+});
+
+describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1～#3、#6）', () => {
+  type CalendarResult = components['schemas']['CalendarResult'];
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function mountSummary(calendar: CalendarResult) {
+    return mount(BirthSummary, { props: { calendar } });
+  }
+
+  /** 同一段文字在各種裝置時區都成立；不得殘留 UTC 記法。 */
+  function expectWindow(calendar: CalendarResult, window: string): void {
+    for (const timezone of Object.keys(DEVICE_TIMEZONES) as (keyof typeof DEVICE_TIMEZONES)[]) {
+      setDeviceTimezone(timezone);
+      const text = factOf(mountSummary(calendar), '國曆時刻').text();
+      expect(squash(text), timezone).toContain(squash(window));
+      expect(text, timezone).not.toMatch(/\dT\d|\dZ/);
+    }
+  }
+
+  it.each([
+    {
+      testCase: HOUR_UNKNOWN,
+      window: '1996-06-18 00:00 ～ 1996-06-19 00:00',
+      offset: 'UTC+08:00',
+    },
+    {
+      testCase: SHICHEN_ONLY,
+      window: '2024-02-04 13:00 ～ 2024-02-04 15:00',
+      offset: 'UTC+08:00',
+    },
+    {
+      testCase: DAY_UNDETERMINED,
+      window: '1979-08-15 00:00 ～ 1979-08-16 00:00',
+      offset: 'UTC+09:00（夏令時間，標準 +08:00）',
+    },
+    {
+      testCase: MONTH_PILLAR_ONLY,
+      window: '2024-02-10 00:00 ～ 2024-02-11 00:00',
+      offset: 'UTC+11:00（夏令時間，標準 +10:00）',
+    },
+  ])('$testCase.title：寫出生地時間，與裝置時區無關', ({ testCase, window, offset }) => {
+    const { calendar } = loadFixture(testCase.fixture);
+    expectWindow(calendar, window);
+    expectText(factOf(mountSummary(calendar), '國曆時刻'), offset);
+  });
+
+  it.each([
+    {
+      name: '帶秒的正偏移',
+      // 15:54:17Z ＋ 8:05:43 ＝ 次日 00:00:00。
+      offset: '+08:05:43',
+      start: '1900-01-01T15:54:17Z',
+      end: '1900-01-02T15:54:17Z',
+      window: '1900-01-02 00:00 ～ 1900-01-03 00:00',
+    },
+    {
+      name: '只顯示到分，直接捨去秒',
+      // 16:00:00Z ＋ 8:05:43 ＝ 次日 00:05:43；18:00:00Z 同理 02:05:43。
+      offset: '+08:05:43',
+      start: '1900-01-01T16:00:00Z',
+      end: '1900-01-01T18:00:00Z',
+      window: '1900-01-02 00:05 ～ 1900-01-02 02:05',
+    },
+    {
+      name: '帶秒的負偏移',
+      // 03:30:52Z － 3:30:52 ＝ 當日 00:00:00。
+      offset: '-03:30:52',
+      start: '1930-06-15T03:30:52Z',
+      end: '1930-06-16T03:30:52Z',
+      window: '1930-06-15 00:00 ～ 1930-06-16 00:00',
+    },
+    {
+      name: '負偏移退到前一日，跨閏日',
+      // 02:00Z － 9:30 ＝ 前一日 16:30；04:00Z 同理 18:30。
+      offset: '-09:30',
+      start: '2024-03-01T02:00:00Z',
+      end: '2024-03-01T04:00:00Z',
+      window: '2024-02-29 16:30 ～ 2024-02-29 18:30',
+    },
+  ])('$name（$offset，合成）', ({ offset, start, end, window }) => {
+    const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
+    calendar.moment.utc_offset = offset;
+    calendar.moment.window_start_utc = start;
+    calendar.moment.window_end_utc = end;
+    expectWindow(calendar, window);
+    expectText(factOf(mountSummary(calendar), '國曆時刻'), `UTC${offset}`);
+  });
+
+  it.each([
+    { testCase: HOUR_UNKNOWN, term: '時辰', reason: '時辰不詳' },
+    { testCase: AFTER_LICHUN, term: '節氣區間', reason: '可能時段內有節氣交接' },
+    { testCase: DAY_UNDETERMINED, term: '時辰', reason: '時辰不詳' },
+    { testCase: DAY_UNDETERMINED, term: '農曆', reason: '夏令時間使日期不唯一' },
+  ])('$testCase.title：「$term」寫「無法判定（$reason）」', ({ testCase, term, reason }) => {
+    const wrapper = mountSummary(loadFixture(testCase.fixture).calendar);
+    expect(squash(factOf(wrapper, term).text())).toBe(`無法判定（${reason}）`);
+  });
+
+  it('農曆的原因略過「可能為晚子時進日」；沒有其他限制時不編造原因（合成）', () => {
+    const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
+    calendar.lunar_date_original = null;
+    calendar.lunar_date_effective = null;
+    const lateZi = {
+      code: 'LATE_ZI_ADVANCE_POSSIBLE',
+      affected_fields: ['effective_date', 'day_pillar', 'lunar_date_effective'],
+    } as const;
+    calendar.limitations = [
+      { ...lateZi, affected_fields: [...lateZi.affected_fields] },
+      { code: 'DATE_AMBIGUOUS_UNDER_DST', affected_fields: ['lunar_date_effective'] },
+    ];
+    expect(squash(factOf(mountSummary(calendar), '農曆').text())).toBe(
+      '無法判定（夏令時間使日期不唯一）',
+    );
+    calendar.limitations = calendar.limitations.slice(0, 1);
+    expect(squash(factOf(mountSummary(calendar), '農曆').text())).toBe('無法判定');
   });
 });

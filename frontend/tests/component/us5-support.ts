@@ -1,0 +1,240 @@
+/**
+ * US5 元件測試共用輔助（tasks T146）：載入 fixture、以 ChartView 掛載整張命盤、取得各張命盤與
+ * 各區塊的範圍。不計算命盤；預期值一律寫在各測試檔。
+ */
+import { mount, type DOMWrapper } from '@vue/test-utils';
+import type { Pinia } from 'pinia';
+import { expect, vi } from 'vitest';
+import type { components } from '../../src/api/schema.gen';
+import ChartView from '../../src/components/bazi/ChartView.vue';
+
+export type BaziChartResponse = components['schemas']['BaziChartResponse'];
+export type BaziChart = components['schemas']['BaziChart'];
+export type UndeterminedField = components['schemas']['UndeterminedField'];
+export type TransitionCondition = components['schemas']['ChartCandidate']['condition'];
+
+/** 一張命盤；`condition` 指出候選命盤的哪一張，單張命盤為 null。 */
+export interface ChartCase {
+  readonly title: string;
+  readonly fixture: string;
+  readonly condition: TransitionCondition | null;
+}
+
+export const HOUR_UNKNOWN: ChartCase = {
+  title: '時辰不詳（US5 #1）',
+  fixture: 'bazi-us5-1-hour-unknown',
+  condition: null,
+};
+export const BEFORE_LICHUN: ChartCase = {
+  title: '候選・交接前（US5 #2）',
+  fixture: 'bazi-us5-2-lichun-candidates',
+  condition: 'before_transition',
+};
+export const AFTER_LICHUN: ChartCase = {
+  title: '候選・交接後（US5 #2）',
+  fixture: 'bazi-us5-2-lichun-candidates',
+  condition: 'after_transition',
+};
+export const DAY_UNDETERMINED: ChartCase = {
+  title: '日柱、時柱不明（US5 #3）',
+  fixture: 'bazi-us5-3-day-undetermined',
+  condition: null,
+};
+export const MONTH_PILLAR_ONLY: ChartCase = {
+  title: '只剩月柱（US5 #3）',
+  fixture: 'bazi-us5-3-month-pillar-only',
+  condition: null,
+};
+/** 等級 B：四柱齊全，只有交運時刻不唯一，不是缺柱。 */
+export const SHICHEN_ONLY: ChartCase = {
+  title: '只知時辰、四柱齊全（US5 #6）',
+  fixture: 'bazi-us5-6-shichen-only',
+  condition: null,
+};
+export const COMPLETE: ChartCase = {
+  title: '完整命盤（素材 §18.1）',
+  fixture: 'bazi-18-1-default',
+  condition: null,
+};
+/** 完整命盤，第一筆從格為真從候選，並有印比合化驗證。 */
+export const COMPLETE_TRUE_CONG: ChartCase = {
+  title: '完整命盤、真從候選（US6 #17）',
+  fixture: 'bazi-us6-17-undetermined-main',
+  condition: null,
+};
+
+/** 有柱不可判定的五張命盤。 */
+export const PARTIAL_CASES: readonly ChartCase[] = [
+  HOUR_UNKNOWN,
+  BEFORE_LICHUN,
+  AFTER_LICHUN,
+  DAY_UNDETERMINED,
+  MONTH_PILLAR_ONLY,
+];
+
+/** 每張命盤的區塊，依閱讀次序（FR-058）。 */
+export const CHART_SECTIONS = [
+  { titleId: 'pillars-title', heading: '四柱' },
+  { titleId: 'day-master-roots-title', heading: '日主與通根' },
+  { titleId: 'ten-god-counts-title', heading: '十神計數' },
+  { titleId: 'five-elements-title', heading: '五行分佈' },
+  { titleId: 'relations-title', heading: '干支關係與伏吟' },
+  { titleId: 'shensha-title', heading: '神煞' },
+  { titleId: 'geju-title', heading: '格局名稱與候選' },
+  { titleId: 'dayun-title', heading: '大運' },
+  { titleId: 'liunian-title', heading: '流年' },
+] as const;
+
+/** FR-059、US4 #4：畫面不得出現的判斷層字樣（與 ChartView.spec.ts 相同）。 */
+export const FORBIDDEN_WORDS = [
+  '日主強弱',
+  '身強',
+  '身弱',
+  '旺衰',
+  '用神',
+  '喜神',
+  '忌神',
+  '喜忌',
+  '成敗',
+  '清濁',
+  '吉凶',
+  '怎麼看這張盤',
+] as const;
+
+/** ChartView 的 wrapper，或其中一張命盤、一個區塊。 */
+export interface Scope {
+  find(selector: string): DOMWrapper<Element>;
+  findAll(selector: string): DOMWrapper<Element>[];
+  text(): string;
+}
+
+const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
+  eager: true,
+  import: 'default',
+});
+
+/** fixture 的獨立複本：可改值做合成情境，不影響其他測試。 */
+export function loadFixture(name: string): BaziChartResponse {
+  const response = CHARTS[`../fixtures/${name}.json`];
+  if (!response) throw new Error(`fixture ${name} not found`);
+  return structuredClone(response);
+}
+
+function chartOf(response: BaziChartResponse, condition: TransitionCondition | null): BaziChart {
+  const chart =
+    condition === null
+      ? response.chart
+      : response.candidates?.find((candidate) => candidate.condition === condition)?.chart;
+  if (!chart) throw new Error('fixture has no such chart');
+  return chart;
+}
+
+export function mountChart(response: BaziChartResponse, pinia: Pinia) {
+  return mount(ChartView, { props: { response }, global: { plugins: [pinia] } });
+}
+
+/** 掛載整頁；`edit` 可先改 fixture 複本。回傳的 `scope` 只含這一張命盤。 */
+export function mountCase(
+  { fixture, condition }: ChartCase,
+  pinia: Pinia,
+  edit?: (chart: BaziChart) => void,
+) {
+  const response = loadFixture(fixture);
+  const chart = chartOf(response, condition);
+  edit?.(chart);
+  const wrapper = mountChart(response, pinia);
+  const scope: Scope = condition === null ? wrapper : candidateChart(wrapper, condition);
+  return { wrapper, chart, scope };
+}
+
+export function candidateChart(
+  wrapper: Scope,
+  condition: TransitionCondition,
+): DOMWrapper<Element> {
+  return must(wrapper, `[data-testid="candidate-chart"][data-condition="${condition}"]`);
+}
+
+/** 先斷言存在再取用：尚未實作時是斷言失敗，不是例外。 */
+export function must(scope: Scope, selector: string): DOMWrapper<Element> {
+  const found = scope.find(selector);
+  expect(found.exists(), `畫面上應有 ${selector}`).toBe(true);
+  return found;
+}
+
+/** 以標題 id 取得區塊；候選命盤的 id 帶 `before-`／`after-` 前綴。 */
+export function section(scope: Scope, titleId: string): DOMWrapper<Element> {
+  return must(scope, `section[aria-labelledby$="${titleId}"]`);
+}
+
+/** 定義清單中 `term` 的內容。 */
+export function factOf(scope: Scope, term: string): DOMWrapper<Element> {
+  const row = scope.findAll('dl > div').find((item) => item.find('dt').text() === term);
+  expect(row, `畫面上應有「${term}」`).toBeDefined();
+  return must(row!, 'dd');
+}
+
+/** 四柱表中列標頭為 `heading` 的格子（不含列標頭）。 */
+export function pillarCells(scope: Scope, heading: string): DOMWrapper<Element>[] {
+  const rows = section(scope, 'pillars-title').findAll('tbody tr');
+  const row = rows.find((item) => item.find('th').text() === heading);
+  expect(row, `四柱表應有「${heading}」列`).toBeDefined();
+  return row!.findAll('td');
+}
+
+/** 四柱表「天干」或「地支」列依柱位次序的字；缺少的柱不佔字。 */
+export function pillarChars(scope: Scope, heading: '天干' | '地支'): string {
+  return pillarCells(scope, heading)
+    .map((cell) => cell.text().slice(0, 1))
+    .join('');
+}
+
+/** 每個區塊都在畫面上。反面斷言之前先呼叫，避免因為沒有渲染而空過。 */
+export function expectAllSections(scope: Scope): void {
+  for (const { titleId, heading } of CHART_SECTIONS) {
+    expect(must(section(scope, titleId), `[id$="${titleId}"]`).text()).toBe(heading);
+  }
+}
+
+/** 空白與換行屬排版，比對文字時略去。 */
+export function squash(text: string): string {
+  return text.replace(/\s+/g, '');
+}
+
+export function expectText(scope: Scope, expected: string): void {
+  expect(squash(scope.text())).toContain(squash(expected));
+}
+
+/** 反面斷言：呼叫前要先確認受測對象已在畫面上。 */
+export function expectNoText(scope: Scope, unexpected: string): void {
+  expect(squash(scope.text())).not.toContain(squash(unexpected));
+}
+
+/** 閱讀次序（DOM 次序）上 `first` 在 `second` 之前。 */
+export function expectBefore(first: DOMWrapper<Element>, second: DOMWrapper<Element>): void {
+  const position = first.element.compareDocumentPosition(second.element);
+  expect(position & Node.DOCUMENT_POSITION_FOLLOWING, '閱讀次序').toBeGreaterThan(0);
+}
+
+export async function showTenSteps(scope: Scope): Promise<void> {
+  await must(scope, 'input[type="radio"][value="10"]').setValue(true);
+}
+
+export async function chooseYear(scope: Scope, year: number): Promise<void> {
+  await must(scope, 'select[id$="liunian-year"]').setValue(String(year));
+}
+
+/** 裝置時區 → 2024-06-01 的 `getTimezoneOffset()`（分）。 */
+export const DEVICE_TIMEZONES = {
+  UTC: 0,
+  'Asia/Taipei': -480,
+  'America/New_York': 240,
+  'Pacific/Kiritimati': -840,
+} as const;
+
+/** 改變裝置時區，並確認真的生效；測試後以 `vi.unstubAllEnvs()` 還原。 */
+export function setDeviceTimezone(timezone: keyof typeof DEVICE_TIMEZONES): void {
+  vi.stubEnv('TZ', timezone);
+  expect(new Date('2024-06-01T00:00:00Z').getTimezoneOffset(), timezone).toBe(
+    DEVICE_TIMEZONES[timezone],
+  );
+}

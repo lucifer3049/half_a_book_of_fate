@@ -1,20 +1,29 @@
 /**
- * 端對端流程（tasks T120；FR-055、FR-062；SC-016；US4 #1–#3、#6、#7、#11）。
+ * 端對端流程（tasks T120、T147；FR-055、FR-060、FR-062；SC-016；US4 #1–#3、#6、#7、#11；
+ * US5 #1、#2、#6–#8）。
  * 對真實後端執行：`vite preview` 代理 `/api` 到 FastAPI（playwright.config.ts 的 webServer）。
- * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11，US1 #3（晚子時），US2 #1、#9、#10，US3 #11、#12。
+ * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11，US1 #3（晚子時），US2 #1、#9、#10，US3 #11、#12，
+ * US5 #1、#2、#6；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
  */
 import { expect, test, type Locator } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_LATE_ZI,
+  CASE_LICHUN_DAY,
+  candidateChart,
   chartView,
   errorPanel,
+  expectText,
   fillBirthForm,
   liunianDetail,
   openBaziPage,
+  partialNotice,
   readDayunSteps,
   readPillars,
   rewriteChartRequest,
+  sectionOf,
+  showCandidateCharts,
+  showPartialChart,
   submitAndWait,
   submitAndWaitForChart,
   watchChartRequests,
@@ -31,6 +40,55 @@ const CORE_SHENSHA = [
   '劫煞',
   '亡神',
 ].sort();
+
+/**
+ * US5 #2 的兩張候選命盤。四柱抄自 spec，其餘依規則手算（節的時刻取自後端測試的獨立參考
+ * `backend/tests/reference/fixtures/solar_terms.csv`）：
+ * - 格局（FR-025、FR-026）：戊日丑月，丑中癸透年干 → 雜氣格；戊日寅月，本氣甲透年干 → 七殺格。
+ * - 大運（FR-028、FR-032）：癸年男命逆行，自乙丑往前；甲年男命順行，自丙寅往後。
+ * - 首步交運（FR-029、FR-030、FR-039）：4,320 分折一年、360 分一月、12 分一日，餘數每分折 2 小時，
+ *   時刻捨到整點。交接前 00:00～16:26 出生，距小寒 2024-01-06 04:49 為 41,471～42,457 分；
+ *   交接後 16:27～23:59 出生，距驚蟄 2024-03-05 10:23 為 42,836～42,384 分。
+ */
+const CANDIDATES = [
+  {
+    condition: 'before_transition',
+    titleId: 'before-candidate-title',
+    title: '交接前',
+    birthCondition: '若出生在立春交接之前',
+    yearAndMonth: '癸卯年 乙丑月',
+    pillars: ['癸卯', '乙丑', '戊戌'],
+    geju: '雜氣格',
+    direction: '逆行',
+    steps: ['甲子', '癸亥', '壬戌', '辛酉', '庚申', '己未', '戊午', '丁巳'],
+    lastTwoSteps: ['丙辰', '乙卯'],
+    firstJiaoyun: '2033-09-09 22:00～2033-12-02 18:00',
+    undeterminedIn2033: '2033-09-09 22:00 至 2033-12-02 18:00',
+  },
+  {
+    condition: 'after_transition',
+    titleId: 'after-candidate-title',
+    title: '交接後',
+    birthCondition: '若出生在立春交接當時或之後',
+    yearAndMonth: '甲辰年 丙寅月',
+    pillars: ['甲辰', '丙寅', '戊戌'],
+    geju: '七殺格',
+    direction: '順行',
+    steps: ['丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉', '甲戌'],
+    lastTwoSteps: ['乙亥', '丙子'],
+    firstJiaoyun: '2033-11-26 23:00～2034-01-03 08:00',
+    // 流年只取到次年元旦（FR-034），區間的後段落在 2034 年。
+    undeterminedIn2033: '2033-11-26 23:00 至 2034-01-01 00:00',
+  },
+] as const;
+
+/** 用來強調的外觀；並列的可能不得有哪一個看起來已選定或較可能（US5 #8；約定 §4.5、§5）。 */
+async function emphasisOf(block: Locator): Promise<Record<string, string>> {
+  return block.evaluate((el) => {
+    const { backgroundColor, boxShadow, color, fontWeight, opacity } = getComputedStyle(el);
+    return { backgroundColor, boxShadow, color, fontWeight, opacity };
+  });
+}
 
 async function distinctShenshaNames(shensha: Locator): Promise<string[]> {
   const names = await shensha.locator('[data-shensha-item] [data-shensha-name]').allInnerTexts();
@@ -246,6 +304,263 @@ test.describe('八字命盤頁流程（T120）', () => {
     // 擴充集另成立 4 項＋童子煞，核心 8 項不變（US2 #9、#10）。
     expect(await distinctShenshaNames(shensha)).toEqual(
       [...CORE_SHENSHA, '學堂', '十惡大敗', '流霞', '弔客', '童子煞'].sort(),
+    );
+  });
+});
+
+test.describe('資料不完整的命盤（T147）', () => {
+  // 裝置時區刻意與出生地不同：時刻依後端給的偏移改寫，不得跟著裝置走（約定 §4.6）。
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('US5 #1、#7：時辰不詳 → 部分命盤，無法判定的欄位都寫明原因', async ({ page }) => {
+    await showPartialChart(page);
+    const view = chartView(page);
+    await expectText(
+      view.getByRole('note', { name: '部分判定說明' }),
+      '部分判定：未含時柱',
+      '時柱無法判定（時辰不詳）',
+      '沒有假設任何時辰',
+    );
+    await expectText(
+      view.locator('section.birth-summary'),
+      '1996-06-18 00:00 ～ 1996-06-19 00:00',
+      '時辰無法判定（時辰不詳）',
+    );
+
+    const pillars = sectionOf(page, 'pillars-title');
+    expect(await readPillars(pillars)).toEqual(['丙子', '甲午', '丙戌']);
+    await expectText(
+      pillars.locator('table [data-undetermined="/pillars/hour"]'),
+      '無法判定（時辰不詳）',
+    );
+    // 丙戌屬甲申旬、空午未，月柱午落空；丙子屬甲戌旬、空申酉，已知三柱都不落空。
+    await expectText(
+      pillars,
+      '日旬空亡：午、未（落空：月柱）',
+      '年旬空亡：申、酉（已知的柱未落空）',
+    );
+    for (const xun of ['day_xun', 'year_xun']) {
+      await expectText(
+        pillars.locator(`[data-undetermined="/void/${xun}/hit_positions"]`),
+        '時柱是否落空無法判定（時辰不詳）',
+      );
+    }
+    await expect(pillars).not.toContainText('四柱未落空');
+
+    // US5 #1：丙日午月 → 月刃格；缺時柱仍只依已知的柱判定（FR-037）。
+    await expectText(page.getByTestId('month-order'), '月刃格', '僅依已知的柱判定，未含時柱。');
+    // FR-027：土 1.5、水 1.2 相差不到 0.5，月支火不在其中 → 兩筆並列。
+    // 土：午月生土為相；年干丙透出且根 1.3 ≥ 0.5，擋住真從 → 上限是假從候選。
+    // 水：午月不得令，只有子，補上時支也湊不齊三支 → 不入從，照寫。
+    const cong = page.getByTestId('cong-evaluation');
+    await expect(cong).toHaveCount(2);
+    await expectText(cong.filter({ hasText: '所從土' }), '最高只到假從候選（未含時柱）');
+    await expectText(cong.filter({ hasText: '所從水' }), '不入從');
+    await expect(cong.filter({ hasText: '所從水' })).not.toContainText('最高只到');
+    // 丙與辛才相合，年干丙、月干甲都不是；時干未知，所以不能寫成確定沒有化氣。
+    const geju = sectionOf(page, 'geju-title');
+    await expectText(geju, '時干不明，時干的化氣無法判定（時辰不詳）', '已知的天干沒有化氣判定。');
+    await expect(geju.getByTestId('huaqi-evaluation')).toHaveCount(0);
+  });
+
+  test('US5 #1：2002 年分三段，未定段並列兩種可能與條件事件，切換不送出請求', async ({ page }) => {
+    await showPartialChart(page);
+    const chartRequests = watchChartRequests(page);
+
+    // 丙年男命順行，自甲午往後（FR-028、FR-032）。
+    const eightSteps = ['乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅'];
+    expect(await readDayunSteps(page)).toEqual(eightSteps);
+    await expectText(
+      page.getByTestId('dayun-range-note'),
+      '出生時間只知範圍，起運與交運只列最早與最晚；實際時刻落在兩者之間。',
+    );
+    // 界限抄自 US5 #1；距小暑 26,161～27,600 分，折 6 年 0 月 20 天～6 年 4 月 20 天。
+    await expectText(
+      page.getByTestId('dayun-qiyun'),
+      '6 歲 0 個月 20 天～6 歲 4 個月 20 天起運',
+      '2002-07-09 01:00～2002-11-07 00:00',
+    );
+    await page.getByRole('radio', { name: '10 步' }).check();
+    expect(await readDayunSteps(page)).toEqual([...eightSteps, '癸卯', '甲辰']);
+
+    await page.getByLabel('選擇流年').selectOption('2002');
+    const detail = liunianDetail(page);
+    await expectText(detail, '2002 年・壬午');
+    const segments = detail.getByTestId('liunian-segment');
+    await expect(segments).toHaveCount(3);
+    await expectText(segments.nth(0), '2002-01-01 00:00 至 2002-07-09 01:00', '童限');
+    await expectText(
+      segments.nth(1),
+      '2002-07-09 01:00 至 2002-11-07 00:00',
+      '歸屬未定',
+      '原因：交運時刻只知區間（時辰不詳）',
+      '會隨實際交運時刻改變的，是所屬大運與大運事件；與原局的事件不變。',
+    );
+    await expectText(
+      segments.nth(2),
+      '2002-11-07 00:00 至 2003-01-01 00:00',
+      '第 1 步大運（乙未）',
+    );
+    await expect(detail.locator('[data-status="undetermined"]')).toHaveCount(1);
+
+    // 童限不比對大運；午未六合只列在「若已交運」之下，且不標示哪個較可能。
+    const options = segments.nth(1).getByTestId('segment-option');
+    await expect(options).toHaveCount(2);
+    const notYet = segments.nth(1).locator('[data-condition="not_yet_changed"]');
+    const already = segments.nth(1).locator('[data-condition="already_changed"]');
+    await expectText(notYet, '若尚未交運', '所屬大運：童限', '大運事件：沒有');
+    await expectText(already, '若已交運', '所屬大運：第 1 步大運（乙未）');
+    await expect(already).toContainText(/地支六合：(午、未|未、午)，對第 1 步大運/);
+    await expect(notYet).not.toContainText('地支六合');
+    expect(await emphasisOf(notYet)).toEqual(await emphasisOf(already));
+
+    // 壬午與年柱丙子天干相沖且地支相沖 → 反吟（FR-035）；與原局的事件整年只列一次。
+    const natalEvents = detail.getByTestId('liunian-natal-events');
+    await expectText(natalEvents, '僅依已知的柱判定，未含時柱。');
+    await expect(natalEvents.locator('li', { hasText: '反吟' })).toHaveCount(1);
+    await expect(segments.filter({ hasText: '反吟' })).toHaveCount(0);
+
+    expect(chartRequests.count()).toBe(0);
+  });
+
+  test('US5 #2、#8：立春交接日時辰不詳 → 並列兩張完整的候選命盤，不預先選定', async ({ page }) => {
+    await showCandidateCharts(page);
+    const view = chartView(page);
+    await expect(page.getByRole('status')).toHaveText('已排出兩張候選命盤。');
+
+    const candidates = page.getByTestId('candidates');
+    await expect(candidates.getByRole('heading', { name: '兩張候選命盤' })).toBeVisible();
+    await expectText(
+      candidates,
+      '出生的可能時段跨過「立春」交接時刻（2024-02-04 16:27（UTC+08:00）），交接前後的月柱不同，所以並列兩張完整的命盤。',
+      '頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。',
+    );
+
+    for (const expected of CANDIDATES) {
+      const chart = candidateChart(page, expected.condition);
+      await expect(chart).toBeVisible();
+      await expect(chart.locator(`h2#${expected.titleId}`)).toHaveText(expected.title);
+      await expectText(
+        candidates.locator(`a[href="#${expected.titleId}"]`),
+        `${expected.title}：${expected.yearAndMonth}`,
+      );
+      await expectText(chart, expected.birthCondition, expected.yearAndMonth);
+      const transition = chart.getByTestId('candidate-transition');
+      await expectText(transition, '立春交接時刻：2024-02-04 16:27（UTC+08:00）');
+      // 16:27（UTC+8）即 08:27Z。
+      await expect(transition.locator('time')).toHaveAttribute('datetime', /^2024-02-04T08:27/);
+
+      await expectText(partialNotice(chart), '部分判定：未含時柱', '時柱無法判定（時辰不詳）');
+      expect(await readPillars(chart)).toEqual(expected.pillars);
+      await expectText(
+        chart.locator('table [data-undetermined="/pillars/hour"]'),
+        '無法判定（時辰不詳）',
+      );
+      await expectText(chart.getByTestId('month-order'), expected.geju);
+      expect(await readDayunSteps(chart)).toEqual(expected.steps);
+      await expectText(chart.getByTestId('dayun-qiyun'), expected.direction, expected.firstJiaoyun);
+      await expect(liunianDetail(chart)).toBeVisible();
+    }
+
+    // 沒有合併的第三張；兩張共用的內容各只有一份（約定 §5）。
+    await expect(page.locator('table.pillars-table')).toHaveCount(2);
+    await expect(view.locator('section.birth-summary')).toHaveCount(1);
+    await expect(view.getByRole('note', { name: '傳統文化提示' })).toHaveCount(1);
+    await expect(view.getByRole('heading', { name: '版本摘要', exact: true })).toHaveCount(1);
+    const limitations = await view
+      .locator('[data-limitation]')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-limitation')));
+    expect(limitations.length).toBeGreaterThan(0);
+    expect(limitations).toEqual([...new Set(limitations)]);
+
+    // US5 #8：沒有用來選一張的控制項、分頁或收合，沒有建議字樣，外觀也沒有主次。
+    await expect(candidates.locator('input[type="radio"]:not([name$="dayun-steps"])')).toHaveCount(
+      0,
+    );
+    await expect(
+      candidates.locator('[role="tab"], [aria-selected], [aria-expanded], details'),
+    ).toHaveCount(0);
+    for (const word of ['建議', '較可能', '推薦']) {
+      await expect(candidates).not.toContainText(word);
+    }
+    expect(await emphasisOf(candidateChart(page, 'before_transition'))).toEqual(
+      await emphasisOf(candidateChart(page, 'after_transition')),
+    );
+  });
+
+  test('US5 #8：步數與流年由兩張共用，切換時同步且不送出請求', async ({ page }) => {
+    await showCandidateCharts(page);
+    const chartRequests = watchChartRequests(page);
+    const before = candidateChart(page, 'before_transition');
+    const after = candidateChart(page, 'after_transition');
+
+    await before.getByRole('radio', { name: '10 步' }).check();
+    await after.getByLabel('選擇流年').selectOption('2033');
+    for (const expected of CANDIDATES) {
+      const chart = candidateChart(page, expected.condition);
+      await expect(chart.getByRole('radio', { name: '10 步' })).toBeChecked();
+      expect(await readDayunSteps(chart)).toEqual([...expected.steps, ...expected.lastTwoSteps]);
+      await expect(chart.getByLabel('選擇流年')).toHaveValue('2033');
+      await expectText(liunianDetail(chart), '2033 年・癸丑');
+      // US5 #2：未定段依各自的窗口計算，不共用整日區間。
+      await expectText(
+        chart.locator('[data-testid="liunian-segment"][data-status="undetermined"]'),
+        expected.undeterminedIn2033,
+      );
+    }
+
+    // 交接前屬 2023 立春年、第 10 步最晚 2133-12-02 結束；交接後屬 2024、最晚 2134-01-03 結束
+    // （FR-034），所以 2134 年只有交接後那張有。共用的年份不因另一張沒有而改掉。
+    await after.getByLabel('選擇流年').selectOption('2134');
+    await expectText(liunianDetail(after), '2134 年・甲午');
+    await expectText(
+      before.getByTestId('liunian-out-of-range'),
+      '2134 年不在這張命盤的流年範圍（2023～2133 年）內，請另選一年。',
+    );
+    await expect(liunianDetail(before)).toHaveCount(0);
+    const hint = before.getByLabel('選擇流年').locator('option:checked');
+    await expect(hint).toHaveText('請選擇流年');
+    await expect(hint).toBeDisabled();
+    await expect(after.getByLabel('選擇流年')).toHaveValue('2134');
+
+    await before.getByLabel('選擇流年').selectOption('2026');
+    await expectText(liunianDetail(before), '2026 年・丙午');
+    await expectText(liunianDetail(after), '2026 年・丙午');
+
+    expect(chartRequests.count()).toBe(0);
+  });
+
+  test('US5 #6：只知時辰（等級 B、時辰法）→ 四柱齊全，不顯示部分判定，交運列最早與最晚', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, {
+      ...CASE_LICHUN_DAY,
+      unknownTime: false,
+      shichen: '7',
+      gender: 'female',
+    });
+    // 表單沒有「起運折算法」，改寫送出的請求（設定屬 US7）。
+    await rewriteChartRequest(page, (body) => ({
+      ...body,
+      bazi_settings: { ...(body.bazi_settings as object), qiyun_conversion: 'shichen' },
+    }));
+    await submitAndWaitForChart(page);
+
+    // 未時在立春 16:27 之前 → 癸卯年乙丑月；戊日未時依五鼠遁為己未。
+    expect(await readPillars(page)).toEqual(['癸卯', '乙丑', '戊戌', '己未']);
+    await expect(partialNotice(page)).toHaveCount(0);
+    await expect(page.getByTestId('basis-note')).toHaveCount(0);
+    await expectText(
+      page.getByTestId('dayun-qiyun'),
+      '時辰法',
+      '2024-02-04 14:00～2024-02-14 14:00',
+    );
+    await page.getByLabel('選擇流年').selectOption('2024');
+    await expectText(
+      liunianDetail(page).locator('[data-testid="liunian-segment"][data-status="undetermined"]'),
+      '2024-02-04 14:00 至 2024-02-14 14:00',
+      '原因：交運時刻只知區間（只知時辰）',
     );
   });
 });

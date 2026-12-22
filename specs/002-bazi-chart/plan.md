@@ -196,7 +196,8 @@ specs/002-bazi-chart/
 ├── quickstart.md           # Phase 1：驗證與執行指南
 ├── contracts/
 │   ├── openapi.json        # POST /api/v1/bazi/chart（OpenAPI 3.1）
-│   └── python-interface.md # hbof.bazi 程式內介面＋對 001 的擴充（OD-01）
+│   ├── python-interface.md # hbof.bazi 程式內介面＋對 001 的擴充（OD-01）
+│   └── ui-partial-candidates.md # US5 部分與候選命盤的頁面文案、錨點與版面（Phase 8 增補）
 ├── checklists/
 │   └── requirements.md     # spec 品質檢查（已完成）
 ├── reviews/                # 審查報告

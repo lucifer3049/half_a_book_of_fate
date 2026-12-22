@@ -21,7 +21,7 @@ const codes = computed<NoticeCode[]>(() => [
 </script>
 
 <template>
-  <div class="notice-box cultural-notice" role="note" aria-label="傳統文化提示">
+  <div class="notice-box cultural-notice wrap-by-clause" role="note" aria-label="傳統文化提示">
     <p v-for="code in codes" :key="code">{{ NOTICE_LABELS[code] }}</p>
   </div>
 </template>

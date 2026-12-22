@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 邊界旗標與限制說明（tasks T133；FR-061；data-model §2.26.2）。
+ * 邊界旗標與限制說明（tasks T133、T149；FR-061；data-model §2.26.2）。
  * 每個旗標以繁中名稱與說明呈現，受影響欄位只渲染後端 `bazi_affected_fields` 的清單
  * （依 38 項 pointer 標籤，不自行推算依賴、不回顯 pointer 原字串）。
+ * 候選命盤的旗標各自列在所屬命盤、限制說明由兩張共用，標題由外層指定。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -13,6 +14,7 @@ import {
   LIMITATION_LABELS,
   pointerLabel,
 } from '../../labels';
+import { useChartScope } from './chartScope';
 
 type BoundaryFlag = components['schemas']['BoundaryFlag'];
 type BoundaryFlagExtension = components['schemas']['BoundaryFlagExtension'];
@@ -22,9 +24,15 @@ export interface BoundaryNoticesProps {
   flags: readonly BoundaryFlag[];
   extensions: readonly BoundaryFlagExtension[];
   limitations: readonly components['schemas']['Limitation'][];
+  title?: string;
+  titleId?: string;
 }
 
-const props = defineProps<BoundaryNoticesProps>();
+const props = withDefaults(defineProps<BoundaryNoticesProps>(), {
+  title: '邊界與限制說明',
+  titleId: 'boundary-title',
+});
+const scope = useChartScope();
 
 interface FlagNotice {
   readonly code: FlagCode;
@@ -48,13 +56,13 @@ const notices = computed<FlagNotice[]>(() => {
   <section
     v-if="notices.length > 0 || limitations.length > 0"
     class="panel boundary"
-    aria-labelledby="boundary-title"
+    :aria-labelledby="scope.labelledBy(titleId)"
   >
     <div class="panel-head">
-      <h2 id="boundary-title">邊界與限制說明</h2>
+      <h2 :id="scope.id(titleId)">{{ title }}</h2>
     </div>
 
-    <ul class="boundary__list">
+    <ul class="boundary__list wrap-by-clause">
       <li v-for="notice in notices" :key="notice.code" :data-flag="notice.code">
         <strong>{{ BOUNDARY_FLAG_LABELS[notice.code] }}</strong>
         <p>{{ BOUNDARY_FLAG_DESCRIPTIONS[notice.code] }}</p>

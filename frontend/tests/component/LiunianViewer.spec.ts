@@ -9,6 +9,11 @@
  * 偏財、甲庚天干相沖對年干日干、辰辰自刑對日支）、#11（2006 丙戌、歲剋日、無日剋歲）、
  * #12（1994 甲戌、日剋歲、無歲剋日、另列反吟）與 fixture 字面值（1997 換運年：童限段
  * 1997-01-01 00:00 至 1997-08-26 18:00，其後屬第 1 步大運壬午；流年 1990–2097 共 108 年）。
+ *
+ * T146（FR-034、FR-038、FR-060、FR-062；US5 #1、#3、#6）：歸屬未定段與不可判定的十神。以 ChartView
+ * 掛載 US5 合成 fixture（tasks T145），原因取自所屬命盤的 `undetermined_fields`。預期值抄自 spec
+ * US5 #1（交運界限 2002-07-09 01:00 至 2002-11-07 00:00；之前童限、之後第 1 步乙未；午未六合只在
+ * 已交運）、US5 #6（2 月 4 日 14:00 與 2 月 14 日 14:00），其餘手算，見各測試內註解。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -17,6 +22,19 @@ import type { components } from '../../src/api/schema.gen';
 import LiunianViewer from '../../src/components/bazi/LiunianViewer.vue';
 import { useChartStore } from '../../src/stores/chart';
 import { useViewPrefsStore } from '../../src/stores/viewPrefs';
+import {
+  DAY_UNDETERMINED,
+  HOUR_UNKNOWN,
+  SHICHEN_ONLY,
+  chooseYear,
+  expectNoText,
+  expectText,
+  factOf,
+  mountCase,
+  must,
+  squash,
+  type ChartCase,
+} from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 
@@ -182,5 +200,152 @@ describe('LiunianViewer（T117）', () => {
         expect(wrapper.text()).not.toContain(word);
       }
     }
+  });
+});
+
+describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
+  /** 切到該年，回傳這一年的明細與各段。 */
+  async function openYear(testCase: ChartCase, year: number) {
+    const { scope } = mountCase(testCase, pinia);
+    await chooseYear(scope, year);
+    const detail = must(scope, '[data-testid="liunian-detail"]');
+    expectText(detail, `${year} 年`);
+    return { detail, segments: detail.findAll('[data-testid="liunian-segment"]') };
+  }
+
+  /** 2002 壬午年：第 1 步交運在年中，三段依序為已定、未定、已定。 */
+  async function open2002() {
+    const { detail, segments } = await openYear(HOUR_UNKNOWN, 2002);
+    expect(segments.map((segment) => segment.attributes('data-status'))).toEqual([
+      'determined',
+      'undetermined',
+      'determined',
+    ]);
+    const options = segments[1]!.findAll('[data-testid="segment-option"]');
+    expect(options.map((option) => option.attributes('data-condition'))).toEqual([
+      'not_yet_changed',
+      'already_changed',
+    ]);
+    return {
+      detail,
+      first: segments[0]!,
+      undetermined: segments[1]!,
+      last: segments[2]!,
+      notYet: options[0]!,
+      already: options[1]!,
+    };
+  }
+
+  it('2002 壬午年分三段：童限、歸屬未定、第 1 步大運乙未，各標起訖', async () => {
+    const { detail, first, undetermined, last } = await open2002();
+    expectText(detail, '2002 年・壬午');
+    expectText(first, '2002-01-01 00:00 至 2002-07-09 01:00');
+    expectText(first, '童限');
+    expectText(undetermined, '2002-07-09 01:00 至 2002-11-07 00:00');
+    expectText(last, '2002-11-07 00:00 至 2003-01-01 00:00');
+    expectText(last, '第 1 步大運（乙未）');
+    expectText(last, '地支六合');
+  });
+
+  it('未定段標「歸屬未定」、原因與會改變的內容；已定段不標', async () => {
+    const { first, undetermined, last } = await open2002();
+    // 流年自 1996 起，2002 的索引是 6。
+    expect(undetermined.attributes('data-undetermined')).toBe('/liunian/6/segments/1');
+    expectText(undetermined, '歸屬未定');
+    expectText(undetermined, '原因：交運時刻只知區間（時辰不詳）');
+    expectText(undetermined, '會隨實際交運時刻改變的，是所屬大運與大運事件；與原局的事件不變。');
+    for (const segment of [first, last]) {
+      expect(segment.attributes('data-undetermined')).toBeUndefined();
+      expectNoText(segment, '歸屬未定');
+      expect(segment.findAll('[data-testid="segment-option"]')).toHaveLength(0);
+    }
+  });
+
+  it('兩種可能各自列出所屬大運與事件，中間以「或」隔開；六合只在「若已交運」', async () => {
+    const { undetermined, notYet, already } = await open2002();
+    expectText(notYet, '若尚未交運');
+    expectText(notYet, '所屬大運：童限');
+    expectText(notYet, '大運事件：沒有');
+    expectNoText(notYet, '六合');
+    expectText(already, '若已交運');
+    expectText(already, '所屬大運：第 1 步大運（乙未）');
+    expectText(already, '大運事件：');
+    expectText(already, '地支六合：未、午');
+    expectNoText(already, '大運事件：沒有');
+    expect(squash(undetermined.text())).toContain(
+      `${squash(notYet.text())}或${squash(already.text())}`,
+    );
+  });
+
+  it('兩種可能的標記相同，不標示哪一個較可能', async () => {
+    const { undetermined, notYet, already } = await open2002();
+    expect(already.classes()).toEqual(notYet.classes());
+    for (const word of ['較可能', '建議', '推薦']) expectNoText(undetermined, word);
+    expect(
+      undetermined.findAll('input, details, [aria-selected], [aria-current], [hidden]'),
+    ).toHaveLength(0);
+  });
+
+  it('與原局的事件整年只列一次，不在任何一段之內', async () => {
+    const { detail, first, undetermined, last } = await open2002();
+    const natal = detail.findAll('[data-testid="liunian-natal-events"]');
+    expect(natal).toHaveLength(1);
+    // 壬午對年柱丙子：壬丙相沖、子午相沖，為反吟。
+    for (const event of ['天干相沖', '六沖', '反吟']) {
+      expectText(natal[0]!, event);
+      for (const segment of [first, undetermined, last]) expectNoText(segment, event);
+    }
+    expect(natal[0]!.element.closest('[data-testid="liunian-segment"]')).toBeNull();
+  });
+
+  it('2102 壬戌年：第 10 步大運何時結束未定，會改變的是結束時刻之後的歸屬', async () => {
+    // 首步乙未 2002 年起，第 10 步甲辰，百年後 2102 年結束；辰、戌相沖。
+    const { segments } = await openYear(HOUR_UNKNOWN, 2102);
+    const undetermined = segments.filter(
+      (item) => item.attributes('data-status') === 'undetermined',
+    );
+    expect(undetermined).toHaveLength(1);
+    const segment = undetermined[0]!;
+    expectText(segment, '2102-07-09 01:00 至 2102-11-07 00:00');
+    expectText(segment, '歸屬未定');
+    expectText(segment, '原因：第 10 步大運的結束時刻只知區間（時辰不詳）');
+    expectText(
+      segment,
+      '會隨第 10 步大運的實際結束時刻改變的，是所屬大運與大運事件；與原局的事件不變。',
+    );
+    const options = segment.findAll('[data-testid="segment-option"]');
+    expect(options).toHaveLength(2);
+    expectText(options[0]!, '若第 10 步大運尚未結束');
+    expectText(options[0]!, '所屬大運：第 10 步大運（甲辰）');
+    expectText(options[0]!, '六沖');
+    expectText(options[1]!, '若第 10 步大運已結束');
+    expectText(options[1]!, '所屬大運：已超出第 10 步大運');
+    expectText(options[1]!, '大運事件：沒有');
+    // 結束界不算換運（FR-034），條件不寫成交運。
+    for (const option of options) expectNoText(option, '交運');
+  });
+
+  it('只知時辰：未定段的原因是「只知時辰」（US5 #6）', async () => {
+    const { segments } = await openYear(SHICHEN_ONLY, 2024);
+    expect(segments).toHaveLength(3);
+    const segment = segments[1]!;
+    expect(segment.attributes('data-status')).toBe('undetermined');
+    expectText(segment, '2024-02-04 14:00 至 2024-02-14 14:00');
+    expectText(segment, '原因：交運時刻只知區間（只知時辰）');
+  });
+
+  it('日主不明：天干與藏干十神寫無法判定，藏干照列、原因只寫一次（US5 #3）', async () => {
+    // 1986 丙寅，寅藏甲丙戊；流年自 1979 起，索引是 7。
+    const { detail } = await openYear(DAY_UNDETERMINED, 1986);
+    const stem = factOf(detail, '天干十神');
+    expect(squash(must(stem, '[data-undetermined="/liunian/7/stem_ten_god"]').text())).toBe(
+      '無法判定（夏令時間使日期不唯一）',
+    );
+    const hidden = factOf(detail, '藏干十神');
+    expect(
+      squash(must(hidden, '[data-undetermined="/liunian/7/hidden_stem_ten_gods"]').text()),
+    ).toBe('十神無法判定（夏令時間使日期不唯一）');
+    for (const name of ['甲', '丙', '戊']) expectText(hidden, name);
+    expect(hidden.text().split('無法判定')).toHaveLength(2);
   });
 });

@@ -5,8 +5,9 @@ Structural self-check of `bazi_material_cases.py` (no Red required, tasks T041):
 * case ids are unique and every required field is filled in;
 * provenance names an existing repository file, a section and a version; material
   cases cite material version 2.4.6;
-* the literal inputs and expectations appear verbatim in the cited source file, so a
-  hand-edited literal fails here;
+* the literal inputs and expectations of `BAZI_MATERIAL_CASES` appear verbatim in the
+  cited source file, so a hand-edited literal fails here (the UI fixture drift test
+  checks those of `BAZI_UI_INCOMPLETE_CASES`, T145);
 * no case structure has a field that could hold real personal data (FR-052).
 """
 
@@ -24,7 +25,9 @@ from tests.reference.bazi_material_cases import (
     BAZI_MATERIAL_CASES,
     BAZI_MATERIAL_FILE,
     BAZI_MATERIAL_VERSION,
+    BAZI_UI_INCOMPLETE_CASES,
     BaziMaterialCase,
+    BaziUiIncompleteCase,
     HiddenStemLiteral,
     PillarLiteral,
     Provenance,
@@ -33,6 +36,7 @@ from tests.reference.bazi_material_cases import (
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[3]
 BIRTH_LOCAL: Final = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}")
+BIRTH_DATE: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
 GANZHI: Final = re.compile(r"[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]")
 GENDERS: Final = frozenset({"男", "女"})
 PILLAR_POSITIONS: Final = ("年", "月", "日", "時")
@@ -56,6 +60,7 @@ PII_FIELD_MARKERS: Final = (
 )
 CASE_TYPES: Final = (
     BaziMaterialCase,
+    BaziUiIncompleteCase,
     Provenance,
     PillarLiteral,
     HiddenStemLiteral,
@@ -80,7 +85,7 @@ def test_cases_are_an_immutable_tuple_of_frozen_records() -> None:
 
 
 def test_case_ids_are_unique() -> None:
-    ids = _ids()
+    ids = [*_ids(), *(case.case_id for case in BAZI_UI_INCOMPLETE_CASES)]
     duplicates = sorted({case_id for case_id in ids if ids.count(case_id) > 1})
     assert duplicates == [], f"duplicate case ids: {duplicates}"
 
@@ -123,8 +128,30 @@ def test_required_fields_are_complete(case: BaziMaterialCase) -> None:
             assert pillar.nayin.strip()
 
 
-@pytest.mark.parametrize("case", BAZI_MATERIAL_CASES, ids=_ids())
-def test_provenance_is_complete(case: BaziMaterialCase) -> None:
+@pytest.mark.parametrize("case", BAZI_UI_INCOMPLETE_CASES, ids=lambda c: c.case_id)
+def test_incomplete_case_fields_are_complete(case: BaziUiIncompleteCase) -> None:
+    assert case.case_id.strip()
+    assert BIRTH_DATE.fullmatch(case.birth_date), case.birth_date
+    assert case.time_precision in {"unknown", "shichen"}
+    assert (case.shichen_branch is not None) == (case.time_precision == "shichen")
+    assert case.timezone.strip()
+    assert case.gender in GENDERS
+    assert len(case.expected_pillars) in {1, 2}
+    for pillars in case.expected_pillars:
+        assert len(pillars) == 4
+        for pillar in pillars:
+            assert pillar is None or GANZHI.fullmatch(pillar), pillar
+    for key, value in (*case.bazi_settings, *case.calendar_settings):
+        assert key.strip()
+        assert value.strip()
+
+
+@pytest.mark.parametrize(
+    "case",
+    (*BAZI_MATERIAL_CASES, *BAZI_UI_INCOMPLETE_CASES),
+    ids=lambda c: c.case_id,
+)
+def test_provenance_is_complete(case: BaziMaterialCase | BaziUiIncompleteCase) -> None:
     provenance = case.provenance
     assert isinstance(provenance.kind, SourceKind)
     assert provenance.section.strip()

@@ -1,16 +1,31 @@
 /**
- * 響應式版面（tasks T121；FR-068；SC-018；US4 #9）。
- * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含 10 步大運與流年明細）、錯誤畫面
- * 都沒有整頁水平捲動；除了自身可水平捲動的容器（寬表格）內部，任何可見元素都不超出視窗。
- * 對真實後端執行；§18.1 案例抄自 spec US4 #1。
+ * 響應式版面（tasks T121、T147、T149；FR-068；SC-018；US4 #9、US5 #8）。
+ * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含 10 步大運與流年明細）、部分命盤與
+ * 候選命盤（含 10 步大運與歸屬未定段）、錯誤畫面都沒有整頁水平捲動；除了自身可水平捲動的
+ * 容器（寬表格）內部，任何可見元素都不超出視窗。
+ * 候選命盤與未定段的兩種可能：1280 px 左右並列、360 px 依序排列（約定 §6）。
+ * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
+ * 分佈各列長條的滿格寬度相同；1920 px 的候選命盤每欄夠寬、標題不顯示第二次；固定列不蓋到卡片。
+ * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
+ * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
+ * 兩個合成日期。
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_HOUR_UNKNOWN,
+  CHART_PATH,
+  CHART_TIMEOUT,
+  candidateChart,
   errorPanel,
   fillBirthForm,
   liunianDetail,
   openBaziPage,
+  partialNotice,
+  rewriteChartRequest,
+  sectionOf,
+  showCandidateCharts,
+  showPartialChart,
   submitAndWait,
   submitAndWaitForChart,
   submitButton,
@@ -85,6 +100,8 @@ for (const width of [360, 1280]) {
         const rect = await box.boundingBox();
         expect(rect?.width ?? 0).toBeGreaterThan(0);
       }
+      await expectEqualTracks(page, 1);
+      await expectTablesFit(page, width);
     });
 
     test('錯誤畫面', async ({ page }) => {
@@ -96,3 +113,267 @@ for (const width of [360, 1280]) {
     });
   });
 }
+
+interface Edges {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+async function edgesOf(target: Locator): Promise<Edges> {
+  await expect(target).toBeVisible();
+  return target.evaluate((el) => {
+    const { top, bottom, left, right } = el.getBoundingClientRect();
+    return { top, bottom, left, right };
+  });
+}
+
+async function expectSideBySide(first: Locator, second: Locator): Promise<void> {
+  const [a, b] = [await edgesOf(first), await edgesOf(second)];
+  expect(Math.abs(a.top - b.top), '左右並列：上緣同高').toBeLessThanOrEqual(1);
+  expect(b.left, '左右並列：水平不重疊').toBeGreaterThanOrEqual(a.right);
+}
+
+async function expectStacked(first: Locator, second: Locator): Promise<void> {
+  const [a, b] = [await edgesOf(first), await edgesOf(second)];
+  expect(b.top, '依序排列：前一塊結束後才是下一塊').toBeGreaterThanOrEqual(a.bottom);
+}
+
+/** 四柱表不必水平捲動就能全部看到（約定 §6），格子裡的字也不超出格子、互相重疊。 */
+async function expectPillarsFit(page: Page, tables: number): Promise<void> {
+  const scrollers = page.locator('section.pillars-panel .table-scroll');
+  await expect(scrollers).toHaveCount(tables);
+  for (const scroller of await scrollers.all()) {
+    const { content, box, overflowing } = await scroller.evaluate((el) => ({
+      content: el.scrollWidth,
+      box: el.clientWidth,
+      overflowing: Array.from(el.querySelectorAll('th, td'))
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent),
+    }));
+    expect(content, '四柱表的內容寬度').toBeLessThanOrEqual(box);
+    expect(overflowing, '內容超出格子').toEqual([]);
+  }
+}
+
+/** 十神計數表不必水平捲動；1280 px 單張命盤的大運表也是，才看得到最右邊的「交運」（約定 §6）。 */
+async function expectTablesFit(page: Page, width: number): Promise<void> {
+  await expectFitsWithoutScrolling(page, 'ten-god-counts-title');
+  if (width >= 1280) await expectFitsWithoutScrolling(page, 'dayun-title');
+}
+
+async function expectFitsWithoutScrolling(page: Page, titleId: string): Promise<void> {
+  const scroller = sectionOf(page, titleId).locator('.table-scroll');
+  const { content, box } = await scroller.evaluate((el) => ({
+    content: el.scrollWidth,
+    box: el.clientWidth,
+  }));
+  expect(content, `${titleId}：表格的內容寬度`).toBeLessThanOrEqual(box);
+}
+
+/** 五行分佈各列長條的滿格寬度相同，長短才能互相比較（約定 §6）。 */
+async function expectEqualTracks(page: Page, charts: number): Promise<void> {
+  const lists = page.locator('ul.bars');
+  await expect(lists).toHaveCount(charts);
+  for (const list of await lists.all()) {
+    const widths = await list
+      .locator('.track')
+      .evaluateAll((tracks) => tracks.map((track) => track.getBoundingClientRect().width));
+    expect(widths, '五行各一列').toHaveLength(5);
+    const difference = Math.max(...widths) - Math.min(...widths);
+    expect(difference, '長條滿格寬度的差').toBeLessThanOrEqual(1);
+  }
+}
+
+/** 捲到區塊中段，用來確認這時仍看得出是哪一張。 */
+async function scrollToMiddle(target: Locator): Promise<void> {
+  await target.evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect();
+    window.scrollBy({ top: top + (height - window.innerHeight) / 2, behavior: 'instant' });
+  });
+}
+
+/** 未捲動時，固定列（含淡出的範圍）不蓋到第一張卡片：藏起固定列前後，卡片的畫面相同（約定 §6）。 */
+async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<void> {
+  const card = chart.locator('.panel').first();
+  const shown = await card.screenshot();
+  await stickyBar.evaluate((el) => {
+    el.style.visibility = 'hidden';
+  });
+  expect(shown.equals(await card.screenshot()), '固定列蓋到第一張卡片').toBe(true);
+}
+
+/** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
+const SECTION_TITLE_IDS = [
+  'pillars-title',
+  'day-master-roots-title',
+  'ten-god-counts-title',
+  'five-elements-title',
+  'relations-title',
+  'shensha-title',
+  'geju-title',
+  'dayun-title',
+  'liunian-title',
+];
+
+/** 1280 px：同名區塊上緣對齊；捲動時兩個頁內連結留在頂端，各在自己那一欄的上方。 */
+async function expectAlignedColumns(page: Page, before: Locator, after: Locator): Promise<void> {
+  const pairs = [
+    ['部分判定說明', partialNotice(before), partialNotice(after)] as const,
+    ...SECTION_TITLE_IDS.map(
+      (id) => [id, sectionOf(page, `before-${id}`), sectionOf(page, `after-${id}`)] as const,
+    ),
+  ];
+  for (const [name, left, right] of pairs) {
+    const gap = Math.abs((await edgesOf(left)).top - (await edgesOf(right)).top);
+    expect(gap, `${name}：同名區塊上緣對齊`).toBeLessThanOrEqual(1);
+  }
+
+  await scrollToMiddle(page.getByTestId('candidates'));
+  for (const [href, chart] of [
+    ['#before-candidate-title', before],
+    ['#after-candidate-title', after],
+  ] as const) {
+    const link = page.locator(`a[href="${href}"]`);
+    await expect(link).toBeInViewport();
+    const [text, column] = [await edgesOf(link), await edgesOf(chart)];
+    const center = (text.left + text.right) / 2;
+    expect(center, `${href}：在自己那一欄的上方`).toBeGreaterThan(column.left);
+    expect(center, `${href}：在自己那一欄的上方`).toBeLessThan(column.right);
+  }
+}
+
+/** 360 px：看哪一張，頂端就留著哪一張的標題。 */
+async function expectTitleStays(page: Page, before: Locator, after: Locator): Promise<void> {
+  const beforeTitle = page.locator('#before-candidate-title');
+  const afterTitle = page.locator('#after-candidate-title');
+  await scrollToMiddle(before);
+  await expect(beforeTitle).toBeInViewport();
+  await expect(afterTitle).not.toBeInViewport();
+  await scrollToMiddle(after);
+  await expect(afterTitle).toBeInViewport();
+  await expect(beforeTitle).not.toBeInViewport();
+  await expectCardUncovered(before.locator('.candidate__title'), before);
+}
+
+for (const { width, expectArranged, expectOriented } of [
+  { width: 360, expectArranged: expectStacked, expectOriented: expectTitleStays },
+  { width: 1280, expectArranged: expectSideBySide, expectOriented: expectAlignedColumns },
+]) {
+  test.describe(`${width} px（T147）`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('部分命盤（10 步大運與有歸屬未定段的 2002 年）', async ({ page }) => {
+      await showPartialChart(page);
+      await page.getByRole('radio', { name: '10 步' }).check();
+      await page.getByLabel('選擇流年').selectOption('2002');
+      const options = page.getByTestId('segment-option');
+      await expect(options).toHaveCount(2);
+      await expectArranged(options.nth(0), options.nth(1));
+      await expectPillarsFit(page, 1);
+      await expectNoHorizontalOverflow(page, '部分命盤');
+      await expectTablesFit(page, width);
+    });
+
+    test('US5 #8：候選命盤（10 步大運與兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
+      await showCandidateCharts(page);
+      const before = candidateChart(page, 'before_transition');
+      const after = candidateChart(page, 'after_transition');
+      await before.getByRole('radio', { name: '10 步' }).check();
+      await before.getByLabel('選擇流年').selectOption('2033');
+      await expect(page.getByTestId('segment-option')).toHaveCount(4);
+      await expectNoHorizontalOverflow(page, '候選命盤');
+      await expectPillarsFit(page, 2);
+      await expectArranged(before, after);
+      await expectOriented(page, before, after);
+      await expectEqualTracks(page, 2);
+    });
+  });
+}
+
+/** 大運表最寬的兩種單張命盤；合成的出生日期，時辰不詳。 */
+test.describe('1280 px 最寬的大運表（T149）', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  for (const { name, date, calendarSettings } of [
+    {
+      name: '交運跨年，虛歲與年份也有上下界',
+      date: { year: '2024', month: '1', day: '8' },
+      calendarSettings: {},
+    },
+    {
+      name: '日柱無法判定，十神寫明原因',
+      date: { year: '1979', month: '7', day: '3' },
+      calendarSettings: { late_zi_day: 'no_advance' },
+    },
+  ]) {
+    test(`${name}：不必水平捲動就看得到「交運」`, async ({ page }) => {
+      await rewriteChartRequest(page, (body) => ({
+        ...body,
+        calendar_settings: { ...(body.calendar_settings as object), ...calendarSettings },
+      }));
+      await openBaziPage(page);
+      await fillBirthForm(page, { ...CASE_HOUR_UNKNOWN, ...date, gender: 'female' });
+      await submitAndWaitForChart(page);
+      await page.getByRole('radio', { name: '10 步' }).check();
+      await expectFitsWithoutScrolling(page, 'dayun-title');
+    });
+  }
+});
+
+test.describe('1920 px 候選命盤（T149）', () => {
+  test.use({ viewport: { width: 1920, height: 1080 } });
+
+  test('US5 #8：每欄夠寬，標題不顯示第二次，固定列不蓋到卡片', async ({ page }) => {
+    await showCandidateCharts(page);
+    const before = candidateChart(page, 'before_transition');
+    const after = candidateChart(page, 'after_transition');
+    await expectSideBySide(before, after);
+    for (const chart of [before, after]) {
+      const { left, right } = await edgesOf(chart);
+      expect(right - left, '每欄的寬度').toBeGreaterThanOrEqual(600);
+    }
+    // 固定的連結列就是標題；`h2` 留給輔助技術與連結定位，不佔畫面。
+    for (const id of ['before-candidate-title', 'after-candidate-title']) {
+      const { top, bottom, left, right } = await edgesOf(page.locator(`#${id}`));
+      expect(right - left, `${id}：不佔畫面`).toBeLessThanOrEqual(1);
+      expect(bottom - top, `${id}：不佔畫面`).toBeLessThanOrEqual(1);
+    }
+    await expectCardUncovered(page.locator('.candidates__nav'), before);
+  });
+
+  test('再次排盤時頁面不左右跳動（FR-063）', async ({ page }) => {
+    await showCandidateCharts(page);
+    const form = page.locator('.mod-side');
+    const before = await edgesOf(form);
+
+    // 攔住第二次請求，量完「排盤中」的版面才送往後端。
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**${CHART_PATH}`, async (route) => {
+      await released;
+      await route.continue();
+    });
+    await submitButton(page).click();
+    await expect(page.locator('.mod-main .empty')).toHaveText('排盤中，請稍候。');
+    const loading = await edgesOf(form);
+    release();
+    await expect(page.getByTestId('candidate-chart')).toHaveCount(2, { timeout: CHART_TIMEOUT });
+    const after = await edgesOf(form);
+
+    expect(Math.abs(loading.left - before.left), '排盤中：表單左緣的位移').toBeLessThanOrEqual(1);
+    expect(Math.abs(after.left - before.left), '排盤後：表單左緣的位移').toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('360 px 完整命盤（T147）', () => {
+  test.use({ viewport: { width: 360, height: 900 } });
+
+  test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await expectPillarsFit(page, 1);
+  });
+});

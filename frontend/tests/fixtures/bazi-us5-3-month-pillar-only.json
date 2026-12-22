@@ -1,0 +1,471 @@
+{
+  "result_kind": "chart",
+  "calendar": {
+    "input_calendar": "gregorian",
+    "original_lunar_input": null,
+    "data_quality_grade": "C",
+    "is_partial": true,
+    "undetermined_fields": [
+      "day_pillar",
+      "effective_date",
+      "hour_pillar",
+      "judgment_date",
+      "lunar_date_effective",
+      "lunar_date_original",
+      "shichen",
+      "year_pillar",
+      "year_pillar_by_boundary.lunar_new_year"
+    ],
+    "moment": {
+      "kind": "window",
+      "clock_local": null,
+      "instant_utc": null,
+      "window_start_utc": "2024-02-09T13:00:00Z",
+      "window_end_utc": "2024-02-10T13:00:00Z",
+      "local_standard": null,
+      "utc_offset": "+11:00",
+      "standard_offset": "+10:00",
+      "is_dst": true,
+      "occurrence": null,
+      "tzdb_version": "2026f"
+    },
+    "true_solar_time": {
+      "applied": false,
+      "not_applied_reason": null,
+      "longitude": null,
+      "longitude_correction_seconds": null,
+      "equation_of_time_seconds": null,
+      "total_correction_seconds": null,
+      "longitude_correction_minutes": null,
+      "equation_of_time_minutes": null,
+      "total_correction_minutes": null,
+      "corrected_local": null
+    },
+    "shichen": null,
+    "jie_interval": {
+      "start_jie": {
+        "code": "lichun",
+        "kind": "jie",
+        "longitude_deg": 315,
+        "instant_utc": "2024-02-04T08:27:00Z"
+      },
+      "end_jie": {
+        "code": "jingzhe",
+        "kind": "jie",
+        "longitude_deg": 345,
+        "instant_utc": "2024-03-05T02:23:00Z"
+      },
+      "month_branch": 2,
+      "zhongqi": {
+        "code": "yushui",
+        "kind": "zhongqi",
+        "longitude_deg": 330,
+        "instant_utc": "2024-02-19T04:13:00Z"
+      }
+    },
+    "is_after_lichun": true,
+    "year_pillar": null,
+    "year_pillar_by_boundary": {
+      "lichun": {
+        "stem": 0,
+        "branch": 4,
+        "index": 40
+      },
+      "lunar_new_year": null
+    },
+    "month_pillar": {
+      "stem": 2,
+      "branch": 2,
+      "index": 2
+    },
+    "day_pillar": null,
+    "hour_pillar": null,
+    "judgment_date": null,
+    "effective_date": null,
+    "lunar_date_original": null,
+    "lunar_date_effective": null,
+    "candidates": [],
+    "boundary_flags": [
+      {
+        "code": "DST_IN_EFFECT",
+        "affected_fields": ["moment.window_start_utc", "moment.window_end_utc"],
+        "distance_minutes": null,
+        "reference_instant_utc": null,
+        "related_setting": null,
+        "note_code": null
+      }
+    ],
+    "limitations": [
+      {
+        "code": "HOUR_UNKNOWN",
+        "affected_fields": ["shichen", "hour_pillar"]
+      },
+      {
+        "code": "DATE_AMBIGUOUS_UNDER_DST",
+        "affected_fields": [
+          "judgment_date",
+          "effective_date",
+          "day_pillar",
+          "lunar_date_original",
+          "lunar_date_effective",
+          "year_pillar_by_boundary.lunar_new_year",
+          "year_pillar"
+        ]
+      }
+    ],
+    "evidence": {
+      "lichun_instant_utc": "2024-02-04T08:27:00Z",
+      "lunar_new_year_date": null,
+      "late_zi_advanced": false,
+      "lunar_month_source": null,
+      "day_pillar_anchor": {
+        "date": "1949-10-01",
+        "index": 0
+      }
+    },
+    "settings_applied": {
+      "year_boundary": "lunar_new_year",
+      "late_zi_day": "no_advance",
+      "late_zi_hour_stem_basis": "follow_day_pillar",
+      "true_solar_time": "off",
+      "lunar_table_basis": "utc_plus_8"
+    },
+    "rule": {
+      "calendar_rule_version": "1.0.0",
+      "version_summary_code": "1.0.0|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
+      "sensitivity_window_minutes": 30,
+      "tzdb_version": "2026f",
+      "ephemeris": {
+        "name": "DE440s",
+        "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
+      },
+      "astronomy_engine": "skyfield 1.55",
+      "time_scale_policy": "UT1<1972|UTC|UTC_FROZEN_TAI-37",
+      "lunar_override_table_version": "2026-12-17.0"
+    }
+  },
+  "meta": {
+    "settings_applied": {
+      "earth_growth": "fire_earth",
+      "yangren_method": "lu_next",
+      "hidden_stem_order": "software",
+      "shensha_self_seat": "exclude_with_flag",
+      "sanhe_shensha_basis": "year_and_day",
+      "wu_wei_combination": "earth",
+      "qiyun_conversion": "minute",
+      "qiyun_display": "exact_with_virtual_age",
+      "shensha_set": "core",
+      "xuetang_method": "ziping",
+      "tongzi_sha": "off",
+      "xueren_method": "month_branch_common",
+      "tiande_zhongyue": "swap_branch",
+      "xiaoyun": "not_shown",
+      "fuyin_scope": "natal_included"
+    },
+    "bazi_rule_version": "1.0.0",
+    "bazi_version_summary_code": "103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76",
+    "material_version": "2.4.6",
+    "calendar_rule": {
+      "calendar_rule_version": "1.0.0",
+      "version_summary_code": "1.0.0|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
+      "sensitivity_window_minutes": 30,
+      "tzdb_version": "2026f",
+      "ephemeris": {
+        "name": "DE440s",
+        "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
+      },
+      "astronomy_engine": "skyfield 1.55",
+      "time_scale_policy": "UT1<1972|UTC|UTC_FROZEN_TAI-37",
+      "lunar_override_table_version": "2026-12-17.0"
+    },
+    "notice_codes": ["TRADITIONAL_CULTURE_REFERENCE"],
+    "gender": "male"
+  },
+  "chart": {
+    "data_quality_grade": "C",
+    "is_partial": true,
+    "partial_basis": ["WITHOUT_HOUR_PILLAR", "WITHOUT_DAY_MASTER", "WITHOUT_YEAR_PILLAR"],
+    "pillars": {
+      "year": null,
+      "month": {
+        "position": "month",
+        "ganzhi": {
+          "stem": 2,
+          "branch": 2,
+          "index": 2
+        },
+        "stem_element": 1,
+        "branch_element": 0,
+        "stem_yin_yang": "yang",
+        "branch_yin_yang": "yang",
+        "stem_ten_god": null,
+        "hidden_stems": [
+          {
+            "stem": 0,
+            "element": 0,
+            "qi_position": "benqi",
+            "weight": 1.0,
+            "ten_god": null,
+            "rule_code": "HIDDEN_STEMS_SOFTWARE_YIN"
+          },
+          {
+            "stem": 2,
+            "element": 1,
+            "qi_position": "zhongqi",
+            "weight": 0.5,
+            "ten_god": null,
+            "rule_code": "HIDDEN_STEMS_SOFTWARE_YIN"
+          },
+          {
+            "stem": 4,
+            "element": 2,
+            "qi_position": "yuqi",
+            "weight": 0.3,
+            "ten_god": null,
+            "rule_code": "HIDDEN_STEMS_SOFTWARE_YIN"
+          }
+        ],
+        "growth_stage": null,
+        "growth_stage_evidence": null,
+        "nayin": {
+          "code": "lu_zhong_huo",
+          "element": 1
+        },
+        "in_void": {
+          "day_xun": null,
+          "year_xun": null
+        }
+      },
+      "day": null,
+      "hour": null
+    },
+    "day_master": null,
+    "day_master_roots": null,
+    "ten_god_counts": null,
+    "five_element_distribution": {
+      "label_code": "QUANTITATIVE_AID",
+      "basis_positions": ["month"],
+      "elements": [
+        {
+          "element": 0,
+          "score": 15.0,
+          "percent": 40.5,
+          "numerator": 300,
+          "denominator": 740
+        },
+        {
+          "element": 1,
+          "score": 17.5,
+          "percent": 47.3,
+          "numerator": 350,
+          "denominator": 740
+        },
+        {
+          "element": 2,
+          "score": 4.5,
+          "percent": 12.2,
+          "numerator": 90,
+          "denominator": 740
+        },
+        {
+          "element": 3,
+          "score": 0.0,
+          "percent": 0.0,
+          "numerator": 0,
+          "denominator": 740
+        },
+        {
+          "element": 4,
+          "score": 0.0,
+          "percent": 0.0,
+          "numerator": 0,
+          "denominator": 740
+        }
+      ],
+      "total": 37.0,
+      "month_multiplier": 1.5,
+      "evidence": {
+        "rule_code": "FIVE_ELEMENT_DISTRIBUTION_V1",
+        "positions": ["month"],
+        "stems": [2],
+        "branches": [2],
+        "values": {
+          "month_multiplier": 1.5
+        }
+      }
+    },
+    "void": {
+      "day_xun": null,
+      "year_xun": null
+    },
+    "relations": {
+      "basis_positions": ["month"],
+      "items": []
+    },
+    "fuyin_marks": [],
+    "shensha": {
+      "set": "core",
+      "basis_positions": ["month"],
+      "undetermined_positions": ["year", "day", "hour"],
+      "hits": [
+        {
+          "code": "yuede_guiren",
+          "set": "core",
+          "basis": "month_branch",
+          "basis_position": "month",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [2],
+            "branches": [],
+            "ganzhi_indices": []
+          },
+          "position": "month",
+          "grounds": [
+            {
+              "basis": "month_branch",
+              "target": {
+                "stems": [2],
+                "branches": [],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_YUEDE_GUIREN"
+        }
+      ],
+      "self_seat_flags": [],
+      "label_code": "TRADITIONAL_TERM"
+    },
+    "geju": null,
+    "dayun": null,
+    "liunian": null,
+    "boundary_flag_extensions": [
+      {
+        "code": "DST_IN_EFFECT",
+        "bazi_affected_fields": [
+          "/pillars/year",
+          "/pillars/month/stem_ten_god",
+          "/pillars/month/hidden_stems",
+          "/pillars/month/growth_stage",
+          "/pillars/month/growth_stage_evidence",
+          "/pillars/month/in_void/day_xun",
+          "/pillars/month/in_void/year_xun",
+          "/pillars/day",
+          "/day_master",
+          "/day_master_roots",
+          "/ten_god_counts",
+          "/five_element_distribution",
+          "/void",
+          "/relations",
+          "/fuyin_marks",
+          "/shensha",
+          "/geju",
+          "/liunian"
+        ]
+      }
+    ],
+    "undetermined_fields": [
+      {
+        "path": "/pillars/year",
+        "reason": "YEAR_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/stem_ten_god",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/hidden_stems/0/ten_god",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/hidden_stems/1/ten_god",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/hidden_stems/2/ten_god",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/growth_stage",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/growth_stage_evidence",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/in_void/day_xun",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/month/in_void/year_xun",
+        "reason": "YEAR_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/day",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/pillars/hour",
+        "reason": "HOUR_PILLAR_UNDETERMINED",
+        "upstream_code": "HOUR_UNKNOWN"
+      },
+      {
+        "path": "/day_master",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/day_master_roots",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/ten_god_counts",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/void/day_xun",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/void/year_xun",
+        "reason": "YEAR_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/geju",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/dayun",
+        "reason": "DIRECTION_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/liunian",
+        "reason": "DIRECTION_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      }
+    ]
+  },
+  "candidates": null
+}

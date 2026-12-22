@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 日主與通根（tasks T129；FR-055、FR-058、FR-059、FR-067）。
- * 僅呈現後端提供的日主與通根明細，不做加總或任何強弱評語。
+ * 日主與通根（tasks T129、T149；FR-055、FR-058、FR-059、FR-060、FR-067）。
+ * 僅呈現後端提供的日主與通根明細，不做加總或任何強弱評語；日主無法判定時寫明原因。
  */
 import type { components } from '../../api/schema.gen';
 import {
@@ -10,31 +10,44 @@ import {
   ROOT_STRENGTH_LABELS,
   YIN_YANG_LABELS,
   elementName,
+  emptyListText,
   stemName,
 } from '../../labels';
+import BasisNote from './BasisNote.vue';
+import { useChartScope } from './chartScope';
+import Undetermined from './Undetermined.vue';
 
 export interface DayMasterRootsProps {
   dayMaster: components['schemas']['DayMaster'] | null;
   dayMasterRoots: components['schemas']['DayMasterRoots'] | null;
+  partialBasis?: readonly components['schemas']['PartialBasis'][];
+  undeterminedFields?: readonly components['schemas']['UndeterminedField'][];
 }
 
-defineProps<DayMasterRootsProps>();
+withDefaults(defineProps<DayMasterRootsProps>(), {
+  partialBasis: () => [],
+  undeterminedFields: () => [],
+});
+const scope = useChartScope();
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="day-master-roots-title">
+  <section class="panel" :aria-labelledby="scope.labelledBy('day-master-roots-title')">
     <div class="panel-head">
-      <h2 id="day-master-roots-title">日主與通根</h2>
+      <h2 :id="scope.id('day-master-roots-title')">日主與通根</h2>
     </div>
 
-    <div v-if="dayMaster" class="dm-row">
-      <span class="dm-label">日主</span>
-      <strong :class="['dm-value', 'e' + dayMaster.element]">
-        {{ stemName(dayMaster.stem) }}（{{ YIN_YANG_LABELS[dayMaster.yin_yang]
-        }}{{ elementName(dayMaster.element) }}）
-      </strong>
-    </div>
-    <p v-else class="empty-note">日主無法判定</p>
+    <template v-if="dayMaster">
+      <BasisNote :partial-basis="partialBasis" />
+      <div class="dm-row">
+        <span class="dm-label">日主</span>
+        <strong :class="['dm-value', 'e' + dayMaster.element]">
+          {{ stemName(dayMaster.stem) }}（{{ YIN_YANG_LABELS[dayMaster.yin_yang]
+          }}{{ elementName(dayMaster.element) }}）
+        </strong>
+      </div>
+    </template>
+    <Undetermined v-else :fields="undeterminedFields" path="/day_master" subject="日主" block />
 
     <template v-if="dayMasterRoots">
       <ul v-if="dayMasterRoots.roots.length > 0" class="roots-list">
@@ -53,9 +66,11 @@ defineProps<DayMasterRootsProps>();
           </span>
         </li>
       </ul>
-      <p v-else class="empty-note">無通根</p>
+      <p v-else class="empty-note">{{ emptyListText('通根', partialBasis) }}</p>
     </template>
-    <p v-else class="empty-note">通根無法判定</p>
+    <p v-else class="empty-note roots-undetermined">
+      <Undetermined :fields="undeterminedFields" path="/day_master_roots" subject="通根" />
+    </p>
   </section>
 </template>
 
@@ -114,5 +129,9 @@ defineProps<DayMasterRootsProps>();
 .empty-note {
   font-size: 14px;
   color: var(--muted);
+}
+
+.roots-undetermined {
+  margin-top: 12px;
 }
 </style>

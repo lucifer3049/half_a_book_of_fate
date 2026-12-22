@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 八字命盤頁（tasks T127、T133；FR-055、FR-058、FR-063、FR-066、FR-067、FR-069）。
+ * 八字命盤頁（tasks T127、T133、T149；FR-055、FR-058、FR-063、FR-066、FR-067、FR-069）。
  * 表單送出的請求本文交給 chart store；成功時顯示 ChartView，錯誤時顯示 ErrorPanel。
  * 請求進行中暫時隱藏舊命盤，避免新舊設定混合（FR-063）。載入狀態與完成以常駐的
  * aria-live 區域宣告；錯誤由 ErrorPanel 的 role="alert" 宣告。
@@ -46,9 +46,14 @@ const ambiguousCandidates = computed(() =>
     : [],
 );
 
+/** 候選命盤左右並列，頁面要放寬；請求進行中沿用上一次的結果，寬度才不會縮回再放寬。 */
+const hasCandidates = computed(() => chart.response?.result_kind === 'candidates');
+
 const announcement = computed(() => {
   if (chart.status === 'loading') return '排盤中，請稍候。';
-  if (chart.status === 'success') return '命盤已更新。';
+  if (chart.status === 'success') {
+    return hasCandidates.value ? '已排出兩張候選命盤。' : '命盤已更新。';
+  }
   return '';
 });
 
@@ -63,7 +68,7 @@ function onSubmit(request: BaziChartRequest): void {
       <p class="brand">半卷命書</p>
     </header>
 
-    <main class="mod bazi-page">
+    <main class="mod bazi-page" :class="{ 'is-wide': hasCandidates }">
       <div class="mod-head">
         <div class="mod-title">
           <div>

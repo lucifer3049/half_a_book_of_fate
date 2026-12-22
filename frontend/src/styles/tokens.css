@@ -61,6 +61,8 @@
   /* Surfaces & ornament */
   --sky: linear-gradient(105deg, #f5f0e9 0%, #f1ede8 34%, #e6e5e7 68%, #d3dce1 100%);
   --brocade: url('/art/lotus.svg');
+  /* Left-blank weave of undetermined pillars and sections; text on it needs its own opaque background */
+  --blank: repeating-linear-gradient(135deg, var(--panel) 0 7px, var(--soft) 7px 9px);
   --head-art: url('/art/gorge.webp');
 
   /* Radii, elevation & focus */

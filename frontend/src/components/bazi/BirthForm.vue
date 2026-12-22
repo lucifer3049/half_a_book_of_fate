@@ -809,6 +809,7 @@ function onSubmit(): void {
   font-weight: 400;
   color: var(--muted, #56625f);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .why {

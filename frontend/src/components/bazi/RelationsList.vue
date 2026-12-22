@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 干支關係與原局伏吟（tasks T130；FR-055、FR-058）。
+ * 干支關係與原局伏吟（tasks T130、T149；FR-037、FR-055、FR-058）。
  * 一般關係與原局伏吟分開呈現；僅做代碼對照，不含成化分級或吉凶標籤。
  */
 import type { components } from '../../api/schema.gen';
@@ -11,17 +11,22 @@ import {
   TRANSFORMATION_STATUS_LABELS,
   branchName,
   elementName,
+  emptyListText,
   stemName,
 } from '../../labels';
+import BasisNote from './BasisNote.vue';
+import { useChartScope } from './chartScope';
 
 type Member = components['schemas']['Member'];
 
 export interface RelationsListProps {
   relations: components['schemas']['RelationsResult'];
   fuyinMarks: readonly components['schemas']['FuyinMark'][];
+  partialBasis?: readonly components['schemas']['PartialBasis'][];
 }
 
-defineProps<RelationsListProps>();
+withDefaults(defineProps<RelationsListProps>(), { partialBasis: () => [] });
+const scope = useChartScope();
 
 function formatMember(member: Member): string {
   const posLabel = member.position ? PILLAR_POSITION_LABELS[member.position] : '';
@@ -31,13 +36,14 @@ function formatMember(member: Member): string {
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="relations-title">
+  <section class="panel" :aria-labelledby="scope.labelledBy('relations-title')">
     <div class="panel-head">
-      <h2 id="relations-title">干支關係與伏吟</h2>
+      <h2 :id="scope.id('relations-title')">干支關係與伏吟</h2>
     </div>
 
     <div class="rel-section" data-relations-general>
       <h3 class="rel-subtitle">一般干支關係</h3>
+      <BasisNote :partial-basis="partialBasis" />
       <ul v-if="relations.items.length > 0" class="rel-list">
         <li
           v-for="(item, idx) in relations.items"
@@ -63,11 +69,12 @@ function formatMember(member: Member): string {
           </div>
         </li>
       </ul>
-      <p v-else class="empty-note">無一般干支關係</p>
+      <p v-else class="empty-note">{{ emptyListText('一般干支關係', partialBasis) }}</p>
     </div>
 
     <div class="rel-section" data-relations-fuyin>
       <h3 class="rel-subtitle">原局伏吟</h3>
+      <BasisNote :partial-basis="partialBasis" />
       <ul v-if="fuyinMarks.length > 0" class="rel-list">
         <li
           v-for="(mark, idx) in fuyinMarks"
@@ -83,7 +90,7 @@ function formatMember(member: Member): string {
           </div>
         </li>
       </ul>
-      <p v-else class="empty-note">無伏吟</p>
+      <p v-else class="empty-note">{{ emptyListText('伏吟', partialBasis) }}</p>
     </div>
   </section>
 </template>

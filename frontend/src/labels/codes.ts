@@ -527,10 +527,13 @@ export const QIYUN_CONVERSION_LABELS: Labels<S['QiyunConversion']> = {
   shichen: '時辰法',
 };
 
+/** 空格不斷行，窄欄才不會斷成「第 10／步大運」。 */
+const TENTH_STEP = '第\u00a010\u00a0步大運';
+
 export const ATTRIBUTION_KIND_LABELS: Labels<S['AttributionKind']> = {
   dayun: '大運',
   childhood: '童限',
-  out_of_range: '已超出第 10 步大運',
+  out_of_range: `已超出${TENTH_STEP}`,
 };
 
 export const SEGMENT_STATUS_LABELS: Labels<S['SegmentStatus']> = {
@@ -545,7 +548,24 @@ export const SEGMENT_CONDITION_LABELS: Labels<S['SegmentCondition']> = {
 
 export const BOUNDARY_KIND_LABELS: Labels<S['BoundaryKind']> = {
   jiaoyun: '交運',
-  dayun_end: '第 10 步大運結束',
+  dayun_end: `${TENTH_STEP}結束`,
+};
+
+/** 歸屬未定段：會改變結果的時刻（FR-035）。 */
+export const BOUNDARY_MOMENT_LABELS: Labels<S['BoundaryKind']> = {
+  jiaoyun: '實際交運時刻',
+  dayun_end: `${TENTH_STEP}的實際結束時刻`,
+};
+
+/** 歸屬未定段兩種可能的條件；第 10 步結束不是交運，寫法分開。 */
+export const BOUNDARY_CONDITION_LABELS: Readonly<
+  Record<S['BoundaryKind'], Labels<S['SegmentCondition']>>
+> = {
+  jiaoyun: SEGMENT_CONDITION_LABELS,
+  dayun_end: {
+    not_yet_changed: `若${TENTH_STEP}尚未結束`,
+    already_changed: `若${TENTH_STEP}已結束`,
+  },
 };
 
 export const EVENT_TYPE_LABELS: Labels<S['EventType']> = {
@@ -584,7 +604,7 @@ export const UNDETERMINED_REASON_LABELS: Labels<S['UndeterminedReason']> = {
   DIRECTION_UNDETERMINED: '大運方向無法判定',
   JIE_UNDETERMINED: '起運所需的「節」無法判定',
   JIAOYUN_INSTANT_NOT_UNIQUE: '交運時刻只知區間',
-  DAYUN_END_NOT_UNIQUE: '第 10 步大運的結束時刻只知區間',
+  DAYUN_END_NOT_UNIQUE: `${TENTH_STEP}的結束時刻只知區間`,
   LICHUN_YEAR_UNDETERMINED: '出生所屬的立春年不唯一',
 };
 
@@ -592,6 +612,13 @@ export const PARTIAL_BASIS_LABELS: Labels<S['PartialBasis']> = {
   WITHOUT_HOUR_PILLAR: '部分判定：未含時柱',
   WITHOUT_DAY_MASTER: '部分判定：日主無法判定',
   WITHOUT_YEAR_PILLAR: '部分判定：未含年柱',
+};
+
+/** 部分判定的連帶影響（FR-037、FR-060）。 */
+export const PARTIAL_BASIS_DESCRIPTIONS: Labels<S['PartialBasis']> = {
+  WITHOUT_HOUR_PILLAR: '依賴時柱的欄位也一併無法判定；沒有假設任何時辰。',
+  WITHOUT_DAY_MASTER: '依賴日主的十神、長生、通根與格局也一併無法判定。',
+  WITHOUT_YEAR_PILLAR: '大運方向要看年干，所以大運與流年也一併無法判定。',
 };
 
 /** 固定提示文案（FR-049、FR-064）。 */

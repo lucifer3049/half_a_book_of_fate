@@ -1,4 +1,4 @@
-"""Export the BaZi UI fixtures for the frontend component tests (tasks T110; R-18).
+"""Export the BaZi UI fixtures for the frontend component tests (T110, T145; R-18).
 
 Each scenario is charted by the real `BaziService` (the same `BaziChartRequest`
 conversion and `serialize_bazi_chart_result` serializer as the HTTP endpoint) and
@@ -105,6 +105,76 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
             "time": {"precision": "minute", "hour": 2, "minute": 0},
             "timezone": "UTC",
             "gender": "male",
+        },
+    ),
+    # Spec US5 #1, material li-fa-he-xin §8.1 (阿哲): unknown time, no hour pillar.
+    Scenario(
+        "bazi-us5-1-hour-unknown.json",
+        "spec-us5-1",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 1996, "month": 6, "day": 18},
+            "time": {"precision": "unknown"},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+        },
+    ),
+    # Spec US5 #2: unknown time on the 2024 立春 day, two candidate charts.
+    Scenario(
+        "bazi-us5-2-lichun-candidates.json",
+        "spec-us5-2",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2024, "month": 2, "day": 4},
+            "time": {"precision": "unknown"},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+        },
+    ),
+    # Spec US5 #3, synthetic input: under Taiwan's DST the civil day covers two standard
+    # dates and `no_advance` keeps both, so the day pillar is undetermined.
+    Scenario(
+        "bazi-us5-3-day-undetermined.json",
+        "spec-us5-3-day-undetermined",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 1979, "month": 8, "day": 15},
+            "time": {"precision": "unknown"},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+            "calendar_settings": {"late_zi_day": "no_advance"},
+        },
+    ),
+    # Spec US5 #3 and the ruling of 2026-12-22, synthetic input: the same in Sydney on
+    # the lunar new year's day, which is also the year boundary; only the month pillar
+    # is left.
+    Scenario(
+        "bazi-us5-3-month-pillar-only.json",
+        "spec-us5-3-month-pillar-only",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2024, "month": 2, "day": 10},
+            "time": {"precision": "unknown"},
+            "timezone": "Australia/Sydney",
+            "gender": "male",
+            "calendar_settings": {
+                "late_zi_day": "no_advance",
+                "year_boundary": "lunar_new_year",
+            },
+        },
+    ),
+    # Spec US5 #6: only the hour branch 未 is known, Qiyun by the shichen method; four
+    # pillars, but the Jiaoyun instants are not unique.
+    Scenario(
+        "bazi-us5-6-shichen-only.json",
+        "spec-us5-6",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2024, "month": 2, "day": 4},
+            "time": {"precision": "shichen", "branch": 7},
+            "timezone": "Asia/Taipei",
+            "gender": "female",
+            "bazi_settings": {"qiyun_conversion": "shichen"},
         },
     ),
 )

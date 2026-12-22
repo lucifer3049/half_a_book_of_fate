@@ -14,6 +14,10 @@ synthetic wall-clock readings (time zone `UTC`, except `material-19.1-yu-hede` a
 `test_geju_synthetic_inputs_are_48_hours_from_jie` against `solar_terms.csv`;
 expected pillars and geju literals are copied verbatim.
 
+T145 (US5) inputs have no exact birth time and may lack pillars, so they are a type and
+a tuple of their own, `BAZI_UI_INCOMPLETE_CASES`: other tests compare every case of
+`BAZI_MATERIAL_CASES` pillar by pillar.
+
 Kept outside `fixtures/` because 001 `test_fixture_provenance.py` only allows CSV,
 `.provenance.json` and the notices file there (owner ruling IMPL-02, 2026-12-20).
 
@@ -30,7 +34,7 @@ from typing import Final, NamedTuple
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
 BAZI_MATERIAL_VERSION: Final = "2.4.6"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
-BAZI_SPEC_VERSION: Final = "Draft（第十四輪裁決後）"
+BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 
 
 class SourceKind(StrEnum):
@@ -189,6 +193,29 @@ class BaziMaterialCase:
     expected_shensha_set: str | None = None
     expected_hits: tuple[HitLiteral, ...] = ()
     expected_geju: GejuExpectation | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BaziUiIncompleteCase:
+    """A UI fixture input without an exact birth time (T145; US5).
+
+    `expected_pillars` has one row per chart: two rows are the candidate charts before
+    and after the 節 handover. `None` marks a pillar the input cannot determine.
+    `expected_null_sections` lists the null `BaziChart` fields (data-model §2.5).
+    """
+
+    case_id: str
+    birth_date: str
+    time_precision: str
+    timezone: str
+    gender: str
+    expected_pillars: tuple[tuple[str | None, str | None, str | None, str | None], ...]
+    expected_partial_basis: tuple[str, ...]
+    provenance: Provenance
+    shichen_branch: str | None = None
+    expected_null_sections: tuple[str, ...] = ()
+    bazi_settings: tuple[tuple[str, str], ...] = ()
+    calendar_settings: tuple[tuple[str, str], ...] = ()
 
 
 def _material(section: str) -> Provenance:
@@ -1383,4 +1410,120 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
     ),
     *DEMO_SHENSHA_CASES,
     *GEJU_CASES,
+)
+
+
+# --- T145：US5 的 UI fixture，沒有精確出生時刻（US5 #1～#3、#6） ----------------------
+# spec 寫明的柱照抄，其餘手算：節的時刻取 solar_terms.csv（下稱 csv，附行號）；年柱取
+# （立春年－4）除以 60 的餘數；月干由立春年年干依五虎遁起；日柱由 §18.1 錨點 1990-05-15
+# 庚辰（甲子序 16，甲子為 0）加上相隔天數，再除以 60 取餘數。
+BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
+    # 三柱抄自 spec。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-1",
+        birth_date="1996-06-18",
+        time_precision="unknown",
+        timezone="Asia/Taipei",
+        gender="男",
+        expected_pillars=(("丙子", "甲午", "丙戌", None),),
+        expected_partial_basis=("WITHOUT_HOUR_PILLAR",),
+        provenance=_spec(
+            "User Story 5 Acceptance Scenario #1（素材 li-fa-he-xin.md §8.1 阿哲）"
+        ),
+    ),
+    # 年月柱抄自 spec，以立春 08:27Z（csv:1650）為界。日柱：相隔 12,318 天，餘 18，
+    # 16＋18＝34，戊戌。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-2",
+        birth_date="2024-02-04",
+        time_precision="unknown",
+        timezone="Asia/Taipei",
+        gender="男",
+        expected_pillars=(
+            ("癸卯", "乙丑", "戊戌", None),
+            ("甲辰", "丙寅", "戊戌", None),
+        ),
+        expected_partial_basis=("WITHOUT_HOUR_PILLAR",),
+        provenance=_spec("User Story 5 Acceptance Scenario #2"),
+    ),
+    # 年柱：1979－4＝1,975，餘 55，己未（立春已過，csv:1049）。月柱：立秋與白露之間
+    # （csv:1055、1056）為申月，己年寅月起丙寅，申月壬申。日柱：臺灣夏令時間 +09:00，
+    # 鐘面整日是標準時 14 日 23:00～15 日 22:59；`no_advance` 下 23 時仍屬 14 日，癸丑、
+    # 甲寅（相隔 －3,927、－3,926 天）兩日都有可能。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-3-day-undetermined",
+        birth_date="1979-08-15",
+        time_precision="unknown",
+        timezone="Asia/Taipei",
+        gender="男",
+        expected_pillars=(("己未", "壬申", None, None),),
+        expected_partial_basis=("WITHOUT_HOUR_PILLAR", "WITHOUT_DAY_MASTER"),
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="合成輸入（T145）；User Story 5 Acceptance Scenario #3",
+            version=BAZI_SPEC_VERSION,
+        ),
+        expected_null_sections=(
+            "day_master",
+            "day_master_roots",
+            "ten_god_counts",
+            "geju",
+        ),
+        calendar_settings=(("late_zi_day", "no_advance"),),
+    ),
+    # 雪梨夏令時間 +11:00，鐘面整日是標準時 9 日 23:00～10 日 22:59；10 日是正月初一
+    # （cwa_lunar_2022_2050.csv:28）。`no_advance` 加農曆年界時，第一個小時屬癸卯年
+    # 癸卯日，其餘屬甲辰年甲辰日，年柱、日柱都不唯一。月柱：整個窗口在立春與驚蟄之間
+    # （csv:1650、1652）為寅月，甲年寅月丙寅。沒有年干就定不出大運方向，大運與流年都是
+    # null。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-3-month-pillar-only",
+        birth_date="2024-02-10",
+        time_precision="unknown",
+        timezone="Australia/Sydney",
+        gender="男",
+        expected_pillars=((None, "丙寅", None, None),),
+        expected_partial_basis=(
+            "WITHOUT_HOUR_PILLAR",
+            "WITHOUT_DAY_MASTER",
+            "WITHOUT_YEAR_PILLAR",
+        ),
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section=(
+                "合成輸入（T145）；User Story 5 Acceptance Scenario #3、"
+                "Session 2026-12-22（第十五輪）「年柱不可判定」"
+            ),
+            version=BAZI_SPEC_VERSION,
+        ),
+        expected_null_sections=(
+            "day_master",
+            "day_master_roots",
+            "ten_god_counts",
+            "geju",
+            "dayun",
+            "liunian",
+        ),
+        calendar_settings=(
+            ("late_zi_day", "no_advance"),
+            ("year_boundary", "lunar_new_year"),
+        ),
+    ),
+    # 未時 13:00～14:59 在小寒之後、立春 16:27（08:27Z）之前（csv:1648、1650）：年柱
+    # 2023－4＝2,019，餘 39，癸卯；丑月，癸年寅月起甲寅，丑月乙丑。日柱同 spec-us5-2。
+    # 時柱：戊日子時起壬子，未時己未。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-6",
+        birth_date="2024-02-04",
+        time_precision="shichen",
+        timezone="Asia/Taipei",
+        gender="女",
+        expected_pillars=(("癸卯", "乙丑", "戊戌", "己未"),),
+        expected_partial_basis=(),
+        provenance=_spec("User Story 5 Acceptance Scenario #6"),
+        shichen_branch="未",
+        bazi_settings=(("qiyun_conversion", "shichen"),),
+    ),
 )

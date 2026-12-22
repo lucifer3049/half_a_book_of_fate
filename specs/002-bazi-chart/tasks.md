@@ -1067,16 +1067,19 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > 順序（SPEC-005）：後端 Green（T144）→ 匯出 UI fixture（T145）→ 前端測試 → 前端 Red → 前端實作與 Green。
 
-- [ ] T145 [US5] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下情境的匯出：阿哲部分命盤、2024-02-04 候選命盤、夏令時間日期不唯一的合成部分命盤、等級 B 只知時辰。
+- [x] T145 [US5] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下情境的匯出：阿哲部分命盤、2024-02-04 候選命盤、夏令時間日期不唯一的合成部分命盤、等級 B 只知時辰。
   - 以 T144 已 Green 的後端匯出；重新匯出後，以 T109 漂移測試確認。
+  - 「夏令時間日期不唯一」匯出兩份：日柱未定（1979-08-15 `Asia/Taipei`）與只剩月柱（2024-02-10 `Australia/Sydney`、農曆年界）。後者是唯一格局、大運、流年都為 null 的狀態。
   - 前端測試（T146、T147）要等本任務完成後才撰寫，Red 不得因缺檔或載入錯誤造成（SPEC-005）。
   - 〔R-18；FR-052〕
 
 #### Tests for User Story 5（前端；MANDATORY — 先寫，實作前確認 FAIL）⚠️
 
 > **RED GATE（前端）**：T146、T147 須先執行並記錄失敗；所用 fixture 已由 T145 匯出。
+>
+> 文案、元件介面、測試錨點與版面依 `contracts/ui-partial-candidates.md`（T146～T149 共用）。
 
-- [ ] T146 [P] [US5] 撰寫 `frontend/tests/component/PartialNotice.spec.ts`、`CandidateCharts.spec.ts`、`Undetermined.spec.ts`，以及 `LiunianViewer.spec.ts` 的歸屬未定案例。
+- [x] T146 [P] [US5] 撰寫 `frontend/tests/component/PartialNotice.spec.ts`、`CandidateCharts.spec.ts`、`Undetermined.spec.ts`，以及 `LiunianViewer.spec.ts` 的歸屬未定案例。
   - US5 #7：每個不可判定欄位都顯示「無法判定」與原因，不留空白，並顯示部分判定說明。
   - US5 #8：兩張候選並列，各自標明分歧條件與交接時刻，不預選、不合併；窄螢幕時依序排列。
   - 流年歸屬未定段標「歸屬未定」並說明原因，分列兩種可能與會改變的事件。
@@ -1085,27 +1088,27 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 部分判定說明只依 `partial_basis`；等級 B 四柱齊全的命盤不顯示。
     - 缺時柱且化氣清單為空時，寫「時干不明，時干的化氣無法判定」。
     - 三柱盤的空亡不得寫「四柱未落空」。
-  - 月令格名、雜氣候選與伏吟沒有自帶納入柱位，缺柱時在該區塊註明只依已知的柱判定（FR-037；data-model §0.2）。
+  - 月令格名、雜氣候選、伏吟與歲運事件沒有自帶納入柱位，缺柱時在該區塊註明只依已知的柱判定，不列入不可判定清單（FR-037；data-model §0.2；負責人 2026-12-22 裁決）。
   - 〔FR-060、FR-062、FR-068；SC-015；US5 #7、#8〕
-- [ ] T147 [P] [US5] 擴充 `frontend/tests/e2e/flows.spec.ts`、`a11y.spec.ts`、`responsive.spec.ts`、`content-scan.spec.ts`。
+- [x] T147 [P] [US5] 擴充 `frontend/tests/e2e/flows.spec.ts`、`a11y.spec.ts`、`responsive.spec.ts`、`content-scan.spec.ts`。
   - 流程：時辰不詳的部分命盤（含 US5 #1 的歸屬未定與兩種可能）、立春交接日時辰不詳的兩張候選。
   - axe 補上部分命盤與候選命盤兩種狀態，湊滿 SC-017 的六種狀態。
   - 360 px 與 1280 px 驗證這兩種狀態。
   - 內容掃描涵蓋這兩種狀態。
   - 〔SC-016、SC-017、SC-018、SC-020；US5 #7、#8〕
-- [ ] T148 [US5] 確認前端 Red。
+- [x] T148 [US5] 確認前端 Red。
   - 建 `frontend/src/components/bazi/PartialNotice.vue`、`CandidateCharts.vue`、`Undetermined.vue` 空殼。
   - 執行 T146、T147（`corepack pnpm test`、`corepack pnpm test:e2e`）並記錄。
 
 #### Implementation for User Story 5（前端）
 
-- [ ] T149 [US5] 實作前端：
+- [x] T149 [US5] 實作前端：
   - `frontend/src/components/bazi/PartialNotice.vue`、`CandidateCharts.vue`。
   - 共用的 `frontend/src/components/bazi/Undetermined.vue`，以 JSON Pointer 對應原因。
   - 修改 US4 各元件，對 null 欄位一律顯示「無法判定」；LiunianViewer 加上歸屬未定段。
-  - 依 T146 所列 2026-12-22 裁決調整標籤上限、部分判定說明、化氣空清單與空亡文案，並在月令格名、雜氣候選與伏吟註明只依已知的柱判定。
+  - 依 T146 所列 2026-12-22 裁決調整標籤上限、部分判定說明、化氣空清單與空亡文案，並在月令格名、雜氣候選、伏吟與歲運事件註明只依已知的柱判定。
   - 〔FR-060、FR-062、FR-068〕
-- [ ] T150 [US5] 確認 US5 Green：後端與前端的全部測試、型別檢查、lint 與 E2E 都通過，記錄。
+- [x] T150 [US5] 確認 US5 Green：後端與前端的全部測試、型別檢查、lint 與 E2E 都通過，記錄。
 
 **Checkpoint**: 缺資料時明示缺什麼，不補造值；候選命盤並列，且不預選。
 
@@ -1669,7 +1672,7 @@ T160 ｜ T161
 | T101 | | | | T108 | | |
 | T123 | | | | T134 | | |
 | T140（US5 後端） | 2026-12-21／2026-12-22 | T135 35／37；T136 3／3；T137 14／14；T138 素材 18／108、大運 6／171；T139 契約 5／7、parity 5／7；T143 防呆改寫 27／29、契約 3／10 | 12-21 首次執行 T135～T137，12-22 重現。T135～T138 與防呆為 `NotImplementedError`（T137 有 9 個是等級 A 版本取窗口分鐘時的 `ValueError`）；T139 與 `test_contract_bazi_chart` 為 500 ≠ 200。未失敗的是既有測試、選樣自檢與等級 A 案例（照實記錄）；無收集錯誤。2026-12-22 裁決後另有一輪：`test_undetermined` 35／62、`test_codes` 1／67、三柱窮舉不變條件 1／1（393 個已定事實會隨時柱改變，全在閘門 (d)），皆為斷言失敗 | T144 | 2026-12-22 | 後端 6,371 個收集：6,370 passed、1 skipped（Windows POSIX 權限測試）；另跑 `-m exhaustive` 2 passed（完整四柱 518,400 種 423 秒、三柱 43,200 種 262 秒）；ruff、format、pyright 0 錯誤。前端 typecheck、lint、format、build 通過，337 passed、2 failed（T119 的 US5、US7 待補項目，預期內）；`schema.gen.ts` 與契約重新產生的結果相同 |
-| T148（US5 前端） | | | | T150 | | |
+| T148（US5 前端） | 2026-12-23 | 元件 160／516（US5 新增 158／172；另 2 個為 T119 的 US7 待補）：Undetermined 46／52、PartialNotice 51／57、CandidateCharts 32／33、LiunianViewer 8／17、DayunTimeline 8／17、BirthSummary 13／17。E2E 17／41：flows 5／12、a11y 5／11、responsive 5／11、content-scan 2／6、privacy 0／1 | 元件全為斷言失敗：空殼沒有文字、缺原因、null 的區塊整塊消失、候選命盤不渲染、區間寫成「至」、可能時段顯示 UTC。E2E 為等不到部分判定說明或兩張候選命盤、交運區間寫法不符，以及 360 px 四柱表寬 480 px 而容器只有 298 px。既有測試沒有新增失敗 | T150 | 2026-12-23 | 前端 `typecheck`、`lint`、`format:check`、`build` exit 0；元件 518 個：516 passed、2 failed（T119 的 US7 待補項目，預期內）；E2E 45／45。後端 6,395 passed、1 skipped（Windows POSIX 權限測試），ruff、format、pyright 0 錯誤；`schema.gen.ts` 重新產生的結果相同。以上由主代理重跑確認 |
 | T154（US7 後端） | | | | T158 | | |
 | T162（US7 前端） | | | | T164 | | |
 | T173 | | | | T181 | | |
@@ -2017,7 +2020,7 @@ T134 Green（主代理獨立重跑）：`typecheck`、`lint`、`format:check` ex
    - 月柱為 null 時用 `JIE_UNDETERMINED`；001 目前不會產生這種結果。
    - 流年未定段的路徑為 `/liunian/{i}/segments/{j}`，上游代碼等級 B 為 `MINUTE_UNKNOWN`、等級 C、D 為 `HOUR_UNKNOWN`。`is_partial` 的定義不變；頁面的部分判定說明只看 `partial_basis`。
    - 缺柱時把 `/geju/huaqi_evaluations` 與空亡 `hit_positions` 列入清單。缺時柱的三柱盤有 81% 化氣清單為空，不標示會被誤讀成確定沒有化氣。
-     - 實作時查出：裁決時所說「其他整盤結構都自帶納入柱位」不正確，月令格局、雜氣候選、伏吟與歲運事件沒有。43,200 種三柱中，補上時柱後月令格名可能改變的有 11,110 種（建祿、月刃不變），四庫月 14,400 種的雜氣候選都可能改變，伏吟全部可能增加。目前由頂層 `partial_basis` 標示，頁面依 FR-037 在各區塊註明（T146、T149）；是否逐項列入清單待負責人決定。
+     - 實作時查出：裁決時所說「其他整盤結構都自帶納入柱位」不正確，月令格局、雜氣候選、伏吟與歲運事件沒有。43,200 種三柱中，補上時柱後月令格名可能改變的有 11,110 種（建祿、月刃不變），四庫月 14,400 種的雜氣候選都可能改變，伏吟全部可能增加。負責人 2026-12-22 裁決：這四項只在頁面的對應區塊註明只依已知的柱判定（T146、T149），不列入 `undetermined_fields`；後端仍由頂層 `partial_basis` 標示。
    - 上游代碼略過 `LATE_ZI_ADVANCE_POSSIBLE`。反例：1988-10-29 `America/St_Johns` 時辰不詳，日柱應取 `DATE_AMBIGUOUS_UNDER_DST`。
 
 實作中的決定（不改規格）：
@@ -2029,6 +2032,35 @@ T134 Green（主代理獨立重跑）：`typecheck`、`lint`、`format:check` ex
 - 閘門 (d) 在印比條件已失敗的 98 列仍標 `undeterminable`，依裁決文字從寬；標籤不變。
 
 主代理驗收（2026-12-22）：讀完全部 diff，並以獨立腳本把部分與候選命盤和窗口內真實分鐘的完整命盤逐項比對。1,313 組輸入（69 組跨節）、5,084 個分鐘、67 萬筆大運段重疊，無不符；同一腳本對三種刻意植入的錯誤都能報錯。
+
+T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_INCOMPLETE_CASES`，附手算推導，主代理以日期差、餘數與 `solar_terms.csv` 逐項核對無誤。Red：漂移測試 16／45 失敗（缺情境或缺檔）；Green：漂移、出處、素材三檔 292 passed，ruff 與 pyright 通過；原有四份 fixture 位元組不變。
+
+前端（2026-12-23）：
+
+- **頁面約定**：文案、元件介面、錨點與版面收在 `contracts/ui-partial-candidates.md`，測試與實作共用。
+- **時刻的寫法**：後端的窗口與節氣交接只有 UTC 時刻。頁面用後端給的 `moment.utc_offset` 改寫成同一瞬間的出生地記法，並一律標出偏移；不查時區資料、不判斷日期，屬排版而非曆法計算（FR-055）。原本的可能時段直接顯示 UTC，1996-06-18 出生會寫成從 6 月 17 日 16:00Z 起。
+- **第 10 步結束的未定段**：依 FR-034 不算換運，條件寫「若第 10 步大運尚未結束／已結束」，不寫「交運」。
+- **文字對比**：全頁底紋 `.ink::before` 讓 axe 把幾乎所有文字的對比列為「無法判斷」，T121 的四種狀態其實沒有驗到 SC-017 的 4.5:1。`a11y.spec.ts` 對 `color-contrast` 改用 `ignorePseudo`，既有四種狀態仍為 0 違規。
+- **測試的驗證**：元件測試以拋棄式原型轉綠，並植入 38 種錯誤，全部抓到；E2E 同樣做法 41／41 通過，植入 21 種錯誤抓到 20 種，漏掉的是對比不足，改用 `ignorePseudo` 後抓得到。
+- **新增的共用檔案**：`ChartSections.vue`（單張與候選命盤共用的區塊與次序）、`BasisNote.vue`、`RangeText.vue`、`PeriodText.vue`、`chartScope.ts`（候選命盤的編號前綴與可及名稱）、`labels/partial.ts`、`labels/datetime.ts`。沒有新增依賴。
+- **版面審查**：測試全綠後，主代理看實際畫面，分兩輪修正。能量測的問題都先加 E2E 斷言，確認失敗後才改：
+
+  | 問題 | 修正前 | 修正後 |
+  |---|---|---|
+  | 1280 px 單張命盤的大運表要捲動才看得到「交運」（容器 772 px） | 完整 979、部分 916、交運跨年 978、日柱未定 914 px | 都是 772 px |
+  | 五行各列長條的滿格寬度不同，長短無法比較 | 完整差 31 px、候選差 27.6 px | 0 |
+  | 360 px 的十神計數表要捲動（容器 298 px） | 340 px | 298 px |
+  | 1920 px 候選命盤的每一欄太窄 | 432 px | 632 px（斷言至少 600） |
+  | 候選命盤左右並列時標題重複顯示 | `h2` 寬 94 px | 1 px，只留給輔助技術與連結定位 |
+  | 固定列蓋到第一張卡片（360、1920 px） | 蓋到 | 沒有蓋到 |
+  | 1920 px 重新排盤時頁面左右跳動 | 位移 200 px | 0 |
+
+- **也改到完整命盤的版面**：斷行規則、大運表的字級（14.5 → 13.5 px）與內距、五行長條、360 px 的十神計數表、小標題與雜氣格候選的間距、表單說明的末行。與 Phase 7 的頁面逐區塊比對，1280 px 與 360 px 的 14 個區塊文字全部相同。
+- **對比量測**：主代理另以像素量測 10 種狀態（六種命盤情境，360、1280、1920 px），看得到的文字最低 5.40:1，axe 0 違規。
+- **整歲簡法**：頁面的開關要到 T163 才有，範圍的寫法「7～8 歲」（US5 #9）先以元件測試涵蓋；暫時改壞四種寫法，測試都抓得到。
+- **沒有驗證**：實體手機、Chromium 以外的瀏覽器、實際的螢幕閱讀器（T182 以 NVDA 人工檢查）。
+- **速率限制**：一輪 E2E 有 42 次排盤，沒有遇到 429；後端允許突發 20 次、每分鐘 60 次，T161 增加案例時要留意。
+- **T107 的限制**：等級 A 以外回 500 的限制已隨本 Phase 消除；合併仍依 T184～T187。
 
 留給 T170：等級 C 要逐分鐘查節氣，熱快取 p50 約 0.23 秒（等級 A 約 0.04 秒）。各等級 24 筆抽測，冷快取 p95 為等級 A 0.94 秒、等級 C 0.85 秒，接近 SC-011 的 1 秒，量測須包含等級 C 與候選命盤。
 

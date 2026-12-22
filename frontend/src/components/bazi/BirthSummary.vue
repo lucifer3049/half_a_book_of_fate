@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * 出生資料摘要（tasks T129；FR-055、FR-058、FR-067）。
- * 僅呈現後端回應的曆法層結果與造別，不做任何曆法或命盤推算。
+ * 出生資料摘要（tasks T129、T149；FR-055、FR-058、FR-060、FR-067）。
+ * 僅呈現後端回應的曆法層結果與造別，不做任何曆法或命盤推算。可能時段依後端給的偏移
+ * 改寫成出生地時間；無法判定的欄位寫明原因。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -10,12 +11,14 @@ import {
   GENDER_LABELS,
   INPUT_CALENDAR_LABELS,
   JUDGMENT_BASIS_LABELS,
+  LIMITATION_LABELS,
   LUNAR_TABLE_BASIS_LABELS,
   SHICHEN_LABELS,
   SOLAR_TERM_LABELS,
   TRUE_SOLAR_TIME_LABELS,
   TST_NOT_APPLIED_REASON_LABELS,
   ganzhiName,
+  instantAtOffset,
 } from '../../labels';
 
 export interface BirthSummaryProps {
@@ -30,15 +33,31 @@ function readableIso(value: string): string {
   return value.replace('T', ' ');
 }
 
-const gregorianDisplay = computed(() => {
+/**
+ * 曆法層沒有值的欄位附上原因：第一筆影響它的限制，沒有就不寫。`LATE_ZI_ADVANCE_POSSIBLE`
+ * 只是提醒，不會讓欄位沒有值，所以略過。
+ */
+function causeOf(field: 'shichen' | 'lunar_date_effective' | 'jie_interval'): string {
+  const cause = props.calendar.limitations.find(
+    ({ code, affected_fields: affected }) =>
+      code !== 'LATE_ZI_ADVANCE_POSSIBLE' && affected.includes(field),
+  );
+  return cause ? `（${LIMITATION_LABELS[cause.code]}）` : '';
+}
+
+/** 可能時段的起訖（出生地時間）；精確時刻沒有時段。 */
+const gregorianWindow = computed(() => {
   const { moment } = props.calendar;
-  if (moment.kind === 'instant' && moment.clock_local) {
-    return readableIso(moment.clock_local);
-  }
-  if (moment.window_start_utc && moment.window_end_utc) {
-    return `${readableIso(moment.window_start_utc)} ～ ${readableIso(moment.window_end_utc)}`;
-  }
-  return props.calendar.judgment_date ?? '無法判定';
+  if (!moment.window_start_utc || !moment.window_end_utc) return null;
+  return {
+    start: instantAtOffset(moment.window_start_utc, moment.utc_offset),
+    end: instantAtOffset(moment.window_end_utc, moment.utc_offset),
+  };
+});
+
+const gregorianDisplay = computed(() => {
+  const { moment, judgment_date: judgmentDate } = props.calendar;
+  return moment.clock_local ? readableIso(moment.clock_local) : (judgmentDate ?? '無法判定');
 });
 
 const dateDifferenceNote = computed(() => {
@@ -57,16 +76,26 @@ const shichenDisplay = computed(() => {
   return `${SHICHEN_LABELS[shichen.code]}（${JUDGMENT_BASIS_LABELS[shichen.judgment_basis]}）`;
 });
 
+const lunarDate = computed(
+  () => props.calendar.lunar_date_effective ?? props.calendar.lunar_date_original,
+);
+
 const lunarDisplay = computed(() => {
-  const lunar = props.calendar.lunar_date_effective ?? props.calendar.lunar_date_original;
+  const lunar = lunarDate.value;
   if (!lunar) {
     return '無法判定';
   }
   const leapPrefix = lunar.is_leap_month ? '閏' : '';
   const yearGz = ganzhiName(lunar.year_ganzhi);
-  const basis = LUNAR_TABLE_BASIS_LABELS[lunar.table_basis];
-  return `${lunar.lunar_year} 年（${yearGz}）${leapPrefix}${lunar.month}月${lunar.day}日（${basis}）`;
+  return `${lunar.lunar_year} 年（${yearGz}）${leapPrefix}${lunar.month}月${lunar.day}日`;
 });
+
+/** 農曆日期附上採用的曆表；沒有日期時附上原因。 */
+const lunarNote = computed(() =>
+  lunarDate.value
+    ? `（${LUNAR_TABLE_BASIS_LABELS[lunarDate.value.table_basis]}）`
+    : causeOf('lunar_date_effective'),
+);
 
 const solarTermDisplay = computed(() => {
   const interval = props.calendar.jie_interval;
@@ -114,11 +143,17 @@ const trueSolarTimeDisplay = computed(() => {
       <div>
         <dt>國曆時刻</dt>
         <dd>
-          {{ gregorianDisplay }}
+          <template v-if="gregorianWindow">
+            <span class="fact-instant">{{ gregorianWindow.start }} ～</span>
+            {{ ' ' }}<span class="fact-instant">{{ gregorianWindow.end }}</span>
+          </template>
+          <template v-else>{{ gregorianDisplay }}</template>
           <span class="fact-sub">
             UTC{{ calendar.moment.utc_offset
             }}{{
-              calendar.moment.is_dst ? `（夏令時間，標準 ${calendar.moment.standard_offset}）` : ''
+              calendar.moment.is_dst
+                ? `（夏令時間，標準\u00a0${calendar.moment.standard_offset}）`
+                : ''
             }}
           </span>
           <span v-if="dateDifferenceNote" class="fact-sub">{{ dateDifferenceNote }}</span>
@@ -127,17 +162,25 @@ const trueSolarTimeDisplay = computed(() => {
 
       <div>
         <dt>時辰</dt>
-        <dd>{{ shichenDisplay }}</dd>
+        <dd>
+          {{ shichenDisplay
+          }}<span v-if="!calendar.shichen" class="cause">{{ causeOf('shichen') }}</span>
+        </dd>
       </div>
 
       <div>
         <dt>農曆</dt>
-        <dd>{{ lunarDisplay }}</dd>
+        <dd>
+          {{ lunarDisplay }}<span :class="lunarDate ? 'fact-sub' : 'cause'">{{ lunarNote }}</span>
+        </dd>
       </div>
 
       <div>
         <dt>節氣區間</dt>
-        <dd>{{ solarTermDisplay }}</dd>
+        <dd>
+          {{ solarTermDisplay
+          }}<span v-if="!calendar.jie_interval" class="cause">{{ causeOf('jie_interval') }}</span>
+        </dd>
       </div>
 
       <div>
@@ -154,6 +197,17 @@ const trueSolarTimeDisplay = computed(() => {
 </template>
 
 <style scoped>
+.fact-instant {
+  white-space: nowrap;
+}
+
+/* 原因整段換行；比欄寬長時折成等長的幾行。 */
+.cause {
+  display: inline-block;
+  text-wrap: balance;
+  word-break: normal;
+}
+
 .fact-sub {
   display: block;
   font: 400 13px / 1.5 var(--sans);

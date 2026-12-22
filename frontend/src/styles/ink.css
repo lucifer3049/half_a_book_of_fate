@@ -81,6 +81,13 @@ button:disabled {
   border: 0;
 }
 
+/* Explanatory sentences: wrap at punctuation, not inside a word */
+.wrap-by-clause {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+}
+
 /* Ink page shell & header */
 .ink {
   background: var(--paper);
@@ -138,14 +145,20 @@ button:disabled {
   gap: 10px;
 }
 
-/* BaZi module container */
+/* BaZi module container; two candidate charts side by side need wider columns */
 .mod {
-  width: min(1240px, 92%);
+  --mod-max: 1240px;
+
+  width: min(var(--mod-max), 92%);
   margin: 0 auto;
   color: var(--body);
 }
 
-.mod :is(h1, h2, h3, h4) {
+.mod.is-wide {
+  --mod-max: 1640px;
+}
+
+.mod :is(h1, h2, h3, h4, h5) {
   font-family: var(--serif);
   font-weight: 600;
   color: var(--heading);
@@ -356,6 +369,7 @@ button:disabled {
   font-weight: 400;
   color: var(--muted);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .birth input[type='text'],
@@ -502,6 +516,7 @@ button:disabled {
   font-size: 12.5px;
   color: var(--muted);
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 /* Facts strip (birth summary) */
@@ -514,6 +529,8 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .facts div {
@@ -562,7 +579,7 @@ button:disabled {
   color: var(--water);
 }
 
-/* Five-element distribution bars */
+/* Five-element distribution bars: rows share the columns, so full tracks are equally long */
 .duo {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -573,16 +590,16 @@ button:disabled {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px 12px;
 }
 
 .bars li {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
 }
 
 .bars .tag {
