@@ -983,7 +983,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE（後端）**：T135～T139 須先執行並記錄失敗。
 
-- [ ] T135 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_undetermined.py`。
+- [x] T135 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_undetermined.py`。
 
   時柱不可判定（FR-037）：
   - 適用等級 C、D，以及等級 B 的 `HOUR_AMBIGUOUS_UNDER_DST`。
@@ -1001,17 +1001,22 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 以時支或時柱為目標的擴充神煞項目不可判定。
   - 印比合化驗證中，依賴時柱的條件標 `undeterminable`。
   - 標籤上限生效。
+  - 2026-12-22 裁決（data-model §0.2、§1.16、§2.18、§2.25）：
+    - 閘門 (d) 在合化等級不可判定、化神五行既非同我也非生我時標 `undeterminable`；不可能成局時依「未成局」判定。
+    - `/void/day_xun/hit_positions`、`/void/year_xun/hit_positions`、`/geju/huaqi_evaluations` 列入清單。
+    - 年柱不可判定時 `partial_basis` 含 `WITHOUT_YEAR_PILLAR`。
+    - 日柱的 `upstream_code` 略過 `LATE_ZI_ADVANCE_POSSIBLE`。
 
   統計：在合成的 B、C、D 與日期不唯一測試集中，補造值出現 0 次。
 
   〔FR-037、FR-038；SC-007；US5 #3；R-06；Edge Cases「時辰不詳」「等級 B 時辰換算後跨兩個時辰」「日柱不可判定」「擴充神煞與部分命盤」「印比合化驗證與部分命盤」〕
-- [ ] T136 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_candidates.py`。
+- [x] T136 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_candidates.py`。
   - 窗口跨「節」時，`result_kind=candidates`，恰兩張（`before_transition`、`after_transition`）。
   - 每張都以自己的四柱計算全部衍生欄位、格局與大運流年；大運只取自己窗口內的分鐘。
   - 附分歧的節代碼與交接時刻。
   - 頂層 `chart=null`，不給任何單張命盤的欄位。
   - 〔FR-039；SC-007；US5 #2；R-06〕
-- [ ] T137 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_dayun_window_bounds.py`。
+- [x] T137 [P] [US5] 撰寫 `backend/tests/unit/bazi/test_dayun_window_bounds.py`。
   - 以 `moment_instants` 逐分鐘計算，每個欄位各自取 `{earliest, latest, is_unique}`（R-07 第 5、6 點）。
   - US5 #6：時辰法的非單調性，交運界限為 2 月 4 日 14:00 與 2 月 14 日 14:00。
   - US5 #9：整歲簡法為 `{earliest: 7, latest: 8, is_unique: false}`。
@@ -1019,7 +1024,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 流年「歸屬未定」段列兩種可能的所屬大運與條件事件，並列入 `JIAOYUN_INSTANT_NOT_UNIQUE`。
   - US5 #1：2002 年午未六合只在「已交運」的可能下出現。
   - 〔FR-031、FR-034、FR-039；SC-007、SC-014；US5 #1、#6、#9；OD-05；R-07、R-09〕
-- [ ] T138 [P] [US5] 擴充 `backend/tests/reference/test_bazi_material_cases.py` 與 `backend/tests/reference/test_bazi_dayun_reference.py`。
+- [x] T138 [P] [US5] 擴充 `backend/tests/reference/test_bazi_material_cases.py` 與 `backend/tests/reference/test_bazi_dayun_reference.py`。
   - US5 #1：阿哲三柱為丙子 甲午 丙戌，月刃格，2002 年有歸屬未定段。
   - US5 #2：交接前為癸卯 乙丑，交接後為甲辰 丙寅。
   - US5 #5：等級 A 接近節交接時帶旗標，受影響欄位依 data-model §2.26 延伸（2024 驚蟄 10:22／10:23／10:24 為 E1 的 14 項，含 `/ten_god_counts`；2024 立春 16:26 立春年界為 E2 的 19 項、農曆年界為 E3 的 14 項），整盤組裝後逐項可解析。
@@ -1028,32 +1033,35 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - BF-19：1979-07-01（跳過分鐘）與 1979-09-30（重複分鐘）等級 C，延伸同 E16 規則；分鐘集合只取自 `moment_instants`，不由窗口起訖推算。
     - BF-27：等級 C 跨節候選（2024-02-04 Asia/Taipei 兩種年界；Asia/Seoul 2024-03-05 農曆年界為 E21，每張 18 項）：兩張候選依同一組頂層旗標逐筆延伸、次序相同、pointer 相對於各自命盤；不得出現 `NEAR_JIE_TRANSITION` 或其他 001 未輸出的旗標，`TRANSITION_WITHIN_WINDOW` 只留在 `calendar.limitations`。
     - BF-28：日柱不可判定的部分命盤，延伸照列值為 null 的 `/pillars/day`、`/day_master`，不補造日柱。
-    - BF-29：年柱或大運方向不可判定時，`/dayun/…` 依可解析規則去除，不補造年柱或方向。若 001 公開介面產生不出年柱不可判定的非候選結果，改以合成命盤實例驗證，並在 Red／Green 紀錄註明。
+    - BF-29：年柱或大運方向不可判定時，`/dayun/…` 依可解析規則去除，不補造年柱或方向。以真實 001 輸入驗證：2024-02-10 `Australia/Sydney`、時辰不詳、農曆年界、`late_zi_day = no_advance`（年、日、時三柱皆不可判定）；候選內年柱不可判定用 2038-02-04 `Australia/Sydney`、同設定（2026-12-22 裁決；原「產生不出」的假設不成立）。
     - BF-31：上列所有命盤的每個 pointer 都能在該命盤實例上解析，且祖先不為 null。
   - US5 #6、#9：預期值依 T076 的獨立折算函式，由 `solar_terms.csv` 推得（1996 小暑在 `solar_terms.csv:1282`）。
   - 〔FR-005、FR-037、FR-039；SC-004、SC-007；US5 #1、#2、#5、#6、#9；R-13、R-22；data-model §2.26〕
-- [ ] T139 [P] [US5] 撰寫 `backend/tests/contract/test_contract_bazi_partial.py`，並擴充 T098 的 parity 測試。
+- [x] T139 [P] [US5] 撰寫 `backend/tests/contract/test_contract_bazi_partial.py`，並擴充 T098 的 parity 測試。
   - 部分命盤與候選命盤的 200 回應通過 002 契約驗證。
   - US5 #4：`CAL_ZI_HOUR_UNSPECIFIED` 原樣透傳，不產出任何命盤欄位。
   - US5 #3：日柱不可判定的部分命盤 200 回應通過 002 契約驗證；`dayun.steps[*].stem_ten_god` 與 `liunian[*].stem_ten_god` 為 null，同列的 `ganzhi` 照常輸出（FR-038；SPEC-001）。
   - 部分命盤與候選命盤的 HTTP 結果與 service 結果相同。
   - 〔FR-004、FR-037～FR-039；SC-008、SC-012；US5 #3、#4；SPEC-001〕
-- [ ] T140 [US5] 確認後端 Red。
+- [x] T140 [US5] 確認後端 Red。
   - 在 `backend/src/hbof/bazi/domain/undetermined.py` 建樁，執行 T135～T139 並記錄。
 
 #### Implementation for User Story 5（後端）
 
-- [ ] T141 [US5] 實作 `backend/src/hbof/bazi/domain/undetermined.py`：可判定柱集合、JSON Pointer 清單、原因與上游代碼。
+- [x] T141 [US5] 實作 `backend/src/hbof/bazi/domain/undetermined.py`：可判定柱集合、JSON Pointer 清單、原因與上游代碼。
   - 修改 `structure.py`、`shensha.py`、`geju.py`、`cong_huaqi.py`，讓它們接受可判定柱集合並帶出 `partial_basis`。
+  - 依 2026-12-22 裁決修正閘門 (d)、成局判定、清單範圍、`WITHOUT_YEAR_PILLAR` 與 `upstream_code`（先改測試並確認失敗）。
   - 〔FR-037、FR-038；R-06；data-model §0.2、§2.25〕
-- [ ] T142 [US5] 修改 `backend/src/hbof/bazi/domain/dayun.py` 與 `backend/src/hbof/bazi/domain/liunian.py`。
+- [x] T142 [US5] 修改 `backend/src/hbof/bazi/domain/dayun.py` 與 `backend/src/hbof/bazi/domain/liunian.py`。
   - 等級 B、C、D 逐分鐘計算，每個欄位各自取界。
   - 流年未定段的兩種歸屬與條件事件。
   - 方向、節、立春年不可判定時，給出對應的原因代碼。
   - 〔FR-031、FR-034、FR-039；R-07 第 5、6 點；R-09〕
-- [ ] T143 [US5] （2026-12-21 裁決：流年起年改由 `candidate.year_pillar_by_boundary.lichun` 傳入，`chart._lichun_year` 改收 `GanZhi | None`；見 research R-09）修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`，實作候選命盤：兩個窗口各自取分鐘、各自完整組裝，`result_kind=candidates`。
+- [x] T143 [US5] （2026-12-21 裁決：流年起年改由 `candidate.year_pillar_by_boundary.lichun` 傳入，`chart._lichun_year` 改收 `GanZhi | None`；見 research R-09）修改 `backend/src/hbof/bazi/application/service.py` 與 `backend/src/hbof/bazi/domain/chart.py`，實作候選命盤：兩個窗口各自取分鐘、各自完整組裝，`result_kind=candidates`。
+  - 2026-12-22 裁決：未定段的 `upstream_code` 等級 B 為 `MINUTE_UNKNOWN`、等級 C、D 為 `HOUR_UNKNOWN`；`is_partial` 等於清單非空；大運、流年為 `null` 時各列一筆。
+  - 移除 T107 的入口防呆，改寫 `test_chart_assembly_guard.py`；`chart.py` 與 `geju.py`、`liunian.py` 重複的輔助函式擇一保留。
   - 〔FR-039；R-06；data-model §2.24、§3.1〕
-- [ ] T144 [US5] 確認後端 Green：T135～T139 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
+- [x] T144 [US5] 確認後端 Green：T135～T139 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
 
 ### 8B. UI fixture 與頁面
 
@@ -1072,6 +1080,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - US5 #7：每個不可判定欄位都顯示「無法判定」與原因，不留空白，並顯示部分判定說明。
   - US5 #8：兩張候選並列，各自標明分歧條件與交接時刻，不預選、不合併；窄螢幕時依序排列。
   - 流年歸屬未定段標「歸屬未定」並說明原因，分列兩種可能與會改變的事件。
+  - 2026-12-22 裁決（FR-027、FR-060）：
+    - 部分命盤的「假從候選」「假化」寫成上限，例如「最高只到假從候選（未含時柱）」；依 `is_partial` 判斷，不看 `label_ceiling_applied`。
+    - 部分判定說明只依 `partial_basis`；等級 B 四柱齊全的命盤不顯示。
+    - 缺時柱且化氣清單為空時，寫「時干不明，時干的化氣無法判定」。
+    - 三柱盤的空亡不得寫「四柱未落空」。
+  - 月令格名、雜氣候選與伏吟沒有自帶納入柱位，缺柱時在該區塊註明只依已知的柱判定（FR-037；data-model §0.2）。
   - 〔FR-060、FR-062、FR-068；SC-015；US5 #7、#8〕
 - [ ] T147 [P] [US5] 擴充 `frontend/tests/e2e/flows.spec.ts`、`a11y.spec.ts`、`responsive.spec.ts`、`content-scan.spec.ts`。
   - 流程：時辰不詳的部分命盤（含 US5 #1 的歸屬未定與兩種可能）、立春交接日時辰不詳的兩張候選。
@@ -1089,6 +1103,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - `frontend/src/components/bazi/PartialNotice.vue`、`CandidateCharts.vue`。
   - 共用的 `frontend/src/components/bazi/Undetermined.vue`，以 JSON Pointer 對應原因。
   - 修改 US4 各元件，對 null 欄位一律顯示「無法判定」；LiunianViewer 加上歸屬未定段。
+  - 依 T146 所列 2026-12-22 裁決調整標籤上限、部分判定說明、化氣空清單與空亡文案，並在月令格名、雜氣候選與伏吟註明只依已知的柱判定。
   - 〔FR-060、FR-062、FR-068〕
 - [ ] T150 [US5] 確認 US5 Green：後端與前端的全部測試、型別檢查、lint 與 E2E 都通過，記錄。
 
@@ -1653,7 +1668,7 @@ T160 ｜ T161
 | T080 | 2026-12-20 | 大運 45→35、流年 30／30、參考 155／185 | 大運（Codex）建樁後 `test_dayun_sequence` 12、`test_qiyun_conversion` 21、`test_jiaoyun_dates` 12 failed，測試調整後 22、13 重跑確認；流年（Gemini）18／18、12／12；皆 `NotImplementedError`。T076 `test_bazi_dayun_reference` 153／158、T079 新增 2／27（service `timeline` 樁 `NotImplementedError`）；T076 有 4 個直接呼叫已完成 `build_dayun` 的測試與 1 個選樣自檢無法 Red（照實記錄）。首輪另有 121 個五行斷言失敗，原因為參考函式本身單位寫錯（×2 應為 ×20），修正參考函式後重跑 | T086 | 2026-12-21 | 主代理獨立重跑：完整 pytest 5457 passed、1 skipped、3 deselected，ruff、ruff format（209 檔）、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`tests/unit`、contract、integration 相對 `271a7a5` 零修改；`chart.py` 只加 import 與檔尾 `build_timeline`，FR-005 程式零修改；參考函式（`ref_*`）經 AST 檢查不使用任何 `hbof` 名稱 |
 | T101 | | | | T108 | | |
 | T123 | | | | T134 | | |
-| T140（US5 後端） | | | | T144 | | |
+| T140（US5 後端） | 2026-12-21／2026-12-22 | T135 35／37；T136 3／3；T137 14／14；T138 素材 18／108、大運 6／171；T139 契約 5／7、parity 5／7；T143 防呆改寫 27／29、契約 3／10 | 12-21 首次執行 T135～T137，12-22 重現。T135～T138 與防呆為 `NotImplementedError`（T137 有 9 個是等級 A 版本取窗口分鐘時的 `ValueError`）；T139 與 `test_contract_bazi_chart` 為 500 ≠ 200。未失敗的是既有測試、選樣自檢與等級 A 案例（照實記錄）；無收集錯誤。2026-12-22 裁決後另有一輪：`test_undetermined` 35／62、`test_codes` 1／67、三柱窮舉不變條件 1／1（393 個已定事實會隨時柱改變，全在閘門 (d)），皆為斷言失敗 | T144 | 2026-12-22 | 後端 6,371 個收集：6,370 passed、1 skipped（Windows POSIX 權限測試）；另跑 `-m exhaustive` 2 passed（完整四柱 518,400 種 423 秒、三柱 43,200 種 262 秒）；ruff、format、pyright 0 錯誤。前端 typecheck、lint、format、build 通過，337 passed、2 failed（T119 的 US5、US7 待補項目，預期內）；`schema.gen.ts` 與契約重新產生的結果相同 |
 | T148（US5 前端） | | | | T150 | | |
 | T154（US7 後端） | | | | T158 | | |
 | T162（US7 前端） | | | | T164 | | |
@@ -1978,3 +1993,43 @@ Green（主代理獨立重跑）：`typecheck`、`lint`（`--max-warnings 0`）�
 
 T134 Green（主代理獨立重跑）：`typecheck`、`lint`、`format:check` exit 0；`test` 23 檔 337 passed、2 failed（T119 依設計的紅燈，US5、US7 待補）；`gen:api` 後 `git diff --exit-code src/api/schema.gen.ts` exit 0（TS 6.0.3）；`build` exit 0；正式 `test:e2e` 24 passed、exit 0。
 
+
+## Phase 8（US5）裁決與紀錄（2026-12-22）
+
+後端做到一半時有四題待裁決。專案負責人先要求另一個 Opus 5.6 代理獨立驗證前提與後果（唯讀，不告知主代理的結論），主代理再以自己的腳本重跑窮舉與關鍵例子，兩邊一致。負責人於 2026-12-22 依建議裁決：
+
+1. **起運證據**：`seconds_diff`、`minutes_diff` 在窗口內上下界不同時，證據省略該鍵，以 `QiyunDetail` 的區間欄位為準（data-model §2.27）。
+2. **缺時柱的閘門**：不列舉時柱；修正閘門 (d)，並加入成局規則（spec FR-027、Edge Cases「印比合化驗證與部分命盤」；data-model §2.18）。原做法假設「缺柱只會讓根與分數增加」，對 (d) 不成立：年月干合化成功會移走印比透根。
+   - 窮舉 43,200 種三柱（60 年柱 × 12 月支 × 60 日柱），各配五鼠遁的 12 種時柱，以及晚子時 `no_advance` 加 `next_day` 的第 13 種；完整四柱以 `5cf8713` 的 `cong_huaqi.py` 為準：
+
+     | 做法 | 判錯的從格列 | 「假從候選」列 | 「假化」列 |
+     |---|---|---|---|
+     | 原做法 | 155（第 13 種時柱另計 28；全在 (d)） | 16,831 | 2,907 |
+     | 只修 (d) | 0 | 16,831 | 2,907 |
+     | 修 (d) 加成局規則（採用） | 0 | 11,604 | 773 |
+     | 再加 E 與藏干根的數值上界 | 0 | 11,604 | 773 |
+
+   - 數值上界規則不改變任何標籤，不採用。
+   - 採用後，把 12 種時柱等權計算，「假從候選」列仍有 73% 實際為「不入從」，所以頁面須寫明標籤只是上限。
+3. **年柱不可判定**：新增 `WITHOUT_YEAR_PILLAR`（data-model §1.16；契約列舉加一個值，002 尚未發布，契約版本與規則版本不變）。原理由「001 幾乎產生不出沒有候選而年柱為 null 的結果」不成立：農曆年界、`no_advance`、時辰不詳時，`Pacific/Auckland` 1900–2100 年的 201 個春節有 141 個會發生，`Asia/Taipei` 為 0；立春年界不會發生。
+4. **其餘解讀**：
+   - 日柱不可判定時保留 `void`，只有 `day_xun` 為 null。
+   - 月柱為 null 時用 `JIE_UNDETERMINED`；001 目前不會產生這種結果。
+   - 流年未定段的路徑為 `/liunian/{i}/segments/{j}`，上游代碼等級 B 為 `MINUTE_UNKNOWN`、等級 C、D 為 `HOUR_UNKNOWN`。`is_partial` 的定義不變；頁面的部分判定說明只看 `partial_basis`。
+   - 缺柱時把 `/geju/huaqi_evaluations` 與空亡 `hit_positions` 列入清單。缺時柱的三柱盤有 81% 化氣清單為空，不標示會被誤讀成確定沒有化氣。
+     - 實作時查出：裁決時所說「其他整盤結構都自帶納入柱位」不正確，月令格局、雜氣候選、伏吟與歲運事件沒有。43,200 種三柱中，補上時柱後月令格名可能改變的有 11,110 種（建祿、月刃不變），四庫月 14,400 種的雜氣候選都可能改變，伏吟全部可能增加。目前由頂層 `partial_basis` 標示，頁面依 FR-037 在各區塊註明（T146、T149）；是否逐項列入清單待負責人決定。
+   - 上游代碼略過 `LATE_ZI_ADVANCE_POSSIBLE`。反例：1988-10-29 `America/St_Johns` 時辰不詳，日柱應取 `DATE_AMBIGUOUS_UNDER_DST`。
+
+實作中的決定（不改規格）：
+
+- `resolve_dayun` 併入 `build_dayun`，方向或節不可判定時回傳 `DayunUndetermined`，不再拋 `ValueError`；呼叫端以型別收窄。
+- 單張與候選命盤共用 `chart._build_chart`，各自傳入自己的柱、分鐘與立春年柱；任一窗口分不到分鐘就拋錯，不組出沒有依據的命盤。
+- `cong_gates` 直接接收印比有效根的完整結果。原本用有預設值的旗標傳「根可能移走」，呼叫端漏傳時閘門 (d) 會悄悄判錯。
+- `structure.py`、`shensha.py` 在 Phase 4 已支援缺柱，T141 不需修改。
+- 閘門 (d) 在印比條件已失敗的 98 列仍標 `undeterminable`，依裁決文字從寬；標籤不變。
+
+主代理驗收（2026-12-22）：讀完全部 diff，並以獨立腳本把部分與候選命盤和窗口內真實分鐘的完整命盤逐項比對。1,313 組輸入（69 組跨節）、5,084 個分鐘、67 萬筆大運段重疊，無不符；同一腳本對三種刻意植入的錯誤都能報錯。
+
+留給 T170：等級 C 要逐分鐘查節氣，熱快取 p50 約 0.23 秒（等級 A 約 0.04 秒）。各等級 24 筆抽測，冷快取 p95 為等級 A 0.94 秒、等級 C 0.85 秒，接近 SC-011 的 1 秒，量測須包含等級 C 與候選命盤。
+
+發現但不在本 Phase 處理：001 以 Python `zoneinfo` 的 `dst()` 反推標準時，遇雙重夏令時間會差一小時。`Europe/London` 1944-07-02 00:30 的 UTC 是前一日 22:30，應為丙寅日亥時，001 給丁卯日子時。待另開修正。

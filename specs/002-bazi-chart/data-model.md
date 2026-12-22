@@ -35,10 +35,14 @@
 ### 0.2 不可判定與部分命盤（research R-06）
 
 - 任何依賴不可判定欄位的欄位值為 `null`，並在所屬命盤的 `undetermined_fields` 列一筆 `UndeterminedField`（§2.25）：`path` 為 JSON Pointer（相對於該 `BaziChart`，如 `/pillars/hour`、`/geju/cong_evaluations/0/gates/c`）、`reason` 為 §1.15 原因代碼、`upstream_code` 為 001 `LimitationCode`（如有）。`MUST NOT` 以空字串、0 或猜測值代替（FR-037、FR-038）。
-- 整盤結構類欄位（通根、十神計數、五行分佈、關係、伏吟、神煞、空亡落點）在部分命盤下只以可判定的柱計算，並帶 `basis_positions`（實際納入的柱位）；命盤頂層 `partial_basis` 標 `WITHOUT_HOUR_PILLAR`（FR-037）。
+- `undetermined_fields` 另列三類值不是 `null` 的項目（2026-12-22 裁決）：
+  1. 狀態為 `undeterminable` 的閘門、印比合化條件與配對等級，以及不可判定的陰干從勢旗標（如 `/geju/cong_evaluations/0/gates/c`）。
+  2. 流年「歸屬未定」段：`/liunian/{i}/segments/{j}`。
+  3. 因缺柱而可能不完整的清單：`/geju/huaqi_evaluations`（缺少的年干或時干可能另有化氣判定），以及非 `null` 的 `/void/day_xun/hit_positions`、`/void/year_xun/hit_positions`。其他整盤結構不另列：通根、十神計數、五行分佈、關係與神煞自帶 `basis_positions`；月令格局、雜氣候選、伏吟與歲運事件只由頂層 `partial_basis` 標示，補上缺柱後仍可能改變。
+- 整盤結構類欄位（通根、十神計數、五行分佈、關係、伏吟、神煞、空亡落點）在部分命盤下只以可判定的柱計算，並帶 `basis_positions`（實際納入的柱位）；命盤頂層 `partial_basis` 標 `WITHOUT_HOUR_PILLAR`（FR-037）；日柱、年柱缺失的代碼見 §1.16。
 - 依賴日主的欄位在日柱不可判定時整組為 `null`（FR-038）；不依賴日主者（如納音、地支關係）照常回傳。大運與流年只有十神依賴日主：`DayunStep.stem_ten_god`、`LiunianEntry.stem_ten_god` 與其藏干 `ten_god` 為 null，大運方向、干支、起運交運與流年干支、分段、事件只要其依賴欄位可判定就照常回傳（US5 #3）。
 - 年柱不可判定（`YEAR_PILLAR_UNDETERMINED`）時，`VoidResult.year_xun` 與各柱 `in_void.year_xun` 為 null，並列入 `undetermined_fields`。
-- `undetermined_fields` 與 `boundary_flag_extensions`（§2.26）正交：前者說明「值為 null 及原因」，後者說明「此旗標的上游欄位 → 依賴的八字欄位」。兩者不互相推導，同一 pointer 可同時出現在兩處；`MUST NOT` 由限制說明產生旗標延伸，也 `MUST NOT` 由旗標延伸產生不可判定欄位。旗標延伸在部分命盤下依 §2.26.6 的可解析規則去除祖先為 null 的 pointer。
+- `undetermined_fields` 與 `boundary_flag_extensions`（§2.26）正交：前者說明「不可判定的項目及原因」，後者說明「此旗標的上游欄位 → 依賴的八字欄位」。兩者不互相推導，同一 pointer 可同時出現在兩處；`MUST NOT` 由限制說明產生旗標延伸，也 `MUST NOT` 由旗標延伸產生不可判定欄位。旗標延伸在部分命盤下依 §2.26.6 的可解析規則去除祖先為 null 的 pointer。
 
 ### 0.3 閘門與條件的四態
 
@@ -258,9 +262,9 @@
 |---|---|
 | `HOUR_PILLAR_UNDETERMINED` | 時柱不可判定（等級 C、D 或 `HOUR_AMBIGUOUS_UNDER_DST`） |
 | `DAY_PILLAR_UNDETERMINED` | 日柱不可判定（`DATE_AMBIGUOUS_UNDER_DST`），連帶日主 |
-| `YEAR_PILLAR_UNDETERMINED` | 採用年界下年柱不可判定（上游 `year_pillar = null` 且無候選可分） |
+| `YEAR_PILLAR_UNDETERMINED` | 採用年界下年柱不可判定（上游 `year_pillar = null`；候選命盤則指該候選自己的 `year_pillar = null`） |
 | `DIRECTION_UNDETERMINED` | 大運方向不可判定（依賴年柱） |
-| `JIE_UNDETERMINED` | 起運所需的「節」不可判定 |
+| `JIE_UNDETERMINED` | 起運所需的「節」不可判定（含月柱為 `null`；001 跨節時一律分成候選，目前不會產生這種結果） |
 | `JIAOYUN_INSTANT_NOT_UNIQUE` | 交運時刻只知區間（流年段「歸屬未定」） |
 | `DAYUN_END_NOT_UNIQUE` | 第 10 步結束界只知區間 |
 | `LICHUN_YEAR_UNDETERMINED` | 出生所屬立春年不唯一（流年起年不可判定） |
@@ -269,7 +273,7 @@
 
 ### 1.16 部分判定基礎 `PartialBasis`
 
-`WITHOUT_HOUR_PILLAR`（部分判定：未含時柱）；`WITHOUT_DAY_MASTER`（日主不可判定）。可同時出現，以陣列表示。
+`WITHOUT_HOUR_PILLAR`（部分判定：未含時柱）；`WITHOUT_DAY_MASTER`（日主不可判定）；`WITHOUT_YEAR_PILLAR`（部分判定：未含年柱；2026-12-22 裁決新增）。可同時出現，以陣列表示，次序固定為時柱、日主、年柱。
 
 ### 1.17 提示與標示代碼
 
@@ -367,14 +371,14 @@
 | 欄位 | 型別 | null | 說明／FR |
 |---|---|---|---|
 | `data_quality_grade` | `A`–`D` | 否 | 取自 001 |
-| `is_partial` | `bool` | 否 | 有任何 `undetermined_fields` 時為 `true` |
+| `is_partial` | `bool` | 否 | 有任何 `undetermined_fields` 時為 `true`。等級 B 四柱齊全、只因交運時刻不唯一而有未定段時也為 `true`，此時 `partial_basis` 為空；頁面的部分判定說明只依 `partial_basis` 顯示（2026-12-22 裁決） |
 | `partial_basis` | `[PartialBasis]` | 否（可空陣列） | §1.16；FR-037 |
 | `pillars` | `{year, month, day, hour}`，各為 `PillarDetail \| null` | 各柱可 null | FR-007 |
 | `day_master` | `DayMaster \| null` | 可 | FR-006 |
 | `day_master_roots` | `DayMasterRoots \| null` | 可 | FR-013 |
 | `ten_god_counts` | `TenGodCounts \| null` | 可 | FR-014 |
 | `five_element_distribution` | `FiveElementDistribution` | 否 | FR-015（不依賴日主） |
-| `void` | `VoidResult \| null` | 可（日柱不可判定時主空亡為 null） | FR-012 |
+| `void` | `VoidResult \| null` | 可（日柱不可判定時保留物件，只有 `day_xun` 為 null） | FR-012 |
 | `relations` | `RelationsResult` | 否 | FR-016、FR-018 |
 | `fuyin_marks` | `[FuyinMark]` | 否 | FR-017 |
 | `shensha` | `ShenshaResult` | 否 | FR-019–FR-024 |
@@ -443,7 +447,7 @@
 | `day_xun` | `{xun_head_index: int, void_branches: [int, int], hit_positions: [PillarPosition]}` | 是（日柱不可判定） | 主：日柱所屬旬；旬首甲子序號 |
 | `year_xun` | 同上 | 是（年柱不可判定） | 輔：年柱所屬旬；年柱不可判定時為 null，並列入 `undetermined_fields`（`YEAR_PILLAR_UNDETERMINED`） |
 
-`hit_positions` 只列可判定的柱；時柱不可判定時不列時柱，並由 `undetermined_fields` 註明。
+`hit_positions` 只列可判定的柱。有柱不可判定時，非 `null` 的 `day_xun`、`year_xun` 各以 `/void/day_xun/hit_positions`、`/void/year_xun/hit_positions` 列入 `undetermined_fields`，原因取時柱、日柱、年柱中第一個不可判定者（2026-12-22 裁決）。
 
 ### 2.12 `FiveElementDistribution`（五行力量分佈，FR-015）
 
@@ -610,6 +614,14 @@
 | (f) | `followed_percent`、`support_percent`、`is_followed_max`、`percent_threshold`、`support_multiplier` |
 | (g) | `f`、`threshold`（陰干從勢時 `note_codes` 附 `YIN_STEM_TREND_THRESHOLD`） |
 
+部分命盤的判定口徑（2026-12-22 裁決；從格、化氣與印比合化驗證共用）：
+
+- 缺少的柱只會讓透干、根、F、E 增加，所以已知的柱已足以決定的閘門與條件照判 `pass` 或 `fail`，其餘標 `undeterminable`。`MUST NOT` 列舉或假設缺少的柱（FR-037）。占比會雙向變動，閘門 (f) 在部分命盤一律 `undeterminable`。
+- 成局：每缺一柱至多補一支。某五行的每一個三合、三會局所缺的支數都多於缺柱數時，該五行不可能成局，一律以「未成局」判定。適用所有用到成局的地方：從格 (b)、(c)、(g)（`is_yin_stem_following_trend` 為 `false`）、化氣 (2)、印比合化 (2)。
+- 閘門 (d)：原始印比透根 ≥0.5 時判 `fail`。例外是該透根仍可能因年月干合化成功而移走，此時標 `undeterminable`：年月干五合（含印比干）的 `pairing_grade` 為 `undeterminable`，且化神五行既非同我也非生我；年柱不可判定時，年月干是否相合未知，同此處理。
+- 證據值（E、F、根、`sanhe_sanhui` 等）只以已知的柱計算（FR-037），補上缺柱後可能改變；判定以閘門與條件的狀態為準。
+- 標籤是上限而不是結論。頁面 `MUST` 依 `is_partial` 標明上限，不得只看 `label_ceiling_applied`：另有閘門 `fail` 時後者為 `false`，標籤仍只是上限。
+
 ### 2.19 `YinbiCombinationValidation`（印比合化驗證紀錄，FR-027）
 
 | 欄位 | 型別 | 說明 |
@@ -635,7 +647,8 @@
 - 閘門 2「成局」採素材 §10.3（三支俱全，且化神得令或透干），與印比合化第 (2) 條同一口徑。
 - 閘門 5a 的祿刃根只看年、日、時三支（同從格閘門 (a) 的祿刃定義，spec 化氣 (5a)）。
 - 閘門 7：月干與時干都與日干五合為爭合；合干為月干且年干與日干相同為妒合；兩者皆未通過。
-- `label_ceiling_applied` 同 §2.18。
+- `label_ceiling_applied` 與部分命盤的判定口徑同 §2.18。
+- 年柱或時柱不可判定時，本清單只含已知天干的判定，並以 `/geju/huaqi_evaluations` 列入 `undetermined_fields`（§0.2；2026-12-22 裁決）。
 - `GateResult.values` 鍵名（不可判定時同 §2.18 規則）：
 
 | 閘門 | `values` 鍵 |
@@ -741,7 +754,14 @@
 
 ### 2.25 `UndeterminedField`（FR-037–FR-039）
 
-`path`（JSON Pointer，相對於所屬 `BaziChart`）、`reason`（`UndeterminedReason`）、`upstream_code`（001 `LimitationCode \| null`）。
+`path`（JSON Pointer，相對於所屬 `BaziChart`；列入範圍見 §0.2，同一 `path` 至多一筆）、`reason`（`UndeterminedReason`）、`upstream_code`（001 `LimitationCode \| null`）。
+
+`upstream_code` 的取法（2026-12-22 裁決）：
+
+- 柱：依 001 `limitations` 的次序，取第一筆 `affected_fields` 含該柱者。略過只作提醒的 `LATE_ZI_ADVANCE_POSSIBLE`；候選命盤內另略過已由候選年月柱解決的 `TRANSITION_WITHIN_WINDOW`。
+- 由柱引起的欄位沿用該柱的代碼。大運與流年因方向不可判定而為 `null` 時，沿用年柱的代碼。
+- 交運時刻或第 10 步結束界不唯一（`JIAOYUN_INSTANT_NOT_UNIQUE`、`DAYUN_END_NOT_UNIQUE`）：等級 B 為 `MINUTE_UNKNOWN`，等級 C、D 為 `HOUR_UNKNOWN`。
+- `JIE_UNDETERMINED`、`LICHUN_YEAR_UNDETERMINED` 沒有對應的 001 代碼，為 `null`。
 
 ### 2.26 `BoundaryFlagExtension`（邊界旗標延伸，FR-005；2026-12-20 定案，research R-22）
 
@@ -1022,7 +1042,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 | 對象 | `rule_code` |
 |---|---|
-| 起運證據（§2.21 `QiyunDetail`） | `QIYUN_<折算法>`：`QIYUN_MINUTE`（分鐘法）、`QIYUN_SHICHEN`（時辰法）；`values` 含 `jie_code`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion` |
+| 起運證據（§2.21 `QiyunDetail`） | `QIYUN_<折算法>`：`QIYUN_MINUTE`（分鐘法）、`QIYUN_SHICHEN`（時辰法）；`values` 含 `jie_code`、`jie_instant_utc`、`seconds_diff`、`minutes_diff`、`conversion`；`seconds_diff` 或 `minutes_diff` 在窗口內上下界不同時省略該鍵，以 `QiyunDetail` 的區間欄位為準（2026-12-22 裁決） |
 | 關係類事件（§2.22、§2.23） | 沿用 `REL_<RelationType>`（三刑整組為 `REL_BRANCH_PUNISHMENT_FULL`） |
 | 非關係事件（§1.13 的 8 種） | `EVENT_<EventType>`：`EVENT_COMPLETES_THREE_HARMONY`、`EVENT_COMPLETES_THREE_MEETING`、`EVENT_ARCH_FILLED`、`EVENT_XINGYUN_FUYIN`、`EVENT_FANYIN`、`EVENT_SUI_KE_RI`、`EVENT_RI_KE_SUI`、`EVENT_SUIYUN_BINGLIN` |
 

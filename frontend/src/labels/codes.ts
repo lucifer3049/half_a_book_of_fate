@@ -591,6 +591,7 @@ export const UNDETERMINED_REASON_LABELS: Labels<S['UndeterminedReason']> = {
 export const PARTIAL_BASIS_LABELS: Labels<S['PartialBasis']> = {
   WITHOUT_HOUR_PILLAR: '部分判定：未含時柱',
   WITHOUT_DAY_MASTER: '部分判定：日主無法判定',
+  WITHOUT_YEAR_PILLAR: '部分判定：未含年柱',
 };
 
 /** 固定提示文案（FR-049、FR-064）。 */

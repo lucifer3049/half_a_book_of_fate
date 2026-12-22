@@ -1,4 +1,6 @@
-"""BaZi application service (tasks T047, T107; FR-002–FR-004, FR-051, FR-053; R-05).
+"""BaZi application service (tasks T047, T107, T143; research R-05).
+
+FR-002–FR-004, FR-037–FR-039, FR-051, FR-053.
 
 Validates inputs in fixed FR-050 / R-05 order:
 1. gender required → `BAZI_GENDER_REQUIRED`
@@ -7,7 +9,8 @@ Validates inputs in fixed FR-050 / R-05 order:
 4. fill explicit BaZi calendar defaults (FR-003) → `resolve_birth_moment`
    (propagating `CalendarError` unchanged, FR-004)
 5. delegate chart assembly to `hbof.bazi.domain.chart.assemble_bazi_chart`, handing
-   it the real instants of the window and `CalendarService.jie_interval_at` (R-07).
+   it the real instants of the window and `CalendarService.jie_interval_at` (R-07):
+   one chart of any grade, or two candidates when the window crosses a jie
 
 Stateless, thread-safe, and never logs any input content.
 """

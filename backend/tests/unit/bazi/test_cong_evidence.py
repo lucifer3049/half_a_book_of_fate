@@ -455,7 +455,7 @@ def _gates(chart_text: str, element: int) -> CongGates:
         if any(stem.is_yinbi for stem in item.stems)
     )
     roots = effective_yinbi_roots(pillars, evidence, validations)
-    return cong_gates(pillars, evidence, combos, roots.effective, element).gates
+    return cong_gates(pillars, evidence, combos, roots, element).gates
 
 
 def test_gate_e_at_exactly_3_0_passes() -> None:

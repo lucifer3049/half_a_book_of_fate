@@ -43,6 +43,7 @@ from hbof.bazi.domain.models import (
     Member,
     SegmentAttribution,
     SegmentBoundary,
+    UndeterminedField,
 )
 from hbof.bazi.domain.pillars import build_hidden_stems
 from hbof.bazi.domain.tables.relations import (
@@ -51,7 +52,7 @@ from hbof.bazi.domain.tables.relations import (
     stem_pair_relations,
 )
 from hbof.bazi.domain.tables.ten_gods import ten_god
-from hbof.calendar import GanZhi, year_ganzhi
+from hbof.calendar import GanZhi, LimitationCode, year_ganzhi
 
 # Event-specific rule codes, approved 2026-12-20 (data-model §2.27).
 EVENT_COMPLETES_THREE_HARMONY_RULE_CODE: Final[str] = "EVENT_COMPLETES_THREE_HARMONY"
@@ -671,6 +672,44 @@ def build_year_segments(
         global_slices=global_slices,
         step_boundaries=step_boundaries,
         settings=settings,
+    )
+
+
+def lichun_start_year(
+    lichun_year_pillar: GanZhi | None, clock_year: int
+) -> int | UndeterminedReason:
+    """Gregorian year of the 立春 year holding the birth (FR-034; R-09).
+
+    `lichun_year_pillar` is 001's `year_pillar_by_boundary.lichun` (a candidate's
+    own value for candidate charts); it lies within one year of the birth clock
+    year, and the sexagenary label does not repeat within three years. When it is
+    null the start year is undetermined (`LICHUN_YEAR_UNDETERMINED`).
+    """
+    if lichun_year_pillar is None:
+        return UndeterminedReason.LICHUN_YEAR_UNDETERMINED
+    for year in (clock_year - 1, clock_year, clock_year + 1):
+        if year_ganzhi(year) == lichun_year_pillar:
+            return year
+    raise ValueError("立春-boundary year pillar is not within one year of the birth")
+
+
+def liunian_undetermined_fields(
+    entries: Sequence[LiunianEntry], *, upstream_code: LimitationCode | None
+) -> tuple[UndeterminedField, ...]:
+    """One entry per undetermined segment, in list order (FR-034; data-model §2.25).
+
+    Pointer `/liunian/{i}/segments/{j}` with the segment's own reason
+    (`JIAOYUN_INSTANT_NOT_UNIQUE` or `DAYUN_END_NOT_UNIQUE`); `upstream_code` is the
+    001 limitation that made the window span several minutes.
+    """
+    return tuple(
+        UndeterminedField(
+            f"/liunian/{i}/segments/{j}", segment.undetermined_reason, upstream_code
+        )
+        for i, entry in enumerate(entries)
+        for j, segment in enumerate(entry.segments)
+        if segment.status is SegmentStatus.UNDETERMINED
+        and segment.undetermined_reason is not None
     )
 
 

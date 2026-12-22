@@ -6,6 +6,9 @@ T079（SC-001、SC-004；US3 #1、#2）：§18.1 大運 10 步干支、起運與
 `BaziService.chart()` 的 `dayun`、`liunian` 區段（T107 起；原經已刪除的
 `BaziService.timeline`）；起運與交運的預期值依 T076 的獨立折算函式，由
 `solar_terms.csv` 的 1990 立夏與芒種推得，另與 fixture 模組的手算字面量互相核對。
+T138（FR-005、FR-037、FR-039；SC-007；US5 #1、#2、#5；BF-17～19、BF-27～29、BF-31）：
+部分命盤、候選命盤與接近節交接的命盤，整盤組裝後核對四柱與旗標延伸；延伸清單依
+data-model §2.26 人工寫出，不呼叫被測的延伸程式。
 
 以真實 `CalendarService` 取得四柱，再交給 `hbof.bazi.domain.pillars` 的建構函式。
 輸入與預期值全部取自 T040 字面量 fixture `tests/reference/bazi_material_cases.py`
@@ -32,6 +35,7 @@ from hbof.bazi.domain.codes import GrowthStage, NayinCode, PillarPosition, StemT
 from hbof.bazi.domain.models import (
     BaziChart,
     BaziChartInput,
+    BaziChartResult,
     BaziEvidence,
     CongEvaluation,
     GateResult,
@@ -55,7 +59,10 @@ from hbof.calendar import (
     CalendarService,
     GanZhi,
     GregorianDateParts,
+    LunarDateParts,
     MinuteTime,
+    ShichenTime,
+    UnknownTime,
 )
 from tests.reference import bazi_material_cases as material
 from tests.reference._fixtures import ganzhi_index, solar_terms
@@ -66,7 +73,16 @@ from tests.reference.bazi_material_cases import (
     PillarLiteral,
     SourceKind,
 )
-from tests.reference.test_bazi_dayun_reference import check_timeline, ref_year_index
+from tests.reference.test_bazi_dayun_reference import (
+    check_timeline,
+    local,
+    ref_year_index,
+)
+from tests.unit.bazi.test_chart_assembly_guard import (
+    chart_document,
+    charts_of,
+    resolve_pointer,
+)
 
 pytestmark = pytest.mark.reference
 
@@ -771,3 +787,344 @@ def test_geju_whole_chart(
             and tuple(m.position for m in r.members) == positions
         ]
         assert relation.transformation_status == "NOT_DETERMINED_IN_THIS_RULE_VERSION"
+
+
+# --- T138：部分命盤、候選命盤與接近節交接（FR-005、FR-037、FR-039） -------------------
+
+
+def birth(
+    day: str,
+    time: MinuteTime | ShichenTime | UnknownTime,
+    timezone: str = "Asia/Taipei",
+    **settings: str,
+) -> BirthMomentInput:
+    date = dt.date.fromisoformat(day)
+    return BirthMomentInput(
+        calendar="gregorian",
+        gregorian_date=GregorianDateParts(date.year, date.month, date.day),
+        time=time,
+        timezone=timezone,
+        settings=BAZI_CALENDAR_DEFAULTS | settings,
+    )
+
+
+def male_chart(service: CalendarService, moment: BirthMomentInput) -> BaziChartResult:
+    return build_bazi_service(service).chart(
+        BaziChartInput(moment=moment, gender="male")
+    )
+
+
+def pillar_labels(chart: BaziChart) -> str:
+    """「年 月 日 時」，不可判定的柱記為 `_`。"""
+    pillars = chart.pillars
+    return " ".join(
+        "_" if p is None else STEMS[p.ganzhi.stem] + BRANCHES[p.ganzhi.branch]
+        for p in (pillars.year, pillars.month, pillars.day, pillars.hour)
+    )
+
+
+def test_us5_1_azhe_chart(calendar_service: CalendarService) -> None:
+    """US5 #1：三柱、月刃格（丙日午月，午為丙的帝旺），2002 年有歸屬未定段。
+
+    交運界限的推導見 `test_window_timeline_matches_reference[us5-1]`。午未六合只列在
+    「已交運」（第一步乙未）的可能歸屬下。
+    """
+    moment = birth("1996-06-18", UnknownTime())
+    (chart,) = charts_of(male_chart(calendar_service, moment))
+    assert pillar_labels(chart) == "丙子 甲午 丙戌 _"
+    assert chart.geju is not None
+    assert chart.geju.month_order.names == ("yueren_ge",)
+
+    assert chart.liunian is not None
+    entry = chart.liunian[2002 - 1996]
+    assert (entry.year, entry.ganzhi) == (2002, gz("壬午"))
+    earliest, latest = local(2002, 7, 9, 1, 0), local(2002, 11, 7, 0, 0)
+    assert [(s.status, s.start, s.end) for s in entry.segments] == [
+        ("determined", local(2002, 1, 1, 0, 0), earliest),
+        ("undetermined", earliest, latest),
+        ("determined", latest, local(2003, 1, 1, 0, 0)),
+    ]
+    assert [
+        (
+            a.condition,
+            a.attribution.kind,
+            a.attribution.step,
+            [event.type for event in a.dayun_events],
+        )
+        for a in entry.segments[1].attributions
+    ] == [
+        ("not_yet_changed", "childhood", None, []),
+        ("already_changed", "dayun", 1, ["BRANCH_SIX_COMBINATION"]),
+    ]
+
+
+# 旗標延伸清單：規則見 data-model §2.26.4～§2.26.6，次序見 §2.26.2，編號見 §2.26.9。
+
+
+def by_day(position: str) -> tuple[str, ...]:
+    """日柱改變時，該柱受影響的五個子路徑。"""
+    return (
+        f"/pillars/{position}/stem_ten_god",
+        f"/pillars/{position}/hidden_stems",
+        f"/pillars/{position}/growth_stage",
+        f"/pillars/{position}/growth_stage_evidence",
+        f"/pillars/{position}/in_void/day_xun",
+    )
+
+
+STRUCTURE: Final = (
+    "/day_master_roots",
+    "/ten_god_counts",
+    "/five_element_distribution",
+    "/void",
+    "/relations",
+    "/fuyin_marks",
+    "/shensha",
+    "/geju",
+)
+DIRECTION: Final = ("/dayun/direction", "/dayun/direction_basis")
+QIYUN: Final = (
+    "/dayun/qiyun",
+    "/dayun/childhood",
+    "/dayun/steps",
+    "/dayun/end_boundary",
+)
+E1: Final = ("/pillars/month", *STRUCTURE, *QIYUN, "/liunian")
+E2: Final = (
+    "/pillars/year",
+    "/pillars/month",
+    "/pillars/day/in_void/year_xun",
+    "/pillars/hour/in_void/year_xun",
+    *STRUCTURE,
+    *DIRECTION,
+    *QIYUN,
+    "/liunian",
+)
+E3: Final = E1
+# 時柱為 null：等級 C、D 不列時柱；等級 B 的窗口可能改變時柱，所以照列 `/pillars/hour`。
+E16: Final = (
+    *by_day("year"),
+    *by_day("month"),
+    "/pillars/day",
+    "/day_master",
+    *STRUCTURE,
+    *QIYUN,
+    "/liunian",
+)
+E17: Final = (
+    *by_day("year"),
+    *by_day("month"),
+    "/pillars/day",
+    "/pillars/hour",
+    "/day_master",
+    *STRUCTURE,
+    *QIYUN,
+    "/liunian",
+)
+E21: Final = (
+    "/pillars/year",
+    "/pillars/month/in_void/year_xun",
+    "/pillars/day/in_void/year_xun",
+    *STRUCTURE,
+    *DIRECTION,
+    *QIYUN,
+    "/liunian",
+)
+# BF-29：E16 改為農曆年界，再加年柱的依賴；`/pillars/year` 涵蓋該柱的子路徑。
+NO_YEAR_PILLARS: Final = (
+    "/pillars/year",
+    *by_day("month"),
+    "/pillars/month/in_void/year_xun",
+    "/pillars/day",
+    "/day_master",
+    *STRUCTURE,
+)
+BF29_NO_DAYUN: Final = (*NO_YEAR_PILLARS, "/liunian")
+BF29_WITH_DAYUN: Final = (*NO_YEAR_PILLARS, *DIRECTION, *QIYUN, "/liunian")
+
+DST: Final = "DST_IN_EFFECT"
+NEAR_JIE: Final = "NEAR_JIE_TRANSITION"
+LUNAR: Final = {"year_boundary": "lunar_new_year"}
+BF17: Final = birth("1979-08-15", ShichenTime(branch=4))
+BF18: Final = birth("1979-08-15", UnknownTime())
+BF28: Final = birth("1979-08-15", UnknownTime(), late_zi_day="no_advance")
+BF29: Final = birth(
+    "2024-02-10",
+    UnknownTime(),
+    "Australia/Sydney",
+    late_zi_day="no_advance",
+    **LUNAR,
+)
+BF27: Final = {
+    "taipei-lichun": birth("2024-02-04", UnknownTime()),
+    "taipei-lunar": birth("2024-02-04", UnknownTime(), **LUNAR),
+    "seoul-lunar": birth("2024-03-05", UnknownTime(), "Asia/Seoul", **LUNAR),
+}
+
+
+def test_extension_literals_have_the_documented_counts() -> None:
+    """自檢：人工清單的項數與 data-model §2.26.9 的 n 欄、tasks T138 相同。"""
+    assert [len(e) for e in (E1, E2, E3, E16, E17, E21)] == [14, 19, 14, 25, 26, 18]
+
+
+@pytest.mark.parametrize(
+    ("moment", "expected"),
+    [
+        # US5 #5，等級 A：2024 驚蟄 10:23、立春 16:27（csv 02:23Z、08:27Z）。
+        pytest.param(
+            birth("2024-03-05", MinuteTime(hour=10, minute=22)),
+            {"甲辰 丙寅 戊辰 丁巳": {NEAR_JIE: E1}},
+            id="us5-5-jingzhe-before",
+        ),
+        pytest.param(
+            birth("2024-03-05", MinuteTime(hour=10, minute=23)),
+            {"甲辰 丁卯 戊辰 丁巳": {NEAR_JIE: E1}},
+            id="us5-5-jingzhe-at",
+        ),
+        pytest.param(
+            birth("2024-03-05", MinuteTime(hour=10, minute=24)),
+            {"甲辰 丁卯 戊辰 丁巳": {NEAR_JIE: E1}},
+            id="us5-5-jingzhe-after",
+        ),
+        pytest.param(
+            birth("2024-02-04", MinuteTime(hour=16, minute=26)),
+            {"癸卯 乙丑 戊戌 庚申": {NEAR_JIE: E2}},
+            id="us5-5-lichun-lichun",
+        ),
+        pytest.param(
+            birth("2024-02-04", MinuteTime(hour=16, minute=26), **LUNAR),
+            {"癸卯 乙丑 戊戌 庚申": {NEAR_JIE: E3}},
+            id="us5-5-lichun-lunar",
+        ),
+        # 1979-08-15 是閏六月廿三，另有不影響八字的 `LEAP_MONTH`。
+        pytest.param(
+            BF17, {"己未 壬申 甲寅 _": {DST: E17, "LEAP_MONTH": ()}}, id="bf-17-b"
+        ),
+        pytest.param(
+            BF18, {"己未 壬申 甲寅 _": {DST: E16, "LEAP_MONTH": ()}}, id="bf-18-c"
+        ),
+        pytest.param(
+            BirthMomentInput(
+                calendar="lunar",
+                lunar_date=LunarDateParts(1979, 6, True, 23),
+                time=UnknownTime(),
+                timezone="Asia/Taipei",
+                settings=BAZI_CALENDAR_DEFAULTS,
+            ),
+            {"己未 壬申 甲寅 _": {DST: E16, "LEAP_MONTH": ()}},
+            id="bf-18-d",
+        ),
+        # 標準時窗口跨 14、15 日，`no_advance` 下日柱不唯一。
+        pytest.param(BF28, {"己未 壬申 _ _": {DST: E16}}, id="bf-18-bf-28-no-advance"),
+        pytest.param(
+            birth("1979-07-01", UnknownTime()),
+            {"己未 庚午 己巳 _": {DST: E16}},
+            id="bf-19-gap",
+        ),
+        pytest.param(
+            birth("1979-09-30", UnknownTime()),
+            {"己未 癸酉 庚子 _": {DST: E16}},
+            id="bf-19-fold",
+        ),
+        # US5 #2、BF-27：001 對跨節窗口不輸出 `NEAR_JIE_TRANSITION`，也不得補出。
+        pytest.param(
+            BF27["taipei-lichun"],
+            {"癸卯 乙丑 戊戌 _": {}, "甲辰 丙寅 戊戌 _": {}},
+            id="us5-2-bf-27-lichun",
+        ),
+        pytest.param(
+            BF27["taipei-lunar"],
+            {"癸卯 乙丑 戊戌 _": {}, "癸卯 丙寅 戊戌 _": {}},
+            id="us5-2-bf-27-lunar",
+        ),
+        pytest.param(
+            BF27["seoul-lunar"],
+            {
+                "甲辰 丙寅 戊辰 _": {"LOCAL_LUNAR_TABLE_MAY_DIFFER": E21},
+                "甲辰 丁卯 戊辰 _": {"LOCAL_LUNAR_TABLE_MAY_DIFFER": E21},
+            },
+            id="bf-27-seoul",
+        ),
+        # BF-29：2024-02-10、2038-02-04 是正月初一，標準時窗口跨前一日。2038 年當日
+        # 05:04 立春，交接後的分鐘都在初一，年柱與大運方向可判定。
+        pytest.param(BF29, {"_ 丙寅 _ _": {DST: BF29_NO_DAYUN}}, id="bf-29"),
+        pytest.param(
+            birth(
+                "2038-02-04",
+                UnknownTime(),
+                "Australia/Sydney",
+                late_zi_day="no_advance",
+                **LUNAR,
+            ),
+            {
+                "_ 癸丑 _ _": {DST: BF29_NO_DAYUN},
+                "戊午 甲寅 _ _": {DST: BF29_WITH_DAYUN},
+            },
+            id="bf-29-candidates",
+        ),
+    ],
+)
+def test_flag_extensions_on_whole_charts(
+    calendar_service: CalendarService,
+    moment: BirthMomentInput,
+    expected: dict[str, dict[str, tuple[str, ...]]],
+) -> None:
+    """FR-005、BF-31：各命盤依 001 旗標的次序逐筆延伸，每個 pointer 都能在該命盤解析。
+
+    `expected`：每張命盤的四柱 → 各旗標代碼 → 延伸清單。
+    """
+    result = male_chart(calendar_service, moment)
+    charts = charts_of(result)
+    assert [pillar_labels(chart) for chart in charts] == list(expected)
+    for chart, extensions in zip(charts, expected.values(), strict=True):
+        assert [flag.code for flag in result.calendar.boundary_flags] == list(
+            extensions
+        )
+        assert [
+            (extension.code, extension.bazi_affected_fields)
+            for extension in chart.boundary_flag_extensions
+        ] == list(extensions.items())
+        document = chart_document(chart)
+        for pointers in extensions.values():
+            for pointer in pointers:
+                resolve_pointer(document, pointer)
+
+
+@pytest.mark.parametrize(
+    ("moment", "null_pointers"),
+    [
+        pytest.param(BF17, ("/pillars/hour",), id="bf-17"),
+        pytest.param(BF28, ("/pillars/day", "/day_master"), id="bf-18-bf-28"),
+        pytest.param(
+            BF29,
+            ("/pillars/year", "/pillars/day", "/day_master", "/liunian"),
+            id="bf-29",
+        ),
+    ],
+)
+def test_null_pointers_are_extended_and_undetermined(
+    calendar_service: CalendarService,
+    moment: BirthMomentInput,
+    null_pointers: tuple[str, ...],
+) -> None:
+    """§2.26.6：本身為 null 的 pointer 照列，並同時列入 `undetermined_fields`。"""
+    (chart,) = charts_of(male_chart(calendar_service, moment))
+    document = chart_document(chart)
+    extension = chart.boundary_flag_extensions[0]
+    undetermined = {field.path for field in chart.undetermined_fields}
+    for pointer in null_pointers:
+        assert resolve_pointer(document, pointer) is None
+        assert pointer in extension.bazi_affected_fields
+        assert pointer in undetermined
+
+
+@pytest.mark.parametrize("moment", BF27.values(), ids=BF27)
+def test_bf_27_transition_is_only_a_calendar_limitation(
+    calendar_service: CalendarService, moment: BirthMomentInput
+) -> None:
+    """跨節已由兩張候選表達，不是任何一張命盤內欄位不可判定的原因。"""
+    result = male_chart(calendar_service, moment)
+    code = "TRANSITION_WITHIN_WINDOW"
+    assert code in [limitation.code for limitation in result.calendar.limitations]
+    for chart in charts_of(result):
+        assert code not in {f.upstream_code for f in chart.undetermined_fields}

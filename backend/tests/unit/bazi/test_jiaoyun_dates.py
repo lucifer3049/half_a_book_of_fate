@@ -12,6 +12,7 @@ from hbof.bazi.domain.dayun import build_dayun, jiaoyun_at
 from hbof.bazi.domain.models import (
     YMD,
     YMDH,
+    DayunTimeline,
     IntegerSpan,
     IntRange,
     LocalDateTimeRange,
@@ -152,6 +153,7 @@ def test_each_step_anchors_to_leap_day_instead_of_accumulating_clamps() -> None:
         jie_interval_at=lambda _: jie,
         events_for_step=lambda _: (),
     )
+    assert isinstance(result, DayunTimeline)
     assert result.direction_basis.year_boundary is YearBoundary.LUNAR_NEW_YEAR
     childhood = result.childhood
     assert childhood.start_date == date(2024, 2, 4)
@@ -222,6 +224,7 @@ def test_build_dayun_anchors_on_dst_clock_reading() -> None:
         jie_interval_at=lambda _: jie,
         events_for_step=lambda _: (),
     )
+    assert isinstance(result, DayunTimeline)
     qiyun = result.qiyun
     assert qiyun.seconds_diff == IntRange(587_940, 587_940, True)
     assert qiyun.minutes_diff == IntRange(9_799, 9_799, True)

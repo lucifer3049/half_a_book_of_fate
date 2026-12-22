@@ -4,7 +4,7 @@
 
 **Plan**: `v1.1.0`（2026-12-19 修正版） | **基準 commit**: `67f4b7d4d542175d058d4d9c7ac52c1cfe0e9a4a`（核准時的 HEAD，修正版以文件版本識別，尚未提交）
 
-**Input**: [spec.md](./spec.md)（Draft，第十四輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
+**Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 

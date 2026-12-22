@@ -2429,7 +2429,8 @@
         "description": "部分判定基礎",
         "enum": [
           "WITHOUT_HOUR_PILLAR",
-          "WITHOUT_DAY_MASTER"
+          "WITHOUT_DAY_MASTER",
+          "WITHOUT_YEAR_PILLAR"
         ]
       },
       "NoticeCode": {

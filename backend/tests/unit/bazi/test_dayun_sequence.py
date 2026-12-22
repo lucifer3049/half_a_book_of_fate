@@ -131,6 +131,7 @@ def _timeline(
     )
     instants.assert_called_once_with(inp)
     lookup.assert_called_once_with(birth.instant_utc)
+    assert isinstance(result, DayunTimeline)
     return result
 
 

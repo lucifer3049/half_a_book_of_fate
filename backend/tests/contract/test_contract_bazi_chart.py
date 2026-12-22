@@ -10,9 +10,8 @@ FR-053, FR-054; research R-01, R-02; Edge Cases「農曆輸入」「真太陽時
   `POST /api/v1/calendar/birth-moment` for the same input (research R-02). The 001
   input fields pass through unchanged: lunar input (leap month), true solar time with
   a longitude, the repeated-minute `occurrence` choice and explicit calendar settings.
-- T107 owner ruling 2 (2026-12-21): only one complete grade-A chart is supported.
-  Grade B, C and D inputs answer 500 `API_INTERNAL_ERROR` (no new error code) and the
-  error body never echoes the input.
+- Grade B, C and D inputs answer 200 under the same checks (T143; US5). What a partial
+  or candidate chart holds is checked in `test_contract_bazi_partial.py`.
 
 All inputs are synthetic (constitution VII).
 """
@@ -30,7 +29,6 @@ from hbof.bazi.api.schemas import BaziChartResponse
 from hbof.calendar import CalendarService
 from hbof.main import create_app
 from hbof.shared.config import AppSettings, Environment
-from hbof.shared.errors import ErrorResponse
 
 Validator = Callable[[type[Any], str | bytes], Any]
 
@@ -85,8 +83,8 @@ PASS_THROUGH: dict[str, dict[str, Any]] = {
     },
 }
 
-# Grades B, C, D (owner ruling 2): not supported before Phase 8.
-UNSUPPORTED_GRADES: dict[str, dict[str, Any]] = {
+# Grades B, C, D: windows without a jie, so one chart each.
+WINDOW_GRADES: dict[str, dict[str, Any]] = {
     "grade-b-shichen": {
         **DEMO_MOMENT,
         "time": {"precision": "shichen", "branch": 5},
@@ -147,8 +145,8 @@ def test_demo_chart_is_200_and_matches_the_contract(
 
 @pytest.mark.parametrize(
     "moment",
-    [DEMO_MOMENT, *PASS_THROUGH.values()],
-    ids=["demo", *PASS_THROUGH],
+    [DEMO_MOMENT, *PASS_THROUGH.values(), *WINDOW_GRADES.values()],
+    ids=["demo", *PASS_THROUGH, *WINDOW_GRADES],
 )
 def test_calendar_section_equals_birth_moment(
     client: TestClient, response_validator: Validator, moment: dict[str, Any]
@@ -187,20 +185,3 @@ def test_pass_through_fields_reach_the_calendar(client: TestClient) -> None:
     applied = boundary.json()["calendar"]["settings_applied"]
     assert applied["year_boundary"] == "lunar_new_year"
     assert applied["late_zi_hour_stem_basis"] == "original_day"
-
-
-@pytest.mark.parametrize("moment", UNSUPPORTED_GRADES.values(), ids=UNSUPPORTED_GRADES)
-def test_unsupported_grades_are_internal_errors(
-    client: TestClient, response_validator: Validator, moment: dict[str, Any]
-) -> None:
-    calendar = client.post(BIRTH_MOMENT_PATH, json=moment)
-    assert calendar.status_code == 200
-    assert calendar.json()["data_quality_grade"] != "A"
-    response = client.post(CHART_PATH, json=_bazi_body(moment))
-    assert response.status_code == 500
-    parsed = response_validator(ErrorResponse, response.content)
-    assert parsed.error.code.value == "API_INTERNAL_ERROR"
-    assert response.json()["error"]["details"] == {}
-    assert set(response.json()) == {"error"}
-    for echoed in ("Asia/Taipei", "Taipei", "male", "lunar", "unknown", "shichen"):
-        assert echoed not in response.text

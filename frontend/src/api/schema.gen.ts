@@ -597,7 +597,7 @@ export interface components {
          * @description 部分判定基礎
          * @enum {string}
          */
-        PartialBasis: "WITHOUT_HOUR_PILLAR" | "WITHOUT_DAY_MASTER";
+        PartialBasis: "WITHOUT_HOUR_PILLAR" | "WITHOUT_DAY_MASTER" | "WITHOUT_YEAR_PILLAR";
         /**
          * @description 固定提示代碼（FR-049）
          * @enum {string}

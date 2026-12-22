@@ -2,33 +2,45 @@
 
 FR-005, FR-041, FR-043, FR-049; data-model §2.3, §2.26; research R-22.
 Dayun and Liunian sections (task T085): FR-028–FR-036; research R-07, R-09.
-Single grade-A chart assembly (task T107): FR-053, FR-054; data-model §2.4, §2.5, §3.1.
+Chart assembly for every grade, partial and candidate charts included (tasks T107,
+T143): FR-037–FR-039, FR-053, FR-054; data-model §0.2, §2.4, §2.5, §2.24, §2.25, §3.1.
 """
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime
 from types import MappingProxyType
 from typing import Final
 
-from hbof.bazi.domain.codes import Gender, LabelCode, NoticeCode
-from hbof.bazi.domain.cong_huaqi import cong_evaluations, huaqi_evaluations
-from hbof.bazi.domain.dayun import build_dayun
-from hbof.bazi.domain.geju import build_month_order_geju
-from hbof.bazi.domain.liunian import build_liunian, detect_liunian_natal_events
+from hbof.bazi.domain.codes import (
+    Gender,
+    NoticeCode,
+    PillarPosition,
+    UndeterminedReason,
+)
+from hbof.bazi.domain.dayun import DayunUndetermined, build_dayun
+from hbof.bazi.domain.geju import build_geju
+from hbof.bazi.domain.liunian import (
+    build_liunian,
+    detect_liunian_natal_events,
+    lichun_start_year,
+    liunian_undetermined_fields,
+)
 from hbof.bazi.domain.models import (
     BaziChart,
     BaziChartResult,
     BaziMeta,
     BaziRuleSettings,
     BoundaryFlagExtension,
+    ChartCandidate,
     ChartEvent,
     DayunTimeline,
-    GejuResult,
     LiunianEntry,
     Pillars,
-    RegularAlternative,
+    TransitionInstant,
+    UndeterminedField,
 )
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
 from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
@@ -43,16 +55,23 @@ from hbof.bazi.domain.structure import (
     build_five_element_distribution,
     build_ten_god_counts,
 )
+from hbof.bazi.domain.undetermined import (
+    DeterminablePillars,
+    determinable_pillars,
+    partial_basis,
+    undetermined_fields,
+)
 from hbof.calendar import (
     BirthMomentInput,
     BoundaryFlag,
     CalendarResult,
+    CandidateSet,
     DataQualityGrade,
     GanZhi,
     JieInterval,
+    LimitationCode,
     MomentInstant,
     YearBoundary,
-    year_ganzhi,
 )
 
 # FR-049: fixed cultural-reference notice attached to every chart.
@@ -320,48 +339,116 @@ def assemble_bazi_chart(
     settings: BaziRuleSettings,
     jie_interval_at: Callable[[datetime], JieInterval],
 ) -> BaziChartResult:
-    """Assemble one complete grade-A BaZi chart (T107; data-model §2.4, §2.5, §3.1).
+    """Assemble one chart, or both candidates of a window across a jie (T107, T143).
 
-    Owner ruling 2 (2026-12-21): only a single, complete grade-A chart is supported
-    until Phase 8 (T141–T143). Any other calendar result raises
-    `NotImplementedError`, which the HTTP layer answers with the existing 500
-    `API_INTERNAL_ERROR` (no new error code, no input in the body).
+    `instants` are the real minutes of the input's window, exactly one for grade A.
+    Candidates keep 001's order, and each is a whole chart of its own: its year and
+    month pillars, its side of the window and its 立春-boundary year pillar. The top
+    level then holds no chart, so neither is preferred (FR-039, SC-007; data-model
+    §2.4, §2.24).
     """
-    year = calendar_result.year_pillar
-    month = calendar_result.month_pillar
-    day = calendar_result.day_pillar
-    hour = calendar_result.hour_pillar
-    if (
-        calendar_result.data_quality_grade is not DataQualityGrade.A
-        or calendar_result.is_partial
-        or calendar_result.candidates
-        or year is None
-        or month is None
-        or day is None
-        or hour is None
-        or len(instants) != 1
-    ):
-        raise NotImplementedError(
-            "Only one complete grade-A chart is supported before Phase 8"
-        )
-
-    pillars = build_pillars(
-        year=year, month=month, day=day, hour=hour, settings=settings
-    )
-    dayun, liunian = build_timeline(
+    build = functools.partial(
+        _build_chart,
         calendar_result=calendar_result,
         moment=moment,
         gender=gender,
         settings=settings,
-        moment_instants=lambda _: instants,
         jie_interval_at=jie_interval_at,
     )
-    chart = BaziChart(
-        data_quality_grade=calendar_result.data_quality_grade,
-        is_partial=False,
-        partial_basis=(),
+
+    def build_candidate(candidate: CandidateSet) -> ChartCandidate:
+        transition = candidate.transition
+        is_before = candidate.condition == "before_transition"
+        return ChartCandidate(
+            condition=candidate.condition.value,
+            transition=TransitionInstant(transition.term_code, transition.instant_utc),
+            chart=build(
+                basis=determinable_pillars(calendar_result, candidate),
+                instants=tuple(
+                    instant
+                    for instant in instants
+                    if (instant.instant_utc < transition.instant_utc) is is_before
+                ),
+                lichun_year_pillar=candidate.year_pillar_by_boundary.lichun,
+            ),
+        )
+
+    chart, candidates = None, None
+    if calendar_result.candidates:
+        before, after = calendar_result.candidates
+        candidates = (build_candidate(before), build_candidate(after))
+    else:
+        chart = build(
+            basis=determinable_pillars(calendar_result),
+            instants=instants,
+            lichun_year_pillar=calendar_result.year_pillar_by_boundary.lichun,
+        )
+    return BaziChartResult(
+        result_kind="chart" if candidates is None else "candidates",
+        calendar=calendar_result,
+        meta=build_bazi_meta(
+            calendar_result=calendar_result, settings=settings, gender=gender
+        ),
+        chart=chart,
+        candidates=candidates,
+    )
+
+
+def _build_chart(
+    *,
+    calendar_result: CalendarResult,
+    basis: DeterminablePillars,
+    instants: tuple[MomentInstant, ...],
+    lichun_year_pillar: GanZhi | None,
+    moment: BirthMomentInput,
+    gender: Gender,
+    settings: BaziRuleSettings,
+    jie_interval_at: Callable[[datetime], JieInterval],
+) -> BaziChart:
+    """One chart of any grade, from its own pillars, minutes and 立春-boundary pillar.
+
+    What an undetermined pillar, direction, jie or 立春 year leaves unknown is null and
+    listed once in `undetermined_fields`, never guessed (FR-037–FR-039; data-model §0.2,
+    §2.5, §2.25). A grade-A chart leaves nothing unknown, so its list is empty.
+    """
+    # Not left to `build_dayun`: without a year pillar it never reads the minutes.
+    if not instants:
+        raise ValueError("a chart needs at least one real minute of its window")
+    year, month, day, hour = basis.year, basis.month, basis.day, basis.hour
+    pillars = build_pillars(
+        year=year, month=month, day=day, hour=hour, settings=settings
+    )
+    geju = build_geju(pillars, settings=settings)
+    dayun, liunian, timeline_fields = build_timeline(
+        calendar_result=calendar_result,
+        basis=basis,
         pillars=pillars,
-        day_master=build_day_master(day),
+        instants=instants,
+        lichun_year_pillar=lichun_year_pillar,
+        moment=moment,
+        gender=gender,
+        settings=settings,
+        jie_interval_at=jie_interval_at,
+    )
+    fields = (
+        *undetermined_fields(
+            basis,
+            pillars=pillars,
+            geju=geju,
+            dayun_steps=() if dayun is None else dayun.steps,
+            liunian=() if liunian is None else liunian,
+        ),
+        *timeline_fields,
+    )
+    null_paths = {f"/pillars/{p.value}" for p in basis.undetermined_positions}
+    if dayun is None:
+        null_paths.add("/dayun")
+    return BaziChart(
+        data_quality_grade=calendar_result.data_quality_grade,
+        is_partial=bool(fields),
+        partial_basis=partial_basis(basis),
+        pillars=pillars,
+        day_master=None if day is None else build_day_master(day),
         day_master_roots=build_day_master_roots(pillars),
         ten_god_counts=build_ten_god_counts(pillars),
         five_element_distribution=build_five_element_distribution(pillars),
@@ -373,88 +460,54 @@ def assemble_bazi_chart(
         shensha=build_shensha(
             year=year, month=month, day=day, hour=hour, settings=settings
         ),
-        geju=_build_geju(pillars, settings),
+        geju=geju,
         dayun=dayun,
         liunian=liunian,
-        boundary_flag_extensions=extend_boundary_flags(calendar_result),
-        undetermined_fields=(),
-    )
-    return BaziChartResult(
-        result_kind="chart",
-        calendar=calendar_result,
-        meta=build_bazi_meta(
-            calendar_result=calendar_result, settings=settings, gender=gender
+        boundary_flag_extensions=extend_boundary_flags(
+            calendar_result, null_paths=frozenset(null_paths)
         ),
-        chart=chart,
-        candidates=None,
+        undetermined_fields=fields,
     )
 
 
-# FR-025–FR-027 section label codes (data-model §2.16).
-_GEJU_LABEL_CODES: Final[tuple[LabelCode, ...]] = (
-    LabelCode.TRADITIONAL_TERM,
-    LabelCode.CANDIDATE_NOT_CONCLUSION,
+# The 001 limitation that made a window span several minutes, and with it a jiaoyun not
+# unique (data-model §2.25). Grade A has one minute, hence no undetermined segment.
+_WINDOW_LIMITATION: Final[Mapping[DataQualityGrade, LimitationCode]] = MappingProxyType(
+    {
+        DataQualityGrade.B: LimitationCode.MINUTE_UNKNOWN,
+        DataQualityGrade.C: LimitationCode.HOUR_UNKNOWN,
+        DataQualityGrade.D: LimitationCode.HOUR_UNKNOWN,
+    }
 )
-
-
-def _build_geju(pillars: Pillars, settings: BaziRuleSettings) -> GejuResult:
-    """Month-order name, Zaqi candidates, Cong and Huaqi evaluations (FR-025–FR-027).
-
-    The month-order result is kept as the regular-structure alternative of every
-    Cong and Huaqi row (`regular_alternative`, data-model §2.18).
-    """
-    month_order_result = build_month_order_geju(pillars, settings=settings)
-    if month_order_result is None:
-        raise ValueError("geju requires resolved day and month pillars")
-    month_order, zaqi_candidates = month_order_result
-    alternative = RegularAlternative(
-        names=month_order.names, zaqi=month_order.kind == "zaqi"
-    )
-    return GejuResult(
-        month_order=month_order,
-        zaqi_candidates=zaqi_candidates,
-        cong_evaluations=cong_evaluations(pillars, alternative),
-        huaqi_evaluations=huaqi_evaluations(pillars, alternative),
-        label_codes=_GEJU_LABEL_CODES,
-    )
-
-
-def _lichun_year(calendar_result: CalendarResult, clock_year: int) -> int:
-    """Gregorian year of the 立春 year holding the birth (FR-034).
-
-    Read from 001's 立春-boundary year pillar, which always lies within one year of
-    the local clock reading; matching the sexagenary label avoids re-deriving 001's
-    立春 reference.
-    """
-    pillar = calendar_result.year_pillar_by_boundary.lichun
-    if pillar is None:
-        raise ValueError("liunian requires the 立春-boundary year pillar")
-    for year in (clock_year - 1, clock_year, clock_year + 1):
-        if year_ganzhi(year) == pillar:
-            return year
-    raise ValueError("立春-boundary year pillar is not within one year of the birth")
 
 
 def build_timeline(
     *,
     calendar_result: CalendarResult,
+    basis: DeterminablePillars,
+    pillars: Pillars,
+    instants: tuple[MomentInstant, ...],
+    lichun_year_pillar: GanZhi | None,
     moment: BirthMomentInput,
     gender: Gender,
     settings: BaziRuleSettings,
-    moment_instants: Callable[[BirthMomentInput], tuple[MomentInstant, ...]],
     jie_interval_at: Callable[[datetime], JieInterval],
-) -> tuple[DayunTimeline, tuple[LiunianEntry, ...]]:
-    """Dayun timeline and Liunian list of one chart (T085).
+) -> tuple[
+    DayunTimeline | None,
+    tuple[LiunianEntry, ...] | None,
+    tuple[UndeterminedField, ...],
+]:
+    """Dayun and Liunian of one chart, with the `undetermined_fields` they add (T085).
 
-    The calendar arrives as callbacks (`CalendarService.moment_instants` and
-    `jie_interval_at`), so the domain never imports calendar internals (T023).
-    Dayun x natal events reuse the Liunian detector; `build_dayun` keeps only its
-    whitelist. Grade A only, as `build_dayun` (multi-minute windows: T142).
+    Without a direction or a single target jie both are null; without the 立春 year only
+    the Liunian is (data-model §2.25). Items caused by a missing pillar are not listed
+    here (`undetermined_fields` does that).
+
+    `jie_interval_at` is `CalendarService.jie_interval_at`, so the domain never imports
+    calendar internals (T023). Dayun x natal events reuse the Liunian detector;
+    `build_dayun` keeps only its whitelist.
     """
-    year = calendar_result.year_pillar
-    month = calendar_result.month_pillar
-    day = calendar_result.day_pillar
-    hour = calendar_result.hour_pillar
+    year, month, day, hour = basis.year, basis.month, basis.day, basis.hour
 
     def events_for_step(step: GanZhi) -> tuple[ChartEvent, ...]:
         return detect_liunian_natal_events(
@@ -467,20 +520,33 @@ def build_timeline(
         )
 
     dayun = build_dayun(
-        pillars=build_pillars(
-            year=year, month=month, day=day, hour=hour, settings=settings
-        ),
+        pillars=pillars,
         gender=gender,
         year_boundary=calendar_result.settings_applied.year_boundary,
         settings=settings,
         moment=moment,
-        moment_instants=moment_instants,
+        moment_instants=lambda _: instants,
         jie_interval_at=jie_interval_at,
         events_for_step=events_for_step,
     )
+    if isinstance(dayun, DayunUndetermined):
+        # Without a direction it is the year pillar's own code; with JIE_UNDETERMINED
+        # that pillar is determined and has none.
+        upstream_code = basis.upstream_codes.get(PillarPosition.YEAR)
+        return (
+            None,
+            None,
+            tuple(
+                UndeterminedField(path, dayun.reason, upstream_code)
+                for path in ("/dayun", "/liunian")
+            ),
+        )
     birth_year = dayun.childhood.start_date.year
+    start_year = lichun_start_year(lichun_year_pillar, birth_year)
+    if isinstance(start_year, UndeterminedReason):
+        return dayun, None, (UndeterminedField("/liunian", start_year, None),)
     liunian = build_liunian(
-        start_year=_lichun_year(calendar_result, birth_year),
+        start_year=start_year,
         birth_gregorian_year=birth_year,
         year=year,
         month=month,
@@ -489,4 +555,11 @@ def build_timeline(
         dayun=dayun,
         settings=settings,
     )
-    return dayun, liunian
+    return (
+        dayun,
+        liunian,
+        liunian_undetermined_fields(
+            liunian,
+            upstream_code=_WINDOW_LIMITATION.get(calendar_result.data_quality_grade),
+        ),
+    )

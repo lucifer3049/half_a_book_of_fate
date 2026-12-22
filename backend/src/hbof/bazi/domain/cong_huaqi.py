@@ -11,7 +11,7 @@ Six pure steps that pass only immutable evidence objects to each other (research
 6. `cong_gates` / `cong_evaluations`, `huaqi_evaluation` / `huaqi_evaluations`.
 
 Validation results reach gate (d) only: `gate_d` is the sole gate taking
-`EffectiveYinbiRoots`; every other gate is computed from step-1/2 evidence, and no
+`YinbiRootsResult`; every other gate is computed from step-1/2 evidence, and no
 chart-field builder accepts these types (FR-027 invariants; US6 #14).
 
 All weights are integer tenths and shares integer twentieths compared by
@@ -19,7 +19,16 @@ cross-multiplication without tolerance (research R-03). Outputs are codes, evide
 values and candidate labels only: no structure success, purity or Day Master strength
 (FR-045, FR-046). Tomb-branch hidden stems always count like any other branch.
 
-All four pillars are required; partial charts are added by T141.
+Partial charts (T141; FR-027 last point, FR-037; data-model §0.3, §2.18): the day and
+month pillars are required, an undetermined year or hour pillar is `None`. Evidence
+values come from the determinable pillars. Each missing pillar only adds a stem and a
+branch with its hidden stems, so a gate the known pillars already decide keeps its
+state (a known root fails (a), a known F above 1.0 fails (g)), and a branch group short
+of more branches than there are missing pillars counts as not formed. The exception is
+(d): a year–month combination that may still succeed would turn the known Yinbi stems
+into another element, so a known root fails (d) only when it cannot move. A gate that
+waits for the missing pillar is `undeterminable` with empty values, and the label
+ceiling applies.
 """
 
 from __future__ import annotations
@@ -128,7 +137,6 @@ _GRADE_STEPS: Final = (
 _LABEL_CODES: Final = (LabelCode.GATE_EVIDENCE, LabelCode.CANDIDATE_NOT_CONCLUSION)
 
 type _Group = Literal["same", "resource"]
-type _Four = tuple[PillarDetail, PillarDetail, PillarDetail, PillarDetail]
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,18 +165,28 @@ class StemCombination:
 
 @dataclass(frozen=True, slots=True)
 class Combinations:
-    """Step 2: non-day stem combinations and complete branch triples."""
+    """Step 2: non-day stem combinations and complete branch triples.
+
+    `open_ju_elements`: elements whose branch group the missing pillars could still
+    form; empty on a complete chart.
+    """
 
     stem_combinations: tuple[StemCombination, ...]
     formed_ju: tuple[FormedJu, ...]
+    open_ju_elements: frozenset[int]
 
 
 @dataclass(frozen=True, slots=True)
 class YinbiRootsResult:
-    """Step 4: roots after a successful combination (if any) and gate (d) input."""
+    """Step 4: roots after a successful combination (if any) and gate (d) input.
+
+    `may_move`: the missing pillar could still make a year–month combination succeed
+    and turn its Yinbi stems into an element that is not Yinbi (data-model §2.18).
+    """
 
     after_combination: tuple[YinbiRoot, ...] | None
     effective: EffectiveYinbiRoots
+    may_move: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,14 +223,79 @@ class LabelOutcome[L]:
     label_ceiling_applied: bool
 
 
+@dataclass(frozen=True, slots=True)
+class _Known:
+    """The determinable pillars of a chart whose day and month pillars are known.
+
+    `pillars` runs year to hour; `visible` holds the year, month and hour pillars
+    (transparent stems), `ydh` the year, day and hour pillars (F, gate (a), Huaqi
+    (5a)). `partial` is true when the year or hour pillar is undetermined.
+    """
+
+    pillars: tuple[PillarDetail, ...]
+    visible: tuple[PillarDetail, ...]
+    ydh: tuple[PillarDetail, ...]
+    year: PillarDetail | None
+    month: PillarDetail
+    day: PillarDetail
+    hour: PillarDetail | None
+    partial: bool
+
+
 # --- Shared helpers -----------------------------------------------------------------
 
 
-def _four(pillars: Pillars) -> _Four:
+def _known(pillars: Pillars) -> _Known:
     year, month, day, hour = pillars.year, pillars.month, pillars.day, pillars.hour
-    if year is None or month is None or day is None or hour is None:
-        raise ValueError("Cong/Huaqi evaluation requires all four pillars")
-    return year, month, day, hour
+    if month is None or day is None:
+        raise ValueError("Cong/Huaqi evaluation requires the day and month pillars")
+    return _Known(
+        pillars=tuple(p for p in (year, month, day, hour) if p is not None),
+        visible=tuple(p for p in (year, month, hour) if p is not None),
+        ydh=tuple(p for p in (year, day, hour) if p is not None),
+        year=year,
+        month=month,
+        day=day,
+        hour=hour,
+        partial=year is None or hour is None,
+    )
+
+
+def _at_least(known: int, threshold: int, partial: bool) -> GateState:
+    """A total the missing pillar can only raise: reaching the threshold passes."""
+    if known >= threshold:
+        return GateState.PASSED
+    return GateState.UNDETERMINABLE if partial else GateState.FAIL
+
+
+def _at_most(known: int, threshold: int, partial: bool) -> GateState:
+    """A total the missing pillar can only raise: exceeding the threshold fails."""
+    if known > threshold:
+        return GateState.FAIL
+    return GateState.UNDETERMINABLE if partial else GateState.PASSED
+
+
+def _pass_if_found(found: bool, possible: bool) -> GateState:
+    """Found passes; not found waits while the missing pillar could still supply it."""
+    if found:
+        return GateState.PASSED
+    return GateState.UNDETERMINABLE if possible else GateState.FAIL
+
+
+def _fail_if_found(found: bool, partial: bool) -> GateState:
+    """Something the missing pillar could still supply: found fails."""
+    if found:
+        return GateState.FAIL
+    return GateState.UNDETERMINABLE if partial else GateState.PASSED
+
+
+def _gate_in(
+    state: GateState, values: Mapping[str, GateValue], notes: tuple[str, ...] = ()
+) -> GateResult:
+    """An undeterminable gate carries no comparison values (data-model §2.18)."""
+    if state is GateState.UNDETERMINABLE:
+        return GateResult(state, {}, ())
+    return GateResult(state, values, notes)
 
 
 def _tenths(weight: Decimal) -> int:
@@ -274,7 +357,9 @@ def _lu_ren_kinds(stem: int, branch: int) -> tuple[StrongRootKind, ...]:
 
 
 def _yinbi_roots(
-    four: _Four, day_element: int, stems: Sequence[tuple[StemAt, int]]
+    pillars: Sequence[PillarDetail],
+    day_element: int,
+    stems: Sequence[tuple[StemAt, int]],
 ) -> tuple[YinbiRoot, ...]:
     """Group transparent Yinbi stems by (counted) element, in order of appearance."""
     grouped: dict[int, tuple[_Group, list[StemAt]]] = {}
@@ -286,7 +371,7 @@ def _yinbi_roots(
     for element, (group, members) in grouped.items():
         items = tuple(
             WeightItem(p.position, h.stem, h.qi_position, h.weight)
-            for p in four
+            for p in pillars
             for h in p.hidden_stems
             if h.element == element
         )
@@ -295,38 +380,33 @@ def _yinbi_roots(
     return tuple(roots)
 
 
-def _visible(four: _Four) -> tuple[PillarDetail, PillarDetail, PillarDetail]:
-    year, month, _, hour = four
-    return year, month, hour
-
-
 # --- Step 1 ---------------------------------------------------------------------------
 
 
 def evidence_values(pillars: Pillars) -> CongEvidence:
-    """E, F, raw Yinbi transparent roots and FR-015 shares from the chart as is."""
-    four = _four(pillars)
-    year, _, day, hour = four
+    """E, F, raw Yinbi transparent roots and FR-015 shares (determinable pillars)."""
+    known = _known(pillars)
+    day = known.day
     day_element = day.stem_element
     stem_counts = [0] * 5
     hidden = [0] * 5
-    for pillar in four:
+    for pillar in known.pillars:
         stem_counts[pillar.stem_element] += 1
         for h in pillar.hidden_stems:
             hidden[h.element] += _tenths(h.weight)
     e_tenths = tuple(hidden[i] + 10 * stem_counts[i] for i in range(5))
     f_items = tuple(
         WeightItem(p.position, h.stem, h.qi_position, h.weight)
-        for p in (year, day, hour)
+        for p in known.ydh
         for h in p.hidden_stems
         if _group(h.element, day_element) is not None
     )
     f_tenths = sum(_tenths(item.weight) for item in f_items)
     distribution = build_five_element_distribution(pillars).elements
     raw = _yinbi_roots(
-        four,
+        known.pillars,
         day_element,
-        [(StemAt(p.ganzhi.stem, p.position), p.stem_element) for p in _visible(four)],
+        [(StemAt(p.ganzhi.stem, p.position), p.stem_element) for p in known.visible],
     )
     return CongEvidence(
         day_stem=day.ganzhi.stem,
@@ -356,13 +436,20 @@ def _five_combination_element(stem_a: int, stem_b: int) -> int | None:
 
 
 def combinations(pillars: Pillars) -> Combinations:
-    """Five-combinations among year/month/hour stems; complete branch triples."""
-    four = _four(pillars)
-    _, month, day, _ = four
-    by_position = {p.position: p for p in four}
+    """Five-combinations among year/month/hour stems; complete branch triples.
+
+    Only determinable pillars take part: a pair with an undetermined stem is not
+    detected, and a triple is complete only among the known branches. Each missing
+    pillar supplies at most one branch, so a group short of more can never form.
+    """
+    known = _known(pillars)
+    month, day = known.month, known.day
+    by_position = {p.position: p for p in known.pillars}
     stem_combinations: list[StemCombination] = []
     for first, second in _PAIRS:
-        a, b = by_position[first], by_position[second]
+        a, b = by_position.get(first), by_position.get(second)
+        if a is None or b is None:
+            continue
         hua = _five_combination_element(a.ganzhi.stem, b.ganzhi.stem)
         if hua is None:
             continue
@@ -376,8 +463,10 @@ def combinations(pillars: Pillars) -> Combinations:
         )
         stem_combinations.append(StemCombination((stems[0], stems[1]), hua))
 
-    branches = {p.ganzhi.branch for p in four}
+    branches = {p.ganzhi.branch for p in known.pillars}
+    missing_pillars = 4 - len(known.pillars)
     formed: list[FormedJu] = []
+    open_elements: set[int] = set()
     for entry in all_branch_triple_relations():
         if entry.type is RelationType.BRANCH_THREE_HARMONY:
             ju_type = RelationType.BRANCH_THREE_HARMONY
@@ -386,25 +475,35 @@ def combinations(pillars: Pillars) -> Combinations:
         else:
             continue
         element = entry.transform_element_candidate
-        if element is None or not set(entry.branches) <= branches:
+        if element is None:
+            continue
+        lacking = len(set(entry.branches) - branches)
+        # A complete group stays open too: a missing stem may show its element (§10.3).
+        if missing_pillars and lacking <= missing_pillars:
+            open_elements.add(element)
+        if lacking:
             continue
         # §10.3: complete and the group element is in season or among the stems.
         is_formed = month.ganzhi.branch in hua_months(element) or any(
-            p.stem_element == element for p in four
+            p.stem_element == element for p in known.pillars
         )
         formed.append(
             FormedJu(
                 type=ju_type,
                 branches=entry.branches,
                 positions=tuple(
-                    p.position for p in four if p.ganzhi.branch in entry.branches
+                    p.position
+                    for p in known.pillars
+                    if p.ganzhi.branch in entry.branches
                 ),
                 element=element,
                 is_complete=True,
                 is_formed_10_3=is_formed,
             )
         )
-    return Combinations(tuple(stem_combinations), tuple(formed))
+    return Combinations(
+        tuple(stem_combinations), tuple(formed), frozenset(open_elements)
+    )
 
 
 def _formed_10_3(combos: Combinations, element: int) -> bool:
@@ -443,10 +542,10 @@ def _state(passed: bool) -> GateState:
     return GateState.PASSED if passed else GateState.FAIL
 
 
-def _strong_roots(four: _Four, stem: int) -> tuple[StrongRoot, ...]:
+def _strong_roots(pillars: Sequence[PillarDetail], stem: int) -> tuple[StrongRoot, ...]:
     element = stem // 2
     roots: list[StrongRoot] = []
-    for pillar in four:
+    for pillar in pillars:
         branch = pillar.ganzhi.branch
         if _is_benqi_root(pillar, element):
             roots.append(StrongRoot(pillar.position, branch, StrongRootKind.BENQI))
@@ -463,12 +562,17 @@ def validate_yinbi_combination(
     evidence: CongEvidence,
     combos: Combinations,
 ) -> YinbiCombinationValidation:
-    """Seven conditions (1)(2)(3)(4)(5a)(5b)(6)(7) and the pairing grade."""
-    four = _four(pillars)
-    year, month, day, _ = four
+    """Seven conditions (1)(2)(3)(4)(5a)(5b)(6)(7) and the pairing grade.
+
+    Both stems are determinable; an undetermined year or hour pillar is always among
+    the other stems and branches, so (2)–(6) wait for it unless the known pillars
+    already decide them (Edge Cases「印比合化驗證與部分命盤」).
+    """
+    known = _known(pillars)
+    partial = known.partial
     hua = combination.hua_element
     positions = tuple(stem.position for stem in combination.stems)
-    others = [p.stem_element for p in _visible(four) if p.position not in positions]
+    others = [p.stem_element for p in known.visible if p.position not in positions]
     adjacent = positions == (PillarPosition.YEAR, PillarPosition.MONTH)
     hua_root = evidence.hidden_tenths[hua]
     hua_e = evidence.e_tenths[hua]
@@ -477,34 +581,50 @@ def validate_yinbi_combination(
     if yinbi.stem // 2 == hua:
         c5a_state, strong = GateState.NOT_CHECKED, ()
     else:
-        strong = _strong_roots(four, yinbi.stem)
-        c5a_state = _state(not strong)
+        strong = _strong_roots(known.pillars, yinbi.stem)
+        c5a_state = _fail_if_found(bool(strong), partial)
+    c4_state = _at_least(hua_root, _HUA_ROOT_MIN, partial)
+    c5b_state = _at_least(hua_e, _E_MIN, partial)
+    jealous = (
+        adjacent
+        and known.year is not None
+        and known.day.ganzhi.stem == known.year.ganzhi.stem
+    )
 
     conditions = (
         _condition(YinbiCondition.C1, _state(adjacent)),
         _condition(
             YinbiCondition.C2,
-            _state(month.ganzhi.branch in hua_months(hua) or _formed_10_3(combos, hua)),
+            _pass_if_found(
+                known.month.ganzhi.branch in hua_months(hua)
+                or _formed_10_3(combos, hua),
+                hua in combos.open_ju_elements,
+            ),
         ),
         _condition(
             YinbiCondition.C3,
-            _state(any(e == hua or (e + 1) % 5 == hua for e in others)),
+            _pass_if_found(
+                any(e == hua or (e + 1) % 5 == hua for e in others), partial
+            ),
         ),
         _condition(
             YinbiCondition.C4,
-            _state(hua_root >= _HUA_ROOT_MIN),
-            hua_root,
+            c4_state,
+            None if c4_state is GateState.UNDETERMINABLE else hua_root,
             _HUA_ROOT_MIN,
         ),
         _condition(YinbiCondition.C5A, c5a_state),
-        _condition(YinbiCondition.C5B, _state(hua_e >= _E_MIN), hua_e, _E_MIN),
         _condition(
-            YinbiCondition.C6, _state(not any((e + 2) % 5 == hua for e in others))
+            YinbiCondition.C5B,
+            c5b_state,
+            None if c5b_state is GateState.UNDETERMINABLE else hua_e,
+            _E_MIN,
         ),
         _condition(
-            YinbiCondition.C7,
-            _state(not (adjacent and day.ganzhi.stem == year.ganzhi.stem)),
+            YinbiCondition.C6,
+            _fail_if_found(any((e + 2) % 5 == hua for e in others), partial),
         ),
+        _condition(YinbiCondition.C7, _state(not jealous)),
     )
     return YinbiCombinationValidation(
         stems=combination.stems,
@@ -540,28 +660,37 @@ def effective_yinbi_roots(
     validations: Sequence[YinbiCombinationValidation],
 ) -> YinbiRootsResult:
     """Recount the combined stems as the transformation element only on success."""
+    known = _known(pillars)
+    day_element = known.day.stem_element
+    # Without the year pillar it is unknown whether the month stem combines at all.
+    may_move = known.year is None or any(
+        v.pairing_grade is PairingGrade.UNDETERMINABLE
+        and _group(v.hua_element, day_element) is None
+        for v in validations
+    )
     succeeded = [
         v for v in validations if v.pairing_grade is PairingGrade.TRANSFORMATION_SUCCESS
     ]
     if not succeeded:
         return YinbiRootsResult(
-            None, EffectiveYinbiRoots(YinbiRootSource.RAW, evidence.raw_yinbi_roots)
+            None,
+            EffectiveYinbiRoots(YinbiRootSource.RAW, evidence.raw_yinbi_roots),
+            may_move,
         )
-    four = _four(pillars)
     counted_as = {stem.position: v.hua_element for v in succeeded for stem in v.stems}
     after = _yinbi_roots(
-        four,
-        four[2].stem_element,
+        known.pillars,
+        day_element,
         [
             (
                 StemAt(p.ganzhi.stem, p.position),
                 counted_as.get(p.position, p.stem_element),
             )
-            for p in _visible(four)
+            for p in known.visible
         ],
     )
     return YinbiRootsResult(
-        after, EffectiveYinbiRoots(YinbiRootSource.AFTER_COMBINATION, after)
+        after, EffectiveYinbiRoots(YinbiRootSource.AFTER_COMBINATION, after), may_move
     )
 
 
@@ -570,7 +699,8 @@ def effective_yinbi_roots(
 
 def cong_candidates(pillars: Pillars, evidence: CongEvidence) -> CongCandidates:
     """Rank output/wealth/officer by exact E (ties 木火土金水) and set the main row."""
-    _, month, day, _ = _four(pillars)
+    known = _known(pillars)
+    month, day = known.month, known.day
     day_element = day.stem_element
     e = evidence.e_tenths
     opposing = tuple((day_element + offset) % 5 for offset in (1, 2, 3))
@@ -593,11 +723,17 @@ def cong_candidates(pillars: Pillars, evidence: CongEvidence) -> CongCandidates:
 # --- Step 6: Cong gates -------------------------------------------------------------
 
 
-def gate_d(effective: EffectiveYinbiRoots) -> GateResult:
-    """(d) Any effective Yinbi transparent root ≥ 0.5 blocks true following."""
+def gate_d(roots: YinbiRootsResult, partial: bool) -> GateResult:
+    """(d) Any effective Yinbi transparent root ≥ 0.5 blocks true following.
+
+    With an undetermined pillar a root below the threshold may still grow, and one that
+    blocks may still move away (`roots.may_move`): both wait for the missing pillar. A
+    blocking root that cannot move fails.
+    """
+    effective = roots.effective
     largest = max((_tenths(root.root_weight) for root in effective.roots), default=0)
-    return _gate(
-        largest < _ROOT_BLOCK,
+    return _gate_in(
+        _fail_if_found(largest >= _ROOT_BLOCK and not roots.may_move, partial),
         {
             "max_root_weight": _dec(largest),
             "threshold": _dec(_ROOT_BLOCK),
@@ -606,24 +742,24 @@ def gate_d(effective: EffectiveYinbiRoots) -> GateResult:
     )
 
 
-def _gate_a(four: _Four) -> GateResult:
-    year, _, day, hour = four
-    stem, element = day.ganzhi.stem, day.stem_element
-    branches = (year, day, hour)
-    benqi = sum(_is_benqi_root(p, element) for p in branches)
-    lu_ren = sum(bool(_lu_ren_kinds(stem, p.ganzhi.branch)) for p in branches)
-    return _gate(
-        benqi == 0 and lu_ren == 0,
+def _gate_a(known: _Known) -> GateResult:
+    stem, element = known.day.ganzhi.stem, known.day.stem_element
+    benqi = sum(_is_benqi_root(p, element) for p in known.ydh)
+    lu_ren = sum(bool(_lu_ren_kinds(stem, p.ganzhi.branch)) for p in known.ydh)
+    return _gate_in(
+        _fail_if_found(benqi > 0 or lu_ren > 0, known.partial),
         {"benqi_root_count": benqi, "lu_ren_root_count": lu_ren},
     )
 
 
-def _gate_b(four: _Four, element: int, complete_ju: bool) -> GateResult:
-    month_benqi = four[1].hidden_stems[0].element
+def _gate_b(
+    known: _Known, element: int, complete_ju: bool, ju_open: bool
+) -> GateResult:
+    month_benqi = known.month.hidden_stems[0].element
     is_wang = month_benqi == element
     is_xiang = (month_benqi + 1) % 5 == element
-    return _gate(
-        is_wang or is_xiang or complete_ju,
+    return _gate_in(
+        _pass_if_found(is_wang or is_xiang or complete_ju, ju_open),
         {
             "month_benqi_element": month_benqi,
             "is_wang": is_wang,
@@ -633,9 +769,9 @@ def _gate_b(four: _Four, element: int, complete_ju: bool) -> GateResult:
     )
 
 
-def _gate_c(transparent: int, complete_ju: bool) -> GateResult:
-    return _gate(
-        transparent > 0 or complete_ju,
+def _gate_c(transparent: int, complete_ju: bool, partial: bool) -> GateResult:
+    return _gate_in(
+        _pass_if_found(transparent > 0 or complete_ju, partial),
         {"transparent_count": transparent, "complete_ju": complete_ju},
     )
 
@@ -653,7 +789,10 @@ def _support_units(evidence: CongEvidence) -> int:
     )
 
 
-def _gate_f(evidence: CongEvidence, element: int) -> GateResult:
+def _gate_f(evidence: CongEvidence, element: int, partial: bool) -> GateResult:
+    # Shares move either way when a pillar is added: never decided on a partial chart.
+    if partial:
+        return GateResult(GateState.UNDETERMINABLE, {}, ())
     followed = evidence.element_units[element]
     support = _support_units(evidence)
     total = evidence.total_units
@@ -671,11 +810,19 @@ def _gate_f(evidence: CongEvidence, element: int) -> GateResult:
     )
 
 
-def _gate_g(f_tenths: int, yin_trend: bool) -> GateResult:
-    threshold = _F_YIN_TREND if yin_trend else _F_STRICT
-    return _gate(
-        f_tenths <= threshold,
-        {"f": _dec(f_tenths), "threshold": _dec(threshold)},
+def _gate_g(f_tenths: int, yin_trend: bool | None, partial: bool) -> GateResult:
+    """(g) F ≤ 0.5, or ≤ 1.0 under the yin-stem trend; `None` trend waits for it.
+
+    F only grows with a missing pillar, so F above the applicable threshold fails
+    (above 1.0 whatever the trend turns out to be).
+    """
+    threshold = None if yin_trend is None else _F_YIN_TREND if yin_trend else _F_STRICT
+    values: dict[str, GateValue] = {"f": _dec(f_tenths)}
+    if threshold is not None:
+        values["threshold"] = _dec(threshold)
+    return _gate_in(
+        _at_most(f_tenths, _F_YIN_TREND if threshold is None else threshold, partial),
+        values,
         (YIN_STEM_TREND_NOTE,) if yin_trend else (),
     )
 
@@ -701,25 +848,34 @@ def cong_gates(
     pillars: Pillars,
     evidence: CongEvidence,
     combos: Combinations,
-    effective: EffectiveYinbiRoots,
+    roots: YinbiRootsResult,
     element: int,
 ) -> CongGateOutcome:
     """Gates (a)–(g) and the label for one followed element."""
-    four = _four(pillars)
+    known = _known(pillars)
+    partial = known.partial
     complete_ju = _complete_ju(combos, element)
-    transparent = sum(p.stem_element == element for p in _visible(four))
-    yin_trend = four[2].ganzhi.stem % 2 == 1 and complete_ju and transparent > 0
+    ju_open = element in combos.open_ju_elements
+    transparent = sum(p.stem_element == element for p in known.visible)
+    yin_trend: bool | None
+    if known.day.ganzhi.stem % 2 == 0:
+        yin_trend = False
+    elif complete_ju and transparent > 0:
+        yin_trend = True
+    else:
+        # The missing pillar could still complete the group or show the element.
+        yin_trend = None if ju_open else False
     gates = CongGates(
-        a=_gate_a(four),
-        b=_gate_b(four, element, complete_ju),
-        c=_gate_c(transparent, complete_ju),
-        d=gate_d(effective),
-        e=_gate(
-            evidence.e_tenths[element] >= _E_MIN,
+        a=_gate_a(known),
+        b=_gate_b(known, element, complete_ju, ju_open),
+        c=_gate_c(transparent, complete_ju, partial),
+        d=gate_d(roots, partial),
+        e=_gate_in(
+            _at_least(evidence.e_tenths[element], _E_MIN, partial),
             {"e": _dec(evidence.e_tenths[element]), "threshold": _dec(_E_MIN)},
         ),
-        f=_gate_f(evidence, element),
-        g=_gate_g(evidence.f_tenths, yin_trend),
+        f=_gate_f(evidence, element, partial),
+        g=_gate_g(evidence.f_tenths, yin_trend, partial),
     )
     outcome = cong_label(gates, evidence.f_tenths)
     return CongGateOutcome(
@@ -757,7 +913,7 @@ def cong_evaluations(
     support = _percent(_support_units(evidence), evidence.total_units)
     evaluations: list[CongEvaluation] = []
     for element in rows:
-        outcome = cong_gates(pillars, evidence, combos, roots.effective, element)
+        outcome = cong_gates(pillars, evidence, combos, roots, element)
         followers = (
             tuple(
                 ParallelFollower(
@@ -844,66 +1000,94 @@ def huaqi_evaluation(
     partner: StemAt,
     regular_alternative: RegularAlternative,
 ) -> HuaqiEvaluation:
-    """Huaqi gates (1)–(7) for the day stem combining with `partner`."""
-    four = _four(pillars)
-    year, month, day, hour = four
+    """Huaqi gates (1)–(7) for the day stem combining with `partner`.
+
+    With an undetermined year or hour pillar the gates the known pillars cannot decide
+    are `undeterminable`; the two not-checked sub-items of (7) are always listed.
+    """
+    known = _known(pillars)
+    partial = known.partial
+    year, month, day, hour = known.year, known.month, known.day, known.hour
     day_stem = day.ganzhi.stem
     hua = _five_combination_element(day_stem, partner.stem)
     if hua is None:
         raise ValueError("Partner stem does not five-combine with the day stem")
     others = [
-        p.stem_element for p in _visible(four) if p.position is not partner.position
+        p.stem_element for p in known.visible if p.position is not partner.position
     ]
     same_weight = sum(
         _tenths(h.weight)
-        for p in (year, day, hour)
+        for p in known.ydh
         for h in p.hidden_stems
         if h.element == day.stem_element
     )
-    lu_ren = sum(
-        bool(_lu_ren_kinds(day_stem, p.ganzhi.branch)) for p in (year, day, hour)
-    )
+    lu_ren = sum(bool(_lu_ren_kinds(day_stem, p.ganzhi.branch)) for p in known.ydh)
     in_months = month.ganzhi.branch in hua_months(hua)
     formed = _formed_10_3(combos, hua)
     inducing = sum(e == hua or (e + 1) % 5 == hua for e in others)
     controlling = sum((e + 2) % 5 == hua for e in others)
     hua_root = evidence.hidden_tenths[hua]
     hua_e = evidence.e_tenths[hua]
-    contested = all(
-        _five_combination_element(day_stem, p.ganzhi.stem) is not None
-        for p in (month, hour)
+    # Contested: month and hour stems both combine with the day stem. Jealous: the
+    # partner is the month stem and the year stem equals the day stem.
+    contested: bool | None = (
+        _five_combination_element(day_stem, month.ganzhi.stem) is not None
     )
-    jealous = partner.position is PillarPosition.MONTH and year.ganzhi.stem == day_stem
+    if contested:
+        contested = (
+            None
+            if hour is None
+            else _five_combination_element(day_stem, hour.ganzhi.stem) is not None
+        )
+    jealous: bool | None = partner.position is PillarPosition.MONTH
+    if jealous:
+        jealous = None if year is None else year.ganzhi.stem == day_stem
+    if contested or jealous:
+        g7_state = GateState.FAIL
+    elif contested is None or jealous is None:
+        g7_state = GateState.UNDETERMINABLE
+    else:
+        g7_state = GateState.PASSED
     gates = HuaqiGates(
         g1=_gate(
             partner.position in (PillarPosition.MONTH, PillarPosition.HOUR),
             {"partner_position": partner.position.value},
         ),
-        g2=_gate(
-            in_months or formed,
+        g2=_gate_in(
+            _pass_if_found(in_months or formed, hua in combos.open_ju_elements),
             {
                 "month_branch": month.ganzhi.branch,
                 "in_hua_months": in_months,
                 "formed_ju": formed,
             },
         ),
-        g3=_gate(inducing > 0, {"inducing_count": inducing}),
-        g4=_gate(
-            hua_root >= _HUA_ROOT_MIN,
+        g3=_gate_in(
+            _pass_if_found(inducing > 0, partial), {"inducing_count": inducing}
+        ),
+        g4=_gate_in(
+            _at_least(hua_root, _HUA_ROOT_MIN, partial),
             {"hua_root_weight": _dec(hua_root), "threshold": _dec(_HUA_ROOT_MIN)},
         ),
-        g5a=_gate(
-            same_weight <= _DM_SAME_MAX and lu_ren == 0,
+        g5a=_gate_in(
+            _fail_if_found(same_weight > _DM_SAME_MAX or lu_ren > 0, partial),
             {
                 "dm_same_element_weight": _dec(same_weight),
                 "threshold": _dec(_DM_SAME_MAX),
                 "lu_ren_root_count": lu_ren,
             },
         ),
-        g5b=_gate(hua_e >= _E_MIN, {"hua_e": _dec(hua_e), "threshold": _dec(_E_MIN)}),
-        g6=_gate(controlling == 0, {"controlling_count": controlling}),
-        g7=_gate(
-            not (contested or jealous),
+        g5b=_gate_in(
+            _at_least(hua_e, _E_MIN, partial),
+            {"hua_e": _dec(hua_e), "threshold": _dec(_E_MIN)},
+        ),
+        g6=_gate_in(
+            _fail_if_found(controlling > 0, partial),
+            {"controlling_count": controlling},
+        ),
+        # The two sub-items are constant `not_checked` (data-model §2.20), so they are
+        # kept even when the gate itself is undeterminable.
+        g7=GateResult(
+            g7_state,
             {
                 HUAQI_ROOT_NOT_DISTURBED: GateState.NOT_CHECKED.value,
                 HUAQI_COUNTERPART_ROOT: GateState.NOT_CHECKED.value,
@@ -929,12 +1113,12 @@ def huaqi_evaluation(
 def huaqi_evaluations(
     pillars: Pillars, regular_alternative: RegularAlternative
 ) -> tuple[HuaqiEvaluation, ...]:
-    """One Huaqi row per year/month/hour stem five-combining with the day stem."""
-    four = _four(pillars)
-    day_stem = four[2].ganzhi.stem
+    """One Huaqi row per determinable year/month/hour stem combining with the day."""
+    known = _known(pillars)
+    day_stem = known.day.ganzhi.stem
     partners = [
         StemAt(p.ganzhi.stem, p.position)
-        for p in _visible(four)
+        for p in known.visible
         if _five_combination_element(day_stem, p.ganzhi.stem) is not None
     ]
     if not partners:

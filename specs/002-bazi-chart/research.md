@@ -129,10 +129,11 @@
 - 閘門與驗證條件有四態：`pass`、`fail`、`not_checked`、`undeterminable`；標籤上限規則依 FR-027 最後一點（有不可判定閘門時最高只到假從候選或假化）。
 - 候選：回應頂層 `result_kind` 為 `chart` 或 `candidates`。`candidates` 時恰兩張（`before_transition`、`after_transition`），各自是完整命盤，附分歧「節」代碼與時刻；頂層不給任何單張命盤欄位（FR-039、SC-007）。
 - 旗標延伸（`boundary_flag_extensions`）與 `undetermined_fields` 正交，部分命盤與候選命盤下的延伸規則見 R-22 與 data-model §2.26.6、§2.26.8。
+- 2026-12-22 裁決補充：清單範圍（data-model §0.2）、`WITHOUT_YEAR_PILLAR`（§1.16）、部分命盤的閘門判定口徑（§2.18）與 `upstream_code` 取法（§2.25）。依據與實測數字見 tasks.md 末節「Phase 8（US5）裁決與紀錄」。
 
 **理由**：憲法 IV；JSON Pointer 讓前端能把「無法判定」對到具體欄位（FR-060），測試也能逐欄斷言。
 
-**替代方案**：每個欄位各帶 `{value, undetermined_reason}` 包裝 — 回應體積倍增、前端型別複雜；以 HTTP 206 表示部分 — 不符 001 慣例（部分結果不是錯誤）。
+**替代方案**：每個欄位各帶 `{value, undetermined_reason}` 包裝 — 回應體積倍增、前端型別複雜；以 HTTP 206 表示部分 — 不符 001 慣例（部分結果不是錯誤）；列舉可能的時柱、全部一致才判定閘門（2026-12-22 否決）— FR-037 禁止假設時柱，`no_advance` 加 `next_day` 會出現五鼠遁以外的第 13 種時柱，且結果不一致時沒有標籤可放。
 
 ---
 

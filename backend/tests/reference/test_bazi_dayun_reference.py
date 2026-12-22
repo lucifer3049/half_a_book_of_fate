@@ -32,17 +32,23 @@ SC-005：`SC005_YEARS` 各年所有 `rounding_ambiguous = false` 的「節」（
 `lunar_month_starts_shouxing.csv` 的正月初一推得。T096（Phase 6）補「格局名稱」：
 經 `BaziService.chart()` 取月令格局，預期值由 `ref_geju`（T087 的 120 組字面量名稱表
 與 §4.1 字面量藏干表，依 FR-025、FR-026 推得）獨立算出，另核對所據月支與月柱一致。
+
+T138（FR-039；SC-007；US5 #1、#6、#9；BF-19）：等級 B、C 的窗口。逐分鐘的鐘面與偏移以
+字面量列出（1979 年台灣夏令時間 +09:00，tzdata 2026f），不取自 `moment_instants`；每一
+分鐘各自經上述獨立函式折算，再逐欄取最早、最晚。第一步交運的界限另與 spec 字面值或手算
+核對。
 """
 
 from __future__ import annotations
 
 import calendar as gregorian
+from collections.abc import Sequence
 from dataclasses import astuple, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from functools import cache
 from itertools import pairwise
-from typing import Final
+from typing import Any, Final
 
 import pytest
 
@@ -66,6 +72,8 @@ from hbof.calendar import (
     GregorianDateParts,
     MinuteTime,
     MomentInstant,
+    ShichenTime,
+    UnknownTime,
     YearBoundary,
 )
 from tests.reference._fixtures import lunar_months, solar_terms
@@ -530,6 +538,60 @@ def ref_timeline_facts(
         ),
         "end_boundary": _unique(bounds[10]),
     }
+
+
+def ref_minutes(
+    first: datetime, last: datetime, offset: timedelta
+) -> tuple[tuple[datetime, datetime], ...]:
+    """鐘面 `first` 至 `last`（含）逐分鐘的 `(UTC, 鐘面)`；偏移為字面量。"""
+    count = (last - first) // timedelta(minutes=1) + 1
+    clocks = [first + timedelta(minutes=k) for k in range(count)]
+    return tuple(((clock - offset).replace(tzinfo=UTC), clock) for clock in clocks)
+
+
+def ref_window(
+    minutes: tuple[tuple[datetime, datetime], ...], *, forward: bool, conversion: str
+) -> tuple[tuple[datetime, RefQiyun], ...]:
+    """逐分鐘的 `(鐘面, 起運)`；只用非模稜的節，每分鐘恰一組。"""
+    window: list[tuple[datetime, RefQiyun]] = []
+    for birth_utc, clock_local in minutes:
+        (qiyun,) = ref_qiyun(
+            birth_utc=birth_utc,
+            clock_local=clock_local,
+            forward=forward,
+            conversion=conversion,
+        )
+        window.append((clock_local, qiyun))
+    return tuple(window)
+
+
+def _bounds(values: Sequence[Any]) -> Any:
+    """同一欄位的逐分鐘值：`_unique` 三元組取界，其餘的值在窗口內必須相同。"""
+    first = values[0]
+    if not isinstance(first, tuple):
+        assert all(value == first for value in values)
+        return first
+    if first[-1] is True:
+        bounds = [value[0] for value in values]
+        return (min(bounds), max(bounds), min(bounds) == max(bounds))
+    return tuple(_bounds(column) for column in zip(*values, strict=True))
+
+
+def ref_window_facts(
+    window: tuple[tuple[datetime, RefQiyun], ...], conversion: str
+) -> dict[str, object]:
+    """FR-039：每個欄位各自取界；極值可能落在窗口中間，不只看首尾。"""
+    facts = [
+        ref_timeline_facts(qiyun, clock_local, conversion)
+        for clock_local, qiyun in window
+    ]
+    return {field: _bounds([fact[field] for fact in facts]) for field in facts[0]}
+
+
+def ref_whole_year_age(seconds: int) -> int:
+    """FR-031 整歲簡法：滿整天數除以三，餘一天捨、餘兩天進一年，再加一為虛歲。"""
+    years, rest = divmod(seconds // 86_400, 3)
+    return years + (rest == 2) + 1
 
 
 # =====================================================================================
@@ -1015,6 +1077,7 @@ def test_us3_16_synthetic_instants(
         jie_interval_at=calendar_service.jie_interval_at,
         events_for_step=lambda _: (),
     )
+    assert isinstance(dayun, DayunTimeline)
     # 庚戌年干陽、男：順行，交接前仍選 1910 清明。
     assert dayun.direction.value == "forward"
     (expected,) = ref_qiyun(
@@ -1056,6 +1119,185 @@ def test_range_end_points(bazi_service: BaziService) -> None:
     assert start.jie_minute.year == 1899
     end = _named(bazi_service, CASES_BY_ID["range-end-forward"])
     assert (end.jie_code, end.jie_minute.year) == ("xiaohan", 2101)
+
+
+# =====================================================================================
+# T138：等級 B、C 的窗口（US5 #1、#6、#9；BF-19）
+# =====================================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class WindowCase:
+    case_id: str
+    day: date
+    time_input: ShichenTime | UnknownTime
+    minutes: tuple[tuple[datetime, datetime], ...]
+    gender: str
+    conversion: str
+    month: str
+    forward: bool
+    first_jiaoyun: tuple[datetime, datetime]
+
+
+TAIPEI_DST: Final = timedelta(hours=9)
+
+# 起運數依「年、月、天、時」加到出生鐘面，最後捨去分鐘（FR-029、FR-030）。
+WINDOW_CASES: Final = (
+    # US5 #1：丙子年干陽、男，順行至小暑 1996-07-06T20:00Z（csv:1282）。
+    # 00:00：27,600 分 → 6 年 4 個月 20 天 → 2002-11-07 00:00。
+    # 23:59：26,161 分 → 6 年 20 天 2 小時 → 2002-07-09 01:59。
+    WindowCase(
+        case_id="us5-1",
+        day=date(1996, 6, 18),
+        time_input=UnknownTime(),
+        minutes=ref_minutes(
+            local(1996, 6, 18, 0, 0), local(1996, 6, 18, 23, 59), TAIPEI
+        ),
+        gender="male",
+        conversion="minute",
+        month="甲午",
+        forward=True,
+        first_jiaoyun=(local(2002, 7, 9, 1, 0), local(2002, 11, 7, 0, 0)),
+    ),
+    # US5 #6：癸卯年干陰、女，順行至立春 2024-02-04T08:27Z（16:27），時辰法。
+    # 14:27：7,200 秒 ＝ 1 時辰 → 10 天 → 02-14 14:27；14:28 起不足 1 時辰 → 0 天。
+    WindowCase(
+        case_id="us5-6",
+        day=date(2024, 2, 4),
+        time_input=ShichenTime(branch=7),
+        minutes=ref_minutes(
+            local(2024, 2, 4, 13, 0), local(2024, 2, 4, 14, 59), TAIPEI
+        ),
+        gender="female",
+        conversion="shichen",
+        month="乙丑",
+        forward=True,
+        first_jiaoyun=(local(2024, 2, 4, 14, 0), local(2024, 2, 14, 14, 0)),
+    ),
+    # US5 #9：同 #1 的小暑。
+    # 00:00：29,040 分 → 6 年 8 個月 20 天 → 2003-03-09 00:00。
+    # 23:59：27,601 分 → 6 年 4 個月 20 天 2 小時 → 2002-11-07 01:59。
+    WindowCase(
+        case_id="us5-9",
+        day=date(1996, 6, 17),
+        time_input=UnknownTime(),
+        minutes=ref_minutes(
+            local(1996, 6, 17, 0, 0), local(1996, 6, 17, 23, 59), TAIPEI
+        ),
+        gender="male",
+        conversion="minute",
+        month="甲午",
+        forward=True,
+        first_jiaoyun=(local(2002, 11, 7, 1, 0), local(2003, 3, 9, 0, 0)),
+    ),
+    # BF-19 跳過分鐘：當日 00:00 撥快到 01:00，沒有 00:00～00:59。己未年干陰、男，
+    # 逆行至芒種 1979-06-06T07:05Z（csv:1053）。
+    # 01:00：35,095 分 → 8 年 1 個月 14 天 14 小時 → 1987-08-15 15:00。
+    # 23:59：36,474 分 → 8 年 5 個月 9 天 12 小時 → 1987-12-11 11:59。
+    # 若誤把 00:00～00:59 也算進去，下界會是 1987-08-10 14:00；若由窗口起點以 +08:00
+    # 推算鐘面，兩界都會早 1 小時。
+    WindowCase(
+        case_id="bf-19-gap",
+        day=date(1979, 7, 1),
+        time_input=UnknownTime(),
+        minutes=ref_minutes(
+            local(1979, 7, 1, 1, 0), local(1979, 7, 1, 23, 59), TAIPEI_DST
+        ),
+        gender="male",
+        conversion="minute",
+        month="庚午",
+        forward=False,
+        first_jiaoyun=(local(1987, 8, 15, 15, 0), local(1987, 12, 11, 11, 0)),
+    ),
+    # BF-19 重複分鐘：當日 24:00 撥慢到 23:00，23:00～23:59 出現兩次。逆行至白露
+    # 1979-09-08T06:00Z（csv:1056）。
+    # 00:00：30,780 分 → 7 年 1 個月 15 天 → 1986-11-14 00:00。
+    # 第二次 23:59：32,279 分 → 7 年 5 個月 19 天 22 小時 → 1987-03-20 21:59。
+    # 若漏掉第二次，上界會是 1987-03-15 21:00；若以 +09:00 推算整個窗口的鐘面，上界會
+    # 是 22:00。
+    WindowCase(
+        case_id="bf-19-fold",
+        day=date(1979, 9, 30),
+        time_input=UnknownTime(),
+        minutes=(
+            *ref_minutes(
+                local(1979, 9, 30, 0, 0), local(1979, 9, 30, 23, 59), TAIPEI_DST
+            ),
+            *ref_minutes(local(1979, 9, 30, 23, 0), local(1979, 9, 30, 23, 59), TAIPEI),
+        ),
+        gender="male",
+        conversion="minute",
+        month="癸酉",
+        forward=False,
+        first_jiaoyun=(local(1986, 11, 14, 0, 0), local(1987, 3, 20, 21, 0)),
+    ),
+)
+WINDOWS_BY_ID: Final = {case.case_id: case for case in WINDOW_CASES}
+
+
+def window_timeline(
+    service: BaziService, case: WindowCase, **bazi_settings: str
+) -> DayunTimeline:
+    day = case.day
+    chart = service.chart(
+        BaziChartInput(
+            moment=BirthMomentInput(
+                calendar="gregorian",
+                gregorian_date=GregorianDateParts(day.year, day.month, day.day),
+                time=case.time_input,
+                timezone="Asia/Taipei",
+            ),
+            gender=case.gender,
+            bazi_settings={"qiyun_conversion": case.conversion, **bazi_settings},
+        )
+    ).chart
+    assert chart is not None
+    assert chart.dayun is not None
+    return chart.dayun
+
+
+@pytest.mark.parametrize("case", WINDOW_CASES, ids=lambda case: case.case_id)
+def test_window_timeline_matches_reference(
+    bazi_service: BaziService, case: WindowCase
+) -> None:
+    """方向、10 步干支，以及起運、交運、童限、各步與第 10 步終界的逐欄上下界。"""
+    window = ref_window(case.minutes, forward=case.forward, conversion=case.conversion)
+    expected = ref_window_facts(window, case.conversion)
+    # 獨立推導先與字面值相符，之後的失敗才是系統的問題。
+    assert expected["first_jiaoyun"] == (*case.first_jiaoyun, False)
+
+    dayun = window_timeline(bazi_service, case)
+    assert dayun.direction.value == ("forward" if case.forward else "backward")
+    sign = 1 if case.forward else -1
+    assert [step.ganzhi.index for step in dayun.steps] == [
+        (ref_label_index(case.month) + sign * k) % 60 for k in range(1, 11)
+    ]
+    assert system_timeline_facts(dayun) == expected
+
+
+def test_us5_6_upper_bound_is_inside_the_window() -> None:
+    """自檢 spec US5 #6 字面值：14:27 折 10 天、14:28 折 0 天，只看首尾得不到上界。"""
+    minutes = WINDOWS_BY_ID["us5-6"].minutes
+    window = dict(ref_window(minutes, forward=True, conversion="shichen"))
+    assert window[local(2024, 2, 4, 14, 27)].interval == (0, 0, 10, 0)
+    assert window[local(2024, 2, 4, 14, 28)].interval == (0, 0, 0, 0)
+    ends = [window[clock].first_jiaoyun for clock in (min(window), max(window))]
+    assert ends == [local(2024, 2, 14, 13, 0), local(2024, 2, 4, 14, 0)]
+
+
+def test_us5_9_whole_year_shorthand_bounds(bazi_service: BaziService) -> None:
+    """US5 #9：04:00 相隔整 20 天（8 歲）、04:01 滿 19 天（7 歲），整日為 7～8 歲。"""
+    case = WINDOWS_BY_ID["us5-9"]
+    window = dict(ref_window(case.minutes, forward=True, conversion="minute"))
+    assert window[local(1996, 6, 17, 4, 0)].seconds == 20 * 86_400
+    assert window[local(1996, 6, 17, 4, 1)].seconds // 86_400 == 19
+    assert {ref_whole_year_age(qiyun.seconds) for qiyun in window.values()} == {7, 8}
+
+    label = window_timeline(
+        bazi_service, case, qiyun_display="with_whole_year_shorthand"
+    ).qiyun.shorthand_label
+    assert label is not None
+    assert astuple(label.years) == (7, 8, False)
 
 
 # =====================================================================================

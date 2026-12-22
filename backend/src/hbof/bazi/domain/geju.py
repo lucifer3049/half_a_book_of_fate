@@ -8,6 +8,10 @@ Precedence order (FR-025; material §14.1):
      transparent/meeting candidates first and fall back to Yuejie if none outside Bijie)
   5. Regular eight Geju by month-branch benqi or transparent zhong/yuqi (skipping Bijie)
 
+`build_geju` assembles the section with the Cong and Huaqi rows (T141): `None` when
+the day pillar is undetermined (FR-038); otherwise from the determinable pillars only
+(FR-037).
+
 Outputs language-neutral codes and traceable basis only; never computes or exposes
 success/failure, clarity, candidate scores, Day Master strength, or Yongshen/Xiji
 (Principle VI, FR-026, FR-045).
@@ -22,15 +26,19 @@ from hbof.bazi.domain.codes import (
     GejuCategory,
     GejuExceptionCode,
     GejuName,
+    LabelCode,
     PillarPosition,
     RelationType,
     TenGod,
 )
+from hbof.bazi.domain.cong_huaqi import cong_evaluations, huaqi_evaluations
 from hbof.bazi.domain.models import (
     BaziRuleSettings,
+    GejuResult,
     MonthOrderBasis,
     MonthOrderGeju,
     Pillars,
+    RegularAlternative,
     ZaqiCandidate,
     ZaqiGround,
 )
@@ -55,6 +63,11 @@ GEJU_YUEJIE_RULE_CODE: Final[str] = "GEJU_YUEJIE"
 GEJU_ZAQI_RULE_CODE: Final[str] = "GEJU_ZAQI"
 GEJU_MONTH_BENQI_RULE_CODE: Final[str] = "GEJU_MONTH_BENQI"
 GEJU_TRANSPARENT_STEM_RULE_CODE: Final[str] = "GEJU_TRANSPARENT_STEM"
+# FR-025–FR-027 section label codes (data-model §2.16).
+GEJU_LABEL_CODES: Final[tuple[LabelCode, ...]] = (
+    LabelCode.TRADITIONAL_TERM,
+    LabelCode.CANDIDATE_NOT_CONCLUSION,
+)
 
 type _MeetingType = Literal[
     RelationType.BRANCH_THREE_HARMONY, RelationType.BRANCH_THREE_MEETING
@@ -472,4 +485,29 @@ def build_month_order_geju(
     return (
         _build_regular_geju(day_stem, month_branch, month_hidden, visible_stems),
         (),
+    )
+
+
+def build_geju(pillars: Pillars, *, settings: BaziRuleSettings) -> GejuResult | None:
+    """Month-order name, Zaqi candidates, Cong and Huaqi rows (FR-025–FR-027).
+
+    `None` when the day pillar is undetermined: names and candidates all depend on the
+    Day Master (FR-038). With an undetermined hour (or year) pillar everything is
+    computed from the determinable pillars, and gates that wait for the missing
+    pillar are `undeterminable` (FR-027, FR-037). The month-order result is kept as
+    every row's regular-structure alternative (data-model §2.18).
+    """
+    month_order_result = build_month_order_geju(pillars, settings=settings)
+    if month_order_result is None:
+        return None
+    month_order, zaqi_candidates = month_order_result
+    alternative = RegularAlternative(
+        names=month_order.names, zaqi=month_order.kind == "zaqi"
+    )
+    return GejuResult(
+        month_order=month_order,
+        zaqi_candidates=zaqi_candidates,
+        cong_evaluations=cong_evaluations(pillars, alternative),
+        huaqi_evaluations=huaqi_evaluations(pillars, alternative),
+        label_codes=GEJU_LABEL_CODES,
     )
