@@ -370,7 +370,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 - **API 用戶端**：原生 `fetch`；每次送出建立新的 `AbortController` 並遞增序號，只接受序號等於最新者的回應，較早的回應丟棄（FR-063、Edge Cases）。請求期間舊命盤標「依舊設定」。不在前端記錄 log；錯誤只顯示錯誤碼對應文案，不回顯輸入（FR-066）。
 - **代碼對照**：`frontend/src/labels/` 以 `Record<代碼型別, string>` 寫繁體中文名稱與說明，型別由 openapi 產生，缺漏代碼時型別檢查失敗。錯誤碼對照涵蓋 17 碼；`API_*` 與未知代碼顯示通用說明。
 - **元件**（對應 FR-058）：`BirthForm`、`AdvancedSettings`、`ChartView`、`BirthSummary`、`PillarsTable`、`DayMasterRoots`、`TenGodCounts`、`FiveElementDistribution`、`RelationsList`、`ShenshaList`、`GejuPanel`（含 `CongEvaluation`、`HuaqiEvaluation`）、`DayunTimeline`、`LiunianViewer`、`PartialNotice`、`CandidateCharts`、`BoundaryNotices`、`YearBoundaryNote`、`VersionSummary`、`CulturalNotice`、`ErrorPanel`、`NextModulesNav`。元件只排版與對照代碼，不計算盤面（FR-055）；唯一的「計算」是顯示範圍選擇（前 8 或 10 步、選定年份）。
-- **表單**：時區以 IANA 名稱的可搜尋下拉選單，內容由前端內建清單提供，不預選（FR-056）；出生地選單 `MAY` 留待後續，本次不做（YAGNI）。農曆可指定閏月。性別欄旁固定說明「只用來決定大運順逆」。
+- **表單**：時區為可搜尋的下拉選單，以繁體中文顯示「城市（國家或地區）」，可用中文或 IANA 名稱搜尋，送出的值仍是 IANA 名稱，不預選（FR-056；2026-12-23 負責人要求改為中文顯示）；出生地選單 `MAY` 留待後續，本次不做（YAGNI）。農曆可指定閏月。性別欄旁固定說明「只用來決定大運順逆」。
 - **安全標頭**：靜態站 CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`，加 `Referrer-Policy: no-referrer`。建置產物不含 inline script。
 
 **理由**：FR-055–FR-069；history 模式不需要片段即可導覽；序號＋Abort 是最簡單的「只採最後一次」做法。

@@ -48,7 +48,7 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   },
   CAL_TIMEZONE_INVALID: {
     title: '無法辨識這個時區',
-    description: '送出的時區不在支援的 IANA 時區清單中。',
+    description: '送出的時區不在支援的清單中。',
     remedy: '請從時區清單重新選擇。',
     field: 'timezone',
   },

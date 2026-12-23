@@ -252,7 +252,7 @@ test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年',
   await page.keyboard.type('Taipei');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#birth-timezone')).toHaveValue('Asia/Taipei');
+  await expect(page.locator('#birth-timezone')).toHaveValue('台北（台灣）');
   steps.push(...(await tabTo(page, 'input[name="gender"]')));
   await page.keyboard.press('Space');
   await expect(page.getByRole('radio', { name: '男', exact: true })).toBeChecked();

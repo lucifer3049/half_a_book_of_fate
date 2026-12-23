@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import type { components } from '../../api/schema.gen';
+import { findTimezone, searchTimezones, timezoneOptions, type TimezoneOption } from '../../labels';
 import type { SettingsChange } from '../../stores/chart';
 import AdvancedSettings, { type AdvancedSettingsValue } from './AdvancedSettings.vue';
 
@@ -131,17 +132,13 @@ const advancedSettings = ref<AdvancedSettingsValue>({
 
 const localErrors = reactive<Partial<Record<BirthFormField, string>>>({});
 
-const allTimezones = computed<readonly string[]>(() =>
-  props.timezones ? props.timezones : getDefaultIanaTimezones(),
+const allTimezones = computed<readonly TimezoneOption[]>(() =>
+  timezoneOptions(props.timezones ?? getDefaultIanaTimezones()),
 );
 
-const filteredTimezones = computed<readonly string[]>(() => {
-  const query = timezoneQuery.value.trim().toLowerCase();
-  if (query === '') {
-    return allTimezones.value;
-  }
-  return allTimezones.value.filter((tz) => tz.toLowerCase().includes(query));
-});
+const filteredTimezones = computed<readonly TimezoneOption[]>(() =>
+  searchTimezones(allTimezones.value, timezoneQuery.value),
+);
 
 const activeTzOptionId = computed<string | undefined>(() => {
   if (!tzOpen.value || activeTzIndex.value < 0) {
@@ -245,14 +242,13 @@ function onTzInput(event: Event): void {
   timezoneQuery.value = value;
   tzOpen.value = true;
   activeTzIndex.value = -1;
-  const trimmed = value.trim();
-  selectedTimezone.value = allTimezones.value.includes(trimmed) ? trimmed : '';
+  selectedTimezone.value = findTimezone(allTimezones.value, value)?.zone ?? '';
   delete localErrors.timezone;
 }
 
-function selectTimezone(tz: string): void {
-  timezoneQuery.value = tz;
-  selectedTimezone.value = tz;
+function selectTimezone(option: TimezoneOption): void {
+  timezoneQuery.value = option.label;
+  selectedTimezone.value = option.zone;
   tzOpen.value = false;
   activeTzIndex.value = -1;
   delete localErrors.timezone;
@@ -381,17 +377,12 @@ function onSubmit(): void {
 
   const timeInput = validateAndBuildTime();
 
-  const trimmedTz = timezoneQuery.value.trim();
   const resolvedTz =
-    selectedTimezone.value !== ''
-      ? selectedTimezone.value
-      : allTimezones.value.includes(trimmedTz)
-        ? trimmedTz
-        : '';
-  if (trimmedTz === '') {
+    selectedTimezone.value || (findTimezone(allTimezones.value, timezoneQuery.value)?.zone ?? '');
+  if (timezoneQuery.value.trim() === '') {
     localErrors.timezone = '請選擇出生地時區。';
   } else if (resolvedTz === '') {
-    localErrors.timezone = '請從清單中選擇有效的 IANA 時區（例如 Asia/Taipei）。';
+    localErrors.timezone = '請從清單中選擇出生地時區，例如「台北（台灣）」。';
   }
 
   const longitudeResult = validateAndBuildLongitude();
@@ -666,7 +657,7 @@ function onSubmit(): void {
     </fieldset>
 
     <div class="field tz-field" data-field="timezone">
-      <label for="birth-timezone">出生地時區（IANA）</label>
+      <label for="birth-timezone">出生地時區</label>
       <div class="tz-combobox">
         <input
           id="birth-timezone"
@@ -681,7 +672,7 @@ function onSubmit(): void {
           :aria-describedby="timezoneDescribedBy"
           :value="timezoneQuery"
           :disabled="props.submitting"
-          placeholder="搜尋並選擇，例如 Asia/Taipei"
+          placeholder="搜尋城市或國家，例如 台北"
           @focus="onTzFocus"
           @blur="onTzBlur"
           @input="onTzInput"
@@ -692,26 +683,26 @@ function onSubmit(): void {
           id="birth-timezone-listbox"
           class="tz-listbox"
           role="listbox"
-          aria-label="IANA 時區清單"
+          aria-label="出生地時區清單"
         >
           <li
             v-for="(tz, idx) in filteredTimezones"
             :id="tzOptionId(idx)"
-            :key="tz"
+            :key="tz.zone"
             role="option"
             class="tz-option"
-            :class="{ active: idx === activeTzIndex, selected: tz === selectedTimezone }"
-            :aria-selected="tz === selectedTimezone ? 'true' : 'false'"
+            :class="{ active: idx === activeTzIndex, selected: tz.zone === selectedTimezone }"
+            :aria-selected="tz.zone === selectedTimezone ? 'true' : 'false'"
             @mousedown.prevent="selectTimezone(tz)"
           >
-            {{ tz }}
+            {{ tz.label }}
           </li>
           <li v-if="filteredTimezones.length === 0" class="tz-empty" role="presentation">
-            找不到符合的 IANA 時區
+            找不到符合的城市或國家
           </li>
         </ul>
       </div>
-      <small id="birth-timezone-hint">不預選時區，請搜尋並選取標準 IANA 時區名稱。</small>
+      <small id="birth-timezone-hint">找不到出生地時，請選同一國家、時區相同的城市。</small>
       <p v-if="timezoneError" id="birth-timezone-error" class="field-error" role="alert">
         {{ timezoneError }}
       </p>

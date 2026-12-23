@@ -114,14 +114,67 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
 
     const options = wrapper.findAll('[role="option"]');
     expect(options.length).toBeGreaterThan(0);
-    expect(options.some((o) => o.text().trim() === 'Asia/Taipei')).toBe(true);
-    expect(options.some((o) => o.text().trim() === 'America/New_York')).toBe(false);
+    expect(options.some((o) => o.text().trim() === '台北（台灣）')).toBe(true);
+    expect(options.some((o) => o.text().trim() === '紐約（美國）')).toBe(false);
 
     await tzInput.trigger('keydown', { key: 'ArrowDown' });
     await tzInput.trigger('keydown', { key: 'Enter' });
 
-    expect((tzInput.element as HTMLInputElement).value).toBe('Asia/Taipei');
+    expect((tzInput.element as HTMLInputElement).value).toBe('台北（台灣）');
     expect(tzInput.attributes('aria-expanded')).toBe('false');
+  });
+
+  it.each(['臺北', '台灣', 'taipei'])(
+    'finds the timezone by "%s", shows the Chinese label and submits the IANA name',
+    async (query) => {
+      const wrapper = mount(BirthForm);
+      await fillBaseGregorianForm(wrapper, { timezone: '' });
+
+      const tzInput = wrapper.find('#birth-timezone');
+      await tzInput.trigger('focus');
+      await tzInput.setValue(query);
+      const options = wrapper.findAll('[role="option"]');
+      expect(options.map((option) => option.text())).toEqual(['台北（台灣）']);
+      await options[0]!.trigger('mousedown');
+      expect((tzInput.element as HTMLInputElement).value).toBe('台北（台灣）');
+
+      // Reopening the list marks the chosen option as selected
+      await tzInput.trigger('focus');
+      expect(wrapper.find('[role="option"][aria-selected="true"]').text()).toBe('台北（台灣）');
+
+      await wrapper.find('form').trigger('submit');
+      expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).timezone).toBe('Asia/Taipei');
+    },
+  );
+
+  it.each([
+    ['America/New_York', 'America/New_York'],
+    ['紐約（美國）', 'America/New_York'],
+    ['香港', 'Asia/Hong_Kong'],
+  ])('accepts the full text "%s" without picking an option', async (text, timezone) => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { timezone: '' });
+    await wrapper.find('#birth-timezone').setValue(text);
+    await wrapper.find('form').trigger('submit');
+    expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).timezone).toBe(timezone);
+  });
+
+  it('rejects a partial name with a plain message and never asks for IANA names', async () => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { timezone: '' });
+    const tzInput = wrapper.find('#birth-timezone');
+    await tzInput.trigger('focus');
+    const field = wrapper.find('[data-field="timezone"]');
+    expect(field.find('label').text()).toBe('出生地時區');
+    expect(field.html()).not.toMatch(/IANA|[A-Z][a-z]+\/[A-Z]/);
+
+    await tzInput.setValue('不存在的地方');
+    expect(field.find('.tz-empty').text()).toBe('找不到符合的城市或國家');
+    await tzInput.setValue('台北');
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    expect(getDescribedByText(wrapper, tzInput.element)).toContain('請從清單中選擇出生地時區');
+    expect(field.html()).not.toMatch(/IANA|[A-Z][a-z]+\/[A-Z]/);
   });
 
   it('emits a schema-compliant BaziChartRequest for complete gregorian input without calling fetch', async () => {

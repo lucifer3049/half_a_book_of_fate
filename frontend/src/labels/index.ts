@@ -16,6 +16,7 @@ export * from './codes';
 export * from './datetime';
 export * from './errors';
 export * from './partial';
+export * from './timezones';
 
 const UNKNOWN_CODE = '？';
 

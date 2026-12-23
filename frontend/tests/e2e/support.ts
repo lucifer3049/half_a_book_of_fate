@@ -108,7 +108,7 @@ export async function fillBirthForm(page: Page, input: BirthInput): Promise<void
   } else if (input.time !== undefined) {
     await page.locator('#birth-time').fill(input.time);
   }
-  const timezone = page.getByRole('combobox', { name: '出生地時區（IANA）' });
+  const timezone = page.getByRole('combobox', { name: '出生地時區' });
   await timezone.fill(input.timezone);
   await timezone.press('Escape');
   if (input.longitude !== undefined) {
