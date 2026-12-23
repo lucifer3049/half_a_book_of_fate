@@ -2152,5 +2152,5 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 合併後收尾
 
-- **CODE-003**：依負責人要求整理。`CalendarError` 轉成 API 錯誤的程式只留一份，放在 `hbof.calendar.api.schemas.calendar_api_error`，兩個 router 共用；回應不變。先寫測試：檢查 router 不自行組裝 `ErrorDetails` 的 2 項為 Red，實作後轉綠；另 8 項固定兩個端點的錯誤細節，改前改後都通過。獨立審查 PASS WITH WARNINGS：以 4,804 組錯誤輸入比對新舊程式，結果一致，OpenAPI 輸出相同。它指出的兩個測試缺口已補（新增錯誤細節欄位時、以別名繞過檢查時，測試都會失敗）；兩份 `python-interface.md` 對匯入例外的用詞只提到序列化，是否補上錯誤轉換待負責人決定。
+- **CODE-003**：依負責人要求整理。`CalendarError` 轉成 API 錯誤的程式只留一份，放在 `hbof.calendar.api.schemas.calendar_api_error`，兩個 router 共用；回應不變。先寫測試：檢查 router 不自行組裝 `ErrorDetails` 的 2 項為 Red，實作後轉綠；另 8 項固定兩個端點的錯誤細節，改前改後都通過。獨立審查 PASS WITH WARNINGS：以 4,804 組錯誤輸入比對新舊程式，結果一致，OpenAPI 輸出相同。它指出的兩個測試缺口已補（新增錯誤細節欄位時、以別名繞過檢查時，測試都會失敗）；兩份 `python-interface.md` 對匯入例外的用詞原本只提到序列化，2026-12-23 專案負責人核准補上錯誤轉換；允許匯入的模組不變。
 - **`reviews/20261221-code-codex.md`**：Phase 6 期間的獨立審查報告，原本沒有提交，現補入。它只涵蓋 T094、T099、T100、T107，不屬於合併前審查，T184～T186 也沒有引用；報告的三個 P2 都是測試問題，對照目前的測試碼都已修正：流年改為逐盤檢查完整年份、凍結時鐘固定本地時區、合成案例距節交接至少 48 小時。

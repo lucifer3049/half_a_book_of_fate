@@ -54,7 +54,7 @@
 
 **區間與窗口上限**　`jie_interval_at` 將帶時區時刻正規化為 UTC，保留秒。查詢範圍為 001 對外值 `[1898 小寒, 2101 大雪)`，區間為 `[start_jie, end_jie)`，缺時區或越界拋 `ValueError`。測試兩端點與跨 1900、2100 年界。窗口依 001 `clock_window` 於當地 [start, end) 的每個 :00 秒列舉有效 UTC 對應，依絕對時刻去重及排序。A 一筆，B 一般 120 個讀數至多 240 筆，早、晚子各 60 個讀數至多 120 筆，C、D 每日 1,440 個讀數至多 2,880 筆。上限是兩個 fold 的保守界，不能截斷或補齊。全空窗口回 `CAL_NONEXISTENT_LOCAL_TIME`，見 Python 契約 §7。
 
-另允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的曆法結果序列化函式與 schema，讓八字回應內嵌的曆法段與 001 `/birth-moment` 回應逐欄一致（不重寫序列化）。這是唯一的匯入例外，強制方式見 R-01；兩份 OpenAPI 的組合與比對見 R-12。
+另允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的曆法結果序列化函式與 schema，讓八字回應內嵌的曆法段與 001 `/birth-moment` 回應逐欄一致（不重寫序列化）；2026-12-23 專案負責人核准增列同模組的錯誤轉換 `calendar_api_error`（CODE-003）。這是唯一的匯入例外，強制方式見 R-01；兩份 OpenAPI 的組合與比對見 R-12。
 
 **既有 001 測試的調整**（SPEC-002，裁決 2026-12-19）：`backend/tests/unit/calendar/test_public_interface.py:67` 斷言 001 契約 §1 匯入清單恰為 41 個名稱。OD-01 在該清單新增 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 後為 45 個，該行改為 45；原 41 個名稱以字面量清單保留並斷言仍全數在內，另斷言新增的恰為上述 4 個。比照 U-03、U-04，屬擴充而非放寬，經負責人核准（tasks 中緊接 001 契約修訂之後的測試任務）。
 

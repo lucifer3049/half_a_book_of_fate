@@ -8,7 +8,7 @@
 
 - 公開入口只有套件根 `hbof.bazi`。其他模組 `MUST` 只從 `hbof.bazi` 匯入；`MUST NOT` 匯入 `hbof.bazi.domain.*`、`hbof.bazi.application.*`、`hbof.bazi.api.*` 等內部路徑（僅 `hbof.main` 可匯入 `hbof.bazi.api` 掛載路由）。`hbof.bazi.*` 內部路徑的禁令由 AST 匯入邊界測試（`backend/tests/unit/test_architecture_boundaries.py`）強制執行；Ruff `TID251`（`banned-api`）維持只對 001 內部子模組的禁令，不為 `hbof.bazi.*` 新增 banned-api 項目（與下方 SPEC-005 例外第一點、research R-01、plan 一致；設計定案審查 SPEC-006，2026-12-19 核准）。
 - `hbof.bazi` 只依賴 `hbof.calendar` 的公開入口與 `hbof.shared`；`MUST NOT` 匯入 `hbof.calendar.domain.*`、`hbof.calendar.astronomy.*`、`hbof.calendar.timezone.*`、`hbof.calendar.application.*`、`hbof.calendar.data.*`。
-- **唯一跨模組 API Schema 例外（SPEC-005）**：僅允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的序列化模型，讓回應中的 `calendar` 區段與 001 `/birth-moment` 輸出完全一致（research R-02）。
+- **唯一跨模組 API Schema 例外（SPEC-005）**：僅允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 的序列化模型，讓回應中的 `calendar` 區段與 001 `/birth-moment` 輸出完全一致（research R-02）；以及 `CalendarError` 的錯誤轉換 `calendar_api_error`，讓八字端點的曆法錯誤與 001 相同（FR-004；2026-12-23 專案負責人核准，CODE-003）。
   - Ruff `TID251` 維持對 001 內部子模組的禁令，`MUST NOT` 對 `src/hbof/bazi/**` 設定套件層級豁免。涉及匯入者的八字模組邊界由 AST 測試依 R-01 限定，避免同時阻斷套件內部的合法匯入。
   - AST 邊界測試（`backend/tests/unit/test_architecture_boundaries.py`，原僅允許 `hbof.main` 匯入 `hbof.calendar.api`）須同步調整為：只放行 `hbof.bazi.api` → `hbof.calendar.api.schemas`（禁止匯入 `hbof.calendar.api.router` 或 `hbof.calendar.api` 其他符號），`hbof.bazi.domain` 與 `hbof.bazi.application` 嚴格隔離（不得匯入 `hbof.calendar.api.*` 或任何 HTTP／Pydantic 框架），並保留違規匯入 `router`、`domain` 與跨層匯入 `schemas` 的合成反例測試。
 - `hbof.bazi` 不讀環境變數、不碰資料庫或網路、不呼叫 LLM；`hbof.bazi.domain` 比照 `hbof.calendar.domain` 接受純淨性 AST 檢查。
