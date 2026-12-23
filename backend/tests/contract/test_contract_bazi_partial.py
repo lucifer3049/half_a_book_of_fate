@@ -61,7 +61,14 @@ Validator = Callable[[type[Any], str | bytes], Any]
 CHART_PATH: Final = "/api/v1/bazi/chart"
 BIRTH_MOMENT_PATH: Final = "/api/v1/calendar/birth-moment"
 CHART_KEYS: Final = frozenset(
-    {"result_kind", "calendar", "meta", "chart", "candidates"}
+    {
+        "result_kind",
+        "calendar",
+        "meta",
+        "chart",
+        "candidates",
+        "window_end_utc_offset",
+    }
 )
 SETTINGS: Final = AppSettings(
     env=Environment.DEVELOPMENT, rate_limit_per_minute=10_000, rate_limit_burst=10_000
@@ -228,6 +235,38 @@ def test_partial_grade_b_shichen_four_pillars_matches_contract(
     assert chart["geju"] is not None
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
+
+
+@pytest.mark.parametrize(
+    ("time", "expected"),
+    [
+        # 01:00 EDT to 03:00 EST: clocks went back at 02:00 (first Sunday of November).
+        pytest.param({"precision": "shichen", "branch": 1}, "-05:00", id="shichen"),
+        pytest.param({"precision": "unknown"}, "-05:00", id="unknown"),
+        pytest.param(
+            {"precision": "minute", "hour": 12, "minute": 0}, None, id="exact"
+        ),
+    ],
+)
+def test_window_end_offset_matches_contract(
+    client: TestClient,
+    response_validator: Validator,
+    time: dict[str, Any],
+    expected: str | None,
+) -> None:
+    """CODE-001: the top level carries it; the 001 section keeps the first offset."""
+    moment = {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 2024, "month": 11, "day": 3},
+        "time": time,
+        "timezone": "America/New_York",
+    }
+    body = _assert_200_contract(client, response_validator, moment)
+    assert set(body) == CHART_KEYS
+    assert body["window_end_utc_offset"] == expected
+    first_offset = "-05:00" if expected is None else "-04:00"
+    assert body["calendar"]["moment"]["utc_offset"] == first_offset
+    assert "window_end_utc_offset" not in body["calendar"]["moment"]
 
 
 def test_partial_grade_b_dst_ambiguous_hour_matches_contract(

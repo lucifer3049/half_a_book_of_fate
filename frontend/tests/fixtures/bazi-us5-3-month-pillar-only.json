@@ -467,5 +467,6 @@
       }
     ]
   },
-  "candidates": null
+  "candidates": null,
+  "window_end_utc_offset": "+11:00"
 }

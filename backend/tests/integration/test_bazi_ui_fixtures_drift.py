@@ -204,7 +204,14 @@ def test_committed_chart_fixture_format(name: str) -> None:
     assert b"\r" not in raw
     assert not raw.startswith(b"\xef\xbb\xbf")
     document = json.loads(raw.decode("utf-8"))
-    assert set(document) == {"result_kind", "calendar", "meta", "chart", "candidates"}
+    assert set(document) == {
+        "result_kind",
+        "calendar",
+        "meta",
+        "chart",
+        "candidates",
+        "window_end_utc_offset",
+    }
 
 
 def _pillar_labels(chart: dict[str, Any]) -> tuple[str | None, ...]:

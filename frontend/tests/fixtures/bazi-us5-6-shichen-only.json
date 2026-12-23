@@ -18352,5 +18352,6 @@
       }
     ]
   },
-  "candidates": null
+  "candidates": null,
+  "window_end_utc_offset": "+08:00"
 }

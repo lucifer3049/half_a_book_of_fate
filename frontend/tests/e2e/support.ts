@@ -8,6 +8,7 @@
  * - 部分命盤（素材範例「阿哲」）：1996-06-18、時辰不詳、Asia/Taipei、男（spec US5 #1）。
  * - 候選命盤（立春交接日）：2024-02-04、時辰不詳、Asia/Taipei、男（spec US5 #2）。
  * - 候選命盤（交接日當天時鐘調整）：1993-04-04、時辰不詳、America/New_York、男（合成，CODE-001）。
+ * - 只知時辰、時辰內時鐘調整：2024-11-03 丑時、America/New_York、男（合成，CODE-001）。
  * - 年界差異（立春前、春節後）：2025-01-30 12:00、Asia/Taipei、男（spec US7 #9）。
  * - 隱私金絲雀：privacy.spec.ts 自訂的可辨識合成資料。
  *
@@ -83,6 +84,15 @@ export const CASE_CLOCK_CHANGE_DAY: BirthInput = {
   month: '4',
   day: '4',
   unknownTime: true,
+  timezone: 'America/New_York',
+  gender: 'male',
+};
+
+export const CASE_SHICHEN_CLOCK_CHANGE: BirthInput = {
+  year: '2024',
+  month: '11',
+  day: '3',
+  shichen: '1',
   timezone: 'America/New_York',
   gender: 'male',
 };

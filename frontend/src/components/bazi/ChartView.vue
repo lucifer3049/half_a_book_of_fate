@@ -34,7 +34,11 @@ defineProps<ChartViewProps>();
       <strong>依舊設定</strong>：這張命盤還沒套用剛才的改動，正在重新排盤，完成後整張一起更換。
     </p>
     <CulturalNotice :notice-codes="response.meta.notice_codes" />
-    <BirthSummary :calendar="response.calendar" :gender="response.meta.gender" />
+    <BirthSummary
+      :calendar="response.calendar"
+      :window-end-utc-offset="response.window_end_utc_offset"
+      :gender="response.meta.gender"
+    />
 
     <ChartSections v-if="response.chart" :chart="response.chart" :calendar="response.calendar" />
     <CandidateCharts

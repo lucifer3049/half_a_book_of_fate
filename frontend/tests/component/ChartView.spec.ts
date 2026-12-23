@@ -88,6 +88,7 @@ describe('ChartView（T118）', () => {
     const wrapper = mountChart(DEFAULT);
     const chart = DEFAULT.chart!;
     expect(wrapper.findComponent(BirthSummary).props('calendar')).toEqual(DEFAULT.calendar);
+    expect(wrapper.findComponent(BirthSummary).props('windowEndUtcOffset')).toBeNull();
     expect(wrapper.findComponent(PillarsTable).props('pillars')).toEqual(chart.pillars);
     expect(wrapper.findComponent(DayMasterRoots).props('dayMasterRoots')).toEqual(
       chart.day_master_roots,

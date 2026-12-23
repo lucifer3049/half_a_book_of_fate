@@ -872,3 +872,5 @@ class BaziChartResult:
     meta: BaziMeta
     chart: BaziChart | None
     candidates: tuple[ChartCandidate, ChartCandidate] | None
+    # `±HH:MM[:SS]` at the last real minute of the birth window; None for an exact time.
+    window_end_utc_offset: str | None

@@ -1948,6 +1948,7 @@ class BaziChartResponse(BaseModel):
     candidates: (
         Annotated[list[ChartCandidate], Field(min_length=2, max_length=2)] | None
     )
+    window_end_utc_offset: UtcOffset | None
 
     @classmethod
     def from_domain(cls, value: domain.BaziChartResult) -> Self:
@@ -1960,6 +1961,11 @@ class BaziChartResponse(BaseModel):
                 None
                 if value.candidates is None
                 else [ChartCandidate.from_domain(c) for c in value.candidates]
+            ),
+            window_end_utc_offset=(
+                None
+                if value.window_end_utc_offset is None
+                else UtcOffset(value.window_end_utc_offset)
             ),
         )
 

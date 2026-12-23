@@ -33,7 +33,16 @@ from tests.contract.conftest import load_bazi_contract, validate_response_body
 
 CHART_PATH = "/api/v1/bazi/chart"
 ALLOWED_ORIGIN = "https://app.example.com"
-CHART_KEYS = frozenset({"result_kind", "calendar", "meta", "chart", "candidates"})
+CHART_KEYS = frozenset(
+    {
+        "result_kind",
+        "calendar",
+        "meta",
+        "chart",
+        "candidates",
+        "window_end_utc_offset",
+    }
+)
 CANARY_TZ = "Mars/Canary_9a8b"
 CANARY_KEY = "zz_canary_unknown_7e4c"
 

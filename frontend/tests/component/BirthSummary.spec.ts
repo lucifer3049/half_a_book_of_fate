@@ -10,7 +10,8 @@
  * 無法判定時附原因。US5 合成 fixture（tasks T145）的可能時段就是輸入的當地整日或時辰（未時
  * 13:00～15:00）；帶秒與負的偏移為複本改值，手算見各列註解。
  *
- * CODE-001：當日時鐘有調整時，整日仍寫成當地的整個民用日（001 data-model §2.3：等級 C、D 的時段是
+ * CODE-001：「只知時辰」的終點用後端的 `window_end_utc_offset` 改寫（負責人 2026-12-23 核准）；
+ * 當日時鐘有調整時，整日仍寫成當地的整個民用日（001 data-model §2.3：等級 C、D 的時段是
  * 整個民用日）。起訖 UTC 時刻由各地公布的時鐘規則手算，見各列註解。
  */
 import { mount } from '@vue/test-utils';
@@ -45,6 +46,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     const wrapper = mount(BirthSummary, {
       props: {
         calendar: defaultFixture.calendar,
+        windowEndUtcOffset: null,
         gender: defaultFixture.meta.gender,
       },
     });
@@ -97,6 +99,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     const wrapper = mount(BirthSummary, {
       props: {
         calendar: clonedCalendar,
+        windowEndUtcOffset: null,
       },
     });
 
@@ -117,6 +120,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     const wrapper = mount(BirthSummary, {
       props: {
         calendar: clonedCalendar,
+        windowEndUtcOffset: null,
         gender: lateZiFixture.meta.gender,
       },
     });
@@ -132,6 +136,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     const wrapper = mount(BirthSummary, {
       props: {
         calendar: defaultFixture.calendar,
+        windowEndUtcOffset: null,
         gender: defaultFixture.meta.gender,
       },
     });
@@ -150,15 +155,16 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
     vi.unstubAllEnvs();
   });
 
-  function mountSummary(calendar: CalendarResult) {
-    return mount(BirthSummary, { props: { calendar } });
+  /** 終點的偏移預設與起點相同：時段內時鐘沒有調整。 */
+  function mountSummary(calendar: CalendarResult, windowEndUtcOffset = calendar.moment.utc_offset) {
+    return mount(BirthSummary, { props: { calendar, windowEndUtcOffset } });
   }
 
   /** 同一段文字在各種裝置時區都成立；不得殘留 UTC 記法。 */
-  function expectWindow(calendar: CalendarResult, window: string): void {
+  function expectWindow(calendar: CalendarResult, window: string, endOffset?: string): void {
     for (const timezone of Object.keys(DEVICE_TIMEZONES) as (keyof typeof DEVICE_TIMEZONES)[]) {
       setDeviceTimezone(timezone);
-      const text = factOf(mountSummary(calendar), '國曆時刻').text();
+      const text = factOf(mountSummary(calendar, endOffset), '國曆時刻').text();
       expect(squash(text), timezone).toContain(squash(window));
       expect(text, timezone).not.toMatch(/\dT\d|\dZ/);
     }
@@ -194,9 +200,10 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
   const CLOCK_CHANGE_NOTE = '當日時鐘有調整，偏移為時段開始時';
 
   it('紐約 1993-04-04 撥快：整日寫到次日 00:00，並註明偏移只代表起點', () => {
-    const { calendar } = loadFixture(CLOCK_CHANGE_DAY.fixture);
-    expectWindow(calendar, '1993-04-04 00:00 ～ 1993-04-05 00:00');
-    const fact = factOf(mountSummary(calendar), '國曆時刻');
+    const { calendar, window_end_utc_offset: endOffset } = loadFixture(CLOCK_CHANGE_DAY.fixture);
+    expect(endOffset).toBe('-04:00');
+    expectWindow(calendar, '1993-04-04 00:00 ～ 1993-04-05 00:00', '-04:00');
+    const fact = factOf(mountSummary(calendar, '-04:00'), '國曆時刻');
     expectText(fact, 'UTC-05:00');
     expectText(fact, CLOCK_CHANGE_NOTE);
   });
@@ -208,6 +215,7 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
       offset: '-05:00',
       start: '2024-03-10T05:00:00Z',
       end: '2024-03-11T04:00:00Z',
+      endOffset: '-04:00',
       window: '2024-03-10 00:00 ～ 2024-03-11 00:00',
     },
     {
@@ -216,6 +224,7 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
       offset: '-04:00',
       start: '2024-11-03T04:00:00Z',
       end: '2024-11-04T05:00:00Z',
+      endOffset: '-05:00',
       window: '2024-11-03 00:00 ～ 2024-11-04 00:00',
     },
     {
@@ -224,17 +233,55 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
       offset: '+09:00',
       start: '1945-09-20T15:00:00Z',
       end: '1945-09-21T16:00:00Z',
+      endOffset: '+08:00',
       window: '1945-09-21 00:00 ～ 1945-09-22 00:00',
     },
-  ])('$name：寫整個民用日並註明偏移（合成）', ({ offset, start, end, window }) => {
+  ])('$name：寫整個民用日並註明偏移（合成）', ({ offset, start, end, endOffset, window }) => {
     const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
     Object.assign(calendar.moment, {
       utc_offset: offset,
       window_start_utc: start,
       window_end_utc: end,
     });
-    expectWindow(calendar, window);
-    expectText(factOf(mountSummary(calendar), '國曆時刻'), CLOCK_CHANGE_NOTE);
+    expectWindow(calendar, window, endOffset);
+    expectText(factOf(mountSummary(calendar, endOffset), '國曆時刻'), CLOCK_CHANGE_NOTE);
+  });
+
+  it.each([
+    {
+      name: '紐約 2024-11-03 丑時，02:00 撥慢',
+      // 01:00 UTC-4 ＝ 05:00Z；03:00 UTC-5 ＝ 08:00Z。用起點偏移會寫成 04:00。
+      start: { offset: '-04:00', utc: '2024-11-03T05:00:00Z' },
+      end: { offset: '-05:00', utc: '2024-11-03T08:00:00Z' },
+      window: '2024-11-03 01:00 ～ 2024-11-03 03:00',
+      noted: true,
+    },
+    {
+      name: '紐約 2024-03-10 丑時，02:00 撥快',
+      // 沒有 02:00–02:59，最後一分鐘是 01:59 UTC-5；終點 07:00Z。
+      start: { offset: '-05:00', utc: '2024-03-10T06:00:00Z' },
+      end: { offset: '-05:00', utc: '2024-03-10T07:00:00Z' },
+      window: '2024-03-10 01:00 ～ 2024-03-10 02:00',
+      noted: false,
+    },
+    {
+      name: '倫敦 2024-03-31 早子時，終點當下撥快',
+      // 最後一分鐘是 00:59 UTC+0；終點 01:00Z，不寫成 02:00。
+      start: { offset: '+00:00', utc: '2024-03-31T00:00:00Z' },
+      end: { offset: '+00:00', utc: '2024-03-31T01:00:00Z' },
+      window: '2024-03-31 00:00 ～ 2024-03-31 01:00',
+      noted: false,
+    },
+  ])('只知時辰，$name：終點寫當地鐘錶時刻（合成）', ({ start, end, window, noted }) => {
+    const { calendar } = loadFixture(SHICHEN_ONLY.fixture);
+    Object.assign(calendar.moment, {
+      utc_offset: start.offset,
+      window_start_utc: start.utc,
+      window_end_utc: end.utc,
+    });
+    expectWindow(calendar, window, end.offset);
+    const fact = factOf(mountSummary(calendar, end.offset), '國曆時刻');
+    (noted ? expectText : expectNoText)(fact, CLOCK_CHANGE_NOTE);
   });
 
   it('午夜撥快：從當日第一個存在的時刻寫起，時段內沒有調整就不加註（合成）', () => {

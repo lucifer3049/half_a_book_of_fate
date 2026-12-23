@@ -19093,5 +19093,6 @@
     ],
     "undetermined_fields": []
   },
-  "candidates": null
+  "candidates": null,
+  "window_end_utc_offset": null
 }

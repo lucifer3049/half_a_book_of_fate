@@ -365,6 +365,9 @@
 | `meta` | `BaziMeta` | |
 | `chart` | `BaziChart \| null` | `result_kind = chart` 時有值，否則 `null` |
 | `candidates` | `[ChartCandidate] \| null` | `result_kind = candidates` 時恰 2 筆（`before_transition`、`after_transition` 依序），否則 `null`；頂層不選任何一張（SC-007） |
+| `window_end_utc_offset` | `UtcOffset \| null` | 可能時段最後一個真實分鐘生效的總偏移（含 DST）；精確時刻（等級 A）為 `null`（專案負責人 2026-12-23 核准增補，CODE-001） |
+
+`window_end_utc_offset` 取自 `CalendarService.moment_instants` 的最後一筆（鐘面讀數與 UTC 時刻之差），用來把 `calendar.moment.window_end_utc` 寫成當地鐘錶時刻；`calendar.moment.utc_offset` 只代表窗口起點。終點不含在時段內，所以 `MUST NOT` 取終點當下的偏移：倫敦 2024-03-31 早子時的終點 01:00Z 正好撥快，應寫 01:00，不是 02:00。例：紐約 2024-11-03 丑時為 `-05:00`（01:00～03:00）；紐約 2024-03-10 丑時沒有 02:00–02:59，為 `-05:00`（01:00～02:00）。
 
 ### 2.5 `BaziChart`（命盤，FR-006–FR-049）
 

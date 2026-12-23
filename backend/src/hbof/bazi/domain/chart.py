@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Iterator, Mapping
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Final
 
@@ -330,6 +330,26 @@ def extend_boundary_flags(
     )
 
 
+def _utc_offset(minute: MomentInstant) -> timedelta:
+    """The UTC offset in effect at a real minute of the window."""
+    return minute.clock_local - minute.instant_utc.replace(tzinfo=None)
+
+
+def _window_end_utc_offset(
+    calendar_result: CalendarResult, minutes: tuple[MomentInstant, ...]
+) -> str | None:
+    """The offset at the last real minute of the window, None for an exact time.
+
+    Not the offset at the exclusive end: clocks that change exactly there would turn
+    its reading into one the window never reaches (CODE-001).
+    """
+    if calendar_result.moment.window_end_utc is None:
+        return None
+    last = minutes[-1]
+    clock = last.clock_local.replace(tzinfo=timezone(_utc_offset(last)))
+    return f"{clock:%:z}"
+
+
 def _clock_local(instant_utc: datetime, minutes: tuple[MomentInstant, ...]) -> datetime:
     """`instant_utc` as local clocks read it, with the offset in effect (CODE-001).
 
@@ -340,9 +360,7 @@ def _clock_local(instant_utc: datetime, minutes: tuple[MomentInstant, ...]) -> d
     earlier = [minute for minute in minutes if minute.instant_utc <= instant_utc]
     if not earlier:
         raise ValueError("a transition needs a real minute of its window before it")
-    last = earlier[-1]
-    offset = last.clock_local - last.instant_utc.replace(tzinfo=None)
-    return instant_utc.astimezone(timezone(offset))
+    return instant_utc.astimezone(timezone(_utc_offset(earlier[-1])))
 
 
 def assemble_bazi_chart(
@@ -410,6 +428,7 @@ def assemble_bazi_chart(
         ),
         chart=chart,
         candidates=candidates,
+        window_end_utc_offset=_window_end_utc_offset(calendar_result, instants),
     )
 
 

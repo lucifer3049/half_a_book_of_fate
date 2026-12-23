@@ -1502,6 +1502,8 @@ export interface components {
             meta: components["schemas"]["BaziMeta"];
             chart: components["schemas"]["BaziChart"] | null;
             candidates: components["schemas"]["ChartCandidate"][] | null;
+            /** @description 可能時段最後一個真實分鐘生效的總偏移（含 DST），用來把 `calendar.moment.window_end_utc` 寫成當地鐘錶時刻；精確時刻（calendar.moment.kind=instant）為 null。不取終點當下的偏移，因為終點不含在時段內（專案負責人 2026-12-23 核准增補，CODE-001） */
+            window_end_utc_offset: components["schemas"]["UtcOffset"] | null;
         };
         /** @description 虛歲或西元年起訖。兩界取交運前後的邊界標籤，終界時刻不屬本段。 */
         IntegerSpan: {

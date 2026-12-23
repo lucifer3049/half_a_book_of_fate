@@ -11,6 +11,7 @@ import {
   CASE_CLOCK_CHANGE_DAY,
   CASE_LATE_ZI,
   CASE_LICHUN_DAY,
+  CASE_SHICHEN_CLOCK_CHANGE,
   CASE_YEAR_BOUNDARY,
   CHART_TIMEOUT,
   appliedSetting,
@@ -442,6 +443,18 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expectText(
       chartView(page).locator('section.birth-summary'),
       '1993-04-04 00:00 ～ 1993-04-05 00:00',
+    );
+  });
+
+  test('CODE-001：只知時辰且時辰內時鐘撥慢 → 可能時段的終點是當地鐘錶時刻', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_SHICHEN_CLOCK_CHANGE);
+    await submitAndWaitForChart(page);
+    // 紐約 2024-11-03 02:00 由 UTC-04:00 撥慢為 UTC-05:00；丑時到 03:00 為止。
+    await expectText(
+      chartView(page).locator('section.birth-summary'),
+      '2024-11-03 01:00 ～ 2024-11-03 03:00',
+      '當日時鐘有調整，偏移為時段開始時',
     );
   });
 

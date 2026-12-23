@@ -84,9 +84,12 @@ class BaziChartResult:
     meta: BaziMeta
     chart: BaziChart | None                   # result_kind == "chart" 時有值
     candidates: tuple[ChartCandidate, ChartCandidate] | None  # before_transition, after_transition
+    window_end_utc_offset: str | None         # 可能時段最後一個真實分鐘的偏移；精確時刻為 None
 ```
 
 `ChartCandidate.transition` 有三個欄位：`term_code`（`SolarTermCode`）、`instant_utc`（tz-aware UTC），以及 `clock_local`（tz-aware，交接當下出生地鐘錶的讀數，帶當時生效的偏移；專案負責人 2026-12-23 核准增補，CODE-001）。HTTP 回應由 `clock_local` 輸出 `clock_local` 與 `utc_offset` 兩個字串（data-model §2.24）。
+
+`window_end_utc_offset` 格式為 `±HH:MM[:SS]`，與 `CalendarResult.moment.utc_offset` 相同（專案負責人 2026-12-23 核准增補，CODE-001；定義見 data-model §2.4）。
 
 欄位結構見 data-model §2.3–§2.27。`chart` 與 `candidates` 恰有一個非 `None`。
 
