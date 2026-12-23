@@ -2117,3 +2117,4 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 - **T180**（子代理執行）：Trivy 0.77.0 掃描 0 個弱點。`compose` 以暫時的 port 覆寫啟動（8000、8080 被其他程式占用），其餘設定不變：`/`、`/bazi` 回 200，`id -u` 為 101，`nginx -t` 通過，三個安全標頭在 200、301、403、404、504 都有；經 nginx 排盤 200，外部 Origin 回 403，偽造的 `X-Forwarded-For`、`X-Forwarded-Proto` 被覆寫；瀏覽器主控台沒有 CSP 違規。
 - **T180 的日誌**：沒有 `Read-only file system` 錯誤；映像啟動腳本有一行 `info: can not modify … (read-only file system?)`，是略過選用的 IPv6 設定，不影響運作。
 - **已知限制**：compose 沒有設定 `HBOF_TRUSTED_PROXIES`，經 8080 的請求共用同一個限流桶。前端映像的套件版本隨建置日期改變。
+- **T182 發現並修正**：本機啟動指令（`run-dev.mjs`、Playwright 設定、001 與 002 的 quickstart）缺 `--no-proxy-headers`。Uvicorn 預設採信來自 127.0.0.1 的 `X-Forwarded-For`，實測偽造標頭可繞過限流；加上參數後，偽造標頭與一般請求同樣回 429。容器映像原本就有此參數，不受影響。002 quickstart §5 另補上漏列的 `HBOF_EPHEMERIS_PATH`。修正後 E2E 52／52 通過。

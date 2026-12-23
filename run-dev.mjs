@@ -96,7 +96,7 @@ if (!existsSync(ephemeris)) {
 }
 
 console.log('==> 啟動後端');
-const uvicornArgs = `hbof.main:app --host ${HOST} --port ${BACKEND_PORT} --no-access-log --reload --reload-dir src`;
+const uvicornArgs = `hbof.main:app --host ${HOST} --port ${BACKEND_PORT} --no-access-log --no-proxy-headers --reload --reload-dir src`;
 start('後端', 'uv', ['run', '--no-sync', 'uvicorn', ...uvicornArgs.split(' ')], {
   cwd: backendDir,
   env: {

@@ -75,7 +75,7 @@ uv run pytest                     # 全部（perf 預設排除）
 ```powershell
 $env:HBOF_ENV = "development"
 $env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
-uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
+uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
 > 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production` 與 `HBOF_TRUSTED_PROXIES`（由應用層單一 `TrustedProxyMiddleware` 解析，不啟用 Uvicorn `--proxy-headers`；啟用 HTTPS guard 與 HSTS）。

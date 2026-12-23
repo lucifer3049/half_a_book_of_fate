@@ -121,7 +121,8 @@ Set-Location ..
 Set-Location backend
 $env:HBOF_ENV = "development"
 $env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
-uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
+$env:HBOF_EPHEMERIS_PATH = (Resolve-Path .cache/ephemeris/de440s.bsp)
+uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 
 # 終端機 2：前端（Vite proxy 把 /api 轉到 127.0.0.1:8000）
 Set-Location frontend

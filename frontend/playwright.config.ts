@@ -32,7 +32,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log',
+      command:
+        'uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers',
       cwd: '../backend',
       url: `${BACKEND_ORIGIN}/healthz`,
       reuseExistingServer: false,
