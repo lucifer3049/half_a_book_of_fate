@@ -1339,7 +1339,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 檢查 WebP 遮罩與水墨視覺。
   - 結果只記實際觀察，不得推定。
   - 〔SC-017；OD-03；FR-067〕
-- [ ] T183 撰寫 `specs/002-bazi-chart/verification-report.md`，內容包括：
+- [x] T183 撰寫 `specs/002-bazi-chart/verification-report.md`，內容包括：
   - SC-001～SC-021 逐項的證據（測試檔、執行指令、結果）。
   - plan「核准條件與驗收項目」中 OD-01～05、OD-08 每一條的證據；OD-06、07 的結果。
   - 本檔的 Red／Green 紀錄摘要、人工檢查紀錄、依賴稽核結果與 lockfile 雜湊。
@@ -1350,7 +1350,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 〔憲法「審查關卡」〕
 - [x] T185 以 `sdd-review` 的 qa 角色獨立審查測試與資安，涵蓋紅燈紀錄真實性、預期值來源、隱私與安全標頭，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 〔憲法「審查關卡」〕
-- [ ] T186 以 `sdd-review` 的 coordinator 角色整合 T184、T185 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
+- [x] T186 以 `sdd-review` 的 coordinator 角色整合 T184、T185 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 有阻擋項時，回到對應任務修正並重跑 T181。
 - [ ] T187 🔒 專案負責人核准合併。⛔ 未核准不得合併到 main。
 
@@ -2064,7 +2064,7 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 
 留給 T170：等級 C 要逐分鐘查節氣，熱快取 p50 約 0.23 秒（等級 A 約 0.04 秒）。各等級 24 筆抽測，冷快取 p95 為等級 A 0.94 秒、等級 C 0.85 秒，接近 SC-011 的 1 秒，量測須包含等級 C 與候選命盤。
 
-發現但不在本 Phase 處理：001 以 Python `zoneinfo` 的 `dst()` 反推標準時，遇雙重夏令時間會差一小時。`Europe/London` 1944-07-02 00:30 的 UTC 是前一日 22:30，應為丙寅日亥時，001 給丁卯日子時。待另開修正。
+發現但不在本 Phase 處理：001 以 Python `zoneinfo` 的 `dst()` 反推標準時，遇雙重夏令時間會差一小時。`Europe/London` 1944-07-02 00:30 的 UTC 是前一日 22:30，應為丙寅日亥時，001 給丁卯日子時。待另開修正（已於 2026-12-23 隨 QA-001 修正，見「審查後裁決」）。
 
 ## Phase 9（US7）裁決與紀錄（2026-12-23）
 
@@ -2143,3 +2143,5 @@ T184 結論 PASS WITH WARNINGS，T185 結論 FAIL（QA-001）。負責人裁決�
 既有測試只改了三類斷言，沒有放寬：版本字串 1.0.0 → 1.0.1；新增欄位造成的完整鍵集合與測試輸入；`frontend-ci` 新增的觸發與 job。
 
 T185 複審（`reviews/20261223-qa-claude-2.md`）：QA-001～QA-003 已關閉，結論 PASS WITH WARNINGS。兩個新的 P3 已補：`ChartView.spec.ts` 增加有偏移值的案例（把該屬性寫死為 null 時會失敗）；三處「維持 1.0.0」的敘述加註後來升版。
+
+T186 最終裁決（`reviews/20261223-coordinator-claude.md`）：APPROVED WITH WARNINGS，沒有阻擋開 PR 的問題。它指出驗收報告四處寫錯或過時的敘述（R-009），已更正。T183 的報告在 NVDA 與 CI 結果出來後再補上。

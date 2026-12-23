@@ -2,7 +2,7 @@
 
 - 任務：T183。日期：2026-12-23。分支：`002-phase10-polish`。
 - 原則：只記錄實際執行的指令與輸出。沒有執行或沒有完成的項目照實標示。
-- **尚未完成**：NVDA 人工檢查（T182，等專案負責人操作）、獨立審查（T184～T186）、合併核准（T187）、GitHub CI。
+- **尚未完成**：NVDA 人工檢查（T182，等專案負責人操作）、合併核准（T187）、GitHub CI。獨立審查（T184～T186）已完成，最終裁決見 [T186 報告](reviews/20261223-coordinator-claude.md)。
 
 ## 1. 環境
 
@@ -51,7 +51,7 @@
 | SC-009 | `integration/test_log_redaction.py`（37） | 走查期間的伺服器日誌，出生日期、性別、偽造 IP 出現 0 次 | 通過 |
 | SC-010 | `contract/test_contract_bazi_content.py`（65） | 程式碼審查見 [T184 報告](reviews/20261223-code-claude.md) | 通過（T184 審查確認沒有旺衰、喜忌、吉凶或 LLM 路徑） |
 | SC-011 | `perf/test_bazi_latency.py`（2） | p95：冷快取 511.44 ms、熱快取 258.25 ms | 通過 |
-| SC-012 | `integration/test_bazi_http_service_parity.py`（7）、`test_http_security.py`（135）、`unit/shared/http/`（74） | 4,096 bytes 回 200、4,097 回 413；八字超限時曆法端點仍回 200 | 通過 |
+| SC-012 | `integration/test_bazi_http_service_parity.py`（7）、`test_http_security.py`（135）、`unit/shared/http/`（128） | 4,096 bytes 回 200、4,097 回 413；八字超限時曆法端點仍回 200 | 通過 |
 | SC-013 | `unit/bazi/test_geju_names.py`、`test_geju_zaqi.py`（25）、`test_cong_evaluation.py`（39）、`test_cong_evidence.py`（26）、`test_huaqi_evaluation.py`（20） | — | 通過 |
 | SC-014 | `unit/bazi/test_liunian_events.py`（31）、`test_liunian_segments.py`（12） | 2006、1994 年的事件在頁面上相符 | 通過 |
 | SC-015 | `frontend/tests/component/`（666，含 `requirements-map.spec.ts`） | — | 通過 |
@@ -146,12 +146,12 @@ CODE-003（兩處重複的錯誤轉換）留待之後整理。
 ## 9. 測試資料（FR-052）
 
 - 交叉比對的 520 組由固定規則產生，來源與規則記在 `bazi_cases_shouxing.provenance.json`。
-- 其餘 fixture 是素材案例或合成輸入，由 `reference/test_bazi_fixture_provenance.py`（151）檢查。
+- 其餘 fixture 是素材案例或合成輸入，由 `reference/test_bazi_fixture_provenance.py`（153）檢查。
 - 走查只用素材案例與 quickstart 的輸入。
 
 ## 10. 已知限制
 
 - `compose.yaml` 沒有設定 `HBOF_TRUSTED_PROXIES`，經 nginx 的請求共用一個限流額度。只影響本機開發。
 - 前端映像的套件版本隨建置日期改變，基底映像由 digest 固定。
-- 001 的二戰雙重夏令時間問題（Europe/London 1944-07-02）不在本次範圍，待另外修正。
+- 沒有在 Firefox、Safari 確認瀏覽器是否會記住表單內容。
 - 只有 GitHub 能確認：`frontend-ci` 在 Ubuntu 的完整執行、exhaustive 在 CI 的耗時、CodeQL 的 TypeScript 分析。
