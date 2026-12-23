@@ -1,5 +1,5 @@
 /**
- * 無障礙（tasks T121、T147；FR-067；SC-017；US4 #8、US5 #7、#8）。
+ * 無障礙（tasks T121、T147、T161；FR-067；SC-017；US4 #8、US5 #7、#8）。
  * - axe 掃描空白表單、表單錯誤、完整命盤、部分命盤、候選命盤、錯誤畫面六種狀態，
  *   critical／serious 違規為 0。
  * - 只用鍵盤完成「填表 → 送出 → 切換步數 → 檢視流年」，焦點可見、依 DOM 順序前進，
@@ -13,14 +13,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
+  appliedSetting,
   candidateChart,
   chartView,
   errorPanel,
   fillBirthForm,
+  holdNextChartRequest,
   liunianDetail,
   openBaziPage,
+  previousSettingsNote,
   readDayunSteps,
   showCandidateCharts,
   showPartialChart,
@@ -275,6 +279,38 @@ test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年',
     type: 'focus-path',
     description: steps.map((step) => step.description).join(' → '),
   });
+  expectFocusOk(steps);
+});
+
+test('US7 #9、#10：只用鍵盤切換年界，焦點留在選單；舊命盤標示期間與換上後 axe 都沒有違規', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_YEAR_BOUNDARY);
+  await submitAndWaitForChart(page);
+
+  // 剛按過「排出八字」，設定在它前面，往回走。
+  expectFocusOk(await tabTo(page, 'summary.adv-summary', 'Shift+Tab'), -1);
+  await page.keyboard.press('Enter');
+  const steps: FocusInfo[] = [];
+  steps.push(...(await tabTo(page, '#calendar-year-boundary')));
+  const select = page.locator('#calendar-year-boundary');
+  const held = await holdNextChartRequest(page);
+  await page.keyboard.press('ArrowDown');
+  await expect(select).toHaveValue('lunar_new_year');
+  await expect(previousSettingsNote(page)).toBeVisible();
+  await expect(select).toBeFocused();
+  expect(await blockingViolations(page)).toEqual([]);
+
+  held.release();
+  await expect(appliedSetting(page, '年界')).toHaveText('農曆正月初一換年', {
+    timeout: CHART_TIMEOUT,
+  });
+  await expect(select).toBeFocused();
+  expect(await blockingViolations(page)).toEqual([]);
+
+  // 其餘設定也都能以 Tab 依序走到，焦點可見。
+  steps.push(...(await tabTo(page, '#bazi-tiande-zhongyue')));
   expectFocusOk(steps);
 });
 

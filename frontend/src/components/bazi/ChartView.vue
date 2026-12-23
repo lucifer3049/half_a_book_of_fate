@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 命盤總覽（tasks T133、T149；FR-055、FR-058、FR-064、FR-067、FR-068）。
+ * 命盤總覽（tasks T133、T149、T163；FR-055、FR-058、FR-063、FR-064、FR-067、FR-068）。
  * 把後端回應原樣分派給各區塊元件，只排版、不計算；不呈現日主強弱、用神、喜忌、
  * 成敗或任何解讀段落（FR-059）。傳統文化提示固定顯示在命盤旁；出生資料摘要與版本摘要
- * 屬於整個排盤結果，候選命盤時也只出現一次。
+ * 屬於整個排盤結果，候選命盤時也只出現一次。以新設定重新排盤時，`previousSettings` 讓整張
+ * 命盤標明「依舊設定」，內容不動。
  */
 import type { components } from '../../api/schema.gen';
 import BirthSummary from './BirthSummary.vue';
@@ -15,13 +16,23 @@ import VersionSummary from './VersionSummary.vue';
 
 export interface ChartViewProps {
   response: components['schemas']['BaziChartResponse'];
+  /** 正在以新設定重新排盤，這張是依舊設定排出的。 */
+  previousSettings?: boolean;
 }
 
 defineProps<ChartViewProps>();
 </script>
 
 <template>
-  <div class="chart-view">
+  <div class="chart-view" :aria-busy="previousSettings ? 'true' : undefined">
+    <!-- 開始與完成由頁面的 aria-live 區域宣告，這裡只供閱讀。 -->
+    <p
+      v-if="previousSettings"
+      class="notice-box chart-view__previous wrap-by-clause"
+      data-testid="previous-settings-note"
+    >
+      <strong>依舊設定</strong>：這張命盤還沒套用剛才的改動，正在重新排盤，完成後整張一起更換。
+    </p>
     <CulturalNotice :notice-codes="response.meta.notice_codes" />
     <BirthSummary :calendar="response.calendar" :gender="response.meta.gender" />
 
@@ -45,5 +56,12 @@ defineProps<ChartViewProps>();
   min-width: 0;
   /* 末行不留單字。 */
   text-wrap: pretty;
+}
+
+/* 在命盤中段切換設定時也看得到；蓋在候選命盤的固定列（z-index 3）之上。 */
+.chart-view__previous {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
 }
 </style>

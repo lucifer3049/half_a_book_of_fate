@@ -889,7 +889,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 載入完成與錯誤以 `aria-live` 宣告。
   - US4 #4：畫面沒有日主強弱、用神、喜忌、成敗或解讀段落。
   - 〔FR-058、FR-059、FR-061、FR-064、FR-066、FR-067；SC-015；US4 #4、#7〕
-- [ ] T119 [P] [US4] 建立 `frontend/tests/requirements-map.ts`，並撰寫 `frontend/tests/component/requirements-map.spec.ts`。
+- [x] T119 [P] [US4] 建立 `frontend/tests/requirements-map.ts`，並撰寫 `frontend/tests/component/requirements-map.spec.ts`。
   - 對照表列出 SC-015 的每個區塊與互動，以及對應的測試檔（含 US5、US7 會補上的項目，先標為待補）。
   - spec 檢查每一列指向的檔案都存在，且沒有「待補」殘留。這項在 US7 結束時才全綠，期間的紅燈須如實記錄。
   - 〔SC-015；R-18〕
@@ -1136,7 +1136,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 >
 > 其餘案例 `MUST` 為 Red。
 
-- [ ] T151 [P] [US7] 撰寫 `backend/tests/unit/bazi/test_settings_effects.py`。
+- [x] T151 [P] [US7] 撰寫 `backend/tests/unit/bazi/test_settings_effects.py`。
   - 每個替代設定與預設排出的整盤 JSON 相比，差異路徑集合只能落在 spec 指明的受影響欄位（字面量清單）。
   - 版本摘要會改變，`settings_applied` 反映新值。
   - 涵蓋情境：
@@ -1150,37 +1150,37 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 午未合化化火（`wu_wei_combination=fire`）：含午未六合的合成命盤，該筆 `transform_element_candidate` 由預設的土改為火；成化狀態、其他關係與其餘欄位不變（data-model §1.6、§1.18；SPEC-003）。
     - US7 #11：天德四仲月的替代取法。
   - 〔FR-009、FR-010、FR-016、FR-019、FR-040、FR-041；SC-002；US7 #2–#7、#11；SPEC-003〕
-- [ ] T152 [P] [US7] 撰寫 `backend/tests/reference/test_bazi_settings_reference.py`（`reference` marker）。
+- [x] T152 [P] [US7] 撰寫 `backend/tests/reference/test_bazi_settings_reference.py`（`reference` marker）。
   - US7 #1：2024-02-10 23:30 晚子時設為不進日，日柱甲辰、時柱甲子、日主甲，所有衍生欄位依新日主重算。
   - US7 #9：2025-01-30 12:00，預設為甲辰、丁丑、順行，並帶 `YEAR_BOUNDARY_DIFFERS`；改為農曆年界後為乙巳、丁丑、逆行。
   - US7 #12：2024 立春（2 月 4 日 16:27，UTC+8）前後各 1 分鐘，兩種年界下的年柱、月柱與大運方向；預期值由 `solar_terms.csv` 推得。
   - 〔FR-003、FR-040；SC-005；US7 #1、#9、#12；R-13〕
-- [ ] T153 [P] [US7] 撰寫 `backend/tests/contract/test_contract_bazi_settings.py`，以 HTTP 驗證。
+- [x] T153 [P] [US7] 撰寫 `backend/tests/contract/test_contract_bazi_settings.py`，以 HTTP 驗證。
   - US7 #8：小運「顯示」、伏吟範圍「僅行運伏吟」、學堂「只看支放寬版」、詞館「日干臨官支」推導，皆回 422 `BAZI_UNKNOWN_RULE_SETTING`。
   - `calendar_settings.lunar_table_basis = "utc_plus_9"` 回 `CAL_UNKNOWN_RULE_SETTING`（原樣透傳）。
   - 多個錯誤時依鍵名字母序回第一個；未知鍵以 `<unknown>` 遮蔽。
   - 〔FR-040、FR-050；SC-008；US7 #8；R-05〕
-- [ ] T154 [US7] 確認後端 Red。
+- [x] T154 [US7] 確認後端 Red。
   - 替代設定的分支先 `raise NotImplementedError`（RED GATE 所列已實作者除外）。
   - 執行 T151～T153 並記錄，回歸例外依本 Phase RED GATE 註明。
 
 #### Implementation for User Story 7（後端）
 
-- [ ] T155 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
+- [x] T155 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/hidden_stems.py` 與 `backend/src/hbof/bazi/domain/tables/growth.py` 加入書本版藏干順序與水土同宮表，並在 `pillars.py`、`structure.py` 依設定選表。
   - 〔FR-009、FR-010、FR-040〕
-- [ ] T156 [P] [US7] （已由 T106b 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
+- [x] T156 [P] [US7] （已由 T106b 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/shensha.py` 與 `backend/src/hbof/bazi/domain/shensha.py` 加入替代設定：羊刃三種取法、三合系只取年支與只取日支、天德替代取法。
   - 「計入自坐」已於 T071 實作，不在本任務（SPEC-003）。
   - 〔FR-019、FR-040；SPEC-003〕
-- [ ] T157 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
+- [x] T157 [P] [US7] （已由 T106d 提前完成，本任務只作回歸確認；2026-12-20 裁決）在 `backend/src/hbof/bazi/domain/tables/relations.py` 與 `backend/src/hbof/bazi/domain/relations.py` 依 `wu_wei_combination` 選擇午未六合的化五行候選標籤（`earth` 為土、`fire` 為火）。
   - 只改該筆 `transform_element_candidate`；成化狀態仍固定為 `NOT_DETERMINED_IN_THIS_RULE_VERSION`，其他關係與事件不變。
   - 〔FR-016、FR-040；data-model §1.6、§1.18；SPEC-003〕
-- [ ] T158 [US7] 確認後端 Green：T151～T153 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
+- [x] T158 [US7] 確認後端 Green：T151～T153 全綠，先前 Story 與 Phase 2 的後端測試不退步，ruff 與 pyright 通過，記錄。
 
 ### 9B. UI fixture 與頁面
 
 > 順序（SPEC-005）：後端 Green（T158）→ 匯出 UI fixture（T159）→ 前端測試 → 前端 Red → 前端實作與 Green。
 
-- [ ] T159 [US7] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下匯出：2025-01-30 年界差異、§18.1 書本版藏干、羊刃帝旺說。
+- [x] T159 [US7] 擴充 `backend/scripts/export_bazi_ui_fixtures.py`，新增以下匯出：2025-01-30 年界差異、§18.1 書本版藏干、羊刃帝旺說。
   - 以 T158 已 Green 的後端匯出；重新匯出並以 T109 確認。
   - 前端測試（T160、T161）要等本任務完成後才撰寫，Red 不得因缺檔或載入錯誤造成（SPEC-005）。
   - 〔R-18；SC-015〕
@@ -1189,28 +1189,28 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 > **RED GATE（前端）**：T160、T161 須先執行並記錄失敗；所用 fixture 已由 T159 匯出。
 
-- [ ] T160 [P] [US7] 撰寫 `frontend/tests/component/AdvancedSettings.spec.ts`、`YearBoundaryNote.spec.ts`、`SettingsSwitch.spec.ts`。
+- [x] T160 [P] [US7] 撰寫 `frontend/tests/component/AdvancedSettings.spec.ts`、`YearBoundaryNote.spec.ts`、`SettingsSwitch.spec.ts`。
   - AdvancedSettings：提供 13 項可切換設定與曆法層設定，不提供 2 項固定設定。
   - US7 #9：YearBoundaryNote 列出兩種年柱並標出本盤採用者，說明紫微斗數預設以農曆正月初一換年，月柱以十二節換月。
   - US7 #10：切換設定時，請求期間舊命盤標「依舊設定」或隱藏；回應後一次替換所有區塊；版本摘要同步更新；不出現新舊混合的畫面；只採用最後一次請求。
   - 〔FR-056、FR-061、FR-063；SC-015；US7 #9、#10〕
-- [ ] T161 [P] [US7] 擴充 `frontend/tests/e2e/flows.spec.ts`。
+- [x] T161 [P] [US7] 擴充 `frontend/tests/e2e/flows.spec.ts`。
   - 切換流派設定後整盤重算，版本摘要隨之更新。
   - 連續快速切換兩次，只顯示最後一次的結果。
   - 2025-01-30 的年界說明。
   - 〔FR-061、FR-063；SC-016；US7 #9、#10〕
-- [ ] T162 [US7] 確認前端 Red。
+- [x] T162 [US7] 確認前端 Red。
   - 前端建 `YearBoundaryNote.vue` 空殼。
   - 執行 T160、T161 並記錄。
 
 #### Implementation for User Story 7（前端）
 
-- [ ] T163 [US7] 前端：
+- [x] T163 [US7] 前端：
   - 補齊 `AdvancedSettings.vue` 的全部可切換設定。
   - 實作 `YearBoundaryNote.vue`。
   - 在 `frontend/src/stores/chart.ts` 與 `ChartView.vue` 實作「依舊設定」標示，以及整盤一次替換。
   - 〔FR-056、FR-061、FR-063〕
-- [ ] T164 [US7] 確認 US7 Green：後端與前端的全部測試都通過；`frontend/tests/requirements-map.ts` 不再有「待補」項目，T119 全綠，記錄。
+- [x] T164 [US7] 確認 US7 Green：後端與前端的全部測試都通過；`frontend/tests/requirements-map.ts` 不再有「待補」項目，T119 全綠，記錄。
 
 **Checkpoint**: 所有 User Story 都可以獨立運作，並已整合。
 
@@ -1673,8 +1673,8 @@ T160 ｜ T161
 | T123 | | | | T134 | | |
 | T140（US5 後端） | 2026-12-21／2026-12-22 | T135 35／37；T136 3／3；T137 14／14；T138 素材 18／108、大運 6／171；T139 契約 5／7、parity 5／7；T143 防呆改寫 27／29、契約 3／10 | 12-21 首次執行 T135～T137，12-22 重現。T135～T138 與防呆為 `NotImplementedError`（T137 有 9 個是等級 A 版本取窗口分鐘時的 `ValueError`）；T139 與 `test_contract_bazi_chart` 為 500 ≠ 200。未失敗的是既有測試、選樣自檢與等級 A 案例（照實記錄）；無收集錯誤。2026-12-22 裁決後另有一輪：`test_undetermined` 35／62、`test_codes` 1／67、三柱窮舉不變條件 1／1（393 個已定事實會隨時柱改變，全在閘門 (d)），皆為斷言失敗 | T144 | 2026-12-22 | 後端 6,371 個收集：6,370 passed、1 skipped（Windows POSIX 權限測試）；另跑 `-m exhaustive` 2 passed（完整四柱 518,400 種 423 秒、三柱 43,200 種 262 秒）；ruff、format、pyright 0 錯誤。前端 typecheck、lint、format、build 通過，337 passed、2 failed（T119 的 US5、US7 待補項目，預期內）；`schema.gen.ts` 與契約重新產生的結果相同 |
 | T148（US5 前端） | 2026-12-23 | 元件 160／516（US5 新增 158／172；另 2 個為 T119 的 US7 待補）：Undetermined 46／52、PartialNotice 51／57、CandidateCharts 32／33、LiunianViewer 8／17、DayunTimeline 8／17、BirthSummary 13／17。E2E 17／41：flows 5／12、a11y 5／11、responsive 5／11、content-scan 2／6、privacy 0／1 | 元件全為斷言失敗：空殼沒有文字、缺原因、null 的區塊整塊消失、候選命盤不渲染、區間寫成「至」、可能時段顯示 UTC。E2E 為等不到部分判定說明或兩張候選命盤、交運區間寫法不符，以及 360 px 四柱表寬 480 px 而容器只有 298 px。既有測試沒有新增失敗 | T150 | 2026-12-23 | 前端 `typecheck`、`lint`、`format:check`、`build` exit 0；元件 518 個：516 passed、2 failed（T119 的 US7 待補項目，預期內）；E2E 45／45。後端 6,395 passed、1 skipped（Windows POSIX 權限測試），ruff、format、pyright 0 錯誤；`schema.gen.ts` 重新產生的結果相同。以上由主代理重跑確認 |
-| T154（US7 後端） | | | | T158 | | |
-| T162（US7 前端） | | | | T164 | | |
+| T154（US7 後端） | 2026-12-23 | T151 0／93；T152 0／14；T153 0／45；T159 漂移測試 10／54，補農曆年界後另 4／57 | T151～T153 首次執行全部通過，沒有 Red：行為都已由先前任務實作（逐項見 Phase 9 紀錄）。改以植入錯誤驗證測試：在副本中植入 32 種，全部抓到（子代理回報）。T159 為斷言失敗（缺情境、缺檔、內容），無收集錯誤 | T158 | 2026-12-23 | 後端 6,571 passed、1 skipped（Windows POSIX 權限測試）、2 deselected；ruff、format、pyright 0 錯誤；`backend/src` 零修改（主代理重跑確認） |
+| T162（US7 前端） | 2026-12-23 | AdvancedSettings 40／43；SettingsSwitch 17／17；YearBoundaryNote 13／13；requirements-map 1／5；E2E 新增 7／7 | 元件皆為斷言失敗（缺選單、請求次數不符、缺說明或年柱列、US7 仍待補）；E2E 為缺選單或說明，flows 為等候逾時。未失敗的 3 個為自檢與既有行為。無匯入、編譯或缺檔錯誤 | T164 | 2026-12-23 | `typecheck`、`lint`、`format:check`、`build` exit 0；元件 595／595（T119 全綠，無待補）；E2E 52／52，沒有遇到 429；後端同 T158（主代理重跑確認） |
 | T173 | | | | T181 | | |
 
 ---
@@ -2065,3 +2065,29 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 留給 T170：等級 C 要逐分鐘查節氣，熱快取 p50 約 0.23 秒（等級 A 約 0.04 秒）。各等級 24 筆抽測，冷快取 p95 為等級 A 0.94 秒、等級 C 0.85 秒，接近 SC-011 的 1 秒，量測須包含等級 C 與候選命盤。
 
 發現但不在本 Phase 處理：001 以 Python `zoneinfo` 的 `dst()` 反推標準時，遇雙重夏令時間會差一小時。`Europe/London` 1944-07-02 00:30 的 UTC 是前一日 22:30，應為丙寅日亥時，001 給丁卯日子時。待另開修正。
+
+## Phase 9（US7）裁決與紀錄（2026-12-23）
+
+負責人裁決（2026-12-23）：`BirthForm.spec.ts` 在 Phase 7 斷言「土的長生」「羊刃取法」不可出現（當時註明延後到 US7），與 T163 矛盾，改為斷言兩者必須存在；其餘斷言不變。
+
+後端（T151～T159）：
+
+- **T151**：整盤 JSON 的差異必須等於手寫的「路徑、前值、後值」清單，兩個方向都驗。33 個案例、10 張手算命盤，涵蓋 13 項可切換設定的全部 16 個非預設值。
+- **T106c／T106d 的未涵蓋項已補驗**：戊巳、己午仍為建祿格，戊午仍為月刃格；水土同宮下戊亥、戊子不成建祿、月刃。
+- **沒有 Red 的案例**：RED GATE 列出的例外之外，T153 全部（設定驗證 T044、服務 T047）、US7 #12（T047、T081），以及 `qiyun_display`、`shensha_set`、`xuetang_method`、`tongzi_sha`、`xueren_method` 也在首次執行就通過。
+- **書本版藏干的影響範圍**：除 US7 #4 所列的十神計數與五行分佈，通根權重、從格閘門的證據、大運與流年藏干，以及藏干規則代碼也跟著改變（FR-009、FR-027、data-model §2.27）。US7 #4 的「其他不變」解讀為十神與五行的其他數值不變。
+- **T159 多匯出一份**：US7 #9 後半需要採農曆年界的命盤，任務只列立春界，主代理補 `bazi-us7-9-lunar-new-year.json`。日、時柱（己亥、庚午）為手算。原有 fixture 位元組不變。
+
+前端（T160～T164、T119），規格未明而由實作訂定：
+
+- 切換設定時，以上次送出的出生資料加新設定重送，不帶入表單上還沒送出的修改；還沒排過盤時不送請求。
+- 切換期間舊命盤留在畫面並標「依舊設定」；改送另一筆出生資料時，舊命盤隱藏。設定選單在請求期間可以繼續切換。
+- 真太陽時維持表單上的開關，切換時也重新排盤；經度空白時由後端回報。
+- 曆法層提供年界與兩項晚子時設定；農曆曆表只有一種，只以文字說明。
+- 年界說明接在四柱之後，每張命盤都有；兩種年柱不同時才並列。候選命盤各用自己的年柱。
+- 桌機版表單比視窗高，改為自己捲動。
+- 植入 17 種錯誤，元件測試抓到 14 種、E2E 抓到 3 種（子代理回報）。其中兩種「區塊停在舊設定」要連同整張重建一起移除才看得出來。
+
+主代理驗收：讀完全部 diff，重跑前後端與 E2E，並以真實後端看 1280 px 與 360 px 的畫面：沒有整頁水平捲動，主控台 0 錯誤。
+
+已知限制：1280 px 時「藏干順序」選單收合後，結尾的「（預設）」會截到一個字；沒有以實際的螢幕閱讀器驗證（T182）。

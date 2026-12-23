@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 一張命盤的全部區塊（tasks T133、T149；FR-058、FR-060）：由部分判定說明起，到這張命盤的
+ * 一張命盤的全部區塊（tasks T133、T149、T163；FR-058、FR-060）：由部分判定說明起，到這張命盤的
  * 邊界旗標。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
  */
 import { computed } from 'vue';
@@ -16,6 +16,7 @@ import PillarsTable from './PillarsTable.vue';
 import RelationsList from './RelationsList.vue';
 import ShenshaList from './ShenshaList.vue';
 import TenGodCounts from './TenGodCounts.vue';
+import YearBoundaryNote from './YearBoundaryNote.vue';
 import { candidateScope, provideChartScope, type TransitionCondition } from './chartScope';
 
 export interface ChartSectionsProps {
@@ -33,6 +34,12 @@ const partial = computed(() => ({
   partialBasis: props.chart.partial_basis,
   undeterminedFields: props.chart.undetermined_fields,
 }));
+
+/** 候選命盤的兩種年干支在各自的候選上（001 FR-024）；單張命盤在頂層。 */
+const yearPillars = computed(() => {
+  const own = props.calendar.candidates.find(({ condition }) => condition === props.condition);
+  return (own ?? props.calendar).year_pillar_by_boundary;
+});
 </script>
 
 <template>
@@ -42,6 +49,10 @@ const partial = computed(() => ({
     :pillars="chart.pillars"
     :void-result="chart.void"
     :day-master="chart.day_master"
+  />
+  <YearBoundaryNote
+    :year-boundary="calendar.settings_applied.year_boundary"
+    :pillars="yearPillars"
   />
   <DayMasterRoots
     v-bind="partial"

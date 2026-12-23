@@ -1,23 +1,29 @@
 /**
- * 端對端流程（tasks T120、T147；FR-055、FR-060、FR-062；SC-016；US4 #1–#3、#6、#7、#11；
- * US5 #1、#2、#6–#8）。
+ * 端對端流程（tasks T120、T147、T161；FR-055、FR-060～FR-063；SC-016；US4 #1–#3、#6、#7、#11；
+ * US5 #1、#2、#6–#8；US7 #4、#9、#10）。
  * 對真實後端執行：`vite preview` 代理 `/api` 到 FastAPI（playwright.config.ts 的 webServer）。
  * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11，US1 #3（晚子時），US2 #1、#9、#10，US3 #11、#12，
- * US5 #1、#2、#6；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
+ * US5 #1、#2、#6，US7 #4、#9；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
  */
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_LATE_ZI,
   CASE_LICHUN_DAY,
+  CASE_YEAR_BOUNDARY,
+  CHART_TIMEOUT,
+  appliedSetting,
   candidateChart,
   chartView,
   errorPanel,
   expectText,
   fillBirthForm,
+  holdNextChartRequest,
   liunianDetail,
+  openAdvancedSettings,
   openBaziPage,
   partialNotice,
+  previousSettingsNote,
   readDayunSteps,
   readPillars,
   rewriteChartRequest,
@@ -562,5 +568,135 @@ test.describe('資料不完整的命盤（T147）', () => {
       '2024-02-04 14:00 至 2024-02-14 14:00',
       '原因：交運時刻只知區間（只知時辰）',
     );
+  });
+});
+
+/** §18.1 月支巳的藏干，依畫面次序。 */
+async function monthHiddenStems(page: Page): Promise<string> {
+  const row = sectionOf(page, 'pillars-title')
+    .locator('tbody tr')
+    .filter({ has: page.getByRole('rowheader', { name: '藏干', exact: true }) });
+  const text = (await row.locator('td').nth(1).textContent()) ?? '';
+  return (text.match(/[丙庚戊]/g) ?? []).join('');
+}
+
+/** 五行分佈的分數，依木、火、土、金、水。 */
+async function elementScores(page: Page): Promise<string[]> {
+  const scores = await sectionOf(page, 'five-elements-title').locator('ul.bars b').allInnerTexts();
+  return scores.map((text) => text.replace(/（.*$/s, '').trim());
+}
+
+async function weightedCount(page: Page, tenGod: string): Promise<string> {
+  const row = sectionOf(page, 'ten-god-counts-title')
+    .locator('tbody tr')
+    .filter({ has: page.getByRole('rowheader', { name: tenGod, exact: true }) });
+  return (await row.locator('td').first().innerText()).trim();
+}
+
+/** 等新設定的命盤換上：版本摘要是新值，舊命盤的標示已消失。 */
+async function expectApplied(page: Page, name: string, value: string): Promise<void> {
+  await expect(appliedSetting(page, name)).toHaveText(value, { timeout: CHART_TIMEOUT });
+  await expect(previousSettingsNote(page)).toHaveCount(0);
+}
+
+test.describe('流派設定（T161）', () => {
+  /** US2 #4 的預設值；US7 #4 書本版只有土、金改變。 */
+  const SOFTWARE_SCORES = ['5', '35', '22.5', '52.5', '3'];
+  const BOOK_SCORES = ['5', '35', '27.5', '47.5', '3'];
+
+  test('US7 #4、#10：切換藏干順序，舊命盤標「依舊設定」，回應後整盤與版本摘要一起更新', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await openAdvancedSettings(page);
+    const summaryCode = page.locator('.version__codes code').first();
+    const defaultCode = await summaryCode.innerText();
+    const chartRequests = watchChartRequests(page);
+
+    const held = await holdNextChartRequest(page);
+    await page.getByLabel('藏干順序').selectOption('book');
+    await expect(previousSettingsNote(page)).toContainText('依舊設定');
+    await expect(page.getByRole('status')).toContainText('重新排盤');
+    // 請求還沒回來：每個區塊都仍是舊設定。
+    await expect(appliedSetting(page, '藏干順序')).toHaveText('軟體版（巳藏丙庚戊）');
+    await expect(summaryCode).toHaveText(defaultCode);
+    expect(await monthHiddenStems(page)).toBe('丙庚戊');
+    expect(await elementScores(page)).toEqual(SOFTWARE_SCORES);
+
+    held.release();
+    await expectApplied(page, '藏干順序', '書本版（巳藏丙戊庚）');
+    await expect(page.getByRole('status')).toHaveText('命盤已更新。');
+    await expect(summaryCode).not.toHaveText(defaultCode);
+    expect(await readPillars(page)).toEqual(['庚午', '辛巳', '庚辰', '辛巳']);
+    expect(await monthHiddenStems(page)).toBe('丙戊庚');
+    expect(await weightedCount(page, '比肩')).toBe('1.6');
+    expect(await weightedCount(page, '偏印')).toBe('2.0');
+    expect(await elementScores(page)).toEqual(BOOK_SCORES);
+
+    // FR-031：1990-05-15 02:30Z 到芒種 1990-06-05 22:46Z 滿 21 天，除以 3 得 7，再加 1 為虛歲 8。
+    await page.getByLabel('起運顯示').selectOption('with_whole_year_shorthand');
+    await expectApplied(page, '起運顯示', '另附整歲簡法標籤');
+    await expectText(page.getByTestId('dayun-qiyun'), '整歲簡法 8 歲（整歲簡法，只作標籤）');
+    // 前一項設定仍然保留；一次切換只送出一次請求。
+    expect(await elementScores(page)).toEqual(BOOK_SCORES);
+    expect(chartRequests.count()).toBe(2);
+  });
+
+  test('US7 #10：連續快速切換兩次，只顯示最後一次的結果', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await openAdvancedSettings(page);
+
+    const held = await holdNextChartRequest(page);
+    await page.getByLabel('藏干順序').selectOption('book');
+    await expect(previousSettingsNote(page)).toBeVisible();
+    await page.getByLabel('土的長生').selectOption('water_earth');
+    await page.getByLabel('藏干順序').selectOption('software');
+    await expectApplied(page, '土的長生', '水土同宮');
+    // 第一次的請求這時才放行，不得改掉最後一次的結果。
+    held.release();
+    await page.waitForTimeout(1_000);
+    await expectApplied(page, '藏干順序', '軟體版（巳藏丙庚戊）');
+    await expect(appliedSetting(page, '土的長生')).toHaveText('水土同宮');
+    expect(await monthHiddenStems(page)).toBe('丙庚戊');
+    expect(await elementScores(page)).toEqual(SOFTWARE_SCORES);
+  });
+
+  test('US7 #9：2025-01-30 的年界說明；改採農曆年界後年柱、大運方向與說明一起改變', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_YEAR_BOUNDARY);
+    await submitAndWaitForChart(page);
+    const note = sectionOf(page, 'year-boundary-title');
+    const lichun = note.locator('[data-boundary="lichun"]');
+    const lunarNewYear = note.locator('[data-boundary="lunar_new_year"]');
+    const dayun = sectionOf(page, 'dayun-title').locator('.panel-head');
+
+    expect((await readPillars(page)).slice(0, 2)).toEqual(['甲辰', '丁丑']);
+    await expect(dayun).toContainText('順行');
+    // 順行自丁丑往後，逆行往前（FR-032）。
+    expect((await readDayunSteps(page))[0]).toBe('戊寅');
+    await expectText(note, '本盤以立春換年，月柱以十二節換月。');
+    await expectText(lichun, '甲辰年', '本盤採用');
+    await expectText(lunarNewYear, '乙巳年');
+    await expect(lunarNewYear).not.toContainText('本盤採用');
+    await expectText(note, '紫微斗數預設以農曆正月初一換年，與本盤不同');
+    await expect(page.locator('[data-flag="YEAR_BOUNDARY_DIFFERS"]')).toBeVisible();
+
+    await openAdvancedSettings(page);
+    await page.getByLabel('年界', { exact: true }).selectOption('lunar_new_year');
+    await expectApplied(page, '年界', '農曆正月初一換年');
+    expect((await readPillars(page)).slice(0, 2)).toEqual(['乙巳', '丁丑']);
+    await expect(dayun).toContainText('逆行');
+    expect((await readDayunSteps(page))[0]).toBe('丙子');
+    await expectText(note, '本盤以農曆正月初一換年，月柱以十二節換月。');
+    await expectText(lunarNewYear, '乙巳年', '本盤採用');
+    await expectText(lichun, '甲辰年');
+    await expect(lichun).not.toContainText('本盤採用');
+    await expectText(note, '紫微斗數預設以農曆正月初一換年，與本盤相同');
   });
 });

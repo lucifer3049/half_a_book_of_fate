@@ -1,6 +1,6 @@
-"""T109, T145: the committed UI fixtures never drift from the backend.
+"""T109, T145, T159: the committed UI fixtures never drift from the backend.
 
-Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6.
+Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6; US7 #2, #4, #9.
 
 - The export function of `scripts/export_bazi_ui_fixtures.py`, run in memory against
   the real `BaziService`, yields exactly the committed `frontend/tests/fixtures/*.json`,
@@ -11,6 +11,8 @@ Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6.
   and #6 for the inputs without an exact birth time).
 - The committed fixtures of those US5 inputs are checked again against the literal
   case: one chart or two candidates, pillars, partial basis and null sections.
+- The committed US7 fixtures show what each one is for: both year pillars and the
+  year-boundary flag, the book hidden stem order, the Diwang Yangren hit.
 - The 17 hand-written error responses in `frontend/tests/fixtures/errors/` (the 16
   codes of `POST /api/v1/bazi/chart` in the 002 contract, plus `CAL_RATE_LIMITED`;
   spec US4 #7, FR-066) validate against the 002 contract's `ErrorResponse` schema
@@ -79,7 +81,7 @@ ENDPOINT_CODES: Final = frozenset(
 )
 UI_ERROR_CODES: Final = ENDPOINT_CODES | {"CAL_RATE_LIMITED"}
 
-# Literal case id → export file name (tasks T110, T145 scenario lists).
+# Literal case id → export file name (tasks T110, T145, T159 scenario lists).
 EXPECTED_SCENARIOS: Final = {
     "material-18.1-demo": "bazi-18-1-default.json",
     "spec-us2-10": "bazi-18-1-extended-tongzi.json",
@@ -90,6 +92,10 @@ EXPECTED_SCENARIOS: Final = {
     "spec-us5-3-day-undetermined": "bazi-us5-3-day-undetermined.json",
     "spec-us5-3-month-pillar-only": "bazi-us5-3-month-pillar-only.json",
     "spec-us5-6": "bazi-us5-6-shichen-only.json",
+    "spec-us7-9": "bazi-us7-9-year-boundary.json",
+    "spec-us7-9-lunar-new-year": "bazi-us7-9-lunar-new-year.json",
+    "spec-us7-4": "bazi-us7-4-hidden-stem-book.json",
+    "spec-us7-2-diwang": "bazi-us7-2-yangren-diwang.json",
 }
 GENDER_BY_LITERAL: Final = {"男": "male", "女": "female"}
 STEMS: Final = "甲乙丙丁戊己庚辛壬癸"
@@ -237,6 +243,69 @@ def test_committed_incomplete_fixture_matches_literal_case(
         assert chart["partial_basis"] == list(case.expected_partial_basis)
         null_sections = {name for name, value in chart.items() if value is None}
         assert null_sections == set(case.expected_null_sections)
+
+
+# --- US7 fixtures: the committed document shows the setting in effect ----------------
+
+
+def _settings_fixture(case_id: str) -> dict[str, Any]:
+    path = FIXTURE_DIR / EXPECTED_SCENARIOS[case_id]
+    assert path.is_file(), f"missing fixture {path.name}: {REEXPORT_HINT}"
+    document: dict[str, Any] = json.loads(path.read_bytes())
+    case = next(c for c in BAZI_MATERIAL_CASES if c.case_id == case_id)
+    assert _pillar_labels(document["chart"]) == case.expected_pillars
+    return document
+
+
+@pytest.mark.parametrize(
+    ("case_id", "year_boundary", "direction"),
+    [
+        ("spec-us7-9", "lichun", "forward"),
+        ("spec-us7-9-lunar-new-year", "lunar_new_year", "backward"),
+    ],
+)
+def test_year_boundary_fixture_carries_both_year_pillars(
+    case_id: str, year_boundary: str, direction: str
+) -> None:
+    """US7 #9: 立春界 甲辰 forward, 農曆界 乙巳 backward; both listed, flag present."""
+    document = _settings_fixture(case_id)
+    calendar = document["calendar"]
+    assert calendar["settings_applied"]["year_boundary"] == year_boundary
+    boundaries = calendar["year_pillar_by_boundary"]
+    # 甲辰 = 40, 乙巳 = 41 (甲子 = 0).
+    assert {name: gz["index"] for name, gz in boundaries.items()} == {
+        "lichun": 40,
+        "lunar_new_year": 41,
+    }
+    codes = [flag["code"] for flag in calendar["boundary_flags"]]
+    assert "YEAR_BOUNDARY_DIFFERS" in codes
+    assert document["chart"]["dayun"]["direction"] == direction
+
+
+def test_book_order_fixture_lists_si_as_bing_wu_geng() -> None:
+    """US7 #4: 巳 is 丙 1.0, 戊 0.5, 庚 0.3; 比肩 1.6 and 偏印 2.0."""
+    document = _settings_fixture("spec-us7-4")
+    assert document["meta"]["settings_applied"]["hidden_stem_order"] == "book"
+    chart = document["chart"]
+    for position in ("month", "hour"):
+        hidden = chart["pillars"][position]["hidden_stems"]
+        assert [(STEMS[h["stem"]], h["weight"]) for h in hidden] == [
+            ("丙", 1.0),
+            ("戊", 0.5),
+            ("庚", 0.3),
+        ]
+    weighted = {i["ten_god"]: i["weighted"] for i in chart["ten_god_counts"]["items"]}
+    assert (weighted["bijian"], weighted["pianyin"]) == (1.6, 2.0)
+
+
+def test_diwang_fixture_hits_yangren_at_yin() -> None:
+    """US7 #2: 乙 takes 寅 (the month branch), not the default 辰 (the year)."""
+    document = _settings_fixture("spec-us7-2-diwang")
+    assert document["meta"]["settings_applied"]["yangren_method"] == "diwang"
+    hits = [h for h in document["chart"]["shensha"]["hits"] if h["code"] == "yangren"]
+    assert [(h["position"], h["target"]["branches"], h["rule_code"]) for h in hits] == [
+        ("month", [BRANCHES.index("寅")], "SHENSHA_YANGREN_DIWANG")
+    ]
 
 
 # --- Hand-written error responses ---------------------------------------------------

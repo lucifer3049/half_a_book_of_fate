@@ -1,5 +1,5 @@
 /**
- * 畫面內容掃描（tasks T122、T147；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
+ * 畫面內容掃描（tasks T122、T147、T161；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（核心集；10 步大運；多個流年）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（10 步大運；多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
  * 中性說明，神煞區塊沒有警示或恐慌性用語。
@@ -9,6 +9,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_YEAR_BOUNDARY,
   candidateChart,
   chartView,
   errorPanel,
@@ -161,6 +162,17 @@ test('US5 #8：候選命盤（10 步、多個流年）沒有禁用字串與代�
   }
   await expectNeutralShensha(sectionOf(page, 'before-shensha-title'));
   await expectNeutralShensha(sectionOf(page, 'after-shensha-title'));
+});
+
+test('US7 #9：進階設定與年界說明沒有禁用字串與代碼', async ({ page }) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_YEAR_BOUNDARY);
+  await submitAndWaitForChart(page);
+  // 掃描含收合的進階設定；先確認設定與說明都在畫面上，才不會空掃。
+  await expect(page.locator('details.adv-settings select')).toHaveCount(15);
+  await expect(sectionOf(page, 'year-boundary-title')).toContainText('紫微斗數');
+  await expectNoForbidden(page, '年界差異命盤');
+  await expectNoCodes(page, '年界差異命盤');
 });
 
 test('錯誤畫面沒有禁用字串', async ({ page }) => {

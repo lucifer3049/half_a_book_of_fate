@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import type { components } from '../../api/schema.gen';
+import type { SettingsChange } from '../../stores/chart';
 import AdvancedSettings, { type AdvancedSettingsValue } from './AdvancedSettings.vue';
 
 export type BirthFormField =
@@ -84,6 +85,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   submit: [payload: BaziChartRequest];
+  /** 切換任一流派設定；已有命盤時由頁面以新設定重新排盤（FR-063）。 */
+  'settings-change': [change: SettingsChange];
 }>();
 
 const calendar = ref<'gregorian' | 'lunar'>('gregorian');
@@ -108,8 +111,22 @@ const gender = ref<'' | 'male' | 'female'>('');
 const occurrence = ref<'' | 'first' | 'second'>('');
 
 const advancedSettings = ref<AdvancedSettingsValue>({
+  year_boundary: null,
+  late_zi_day: null,
+  late_zi_hour_stem_basis: null,
+  earth_growth: null,
+  yangren_method: null,
+  hidden_stem_order: null,
+  shensha_self_seat: null,
+  sanhe_shensha_basis: null,
+  wu_wei_combination: null,
+  qiyun_conversion: null,
+  qiyun_display: null,
   shensha_set: 'core',
+  xuetang_method: null,
   tongzi_sha: 'off',
+  xueren_method: null,
+  tiande_zhongyue: null,
 });
 
 const localErrors = reactive<Partial<Record<BirthFormField, string>>>({});
@@ -136,6 +153,14 @@ const activeTzOptionId = computed<string | undefined>(() => {
 const hasAmbiguousCandidates = computed<boolean>(() =>
   Boolean(props.ambiguousCandidates && props.ambiguousCandidates.length > 0),
 );
+
+watch([advancedSettings, trueSolarTime], () => {
+  emit('settings-change', {
+    ...ruleSettings(),
+    // 經度只在採用真太陽時才有作用；還沒填好時送 null，由後端回報需要經度。
+    ...(trueSolarTime.value ? { longitude: parseLongitude(longitudeText.value) } : {}),
+  });
+});
 
 watch(shichenBranch, (branch) => {
   if (branch !== '0') {
@@ -306,6 +331,27 @@ function validateAndBuildTime(): TimeInput | null {
   return { precision: 'shichen', branch, zi_part: null };
 }
 
+/** 表單上的流派設定；還沒改過的項目送 null，由後端採預設值（FR-040）。 */
+function ruleSettings(): Pick<SettingsChange, 'calendar_settings' | 'bazi_settings'> {
+  const { year_boundary, late_zi_day, late_zi_hour_stem_basis, ...bazi } = advancedSettings.value;
+  return {
+    calendar_settings: {
+      year_boundary,
+      late_zi_day,
+      late_zi_hour_stem_basis,
+      true_solar_time: trueSolarTime.value ? 'on' : 'off',
+      lunar_table_basis: null,
+    },
+    bazi_settings: { ...bazi, xiaoyun: null, fuyin_scope: null },
+  };
+}
+
+/** 空白或不是數值時為 null。 */
+function parseLongitude(raw: string): number | null {
+  const parsed = Number(raw);
+  return raw.trim() !== '' && Number.isFinite(parsed) ? parsed : null;
+}
+
 function validateAndBuildLongitude(): { ok: true; value: number | null } | { ok: false } {
   const raw = longitudeText.value.trim();
   if (raw === '') {
@@ -315,8 +361,8 @@ function validateAndBuildLongitude(): { ok: true; value: number | null } | { ok:
     }
     return { ok: true, value: null };
   }
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed)) {
+  const parsed = parseLongitude(raw);
+  if (parsed === null) {
     localErrors.longitude = '請輸入有效的數值經度。';
     return { ok: false };
   }
@@ -381,30 +427,7 @@ function onSubmit(): void {
     longitude: longitudeResult.value,
     date_uncertain: false,
     gender: gender.value,
-    calendar_settings: {
-      year_boundary: null,
-      late_zi_day: null,
-      late_zi_hour_stem_basis: null,
-      true_solar_time: trueSolarTime.value ? 'on' : 'off',
-      lunar_table_basis: null,
-    },
-    bazi_settings: {
-      earth_growth: null,
-      yangren_method: null,
-      hidden_stem_order: null,
-      shensha_self_seat: null,
-      sanhe_shensha_basis: null,
-      wu_wei_combination: null,
-      qiyun_conversion: null,
-      qiyun_display: null,
-      shensha_set: advancedSettings.value.shensha_set,
-      xuetang_method: null,
-      tongzi_sha: advancedSettings.value.tongzi_sha,
-      xueren_method: null,
-      tiande_zhongyue: null,
-      xiaoyun: null,
-      fuyin_scope: null,
-    },
+    ...ruleSettings(),
   };
 
   emit('submit', payload);
@@ -721,7 +744,6 @@ function onSubmit(): void {
           type="checkbox"
           role="switch"
           :aria-checked="trueSolarTime ? 'true' : 'false'"
-          :disabled="props.submitting"
           aria-describedby="birth-tst-hint"
         />
         <span>啟用真太陽時校正</span>
@@ -762,7 +784,7 @@ function onSubmit(): void {
       </p>
     </fieldset>
 
-    <AdvancedSettings v-model="advancedSettings" :disabled="props.submitting" />
+    <AdvancedSettings v-model="advancedSettings" />
 
     <button class="action" type="submit" :disabled="props.submitting">
       {{ props.submitting ? '排盤中…' : '排出八字' }}

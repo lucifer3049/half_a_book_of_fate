@@ -284,16 +284,16 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     row-gap: 22px;
   }
 
-  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明與九個區塊，共 11 列。 */
+  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明與十個區塊，共 12 列。 */
   .candidate {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
-    grid-row: span 11;
+    grid-row: span 12;
   }
 
   .candidate:has(> .boundary) {
-    grid-row: span 12;
+    grid-row: span 13;
   }
 
   /* 四柱齊全的候選沒有部分判定說明，由條件補滿那一列。 */

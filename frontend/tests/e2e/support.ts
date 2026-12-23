@@ -1,5 +1,5 @@
 /**
- * E2E 共用輔助（tasks T120～T122、T147）。只操作畫面與觀察網路，不計算命盤；
+ * E2E 共用輔助（tasks T120～T122、T147、T161）。只操作畫面與觀察網路，不計算命盤；
  * 預期值一律由各測試檔從 spec 字面值抄寫。
  *
  * 測試資料皆為合成或素材案例：
@@ -7,6 +7,7 @@
  * - 晚子時：2024-02-10 23:30、Asia/Taipei、男（spec US1 #3）。
  * - 部分命盤（素材範例「阿哲」）：1996-06-18、時辰不詳、Asia/Taipei、男（spec US5 #1）。
  * - 候選命盤（立春交接日）：2024-02-04、時辰不詳、Asia/Taipei、男（spec US5 #2）。
+ * - 年界差異（立春前、春節後）：2025-01-30 12:00、Asia/Taipei、男（spec US7 #9）。
  * - 隱私金絲雀：privacy.spec.ts 自訂的可辨識合成資料。
  *
  * 各測試檔註解中的「約定 §N」指 US5 頁面約定（文案、測試錨點與版面）的章節：
@@ -72,6 +73,15 @@ export const CASE_LICHUN_DAY: BirthInput = {
   month: '2',
   day: '4',
   unknownTime: true,
+  timezone: 'Asia/Taipei',
+  gender: 'male',
+};
+
+export const CASE_YEAR_BOUNDARY: BirthInput = {
+  year: '2025',
+  month: '1',
+  day: '30',
+  time: '12:00',
   timezone: 'Asia/Taipei',
   gender: 'male',
 };
@@ -232,4 +242,38 @@ export async function rewriteChartRequest(
     const body = JSON.parse(original) as Record<string, unknown>;
     await route.continue({ postData: JSON.stringify(rewrite(body)) });
   });
+}
+
+export async function openAdvancedSettings(page: Page): Promise<void> {
+  await page.locator('summary.adv-summary').click();
+  await expect(page.locator('details.adv-settings')).toHaveAttribute('open');
+}
+
+/** 請求期間留在畫面上的舊命盤標示（US7 #10）。 */
+export function previousSettingsNote(page: Page): Locator {
+  return page.getByTestId('previous-settings-note');
+}
+
+/** 攔住下一次命盤請求，呼叫 `release` 才送往後端；之後的請求照常。 */
+export async function holdNextChartRequest(page: Page): Promise<{ release: () => void }> {
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    `**${CHART_PATH}`,
+    async (route) => {
+      await released;
+      // 已被較新的請求中止時，瀏覽器不再需要這個回應。
+      await route.continue().catch(() => undefined);
+    },
+    { times: 1 },
+  );
+  return { release };
+}
+
+/** 版本摘要中某一項採用設定的值。 */
+export function appliedSetting(page: Page, name: string): Locator {
+  return page
+    .locator('section.version dl > div')
+    .filter({ has: page.locator('dt').getByText(name, { exact: true }) })
+    .locator('dd');
 }

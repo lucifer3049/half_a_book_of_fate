@@ -316,7 +316,7 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(payload.calendar_settings?.true_solar_time).toBe('on');
   });
 
-  it('exposes shensha_set and tongzi_sha in AdvancedSettings (US4 #11) without US7-only settings', async () => {
+  it('exposes shensha_set and tongzi_sha (US4 #11) and the US7 settings in AdvancedSettings', async () => {
     const wrapper = mount(BirthForm);
 
     const details = wrapper.find('details');
@@ -327,9 +327,9 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(shenshaSelect.exists()).toBe(true);
     expect(tongziToggle.exists()).toBe(true);
 
-    // US7 settings are intentionally deferred
-    expect(wrapper.find('#bazi-earth-growth').exists()).toBe(false);
-    expect(wrapper.find('#bazi-yangren-method').exists()).toBe(false);
+    // Deferred in Phase 7, required since T163 (owner approved 2026-12-23)
+    expect(wrapper.find('#bazi-earth-growth').exists()).toBe(true);
+    expect(wrapper.find('#bazi-yangren-method').exists()).toBe(true);
 
     await shenshaSelect.setValue('extended');
     await tongziToggle.setValue(true);

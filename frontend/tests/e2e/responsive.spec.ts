@@ -1,5 +1,5 @@
 /**
- * 響應式版面（tasks T121、T147、T149；FR-068；SC-018；US4 #9、US5 #8）。
+ * 響應式版面（tasks T121、T147、T149、T161；FR-068；SC-018；US4 #9、US5 #8）。
  * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含 10 步大運與流年明細）、部分命盤與
  * 候選命盤（含 10 步大運與歸屬未定段）、錯誤畫面都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
@@ -14,14 +14,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_HOUR_UNKNOWN,
+  CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
   candidateChart,
+  chartView,
   errorPanel,
   fillBirthForm,
+  holdNextChartRequest,
   liunianDetail,
+  openAdvancedSettings,
   openBaziPage,
   partialNotice,
+  previousSettingsNote,
   rewriteChartRequest,
   sectionOf,
   showCandidateCharts,
@@ -377,3 +382,39 @@ test.describe('360 px 完整命盤（T147）', () => {
     await expectPillarsFit(page, 1);
   });
 });
+
+for (const width of [360, 1280]) {
+  test.describe(`${width} px 流派設定（T161）`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('US7 #9、#10：展開設定並顯示年界說明與「依舊設定」時，沒有整頁水平捲動', async ({
+      page,
+    }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, CASE_YEAR_BOUNDARY);
+      await submitAndWaitForChart(page);
+      await openAdvancedSettings(page);
+      await expect(page.locator('#year-boundary-title')).toBeVisible();
+      await expectNoHorizontalOverflow(page, '展開流派設定');
+
+      const lastSetting = page.locator('#bazi-tiande-zhongyue');
+      if (width === 1280) {
+        // 看著命盤中段也能切換設定：表單自己捲動，命盤不跟著離開。
+        await scrollToMiddle(chartView(page));
+        const scrolled = await page.evaluate(() => window.scrollY);
+        await lastSetting.scrollIntoViewIfNeeded();
+        await expect(lastSetting).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => window.scrollY), '頁面的捲動位置').toBe(scrolled);
+      }
+
+      const held = await holdNextChartRequest(page);
+      await lastSetting.selectOption('not_taken');
+      await expect(previousSettingsNote(page)).toBeVisible();
+      if (width === 1280) await expect(previousSettingsNote(page)).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalOverflow(page, '依舊設定');
+      held.release();
+      await expect(previousSettingsNote(page)).toHaveCount(0, { timeout: CHART_TIMEOUT });
+      await expect(chartView(page)).toBeVisible();
+    });
+  });
+}

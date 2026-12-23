@@ -1,4 +1,6 @@
-"""Export the BaZi UI fixtures for the frontend component tests (T110, T145; R-18).
+"""Export the BaZi UI fixtures for the frontend component tests (R-18).
+
+Tasks T110, T145 and T159.
 
 Each scenario is charted by the real `BaziService` (the same `BaziChartRequest`
 conversion and `serialize_bazi_chart_result` serializer as the HTTP endpoint) and
@@ -175,6 +177,50 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
             "timezone": "Asia/Taipei",
             "gender": "female",
             "bazi_settings": {"qiyun_conversion": "shichen"},
+        },
+    ),
+    # Spec US7 #9: after the 2025 lunar new year, before 立春 (year boundaries differ).
+    Scenario(
+        "bazi-us7-9-year-boundary.json",
+        "spec-us7-9",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2025, "month": 1, "day": 30},
+            "time": {"precision": "minute", "hour": 12, "minute": 0},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+        },
+    ),
+    # Spec US7 #9, second part: the same input with the lunar new year boundary.
+    Scenario(
+        "bazi-us7-9-lunar-new-year.json",
+        "spec-us7-9-lunar-new-year",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2025, "month": 1, "day": 30},
+            "time": {"precision": "minute", "hour": 12, "minute": 0},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+            "calendar_settings": {"year_boundary": "lunar_new_year"},
+        },
+    ),
+    # Spec US7 #4: §18.1 with the book hidden stem order (巳 丙戊庚).
+    Scenario(
+        "bazi-us7-4-hidden-stem-book.json",
+        "spec-us7-4",
+        {**_DEMO_INPUT, "bazi_settings": {"hidden_stem_order": "book"}},
+    ),
+    # Spec US7 #2: 乙 day master (material §19 case 3 input), Yangren by 帝旺說.
+    Scenario(
+        "bazi-us7-2-yangren-diwang.json",
+        "spec-us7-2-diwang",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 2024, "month": 2, "day": 10},
+            "time": {"precision": "minute", "hour": 23, "minute": 30},
+            "timezone": "Asia/Taipei",
+            "gender": "male",
+            "bazi_settings": {"yangren_method": "diwang"},
         },
     ),
 )

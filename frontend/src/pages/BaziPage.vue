@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 八字命盤頁（tasks T127、T133、T149；FR-055、FR-058、FR-063、FR-066、FR-067、FR-069）。
+ * 八字命盤頁（tasks T127、T133、T149、T163；FR-055、FR-058、FR-063、FR-066、FR-067、FR-069）。
  * 表單送出的請求本文交給 chart store；成功時顯示 ChartView，錯誤時顯示 ErrorPanel。
- * 請求進行中暫時隱藏舊命盤，避免新舊設定混合（FR-063）。載入狀態與完成以常駐的
+ * 切換設定時，舊命盤標「依舊設定」留在畫面上，回應後整張重建；改送出生資料時，舊命盤屬於另一次
+ * 輸入，請求進行中暫時隱藏（FR-063）。載入狀態與完成以常駐的
  * aria-live 區域宣告；錯誤由 ErrorPanel 的 role="alert" 宣告。
  * 頁面只做代碼對照與排版，不計算命盤；出生資料只存在頁面記憶體。
  */
@@ -12,7 +13,7 @@ import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue
 import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
 import { errorLabel } from '../labels';
-import { useChartStore } from '../stores/chart';
+import { useChartStore, type SettingsChange } from '../stores/chart';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
@@ -49,7 +50,12 @@ const ambiguousCandidates = computed(() =>
 /** 候選命盤左右並列，頁面要放寬；請求進行中沿用上一次的結果，寬度才不會縮回再放寬。 */
 const hasCandidates = computed(() => chart.response?.result_kind === 'candidates');
 
+const visibleResponse = computed(() =>
+  chart.status === 'success' || chart.isSwitchingSettings ? chart.response : null,
+);
+
 const announcement = computed(() => {
+  if (chart.isSwitchingSettings) return '正在以新設定重新排盤，畫面上的命盤仍依舊設定。';
   if (chart.status === 'loading') return '排盤中，請稍候。';
   if (chart.status === 'success') {
     return hasCandidates.value ? '已排出兩張候選命盤。' : '命盤已更新。';
@@ -59,6 +65,10 @@ const announcement = computed(() => {
 
 function onSubmit(request: BaziChartRequest): void {
   void chart.submit(request);
+}
+
+function onSettingsChange(change: SettingsChange): void {
+  void chart.switchSettings(change);
 }
 </script>
 
@@ -85,6 +95,7 @@ function onSubmit(request: BaziChartRequest): void {
             :field-errors="fieldErrors"
             :ambiguous-candidates="ambiguousCandidates"
             @submit="onSubmit"
+            @settings-change="onSettingsChange"
           />
         </aside>
 
@@ -93,8 +104,10 @@ function onSubmit(request: BaziChartRequest): void {
 
           <ErrorPanel v-if="chart.status === 'error'" :code="chart.failure?.code ?? null" />
           <ChartView
-            v-else-if="chart.status === 'success' && chart.response"
-            :response="chart.response"
+            v-else-if="visibleResponse"
+            :key="chart.chartRevision"
+            :response="visibleResponse"
+            :previous-settings="chart.isSwitchingSettings"
           />
           <div v-else class="empty">
             <p v-if="chart.isLoading">排盤中，請稍候。</p>

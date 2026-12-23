@@ -14,6 +14,9 @@ synthetic wall-clock readings (time zone `UTC`, except `material-19.1-yu-hede` a
 `test_geju_synthetic_inputs_are_48_hours_from_jie` against `solar_terms.csv`;
 expected pillars and geju literals are copied verbatim.
 
+T159 (US7) cases are the inputs of four UI fixtures. Material and spec give the inputs
+and pillars, except the day and hour pillars of 2025-01-30, which are derived by hand.
+
 T145 (US5) inputs have no exact birth time and may lack pillars, so they are a type and
 a tuple of their own, `BAZI_UI_INCOMPLETE_CASES`: other tests compare every case of
 `BAZI_MATERIAL_CASES` pillar by pillar.
@@ -1291,6 +1294,63 @@ GEJU_CASES: Final[tuple[BaziMaterialCase, ...]] = (
 )
 
 
+# T159：US7 的 UI fixture（年界差異的兩種年界、書本版藏干、羊刃帝旺說）。
+SETTINGS_CASES: Final[tuple[BaziMaterialCase, ...]] = (
+    BaziMaterialCase(
+        case_id="spec-us7-9",
+        birth_local="2025-01-30 12:00",
+        timezone=_TAIPEI,
+        gender="男",
+        # 年、月柱照抄 spec；spec 未寫日、時柱：2024-02-10 甲辰（40，素材 §19 案例 2）
+        # 加 355 天＝395，除以 60 餘 35，己亥；己日五鼠遁甲子起，午時庚午。
+        expected_pillars=("甲辰", "丁丑", "己亥", "庚午"),
+        verification_point="年柱為甲辰（立春界）、月柱丁丑、順行",
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="User Story 7 Acceptance Scenario #9（日、時柱為手算）",
+            version=BAZI_SPEC_VERSION,
+        ),
+    ),
+    BaziMaterialCase(
+        case_id="spec-us7-9-lunar-new-year",
+        birth_local="2025-01-30 12:00",
+        timezone=_TAIPEI,
+        gender="男",
+        # 年、月柱照抄 spec「改選農曆年界後」；日、時柱同上一筆（日界與年界無關）。
+        expected_pillars=("乙巳", "丁丑", "己亥", "庚午"),
+        verification_point="改選農曆年界後，年柱為乙巳、月柱仍為丁丑、改為逆行",
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="User Story 7 Acceptance Scenario #9（日、時柱為手算）",
+            version=BAZI_SPEC_VERSION,
+        ),
+        calendar_settings=(("year_boundary", "lunar_new_year"),),
+    ),
+    BaziMaterialCase(
+        case_id="spec-us7-4",
+        birth_local="1990-05-15 10:30",
+        timezone=_TAIPEI,
+        gender="男",
+        expected_pillars=("庚午", "辛巳", "庚辰", "辛巳"),
+        verification_point="藏干順序設為「書本版」",
+        provenance=_spec("User Story 7 Acceptance Scenario #4（輸入同 US1 #1）"),
+        bazi_settings=(("hidden_stem_order", "book"),),
+    ),
+    BaziMaterialCase(
+        case_id="spec-us7-2-diwang",
+        birth_local="2024-02-10 23:30",
+        timezone=_TAIPEI,
+        gender="男",
+        expected_pillars=("甲辰", "丙寅", "乙巳", "丙子"),
+        verification_point="「帝旺說」",
+        provenance=_spec("User Story 7 Acceptance Scenario #2（輸入同 US1 #3）"),
+        expected_day_master="乙",
+        bazi_settings=(("yangren_method", "diwang"),),
+    ),
+)
+
 BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
     BaziMaterialCase(
         case_id="material-18.1-demo",
@@ -1410,6 +1470,7 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
     ),
     *DEMO_SHENSHA_CASES,
     *GEJU_CASES,
+    *SETTINGS_CASES,
 )
 
 

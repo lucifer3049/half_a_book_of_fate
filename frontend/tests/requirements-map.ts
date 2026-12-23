@@ -1,7 +1,7 @@
 /**
  * SC-015 需求對照表（tasks T119；R-18）：頁面每個展示區塊與互動 → 以固定合成回應驅動的
- * 測試檔。`status: '待補'` 的列屬 US5（T146）或 US7（T160）才補上的測試；US7 結束
- * （T164）時不得再有「待補」。
+ * 測試檔。`status: '待補'` 供 User Story 標示還沒補上的測試；US5（T146）與 US7（T160）
+ * 都已補上，T164 起不得再有「待補」。
  *
  * `sc015` 取自 spec SC-015 原文列舉的項目；FR-058 另列、SC-015 以「每個展示區塊」
  * 涵蓋的區塊（出生資料摘要、日主與通根、命盤總覽、接著看）另立列。
@@ -156,8 +156,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '兩種年界說明與採用年柱',
     item: '兩種年柱與本盤採用者、紫微斗數年界說明、月柱以十二節換月（FR-061；US7 #9）',
     tests: ['tests/component/YearBoundaryNote.spec.ts'],
-    status: '待補',
-    pendingStory: 'US7',
+    status: '已涵蓋',
   },
   {
     id: 'cultural-notice',
@@ -213,7 +212,6 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '其他展示區塊與互動',
     item: '進階設定 13 項與曆法層設定；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063；US7 #10）',
     tests: ['tests/component/AdvancedSettings.spec.ts', 'tests/component/SettingsSwitch.spec.ts'],
-    status: '待補',
-    pendingStory: 'US7',
+    status: '已涵蓋',
   },
 ];
