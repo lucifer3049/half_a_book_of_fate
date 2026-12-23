@@ -2,7 +2,7 @@
 
 - 任務：T183。日期：2026-12-23。分支：`002-phase10-polish`。
 - 原則：只記錄實際執行的指令與輸出。沒有執行或沒有完成的項目照實標示。
-- **尚未完成**：NVDA 人工檢查（T182，等專案負責人操作）、合併核准（T187）、GitHub CI。獨立審查（T184～T186）已完成，最終裁決見 [T186 報告](reviews/20261223-coordinator-claude.md)。
+- **尚未完成**：NVDA 逐項結果與版本（T182，待專案負責人確認）、合併核准（T187）、GitHub CI。獨立審查（T184～T186）已完成，最終裁決見 [T186 報告](reviews/20261223-coordinator-claude.md)。
 
 ## 1. 環境
 
@@ -56,7 +56,7 @@
 | SC-014 | `unit/bazi/test_liunian_events.py`（31）、`test_liunian_segments.py`（12） | 2006、1994 年的事件在頁面上相符 | 通過 |
 | SC-015 | `frontend/tests/component/`（666，含 `requirements-map.spec.ts`） | — | 通過 |
 | SC-016 | `e2e/flows.spec.ts`（17） | — | 通過 |
-| SC-017 | `e2e/a11y.spec.ts`（12） | **NVDA 尚未檢查** | 自動測試通過，人工未完成 |
+| SC-017 | `e2e/a11y.spec.ts`（12） | **NVDA 逐項結果待確認** | 自動測試通過，人工未完成 |
 | SC-018 | `e2e/responsive.spec.ts`（17） | — | 通過 |
 | SC-019 | `e2e/privacy.spec.ts`（1） | 走查時網址、Local Storage、IndexedDB、Cookie、主控台都是空的；Session Storage 只有 vue-router 的捲動位置 | 通過 |
 | SC-020、SC-021 | `e2e/content-scan.spec.ts`（7） | 擴充神煞與童子煞的說明文字在頁面上相符 | 通過 |
@@ -103,7 +103,7 @@ T151～T153 與 T167～T169 改以植入錯誤確認測試有效，全部抓到�
 
 **走查發現並修正**：本機啟動指令缺 `--no-proxy-headers`，偽造的 `X-Forwarded-For` 可以繞過限流。修正後實測回 429。容器映像不受影響。
 
-**NVDA**：尚未檢查。表單標籤、錯誤宣告、排盤完成提示、四柱表欄列標頭四項，等專案負責人操作後補上版本與結果。
+**NVDA**：專案負責人於 2026-12-23 收到檢查清單後回覆「可以 我看過了」，沒有附逐項結果與版本，因此 T182 與 SC-017 仍列為待確認。表單標籤、錯誤宣告、排盤完成提示、四柱表欄列標頭四項，等專案負責人操作後補上版本與結果。
 
 **沒有檢查**：Firefox、Safari、macOS。
 
