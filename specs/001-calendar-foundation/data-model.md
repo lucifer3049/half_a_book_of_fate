@@ -97,7 +97,7 @@
 | `LATE_ZI_HOUR` | 設定類（反事實） | 判定用時刻落在 `[23:00, 24:00)` | 固定翻轉 `late_zi_day`（保留當前 `late_zi_hour_stem_basis`）反事實比對：`day_pillar`、`hour_pillar`、`effective_date`、`lunar_date_effective`、`year_pillar`（農曆年界時） |
 | `YEAR_BOUNDARY_DIFFERS` | 設定類（反事實） | 立春界與農曆年界的年干支不同 | `year_pillar` |
 | `TRUE_SOLAR_TIME_SENSITIVE` | 設定類（反事實） | 有提供經度（等級 A），且校正與否會使時辰、日期或日柱不同 | 反事實比對結果 |
-| `DST_IN_EFFECT` | 事實類（固定表） | 出生時刻處於夏令時間（`dst() > 0`，見 §2.3 負 DST 規則） | 見下方固定對照表 |
+| `DST_IN_EFFECT` | 事實類（固定表） | 出生時刻處於夏令時間（SAVE > 0，見 §2.3 負 DST 規則） | 見下方固定對照表 |
 | `LEAP_MONTH` | 事實類（固定表） | 有效或原始農曆月份為閏月 | 見下方固定對照表 |
 | `LOCAL_LUNAR_TABLE_MAY_DIFFER` | 事實類（固定表） | 時區屬於有自身農曆曆表傳統的地區（research R-11 清單），而結果採用東八區曆表 | 見下方固定對照表 |
 
@@ -199,14 +199,14 @@
 | `window_end_utc` | `null` | 窗口時刻集合最晚時刻的上界（不含） |
 | `local_standard` | `instant_utc + standard_offset`（FR-003） | `null`（窗口內每個時刻仍逐一換成標準時刻用於判定，見下方「窗口的標準時刻判定」；等級 B 的時辰判定見 §2.8 `judgment_basis = local_standard_window` 與 `HOUR_AMBIGUOUS_UNDER_DST`） |
 | `utc_offset` | 當時生效的總偏移（含 DST） | 窗口起點（`window_start_utc`）的總偏移 |
-| `standard_offset` | `dst() > 0` 時為 `utc_offset − dst`；否則（含負 DST）為 `utc_offset` | 窗口起點的標準偏移 |
-| `is_dst` | 是否處於正向夏令時間（`dst() > 0`） | 窗口起點是否處於正向夏令時間（窗口任一部分 `dst() > 0` 時另以 `DST_IN_EFFECT` 旗標表示，§1.4） |
+| `standard_offset` | SAVE > 0 時為 `utc_offset − SAVE`；否則（含負 DST）為 `utc_offset`。SAVE 取自 tzdb 原始規則（2026-12-23 核准，research R-11） | 窗口起點的標準偏移 |
+| `is_dst` | 是否處於正向夏令時間（SAVE > 0） | 窗口起點是否處於正向夏令時間（窗口任一部分 SAVE > 0 時另以 `DST_IN_EFFECT` 旗標表示，§1.4） |
 | `occurrence` | 重複時刻時實際採用的 `first`／`second`；其他情況為 `null` | `null`（不適用） |
 | `tzdb_version` | 例：`2026f` | 同左 |
 
 DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移相減得出。
 
-**負 DST 規則**（2026-12-16 核准，plan R3-06，SPEC-006；research R-11）：當 IANA tzdb 回傳負夏令時間（`dst() < timedelta(0)`，例如 `Europe/Dublin` 冬季 GMT `+00:00` 標記為 `dst = -1h`）時，一律視為標準時間：`is_dst = False`、`standard_offset = utcoffset`（與 `dst() == 0` 或 `None` 相同），不將鐘錶時間往前撥快，也不觸發 `DST_IN_EFFECT` 或 `DATE_AMBIGUOUS_UNDER_DST`。僅 `dst() > timedelta(0)` 時視為夏令時間（`is_dst = True`、`standard_offset = utcoffset - dst`）。
+**負 DST 規則**（2026-12-16 核准，plan R3-06，SPEC-006；research R-11）：當 IANA tzdb 規則的夏令時間量為負（SAVE < 0，例如 `Europe/Dublin` 冬季 GMT `+00:00` 的 SAVE 為 −1h）時，一律視為標準時間：`is_dst = False`、`standard_offset = utcoffset`（與 SAVE = 0 相同），不將鐘錶時間往前撥快，也不觸發 `DST_IN_EFFECT` 或 `DATE_AMBIGUOUS_UNDER_DST`。僅 SAVE > 0 時視為夏令時間（`is_dst = True`、`standard_offset = utcoffset − SAVE`）。
 
 **窗口的定義**（T001 審查 SPEC-002；專案負責人 2026-12-15 核准，plan R2；spec FR-022；research R-11）：窗口是「當地鐘錶讀數落在窗口（時辰 `[開始整點, 結束整點)` 或整個民用日）內的所有真實時刻」的集合。夏令時間開始或偏移變更時被跳過的鐘錶分鐘不產生時刻（排除）；重複的鐘錶分鐘產生兩個時刻（都納入）。窗口計算 `MUST NOT` 拋出 `CAL_AMBIGUOUS_LOCAL_TIME`；只有集合為空時拋出 `CAL_NONEXISTENT_LOCAL_TIME`（`details` 同 FR-004）。例：`Asia/Taipei` 等級 C「1979-07-01」窗口為 UTC 1979-06-30 16:00～1979-07-01 15:00（00:00–00:59 不存在）；等級 B「1979-09-30 晚子時」窗口為 UTC 1979-09-30 14:00～16:00（23:00–23:59 兩次都納入，換成標準時刻為 22:00～24:00，跨兩個時辰 → `HOUR_AMBIGUOUS_UNDER_DST`）；等級 B「1979-07-01 早子時」集合為空 → `CAL_NONEXISTENT_LOCAL_TIME`。
 
@@ -369,7 +369,7 @@ DST 量（`utc_offset − standard_offset`）不另設欄位，由兩個偏移�
 
 ### 2.13 `RuleManifest`（隨結果回傳，FR-027、FR-030）
 
-`{calendar_rule_version: "1.0.0", version_summary_code, sensitivity_window_minutes: 30, tzdb_version, ephemeris: {name: "DE440s", sha256}, astronomy_engine: "skyfield 1.55", time_scale_policy: "UT1<1972|UTC|UTC_FROZEN_TAI-37", lunar_override_table_version}`
+`{calendar_rule_version: "1.0.1", version_summary_code, sensitivity_window_minutes: 30, tzdb_version, ephemeris: {name: "DE440s", sha256}, astronomy_engine: "skyfield 1.55", time_scale_policy: "UT1<1972|UTC|UTC_FROZEN_TAI-37", lunar_override_table_version}`
 
 `version_summary_code` 格式見 research R-07。
 

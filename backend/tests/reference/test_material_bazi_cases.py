@@ -398,7 +398,7 @@ def test_us2_7_defaults(calendar_service: CalendarService) -> None:
     )
     assert (
         result.rule.version_summary_code
-        == "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        == "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
 
 

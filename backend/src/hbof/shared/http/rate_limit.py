@@ -1,8 +1,8 @@
 """Per-client token-bucket rate limiting (tasks T074; FR-035, SC-010; OD-10; R-09).
 
 - Bucket capacity `burst` (default 20), refilled at `per_minute` tokens per minute
-  (default 60); each request costs one token. Over the limit → 429 `CAL_RATE_LIMITED`
-  with `Retry-After` (whole seconds, at least 1).
+  (default 60). BaZi has independent buckets (OD-08). Over the limit → 429
+  `BAZI_RATE_LIMITED` or `CAL_RATE_LIMITED` with `Retry-After` (at least 1 second).
 - The clock is injectable, so tests are fully deterministic.
 - Keys: the IPv4 address, or the IPv6 /64 prefix (so rotating addresses inside one
   allocation does not buy new buckets). At most `max_keys` (default 10,000) buckets are
@@ -25,6 +25,7 @@ from dataclasses import dataclass
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from hbof.shared.config import BAZI_API_PREFIX
 from hbof.shared.errors import ErrorCode, send_error
 
 DEFAULT_MAX_KEYS = 10_000
@@ -96,6 +97,15 @@ class TokenBucketRateLimiter:
     def __len__(self) -> int:
         return len(self._buckets)
 
+    def new_empty_limiter(self) -> TokenBucketRateLimiter:
+        """Share settings and clock, keeping tokens and LRU eviction independent."""
+        return TokenBucketRateLimiter(
+            per_minute=self.per_minute,
+            burst=self.burst,
+            max_keys=self.max_keys,
+            clock=self._clock,
+        )
+
     def acquire(self, key: str) -> int | None:
         """Take a token for `key`: `None` if allowed, else `Retry-After` seconds."""
         now = self._clock()
@@ -130,7 +140,8 @@ class RateLimitMiddleware:
         exempt_paths: Collection[str] = ("/healthz",),
     ) -> None:
         self.app = app
-        self._limiter = limiter
+        self._calendar_limiter = limiter
+        self._bazi_limiter = limiter.new_empty_limiter()
         self._exempt_paths = frozenset(exempt_paths)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -139,7 +150,9 @@ class RateLimitMiddleware:
             return
         client = scope.get("client")
         host = client[0] if client else None
-        retry_after = self._limiter.acquire(
+        is_bazi = scope["path"].startswith(BAZI_API_PREFIX)
+        limiter = self._bazi_limiter if is_bazi else self._calendar_limiter
+        retry_after = limiter.acquire(
             client_key(host if isinstance(host, str) else None)
         )
         if retry_after is not None:
@@ -147,7 +160,7 @@ class RateLimitMiddleware:
                 scope,
                 receive,
                 send,
-                ErrorCode.CAL_RATE_LIMITED,
+                ErrorCode.BAZI_RATE_LIMITED if is_bazi else ErrorCode.CAL_RATE_LIMITED,
                 headers={"Retry-After": str(retry_after)},
             )
             return

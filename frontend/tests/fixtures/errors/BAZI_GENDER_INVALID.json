@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "BAZI_GENDER_INVALID",
+    "message": "Gender is invalid.",
+    "details": {
+      "field": "gender",
+      "allowed_values": ["male", "female"]
+    },
+    "request_id": "fixture0000000000000000000000015"
+  }
+}

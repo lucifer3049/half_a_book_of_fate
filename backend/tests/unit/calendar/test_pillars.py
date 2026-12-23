@@ -411,9 +411,9 @@ def test_defaults_are_applied_and_listed(service: CalendarService) -> None:
     )
     assert (
         result.rule.version_summary_code
-        == "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        == "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
-    assert result.rule.calendar_rule_version == "1.0.0"
+    assert result.rule.calendar_rule_version == "1.0.1"
 
 
 def test_explicit_settings_are_applied_and_listed(service: CalendarService) -> None:
@@ -435,7 +435,7 @@ def test_explicit_settings_are_applied_and_listed(service: CalendarService) -> N
     )
     assert (
         result.rule.version_summary_code
-        == "1.0.0|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:NEXT_DAY|TST:OFF|LT:UTC8"
+        == "1.0.1|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:NEXT_DAY|TST:OFF|LT:UTC8"
     )
     _, _, day_pillar, hour_pillar = pillars(result)
     assert day_pillar == gz("癸丑")

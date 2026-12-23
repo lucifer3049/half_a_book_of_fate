@@ -46,7 +46,7 @@ _logger = logging.getLogger(ERRORS_LOGGER_NAME)
 
 
 class ErrorCode(StrEnum):
-    """All 21 codes of the contract `ErrorCode` enum, in contract order."""
+    """Site-wide codes in contract order (001 and 002)."""
 
     CAL_TIMEZONE_MISSING = "CAL_TIMEZONE_MISSING"
     CAL_TIMEZONE_INVALID = "CAL_TIMEZONE_INVALID"
@@ -61,6 +61,10 @@ class ErrorCode(StrEnum):
     CAL_ZI_HOUR_UNSPECIFIED = "CAL_ZI_HOUR_UNSPECIFIED"
     CAL_INSUFFICIENT_INPUT = "CAL_INSUFFICIENT_INPUT"
     CAL_RATE_LIMITED = "CAL_RATE_LIMITED"
+    BAZI_GENDER_REQUIRED = "BAZI_GENDER_REQUIRED"
+    BAZI_GENDER_INVALID = "BAZI_GENDER_INVALID"
+    BAZI_UNKNOWN_RULE_SETTING = "BAZI_UNKNOWN_RULE_SETTING"
+    BAZI_RATE_LIMITED = "BAZI_RATE_LIMITED"
     API_REQUEST_MALFORMED = "API_REQUEST_MALFORMED"
     API_PAYLOAD_TOO_LARGE = "API_PAYLOAD_TOO_LARGE"
     API_ORIGIN_NOT_ALLOWED = "API_ORIGIN_NOT_ALLOWED"
@@ -86,6 +90,10 @@ _STATUS: Final[Mapping[ErrorCode, int]] = MappingProxyType(
         ErrorCode.CAL_ZI_HOUR_UNSPECIFIED: 422,
         ErrorCode.CAL_INSUFFICIENT_INPUT: 422,
         ErrorCode.CAL_RATE_LIMITED: 429,
+        ErrorCode.BAZI_GENDER_REQUIRED: 422,
+        ErrorCode.BAZI_GENDER_INVALID: 422,
+        ErrorCode.BAZI_UNKNOWN_RULE_SETTING: 422,
+        ErrorCode.BAZI_RATE_LIMITED: 429,
         ErrorCode.API_REQUEST_MALFORMED: 400,
         ErrorCode.API_PAYLOAD_TOO_LARGE: 413,
         ErrorCode.API_ORIGIN_NOT_ALLOWED: 403,
@@ -122,6 +130,10 @@ _MESSAGES: Final[Mapping[ErrorCode, str]] = MappingProxyType(
             "The input is insufficient for a calendar result."
         ),
         ErrorCode.CAL_RATE_LIMITED: "Rate limit exceeded.",
+        ErrorCode.BAZI_GENDER_REQUIRED: "Gender is required.",
+        ErrorCode.BAZI_GENDER_INVALID: "Gender is invalid.",
+        ErrorCode.BAZI_UNKNOWN_RULE_SETTING: "Unknown BaZi rule setting.",
+        ErrorCode.BAZI_RATE_LIMITED: "Rate limit exceeded.",
         ErrorCode.API_REQUEST_MALFORMED: "The request is malformed.",
         ErrorCode.API_PAYLOAD_TOO_LARGE: "The request body is too large.",
         ErrorCode.API_ORIGIN_NOT_ALLOWED: "The request origin is not allowed.",

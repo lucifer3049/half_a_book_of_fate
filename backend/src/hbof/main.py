@@ -34,11 +34,15 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Final, Literal, cast
 
-from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict
+from fastapi import FastAPI, Request
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import Response
 
+from hbof.bazi import BaziError, BaziService, build_bazi_service
+from hbof.bazi.api.router import router as bazi_router
+from hbof.bazi.api.schemas import STANDALONE_CONTRACT_ENUMS
 from hbof.calendar import CALENDAR_RULE_VERSION, CalendarService
 from hbof.calendar.api.router import build_service
 from hbof.calendar.api.router import router as calendar_router
@@ -46,7 +50,9 @@ from hbof.shared.config import AppSettings, load_settings
 from hbof.shared.errors import (
     ApiError,
     ErrorCode,
+    ErrorDetails,
     ErrorResponse,
+    error_response,
     install_exception_handlers,
 )
 from hbof.shared.http.access_log import AccessLogMiddleware
@@ -58,7 +64,7 @@ from hbof.shared.http.security_headers import SecurityHeadersMiddleware
 from hbof.shared.http.trusted_proxy import TrustedProxyMiddleware
 from hbof.shared.logging import configure_logging
 
-API_TITLE: Final = "Half a Book of Fate — Shared Calendar Foundation API"
+API_TITLE: Final = "Half a Book of Fate API"
 API_VERSION: Final = "1.0.0"
 HEALTH_PATH: Final = "/healthz"
 # Browsers may send these cross-origin (allow-listed origins only); the guard and the
@@ -100,10 +106,35 @@ def _install_contract_openapi(app: FastAPI) -> None:
 
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:
-            app.openapi_schema = cast("dict[str, Any]", _integral_bounds(generate()))
+            document = cast("dict[str, Any]", _integral_bounds(generate()))
+            schemas = document.setdefault("components", {}).setdefault("schemas", {})
+            for enum_cls in STANDALONE_CONTRACT_ENUMS:
+                schemas.setdefault(
+                    enum_cls.__name__, TypeAdapter(enum_cls).json_schema()
+                )
+            app.openapi_schema = document
         return app.openapi_schema
 
     app.openapi = openapi
+
+
+def _install_bazi_error_handler(app: FastAPI) -> None:
+    async def handle_bazi_error(request: Request, exc: Exception) -> Response:
+        if not isinstance(exc, BaziError):
+            raise exc
+        field = exc.details.get("field")
+        raw_allowed = exc.details.get("allowed_values")
+        allowed_values = list(raw_allowed) if isinstance(raw_allowed, tuple) else None
+        return error_response(
+            request.scope,
+            ErrorCode(exc.code.value),
+            details=ErrorDetails(
+                field=field if isinstance(field, str) else None,
+                allowed_values=allowed_values,
+            ),
+        )
+
+    app.add_exception_handler(BaziError, handle_bazi_error)
 
 
 class HealthResponse(BaseModel):
@@ -150,14 +181,19 @@ def _middleware(settings: AppSettings) -> list[Middleware]:
 
 
 def create_app(
-    settings: AppSettings, *, calendar_service: CalendarService | None = None
+    settings: AppSettings,
+    *,
+    calendar_service: CalendarService | None = None,
+    bazi_service: BaziService | None = None,
 ) -> FastAPI:
-    """Build the application; the service is built in the lifespan unless injected."""
+    """Build the application; services are built in the lifespan unless injected."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         if calendar_service is None:
             app.state.calendar_service = build_service(settings)
+        if bazi_service is None:
+            app.state.bazi_service = build_bazi_service(app.state.calendar_service)
         app.state.ready = True
         try:
             yield
@@ -180,7 +216,12 @@ def create_app(
     )
     if calendar_service is not None:
         app.state.calendar_service = calendar_service
+    if bazi_service is not None:
+        app.state.bazi_service = bazi_service
+    elif calendar_service is not None:
+        app.state.bazi_service = build_bazi_service(calendar_service)
     install_exception_handlers(app)
+    _install_bazi_error_handler(app)
 
     async def health() -> HealthResponse:
         # `async def`: answered on the event loop even when the threadpool is busy
@@ -199,6 +240,7 @@ def create_app(
         responses={503: {"model": ErrorResponse}},
     )
     app.include_router(calendar_router)
+    app.include_router(bazi_router)
     _install_contract_openapi(app)
     return app
 

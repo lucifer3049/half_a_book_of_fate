@@ -1,0 +1,391 @@
+/**
+ * 無障礙（tasks T121、T147、T161；FR-067；SC-017；US4 #8、US5 #7、#8）。
+ * - axe 掃描空白表單、表單錯誤、完整命盤、部分命盤、候選命盤、錯誤畫面六種狀態，
+ *   critical／serious 違規為 0。
+ * - 只用鍵盤完成「填表 → 送出 → 切換步數 → 檢視流年」，焦點可見、依 DOM 順序前進，
+ *   且不被固定列遮住（例外：原生時間欄的值以 fill() 填入，原因見測試內註解）。
+ * - 候選命盤的編號不重複，區塊名稱分得出是哪一張；左右並列與依序排列兩種版面，
+ *   鍵盤往前、往回走都符合上一項的焦點要求。
+ * - `prefers-reduced-motion: reduce` 時所有元素與偽元素沒有轉場或動畫。
+ * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2。
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  CASE_18_1,
+  CASE_YEAR_BOUNDARY,
+  CHART_PATH,
+  CHART_TIMEOUT,
+  appliedSetting,
+  candidateChart,
+  chartView,
+  errorPanel,
+  fillBirthForm,
+  holdNextChartRequest,
+  liunianDetail,
+  openBaziPage,
+  previousSettingsNote,
+  readDayunSteps,
+  showCandidateCharts,
+  showPartialChart,
+  submitAndWait,
+  submitAndWaitForChart,
+  submitButton,
+} from './support';
+
+interface BlockingViolation {
+  id: string;
+  impact: string | null | undefined;
+  targets: string[];
+}
+
+/** 全頁底紋 `.ink::before` 會讓 axe 把文字對比列為無法判斷，不計偽元素才驗得到 4.5:1（SC-017）。 */
+const AXE_OPTIONS = {
+  resultTypes: ['violations' as const],
+  checks: { 'color-contrast': { options: { ignorePseudo: true } } },
+};
+
+/** 執行 axe 全部規則，只回傳 critical 與 serious 的違規。 */
+async function blockingViolations(page: Page): Promise<BlockingViolation[]> {
+  const results = await new AxeBuilder({ page }).options(AXE_OPTIONS).analyze();
+  return results.violations
+    .filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
+    .map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      targets: violation.nodes.slice(0, 5).map((node) => node.target.join(' ')),
+    }));
+}
+
+test.describe('axe 掃描六種狀態（T121、T147）', () => {
+  test('空白表單', async ({ page }) => {
+    await openBaziPage(page);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+
+  test('表單錯誤', async ({ page }) => {
+    await openBaziPage(page);
+    await submitButton(page).click();
+    await expect(page.locator('.birth .field-error').first()).toBeVisible();
+    expect(await page.locator('.birth [aria-invalid="true"]').count()).toBeGreaterThan(0);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+
+  test('完整命盤', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await page.getByRole('radio', { name: '10 步' }).check();
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+
+  test('部分命盤（含有歸屬未定段的 2002 年）', async ({ page }) => {
+    await showPartialChart(page);
+    expect(await blockingViolations(page)).toEqual([]);
+    await page.getByRole('radio', { name: '10 步' }).check();
+    await page.getByLabel('選擇流年').selectOption('2002');
+    await expect(page.getByTestId('segment-option')).toHaveCount(2);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+
+  test('候選命盤（含兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
+    await showCandidateCharts(page);
+    expect(await blockingViolations(page)).toEqual([]);
+    const before = candidateChart(page, 'before_transition');
+    await before.getByRole('radio', { name: '10 步' }).check();
+    await before.getByLabel('選擇流年').selectOption('2033');
+    await expect(page.getByTestId('segment-option')).toHaveCount(4);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+
+  test('錯誤畫面', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, { ...CASE_18_1, month: '2', day: '30' });
+    await submitAndWait(page);
+    await expect(errorPanel(page)).toBeVisible();
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+});
+
+test('US5 #8：候選命盤的編號不重複，區塊名稱分得出是哪一張', async ({ page }) => {
+  await showCandidateCharts(page);
+  const duplicateIds = await page.evaluate(() => {
+    const ids = Array.from(document.querySelectorAll('[id]'), (el) => el.id);
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(duplicateIds).toEqual([]);
+
+  // 約定 §5：區塊與可捲動表格的可及名稱都帶「交接前」「交接後」。
+  for (const [condition, title] of [
+    ['before_transition', '交接前'],
+    ['after_transition', '交接後'],
+  ] as const) {
+    const regions = candidateChart(page, condition).getByRole('region');
+    expect(await regions.count()).toBeGreaterThan(0);
+    await expect(candidateChart(page, condition).getByRole('region', { name: title })).toHaveCount(
+      await regions.count(),
+    );
+  }
+});
+
+interface FocusInfo {
+  description: string;
+  visible: boolean;
+  /** 相對前一個焦點元素：1 在後、-1 在前、0 相同或無前一個。 */
+  direction: number;
+  /** 被焦點元素以外的固定列遮住（WCAG 2.4.11）。 */
+  obscured: boolean;
+}
+
+/**
+ * 元素是否被別的 sticky／fixed 容器遮住：在元素範圍內取九點，看最上層是誰。
+ * 比半個視窗還高的捲動區不一定放得進固定列以外的空間，只要求沒有全部被遮住；
+ * 其他元素遮到一點就算（約定 §6：固定列不得遮住鍵盤焦點）。
+ */
+async function isObscured(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => {
+    const coveredAt = (x: number, y: number): boolean => {
+      const top = document.elementFromPoint(x, y);
+      if (el.contains(top)) return false;
+      for (let node = top; node && !node.contains(el); node = node.parentElement) {
+        if (['sticky', 'fixed'].includes(getComputedStyle(node).position)) return true;
+      }
+      return false;
+    };
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+    const covered = [top + 2, top + height / 2, bottom - 2].flatMap((y) =>
+      [left + 2, left + width / 2, right - 2].map((x) => coveredAt(x, y)),
+    );
+    return height > window.innerHeight / 2 ? covered.every(Boolean) : covered.some(Boolean);
+  });
+}
+
+/**
+ * 按 Tab（或 Shift+Tab）直到焦點落在 selector；記下每一步的焦點是否可見、次序與遮擋。
+ * 往回走時先把目標捲到視窗頂端：元素已在視窗內時瀏覽器不會再捲動，固定列有沒有讓開
+ * （約定 §6 的 `scroll-margin-top`）在這個位置才看得出來。
+ */
+async function tabTo(
+  page: Page,
+  selector: string,
+  key: 'Tab' | 'Shift+Tab' = 'Tab',
+  maxTabs = 400,
+): Promise<FocusInfo[]> {
+  const steps: FocusInfo[] = [];
+  for (let i = 0; i < maxTabs; i += 1) {
+    if (key === 'Shift+Tab') {
+      const target = page.locator(selector).first();
+      await target.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top));
+    }
+    await page.keyboard.press(key);
+    const info = await page.evaluate((target) => {
+      const w = window as unknown as { __lastFocus?: Element | null };
+      const el = document.activeElement;
+      const previous = w.__lastFocus ?? null;
+      let direction = 0;
+      if (el && previous && el !== previous && previous.isConnected) {
+        const position = previous.compareDocumentPosition(el);
+        direction = position & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1;
+      }
+      if (el && el !== document.body) w.__lastFocus = el;
+      const candidates = [el, el?.closest('label') ?? null].filter(
+        (node): node is Element => node !== null,
+      );
+      const visible =
+        el !== null &&
+        el !== document.body &&
+        el.matches(':focus-visible') &&
+        candidates.some((node) => {
+          const style = getComputedStyle(node);
+          const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+          return outline || style.boxShadow !== 'none';
+        });
+      const description = el
+        ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${
+            el.getAttribute('name') ? `[name=${el.getAttribute('name')}]` : ''
+          }`
+        : 'null';
+      const same = el !== null && el === previous;
+      return { description, visible, direction, same, reached: el?.matches(target) ?? false };
+    }, selector);
+    // 在同一元件內移動（例如原生時間欄的分段）不算新的焦點目標。
+    if (!info.same) {
+      steps.push({
+        description: info.description,
+        visible: info.visible,
+        direction: info.direction,
+        obscured: info.description !== 'body' && (await isObscured(page.locator(':focus'))),
+      });
+    }
+    if (info.reached) return steps;
+  }
+  throw new Error(`${key} ${maxTabs} 次仍未到達 ${selector}`);
+}
+
+/** `order` 是這段路徑應有的 DOM 方向：Tab 為 1，Shift+Tab 為 -1。 */
+function expectFocusOk(steps: FocusInfo[], order: 1 | -1 = 1): void {
+  const hidden = steps.filter((step) => step.description !== 'body' && !step.visible);
+  expect(hidden, '焦點不可見的元素').toEqual([]);
+  const against = steps.filter((step) => step.direction === -order);
+  expect(against, '焦點不依 DOM 順序移動').toEqual([]);
+  const obscured = steps.filter((step) => step.obscured);
+  expect(obscured, '焦點被固定列遮住').toEqual([]);
+}
+
+test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年', async ({ page }) => {
+  await openBaziPage(page);
+  const steps: FocusInfo[] = [];
+
+  steps.push(...(await tabTo(page, '#birth-year')));
+  await page.keyboard.type(CASE_18_1.year);
+  steps.push(...(await tabTo(page, '#birth-month')));
+  await page.keyboard.type(CASE_18_1.month);
+  steps.push(...(await tabTo(page, '#birth-day')));
+  await page.keyboard.type(CASE_18_1.day);
+  // 時間欄以 Tab 到達。例外：headless Chromium 不接受合成按鍵輸入原生 `<input type="time">`
+  // 的分段欄位（Edge 159、Chromium 156 headless shell 對空白頁的裸 time 欄位實測皆然），
+  // 故只有時間值以 fill() 填入；其餘全部以鍵盤操作。原生時間元件的實體鍵盤操作屬人工驗收。
+  // 不改用「只知時辰」：那會排出等級 B 命盤，這裡要驗的是時刻確定的完整命盤。
+  steps.push(...(await tabTo(page, '#birth-time')));
+  await page.locator('#birth-time').fill('10:30');
+  steps.push(...(await tabTo(page, '#birth-timezone')));
+  await page.keyboard.type('Taipei');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#birth-timezone')).toHaveValue('台北（台灣）');
+  steps.push(...(await tabTo(page, 'input[name="gender"]')));
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('radio', { name: '男', exact: true })).toBeChecked();
+  steps.push(...(await tabTo(page, 'button.action')));
+
+  const response = page.waitForResponse((r) => new URL(r.url()).pathname === CHART_PATH, {
+    timeout: CHART_TIMEOUT,
+  });
+  await page.keyboard.press('Enter');
+  await response;
+  await expect(chartView(page)).toBeVisible({ timeout: CHART_TIMEOUT });
+
+  steps.push(...(await tabTo(page, 'input[name="dayun-steps"]')));
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: '10 步' })).toBeChecked();
+  expect(await readDayunSteps(page)).toHaveLength(10);
+
+  steps.push(...(await tabTo(page, '#liunian-year')));
+  await page.keyboard.type('2006');
+  await expect(page.locator('#liunian-year')).toHaveValue('2006');
+  await expect(liunianDetail(page)).toContainText('2006 年・丙戌');
+
+  test.info().annotations.push({
+    type: 'focus-path',
+    description: steps.map((step) => step.description).join(' → '),
+  });
+  expectFocusOk(steps);
+});
+
+test('US7 #9、#10：只用鍵盤切換年界，焦點留在選單；舊命盤標示期間與換上後 axe 都沒有違規', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_YEAR_BOUNDARY);
+  await submitAndWaitForChart(page);
+
+  // 剛按過「排出八字」，設定在它前面，往回走。
+  expectFocusOk(await tabTo(page, 'summary.adv-summary', 'Shift+Tab'), -1);
+  await page.keyboard.press('Enter');
+  const steps: FocusInfo[] = [];
+  steps.push(...(await tabTo(page, '#calendar-year-boundary')));
+  const select = page.locator('#calendar-year-boundary');
+  const held = await holdNextChartRequest(page);
+  await page.keyboard.press('ArrowDown');
+  await expect(select).toHaveValue('lunar_new_year');
+  await expect(previousSettingsNote(page)).toBeVisible();
+  await expect(select).toBeFocused();
+  expect(await blockingViolations(page)).toEqual([]);
+
+  held.release();
+  await expect(appliedSetting(page, '年界')).toHaveText('農曆正月初一換年', {
+    timeout: CHART_TIMEOUT,
+  });
+  await expect(select).toBeFocused();
+  expect(await blockingViolations(page)).toEqual([]);
+
+  // 其餘設定也都能以 Tab 依序走到，焦點可見。
+  steps.push(...(await tabTo(page, '#bazi-tiande-zhongyue')));
+  expectFocusOk(steps);
+});
+
+/** 候選命盤的鍵盤路徑，依 DOM 次序（約定 §5）；中間經過的可捲動表格由 tabTo 一併檢查。 */
+const CANDIDATE_STOPS = [
+  'a[href="#before-candidate-title"]',
+  'a[href="#after-candidate-title"]',
+  'input[name="before-dayun-steps"]',
+  '#before-liunian-year',
+  'input[name="after-dayun-steps"]',
+  '#after-liunian-year',
+];
+
+for (const { width, layout } of [
+  { width: 1280, layout: '左右並列' },
+  { width: 360, layout: '依序排列' },
+]) {
+  test.describe(`候選命盤的鍵盤操作：${width} px ${layout}（T147）`, () => {
+    test.use({ viewport: { width, height: 720 } });
+
+    test('US5 #8：往前、往回走焦點都可見、依序，且不被固定列遮住', async ({ page }) => {
+      await showCandidateCharts(page);
+      const forward: FocusInfo[] = [];
+      for (const stop of CANDIDATE_STOPS) {
+        forward.push(...(await tabTo(page, stop)));
+      }
+      await page.keyboard.type('2033');
+      for (const condition of ['before_transition', 'after_transition'] as const) {
+        await expect(liunianDetail(candidateChart(page, condition))).toContainText('2033 年・癸丑');
+      }
+      expectFocusOk(forward);
+
+      const backward: FocusInfo[] = [];
+      for (const stop of CANDIDATE_STOPS.slice(0, -1).reverse()) {
+        backward.push(...(await tabTo(page, stop, 'Shift+Tab')));
+      }
+      expectFocusOk(backward, -1);
+
+      // 頁內連結用鍵盤就能跳到那一張，標題不落在固定列後面。
+      await tabTo(page, 'a[href="#after-candidate-title"]');
+      await page.keyboard.press('Enter');
+      const title = page.locator('#after-candidate-title');
+      await expect(title).toBeInViewport();
+      expect(await isObscured(title)).toBe(false);
+    });
+  });
+}
+
+test('prefers-reduced-motion：減少動態時沒有轉場與動畫', async ({ page }) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_18_1);
+  await submitAndWaitForChart(page);
+
+  const motionSummary = () =>
+    page.evaluate(() => {
+      const moving: string[] = [];
+      const seconds = (value: string) =>
+        Math.max(...value.split(',').map((part) => parseFloat(part) || 0));
+      for (const el of Array.from(document.querySelectorAll('*'))) {
+        for (const pseudo of [null, '::before', '::after']) {
+          const style = getComputedStyle(el, pseudo);
+          const transition = seconds(style.transitionDuration);
+          const animated = style.animationName !== 'none' && seconds(style.animationDuration) > 0;
+          if (transition > 0 || animated) {
+            moving.push(`${el.tagName.toLowerCase()}${pseudo ?? ''}.${el.className}`);
+          }
+        }
+      }
+      return moving;
+    });
+
+  // 對照組：未要求減少動態時，頁面確實有轉場（否則本測試沒有意義）。
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect((await motionSummary()).length).toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await motionSummary()).toEqual([]);
+});

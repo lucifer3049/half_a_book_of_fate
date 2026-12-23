@@ -1,0 +1,18 @@
+# Allow-list build context for frontend/Dockerfile (tasks T175): exactly what it copies.
+# Dependencies, build output, tests, the openapi tool and secrets stay out.
+**
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!vite.config.ts
+!index.html
+!nginx.conf
+!public/
+!src/
+
+**/.env
+**/.env.*

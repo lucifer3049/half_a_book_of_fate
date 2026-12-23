@@ -106,6 +106,7 @@ from hbof.calendar.domain.models import (
     LunarMonthSource,
     LunarYearInfo,
     MinuteTime,
+    MomentInstant,
     MomentKind,
     NormalizedMoment,
     Occurrence,
@@ -119,7 +120,6 @@ from hbof.calendar.domain.models import (
     TimeInput,
     TrueSolarTime,
     TrueSolarTimeNotAppliedReason,
-    UnknownTime,
     YearBoundary,
     YearPillarByBoundary,
     ZiPart,
@@ -170,6 +170,9 @@ _NEW_MOON_MARGIN: Final = timedelta(days=35)
 #: The equation of time stays within about ±17 minutes (li-fa-he-xin.md §2.7).
 _MAX_EQUATION_OF_TIME_SECONDS: Final = 30 * 60
 _ASTRONOMY_ENGINE_PACKAGE: Final = "skyfield"
+#: `jie_interval_at` (OD-01): the jie covered by the solar-term tables.
+_JIE_RANGE_MESSAGE: Final = "instant outside the supported range [1898 小寒, 2101 大雪)"
+_ONE_MINUTE: Final = timedelta(minutes=1)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -715,6 +718,34 @@ def _transition_fields(
     )
 
 
+def _ceil_to_minute(reading: datetime) -> datetime:
+    floor = reading.replace(second=0, microsecond=0)
+    return floor if floor == reading else floor + _ONE_MINUTE
+
+
+def _window_instants(spans: Sequence[OffsetSpan]) -> tuple[MomentInstant, ...]:
+    """Every whole-minute clock reading of a window with each of its instants (OD-01).
+
+    In a span of constant offset `o` the reading of `t` is `t + o`, so the span holds
+    the readings at second :00 from the first whole minute at or after `start + o`
+    while `reading − o < end`. Each such instant round-trips (its offset is `o`), and
+    every round-tripping reading of the window lies in some span: this is the set of
+    readings of `[start, end)` under both folds. Skipped readings have no span and are
+    not filled in; a repeated reading lies in two spans and is listed twice. Sorted by
+    instant and deduplicated; `instant_utc` keeps the seconds of LMT offsets.
+    """
+    found: dict[datetime, MomentInstant] = {}
+    for span in spans:
+        offset = span.utc_offset
+        reading = _ceil_to_minute((span.start_utc + offset).replace(tzinfo=None))
+        while (instant := (reading - offset).replace(tzinfo=UTC)) < span.end_utc:
+            found.setdefault(
+                instant, MomentInstant(instant_utc=instant, clock_local=reading)
+            )
+            reading += _ONE_MINUTE
+    return tuple(found[instant] for instant in sorted(found))
+
+
 class CalendarService:
     """The single calendar entry point (python-interface §3); immutable, shareable."""
 
@@ -759,13 +790,43 @@ class CalendarService:
         5); grades B, C, D as windows with candidates, limitations and flags (User
         Story 3, tasks T126).
         """
+        valid, resolved = self._resolve_moment(inp)
+        if isinstance(resolved, LocalTimeResolution):
+            return self._grade_a_result(inp, valid, resolved)
+        return self._window_result(inp, valid, resolved)
+
+    def _resolve_moment(
+        self, inp: BirthMomentInput
+    ) -> tuple[_ValidBirthMoment, LocalTimeResolution | tuple[OffsetSpan, ...]]:
+        """Validation and time resolution: the one path of `resolve_birth_moment` and
+        `moment_instants`, so both raise the same errors (R-10 order; OD-01).
+
+        Grade A resolves the minute to one instant; grades B, C, D resolve the clock
+        window to its instant set (`CAL_NONEXISTENT_LOCAL_TIME` when it is empty).
+        """
         valid = _validate_birth_moment(inp, self._tables)
         clock = inp.time
         if not isinstance(clock, MinuteTime):
-            return self._window_result(inp, valid, clock)
+            window = clock_window(valid.civil_date, clock)
+            return valid, resolve_clock_window(valid.zone, *window)
         local = datetime.combine(valid.civil_date, time(clock.hour, clock.minute))
-        resolution = resolve_local_time(valid.zone, local, valid.occurrence)
-        return self._grade_a_result(inp, valid, resolution)
+        return valid, resolve_local_time(valid.zone, local, valid.occurrence)
+
+    def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]:
+        """Every real minute of an input, in absolute-time order (OD-01, R-02).
+
+        Grade A: its one instant and clock reading (as `CalendarResult.moment`).
+        Grades B, C, D: every whole-minute reading of the clock window with each of its
+        instants (`_window_instants`). Same validation and errors as
+        `resolve_birth_moment`.
+        """
+        _, resolved = self._resolve_moment(inp)
+        if isinstance(resolved, LocalTimeResolution):
+            reading = resolved.clock_local.replace(tzinfo=None)
+            return (
+                MomentInstant(instant_utc=resolved.instant_utc, clock_local=reading),
+            )
+        return _window_instants(resolved)
 
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]:
         """The 24 solar terms of Gregorian `year` (1900–2100), time-ordered (FR-006)."""
@@ -786,6 +847,37 @@ class CalendarService:
         if is_at_or_after(instant, current[-2]):  # from 大雪: 小寒 of year + 1
             terms = terms + self._year_terms(year + 1)
         return terms
+
+    def jie_interval_at(self, instant_utc: datetime) -> JieInterval:
+        """The jie interval `[start_jie, end_jie)` holding an aware instant (OD-01).
+
+        Public (minute-rounded) jie times, compared with the instant's full seconds
+        (`t >= T`). Supported range `[1898 小寒, 2101 大雪)`, the jie covered by the
+        solar-term tables; a naive instant or one outside the range is a programming
+        error (`ValueError`), not a `CalendarError`.
+        """
+        if instant_utc.utcoffset() is None:
+            raise ValueError("jie_interval_at needs a timezone-aware instant")
+        try:
+            instant = instant_utc.astimezone(UTC)
+        except OverflowError as error:
+            raise ValueError(_JIE_RANGE_MESSAGE) from error
+        first_year, last_year = SOLAR_TERM_YEARS.start, SOLAR_TERM_YEARS.stop - 1
+        if not first_year <= instant.year <= last_year:
+            raise ValueError(_JIE_RANGE_MESSAGE)
+        if instant.year == first_year:
+            first_xiaohan = self._year_terms(first_year)[0]
+            if not is_at_or_after(instant, first_xiaohan):
+                raise ValueError(_JIE_RANGE_MESSAGE)
+        if instant.year == last_year:
+            last_daxue = next(
+                term
+                for term in self._year_terms(last_year)
+                if term.code is SolarTermCode.DAXUE
+            )
+            if is_at_or_after(instant, last_daxue):
+                raise ValueError(_JIE_RANGE_MESSAGE)
+        return jie_interval_at(self._terms_around(instant), instant)
 
     def _reference_lichun(self, instant: datetime) -> SolarTerm:
         """「該年立春」: the 立春 of `instant`'s UTC+8 year (owner, 2026-12-17).
@@ -1086,12 +1178,14 @@ class CalendarService:
         self,
         inp: BirthMomentInput,
         valid: _ValidBirthMoment,
-        clock: ShichenTime | UnknownTime,
+        spans: tuple[OffsetSpan, ...],
     ) -> CalendarResult:
-        """Grades B, C and D (FR-021, FR-022; data-model §2.3, §2.14; plan R12, R14)."""
+        """Grades B, C and D (FR-021, FR-022; data-model §2.3, §2.14; plan R12, R14).
+
+        `spans` is the instant set of the clock window (`_resolve_moment`).
+        """
         settings = valid.settings
-        grade = grade_of(valid.calendar, clock)
-        spans = resolve_clock_window(valid.zone, *clock_window(valid.civil_date, clock))
+        grade = grade_of(valid.calendar, inp.time)
         convention_day = None if grade is DataQualityGrade.B else valid.civil_date
         dates = window_dates(spans, settings=settings, convention_day=convention_day)
 

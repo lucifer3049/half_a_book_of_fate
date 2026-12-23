@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_YEAR_OUT_OF_RANGE",
+    "message": "The year is outside the supported range.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000004"
+  }
+}

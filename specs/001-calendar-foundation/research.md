@@ -232,7 +232,8 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 
 ## R-07 規則版本與版本摘要代碼（FR-027、FR-030）
 
-- **曆法規則版本號** `calendar_rule_version`：SemVer 字串，首版為 **`1.0.0`**。
+- **曆法規則版本號** `calendar_rule_version`：SemVer 字串，首版為 **`1.0.0`**，目前為 **`1.0.1`**。
+  - **版本紀錄**：`1.0.0`（2026-12-17）首版。`1.0.1`（2026-12-23 專案負責人核准，QA-001）：標準時偏移改取自 tzdb 原始規則（R-11）；規則常數與規則資料不變。以 1900–2100 年比對，598 個時區名稱中 45 個（25 個正式時區）的部分期間結果改變，其餘 553 個不變。
   - MAJOR：規則語意改變（例如晚子時邊界、時辰區間、年界定義、時間尺度政策）。
   - MINOR：新增可選設定值或新旗標，但不改變既有輸入的輸出。
   - PATCH：資料更新（tzdata、Skyfield、星曆、覆寫表）。即使預期不改變結果也 `MUST` 升 PATCH，並重跑全部參考測試。
@@ -241,10 +242,10 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
 - **規則版本內容清單**（`rule_manifest`，隨結果回傳一個精簡版；完整內容在 data-model.md）：敏感區間 30 分鐘、節氣捨入與同分鐘規則、時辰區間、晚子時定義、東八區曆表、D-TIME 時間尺度政策、D-LUNAR 覆寫表版本、「當地曆表可能不同」的時區清單、星曆檔與 SHA-256、Skyfield 版本、tzdb 版本。
   - **不屬規則版本**：參考時刻的捨入模糊門檻（R-08、plan TD-6）是**測試政策**，只決定參考 fixture 怎麼斷言，不影響本系統任何輸出；它以測試政策版本記入 fixture provenance，不列入 `rule_manifest`，也不納入規則指紋（2026-12-15 修訂，D1；原 2026-12-14 版本曾列入，已移除）。
 - **同一規則版本 ⇒ 同一結果（FR-029）**：資料依賴升版必然伴隨規則版本升版，不會出現「同版本不同結果」。
-- **規則版本鎖定（純測試端 golden snapshot，2026-12-16 修訂，plan R3-14）**：不在生產碼 `domain/rule_version.py` 維護草稿指紋登記表或任務編號註記；`rule_version.py` 僅保留純淨生產碼（`CALENDAR_RULE_VERSION` 與 `RuleManifest`）。規則常數與規則資料（覆寫表內容雜湊、時區清單雜湊）的變動偵測完全交由純測試端 `tests/unit/calendar/test_rule_version.py` 負責：開發階段先驗證 `RuleManifest` 結構與欄位齊全，於 T165 定版 `1.0.0` 時以單一 golden snapshot 鎖定規則常數、覆寫表雜湊與時區清單雜湊；此後任何規則內容變更若未同步依 FR-030 升版並更新 snapshot 即測試失敗，不污染 `src/`。
+- **規則版本鎖定（純測試端 golden snapshot，2026-12-16 修訂，plan R3-14）**：不在生產碼 `domain/rule_version.py` 維護草稿指紋登記表或任務編號註記；`rule_version.py` 僅保留純淨生產碼（`CALENDAR_RULE_VERSION` 與 `RuleManifest`）。規則常數與規則資料（覆寫表內容雜湊、時區清單雜湊）的變動偵測完全交由純測試端 `tests/unit/calendar/test_rule_version.py` 負責：開發階段先驗證 `RuleManifest` 結構與欄位齊全，於 T165 定版 `1.0.0` 時（`1.0.1` 同步更新版本字串）以單一 golden snapshot 鎖定規則常數、覆寫表雜湊與時區清單雜湊；此後任何規則內容變更若未同步依 FR-030 升版並更新 snapshot 即測試失敗，不污染 `src/`。
 - **版本摘要代碼** `version_summary_code`：語言中立，格式固定為
   `"{rule_version}|YB:{year_boundary}|LZ:{late_zi_day}|LZS:{late_zi_hour_stem_basis}|TST:{true_solar_time}|LT:{lunar_table_basis}"`
-  例：`1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8`。展示層把它對應成「立春換年、晚子時進日、未校正真太陽時」（`li-fa-he-xin.md` §10 呈現原則 1）。
+  例：`1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8`。展示層把它對應成「立春換年、晚子時進日、未校正真太陽時」（`li-fa-he-xin.md` §10 呈現原則 1）。
 
 ## R-08 同分鐘規則與邊界判定的精確定義
 
@@ -360,6 +361,9 @@ HKO 對照表頁的備註（中文版原文）：「由於計算數十年後的�
   - `Asia/Seoul`：1908 年 +08:30；1912–1954 年 +09:00；**1954-03-21～1961-08-10 為 +08:30**；另有多段夏令時間。US5 的首爾經度案例（中央經線 135°）`MUST` 選在 +09:00 期間，否則中央經線不是 135°。
   - `Asia/Ho_Chi_Minh`：在 +07／+08／+09 之間多次切換。
 - **當地標準偏移與負 DST 規則（2026-12-16 核准，plan R3-06，SPEC-006）**：
+  - **夏令時間量的來源（2026-12-23 修正，專案負責人核准，QA-001，規則版本 `1.0.1`）**：採 tzdb 原始規則的 SAVE，讀自鎖定的 `tzdata` 套件內附的 `tzdata.zi`（`timezone/tzdb_rules.py`，首次使用時載入並快取；檔案缺少或無法解析時直接報錯）。`utcoffset` 與時刻換算仍用 `ZoneInfo`，不新增依賴。**以下條文的 `dst()` 一律指 SAVE。**
+    - 原因：TZif 檔不含標準時偏移，`ZoneInfo.dst()` 只是推估值，在雙重夏令時間（`Europe/London` 1944 年夏）或標準時變更與夏令時間同時發生時（`Europe/Vilnius` 1998 年夏、`America/Bahia_Banderas` 2010 年起的夏季）不正確。
+    - 驗證：全部 598 個時區名稱在 1900–2100 年的每次轉換與各期間中點，標準時偏移加 SAVE 都等於 `utcoffset()`，SAVE 是否為 0 也都與 TZif 的 isdst 旗標一致（`tests/unit/calendar/test_tzdb_rules.py`）。
   - 當 `dst() > timedelta(0)` 時，屬正向夏令時間：`is_dst = True`、`standard_offset = utcoffset() - dst()`。
   - **負 DST（`dst() < timedelta(0)`，例如 `Europe/Dublin` 冬季）視為標準時間**：`is_dst = False`、`standard_offset = utcoffset()`（`dst() is None` 或 `dst() == 0` 亦同）。原因：IANA tzdb 將愛爾蘭法定標準時定義為夏季 IST（`+01:00`, `dst=0`），冬季 GMT（`+00:00`）反標為 `dst = -1h`；若機械式套用 `utcoffset - dst` 與 `bool(dst)`，會將冬季 12:00 GMT 誤撥快為 13:00 並誤報 `is_dst = True`、`DST_IN_EFFECT` 與 `DATE_AMBIGUOUS_UNDER_DST`，與 FR-003「扣除人為撥快的一小時」語意相反。
   - **實測紀錄**（`zoneinfo.ZoneInfo("Europe/Dublin")`，2026-12-15 第 3 輪審查實測）：

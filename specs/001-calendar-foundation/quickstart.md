@@ -63,7 +63,8 @@ uv run pytest                     # 全部（perf 預設排除）
 | `tests/integration/test_log_redaction.py` | 合成金絲雀（例：1987-06-05 04:32、經度 123.4567、`Asia/Kolkata`）在日誌、stderr、回應 header 與錯誤回應 body 中出現 0 次（全部 13 個 `CAL_*` 與 8 個 `API_*` 錯誤路徑；五個端點的成功路徑只檢查日誌、stderr 與 header，成功回應 body 本來就會回傳輸入衍生值，不檢查）；金絲雀作為未知欄位名稱時同樣不被回顯；未匹配 404 的日誌 `route` 為 `"<unmatched>"` | SC-008 |
 | `tests/integration/test_http_security.py` | 五個端點：超限 100% 回 429＋`Retry-After`＋`CAL_RATE_LIMITED`；受信任代理下 `X-Forwarded-For` 由右向左剝除（偽造最左側 IP 無法繞過限流），非受信任 peer 的 `X-Forwarded-*` 一律忽略；非允許 Origin（含 `Origin: null`）100% 回 403 JSON 且無 `Access-Control-Allow-Origin`，不允許來源的預檢回 403 JSON；允許 Origin 遇 429 仍帶 `Access-Control-Allow-Origin`；正式模式下非 HTTPS 回 403＋HSTS；`Cache-Control` 分級（公開 GET 200 為 `public, max-age=86400`，POST、`/healthz` 與所有錯誤為 `no-store`）；`/healthz` 不受限流 | SC-010、FR-035 |
 | `tests/integration/test_http_service_parity.py` | 同一輸入下 HTTP 回應 body == service 結果序列化 | SC-010、FR-034 |
-| `tests/unit/calendar/test_rule_version.py` | 規則版本 `1.0.0` 與 `RuleManifest`；`1.0.0` 定版 golden snapshot（敏感區間、節氣捨入與同分鐘規則、時辰區間、節氣表、預設設定與摘要代碼、D-TIME、覆寫表內容雜湊與列、當地曆表時區清單與雜湊、星曆 SHA-256、Skyfield 與 tzdb 版本；T165） | FR-027、FR-030 |
+| `tests/unit/calendar/test_rule_version.py` | 規則版本 `1.0.1` 與 `RuleManifest`；`1.0.1` golden snapshot（敏感區間、節氣捨入與同分鐘規則、時辰區間、節氣表、預設設定與摘要代碼、D-TIME、覆寫表內容雜湊與列、當地曆表時區清單與雜湊、星曆 SHA-256、Skyfield 與 tzdb 版本；T165） | FR-027、FR-030 |
+| `tests/unit/calendar/test_standard_offset.py`、`test_tzdb_rules.py` | 標準時偏移取自 tzdb 原始規則（QA-001，2026-12-23）：五個時區與台北對照的時柱、日柱；全部 598 個時區名稱 1900–2100 年與 TZif 比對 | FR-002、FR-003 |
 | `tests/perf/test_latency.py`（marker `perf`，預設排除） | 1,000 筆固定 seed 合成請求依序送出，行程內 service 與 HTTP smoke 的冷／熱 p95 都 `MUST` < 1 秒（量測條件見 research R-14） | SC-009 |
 
 **網路隔離**：`tests/conftest.py` 以 autouse fixture 封鎖 socket 連線。任何測試試圖連網都會失敗，確保 CI 確定性。
@@ -75,7 +76,7 @@ uv run pytest                     # 全部（perf 預設排除）
 ```powershell
 $env:HBOF_ENV = "development"
 $env:HBOF_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
-uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
+uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
 > 本機開發只使用合成資料，以 `127.0.0.1` 監聽。正式環境 `MUST` 經 TLS 終止的反向代理對外提供服務，並設定 `HBOF_ENV=production` 與 `HBOF_TRUSTED_PROXIES`（由應用層單一 `TrustedProxyMiddleware` 解析，不啟用 Uvicorn `--proxy-headers`；啟用 HTTPS guard 與 HSTS）。
@@ -99,7 +100,7 @@ uv run uvicorn hbof.main:app --host 127.0.0.1 --port 8000 --no-access-log
 Invoke-RestMethod http://127.0.0.1:8000/healthz
 ```
 
-預期：`status = ok`、`calendar_rule_version = 1.0.0`。
+預期：`status = ok`、`calendar_rule_version = 1.0.1`。
 
 ### 5.2 立春邊界（User Story 1 #1、#2）
 

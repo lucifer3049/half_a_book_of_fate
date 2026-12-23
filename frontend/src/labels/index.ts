@@ -1,0 +1,57 @@
+/**
+ * 代碼對照的公開入口（tasks T125）。元件只透過這裡把後端代碼換成繁體中文；
+ * 不做任何命盤計算（FR-055）。
+ */
+import {
+  AFFECTED_FIELD_LABELS,
+  BRANCH_NAMES,
+  ELEMENT_NAMES,
+  GEJU_NAME_LABELS,
+  OTHER_AFFECTED_FIELD_LABEL,
+  STEM_NAMES,
+  type AffectedFieldPointer,
+} from './codes';
+
+export * from './codes';
+export * from './datetime';
+export * from './errors';
+export * from './partial';
+export * from './timezones';
+
+const UNKNOWN_CODE = '？';
+
+/** 天干名稱（契約：甲=0）。 */
+export function stemName(stem: number): string {
+  return STEM_NAMES[stem] ?? UNKNOWN_CODE;
+}
+
+/** 地支名稱（契約：子=0）。 */
+export function branchName(branch: number): string {
+  return BRANCH_NAMES[branch] ?? UNKNOWN_CODE;
+}
+
+/** 五行名稱（契約：木=0、火=1、土=2、金=3、水=4）。 */
+export function elementName(element: number): string {
+  return ELEMENT_NAMES[element] ?? UNKNOWN_CODE;
+}
+
+/** 干支名稱：只把後端給的天干與地支代碼並列，不由甲子序號推算。 */
+export function ganzhiName(ganzhi: { readonly stem: number; readonly branch: number }): string {
+  return stemName(ganzhi.stem) + branchName(ganzhi.branch);
+}
+
+/** 格局名稱，有兩個以上時並列，例如「正官格、七殺格」。 */
+export function gejuNames(names: readonly (keyof typeof GEJU_NAME_LABELS)[]): string {
+  return names.map((name) => GEJU_NAME_LABELS[name]).join('、');
+}
+
+export function isAffectedFieldPointer(pointer: string): pointer is AffectedFieldPointer {
+  return Object.hasOwn(AFFECTED_FIELD_LABELS, pointer);
+}
+
+/** `bazi_affected_fields` 的 pointer 標籤（data-model §2.26.2）；詞彙外顯示通用標籤。 */
+export function pointerLabel(pointer: string): string {
+  return isAffectedFieldPointer(pointer)
+    ? AFFECTED_FIELD_LABELS[pointer]
+    : OTHER_AFFECTED_FIELD_LABEL;
+}

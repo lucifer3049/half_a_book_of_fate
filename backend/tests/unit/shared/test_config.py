@@ -273,6 +273,7 @@ def test_body_limit_defaults_and_calendar_override() -> None:
     assert CALENDAR_MAX_BODY_BYTES == 4 * 1024
     assert settings.body_limit_overrides == (
         (CALENDAR_API_PREFIX, CALENDAR_MAX_BODY_BYTES),
+        ("/api/v1/bazi/", 4096),
     )
 
 

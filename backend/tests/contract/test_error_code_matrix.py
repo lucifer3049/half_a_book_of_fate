@@ -765,11 +765,11 @@ def test_every_edge_case_error_code_is_a_documented_422_of_its_operation(
 def test_openapi_document_equals_the_contract(
     calendar_service: CalendarService,
     openapi_contract: dict[str, JSON],
-    openapi_diff: Differ,
+    module_diff: Differ,
 ) -> None:
-    """Full-document equality (R-17 rules): every operation, every component schema."""
+    """Feature 001 equality (U-04): every operation, every component schema."""
     actual = create_app(_settings(), calendar_service=calendar_service).openapi()
-    assert openapi_diff(openapi_contract, actual) == []
+    assert module_diff(openapi_contract, actual) == []
     for path, item in openapi_contract["paths"].items():
         for method, operation in item.items():
             assert (

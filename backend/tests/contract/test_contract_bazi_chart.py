@@ -1,0 +1,187 @@
+"""T097: `POST /api/v1/bazi/chart` full-chart contract (US1 #1; FR-001, FR-002).
+
+FR-053, FR-054; research R-01, R-02; Edge Cases「農曆輸入」「真太陽時校正」.
+
+- §18.1 (1990-05-15 10:30 Asia/Taipei, male) answers 200; the body validates strictly
+  against the 002 response schema (`BaziChartResponse`, the Pydantic model that the
+  site-contract test T025 keeps identical to `contracts/openapi.json`), with
+  `result_kind = chart`, `candidates = null` and a non-null `chart`.
+- The embedded `calendar` section equals, field by field, the body of 001
+  `POST /api/v1/calendar/birth-moment` for the same input (research R-02). The 001
+  input fields pass through unchanged: lunar input (leap month), true solar time with
+  a longitude, the repeated-minute `occurrence` choice and explicit calendar settings.
+- Grade B, C and D inputs answer 200 under the same checks (T143; US5). What a partial
+  or candidate chart holds is checked in `test_contract_bazi_partial.py`.
+
+All inputs are synthetic (constitution VII).
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hbof.bazi.api.schemas import BaziChartResponse
+from hbof.calendar import CalendarService
+from hbof.main import create_app
+from hbof.shared.config import AppSettings, Environment
+
+Validator = Callable[[type[Any], str | bytes], Any]
+
+CHART_PATH = "/api/v1/bazi/chart"
+BIRTH_MOMENT_PATH = "/api/v1/calendar/birth-moment"
+SETTINGS = AppSettings(
+    env=Environment.DEVELOPMENT, rate_limit_per_minute=10_000, rate_limit_burst=10_000
+)
+
+# Material §18.1 / spec US1 #1.
+DEMO_MOMENT: dict[str, Any] = {
+    "calendar": "gregorian",
+    "gregorian_date": {"year": 1990, "month": 5, "day": 15},
+    "time": {"precision": "minute", "hour": 10, "minute": 30},
+    "timezone": "Asia/Taipei",
+}
+
+# 001 input fields passed through (birth-moment body, calendar settings in `settings`).
+PASS_THROUGH: dict[str, dict[str, Any]] = {
+    "lunar-leap-month": {
+        "calendar": "lunar",
+        "lunar_date": {"year": 2025, "month": 6, "is_leap_month": True, "day": 8},
+        "time": {"precision": "minute", "hour": 12, "minute": 0},
+        "timezone": "Asia/Taipei",
+    },
+    "true-solar-time": {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 2024, "month": 2, "day": 10},
+        "time": {"precision": "minute", "hour": 0, "minute": 10},
+        "timezone": "Asia/Taipei",
+        "longitude": 118.0,
+        "settings": {"true_solar_time": "on", "late_zi_day": "no_advance"},
+    },
+    "repeated-minute-second": {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 2024, "month": 11, "day": 3},
+        "time": {"precision": "minute", "hour": 1, "minute": 30},
+        "timezone": "America/New_York",
+        "occurrence": "second",
+    },
+    "longitude-and-lunar-year-boundary": {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 2024, "month": 2, "day": 9},
+        "time": {"precision": "minute", "hour": 23, "minute": 30},
+        "timezone": "Asia/Taipei",
+        "longitude": 121.5,
+        "settings": {
+            "year_boundary": "lunar_new_year",
+            "late_zi_day": "advance",
+            "late_zi_hour_stem_basis": "original_day",
+        },
+    },
+}
+
+# Grades B, C, D: windows without a jie, so one chart each.
+WINDOW_GRADES: dict[str, dict[str, Any]] = {
+    "grade-b-shichen": {
+        **DEMO_MOMENT,
+        "time": {"precision": "shichen", "branch": 5},
+    },
+    "grade-c-unknown-time": {**DEMO_MOMENT, "time": {"precision": "unknown"}},
+    "grade-d-lunar-unknown-time": {
+        "calendar": "lunar",
+        "lunar_date": {"year": 2025, "month": 6, "is_leap_month": True, "day": 8},
+        "time": {"precision": "unknown"},
+        "timezone": "Asia/Taipei",
+    },
+}
+
+
+@pytest.fixture
+def client(calendar_service: CalendarService) -> TestClient:
+    return TestClient(create_app(SETTINGS, calendar_service=calendar_service))
+
+
+def _bazi_body(moment: dict[str, Any], gender: str = "male") -> dict[str, Any]:
+    body = copy.deepcopy(moment)
+    settings = body.pop("settings", None)
+    if settings is not None:
+        body["calendar_settings"] = settings
+    body["gender"] = gender
+    return body
+
+
+def test_demo_chart_is_200_and_matches_the_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    response = client.post(CHART_PATH, json=_bazi_body(DEMO_MOMENT))
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/json"
+    assert response.headers["cache-control"] == "no-store"
+    parsed = response_validator(BaziChartResponse, response.content)
+    assert parsed.result_kind == "chart"
+    assert parsed.candidates is None
+    assert parsed.chart is not None
+    body = response.json()
+    assert body["candidates"] is None
+    chart = body["chart"]
+    assert chart["data_quality_grade"] == "A"
+    assert chart["is_partial"] is False
+    assert chart["undetermined_fields"] == []
+    # US1 #1：四柱庚午、辛巳、庚辰、辛巳（甲子序號 6、17、16、17）。
+    assert [
+        chart["pillars"][p]["ganzhi"]["index"] for p in ("year", "month", "day", "hour")
+    ] == [6, 17, 16, 17]
+    assert chart["day_master"]["stem"] == 6
+    # US6 #1：七殺格。
+    assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
+    assert len(chart["dayun"]["steps"]) == 10
+    assert chart["liunian"]
+    assert body["meta"]["material_version"] == "2.4.6"
+    assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
+
+
+@pytest.mark.parametrize(
+    "moment",
+    [DEMO_MOMENT, *PASS_THROUGH.values(), *WINDOW_GRADES.values()],
+    ids=["demo", *PASS_THROUGH, *WINDOW_GRADES],
+)
+def test_calendar_section_equals_birth_moment(
+    client: TestClient, response_validator: Validator, moment: dict[str, Any]
+) -> None:
+    calendar = client.post(BIRTH_MOMENT_PATH, json=moment)
+    assert calendar.status_code == 200, calendar.text
+    response = client.post(CHART_PATH, json=_bazi_body(moment))
+    assert response.status_code == 200, response.text
+    response_validator(BaziChartResponse, response.content)
+    body = response.json()
+    assert body["calendar"] == calendar.json()
+    assert body["meta"]["calendar_rule"] == calendar.json()["rule"]
+    assert body["result_kind"] == "chart"
+    assert body["chart"]["data_quality_grade"] == calendar.json()["data_quality_grade"]
+
+
+def test_pass_through_fields_reach_the_calendar(client: TestClient) -> None:
+    """Each 001 field is visible in the embedded calendar result."""
+    lunar = client.post(CHART_PATH, json=_bazi_body(PASS_THROUGH["lunar-leap-month"]))
+    assert lunar.json()["calendar"]["input_calendar"] == "lunar"
+    assert lunar.json()["calendar"]["original_lunar_input"]["is_leap_month"] is True
+    solar = client.post(CHART_PATH, json=_bazi_body(PASS_THROUGH["true-solar-time"]))
+    calendar = solar.json()["calendar"]
+    assert calendar["true_solar_time"]["applied"] is True
+    assert calendar["settings_applied"]["true_solar_time"] == "on"
+    assert calendar["settings_applied"]["late_zi_day"] == "no_advance"
+    repeated = client.post(
+        CHART_PATH, json=_bazi_body(PASS_THROUGH["repeated-minute-second"])
+    )
+    assert (
+        repeated.json()["calendar"]["moment"]["instant_utc"] == "2024-11-03T06:30:00Z"
+    )
+    boundary = client.post(
+        CHART_PATH, json=_bazi_body(PASS_THROUGH["longitude-and-lunar-year-boundary"])
+    )
+    applied = boundary.json()["calendar"]["settings_applied"]
+    assert applied["year_boundary"] == "lunar_new_year"
+    assert applied["late_zi_hour_stem_basis"] == "original_day"

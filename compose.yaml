@@ -1,9 +1,13 @@
-# Local container run of the shared calendar foundation API (tasks T162).
+# Local container run of the API (tasks T162) and the web page (002 tasks T176; OD-04).
 # Development settings only — never a production deployment (production runs behind a
 # TLS-terminating reverse proxy with HBOF_ENV=production and HBOF_TRUSTED_PROXIES).
 #
 #   docker compose up --build
 #   (then, e.g.) Invoke-RestMethod http://127.0.0.1:8000/healthz
+#   page: http://127.0.0.1:8080/ (nginx also forwards /api/ to `calendar`)
+#
+# HBOF_TRUSTED_PROXIES stays unset: the backend ignores forwarded headers and sees nginx
+# as the only client, so all requests through :8080 share one rate-limit bucket here.
 name: hbof
 
 services:
@@ -16,7 +20,7 @@ services:
       - "127.0.0.1:8000:8000" # loopback only
     environment:
       HBOF_ENV: development
-      HBOF_CORS_ALLOWED_ORIGINS: http://localhost:5173
+      HBOF_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:8080,http://localhost:8080
     read_only: true
     tmpfs:
       - /tmp
@@ -25,4 +29,23 @@ services:
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 20s # > uvicorn --timeout-graceful-shutdown 15
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: hbof-frontend:dev
+    depends_on:
+      calendar:
+        condition: service_healthy # nginx resolves the name `calendar` once, at start-up
+    ports:
+      - "127.0.0.1:8080:8080" # loopback only
+    read_only: true
+    tmpfs:
+      - /tmp # nginx pid and *_temp_path (SPEC-008)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: "no"

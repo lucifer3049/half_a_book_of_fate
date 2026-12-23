@@ -1,6 +1,6 @@
 """Shared contract-test tooling (tasks T011; plan TD-2, R3-01; research R-17).
 
-`specs/001-calendar-foundation/contracts/openapi.json` is the single source of truth.
+The frozen 001 and 002 OpenAPI contracts compose the site contract (R-12).
 The comparison covers (a) the `(path, method)` set and (b) every `components/schemas`
 entry. It ignores documentation keys (`description`, `examples`, `example`, `summary`,
 `title`, `x-*`), ignores the `HTTPValidationError` / `ValidationError` schemas that
@@ -50,6 +50,158 @@ def load_contract() -> dict[str, JSON]:
     with CONTRACT_PATH.open(encoding="utf-8") as handle:
         document: dict[str, JSON] = json.load(handle)
     return document
+
+
+def load_bazi_contract() -> dict[str, JSON]:
+    path = CONTRACT_PATH.parents[2] / "002-bazi-chart" / "contracts" / "openapi.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+SHARED_ERRORS = {"ErrorCode", "ErrorDetails"}
+BAZI_CODES = {
+    "BAZI_GENDER_REQUIRED",
+    "BAZI_GENDER_INVALID",
+    "BAZI_UNKNOWN_RULE_SETTING",
+    "BAZI_RATE_LIMITED",
+}
+
+
+def _check_extension(name: str, old: dict[str, JSON], new: dict[str, JSON]) -> None:
+    """Only the site documentation, code additions and new optional fields may vary."""
+    original = old.copy()
+    extended = new.copy()
+    original.pop("description", None)
+    extended.pop("description", None)
+    if name == "ErrorCode":
+        previous = original.pop("enum")
+        codes = extended.pop("enum", [])
+        if (
+            [code for code in codes if code in previous] != previous
+            or set(codes) != set(previous) | BAZI_CODES
+            or len(codes) != len(set(codes))
+        ):
+            raise ValueError("ErrorCode must preserve 001 and add the four BaZi codes")
+    elif name == "ErrorDetails":
+        fields = extended.pop("properties", {})
+        for field, schema in original.pop("properties").items():
+            if field not in fields or _canonical(fields[field]) != _canonical(schema):
+                raise ValueError(f"ErrorDetails changed field: {field}")
+    if _canonical(original) != _canonical(extended):
+        raise ValueError(f"Incompatible shared schema: {name}")
+
+
+def _resolve_response(
+    document: dict[str, JSON], response: dict[str, JSON]
+) -> dict[str, JSON]:
+    if "$ref" in response:
+        name = response["$ref"].removeprefix("#/components/responses/")
+        return document["components"]["responses"][name]
+    return response
+
+
+def merge_contracts(
+    calendar: dict[str, JSON], bazi: dict[str, JSON]
+) -> dict[str, JSON]:
+    """Merge operations and raw schemas before any R-17 normalisation."""
+    duplicates = _operations(calendar) & _operations(bazi)
+    if duplicates:
+        raise ValueError(f"Duplicate operations: {sorted(duplicates)}")
+    site = copy.deepcopy(calendar)
+    for path, item in copy.deepcopy(bazi["paths"]).items():
+        # Resolve in the declaring document: both modules name a different 429
+        # response RateLimited. The 001 header definitions already cover both.
+        for method in item.keys() & HTTP_METHODS:
+            for status, response in item[method].get("responses", {}).items():
+                if "$ref" in response:
+                    item[method]["responses"][status] = copy.deepcopy(
+                        _resolve_response(bazi, response)
+                    )
+        site["paths"].setdefault(path, {}).update(item)
+    schemas = site["components"]["schemas"]
+    incoming = bazi["components"]["schemas"]
+    for name in SHARED_ERRORS & schemas.keys():
+        if name not in incoming:
+            raise ValueError(f"Missing shared schema: {name}")
+        _check_extension(name, schemas[name], incoming[name])
+    for name, schema in incoming.items():
+        if name in schemas and name not in SHARED_ERRORS:
+            if _canonical(schema) != _canonical(schemas[name]):
+                raise ValueError(f"Conflicting schema: {name}")
+        else:
+            schemas[name] = copy.deepcopy(schema)
+    return site
+
+
+@pytest.fixture(scope="session")
+def site_contract(openapi_contract: dict[str, JSON]) -> dict[str, JSON]:
+    return merge_contracts(openapi_contract, load_bazi_contract())
+
+
+def _operation_schemas(
+    document: dict[str, JSON], operation: dict[str, JSON]
+) -> dict[str, JSON]:
+    def content(body: dict[str, JSON]) -> dict[str, JSON]:
+        return {
+            media: normalize_schema(entry["schema"])
+            for media, entry in body.get("content", {}).items()
+        }
+
+    request = operation.get("requestBody", {})
+    return {
+        "operationId": operation.get("operationId"),
+        "parameters": normalize_schema(operation.get("parameters", [])),
+        "requestBody": {
+            "required": request.get("required", False),
+            "content": content(request),
+        },
+        "responses": {
+            status: content(_resolve_response(document, response))
+            for status, response in operation.get("responses", {}).items()
+        },
+    }
+
+
+def diff_module(contract: dict[str, JSON], actual: dict[str, JSON]) -> list[str]:
+    """Check every module operation, its schema bindings and all its components."""
+    expected = _schemas(contract)
+    generated = _schemas(actual)
+    schemas = {k: generated[k] for k in expected.keys() & generated.keys()}
+    paths = {p: actual["paths"][p] for p in contract["paths"] if p in actual["paths"]}
+    differences: list[str] = []
+    if "/healthz" in contract["paths"]:
+        # Validate the exact site versions before projecting the 001 subset.
+        site = _schemas(load_bazi_contract())
+        for name in SHARED_ERRORS & schemas.keys():
+            _diff_values(
+                f"components/schemas/{name}", site[name], schemas[name], differences
+            )
+        if "ErrorCode" in schemas:
+            codes = schemas["ErrorCode"].get("enum", [])
+            schemas["ErrorCode"]["enum"] = [
+                c for c in codes if c in expected["ErrorCode"]["enum"]
+            ]
+        if "ErrorDetails" in schemas:
+            fields = schemas["ErrorDetails"].get("properties", {})
+            schemas["ErrorDetails"]["properties"] = {
+                k: v
+                for k, v in fields.items()
+                if k in expected["ErrorDetails"]["properties"]
+            }
+    module = {"paths": paths, "components": {"schemas": schemas}}
+    differences.extend(diff_openapi(contract, module))
+    for path, method in sorted(_operations(contract) & _operations(actual)):
+        _diff_values(
+            f"paths/{path}/{method}",
+            _operation_schemas(contract, contract["paths"][path][method]),
+            _operation_schemas(actual, paths[path][method]),
+            differences,
+        )
+    return differences
+
+
+@pytest.fixture(scope="session")
+def module_diff() -> Callable[[dict[str, JSON], dict[str, JSON]], list[str]]:
+    return diff_module
 
 
 def _is_ignored_key(key: str, value: JSON) -> bool:

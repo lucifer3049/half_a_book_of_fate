@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from hbof.shared.config import load_settings
 from hbof.shared.http.body_limit import BodyLimitMiddleware
 from tests.unit.shared.support import SpyApp, http_scope, run_asgi
 
@@ -143,3 +144,28 @@ def test_get_without_body_passes() -> None:
 def test_invalid_configuration_is_rejected(kwargs: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         BodyLimitMiddleware(SpyApp(), **kwargs)
+
+
+@pytest.mark.parametrize("default", ["1024", "65536"])
+@pytest.mark.parametrize("chunked", [False, True])
+@pytest.mark.parametrize(("size", "status"), [(4096, 200), (4097, 413)])
+def test_bazi_body_limit_overrides_default(
+    default: str, chunked: bool, size: int, status: int
+) -> None:
+    settings = load_settings({"HBOF_MAX_BODY_BYTES": default})
+    spy = SpyApp()
+    app = BodyLimitMiddleware(
+        spy,
+        default_max_bytes=settings.max_body_bytes,
+        path_overrides=settings.body_limit_overrides,
+    )
+    chunks = [b"a" * 2048, b"b" * (size - 2048)]
+    result = _post(
+        app, "/api/v1/bazi/chart", chunks, content_length=None if chunked else size
+    )
+    assert result.status == status
+    if status == 200:
+        assert spy.seen_bodies == [b"".join(chunks)]
+    else:
+        _assert_413(result.body)
+        assert spy.calls == 0

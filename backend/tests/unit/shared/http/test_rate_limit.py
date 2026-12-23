@@ -8,9 +8,11 @@ already resolved by `TrustedProxyMiddleware` (`scope["client"]`) and never parse
 from __future__ import annotations
 
 import ipaddress
+import json
 
 import pytest
 
+from hbof.shared.config import load_settings
 from hbof.shared.http.rate_limit import (
     DEFAULT_MAX_KEYS,
     RateLimitMiddleware,
@@ -243,3 +245,67 @@ def test_non_http_scopes_are_not_limited(clock: FakeClock) -> None:
     run_asgi(app, scope)
     run_asgi(app, scope)
     assert spy.calls == 2
+
+
+CALENDAR = "/api/v1/calendar/solar-terms/2024"
+BAZI = "/api/v1/bazi/chart"
+
+
+@pytest.mark.parametrize("order", [(CALENDAR, BAZI), (BAZI, CALENDAR)])
+def test_independent_bursts_and_refill(
+    clock: FakeClock, order: tuple[str, str]
+) -> None:
+    settings = load_settings({})
+    limiter = TokenBucketRateLimiter(
+        burst=settings.rate_limit_burst,
+        per_minute=settings.rate_limit_per_minute,
+        clock=clock,
+    )
+    app = RateLimitMiddleware(SpyApp(), limiter=limiter)
+    for path in order:
+        assert [_get(app, path=path).status for _ in range(20)] == [200] * 20
+        limited = _get(app, path=path)
+        assert limited.status == 429
+        assert limited.header("retry-after") == "1"
+        code = "BAZI_RATE_LIMITED" if path == BAZI else "CAL_RATE_LIMITED"
+        assert json.loads(limited.body)["error"]["code"] == code
+    assert _get(app, path="/healthz").status == 200
+    clock.advance(1)
+    for path in order:
+        assert _get(app, path=path).status == 200
+        assert _get(app, path=path).status == 429
+
+
+@pytest.mark.parametrize("path", [CALENDAR, "/docs", "/missing", "/api/v1/bazix/"])
+def test_non_bazi_paths_share_calendar_quota(path: str, clock: FakeClock) -> None:
+    app = RateLimitMiddleware(
+        SpyApp(), limiter=TokenBucketRateLimiter(burst=1, clock=clock)
+    )
+    assert _get(app, path=CALENDAR).status == 200
+    limited = _get(app, path=path)
+    assert limited.status == 429
+    assert json.loads(limited.body)["error"]["code"] == "CAL_RATE_LIMITED"
+    assert _get(app, path=BAZI).status == 200
+
+
+@pytest.mark.parametrize(
+    ("first", "same", "other"),
+    [
+        ("198.51.100.1", "198.51.100.1", "198.51.100.2"),
+        ("2001:db8:1:2::1", "2001:db8:1:2::2", "2001:db8:1:3::1"),
+    ],
+)
+def test_bazi_prefix_shares_custom_limits_per_source(
+    first: str, same: str, other: str, clock: FakeClock
+) -> None:
+    app = RateLimitMiddleware(
+        SpyApp(), limiter=TokenBucketRateLimiter(burst=1, per_minute=6, clock=clock)
+    )
+    assert _get(app, path=BAZI, client=(first, 1)).status == 200
+    limited = _get(app, path="/api/v1/bazi/other", client=(same, 2))
+    assert limited.status == 429
+    assert limited.header("retry-after") == "10"
+    assert json.loads(limited.body)["error"]["code"] == "BAZI_RATE_LIMITED"
+    assert _get(app, path=BAZI, client=(other, 1)).status == 200
+    clock.advance(10)
+    assert _get(app, path=BAZI, client=(same, 1)).status == 200

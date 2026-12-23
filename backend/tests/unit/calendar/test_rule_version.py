@@ -1,11 +1,11 @@
-"""Calendar rule version, RuleManifest and the `1.0.0` golden snapshot.
+"""Calendar rule version, RuleManifest and the `1.0.1` golden snapshot.
 
 Tasks T024 and T165; FR-027, FR-030; SPEC-014, plan R3-14; research R-07.
 
-- T024 (Phase 2A; data-model §2.13): the rule version is SemVer "1.0.0", the
+- T024 (Phase 2A; data-model §2.13): the rule version is SemVer "1.0.1", the
   `RuleManifest` carries every contract field, and assembly is deterministic (equal
   inputs always give equal objects).
-- T165: the `1.0.0` golden snapshot, kept on the test side only (no fingerprint
+- T165: the `1.0.1` golden snapshot, kept on the test side only (no fingerprint
   registry in `src/`). It pins the rule constants (sensitivity window 30, solar-term
   rounding and the same-minute rule, shichen intervals, solar-term table, default
   settings and summary code, the D-TIME policy), the content hash and rows of the
@@ -103,8 +103,8 @@ def _contract_schema(name: str) -> dict[str, Any]:
     return schema
 
 
-def test_rule_version_is_1_0_0_semver() -> None:
-    assert CALENDAR_RULE_VERSION == "1.0.0"
+def test_rule_version_is_1_0_1_semver() -> None:
+    assert CALENDAR_RULE_VERSION == "1.0.1"
     assert SEMVER.fullmatch(CALENDAR_RULE_VERSION)
 
 
@@ -121,8 +121,8 @@ def test_rule_manifest_fields_are_complete() -> None:
 
 def test_manifest_for_default_settings() -> None:
     assert _build() == RuleManifest(
-        calendar_rule_version="1.0.0",
-        version_summary_code="1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
+        calendar_rule_version="1.0.1",
+        version_summary_code="1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
         sensitivity_window_minutes=30,
         tzdb_version="2026f",
         ephemeris=EphemerisManifest(name="DE440s", sha256=SYNTHETIC_SHA256),
@@ -136,7 +136,7 @@ def test_manifest_summary_code_follows_settings() -> None:
     manifest = _build(ZIWEI_STYLE)
     assert (
         manifest.version_summary_code
-        == "1.0.0|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:ORIGINAL_DAY|TST:ON|LT:UTC8"
+        == "1.0.1|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:ORIGINAL_DAY|TST:ON|LT:UTC8"
     )
     assert dataclasses.replace(
         manifest, version_summary_code="x"
@@ -160,10 +160,10 @@ def test_manifest_is_immutable() -> None:
         manifest.ephemeris.sha256 = "f" * 64
 
 
-# --- T165: `1.0.0` golden snapshot (SPEC-014, plan R3-14, research R-07) --------------
+# --- T165: `1.0.1` golden snapshot (SPEC-014, plan R3-14, research R-07) --------------
 
 #: research R-07: the snapshot below belongs to this rule version.
-SNAPSHOT_RULE_VERSION = "1.0.0"
+SNAPSHOT_RULE_VERSION = "1.0.1"
 #: data-model §1.2 (li-fa-he-xin.md §2.6): code -> (branch, start hour, end hour).
 GOLDEN_SHICHEN = {
     "late_zi": (0, 23, 24),
@@ -221,7 +221,7 @@ GOLDEN_SETTINGS = {
 }
 #: research R-07 (example of the format) / data-model §1.3 fragments.
 GOLDEN_DEFAULT_SUMMARY = (
-    "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+    "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
 )
 #: research R-08: |distance| <= 30 minutes, inclusive.
 GOLDEN_SENSITIVITY_WINDOW_MINUTES = 30

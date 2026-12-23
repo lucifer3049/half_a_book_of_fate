@@ -107,7 +107,7 @@ def test_pillars_shichen_and_settings_in_the_response(
     }
     assert (
         body["rule"]["version_summary_code"]
-        == "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        == "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
 
 
@@ -138,7 +138,7 @@ def test_explicit_settings_change_pillars_and_are_listed(
     }
     assert (
         body["rule"]["version_summary_code"]
-        == "1.0.0|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:NEXT_DAY|TST:OFF|LT:UTC8"
+        == "1.0.1|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:NEXT_DAY|TST:OFF|LT:UTC8"
     )
 
 

@@ -1,0 +1,322 @@
+# Implementation Plan: 八字命盤（BaZi Chart）
+
+**Branch**: `002-bazi-spec`（規格目錄 `specs/002-bazi-chart/`） | **Date**: 2026-12-19 | **Spec**: [spec.md](./spec.md)
+
+**Plan**: `v1.1.0`（2026-12-19 修正版） | **基準 commit**: `67f4b7d4d542175d058d4d9c7ac52c1cfe0e9a4a`（核准時的 HEAD，修正版以文件版本識別，尚未提交）
+
+**Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
+
+**Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
+
+> **決策關卡**　專案負責人於 2026-12-19 在對話中明確核准本版 OD-01～05、08。OD-06、07 不阻擋 tasks。核准條件列入下方驗收表，後續 tasks 必須追蹤。spec、plan、tasks 齊備後仍須獨立審查，設計核准不等同實作通過。
+
+## Summary
+
+在已合併的曆法基礎層（001，`hbof.calendar`）之上，新增後端八字模組與第一個前端頁面：
+
+- **後端 `hbof.bazi`**：確定性、規則式、無狀態的八字排盤。四柱與每柱衍生欄位、通根、十神計數、五行分佈、干支關係與伏吟、神煞核心集與擴充集、月令格局名稱與雜氣候選、從格與化氣候選判定（含印比合化驗證）、10 步大運與童限、流年分段與事件、部分命盤與候選命盤、13 項流派設定、規則版本與證據。不計算旺衰、用神、喜忌，不產生解讀文字，不使用 LLM。
+- **公開端點**：`POST /api/v1/bazi/chart`，呼叫同一份 `BaziService`；沿用 001 的限流、CORS、Origin guard、請求大小上限、白名單日誌與錯誤格式，新增 4 個 `BAZI_*` 錯誤碼。
+- **前端 `frontend/`**：專案第一個前端。Vue 3＋TypeScript＋Pinia＋Vite，水墨長卷樣式移植自 `preview/`。八字命盤頁只呈現後端結果、不計算盤面；含表單、完整、部分與候選命盤、大運 8／10 切換、流年檢視、錯誤顯示、無障礙（WCAG 2.2 AA）、360 px 響應式、前端隱私保護。
+
+**技術方向**（決策與理由見 research.md）：
+
+- 八字規則以純函式與不可變常數表實作，數值以整數單位精確計算（R-03、R-04）。
+- 曆法事實全部取自 001；001 缺少的三項能力（干支工具、任一時刻的節區間、窗口實際分鐘集合）以 001 介面擴充提供，不改變 001 任何既有結果（R-02，OD-01）。
+- 等級 B、C、D 的起運與交運逐分鐘列舉取上下界，流年依界限分段並保留未定歸屬（R-07、R-09）。
+- OD-02～05、08 的驗收條件涵蓋型別工具隔離、水墨樣式、同源部署、交運鐘面時間與限流。
+
+## Technical Context
+
+**Language/Version**: 後端 Python 3.14（沿用 001，uv 管理）；前端 TypeScript 6.0.3、Node.js 24.18.1 LTS（research R-15）
+
+**Primary Dependencies**:
+
+- 後端：沿用 001 已核准依賴（FastAPI 0.168.0、Starlette 1.10.0、Uvicorn 0.57.0、Pydantic 2.14.4、skyfield 1.55、tzdata 2026.6）。**不新增後端執行期依賴**。fixture 工具沿用已核准的 `lunar_python==1.5.0`（001 OD-06）。
+- 前端（**OD-02 已核准**）：vue 3.5.48、pinia 4.1.1、vue-router 5.7.6、vite 8.4.4、@vitejs/plugin-vue 6.1.2、typescript 6.0.3、vue-tsc 3.4.3、vitest 5.1.2、@vue/test-utils 2.6.0、jsdom 31.3.0、@playwright/test 1.66.1、@axe-core/playwright 4.14.1、eslint 10.17.0、typescript-eslint 8.76.0、eslint-plugin-vue 10.13.0、prettier 3.10.3、@fontsource/iansui 5.3.2、@fontsource/noto-serif-tc 5.3.2；pnpm 12.30.1。 另於 `frontend/tools/openapi/` 獨立鎖定 openapi-typescript 7.13.0 和 TypeScript 5.9.3。
+
+**Storage**: 無狀態，不持久化任何輸入或結果（FR-051）。不使用 PostgreSQL。前端只在頁面記憶體保存表單與命盤，不使用任何瀏覽器儲存（FR-069）。
+
+**Testing**: 後端 pytest 9.2.0，分 unit、reference（獨立來源與素材 fixture）、contract（openapi）、integration（HTTP↔service、安全、日誌遮蔽、確定性）、perf、exhaustive（518,400 盤回歸，排程執行）。前端 Vitest＋Vue Test Utils＋jsdom（元件）、Playwright＋@axe-core/playwright（E2E、無障礙、隱私、響應式）。測試期封鎖網路（後端沿用 001 `test_network_isolation.py`）。
+
+**Target Platform**: 後端 Linux 容器（沿用 001 Dockerfile，非 root），部署於 TLS 終止的反向代理之後；前端為靜態檔，`nginxinc/nginx-unprivileged` 容器（OD-04）；支援現代瀏覽器（E2E 以 Chromium 驗證），開發機 Windows＋PowerShell。
+
+**Project Type**: 全端 Web 應用（後端模組化單體新增第二個模組＋第一個前端）
+
+**Performance Goals**: 單筆排盤（含 10 步大運與完整流年）在冷、熱快取下各連續 1,000 筆合成請求 p95 < 1 秒（SC-011；research R-19）。
+
+**Constraints**:
+
+- 確定性：同輸入、同設定、同八字與曆法規則版本 ⇒ 序列化結果逐位元組相同；不讀系統時鐘、不含請求識別碼（FR-043、SC-006）。
+- 曆法事實只取自 001，不另寫曆法邏輯（FR-002、FR-033）。
+- 數值門檻以精確值比較，不加容差（FR-027；research R-03）。
+- 不計算旺衰、用神、喜忌、成敗清濁；不輸出吉凶或解讀文字（FR-045–FR-049）。
+- 日誌、錯誤與前端儲存不得含出生時刻、經度或性別（FR-051、FR-069）。
+- 公開端點限流、CORS 允許清單、TLS（FR-054）。
+- WCAG 2.2 AA、360 px 無整頁水平捲動（FR-067、FR-068）。
+
+**Scale/Scope**:
+
+- 7 個 User Story、87 個驗收情境、69 項 FR、21 項 SC。
+- 1 個新公開端點；16 個端點可觸發錯誤碼（12 個 `CAL_*` 領域碼＋4 個 `BAZI_*`），頁面顯示 17 碼（另含 `CAL_RATE_LIMITED`）。
+- 13 項可切換八字設定＋2 項固定設定，另 5 項曆法層設定。
+- 每張命盤約 110 筆流年；候選時兩張完整命盤。
+- 獨立來源交叉核對至少 500 組合成輸入（SC-003）；全組合回歸 518,400 盤（R-14）。
+- 前端 1 頁、約 22 個元件。
+
+## Constitution Check
+
+*GATE: Must verify ALL mandatory (`MUST` / `MUST NOT`) clauses in `.specify/memory/constitution.md` before Phase 0 research. Re-check after Phase 1 design.*
+
+*NON-NEGOTIABLE GUARD: Principles II, V, VI, and Principle VII core security baselines CANNOT be exempted in Complexity Tracking. Any conflict MUST be resolved in the design before proceeding.*
+
+**判定結果**　未申請憲章偏離。下表核對設計依據，執行面由 tasks 和驗證報告追蹤。核准紀錄與版本見 Owner Decisions。
+
+圖例：✅ 有符合條款的設計依據，N/A 代表本功能未觸及。
+
+- [x] **Principle I (Spec-Driven & Authority)**：每個模組、端點、元件都追溯到 FR／SC。八字規則依素材 2.4.6，曆法事實依 001。FR-029 餘秒與 OD-05 交運錨點已依負責人裁決寫入第十二輪 Clarifications。
+- [x] **Principle II (Deterministic Core & Separation — NON-NEGOTIABLE)**：純函式核心、全部在後端；前端只對照代碼與排版。不使用 AI。曆法與時區只經 001。
+- [x] **Principle III (Parameterized Schools & Versions)**：13 項具名設定＋2 項固定設定，連同八字規則版本、版本摘要與素材版本隨結果回傳；不替紫微決定預設；規則常數 golden snapshot 強制升版。
+- [x] **Principle IV (Evidence & Explicit Uncertainty)**：每項衍生欄位附證據；不可判定欄位以 JSON Pointer 清單明示；候選命盤並列、所從同分全留、交運區間未定段並列兩種歸屬。
+- [x] **Principle V (Test-First & Verification Integrity — NON-NEGOTIABLE)**：tasks 將測試排在實作前並記錄 Red；素材案例、全查表、獨立來源（寿星）、獨立節氣參考時刻 ±1 分鐘、確定性重跑、契約與整合、元件與 E2E 測試都有規劃。
+- [x] **Principle VI (Safety & Ethics Redlines — NON-NEGOTIABLE)**：不產生解讀文字、不呼叫 LLM、不接受自由文字；神煞與格局只以代碼輸出，頁面附固定中性說明與傳統文化提示；以內容掃描驗證禁用字串為 0。
+- [x] **Principle VII (Privacy & Security — Core Baselines NON-NEGOTIABLE)**：後端驗證、無 secrets、TLS、白名單日誌、合成測試資料、限流、CORS 允許清單、前端不落地出生資料、CSP、依賴與映像掃描。
+- [x] **Principle VIII (Modular Monolith & Simplicity)**：`hbof.bazi` 為獨立模組，只經 `hbof.calendar` 公開介面取曆法事實；核心領域不依賴 HTTP；不加快取層、UI 元件庫或 i18n 框架。
+- [x] **Tech Stack, Contracts, Data & Process**：核心技術棧不變；前端依賴依清單取得核准（OD-02，2026-12-19）；OpenAPI 為契約單一來源並產生前端型別；CI 與兩道獨立審查已規劃。
+
+### 逐條核對（Pre-design → Post-design）
+
+| 條款（摘要） | 強度 | Pre | Post | 本計畫的落實方式／理由 |
+|---|---|---|---|---|
+| I-1 新功能以經確認 spec 為依據，不自行擴充 | MUST | ✅ | ✅ | 端點、欄位、元件都對應 FR-001–FR-069；出生地選單（FR-056 `MAY`）本次不做 |
+| I-2 雙軌權威；素材提案須經 spec 採納 | MUST | ✅ | ✅ | 只實作 spec 採納項；素材 §11.4 以外的神煞、成局轉化根（素材備考）、旺衰、用神不實作 |
+| I-3 上下游矛盾先釐清上游，不自行猜測 | MUST | ✅ | ✅ | 第十二輪 Clarifications、FR-029～032、039、050 及 data-model §6 已同步 |
+| I-4 實作不為方便改動領域規則 | MUST NOT | ✅ | ✅ | 獨立來源口徑不同時以素材查表覆蓋並註明，不改素材遷就（R-13） |
+| I-5 spec 明載需求、驗收、邊界與素材版本；實作可追溯 | MUST | ✅ | ✅ | `BAZI_MATERIAL_VERSION = "2.4.6"` 隨結果回傳；tasks 附 FR／SC 編號；fixture 附 provenance |
+| I-6 輕量變更邊界 | MAY | N/A | N/A | 本功能為新 Feature |
+| II-1 排盤為純函式確定性計算 | MUST | ✅ | ✅ | `hbof.bazi.domain` 純函式、frozen dataclass；SC-006 重跑 1,000 次 |
+| II-2 計算在後端；前端不計算盤面 | MUST／MUST NOT | ✅ | ✅ | FR-053、FR-055；元件只做代碼對照與顯示範圍選擇；以元件測試確認不呼叫任何計算函式 |
+| II-3 計算與解讀分離；AI 不得參與 | MUST NOT | ✅ | ✅ | 不使用 LLM、不產生解讀文字（FR-047） |
+| II-4 元辰宮確定性映射 | MUST | N/A | N/A | 不屬本功能 |
+| II-5 明確時區語意、歷史偏移與 DST | MUST | ✅ | ✅ | 全部由 001 處理；窗口分鐘集合由 001 新介面提供（R-02） |
+| II-6 節氣以天文時刻至分鐘 | MUST | ✅ | ✅ | 起運以 001 四捨五入到分鐘的節交接時刻計算（FR-029） |
+| II-7 公農曆依可驗證基準 | MUST | ✅ | ✅ | 由 001 提供 |
+| III-1 流派分歧為具名參數並存於結果 | MUST | ✅ | ✅ | `bazi_settings_applied`、`calendar.settings_applied`（data-model） |
+| III-2 各系統各自預設、不跨系統套用 | MUST NOT | ✅ | ✅ | 八字預設依素材 §6.7 明確傳給 001（FR-003）；頁面說明紫微預設不同（FR-061） |
+| III-3 啟發式規則帶版本；變更升版附回歸 | MUST | ✅ | ✅ | `BAZI_RULE_VERSION`＋golden snapshot（R-04）；從格與化氣門檻屬規則版本 |
+| III-4 模組間不互灌推論 | MUST NOT | ✅ | ✅ | 不輸出給其他模組的推論；「接著看」只是導覽位置 |
+| IV-1 核心判定附結構化證據 | MUST | ✅ | ✅ | FR-044 各欄證據；從格與化氣閘門證據值與計算明細 |
+| IV-2 信心不足並列候選 | MUST／MUST NOT | ✅ | ✅ | 兩張候選命盤；所從並列集合；透干取格中餘氣並列；交運未定段兩種歸屬 |
+| IV-3 資料不足明示，不捏造 | MUST／MUST NOT | ✅ | ✅ | `undetermined_fields`；部分判定標記；不補造時柱（FR-037、FR-038） |
+| IV-4 引用使用者原話為原文 | MUST | N/A | N/A | 沒有自由文字 |
+| IV-5 非法輸入回結構化錯誤碼，不產出盤面 | MUST | ✅ | ✅ | 16 碼＋`API_*`，固定判定順序；錯誤時無任何部分命盤（FR-050） |
+| V-1 TDD：測試先於實作，先 Red 後 Green | MUST | ✅ | ✅ | tasks 範本強制；quickstart 規定 Red 紀錄 |
+| V-2 素材基準案例與全查表轉自動化測試 | MUST | ✅ | ✅ | §18.1、§19 案例 1–6、§19.1、B1–B3／R1–R10、SC-002 全查表 |
+| V-3 基準案例以獨立外部來源交叉核對 | MUST | ✅ | ✅ | SC-003 每組每欄均須獨立來源，含流年干支，見 R-13。差異先查證，涉及修正素材時先提報核准。 |
+| V-4 邊界測試以獨立參考時刻 ±1 分鐘；不以被測系統當基準 | MUST／MUST NOT | ✅ | ✅ | 001 的 `solar_terms.csv` 獨立 fixture；預期起運以測試端獨立折算或字面量（SC-004、SC-005） |
+| V-5 涵蓋錯誤、閏月、跨日、DST 與例外；Bug 先寫回歸 | MUST | ✅ | ✅ | Edge Cases 每項對應測試（quickstart） |
+| V-6 API 契約與整合測試；確定性重跑；前端元件與 E2E | MUST | ✅ | ✅ | `tests/contract`、`tests/integration`、SC-006；Vitest、Playwright |
+| V-7 驗證誠信 | MUST NOT | ✅ | ✅ | 全組合回歸數字只作回歸、不符先查實作再提報（R-14）；螢幕閱讀器人工檢查如實記錄 |
+| VI-1 傾向語氣，不宣稱預測力或準確率 | MUST／MUST NOT | ✅ | ✅ | 固定提示代碼與頁面提示（FR-049、FR-064）；不輸出準確率（SC-010） |
+| VI-2 重大決定不作確定性斷言 | MUST NOT | ✅ | ✅ | 不輸出事件斷言、吉凶、喜忌（FR-048） |
+| VI-3 不用恐嚇話術、不販售改運 | MUST NOT | ✅ | ✅ | 神煞固定中性說明、無警示色與圖示（FR-065、SC-021） |
+| VI-4 輸入端危機前置攔截 | MUST | N/A | N/A | 不接受自由文字：所有欄位為數值、布林、日期或固定允許值代碼；`bazi_settings`／`calendar_settings` 的未知鍵與值回錯誤碼，不使用、不記錄、不保存 |
+| VI-5 輸出端紅線檢查 | MUST | N/A | N/A | 不產生解讀文字；頁面文字只有代碼名稱與固定文案，以 SC-020、SC-021 內容掃描驗證 |
+| VI-6 傳統與現代區隔；性別斷語現代化 | MUST | ✅ | ✅ | 神煞、格局標示為傳統說法；性別只用於大運方向，不輸出六親（FR-048） |
+| VII-1 後端驗證所有外部輸入 | MUST | ✅ | ✅ | Pydantic schema＋領域驗證；前端檢查只作提示（FR-057） |
+| VII-2 Secrets 不入版控 | MUST NOT | ✅ | ✅ | 無 secret；Gitleaks 沿用 |
+| VII-3 敏感個資不存檔；TLS；日誌無個資 | MUST／MUST NOT | ✅ | ✅ | 無狀態；白名單日誌；錯誤 `<unknown>`；前端不寫網址與儲存（R-16、R-21；SC-009、SC-019） |
+| VII-4 測試不使用真實個資 | MUST NOT | ✅ | ✅ | 素材虛構案例、§19.1 參考命例（四柱）、合成資料（FR-052） |
+| VII-5 送第三方 AI 前告知並最小化 | MUST | N/A | N/A | 不使用 AI |
+| VII-6 不收集身分證、住址、電話 | MUST NOT | ✅ | ✅ | 不收緯度、姓名、出生地名稱（FR-001） |
+| VII-7 持久化時的 IDOR、刪除、保存期限 | MUST | N/A | N/A | 不持久化 |
+| VII-8 Prompt Injection；AI 不訓練 | MUST | N/A | N/A | 不使用 AI |
+| VII-9 限流、XSS、CORS、漏洞限期修補 | MUST | ✅ | ✅ | 依前綴分桶限流＋`BAZI_RATE_LIMITED`（OD-08）；Vue 模板自動跳脫、不使用 `v-html`；CSP；CORS 允許清單；pnpm audit、pip-audit、Trivy，沿用 001 修補時限（Critical 7 日、High 30 日） |
+| VIII-1 前後端分離、模組化單體 | — | ✅ | ✅ | `backend/src/hbof/bazi`、`frontend/` |
+| VIII-2 共用單一曆法基礎層 | MUST | ✅ | ✅ | 干支、節區間、窗口分鐘只由 001 提供（OD-01）；八字模組無任何曆法計算 |
+| VIII-3 核心領域不依賴 UI、HTTP、資料庫 | MUST NOT | ✅ | ✅ | import 邊界測試＋Ruff `TID251`（R-01） |
+| VIII-4 納入新體系須另立 spec | MUST | ✅ | ✅ | 紫微、元辰宮不實作 |
+| VIII-5 不預建抽象、微服務、多餘基礎設施 | MUST NOT | ✅ | ✅ | 無快取層、無 i18n 框架、無 UI 元件庫、無 MSW |
+| 技術棧鎖定 | MUST | ✅ | ✅ | Python＋FastAPI；Vue 3＋TS＋Pinia；Docker；GitHub Actions |
+| 新增第三方依賴須說明並取得負責人同意 | MUST | ✅ | ✅ | R-15 依賴及工具隔離，OD-02 Approved 2026-12-19 |
+| 穩定且受維護的版本＋lockfile | MUST | ✅ | ✅ | `uv.lock`、`pnpm-lock.yaml`；TypeScript 鎖 6.0.3 的理由見 R-15 |
+| LLM 抽象、Mock 與降級 | MUST | N/A | N/A | 不使用 LLM |
+| 語言中立模型與 API 代碼 | MUST | ✅ | ✅ | 索引與代碼表（data-model §0–§1）；中文只在前端 `labels/` |
+| OpenAPI 單一真相；強型別；一致錯誤格式 | MUST | ✅ | ✅ | `contracts/openapi.json`；Pydantic；openapi-typescript 產生前端型別並在 CI 檢查漂移 |
+| 資料庫遷移與三層資料 | MUST | N/A | N/A | 無資料庫 |
+| 重要狀態不只以顏色傳達；前端經實際操作驗收 | MUST | ✅ | ✅ | 五行、自坐旗標、閘門狀態都有文字；E2E＋人工操作驗收（FR-067） |
+| 流程：Constitution Check 通過才進 tasks | MUST | ✅ | ✅ | 六項阻擋決策 OD-01～05、08 已核准。OD-06、07 非阻擋。 |
+| 流程：兩道獨立審查 | MUST | ✅ | ✅ | tasks 完成後 `sdd-review`（spec 角色）；合併前 code、qa 審查 |
+| 流程：PR 合併關卡 | MUST | ✅ | ✅ | 後端沿用；新增 frontend-ci（lint、型別、元件、建置、型別漂移、E2E、audit、Trivy），CodeQL 加 JS/TS（R-20） |
+| 流程：main／發版關卡（E2E、映像掃描） | MUST | ✅ | ✅ | 本功能起有前端，E2E 啟用；前端映像 Trivy 掃描依 OD-04 |
+| 流程：重要決策記錄於 plan、research 或 ADR | MUST | ✅ | ✅ | research R-01～R-21、OD 表 |
+| 流程：Docker 可重現；環境隔離；未授權不部署 | MUST | ✅ | ✅ | 後端沿用 001 映像；前端映像與 `compose.yaml`（OD-04）；不部署正式環境 |
+| 流程：正式上線關卡 | MUST | ✅ | ✅ | 沿用 `/healthz` 與白名單日誌；正式部署不在範圍 |
+| 流程：素材升版時列出受影響 spec 與測試 | MUST | ✅ | ✅ | fixture provenance 記錄素材章節與 2.4.6；規則版本 golden snapshot |
+| Governance：AI 不得擅改或降低憲法 | MUST NOT | ✅ | ✅ | 未修改憲法；對 001 的修改以 OD-01 取得核准 |
+
+## Owner Decisions（plan v1.1.0）
+
+**核准紀錄**　2026-12-19，專案負責人於本次對話核准下表六項修正方案，基準 commit 見頁首。OD-06、07 僅記錄為非阻擋，未代為核准。核准條件轉為可追蹤的驗收項，無須再重開相同決策。
+
+| ID | 決策 | 建議 | 阻擋 tasks | 依據 | 核准狀態 |
+|---|---|---|---|---|---|
+| OD-01 | 擴充 001 曆法層公開介面：匯出 `ganzhi_of`、`year_ganzhi`，新增 `ganzhi_offset`、`CalendarService.jie_interval_at`、`CalendarService.moment_instants`；允許 `hbof.bazi.api` 匯入 `hbof.calendar.api.schemas` 以內嵌曆法段。不改既有結果、`CALENDAR_RULE_VERSION` 維持 1.0.0、不新增 HTTP 端點；修訂 001 `python-interface.md` | 採用 | 是 | research R-02；spec FR-033、FR-039 | Approved 2026-12-19 |
+| OD-02 | 前端依賴清單（research R-15 表）；主專案 TS 6.0.3，型別工具獨立 TS 5.9.3；Node.js 24.18.1、pnpm 12.30.1 | 採用 | 是 | 憲法「依賴與外部服務治理」 | Approved 2026-12-19 |
+| OD-03 | 樣式方案：SFC scoped CSS＋CSS custom properties 設計 token，移植 `preview/` 水墨樣式；字型以 @fontsource 自架；原型 PNG 一次性轉 WebP 提交；不用 UI 元件庫或 CSS 框架 | 採用 | 是 | 憲法「CSS／UI 樣式方案由首份前端 plan 決定」；research R-15 | Approved 2026-12-19 |
+| OD-04 | 部署拓撲與前端容器：正式採同源（邊緣代理服務靜態檔並轉發 `/api/`）、CORS 仍列允許來源；前端映像 `node:24.18.1-bookworm-slim` 建置＋`nginxinc/nginx-unprivileged:1.30.6-alpine` 執行；擴充既有根目錄 `compose.yaml` 供開發與 E2E | 採用 | 是 | research R-17 | Approved 2026-12-19 |
+| OD-05 | 交運日期起點採 001 `clock_local`（當地鐘錶時刻，含夏令時間），不用 `local_standard` 或真太陽時校正時刻 | 採用 `clock_local` | 是 | research R-08；spec FR-030、Assumptions「交運日期的時間基準」 | Approved 2026-12-19 |
+| OD-06 | SC-003 的獨立來源沿用 `lunar_python==1.5.0`（001 OD-06 已核准於 fixture 工具），擴大用於八字衍生欄位、大運與流年干支，口徑不同者對齊設定或補獨立來源，不得漏欄 | 採用 | 否 | research R-13 | 非阻擋 |
+| OD-07 | 全組合 518,400 盤回歸測試以審查報告的獨立試算數字為預期值（只作回歸防護，不視為權威來源；不符時先查實作再提報），每週排程及手動觸發 | 採用 | 否 | research R-14 | 非阻擋 |
+| OD-08 | 限流依 API 前綴分桶：曆法與八字各一組 bucket，八字回 `BAZI_RATE_LIMITED`；沿用 `HBOF_RATE_LIMIT_PER_MINUTE`、`HBOF_RATE_LIMIT_BURST`；`/api/v1/bazi/` 請求上限 4 KiB，超過回 413 `API_PAYLOAD_TOO_LARGE` | 採用 | 是 | research R-12；spec FR-050、FR-054 | Approved 2026-12-19 |
+
+## 核准條件與驗收項目
+
+以下逐項轉入 tasks，核心計算、安全與契約均先寫測試並留存 Red。實際通過狀態另見 [修正驗證紀錄](reviews/20261219-od-verification.md)。
+
+| 決策 | 驗收條件 |
+|---|---|
+| OD-01 | `jie_interval_at` 僅接受帶時區時刻，範圍為 [1898 小寒, 2101 大雪)，比較 001 對外節時刻。首界可查、末界及範圍外拋 `ValueError`。A 一筆，B 一般時辰至多 240 筆，早子／晚子各至多 120 筆，C、D 至多 2,880 筆。窗口按當地整分鐘列舉，UTC 排序去重、不補空洞、保留重疊。驗證跳時、回撥、不連續、全空窗口及年界。同步 AST 例外、全站契約聯集與 001 凍結回歸（R-01、02、12）。 |
+| OD-02 | `openapi-typescript@7.13.0` 要求 TS ^5.x，工具與主專案使用獨立 manifest、lockfile 及嚴格 peer。兩處均須 `corepack pnpm install --frozen-lockfile --strict-peer-dependencies` 通過，再產生型別、檢查可重現性及以 TS 6.0.3 驗證。 |
+| OD-03 | 使用 SFC scoped CSS 與全域變數。只轉用到的 PNG，檢查 WebP 遮罩、字型自架、無 Google Fonts 請求，另做視覺、無障礙與實際操作驗收。 |
+| OD-04 | 兩階段基礎映像依 R-17 鎖定具體標籤與多架構 digest，Trivy 掃描並驗證非 root。TLS 同源代理重設轉送標頭，只信任 `HBOF_TRUSTED_PROXIES`，由 001 middleware 從右向左取第一個不受信任的來源 IP。覆蓋偽造標頭、多跳代理及不同來源隔離。只擴充既有 compose.yaml 供開發與 E2E。 |
+| OD-05 | 依 FR-028 確定方向，以含秒 UTC 時刻選節後求非負秒差 S。分鐘法 `(S+30)//60`，時辰法 `S//7200`。交運加法另以 `clock_local` 原鐘面為錨點；測試 29／30／31 秒、7,199／7,200 秒、雙方向、非整小時 DST、夾日與逐欄區間（US3 #16–17、US5 #9）。 |
+| OD-08 | 每個來源按 API 前綴獨立計數，兩桶共用每分鐘補充量 `HBOF_RATE_LIMIT_PER_MINUTE`（預設 60）與容量 `HBOF_RATE_LIMIT_BURST`（預設 20），不新增變數。驗證雙向互不影響、429 錯誤碼與 Retry-After、健康檢查豁免。八字本文 4,096 bytes 可通過大小檢查，4,097 bytes 回 413 `API_PAYLOAD_TOO_LARGE`，含分塊傳輸。 |
+
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/002-bazi-chart/
+├── spec.md                 # 已完成（第十二輪裁決）
+├── plan.md                 # 本檔
+├── research.md             # Phase 0：R-01～R-21
+├── data-model.md           # Phase 1：代碼表、實體、追溯
+├── quickstart.md           # Phase 1：驗證與執行指南
+├── contracts/
+│   ├── openapi.json        # POST /api/v1/bazi/chart（OpenAPI 3.1）
+│   ├── python-interface.md # hbof.bazi 程式內介面＋對 001 的擴充（OD-01）
+│   └── ui-partial-candidates.md # US5 部分與候選命盤的頁面文案、錨點與版面（Phase 8 增補）
+├── checklists/
+│   └── requirements.md     # spec 品質檢查（已完成）
+├── reviews/                # 審查報告
+└── tasks.md                # Phase 2（/speckit-tasks 產生，本指令不建立）
+```
+
+### Source Code (repository root)
+
+```text
+backend/
+├── pyproject.toml                       # TID251 維持 001 禁令，AST 驗證八字邊界；新增 exhaustive marker
+├── scripts/
+│   └── export_bazi_ui_fixtures.py       # 由合成輸入匯出前端元件測試 fixture（R-18）
+├── src/hbof/
+│   ├── main.py                          # 掛載 bazi router；API 標題更新
+│   ├── shared/
+│   │   ├── config.py                    # /api/v1/bazi/ 請求上限 4 KiB
+│   │   ├── errors.py                    # ErrorCode 新增 4 個 BAZI_*
+│   │   └── http/rate_limit.py           # 依前綴分桶與錯誤碼（OD-08）
+│   ├── calendar/                        # 001；只做 OD-01 的介面擴充
+│   │   ├── __init__.py                  # 匯出 ganzhi_of、year_ganzhi、ganzhi_offset、MomentInstant
+│   │   ├── domain/sexagenary.py         # ganzhi_offset
+│   │   ├── domain/models.py             # MomentInstant
+│   │   └── application/service.py       # jie_interval_at、moment_instants
+│   └── bazi/
+│       ├── __init__.py                  # 公開介面（contracts/python-interface.md §1）
+│       ├── domain/
+│       │   ├── codes.py                 # 語言中立代碼（data-model §1）
+│       │   ├── models.py                # 不可變輸入輸出模型
+│       │   ├── settings.py              # 13＋2 項設定、驗證、版本摘要
+│       │   ├── rule_version.py          # BAZI_RULE_VERSION、BAZI_MATERIAL_VERSION
+│       │   ├── errors.py                # BaziError、BaziErrorCode
+│       │   ├── tables/                  # 藏干、十神、長生、納音、旬空、關係、神煞、格局、化神月份
+│       │   ├── pillars.py               # 每柱衍生欄位
+│       │   ├── structure.py             # 通根、十神計數、五行分佈
+│       │   ├── relations.py             # 干支關係、伏吟
+│       │   ├── shensha.py               # 核心集、擴充集、自坐旗標
+│       │   ├── geju.py                  # 月令格局名稱、雜氣候選
+│       │   ├── cong_huaqi.py            # 證據值、所從排序、閘門、化氣、印比合化驗證
+│       │   ├── dayun.py                 # 方向、起運折算、交運、童限、10 步
+│       │   ├── liunian.py               # 流年範圍、分段、事件
+│       │   ├── undetermined.py          # 可判定柱集合、JSON Pointer 清單
+│       │   └── chart.py                 # 組裝單張命盤
+│       ├── application/
+│       │   └── service.py               # BaziService：驗證 → 001 → 單張或兩張候選
+│       └── api/
+│           ├── schemas.py               # Pydantic request／response（對應 openapi）
+│           └── router.py                # POST /api/v1/bazi/chart
+└── tests/
+    ├── unit/bazi/                       # 查表全組合、各規則、格局、大運、流年、設定
+    ├── unit/calendar/                   # OD-01 新介面的測試
+    ├── reference/
+    │   ├── tools/build_bazi_cases_shouxing.py
+    │   ├── fixtures/bazi_cases_shouxing.csv (+ .provenance.json)
+    │   ├── bazi_material_cases.py           # §18.1、§19、§19.1、B/R 表、US6 16–19（字面量＋provenance）
+    │   ├── test_bazi_material_cases.py
+    │   ├── test_bazi_vs_shouxing.py     # SC-003
+    │   ├── test_bazi_dayun_reference.py # SC-004、SC-005、US3.15–17、US5.1/6/9、US7.12
+    │   └── test_bazi_exhaustive.py      # exhaustive marker（R-14）
+    ├── contract/test_contract_bazi_*.py
+    ├── integration/test_bazi_*.py       # HTTP↔service、限流、CORS、日誌遮蔽、確定性、UI fixture 漂移
+    └── perf/test_bazi_latency.py
+
+frontend/
+├── package.json  pnpm-lock.yaml  vite.config.ts  tsconfig*.json  eslint.config.ts  .prettierrc
+├── .node-version  pnpm-workspace.yaml
+├── tools/openapi/                      # TS 5.9.3 獨立 package.json、pnpm-workspace.yaml、pnpm-lock.yaml
+├── playwright.config.ts
+├── Dockerfile  nginx.conf               # OD-04
+├── index.html
+├── public/                              # WebP 圖、favicon
+├── src/
+│   ├── main.ts  App.vue  router.ts
+│   ├── api/
+│   │   ├── schema.gen.ts                # openapi-typescript 產生（勿手改）
+│   │   └── client.ts                    # fetch、AbortController、最新請求優先
+│   ├── stores/
+│   │   ├── chart.ts                     # 表單、請求、結果、錯誤（只在記憶體）
+│   │   └── viewPrefs.ts                 # 大運 8／10、選定流年
+│   ├── labels/                          # 代碼 → 繁體中文（含 17 個錯誤碼）
+│   ├── styles/                          # tokens.css、ink.css（移植 preview/）
+│   ├── components/bazi/                 # research R-16 元件清單
+│   └── pages/BaziPage.vue
+└── tests/
+    ├── fixtures/                        # 後端匯出的合成回應＋手寫錯誤回應
+    ├── component/                       # Vitest＋Vue Test Utils
+    ├── requirements-map.ts              # SC-015 需求對照表
+    └── e2e/                             # Playwright＋axe
+
+compose.yaml                             # 擴充現有 calendar 服務所在檔案，加入 frontend（OD-04）
+.github/workflows/
+├── backend-ci.yml                       # 新增 exhaustive 排程 job
+├── frontend-ci.yml                      # 新增（R-20）
+└── codeql.yml                           # 加 javascript-typescript
+```
+
+**Structure Decision**：後端沿用 001 的 `backend/src/hbof/<module>/{domain,application,api}` 分層，新增 `hbof.bazi`；001 只做 OD-01 列出的介面擴充。前端新增 repo 根目錄 `frontend/`，與 `backend/` 平行、各自管理依賴與 lockfile。`preview/` 保留為 UI 參考，不屬建置產物。
+
+## Complexity Tracking
+
+> **Fill ONLY if Constitution Check has non-NON-NEGOTIABLE deviations that must be justified.**
+> **APPROVAL GATE**: Every deviation listed below MUST obtain explicit **Project Owner approval (status + date)** BEFORE running `/speckit-tasks` or starting implementation. Deviations apply ONLY to this feature and do not automatically carry over.
+> **PROHIBITED**: Do NOT use this table to exempt `NON-NEGOTIABLE` clauses (Principles II, V, VI, and Principle VII core security baselines).
+
+| Deviated Clause | Why Needed | Impact & Risks | Simpler Alternative Rejected Because | Owner Approval (Approved/Pending + Date) |
+|---|---|---|---|---|
+| （無） | — | — | — | — |
+
+TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 框架，都在憲法「預設建議工具鏈」允許的範圍內並於 research R-15 說明理由，不屬偏離。
+
+## 風險與未查證事項
+
+| 風險 | 影響 | 緩解 |
+|---|---|---|
+| 外部來源的口徑可能不同 | SC-003 無法逐欄比對 | 依 R-13 逐欄對齊，不足處補獨立來源，缺欄不得通過；素材查表另作補充。 |
+| 目前僅驗證前端依賴與契約型別 | 完整應用相容性仍待驗證 | 實作時執行 lint、元件測試、建置與 E2E，維持嚴格 peer 檢查。 |
+| Vue Router 發布未滿 24 小時，且開發依賴有 4 則中度公告 | lockfile 的發布時間檢查及開發工具風險 | 依 R-15 在等待期後移除單版例外，追蹤 Vue Test Utils 的 glob、minimatch 更新並重跑兩份稽核。 |
+| 回應體積（約 110 筆流年＋事件；候選時兩張） | 行動網路載入時間 | perf 任務量測回應大小與耗時；若過大，於邊緣代理啟用壓縮，不改契約 |
+| 全組合回歸的預期數字來自審查者 repo 外試算 | 若試算本身有誤，會誤報 | 只作回歸；不符時逐盤比對 spec 條文，再提報負責人（R-14、OD-07） |
+| 螢幕閱讀器人工驗收無法自動化 | SC-017 一部分只能人工完成 | 驗收報告記錄工具、版本、步驟與結果，不偽造 |
+| E2E 需要後端與 DE440s 星曆 | CI 時間與快取 | 沿用 backend-ci 的星曆 cache 步驟 |
+| 交運的不確定區間跨年 | 可能把邊界年份誤標為整年歸屬 | 按 FR-034 分段並測試元旦界限與第十步終界。 |

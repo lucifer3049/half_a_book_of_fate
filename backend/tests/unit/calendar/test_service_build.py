@@ -5,7 +5,7 @@ research R-05, R-11, R-14, R-15.
 
 - Building verifies the DE440s SHA-256 (`EphemerisIntegrityError` otherwise), reads the
   tz database version from the `tzdata` package (never from the OS zoneinfo), touches
-  no network and writes no file; the service is immutable and reports rule 1.0.0.
+  no network and writes no file; the service is immutable and reports rule 1.0.1.
 - `CalendarTables` computes lazily per year: the 24 solar terms of a Gregorian year, and
   the month table of one lunar year from the events around it only (never the whole
   1899–2100 range). Cold misses are protected by per-year locks (one computation per
@@ -118,8 +118,8 @@ def test_missing_ephemeris_raises_integrity_error(tmp_path: Path) -> None:
 # --- build_calendar_service: the real service -----------------------------------------
 
 
-def test_rule_version_is_1_0_0(calendar_service: CalendarService) -> None:
-    assert calendar_service.rule_version == "1.0.0" == CALENDAR_RULE_VERSION
+def test_rule_version_is_1_0_1(calendar_service: CalendarService) -> None:
+    assert calendar_service.rule_version == "1.0.1" == CALENDAR_RULE_VERSION
 
 
 def test_service_is_immutable(calendar_service: CalendarService) -> None:

@@ -1,0 +1,147 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "bazi_cases_shouxing.csv",
+    "rows": 520,
+    "content_sha256_lf": "ac435b1c183aea13a4c5a52f471190795f3f8330b52de333d39822aef8bb4c69"
+  },
+  "source": "寿星万年历 via lunar_python EightChar / Yun (explicit sect)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "api": "Solar.fromYmdHms(...).getLunar().getEightChar(); setSect(1|2); get{Year,Month,Day,Time}{,WuXing,ShiShenGan,HideGan,ShiShenZhi,DiShi,NaYin}; get{Day,Year}XunKong; getYun(1|0).getDaYun(11)[1:].getGanZhi(); liunian: EightChar.getYear() of <year>-07-01 12:00",
+    "input": "UTC+8 civil time (Etc/GMT-8), seconds = 0"
+  },
+  "retrieved_at": "2026-12-23T12:10:46Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_bazi_cases_shouxing.py",
+    "version": "1.0.0",
+    "sha256": "4cab2e0e6ca2fdf4c5d96145d0ab7f044cd92dd1e730a616665c0771fe3aa981",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "UTC+8 civil input; solar terms per lunar_python's own UT",
+  "rounding": "none; solar terms compared at exact seconds by lunar_python",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) has no explicit license (R-13 licensing risk). Only derived chart labels are committed.",
+  "attribution": "BaZi pillars, derived fields and Dayun sequences computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-23T12:10:46Z",
+  "input_selection": {
+    "seed": 20261223,
+    "cases": 520,
+    "rule": "slot i: hour slot i % 13, direction i % 4, two-year band moving evenly over 1900-2100; month, day 1-28 and minute drawn from SHA-256(seed, counter)",
+    "minimum_minutes_from_any_jie": 10,
+    "minimum_minutes_from_any_jie_observed": 28.35,
+    "redraws": {
+      "wrong_year_stem_polarity": 494,
+      "too_close_to_a_jie": 0
+    },
+    "excluded_after_comparison": 0,
+    "directions": {
+      "male/yang": 130,
+      "male/yin": 130,
+      "female/yang": 130,
+      "female/yin": 130
+    },
+    "month_branches": {
+      "丑": 45,
+      "亥": 53,
+      "午": 39,
+      "卯": 45,
+      "子": 34,
+      "寅": 51,
+      "巳": 39,
+      "戌": 37,
+      "未": 37,
+      "申": 42,
+      "辰": 55,
+      "酉": 43
+    }
+  },
+  "aligned_conventions": {
+    "late_zi": {
+      "advance + follow_day_pillar": "setSect(1)",
+      "no_advance + next_day": "setSect(2)"
+    },
+    "gender": {
+      "male": "getYun(1)",
+      "female": "getYun(0)"
+    },
+    "hidden_stem_order": "software (default)",
+    "earth_growth": "fire_earth (default)",
+    "year_boundary": "lichun (default)",
+    "observed": {
+      "late_zi_2024_02_10_2330_sect1": "甲辰 丙寅 乙巳 丙子",
+      "late_zi_2024_02_10_2330_sect2": "甲辰 丙寅 甲辰 丙子",
+      "hidden_stems_si": "丙庚戊"
+    }
+  },
+  "normalisation": {
+    "pillars": "干支文字 → 甲子序號（甲子 = 0）",
+    "elements": "「干五行支五行」兩字分離；木火土金水 → 0–4",
+    "yin_yang": "來源天干、地支序列（LunarUtil.GAN、ZHI）的奇偶 → 陽、陰，工具內完成",
+    "stem_ten_gods": "十神名稱 → 代碼；日柱「日主」→ day_master",
+    "hidden_stems": "天干文字 → 索引，保留順序；氣位依長度與位置（1：專氣；2：本中；3：本中餘）",
+    "hidden_stem_ten_gods": "十神名稱 → 代碼，依藏干順序逐位對應",
+    "growth_stages": "十二長生名稱 → 代碼",
+    "nayin": "納音名稱 → 代碼；名稱尾字 → 納音五行",
+    "void_branches": "兩個地支文字 → 索引，不計先後；日旬、年旬各一組",
+    "void_hits": "來源四柱地支逐一核對是否在來源的日旬空、年旬空內",
+    "dayun": "略過首筆空干支（童限），其後 10 步干支 → 甲子序號",
+    "liunian": "逐年干支 → 甲子序號；年份清單由測試依 solar_terms.csv 與獨立折算函式決定，不取自來源的 Yun"
+  },
+  "valid_comparisons": {
+    "pillars": {
+      "cases": 520,
+      "values": 2080
+    },
+    "elements": {
+      "cases": 520,
+      "values": 4160
+    },
+    "yin_yang": {
+      "cases": 520,
+      "values": 4160
+    },
+    "stem_ten_gods": {
+      "cases": 520,
+      "values": 2080
+    },
+    "hidden_stems": {
+      "cases": 520,
+      "values": 4783
+    },
+    "hidden_stem_ten_gods": {
+      "cases": 520,
+      "values": 4783
+    },
+    "growth_stages": {
+      "cases": 520,
+      "values": 2080
+    },
+    "nayin": {
+      "cases": 520,
+      "values": 4160
+    },
+    "void_branches": {
+      "cases": 520,
+      "values": 2080
+    },
+    "void_hits": {
+      "cases": 520,
+      "values": 4160
+    },
+    "dayun": {
+      "cases": 520,
+      "values": 5200
+    },
+    "liunian": {
+      "cases": 520,
+      "note": "source holds 114 years per case; the test compares every year of the independently derived year list"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_INVALID_LUNAR_DATE",
+    "message": "The lunar date is not valid.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000007"
+  }
+}

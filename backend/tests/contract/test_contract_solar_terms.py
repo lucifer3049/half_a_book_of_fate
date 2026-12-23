@@ -43,10 +43,10 @@ def client(calendar_service: CalendarService) -> TestClient:
 def test_openapi_equals_the_contract(
     calendar_service: CalendarService,
     openapi_contract: dict[str, JSON],
-    openapi_diff: Differ,
+    module_diff: Differ,
 ) -> None:
     actual = create_app(SETTINGS, calendar_service=calendar_service).openapi()
-    assert openapi_diff(openapi_contract, actual) == []
+    assert module_diff(openapi_contract, actual) == []
 
 
 @pytest.mark.parametrize("year", [1900, 2024, 2100])
@@ -60,9 +60,9 @@ def test_solar_terms_response(
     body = response_validator(SolarTermsResponse, response.content)
     assert body.year == year
     assert len(body.terms) == 24
-    assert body.rule.calendar_rule_version == "1.0.0"
+    assert body.rule.calendar_rule_version == "1.0.1"
     assert body.rule.version_summary_code == (
-        "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
 
 

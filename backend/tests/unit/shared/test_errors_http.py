@@ -26,7 +26,7 @@ from hbof.shared.errors import (
     install_exception_handlers,
     message_for,
 )
-from tests.contract.conftest import load_contract, normalize_schema
+from tests.contract.conftest import load_bazi_contract, load_contract, normalize_schema
 from tests.unit.shared.support import (
     CANARY_DATETIME,
     CANARY_KEY,
@@ -137,8 +137,26 @@ def _assert_no_canary(text: str) -> None:
 
 def test_error_code_enum_matches_contract_exactly() -> None:
     contract_codes = load_contract()["components"]["schemas"]["ErrorCode"]["enum"]
-    assert [code.value for code in ErrorCode] == contract_codes
-    assert len(ErrorCode) == 21
+    codes = [code.value for code in ErrorCode]
+    assert len(contract_codes) == len(EXPECTED_STATUS) == 21
+    assert [code for code in codes if code in contract_codes] == contract_codes
+    assert contract_codes == list(EXPECTED_STATUS)
+    assert len(ErrorCode) == 25
+    assert codes == load_bazi_contract()["components"]["schemas"]["ErrorCode"]["enum"]
+
+
+@pytest.mark.parametrize(
+    ("code", "status"),
+    [
+        ("BAZI_GENDER_REQUIRED", 422),
+        ("BAZI_GENDER_INVALID", 422),
+        ("BAZI_UNKNOWN_RULE_SETTING", 422),
+        ("BAZI_RATE_LIMITED", 429),
+    ],
+)
+def test_bazi_http_status(code: str, status: int) -> None:
+    assert code in ErrorCode.__members__
+    assert http_status_for(ErrorCode(code)) == status
 
 
 @pytest.mark.parametrize(("code", "status"), sorted(EXPECTED_STATUS.items()))
@@ -161,11 +179,16 @@ def test_error_models_match_contract_components() -> None:
     )
     generated = top["$defs"]
     contract = load_contract()["components"]["schemas"]
+    site = load_bazi_contract()["components"]["schemas"]
+    for name in ("ErrorCode", "ErrorDetails"):
+        assert normalize_schema(generated[name]) == normalize_schema(site[name]), name
+    assert set(contract["ErrorCode"]["enum"]) <= set(generated["ErrorCode"]["enum"])
+    for field, schema in contract["ErrorDetails"]["properties"].items():
+        actual = generated["ErrorDetails"]["properties"][field]
+        assert normalize_schema(actual) == normalize_schema(schema), field
     for name in (
         "ErrorResponse",
         "ErrorBody",
-        "ErrorDetails",
-        "ErrorCode",
         "AmbiguousTimeCandidate",
         "Occurrence",
         "UtcOffset",

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_TIMEZONE_MISSING",
+    "message": "A time zone is required.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000001"
+  }
+}

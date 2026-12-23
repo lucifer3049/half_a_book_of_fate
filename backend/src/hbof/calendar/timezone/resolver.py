@@ -27,9 +27,10 @@ Clock window → instant set (User Story 3, data-model §2.3, plan R2, R14): the
 periods around the window are found by sampling and bisection, then each period
 contributes the instants whose reading lies in the window (`window_spans`).
 
-Standard offset (FR-003, plan R3-06): only a positive `dst()` is daylight saving time
-(`standard_offset = utcoffset − dst`); a zero, missing or negative `dst()` — e.g.
-`Europe/Dublin` winter GMT, which the tz database marks `dst = −1h` — is standard time
+Standard offset (FR-003, plan R3-06): SAVE, the amount a clock is moved, comes from the
+tzdb source rules (`tzdb_rules`), never from the estimate `ZoneInfo.dst()` (QA-001).
+Only a positive SAVE is daylight saving time (`standard_offset = utcoffset − SAVE`); a
+zero or negative SAVE — e.g. `Europe/Dublin` winter GMT, SAVE −1h — is standard time
 (`standard_offset = utcoffset`).
 """
 
@@ -47,6 +48,7 @@ import tzdata
 from hbof.calendar.domain.data_quality import OffsetSpan, window_spans
 from hbof.calendar.domain.errors import CalendarError, CalendarErrorCode
 from hbof.calendar.domain.models import Occurrence
+from hbof.calendar.timezone.tzdb_rules import rule_offsets
 
 _TZDATA_PACKAGE: Final = "tzdata"
 _ZERO: Final = timedelta(0)
@@ -134,18 +136,27 @@ class _Reading:
 
     instant_utc: datetime
     utc_offset: timedelta
-    dst: timedelta | None
+    save: timedelta
 
     @property
     def is_dst(self) -> bool:
-        return self.dst is not None and self.dst > _ZERO
+        return self.save > _ZERO
 
     @property
     def standard_offset(self) -> timedelta:
-        dst = self.dst
-        if dst is not None and dst > _ZERO:
-            return self.utc_offset - dst
-        return self.utc_offset
+        return self.utc_offset - self.save if self.is_dst else self.utc_offset
+
+
+type _State = tuple[timedelta, timedelta]
+
+
+def _state(zone: ZoneInfo, instant: datetime) -> _State:
+    """`(utcoffset, SAVE)` in effect at `instant`."""
+    offset = instant.astimezone(zone).utcoffset()
+    if offset is None:  # a ZoneInfo always has an offset
+        raise ValueError("zone returned no UTC offset")
+    _, save = rule_offsets(zone.key, instant)
+    return offset, save
 
 
 def _reading(zone: ZoneInfo, local: datetime, fold: int) -> _Reading:
@@ -155,11 +166,8 @@ def _reading(zone: ZoneInfo, local: datetime, fold: int) -> _Reading:
         raise ValueError("zone returned no UTC offset")
     instant = (local - offset).replace(tzinfo=UTC)
     # The offsets in effect at that instant (identical to `aware`'s when it exists).
-    actual = instant.astimezone(zone)
-    actual_offset = actual.utcoffset()
-    if actual_offset is None:
-        raise ValueError("zone returned no UTC offset")
-    return _Reading(instant_utc=instant, utc_offset=actual_offset, dst=actual.dst())
+    actual_offset, save = _state(zone, instant)
+    return _Reading(instant_utc=instant, utc_offset=actual_offset, save=save)
 
 
 def _exists(zone: ZoneInfo, local: datetime, reading: _Reading) -> bool:
@@ -179,20 +187,8 @@ def _offset_details(zone: ZoneInfo, local: datetime) -> dict[str, object]:
     }
 
 
-type _State = tuple[timedelta, timedelta | None]
-
-
-def _state(zone: ZoneInfo, instant: datetime) -> _State:
-    """`(utcoffset, dst)` in effect at `instant`."""
-    local = instant.astimezone(zone)
-    offset = local.utcoffset()
-    if offset is None:
-        raise ValueError("zone returned no UTC offset")
-    return offset, local.dst()
-
-
 def _span(start: datetime, end: datetime, state: _State) -> OffsetSpan:
-    reading = _Reading(instant_utc=start, utc_offset=state[0], dst=state[1])
+    reading = _Reading(instant_utc=start, utc_offset=state[0], save=state[1])
     return OffsetSpan(
         start_utc=start,
         end_utc=end,

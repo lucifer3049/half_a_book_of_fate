@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "CAL_INVALID_DATETIME",
+    "message": "The date or time is not valid.",
+    "details": {},
+    "request_id": "fixture0000000000000000000000003"
+  }
+}
