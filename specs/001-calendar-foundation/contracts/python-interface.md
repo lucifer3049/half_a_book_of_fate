@@ -32,6 +32,7 @@ from hbof.calendar import (
 
 - 上列清單同時涵蓋 `build_calendar_service` 可能拋出的 `EphemerisIntegrityError` 以及所有公開方法回傳欄位所使用的子模型與列舉，確保下游模組在 `pyright --strict` 與 Ruff `TID251` 邊界約束下可直接進行完整型別標註與例外捕捉（2026-12-16 補全，plan R3-08，SPEC-008）。
 - **2026-12-19 修訂（OD-01，Feature 002 `plan.md` v1.1.0，專案負責人核准）**：增列 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant` 4 個公開名稱（41 → 45），見 §3「OD-01 擴充」。屬向後相容的 Python 介面 MINOR 擴充：既有名稱、簽章與結果不變，`CALENDAR_RULE_VERSION` 維持 `1.0.0`，不新增 HTTP 端點。
+- **2026-12-23 修訂（QA-001，專案負責人核准）**：`CALENDAR_RULE_VERSION` 升為 `1.0.1`。標準時偏移改取自 tzdb 原始規則（research R-11），部分時區與期間的結果改變；公開名稱與簽章不變。
 
 - `BirthMomentInput.lunar_date` 為 `LunarDateParts`（只有 `year` 必填，缺月、日或閏月標記時 `resolve_birth_moment` 拋 `INSUFFICIENT_INPUT`）；`lunar_to_gregorian` 的參數為四欄必填的 `LunarDateInput`（對應 openapi 同名 schema；2026-12-15，plan R9）。
 - 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone`、`.application`、`.data` 等內部子模組（以 Ruff `TID251` banned-api 規則與 import 檢查測試強制；`.application`、`.data` 於 2026-12-17 加入，plan M6）。HTTP 層 `hbof.calendar.api` 只由應用程式工廠 `hbof.main` 掛載；唯一的唯讀匯入例外是 `hbof.bazi.api`（含子模組）匯入 `hbof.calendar.api.schemas`，以便八字回應內嵌的曆法段沿用同一份序列化（2026-12-19，OD-01；Feature 002 research R-01）。這項例外不涵蓋 `hbof.calendar.api` 套件本身與 `hbof.calendar.api.router`，掛載者仍只有 `hbof.main`。
@@ -57,7 +58,7 @@ def build_calendar_service(
 ```python
 class CalendarService:
     @property
-    def rule_version(self) -> str: ...                         # 例："1.0.0"
+    def rule_version(self) -> str: ...                         # 例："1.0.1"
 
     def resolve_birth_moment(self, inp: BirthMomentInput) -> CalendarResult: ...
     def solar_terms(self, year: int) -> tuple[SolarTerm, ...]: ...   # 依時間排序的 24 個

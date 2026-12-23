@@ -143,8 +143,8 @@
       "lunar_table_basis": "utc_plus_8"
     },
     "rule": {
-      "calendar_rule_version": "1.0.0",
-      "version_summary_code": "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
+      "calendar_rule_version": "1.0.1",
+      "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
       "sensitivity_window_minutes": 30,
       "tzdb_version": "2026f",
       "ephemeris": {
@@ -178,8 +178,8 @@
     "bazi_version_summary_code": "103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76",
     "material_version": "2.4.6",
     "calendar_rule": {
-      "calendar_rule_version": "1.0.0",
-      "version_summary_code": "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
+      "calendar_rule_version": "1.0.1",
+      "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
       "sensitivity_window_minutes": 30,
       "tzdb_version": "2026f",
       "ephemeris": {

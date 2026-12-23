@@ -60,9 +60,9 @@ def test_solar_terms_response(
     body = response_validator(SolarTermsResponse, response.content)
     assert body.year == year
     assert len(body.terms) == 24
-    assert body.rule.calendar_rule_version == "1.0.0"
+    assert body.rule.calendar_rule_version == "1.0.1"
     assert body.rule.version_summary_code == (
-        "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
 
 

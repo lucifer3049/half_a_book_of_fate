@@ -150,7 +150,7 @@ def test_exports_are_the_single_implementations() -> None:
     assert exported.get("CalendarErrorCode") is domain_errors.CalendarErrorCode
     for name in sorted(SPEC_008_ADDITIONS - {"EphemerisIntegrityError"}):
         assert exported.get(name) is getattr(domain_models, name), name
-    assert exported.get("CALENDAR_RULE_VERSION") == "1.0.0"
+    assert exported.get("CALENDAR_RULE_VERSION") == "1.0.1"
 
 
 def _probe_import(queue: multiprocessing.Queue[list[str]]) -> None:

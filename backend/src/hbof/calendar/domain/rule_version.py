@@ -20,7 +20,7 @@ from hbof.calendar.domain.models import (
 )
 from hbof.calendar.domain.settings import version_summary_code
 
-CALENDAR_RULE_VERSION: Final = "1.0.0"
+CALENDAR_RULE_VERSION: Final = "1.0.1"
 # Boundary sensitivity window, |distance| <= 30 minutes inclusive (research R-08).
 SENSITIVITY_WINDOW_MINUTES: Final = 30
 # D-TIME civil time-scale policy (research R-04).

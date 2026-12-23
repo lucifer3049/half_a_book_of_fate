@@ -98,7 +98,7 @@
 | II-2 曆法計算在後端；前端不計算 | MUST／MUST NOT | ✅ | ✅ | 本功能沒有前端；端點只回傳結果 |
 | II-3 計算與解讀分離；AI 不得參與 | MUST NOT | N/A | N/A | 不使用 LLM，不產生任何解讀文字 |
 | II-4 元辰宮確定性映射 | MUST | N/A | N/A | 不屬本功能 |
-| II-5 明確時區語意、歷史偏移與 DST | MUST | ✅ | ✅ | tzdata 2026f；`dst > 0` 時 `standard_offset = utcoffset − dst`，負 DST（`dst < 0`，如 `Europe/Dublin` 冬季）視為標準時間（`is_dst = false`、`standard_offset = utcoffset`，R3-06）；台灣 1937–45 年 +9、DST 年份已查證（research R-11） |
+| II-5 明確時區語意、歷史偏移與 DST | MUST | ✅ | ✅ | tzdata 2026f；`dst > 0` 時 `standard_offset = utcoffset − dst`（`dst` 自 2026-12-23 起取自 tzdb 原始規則的 SAVE，專案負責人核准，research R-11），負 DST（`dst < 0`，如 `Europe/Dublin` 冬季）視為標準時間（`is_dst = false`、`standard_offset = utcoffset`，R3-06）；台灣 1937–45 年 +9、DST 年份已查證（research R-11） |
 | II-6 節氣以天文時刻計算至分鐘，禁止固定日期 | MUST | ✅ | ✅ | DE440s 視黃經求根＋四捨五入到分鐘（R-03、R-08） |
 | II-7 公農曆與閏月依可驗證基準 | MUST | ✅ | ✅ | GB/T 規則＋開放授權參考逐日驗證（.NET 表為主、寿星交叉、CWA 抽樣；R-13）；1929 年前採 OD-03 選項 H |
 | III-1 流派分歧為具名參數，存於結果 metadata | MUST | ✅ | ✅ | `settings_applied`＋`rule`（data-model §1.3、§2.13） |
@@ -392,7 +392,8 @@ backend/
 │       │   ├── events.py           # 節氣與朔的求根（自寫二分法＋NumPy 向量化求值）
 │       │   └── equation_of_time.py
 │       ├── timezone/
-│       │   └── resolver.py         # zoneinfo＋tzdata：鐘錶時刻 → 絕對時刻、fold、標準偏移
+│       │   ├── resolver.py         # zoneinfo＋tzdata：鐘錶時刻 → 絕對時刻、fold、標準偏移
+│       │   └── tzdb_rules.py       # tzdata.zi：標準時偏移與 SAVE（2026-12-23）
 │       ├── data/
 │       │   ├── lunar_authority_overrides.csv   # OD-03／OD-04（已核准）；每列附來源並經逐列核准
 │       │   └── local_lunar_table_regions.py    # 「當地曆表可能不同」時區清單

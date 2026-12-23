@@ -117,10 +117,10 @@ EXPECTED_CUSTOM_SUMMARY_SHA256: Final = hashlib.sha256(
 ).hexdigest()
 
 EXPECTED_CALENDAR_DEFAULT_SUMMARY: Final = (
-    "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+    "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
 )
 EXPECTED_CALENDAR_LUNAR_NEW_YEAR_SUMMARY: Final = (
-    "1.0.0|YB:LUNAR_NEW_YEAR|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+    "1.0.1|YB:LUNAR_NEW_YEAR|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
 )
 
 FORBIDDEN_TIME_VARYING_KEYS: Final = frozenset(
@@ -245,7 +245,7 @@ def test_meta_default_settings_versions_summary_and_calendar_manifest(
     assert meta.bazi_version_summary_code == EXPECTED_DEFAULT_SUMMARY_SHA256
     assert meta.calendar_rule is cal.rule
     assert meta.calendar_rule == cal.rule
-    assert meta.calendar_rule.calendar_rule_version == "1.0.0"
+    assert meta.calendar_rule.calendar_rule_version == "1.0.1"
     assert meta.calendar_rule.version_summary_code == EXPECTED_CALENDAR_DEFAULT_SUMMARY
     assert meta.gender is Gender.MALE
 

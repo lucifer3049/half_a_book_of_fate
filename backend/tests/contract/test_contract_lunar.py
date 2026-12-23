@@ -92,7 +92,7 @@ def test_from_gregorian_response(
     result = response_validator(LunarConversionResult, response.content)
     assert result.gregorian_date.isoformat() == body["date"]
     assert result.lunar_date.table_basis == "utc_plus_8"
-    assert result.rule.calendar_rule_version == "1.0.0"
+    assert result.rule.calendar_rule_version == "1.0.1"
 
 
 def test_from_gregorian_leap_month_flags(client: TestClient) -> None:
@@ -172,7 +172,7 @@ def test_lunar_year_info_response(
     assert 12 <= len(info.months) <= 13
     assert info.table_basis == "utc_plus_8"
     assert info.rule.version_summary_code == (
-        "1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
+        "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8"
     )
 
 

@@ -3,7 +3,7 @@
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
  * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`；預期值抄自 fixture 字面值
- * （material_version 2.4.6、bazi_rule_version 1.0.0、calendar_rule_version 1.0.0、tzdb 2026f）
+ * （material_version 2.4.6、bazi_rule_version 1.0.0、calendar_rule_version 1.0.1、tzdb 2026f）
  * 與設定代碼的繁中名稱。
  */
 import { mount } from '@vue/test-utils';
@@ -39,7 +39,7 @@ describe('VersionSummary（T118）', () => {
     const wrapper = mountSummary(DEFAULT);
     expect(settingValue(wrapper, '素材版本')).toContain('2.4.6');
     expect(settingValue(wrapper, '八字規則版本')).toContain('1.0.0');
-    expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.0');
+    expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');
   });
 
@@ -85,6 +85,6 @@ describe('VersionSummary（T118）', () => {
   it('顯示八字與曆法的版本摘要代碼', () => {
     const text = mountSummary(DEFAULT).text();
     expect(text).toContain('103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76');
-    expect(text).toContain('1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
+    expect(text).toContain('1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
   });
 });
