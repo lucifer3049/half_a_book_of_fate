@@ -385,7 +385,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 - 正式拓撲：TLS 邊緣反向代理同時服務靜態前端（`/`）並把 `/api/` 轉給後端，使頁面與端點同源（scheme、host、port 皆同）；後端對帶 `Origin` 的請求仍以允許清單檢查（`backend/src/hbof/shared/http/origin_guard.py:3–8`），所以同源也要在 `HBOF_CORS_ALLOWED_ORIGINS` 明列頁面來源（FR-054 不用萬用字元）。部署本身不在 002 範圍，不部署正式環境。
 - 新增 `frontend/Dockerfile`：多階段建置（Node 建置階段 → `nginxinc/nginx-unprivileged` 執行階段，只放靜態檔與 R-16 的安全標頭），非 root。
-- **映像鎖定**　2026-12-19 由 Docker Hub registry 核對多架構索引，兩者均含 linux/amd64、linux/arm64。Dockerfile 的兩個 FROM 採以下完整參照，變更須經 PR 及 Trivy 掃描，執行階段另驗證非 root。
+- **映像鎖定**　2026-12-19 由 Docker Hub registry 核對多架構索引，兩者均含 linux/amd64、linux/arm64。Dockerfile 的兩個 FROM 採以下完整參照，變更須經 PR 及 Trivy 掃描，執行階段另驗證非 root。2026-12-23 負責人核准：digest 不變，建置時另升級 nginx（官方套件庫）與系統套件，以通過 Trivy；nginx 低於 1.30.7 時建置失敗。因此套件版本隨建置日期改變，digest 只固定基底。
   - `node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7`
   - `nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03`
 - **代理後 IP**　面向外網的 TLS 代理覆寫用戶傳入的 X-Forwarded-For、X-Forwarded-Proto，以實際連線來源與協定設定，後續可信代理才可追加。後端僅在直接連線端位於 `HBOF_TRUSTED_PROXIES` 明列的 IP／CIDR 時採信。沿用 001 `TrustedProxyMiddleware` 從右向左跳過可信代理，取第一個不受信任 IP，全可信時取最左端，無效時退回回報它的可信節點。未信任時忽略標頭。限流只讀解析後的 ASGI client，以 IPv4 位址或 IPv6 /64 搭配前綴分桶，不記錄原始 IP。

@@ -8,11 +8,15 @@ string literal is also rejected, because the scanner could not prove it clean.
 
 The scanner is first checked against synthetic violating and clean snippets, so a clean
 result on the real tree cannot be a vacuous pass.
+
+T166 names the SC-003 generator explicitly, so a renamed or missing script fails here
+instead of silently leaving the scan.
 """
 
 from __future__ import annotations
 
 import ast
+import sys
 from pathlib import Path
 
 import pytest
@@ -122,3 +126,20 @@ def test_tool_script_imports_no_system_under_test(script: Path) -> None:
     assert violations == [], (
         f"{script.name} breaks reference independence: {violations}"
     )
+
+
+def test_bazi_shouxing_tool_is_scanned_and_uses_only_lunar_python() -> None:
+    """T166 (SC-003, R-13): the generator exists and its only library is the source."""
+    script = TOOLS_ROOT / "build_bazi_cases_shouxing.py"
+    assert script in _tool_scripts(), f"{script.name} does not exist"
+    source = script.read_text(encoding="utf-8")
+    assert find_violations(source) == []
+    imported: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".", 1)[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            assert node.level == 0 and node.module is not None
+            imported.add(node.module.split(".", 1)[0])
+    third_party = imported - sys.stdlib_module_names - {"_provenance"}
+    assert third_party == {"lunar_python"}

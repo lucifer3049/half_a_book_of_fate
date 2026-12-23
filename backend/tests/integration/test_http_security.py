@@ -17,6 +17,9 @@ middleware onion is the production one (research R-09, plan R3-04).
 - `Cache-Control` tiers (SPEC-015): 200 answers of the public, PII-free GET endpoints
   are `public, max-age=86400`; POST endpoints, `/healthz` and every error response are
   `no-store`.
+- BaZi endpoint (002 T169; FR-054, SC-012; OD-04, OD-08; R-12, R-17): the same Origin
+  and reverse-proxy rules, `BAZI_RATE_LIMITED` with `Retry-After`, one bucket per
+  source, and calendar endpoints that keep answering while it is limited.
 """
 
 from __future__ import annotations
@@ -434,3 +437,142 @@ def test_error_on_a_public_get_endpoint_is_never_publicly_cached(
         client.get("/api/v1/calendar/lunar/years/1898"), 422, "CAL_YEAR_OUT_OF_RANGE"
     )
     _assert_rate_limited(client.get("/api/v1/calendar/lunar/years/2024"))
+
+
+# --- BaZi endpoint (002 tasks T169; FR-054, SC-012; OD-04, OD-08; R-12, R-17) ---------
+
+BAZI_CHART = Endpoint(
+    "bazi-chart",
+    "POST",
+    "/api/v1/bazi/chart",
+    {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 2024, "month": 2, "day": 4},
+        "time": {"precision": "minute", "hour": 17, "minute": 0},
+        "timezone": "Asia/Taipei",
+        "gender": "male",
+    },
+)
+PROXY_PEER = ("10.0.0.1", 40000)
+
+
+def _assert_bazi_rate_limited(response: Any) -> None:
+    _assert_error(response, 429, "BAZI_RATE_LIMITED")
+    assert int(response.headers["retry-after"]) >= 1
+
+
+@pytest.mark.parametrize("origin", DISALLOWED_ORIGINS)
+def test_bazi_disallowed_origin_is_403_and_preflight_is_refused(
+    calendar_service: CalendarService, origin: str
+) -> None:
+    client = TestClient(_app(calendar_service))
+    preflight = client.options(
+        BAZI_CHART.path,
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": BAZI_CHART.method,
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    for response in (
+        BAZI_CHART.send(client, headers={"Origin": origin}),
+        preflight,
+    ):
+        _assert_error(response, 403, "API_ORIGIN_NOT_ALLOWED")
+        assert "access-control-allow-origin" not in response.headers
+        assert "access-control-allow-methods" not in response.headers
+
+
+def test_bazi_allowed_origin_is_served_and_keeps_cors_header_on_429(
+    calendar_service: CalendarService,
+) -> None:
+    client = TestClient(_limited(calendar_service, burst=1))
+    headers = {"Origin": ALLOWED_ORIGIN}
+    served = BAZI_CHART.send(client, headers=headers)
+    assert served.status_code == 200
+    limited = BAZI_CHART.send(client, headers=headers)
+    _assert_bazi_rate_limited(limited)
+    for response in (served, limited):
+        # The exact origin, never the wildcard (FR-054).
+        assert response.headers["access-control-allow-origin"] == ALLOWED_ORIGIN
+
+
+@pytest.mark.parametrize("trusted", [(TRUSTED_PROXY,), ()], ids=["listed", "none"])
+def test_bazi_forwarded_for_from_an_untrusted_peer_is_ignored(
+    calendar_service: CalendarService, trusted: tuple[Any, ...]
+) -> None:
+    app = _limited(calendar_service, burst=2, trusted_proxies=trusted)
+    client = TestClient(app, client=("192.0.2.10", 40000))
+    responses = [
+        BAZI_CHART.send(client, headers={"X-Forwarded-For": f"198.51.100.{index}"})
+        for index in range(2 + OVER_LIMIT)
+    ]
+    assert [r.status_code for r in responses[:2]] == [200, 200]
+    for response in responses[2:]:
+        _assert_bazi_rate_limited(response)
+
+
+def test_bazi_multi_hop_takes_the_first_untrusted_address_from_the_right(
+    calendar_service: CalendarService,
+) -> None:
+    app = _limited(calendar_service, burst=1, trusted_proxies=(TRUSTED_PROXY,))
+    proxy = TestClient(app, client=PROXY_PEER)
+
+    def via(forwarded_for: str) -> Any:
+        return BAZI_CHART.send(proxy, headers={"X-Forwarded-For": forwarded_for})
+
+    assert via("1.2.3.4, 203.0.113.7, 10.1.1.1, 10.2.2.2").status_code == 200
+    # Same client: other forged prefix, other trusted chain, or no extra hop at all.
+    for chain in (
+        "5.6.7.8, 203.0.113.7, 10.9.9.9",
+        "203.0.113.7",
+        "203.0.113.8, 203.0.113.7, 10.1.1.1",
+    ):
+        _assert_bazi_rate_limited(via(chain))
+    # Another client that forges the first one's address keeps its own bucket.
+    assert via("203.0.113.7, 203.0.113.8, 10.1.1.1").status_code == 200
+    # The forged left-most address was never charged.
+    assert via("1.2.3.4").status_code == 200
+
+
+def test_bazi_sources_are_limited_independently(
+    calendar_service: CalendarService,
+) -> None:
+    app = _limited(calendar_service, burst=2, trusted_proxies=(TRUSTED_PROXY,))
+    direct = TestClient(app, client=("192.0.2.10", 40000))
+    other = TestClient(app, client=("192.0.2.11", 40000))
+    proxied = TestClient(app, client=PROXY_PEER)
+    behind_proxy = {"X-Forwarded-For": "203.0.113.7"}
+    for _ in range(2):
+        assert BAZI_CHART.send(direct).status_code == 200
+    _assert_bazi_rate_limited(BAZI_CHART.send(direct))
+    for _ in range(2):
+        assert BAZI_CHART.send(other).status_code == 200
+        assert BAZI_CHART.send(proxied, headers=behind_proxy).status_code == 200
+    _assert_bazi_rate_limited(BAZI_CHART.send(other))
+    _assert_bazi_rate_limited(BAZI_CHART.send(proxied, headers=behind_proxy))
+
+
+def test_bazi_over_limit_leaves_calendar_endpoints_unaffected(
+    calendar_service: CalendarService,
+) -> None:
+    client = TestClient(_limited(calendar_service, burst=len(ENDPOINTS)))
+    for _ in ENDPOINTS:
+        assert BAZI_CHART.send(client).status_code == 200
+    # Every request over the limit is refused (SC-012), and between the refusals each
+    # calendar endpoint still answers from its own full bucket.
+    for endpoint in ENDPOINTS:
+        for _ in range(OVER_LIMIT // len(ENDPOINTS)):
+            _assert_bazi_rate_limited(BAZI_CHART.send(client))
+        assert endpoint.send(client).status_code == 200
+    _assert_rate_limited(ENDPOINTS[0].send(client))  # its own code and quota
+
+
+def test_calendar_over_limit_leaves_the_bazi_endpoint_unaffected(
+    calendar_service: CalendarService,
+) -> None:
+    client = TestClient(_limited(calendar_service, burst=1))
+    assert ENDPOINTS[0].send(client).status_code == 200
+    _assert_rate_limited(ENDPOINTS[0].send(client))
+    assert BAZI_CHART.send(client).status_code == 200
+    _assert_bazi_rate_limited(BAZI_CHART.send(client))

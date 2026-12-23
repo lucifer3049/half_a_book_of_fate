@@ -1222,12 +1222,12 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
 
 ### 測試（先寫）
 
-- [ ] T165 [P] 在 `backend/tests/unit/bazi/test_rule_version.py` 加入 1.0.0 golden snapshot（比照 001 T165，只放在測試端）。
+- [x] T165 [P] 在 `backend/tests/unit/bazi/test_rule_version.py` 加入 1.0.0 golden snapshot（比照 001 T165，只放在測試端）。
   - 釘住：w 常數、分數單位、所有門檻、FR-040 預設值與預設摘要、各查表的內容雜湊與列數。
   - 每個預期值都是取自素材或 spec 的字面量，或是已通過全查表測試的表格雜湊。
   - 這是變更偵測，不屬紅燈先行；任何常數改變而 `BAZI_RULE_VERSION` 沒有升版，就會失敗。
   - 〔FR-042；R-04〕
-- [ ] T166 [P] 擴充 `backend/tests/reference/test_tools_independence.py`，納入 `build_bazi_cases_shouxing.py`：不得 import `hbof`、`skyfield`、`jplephem`。
+- [x] T166 [P] 擴充 `backend/tests/reference/test_tools_independence.py`，納入 `build_bazi_cases_shouxing.py`：不得 import `hbof`、`skyfield`、`jplephem`。
   - 並撰寫 `backend/tests/reference/test_bazi_vs_shouxing.py`：
     - 讀取 `bazi_cases_shouxing.csv`，至少 500 組相同的完整輸入（等級 A，1900–2100，四種大運方向組合，含晚子時與各時辰）。
     - 逐欄比對：四柱、每柱五行陰陽、十神、藏干（含順序）、藏干十神、長生、納音、空亡、10 步大運干支、流年干支。
@@ -1235,7 +1235,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
     - 流年年份清單：起年由 `solar_terms.csv` 的立春判定，迄年由測試端的獨立折算函式推得，不沿用來源的 `Yun` 年份。
     - 同口徑不一致時 ⛔：停止、查證並提報，不得排除欄位或修改預期值。
   - 〔SC-003；OD-06；R-13〕
-- [ ] T167 [P] 撰寫 `backend/tests/contract/test_contract_bazi_content.py`。
+- [x] T167 [P] 撰寫 `backend/tests/contract/test_contract_bazi_content.py`。
 
   回應內容掃描（完整、部分、候選、擴充神煞）：
   - 沒有自然語言解讀、吉凶、喜忌標籤、事件斷言、準確率或旺衰欄位。
@@ -1247,22 +1247,22 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 性別只在大運方向使用。
 
   〔FR-036、FR-045～FR-048；SC-010；R-11〕
-- [ ] T168 [P] 擴充 `backend/tests/integration/test_log_redaction.py`。
+- [x] T168 [P] 擴充 `backend/tests/integration/test_log_redaction.py`。
   - 對八字端點的成功與各種錯誤請求（含 422、400、413、429、500）送出可辨識的金絲雀出生時刻、經度、性別與時區。
   - 這些值在日誌、錯誤回應與錯誤追蹤中都出現 0 次。
   - 〔FR-051；SC-009；R-21〕
-- [ ] T169 [P] 擴充 `backend/tests/integration/test_http_security.py`，對八字端點驗證：
+- [x] T169 [P] 擴充 `backend/tests/integration/test_http_security.py`，對八字端點驗證：
   - 不允許的 `Origin` 回 403，預檢不放行。
   - 非受信任來源送出偽造的 `X-Forwarded-For` 時，標頭被忽略。
   - 多跳代理時，由右向左跳過受信任代理，取第一個不受信任的 IP。
   - 不同來源的限流各自獨立。
   - 超過限流時回 429 `BAZI_RATE_LIMITED` 並帶 `Retry-After`，同一時段的曆法端點不受影響。
   - 〔FR-054；SC-012；OD-04、OD-08；R-12、R-17〕
-- [ ] T170 [P] 撰寫 `backend/tests/perf/test_bazi_latency.py`（`perf` marker）。
+- [x] T170 [P] 撰寫 `backend/tests/perf/test_bazi_latency.py`（`perf` marker）。
   - 單一實例、啟動就緒後開始計時，冷快取與熱快取各送 1,000 筆合成請求（含 10 步大運與完整流年），p95 < 1 秒。
   - 印出回應大小。
   - 〔SC-011；R-19〕
-- [ ] T171 [P] 撰寫 `backend/tests/unit/test_frontend_container.py`（靜態檢查，比照 `test_dockerfile.py`）。
+- [x] T171 [P] 撰寫 `backend/tests/unit/test_frontend_container.py`（靜態檢查，比照 `test_dockerfile.py`）。
 
   `frontend/Dockerfile`：
   - 兩個 FROM 完全等於 R-17 的標籤加 digest：
@@ -1282,7 +1282,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - `HBOF_CORS_ALLOWED_ORIGINS` 明列前端來源，不用萬用字元。
 
   〔OD-04；R-16、R-17；SPEC-008〕
-- [ ] T172 [P] 擴充 `backend/tests/unit/test_backend_ci_workflow.py`，並新增 `backend/tests/unit/test_frontend_ci_workflow.py`、`backend/tests/unit/test_codeql_workflow.py`（皆為靜態檢查）。
+- [x] T172 [P] 擴充 `backend/tests/unit/test_backend_ci_workflow.py`，並新增 `backend/tests/unit/test_frontend_ci_workflow.py`、`backend/tests/unit/test_codeql_workflow.py`（皆為靜態檢查）。
 
   backend-ci：
   - `exhaustive` job 只在 `schedule` 與 `workflow_dispatch` 執行完整的 `-m exhaustive`，PR 與 push 不執行。
@@ -1295,35 +1295,35 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   codeql：languages 含 `javascript-typescript`。
 
   〔OD-02、OD-04、OD-07；R-20；SPEC-007〕
-- [ ] T173 確認 T166～T172 為 Red（尚未有工具輸出、Dockerfile、nginx、compose 擴充與 workflow），記錄。
+- [x] T173 確認 T166～T172 為 Red（尚未有工具輸出、Dockerfile、nginx、compose 擴充與 workflow），記錄。
   - T165 與 T170 屬快照與量測，照實記錄首次結果。
 
 ### 實作
 
-- [ ] T174 實作 `backend/tests/reference/tools/build_bazi_cases_shouxing.py`（`lunar_python==1.5.0`，固定種子），產生 `backend/tests/reference/fixtures/bazi_cases_shouxing.csv` 與 `bazi_cases_shouxing.provenance.json`。
+- [x] T174 實作 `backend/tests/reference/tools/build_bazi_cases_shouxing.py`（`lunar_python==1.5.0`，固定種子），產生 `backend/tests/reference/fixtures/bazi_cases_shouxing.csv` 與 `bazi_cases_shouxing.provenance.json`。
   - 對齊口徑並記錄：`setSect` 對應晚子時、`getYun(性別)`、軟體版藏干、火土同宮。
   - 記錄正規化規則與逐欄有效比對數。
   - 在 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md` 補上來源聲明。
   - 執行方式：`uv run --group tools python tests/reference/tools/build_bazi_cases_shouxing.py`。
   - 〔SC-003；OD-06；R-13〕
-- [ ] T175 [P] 建立 `frontend/Dockerfile`（多階段，兩個 FROM 依 R-17，執行階段為非 root，只放靜態檔）與 `frontend/nginx.conf`。
+- [x] T175 [P] 建立 `frontend/Dockerfile`（多階段，兩個 FROM 依 R-17，執行階段為非 root，只放靜態檔）與 `frontend/nginx.conf`。
   - nginx 負責服務靜態檔、history fallback 到 `index.html`，並轉發 `/api/` 到後端。
   - 設定 R-16 的安全標頭，並覆寫轉送標頭。
   - `nginx.conf` 只提供 server 區段，放在 `/etc/nginx/conf.d/default.conf`，不覆蓋映像的主 `nginx.conf`；若需覆蓋主設定，`pid` 與所有 `*_temp_path` 都指向 `/tmp`（SPEC-008）。
   - 〔OD-04；R-16、R-17；SPEC-008〕
-- [ ] T176 擴充根目錄的 `compose.yaml`：新增 frontend 服務（`127.0.0.1:8080`，安全限制比照 calendar：`read_only: true`、`tmpfs: [/tmp]`、`cap_drop: ALL`、`no-new-privileges`），並在 `calendar` 的 `HBOF_CORS_ALLOWED_ORIGINS` 加入前端來源。
+- [x] T176 擴充根目錄的 `compose.yaml`：新增 frontend 服務（`127.0.0.1:8080`，安全限制比照 calendar：`read_only: true`、`tmpfs: [/tmp]`、`cap_drop: ALL`、`no-new-privileges`），並在 `calendar` 的 `HBOF_CORS_ALLOWED_ORIGINS` 加入前端來源。
   - 既有服務的其他設定不動。
   - 〔OD-04；R-17；SPEC-008〕
-- [ ] T177 [P] 修改 `.github/workflows/backend-ci.yml`：新增 `exhaustive` job（`if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`，沿用星曆 cache 與 `uv run --no-sync`）。
+- [x] T177 [P] 修改 `.github/workflows/backend-ci.yml`：新增 `exhaustive` job（`if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'`，沿用星曆 cache 與 `uv run --no-sync`）。
   - 同步更新檔頭的「weekly schedule runs the dependency scan only」註解。
   - 〔OD-07；R-14、R-20〕
-- [ ] T178 [P] 建立 `.github/workflows/frontend-ci.yml`，內容依 T172 所列的觸發條件、版本與步驟順序。
+- [x] T178 [P] 建立 `.github/workflows/frontend-ci.yml`，內容依 T172 所列的觸發條件、版本與步驟順序。
   - paths 含工作流本身 `.github/workflows/frontend-ci.yml` 與後端依賴檔 `backend/pyproject.toml`、`backend/uv.lock`（SPEC-007）。
   - 第三方 action 以完整 commit SHA 釘選；Trivy binary 沿用 backend-ci 已驗證的 SHA-256。
   - 〔OD-02、OD-04；R-20；SPEC-007〕
-- [ ] T179 [P] 修改 `.github/workflows/codeql.yml`：languages 加入 `javascript-typescript`。
+- [x] T179 [P] 修改 `.github/workflows/codeql.yml`：languages 加入 `javascript-typescript`。
   - 〔R-20〕
-- [ ] T180 建置前端映像，並以 Trivy 掃描（`--ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL`）。
+- [x] T180 建置前端映像，並以 Trivy 掃描（`--ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL`）。
   - 以 `docker compose -f compose.yaml up -d` 啟動；frontend 服務在 `read_only: true` 下正常啟動並回應 `/`，日誌沒有 `Read-only file system` 錯誤（SPEC-008）。
   - `docker compose exec frontend id -u` 不是 0。
   - 依 quickstart §6 驗證回應標頭：CSP、`nosniff`、`Referrer-Policy`、`frame-ancestors 'none'`。
@@ -1675,7 +1675,7 @@ T160 ｜ T161
 | T148（US5 前端） | 2026-12-23 | 元件 160／516（US5 新增 158／172；另 2 個為 T119 的 US7 待補）：Undetermined 46／52、PartialNotice 51／57、CandidateCharts 32／33、LiunianViewer 8／17、DayunTimeline 8／17、BirthSummary 13／17。E2E 17／41：flows 5／12、a11y 5／11、responsive 5／11、content-scan 2／6、privacy 0／1 | 元件全為斷言失敗：空殼沒有文字、缺原因、null 的區塊整塊消失、候選命盤不渲染、區間寫成「至」、可能時段顯示 UTC。E2E 為等不到部分判定說明或兩張候選命盤、交運區間寫法不符，以及 360 px 四柱表寬 480 px 而容器只有 298 px。既有測試沒有新增失敗 | T150 | 2026-12-23 | 前端 `typecheck`、`lint`、`format:check`、`build` exit 0；元件 518 個：516 passed、2 failed（T119 的 US7 待補項目，預期內）；E2E 45／45。後端 6,395 passed、1 skipped（Windows POSIX 權限測試），ruff、format、pyright 0 錯誤；`schema.gen.ts` 重新產生的結果相同。以上由主代理重跑確認 |
 | T154（US7 後端） | 2026-12-23 | T151 0／93；T152 0／14；T153 0／45；T159 漂移測試 10／54，補農曆年界後另 4／57 | T151～T153 首次執行全部通過，沒有 Red：行為都已由先前任務實作（逐項見 Phase 9 紀錄）。改以植入錯誤驗證測試：在副本中植入 32 種，全部抓到（子代理回報）。T159 為斷言失敗（缺情境、缺檔、內容），無收集錯誤 | T158 | 2026-12-23 | 後端 6,571 passed、1 skipped（Windows POSIX 權限測試）、2 deselected；ruff、format、pyright 0 錯誤；`backend/src` 零修改（主代理重跑確認） |
 | T162（US7 前端） | 2026-12-23 | AdvancedSettings 40／43；SettingsSwitch 17／17；YearBoundaryNote 13／13；requirements-map 1／5；E2E 新增 7／7 | 元件皆為斷言失敗（缺選單、請求次數不符、缺說明或年柱列、US7 仍待補）；E2E 為缺選單或說明，flows 為等候逾時。未失敗的 3 個為自檢與既有行為。無匯入、編譯或缺檔錯誤 | T164 | 2026-12-23 | `typecheck`、`lint`、`format:check`、`build` exit 0；元件 595／595（T119 全綠，無待補）；E2E 52／52，沒有遇到 429；後端同 T158（主代理重跑確認） |
-| T173 | | | | T181 | | |
+| T173 | 2026-12-23 | T166 15／48；T167 12／65；T168 1／37；T169 0；T171、T172 38／51，補升級步驟後另 2／61 | T166 缺工具腳本與 CSV；T171、T172 缺 Dockerfile、nginx、compose 服務與 workflow，皆為斷言失敗。T167、T168 的失敗是新測試自己寫錯，不是產品缺行為；T167～T169 屬回歸，見 Phase 10 紀錄 | T181 | | |
 
 ---
 
@@ -2101,3 +2101,18 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 - Red：71 個測試中 59 個失敗（子代理回報）。Green：元件 654／654、E2E 52／52，`typecheck`、`lint`、`format:check`、`build` exit 0（主代理重跑確認）。
 - 因這項要求更新的既有預期共 5 處：`BirthForm.spec.ts` 的選項文字 2 處與選取後的值 1 處、`e2e/a11y.spec.ts` 選取後的值、`e2e/support.ts` 的欄位名稱，都改為對應的中文。
 - JavaScript 壓縮後約增加 11 kB。沒有測試 Firefox 與 Safari。
+
+## Phase 10 裁決與紀錄（2026-12-23）
+
+負責人裁決（2026-12-23）：核准的 nginx 映像（1.30.6）掃出 39 個可修補的 HIGH／CRITICAL 弱點，且沒有較新的映像可換。採建置時升級：兩個核准的 digest 不變，執行階段以 root 執行一個步驟，解除映像對 nginx 的版本鎖定並由 nginx 官方套件庫升級（nginx 1.30.6 → 1.30.9），再切回 `101:101`；nginx 低於 1.30.7 時建置失敗。測試只放行這一個步驟（R-17）。
+
+- **T165**：釘住全部常數、預設摘要、30 餘張表的列數與雜湊；新增常數而沒有列入也會失敗。雜湊由現行表格產生，每張都對應既有的全查表測試。
+- **T166／T174（SC-003）**：520 組，12 個欄位各 520 組，0 筆不一致；1900～2100 年，四種方向各 130 組，13 段時辰（含晚子時）。選例規則在比對前訂定：距任何「節」至少 10 分鐘，沒有案例因此被剔除，最近者 28.35 分鐘。第一次比對後改過一次規則（方向分配），因為原規則最晚只到 2099 年；那次也是 0 筆不一致。
+- **T167～T169 是回歸**：行為都已由先前任務實作。T167 首次 12 個失敗：藏干規則代碼格式寫錯 10 個、漏列契約欄位 1 個、掃描器漏掉動態匯入 1 個。T168 首次 1 個失敗：未知設定名稱依規格回 422，測試誤寫 400。皆依規格文件更正測試，沒有配合系統輸出。改以植入錯誤驗證：41 種全部抓到（子代理回報）。
+- **T168**：`BAZI_GENDER_INVALID` 依契約固定列出 `male`、`female`，與送出的值無關；送出的值出現 0 次。日誌與標頭 0 次。
+- **T170（SC-011）**：機器閒置時量測，冷快取 p95 542 ms、熱快取 p95 264 ms（各 1,000 筆）；單筆最長 3,919 ms，出現在冷快取的候選命盤。回應 177～444 KiB，未壓縮。等級 C 與候選命盤 p95 674 ms、572 ms。
+- **T171、T172**：植入 32 種錯誤全部抓到（子代理回報）。
+- **T177**：每週與手動的 exhaustive 不會被 main 的 push 取消（併發群組加上事件名稱）。
+- **T180**（子代理執行）：Trivy 0.77.0 掃描 0 個弱點。`compose` 以暫時的 port 覆寫啟動（8000、8080 被其他程式占用），其餘設定不變：`/`、`/bazi` 回 200，`id -u` 為 101，`nginx -t` 通過，三個安全標頭在 200、301、403、404、504 都有；經 nginx 排盤 200，外部 Origin 回 403，偽造的 `X-Forwarded-For`、`X-Forwarded-Proto` 被覆寫；瀏覽器主控台沒有 CSP 違規。
+- **T180 的日誌**：沒有 `Read-only file system` 錯誤；映像啟動腳本有一行 `info: can not modify … (read-only file system?)`，是略過選用的 IPv6 設定，不影響運作。
+- **已知限制**：compose 沒有設定 `HBOF_TRUSTED_PROXIES`，經 8080 的請求共用同一個限流桶。前端映像的套件版本隨建置日期改變。

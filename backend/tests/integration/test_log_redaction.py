@@ -30,10 +30,15 @@ Every formatted form of the canary must appear 0 times.
   headers are checked, never the body: a successful result legitimately returns
   input-derived values (e.g. `moment.clock_local`, `true_solar_time.longitude`), and
   SC-008 only constrains logs and error responses (quickstart §4; I1, 2026-12-15).
+- **BaZi endpoint** (002 T168; FR-051, SC-009, R-21): success and every error status of
+  `POST /api/v1/bazi/chart` with the same canary plus a gender. Its forms also cover the
+  UTC instant and the structured renderings of the birth moment (`hour=4, minute=32`,
+  `datetime(1987, 6, 5`, ...), and the gender word itself.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import sys
@@ -45,6 +50,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from hbof.bazi import BaziService
 from hbof.calendar import CalendarService
 from hbof.shared.config import AppSettings, Environment
 from hbof.shared.http.access_log import ACCESS_LOGGER_NAME, UNMATCHED_ROUTE
@@ -73,6 +79,7 @@ def _app(
     calendar_service: CalendarService | _FailingService,
     *,
     ready: bool = True,
+    bazi_service: object | None = None,
     **overrides: Any,
 ) -> FastAPI:
     from hbof.main import create_app
@@ -83,7 +90,9 @@ def _app(
     }
     base.update(overrides)
     app = create_app(
-        AppSettings(**base), calendar_service=cast(CalendarService, calendar_service)
+        AppSettings(**base),
+        calendar_service=cast(CalendarService, calendar_service),
+        bazi_service=cast("BaziService | None", bazi_service),
     )
     if ready:
         app.state.ready = True
@@ -830,3 +839,295 @@ def test_us5_longitude_errors_do_not_echo_values(
         assert _error_code(response) == "CAL_LONGITUDE_INVALID"
         responses.append(response)
     _assert_no_canary(canary, captured, *responses)
+
+
+# --- BaZi endpoint (002 tasks T168; FR-051, SC-009, R-21) -----------------------------
+
+BAZI_CHART_PATH = "/api/v1/bazi/chart"
+#: The gender every canary request carries. It never appears in a log or an error body;
+#: only `BAZI_GENDER_INVALID` lists it, as the fixed vocabulary of `allowed_values`.
+CANARY_GENDER = "female"
+#: A gender value outside the vocabulary, recognisable if it is echoed.
+CANARY_GENDER_INVALID = "canary-gender-7e4c"
+#: The canary moment as an instant (Asia/Kolkata is UTC+05:30) and as the `repr` of the
+#: request, domain and `datetime` objects that hold it.
+BAZI_CANARY_FORMS = (
+    "1987-06-04T23:02",
+    "1987-06-04 23:02",
+    "year=1987",
+    "month=6, day=5",
+    "hour=4, minute=32",
+    "datetime(1987, 6, 5",
+    "date(1987, 6, 5",
+    "'minute': 32",
+    '"minute": 32',
+    '"minute":32',
+    CANARY_GENDER,
+    CANARY_GENDER_INVALID,
+)
+
+
+def _bazi_canary(canary: SyntheticCanary) -> SyntheticCanary:
+    return dataclasses.replace(canary, forms=(*canary.forms, *BAZI_CANARY_FORMS))
+
+
+def _bazi_body(canary: SyntheticCanary, **changes: object) -> dict[str, Any]:
+    return _canary_birth_moment(canary, **{"gender": CANARY_GENDER, **changes})
+
+
+def _post_chart(client: TestClient, body: dict[str, Any], **kwargs: Any) -> Any:
+    return client.post(BAZI_CHART_PATH, json=body, **kwargs)
+
+
+class _FailingBaziService:
+    """Crashes the way a real defect would: chained errors that quote the input."""
+
+    def chart(self, inp: object) -> NoReturn:
+        try:
+            raise ValueError(f"cannot place {inp!r}")
+        except ValueError as cause:
+            raise RuntimeError(f"chart failed for {inp!r}") from cause
+
+
+def test_bazi_canary_forms_recognise_a_rendered_request(
+    log_canary: SyntheticCanary,
+) -> None:
+    """The structured forms are what a leaked `repr` or `str` really looks like."""
+    from hbof.bazi.api.schemas import BaziChartRequest
+
+    body = _bazi_body(log_canary)
+    request = BaziChartRequest.model_validate(body)
+    for rendered in (
+        repr(request),
+        repr(request.to_domain()),
+        repr(body),
+        json.dumps(body),
+        request.model_dump_json(),
+    ):
+        hits = [form for form in BAZI_CANARY_FORMS if form in rendered]
+        assert CANARY_GENDER in hits
+        assert len(hits) >= 2, rendered
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {"calendar_settings": {"true_solar_time": "on"}},
+        {"time": {"precision": "shichen", "branch": 2}},
+        {"time": {"precision": "unknown"}},
+        # The day before 芒種 1987-06-06: an unknown time on the 6th gives candidates.
+        {
+            "gregorian_date": {"year": 1987, "month": 6, "day": 6},
+            "time": {"precision": "unknown"},
+        },
+        {"bazi_settings": {"shensha_set": "extended", "tongzi_sha": "on"}},
+    ],
+    ids=["grade-a", "true-solar-time", "grade-b", "grade-c", "candidates", "extended"],
+)
+def test_bazi_success_keeps_the_canary_out_of_logs_and_headers(
+    changes: dict[str, Any],
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    client = _calendar_client(calendar_service)
+    response = _post_chart(
+        client,
+        _bazi_body(log_canary, **changes),
+        params={"at": log_canary.date_time, "tz": log_canary.timezone},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["meta"]["gender"] == CANARY_GENDER  # body not inspected
+    if changes.get("gregorian_date"):
+        assert response.json()["result_kind"] == "candidates"
+    _assert_no_canary_outside_body(_bazi_canary(log_canary), captured, response)
+
+
+def _bazi_422_cases(canary: SyntheticCanary) -> list[tuple[str, dict[str, Any]]]:
+    """Every 422 code of the endpoint, each with canary values in the request."""
+    text = _canary_text(canary)
+    year, month, day = (int(part) for part in canary.date_time[:10].split("-"))
+    lunar = {"year": year, "month": month, "is_leap_month": False, "day": day}
+    longitude = float(canary.longitude)
+    tst_on = {"true_solar_time": "on"}
+    lunar_input = {"calendar": "lunar", "gregorian_date": ...}
+    return [
+        ("BAZI_GENDER_REQUIRED", _bazi_body(canary, gender=...)),
+        ("BAZI_GENDER_REQUIRED", _bazi_body(canary, gender=None)),
+        (
+            "BAZI_UNKNOWN_RULE_SETTING",
+            _bazi_body(canary, bazi_settings={"earth_growth": f"{text} female"}),
+        ),
+        (  # an unknown setting name is reported as `<unknown>` (FR-051)
+            "BAZI_UNKNOWN_RULE_SETTING",
+            _bazi_body(canary, bazi_settings={f"{text} female": "on"}),
+        ),
+        *(
+            (code, {**body, "gender": CANARY_GENDER})
+            for code, body in _cal_error_cases(canary)
+        ),
+        (
+            "CAL_UNKNOWN_RULE_SETTING",
+            _bazi_body(canary, calendar_settings={"late_zi_day": f"{text} female"}),
+        ),
+        (
+            "CAL_ZI_HOUR_UNSPECIFIED",
+            _bazi_body(canary, time={"precision": "shichen", "branch": 0}),
+        ),
+        ("CAL_INSUFFICIENT_INPUT", _bazi_body(canary, date_uncertain=True)),
+        (
+            "CAL_INVALID_LUNAR_DATE",
+            _bazi_body(canary, lunar_date={**lunar, "day": 31}, **lunar_input),
+        ),
+        (
+            "CAL_LONGITUDE_REQUIRED",
+            _bazi_body(canary, longitude=..., calendar_settings=tst_on),
+        ),
+        ("CAL_LONGITUDE_INVALID", _bazi_body(canary, longitude=1000 + longitude)),
+    ]
+
+
+def test_bazi_422_responses_do_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(
+        calendar_service, rate_limit_per_minute=10_000, rate_limit_burst=10_000
+    )
+    responses = []
+    cases = _bazi_422_cases(log_canary)
+    for code, body in cases:
+        response = _post_chart(client, body)
+        assert response.status_code == 422, code
+        assert _error_code(response) == code
+        responses.append(response)
+    # FR-050: with `BAZI_GENDER_INVALID` (below) these are all fifteen 422 codes.
+    assert len({code for code, _ in cases}) == 14
+    _assert_no_canary(_bazi_canary(log_canary), captured, *responses)
+
+
+def test_bazi_invalid_gender_is_never_echoed(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    values = (
+        CANARY_GENDER_INVALID,
+        CANARY_GENDER.upper(),
+        f"{CANARY_GENDER} ",
+        _canary_text(log_canary),
+    )
+    responses = [
+        _post_chart(client, _bazi_body(log_canary, gender=value)) for value in values
+    ]
+    for response in responses:
+        assert response.status_code == 422
+        assert _error_code(response) == "BAZI_GENDER_INVALID"
+        # The same fixed vocabulary whatever was sent: nothing is derived from it.
+        details = response.json()["error"]["details"]
+        assert details == {"field": "gender", "allowed_values": ["male", "female"]}
+        assert CANARY_GENDER_INVALID not in response.text
+        assert CANARY_GENDER.upper() not in response.text
+        assert f"{CANARY_GENDER} " not in response.text
+        assert not [form for form in log_canary.forms if form in response.text]
+    _assert_no_canary_outside_body(_bazi_canary(log_canary), captured, *responses)
+
+
+def test_bazi_malformed_body_does_not_echo_values_or_names(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    text = f"{_canary_text(log_canary)} {CANARY_GENDER}"
+    wrong_types = _bazi_body(
+        log_canary, longitude=text, gregorian_date=log_canary.date_time
+    )
+    unknown_names = _bazi_body(log_canary)
+    unknown_names["time"][text] = CANARY_GENDER
+    unknown_names[log_canary.date_time] = CANARY_GENDER
+    responses = [
+        _post_chart(client, wrong_types),
+        _post_chart(client, _bazi_body(log_canary, gender=[CANARY_GENDER, text])),
+        _post_chart(client, unknown_names),
+        client.post(
+            BAZI_CHART_PATH,
+            content=f"{{{text}".encode(),
+            headers={"content-type": "application/json"},
+        ),
+    ]
+    for response in responses:
+        assert response.status_code == 400, response.text
+        assert _error_code(response) == "API_REQUEST_MALFORMED"
+    assert sorted(responses[2].json()["error"]["details"]["fields"]) == [
+        "body.<unknown>",
+        "body.time.minute.<unknown>",
+    ]
+    _assert_no_canary(_bazi_canary(log_canary), captured, *responses)
+
+
+def test_bazi_payload_too_large_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    content = json.dumps(_bazi_body(log_canary)) * 50
+    assert len(content) > 4096
+    response = client.post(
+        BAZI_CHART_PATH,
+        content=content.encode(),
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert _error_code(response) == "API_PAYLOAD_TOO_LARGE"
+    _assert_no_canary(_bazi_canary(log_canary), captured, response)
+
+
+def test_bazi_rate_limited_does_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(
+        calendar_service, rate_limit_per_minute=1, rate_limit_burst=1
+    )
+    body = _bazi_body(log_canary)
+    assert _post_chart(client, body).status_code == 200
+    limited = _post_chart(client, body)
+    assert limited.status_code == 429
+    assert _error_code(limited) == "BAZI_RATE_LIMITED"
+    _assert_no_canary(_bazi_canary(log_canary), captured, limited)
+
+
+def test_bazi_transport_rejections_do_not_echo_values(
+    log_canary: SyntheticCanary, captured: Captured, calendar_service: CalendarService
+) -> None:
+    client = _calendar_client(calendar_service)
+    body = _bazi_body(log_canary)
+    query = {"at": log_canary.date_time, "gender": CANARY_GENDER}
+    origin = _post_chart(
+        client, body, params=query, headers={"Origin": "https://evil.example.net"}
+    )
+    method = client.put(BAZI_CHART_PATH, params=query, json=body)
+    missing = client.post(
+        f"{BAZI_CHART_PATH}/{log_canary.date_time}/{CANARY_GENDER}", json=body
+    )
+    assert [r.status_code for r in (origin, method, missing)] == [403, 405, 404]
+    _assert_no_canary(_bazi_canary(log_canary), captured, origin, method, missing)
+
+
+@pytest.mark.parametrize("failure", ["calendar", "bazi"])
+def test_bazi_internal_error_keeps_the_input_out_of_logs_and_traces(
+    failure: str,
+    log_canary: SyntheticCanary,
+    captured: Captured,
+    calendar_service: CalendarService,
+) -> None:
+    """A crash whose (chained) messages quote the input is logged by type only."""
+    app = (
+        _app(_FailingService(log_canary))
+        if failure == "calendar"
+        else _app(calendar_service, bazi_service=_FailingBaziService())
+    )
+    response = _post_chart(TestClient(app), _bazi_body(log_canary))
+    assert response.status_code == 500
+    assert _error_code(response) == "API_INTERNAL_ERROR"
+    assert response.json()["error"]["details"] == {}
+    crashes = [r for r in captured.records() if r.__dict__.get("exc_type")]
+    assert [r.__dict__["exc_type"] for r in crashes] == ["RuntimeError"]
+    assert [r.exc_info for r in crashes] == [None]  # no traceback to render
+    _assert_no_canary(_bazi_canary(log_canary), captured, response)

@@ -7,7 +7,9 @@
 #   checksums file and recomputed locally).
 # - Network is only used in preparation steps. Test steps run with UV_OFFLINE and
 #   `uv run --no-sync`; tests/conftest.py also blocks every socket connection (T018).
-# - The weekly schedule runs the dependency scan only (plan "依賴漏洞修補政策", D3).
+# - The weekly schedule runs two jobs: the dependency scan `deps` (plan "依賴漏洞修補政策",
+#   D3) and `exhaustive`, the full 518,400-chart regression (002 OD-07; R-14, R-20).
+#   `exhaustive` also runs on manual dispatch, never on PRs or pushes.
 # - Container (T163, T164): the `docker` job builds the runtime image with the runner's
 #   own Docker CLI (no extra action) on PRs and pushes and verifies it; `image-scan`
 #   (PRs, pushes to main, release tags `v*`, manual runs; not the weekly schedule; owner
@@ -24,14 +26,15 @@ on:
     branches: [main]
     tags: ["v*"]
   schedule:
-    - cron: "23 3 * * 1" # Mondays 03:23 UTC: weekly dependency vulnerability scan
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC: weekly dependency scan and exhaustive regression
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  # Per event: a push to main must not cancel the scheduled or manual `exhaustive` run.
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 defaults:
@@ -222,6 +225,43 @@ jobs:
             exit 0
           fi
           exit "$rc"
+
+  exhaustive:
+    # 002 OD-07 / R-14: all 518,400 four-pillar charts plus the 43,200 three-pillar ones.
+    # About 12 minutes on the development machine; the timeout allows for slower runners.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HBOF_EPHEMERIS_PATH: ${{ github.workspace }}/backend/.cache/ephemeris/de440s.bsp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Read pinned ephemeris SHA-256 from the manifest
+        id: ephemeris
+        run: |
+          sha256="$(python3 -c 'import json; print(json.load(open("src/hbof/calendar/astronomy/ephemeris_manifest.json"))["sha256"])')"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+      - name: Restore ephemeris cache (key = manifest SHA-256)
+        id: ephemeris-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/.cache/ephemeris/de440s.bsp
+          key: ephemeris-de440s-${{ steps.ephemeris.outputs.sha256 }}
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Fetch ephemeris (cache miss) / verify it (cache hit)
+        run: uv run --no-sync python scripts/fetch_ephemeris.py
+      - name: pytest -m exhaustive
+        env:
+          UV_OFFLINE: "1"
+        run: uv run --no-sync pytest -m exhaustive
 
   secrets:
     if: github.event_name != 'schedule'

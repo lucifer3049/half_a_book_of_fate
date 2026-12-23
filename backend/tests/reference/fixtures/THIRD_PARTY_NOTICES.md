@@ -1,6 +1,6 @@
 # Third-Party Notices — 參考 fixture
 
-本目錄只收錄由 `backend/tests/reference/tools/` 腳本從下列來源**衍生**的精簡事實表（節氣時刻、農曆月首日期、干支案例、均時差），不含任何來源的程式碼或原始檔（research R-13、OD-06）。原始下載檔只存放於 git-ignored 的 `backend/.cache/reference-raw/`，其 SHA-256 記錄在各 fixture 的 `*.provenance.json`。香港天文台（HKO）與中央研究院資料不提交、不在 CI 使用。
+本目錄只收錄由 `backend/tests/reference/tools/` 腳本從下列來源**衍生**的精簡事實表（節氣時刻、農曆月首日期、干支案例、八字命盤欄位、均時差），不含任何來源的程式碼或原始檔（research R-13、OD-06）。原始下載檔只存放於 git-ignored 的 `backend/.cache/reference-raw/`，其 SHA-256 記錄在各 fixture 的 `*.provenance.json`。香港天文台（HKO）與中央研究院資料不提交、不在 CI 使用。
 
 下列各節的「出處聲明」與對應 `*.provenance.json` 的 `attribution` 欄位逐字相同（由 `test_fixture_provenance.py` 檢查）。授權風險說明見 research R-13「授權風險」（不構成法律意見）。
 
@@ -9,7 +9,7 @@
 | source_id | 來源 | 使用的 fixture | 授權 |
 |---|---|---|---|
 | `dotnet` | dotnet/runtime `ChineseLunisolarCalendar.s_yinfo`（釘選 commit，見 provenance） | `lunar_month_starts_dotnet.csv` | MIT |
-| `shouxing` | 寿星万年历（许剑伟）經 `lunar_python`（6tail） | `solar_terms.csv`、`lunar_month_starts_shouxing.csv`、`sexagenary_cases.csv` | `lunar_python`：MIT；上游寿星無明確授權 |
+| `shouxing` | 寿星万年历（许剑伟）經 `lunar_python`（6tail） | `solar_terms.csv`、`lunar_month_starts_shouxing.csv`、`sexagenary_cases.csv`、`bazi_cases_shouxing.csv` | `lunar_python`：MIT；上游寿星無明確授權 |
 | `pyephem` | PyEphem（`ephem`；libastro） | `solar_terms_pyephem.csv`、`equation_of_time.csv` | MIT |
 | `usno` | U.S. Naval Observatory Astronomical Applications API `/api/seasons` | `solar_terms_usno.csv` | 美國聯邦政府網站，無授權聲明（見下） |
 | `cwa` | 交通部中央氣象署「日曆資料」（data.gov.tw 資料集 157677） | `cwa_solar_terms_2026_2028.csv`、`cwa_lunar_2022_2050.csv` | 政府資料開放授權條款第 1 版（顯名） |
@@ -53,6 +53,7 @@ SOFTWARE.
 - Solar-term instants computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 - Lunar month starts computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 - Sexagenary pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
+- BaZi pillars, derived fields and Dayun sequences computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 
 ```text
 MIT License
@@ -78,7 +79,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-上游寿星万年历（许剑伟）原始碼只聲明「开放所有源代码，供爱好者学习参考」，沒有明確授權（research R-13「授權風險」）。本專案只提交衍生的日期、時刻與干支事實。
+上游寿星万年历（许剑伟）原始碼只聲明「开放所有源代码，供爱好者学习参考」，沒有明確授權（research R-13「授權風險」）。本專案只提交衍生的日期、時刻、干支與命盤欄位事實。
 
 ## pyephem — PyEphem／libastro（MIT）
 
