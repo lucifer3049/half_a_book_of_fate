@@ -1352,7 +1352,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 〔憲法「審查關卡」〕
 - [x] T186 以 `sdd-review` 的 coordinator 角色整合 T184、T185 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 有阻擋項時，回到對應任務修正並重跑 T181。
-- [ ] T187 🔒 專案負責人核准合併。⛔ 未核准不得合併到 main。
+- [x] T187 🔒 專案負責人核准合併。⛔ 未核准不得合併到 main。
 
 ---
 
@@ -2147,3 +2147,10 @@ T185 複審（`reviews/20261223-qa-claude-2.md`）：QA-001～QA-003 已關閉�
 T186 最終裁決（`reviews/20261223-coordinator-claude.md`）：APPROVED WITH WARNINGS，沒有阻擋開 PR 的問題。它指出驗收報告四處寫錯或過時的敘述（R-009），已更正。T183 的報告在 NVDA 與 CI 結果出來後再補上。
 
 T182：專案負責人 2026-12-23 回報 NVDA 四項檢查正常（未提供 NVDA 與瀏覽器版本）；API、頁面與容器走查見 verification-report.md §6、§7。
+
+T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號合併到 `main`（`1e6ebdf`）。PR 與合併後 `main` 的 `backend-ci`、`frontend-ci`、`codeql` 全部通過。
+
+### 合併後收尾
+
+- **CODE-003**：依負責人要求整理。`CalendarError` 轉成 API 錯誤的程式只留一份，放在 `hbof.calendar.api.schemas.calendar_api_error`，兩個 router 共用；回應不變。先寫測試：檢查 router 不自行組裝 `ErrorDetails` 的 2 項為 Red，實作後轉綠；另 8 項固定兩個端點的錯誤細節，改前改後都通過。獨立審查 PASS WITH WARNINGS：以 4,804 組錯誤輸入比對新舊程式，結果一致，OpenAPI 輸出相同。它指出的兩個測試缺口已補（新增錯誤細節欄位時、以別名繞過檢查時，測試都會失敗）；兩份 `python-interface.md` 對匯入例外的用詞只提到序列化，是否補上錯誤轉換待負責人決定。
+- **`reviews/20261221-code-codex.md`**：Phase 6 期間的獨立審查報告，原本沒有提交，現補入。它只涵蓋 T094、T099、T100、T107，不屬於合併前審查，T184～T186 也沒有引用；報告的三個 P2 都是測試問題，對照目前的測試碼都已修正：流年改為逐盤檢查完整年份、凍結時鐘固定本地時區、合成案例距節交接至少 48 小時。

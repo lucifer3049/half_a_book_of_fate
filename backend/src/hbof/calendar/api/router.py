@@ -27,6 +27,7 @@ from hbof.calendar.api.schemas import (
     LunarToGregorianRequest,
     LunarYearInfo,
     SolarTermsResponse,
+    calendar_api_error,
     serialize_calendar_result,
     serialize_lunar_conversion,
     serialize_lunar_year_info,
@@ -39,17 +40,9 @@ from hbof.calendar.astronomy.ephemeris import (
     EphemerisIntegrityError,
     read_manifest,
 )
-from hbof.calendar.domain.errors import CalendarError, DetailValue
+from hbof.calendar.domain.errors import CalendarError
 from hbof.shared.config import AppSettings
-from hbof.shared.errors import (
-    AmbiguousTimeCandidate,
-    ApiError,
-    ErrorCode,
-    ErrorDetails,
-    ErrorResponse,
-    Occurrence,
-    UtcOffset,
-)
+from hbof.shared.errors import ErrorResponse
 
 JSON_MEDIA_TYPE: Final = "application/json"
 _DECIMAL_INTEGER: Final = re.compile(r"-?[0-9]+")
@@ -76,54 +69,6 @@ def _service(request: Request) -> CalendarService:
     return service
 
 
-def _api_error(error: CalendarError) -> ApiError:
-    """The contract error of a domain error; `details` are whitelisted already."""
-    details = error.details
-    return ApiError(
-        ErrorCode(error.code.value),
-        details=ErrorDetails(
-            candidates=_candidates(details.get("candidates")),
-            offset_before=_offset_detail(details.get("offset_before")),
-            offset_after=_offset_detail(details.get("offset_after")),
-            gap_minutes=_int_detail(details.get("gap_minutes")),
-            field=_str_detail(details.get("field")),
-            allowed_values=_list_detail(details.get("allowed_values")),
-        ),
-    )
-
-
-def _candidates(value: DetailValue | None) -> list[AmbiguousTimeCandidate] | None:
-    if not isinstance(value, tuple):
-        return None
-    return [
-        AmbiguousTimeCandidate(
-            occurrence=Occurrence(str(item["occurrence"])),
-            utc_offset=UtcOffset(str(item["utc_offset"])),
-            is_dst=bool(item["is_dst"]),
-        )
-        for item in value
-        if not isinstance(item, str)
-    ]
-
-
-def _offset_detail(value: DetailValue | None) -> UtcOffset | None:
-    return UtcOffset(value) if isinstance(value, str) else None
-
-
-def _int_detail(value: DetailValue | None) -> int | None:
-    return value if isinstance(value, int) else None
-
-
-def _str_detail(value: DetailValue | None) -> str | None:
-    return value if isinstance(value, str) else None
-
-
-def _list_detail(value: DetailValue | None) -> list[str] | None:
-    if not isinstance(value, tuple):
-        return None
-    return [item for item in value if isinstance(item, str)]
-
-
 @router.post(
     "/birth-moment",
     operation_id="resolveBirthMoment",
@@ -135,7 +80,7 @@ def resolve_birth_moment(body: BirthMomentRequest, request: Request) -> Response
     try:
         result = _service(request).resolve_birth_moment(body.to_domain())
     except CalendarError as error:
-        raise _api_error(error) from None
+        raise calendar_api_error(error) from None
     return Response(serialize_calendar_result(result), media_type=JSON_MEDIA_TYPE)
 
 
@@ -151,7 +96,7 @@ def get_solar_terms(year: PathYear, request: Request) -> Response:
     try:
         terms = service.solar_terms(year)
     except CalendarError as error:
-        raise _api_error(error) from None
+        raise calendar_api_error(error) from None
     body = serialize_solar_terms(year, terms, service.rule_manifest())
     return Response(body, media_type=JSON_MEDIA_TYPE)
 
@@ -173,7 +118,7 @@ def convert_gregorian_to_lunar(
             timezone=body.timezone,
         )
     except CalendarError as error:
-        raise _api_error(error) from None
+        raise calendar_api_error(error) from None
     return Response(serialize_lunar_conversion(result), media_type=JSON_MEDIA_TYPE)
 
 
@@ -194,7 +139,7 @@ def convert_lunar_to_gregorian(
             timezone=body.timezone,
         )
     except CalendarError as error:
-        raise _api_error(error) from None
+        raise calendar_api_error(error) from None
     return Response(serialize_lunar_conversion(result), media_type=JSON_MEDIA_TYPE)
 
 
@@ -209,7 +154,7 @@ def get_lunar_year_info(lunar_year: PathYear, request: Request) -> Response:
     try:
         info = _service(request).lunar_year_info(lunar_year)
     except CalendarError as error:
-        raise _api_error(error) from None
+        raise calendar_api_error(error) from None
     return Response(serialize_lunar_year_info(info), media_type=JSON_MEDIA_TYPE)
 
 

@@ -35,8 +35,16 @@ from pydantic import (
 )
 
 from hbof.calendar.domain import models as domain
+from hbof.calendar.domain.errors import CalendarError, DetailValue
 from hbof.calendar.timezone.resolver import format_offset
-from hbof.shared.errors import Occurrence, UtcOffset
+from hbof.shared.errors import (
+    AmbiguousTimeCandidate,
+    ApiError,
+    ErrorCode,
+    ErrorDetails,
+    Occurrence,
+    UtcOffset,
+)
 
 # --- Requests (plan TD-1) ------------------------------------------------------------
 
@@ -873,3 +881,57 @@ def serialize_lunar_conversion(conversion: domain.LunarConversion) -> bytes:
 def serialize_lunar_year_info(info: domain.LunarYearInfo) -> bytes:
     """The `GET /lunar/years/{lunar_year}` 200 body of a service result."""
     return LunarYearInfo.from_domain(info).model_dump_json().encode("utf-8")
+
+
+# --- Errors --------------------------------------------------------------------------
+
+
+def calendar_api_error(error: CalendarError) -> ApiError:
+    """The contract error of a domain error; `details` are whitelisted already.
+
+    Shared by the calendar and BaZi routers (002 FR-004: same code, same details).
+    """
+    details = error.details
+    return ApiError(
+        ErrorCode(error.code.value),
+        details=ErrorDetails(
+            candidates=_candidates(details.get("candidates")),
+            offset_before=_offset_detail(details.get("offset_before")),
+            offset_after=_offset_detail(details.get("offset_after")),
+            gap_minutes=_int_detail(details.get("gap_minutes")),
+            field=_str_detail(details.get("field")),
+            allowed_values=_list_detail(details.get("allowed_values")),
+        ),
+    )
+
+
+def _candidates(value: DetailValue | None) -> list[AmbiguousTimeCandidate] | None:
+    if not isinstance(value, tuple):
+        return None
+    return [
+        AmbiguousTimeCandidate(
+            occurrence=Occurrence(str(item["occurrence"])),
+            utc_offset=UtcOffset(str(item["utc_offset"])),
+            is_dst=bool(item["is_dst"]),
+        )
+        for item in value
+        if not isinstance(item, str)
+    ]
+
+
+def _offset_detail(value: DetailValue | None) -> UtcOffset | None:
+    return UtcOffset(value) if isinstance(value, str) else None
+
+
+def _int_detail(value: DetailValue | None) -> int | None:
+    return value if isinstance(value, int) else None
+
+
+def _str_detail(value: DetailValue | None) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _list_detail(value: DetailValue | None) -> list[str] | None:
+    if not isinstance(value, tuple):
+        return None
+    return [item for item in value if isinstance(item, str)]
