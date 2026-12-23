@@ -35,6 +35,12 @@ export const AFTER_LICHUN: ChartCase = {
   fixture: 'bazi-us5-2-lichun-candidates',
   condition: 'after_transition',
 };
+/** 紐約 1993-04-04 清明當日 02:00 撥快一小時（CODE-001）；時段起點的偏移不是交接時的偏移。 */
+export const CLOCK_CHANGE_DAY: ChartCase = {
+  title: '候選・當日時鐘調整（CODE-001）',
+  fixture: 'bazi-us5-2-clock-change-candidates',
+  condition: 'before_transition',
+};
 export const DAY_UNDETERMINED: ChartCase = {
   title: '日柱、時柱不明（US5 #3）',
   fixture: 'bazi-us5-3-day-undetermined',

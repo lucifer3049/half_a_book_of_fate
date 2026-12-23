@@ -484,6 +484,45 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(wrapper.text()).toContain('不會');
   });
 
+  it('lets no control be remembered by the browser, whatever the form shows (FR-069)', async () => {
+    const wrapper = mount(BirthForm, {
+      props: {
+        ambiguousCandidates: [
+          { occurrence: 'first', utc_offset: '+09:00', is_dst: true },
+          { occurrence: 'second', utc_offset: '+08:00', is_dst: false },
+        ],
+      },
+    });
+    const seen = new Set<string>();
+    function expectAllOff(): void {
+      for (const { element } of wrapper.findAll<HTMLInputElement | HTMLSelectElement>(
+        'input, select, textarea',
+      )) {
+        const name = element.id || element.name;
+        seen.add(name);
+        // HTML: a control without its own `autocomplete` takes the one of its form.
+        const effective =
+          element.getAttribute('autocomplete') ?? element.form?.getAttribute('autocomplete');
+        expect(effective, name).toBe('off');
+      }
+    }
+
+    expectAllOff();
+    await wrapper.find('input[name="calendar"][value="lunar"]').setValue(true);
+    await wrapper.find('input[name="time-precision"][value="shichen"]').setValue(true);
+    await wrapper.find('#birth-shichen').setValue('0');
+    expectAllOff();
+
+    // Every field that holds birth data was on the form in one of the two states.
+    expect([...seen]).toEqual(
+      expect.arrayContaining([
+        ...['calendar', 'birth-year', 'birth-month', 'birth-day', 'birth-leap-month'],
+        ...['time-precision', 'birth-time', 'birth-shichen', 'zi-part', 'occurrence'],
+        ...['birth-timezone', 'birth-longitude', 'birth-true-solar-time', 'gender'],
+      ]),
+    );
+  });
+
   it('renders occurrence selector when ambiguousCandidates prop is provided and emits chosen occurrence', async () => {
     const wrapper = mount(BirthForm, {
       props: {

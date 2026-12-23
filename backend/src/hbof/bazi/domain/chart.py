@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable, Iterator, Mapping
-from datetime import datetime
+from datetime import datetime, timezone
 from types import MappingProxyType
 from typing import Final
 
@@ -330,6 +330,21 @@ def extend_boundary_flags(
     )
 
 
+def _clock_local(instant_utc: datetime, minutes: tuple[MomentInstant, ...]) -> datetime:
+    """`instant_utc` as local clocks read it, with the offset in effect (CODE-001).
+
+    The offset is that of the last real minute of the window not after `instant_utc`:
+    the clocks may change during the window, so its first offset is not enough. The
+    two are the same minute unless the offset has seconds (local mean time).
+    """
+    earlier = [minute for minute in minutes if minute.instant_utc <= instant_utc]
+    if not earlier:
+        raise ValueError("a transition needs a real minute of its window before it")
+    last = earlier[-1]
+    offset = last.clock_local - last.instant_utc.replace(tzinfo=None)
+    return instant_utc.astimezone(timezone(offset))
+
+
 def assemble_bazi_chart(
     *,
     calendar_result: CalendarResult,
@@ -361,7 +376,11 @@ def assemble_bazi_chart(
         is_before = candidate.condition == "before_transition"
         return ChartCandidate(
             condition=candidate.condition.value,
-            transition=TransitionInstant(transition.term_code, transition.instant_utc),
+            transition=TransitionInstant(
+                term_code=transition.term_code,
+                instant_utc=transition.instant_utc,
+                clock_local=_clock_local(transition.instant_utc, instants),
+            ),
             chart=build(
                 basis=determinable_pillars(calendar_result, candidate),
                 instants=tuple(

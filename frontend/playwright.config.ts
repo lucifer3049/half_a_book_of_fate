@@ -41,6 +41,10 @@ export default defineConfig({
         HBOF_ENV: 'development',
         HBOF_CORS_ALLOWED_ORIGINS: PREVIEW_ORIGIN,
         HBOF_EPHEMERIS_PATH: EPHEMERIS_PATH,
+        // Every test shares one source address; the default limit (burst 20, 60 per minute)
+        // would answer 429 on a fast machine. The limit itself is covered in the backend tests.
+        HBOF_RATE_LIMIT_PER_MINUTE: '10000',
+        HBOF_RATE_LIMIT_BURST: '10000',
       },
     },
     {

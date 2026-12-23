@@ -89,6 +89,7 @@ EXPECTED_SCENARIOS: Final = {
     "spec-us6-17": "bazi-us6-17-undetermined-main.json",
     "spec-us5-1": "bazi-us5-1-hour-unknown.json",
     "spec-us5-2": "bazi-us5-2-lichun-candidates.json",
+    "spec-us5-2-clock-change": "bazi-us5-2-clock-change-candidates.json",
     "spec-us5-3-day-undetermined": "bazi-us5-3-day-undetermined.json",
     "spec-us5-3-month-pillar-only": "bazi-us5-3-month-pillar-only.json",
     "spec-us5-6": "bazi-us5-6-shichen-only.json",

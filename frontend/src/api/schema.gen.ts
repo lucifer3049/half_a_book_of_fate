@@ -1466,11 +1466,20 @@ export interface components {
             boundary_flag_extensions: components["schemas"]["BoundaryFlagExtension"][];
             undetermined_fields: components["schemas"]["UndeterminedField"][];
         };
+        /** @description 候選命盤的分歧「節」與交接時刻。`term_code`、`instant_utc` 同 001 `SolarTermTransition`；`clock_local`、`utc_offset` 為交接當下出生地鐘錶的讀數與偏移（專案負責人 2026-12-23 核准增補，CODE-001）。 */
+        ChartCandidateTransition: {
+            term_code: components["schemas"]["SolarTermCode"];
+            instant_utc: components["schemas"]["InstantUtc"];
+            /** @description 交接當下的鐘錶時刻（含偏移），格式同 `NormalizedMoment.clock_local` */
+            clock_local: string;
+            /** @description 交接當下生效的總偏移（含 DST）。當日時鐘有調整時，可能不同於只代表窗口起點的 `calendar.moment.utc_offset` */
+            utc_offset: components["schemas"]["UtcOffset"];
+        };
         /** @description 候選命盤（FR-039） */
         ChartCandidate: {
             /** @enum {string} */
             condition: "before_transition" | "after_transition";
-            transition: components["schemas"]["SolarTermTransition"];
+            transition: components["schemas"]["ChartCandidateTransition"];
             chart: components["schemas"]["BaziChart"];
         };
         /** @description 命盤中繼資料（FR-041、FR-049）；不含計算時間或 request id（FR-043） */

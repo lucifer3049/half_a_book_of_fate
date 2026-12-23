@@ -133,6 +133,19 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
             "gender": "male",
         },
     ),
+    # CODE-001, synthetic input: US clocks go forward at 02:00 on the 1993 清明 day, so
+    # the transition (14:37, UTC-4) is not at the offset the day starts with (UTC-5).
+    Scenario(
+        "bazi-us5-2-clock-change-candidates.json",
+        "spec-us5-2-clock-change",
+        {
+            "calendar": "gregorian",
+            "gregorian_date": {"year": 1993, "month": 4, "day": 4},
+            "time": {"precision": "unknown"},
+            "timezone": "America/New_York",
+            "gender": "male",
+        },
+    ),
     # Spec US5 #3, synthetic input: under Taiwan's DST the civil day covers two standard
     # dates and `no_advance` keeps both, so the day pillar is undetermined.
     Scenario(

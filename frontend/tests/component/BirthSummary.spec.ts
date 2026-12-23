@@ -9,6 +9,9 @@
  * T146（FR-038、FR-058、FR-060；US5 #1～#3、#6）：可能時段改以出生地時間書寫，時辰、農曆、節氣區間
  * 無法判定時附原因。US5 合成 fixture（tasks T145）的可能時段就是輸入的當地整日或時辰（未時
  * 13:00～15:00）；帶秒與負的偏移為複本改值，手算見各列註解。
+ *
+ * CODE-001：當日時鐘有調整時，整日仍寫成當地的整個民用日（001 data-model §2.3：等級 C、D 的時段是
+ * 整個民用日）。起訖 UTC 時刻由各地公布的時鐘規則手算，見各列註解。
  */
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,11 +21,13 @@ import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
 import {
   AFTER_LICHUN,
+  CLOCK_CHANGE_DAY,
   DAY_UNDETERMINED,
   DEVICE_TIMEZONES,
   HOUR_UNKNOWN,
   MONTH_PILLAR_ONLY,
   SHICHEN_ONLY,
+  expectNoText,
   expectText,
   factOf,
   loadFixture,
@@ -186,6 +191,64 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
     expectText(factOf(mountSummary(calendar), '國曆時刻'), offset);
   });
 
+  const CLOCK_CHANGE_NOTE = '當日時鐘有調整，偏移為時段開始時';
+
+  it('紐約 1993-04-04 撥快：整日寫到次日 00:00，並註明偏移只代表起點', () => {
+    const { calendar } = loadFixture(CLOCK_CHANGE_DAY.fixture);
+    expectWindow(calendar, '1993-04-04 00:00 ～ 1993-04-05 00:00');
+    const fact = factOf(mountSummary(calendar), '國曆時刻');
+    expectText(fact, 'UTC-05:00');
+    expectText(fact, CLOCK_CHANGE_NOTE);
+  });
+
+  it.each([
+    {
+      name: '紐約 2024-03-10 撥快，當日 23 小時',
+      // 00:00 UTC-5 ＝ 05:00Z；次日 00:00 UTC-4 ＝ 04:00Z。
+      offset: '-05:00',
+      start: '2024-03-10T05:00:00Z',
+      end: '2024-03-11T04:00:00Z',
+      window: '2024-03-10 00:00 ～ 2024-03-11 00:00',
+    },
+    {
+      name: '紐約 2024-11-03 撥慢，當日 25 小時',
+      // 00:00 UTC-4 ＝ 04:00Z；次日 00:00 UTC-5 ＝ 05:00Z。
+      offset: '-04:00',
+      start: '2024-11-03T04:00:00Z',
+      end: '2024-11-04T05:00:00Z',
+      window: '2024-11-03 00:00 ～ 2024-11-04 00:00',
+    },
+    {
+      name: '台北 1945-09-21 標準偏移變更，當日 25 小時',
+      // 001 data-model §2.3 的例子：00:00 UTC+9 ＝ 前日 15:00Z；次日 00:00 UTC+8 ＝ 16:00Z。
+      offset: '+09:00',
+      start: '1945-09-20T15:00:00Z',
+      end: '1945-09-21T16:00:00Z',
+      window: '1945-09-21 00:00 ～ 1945-09-22 00:00',
+    },
+  ])('$name：寫整個民用日並註明偏移（合成）', ({ offset, start, end, window }) => {
+    const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
+    Object.assign(calendar.moment, {
+      utc_offset: offset,
+      window_start_utc: start,
+      window_end_utc: end,
+    });
+    expectWindow(calendar, window);
+    expectText(factOf(mountSummary(calendar), '國曆時刻'), CLOCK_CHANGE_NOTE);
+  });
+
+  it('午夜撥快：從當日第一個存在的時刻寫起，時段內沒有調整就不加註（合成）', () => {
+    // 001 data-model §2.3 的例子：台北 1979-07-01 沒有 00:00–00:59，全日 UTC+9。
+    const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
+    Object.assign(calendar.moment, {
+      utc_offset: '+09:00',
+      window_start_utc: '1979-06-30T16:00:00Z',
+      window_end_utc: '1979-07-01T15:00:00Z',
+    });
+    expectWindow(calendar, '1979-07-01 01:00 ～ 1979-07-02 00:00');
+    expectNoText(factOf(mountSummary(calendar), '國曆時刻'), CLOCK_CHANGE_NOTE);
+  });
+
   it.each([
     {
       name: '帶秒的正偏移',
@@ -197,6 +260,8 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
     },
     {
       name: '只顯示到分，直接捨去秒',
+      // 兩小時的時段是「只知時辰」，不是整日。
+      grade: 'B' as const,
       // 16:00:00Z ＋ 8:05:43 ＝ 次日 00:05:43；18:00:00Z 同理 02:05:43。
       offset: '+08:05:43',
       start: '1900-01-01T16:00:00Z',
@@ -213,14 +278,16 @@ describe('可能時段與無法判定的欄位（T146；FR-058、FR-060；US5 #1
     },
     {
       name: '負偏移退到前一日，跨閏日',
+      grade: 'B' as const,
       // 02:00Z － 9:30 ＝ 前一日 16:30；04:00Z 同理 18:30。
       offset: '-09:30',
       start: '2024-03-01T02:00:00Z',
       end: '2024-03-01T04:00:00Z',
       window: '2024-02-29 16:30 ～ 2024-02-29 18:30',
     },
-  ])('$name（$offset，合成）', ({ offset, start, end, window }) => {
+  ])('$name（$offset，合成）', ({ offset, start, end, window, grade = 'C' as const }) => {
     const { calendar } = loadFixture(HOUR_UNKNOWN.fixture);
+    calendar.data_quality_grade = grade;
     calendar.moment.utc_offset = offset;
     calendar.moment.window_start_utc = start;
     calendar.moment.window_end_utc = end;

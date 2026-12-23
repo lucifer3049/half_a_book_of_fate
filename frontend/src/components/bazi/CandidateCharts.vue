@@ -10,7 +10,7 @@ import {
   SOLAR_TERM_LABELS,
   TRANSITION_CONDITION_LABELS,
   ganzhiName,
-  instantAtOffset,
+  localDateTime,
 } from '../../labels';
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import BoundaryNotices from './BoundaryNotices.vue';
@@ -38,10 +38,9 @@ function titleId(condition: TransitionCondition): string {
   return candidateScope(condition).id('candidate-title');
 }
 
-/** 出生地時間，例如「2024-02-04 16:27（UTC+08:00）」。 */
-function transitionTime({ instant_utc: instantUtc }: S['SolarTermTransition']): string {
-  const { utc_offset: utcOffset } = props.calendar.moment;
-  return `${instantAtOffset(instantUtc, utcOffset)}（UTC${utcOffset}）`;
+/** 交接當下的出生地鐘錶時刻與偏移，由後端提供，例如「2024-02-04 16:27（UTC+08:00）」。 */
+function transitionTime(at: S['ChartCandidateTransition']): string {
+  return `${localDateTime(at.clock_local)}（UTC${at.utc_offset}）`;
 }
 
 /** 例如「癸卯年 乙丑月」；年柱不明時照寫，不猜。 */

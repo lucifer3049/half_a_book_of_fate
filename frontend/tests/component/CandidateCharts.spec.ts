@@ -14,6 +14,9 @@
  * - 大運手算：癸屬陰、男命逆行，乙丑前一位甲子；甲屬陽、男命順行，丙寅後一位丁卯。
  * - 流年範圍手算：起於各自的立春年 2023、2024；兩張首步交運在 2033 年與 2033～2034 年，
  *   第 10 步結束在百年後，所以止於 2133、2134。
+ * - `bazi-us5-2-clock-change-candidates.json`（1993-04-04 時辰不詳、America/New_York、男，合成）。
+ *   清明 18:37Z 抄自獨立參考 `solar_terms.csv`；美國 1993 年 4 月第一個星期日 02:00 起為 UTC-04:00，
+ *   所以當地鐘錶是 14:37。
  * - 負偏移、帶秒偏移、邊界旗標與年柱不明：fixture 複本改值，於各測試內註明。
  */
 import { mount, type DOMWrapper } from '@vue/test-utils';
@@ -25,6 +28,7 @@ import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 import {
   BEFORE_LICHUN,
   CHART_SECTIONS,
+  CLOCK_CHANGE_DAY,
   FORBIDDEN_WORDS,
   HOUR_UNKNOWN,
   candidateChart,
@@ -68,8 +72,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mountCandidates(edit?: (response: BaziChartResponse) => void) {
-  const response = loadFixture(BEFORE_LICHUN.fixture);
+function mountCandidates(
+  edit?: (response: BaziChartResponse) => void,
+  fixture = BEFORE_LICHUN.fixture,
+) {
+  const response = loadFixture(fixture);
   edit?.(response);
   const wrapper = mountChart(response, pinia);
   return {
@@ -170,14 +177,29 @@ describe('分歧條件與交接時刻（US5 #8）', () => {
 
   it.each([
     // 08:27:00 ＋ 8:05:43 ＝ 16:32:43，只顯示到分、捨去秒。
-    { offset: '+08:05:43', shown: '2024-02-04 16:32（UTC+08:05:43）' },
+    {
+      offset: '+08:05:43',
+      clock: '2024-02-04T16:32:43+08:05:43',
+      shown: '2024-02-04 16:32（UTC+08:05:43）',
+    },
     // 08:27:00 － 3:30:52 ＝ 04:56:08。
-    { offset: '-03:30:52', shown: '2024-02-04 04:56（UTC-03:30:52）' },
+    {
+      offset: '-03:30:52',
+      clock: '2024-02-04T04:56:08-03:30:52',
+      shown: '2024-02-04 04:56（UTC-03:30:52）',
+    },
     // 08:27 － 9:30 ＝ 前一日 22:57。
-    { offset: '-09:30', shown: '2024-02-03 22:57（UTC-09:30）' },
-  ])('交接時刻以出生地偏移 $offset 改寫（合成）', ({ offset, shown }) => {
+    {
+      offset: '-09:30',
+      clock: '2024-02-03T22:57:00-09:30',
+      shown: '2024-02-03 22:57（UTC-09:30）',
+    },
+  ])('照寫後端給的交接當地時刻與偏移 $offset（合成）', ({ offset, clock, shown }) => {
     const { root, before, after } = mountCandidates((response) => {
-      response.calendar.moment.utc_offset = offset;
+      for (const { transition } of response.candidates!) {
+        transition.clock_local = clock;
+        transition.utc_offset = offset;
+      }
     });
     expectText(root, `「立春」交接時刻（${shown}）`);
     for (const chart of [before, after]) {
@@ -185,6 +207,18 @@ describe('分歧條件與交接時刻（US5 #8）', () => {
         squash(`立春交接時刻：${shown}`),
       );
     }
+  });
+
+  it('當日時鐘有調整：寫交接當下的鐘錶時刻，不用時段起點的偏移（CODE-001）', () => {
+    const { root, before, after } = mountCandidates(undefined, CLOCK_CHANGE_DAY.fixture);
+    const shown = '1993-04-04 14:37（UTC-04:00）';
+    expectText(root, `出生的可能時段跨過「清明」交接時刻（${shown}）`);
+    for (const chart of [before, after]) {
+      const transition = must(chart, '[data-testid="candidate-transition"]');
+      expect(squash(transition.text())).toBe(squash(`清明交接時刻：${shown}`));
+      expect(must(transition, 'time').attributes('datetime')).toBe('1993-04-04T18:37:00Z');
+    }
+    expectNoText(root, '13:37');
   });
 
   it.each(['America/New_York', 'Pacific/Kiritimati'] as const)(

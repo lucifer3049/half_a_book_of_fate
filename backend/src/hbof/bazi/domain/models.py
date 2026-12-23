@@ -847,10 +847,15 @@ class BaziChart:
 
 @dataclass(frozen=True, slots=True)
 class TransitionInstant:
-    """Diverging solar term code and UTC instant for a `ChartCandidate`."""
+    """Diverging solar term code, UTC instant and local clock time (CODE-001).
+
+    `clock_local` is the same instant as local clocks read it, with the UTC offset in
+    effect at that instant attached.
+    """
 
     term_code: SolarTermCode
     instant_utc: dt.datetime
+    clock_local: dt.datetime
 
 
 @dataclass(frozen=True, slots=True)

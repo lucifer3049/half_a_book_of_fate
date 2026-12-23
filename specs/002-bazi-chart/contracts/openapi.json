@@ -5901,6 +5901,33 @@
           }
         }
       },
+      "ChartCandidateTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "候選命盤的分歧「節」與交接時刻。`term_code`、`instant_utc` 同 001 `SolarTermTransition`；`clock_local`、`utc_offset` 為交接當下出生地鐘錶的讀數與偏移（專案負責人 2026-12-23 核准增補，CODE-001）。",
+        "required": [
+          "term_code",
+          "instant_utc",
+          "clock_local",
+          "utc_offset"
+        ],
+        "properties": {
+          "term_code": {
+            "$ref": "#/components/schemas/SolarTermCode"
+          },
+          "instant_utc": {
+            "$ref": "#/components/schemas/InstantUtc"
+          },
+          "clock_local": {
+            "type": "string",
+            "description": "交接當下的鐘錶時刻（含偏移），格式同 `NormalizedMoment.clock_local`"
+          },
+          "utc_offset": {
+            "$ref": "#/components/schemas/UtcOffset",
+            "description": "交接當下生效的總偏移（含 DST）。當日時鐘有調整時，可能不同於只代表窗口起點的 `calendar.moment.utc_offset`"
+          }
+        }
+      },
       "ChartCandidate": {
         "type": "object",
         "additionalProperties": false,
@@ -5919,7 +5946,7 @@
             ]
           },
           "transition": {
-            "$ref": "#/components/schemas/SolarTermTransition"
+            "$ref": "#/components/schemas/ChartCandidateTransition"
           },
           "chart": {
             "$ref": "#/components/schemas/BaziChart"

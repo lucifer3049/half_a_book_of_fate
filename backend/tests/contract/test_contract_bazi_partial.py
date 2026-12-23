@@ -20,6 +20,7 @@ Expected value provenance (never derived from `hbof.bazi`):
   - `after_transition`: 甲辰 (40) 丙寅 (2) 戊戌 (34), hour = null.
   - Transition instant (`2024-02-04T08:27:00Z`) read independently from
     `backend/tests/reference/fixtures/solar_terms.csv` via `tests.reference._fixtures`.
+  - Its local clock time and offset: Taiwan is at UTC+8 all day, so 08:27Z is 16:27.
 - Day pillar undetermined (`1979-08-15` unknown time, Asia/Taipei,
   `late_zi_day = no_advance`, male; US5 #3, SPEC-001; 001 `DST_REQUESTS["b"]`):
   - Year 1979 = `(1979 - 4) % 60 = 55` 己未
@@ -281,6 +282,8 @@ def test_candidates_lichun_day_matches_contract(
         assert cand["transition"] == {
             "term_code": "lichun",
             "instant_utc": expected_lichun_iso,
+            "clock_local": "2024-02-04T16:27:00+08:00",
+            "utc_offset": "+08:00",
         }
         assert cand["chart"]["geju"] is not None
         assert len(cand["chart"]["dayun"]["steps"]) == 10
@@ -294,6 +297,38 @@ def test_candidates_lichun_day_matches_contract(
     assert [
         after["pillars"][p]["ganzhi"]["index"] for p in ("year", "month", "day")
     ] == [40, 2, 34]
+
+
+def test_candidates_transition_after_a_clock_change_matches_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    """CODE-001: local clocks read 14:37 EDT, not 13:37 by the day's first offset.
+
+    US clocks went from UTC-5 to UTC-4 at 02:00 on 1993-04-04 (first Sunday of April).
+    The 001 calendar section keeps its shape and its start-of-window offset.
+    """
+    row = next(r for r in solar_terms() if (r.year, r.term_code) == (1993, "qingming"))
+    assert row.rounded_minute_utc is not None
+    assert row.rounded_minute_utc.isoformat() == "1993-04-04T18:37:00+00:00"
+    moment = {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 1993, "month": 4, "day": 4},
+        "time": {"precision": "unknown"},
+        "timezone": "America/New_York",
+    }
+
+    body = _assert_200_contract(client, response_validator, moment)
+
+    unchanged = {"term_code": "qingming", "instant_utc": "1993-04-04T18:37:00Z"}
+    assert [candidate["transition"] for candidate in body["candidates"]] == [
+        {
+            **unchanged,
+            "clock_local": "1993-04-04T14:37:00-04:00",
+            "utc_offset": "-04:00",
+        }
+    ] * 2
+    assert [c["transition"] for c in body["calendar"]["candidates"]] == [unchanged] * 2
+    assert body["calendar"]["moment"]["utc_offset"] == "-05:00"
 
 
 # --- Day pillar undetermined: DATE_AMBIGUOUS_UNDER_DST (US5 #3, SPEC-001) ------------

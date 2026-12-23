@@ -750,7 +750,20 @@
 
 ### 2.24 `ChartCandidate`（候選命盤，FR-039）
 
-`condition`（001 `CandidateCondition`：`before_transition` \| `after_transition`）、`transition`（001 `SolarTermTransition`：分歧「節」代碼與時刻）、`chart`（`BaziChart`，以該候選的四柱完整計算，交運界限與流年分段依該候選的實際窗口分鐘集合）。
+`condition`（001 `CandidateCondition`：`before_transition` \| `after_transition`）、`transition`（`ChartCandidateTransition`，見下表）、`chart`（`BaziChart`，以該候選的四柱完整計算，交運界限與流年分段依該候選的實際窗口分鐘集合）。
+
+`ChartCandidateTransition`（分歧「節」與交接時刻；後兩欄為專案負責人 2026-12-23 核准增補，CODE-001）：
+
+| 欄位 | 型別 | null | 說明 |
+|---|---|---|---|
+| `term_code` | 001 `SolarTermCode` | 否 | 同 001 `SolarTermTransition` |
+| `instant_utc` | `InstantUtc` | 否 | 同 001 `SolarTermTransition` |
+| `clock_local` | `str` | 否 | 交接當下出生地鐘錶的讀數，含偏移，格式同 001 `NormalizedMoment.clock_local`，例：`1993-04-04T14:37:00-04:00` |
+| `utc_offset` | `UtcOffset` | 否 | 交接當下生效的總偏移（含 DST），例：`-04:00` |
+
+- `calendar.moment.utc_offset` 只代表窗口起點（001 data-model §2.3）。當日時鐘有調整時，它不一定是交接當下的偏移，`MUST NOT` 用來換算交接時刻。
+- 偏移取自 `CalendarService.moment_instants`：窗口內不晚於交接時刻的最後一個真實分鐘，其鐘面讀數與 UTC 時刻之差。八字層不自行查時區。
+- 001 的 `SolarTermTransition`（`calendar.candidates[*].transition`）與 001 HTTP 契約不變。
 
 ### 2.25 `UndeterminedField`（FR-037–FR-039）
 

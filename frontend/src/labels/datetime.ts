@@ -6,7 +6,9 @@ import type { components } from '../api/schema.gen';
 
 type S = components['schemas'];
 
-/** 後端的當地時刻 `YYYY-MM-DDTHH:MM:SS` 寫成「YYYY-MM-DD HH:MM」。 */
+const DAY_MS = 86_400_000;
+
+/** 後端的當地時刻 `YYYY-MM-DDTHH:MM:SS`（可帶偏移）寫成「YYYY-MM-DD HH:MM」。 */
 export function localDateTime(value: S['LocalDateTime']): string {
   return value.slice(0, 16).replace('T', ' ');
 }
@@ -17,4 +19,10 @@ export function instantAtOffset(instantUtc: S['InstantUtc'], utcOffset: S['UtcOf
   const offsetMs = ((hours * 60 + minutes) * 60 + seconds) * 1000;
   const localMs = Date.parse(instantUtc) + (utcOffset.startsWith('-') ? -offsetMs : offsetMs);
   return localDateTime(new Date(localMs).toISOString());
+}
+
+/** 當地時刻「YYYY-MM-DD HH:MM」所在民用日的終點：次日 00:00。 */
+export function endOfCivilDay(local: string): string {
+  const dayStart = Date.parse(`${local.slice(0, 10)}T00:00:00Z`);
+  return localDateTime(new Date(dayStart + DAY_MS).toISOString());
 }

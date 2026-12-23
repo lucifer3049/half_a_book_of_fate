@@ -426,7 +426,14 @@ function onSubmit(): void {
 </script>
 
 <template>
-  <form class="birth" novalidate aria-labelledby="birth-form-title" @submit.prevent="onSubmit">
+  <form
+    class="birth"
+    novalidate
+    autocomplete="off"
+    aria-labelledby="birth-form-title"
+    @submit.prevent="onSubmit"
+  >
+    <!-- 表單層的 autocomplete 涵蓋每個欄位，單選與時間欄也不讓瀏覽器保存（FR-069）。 -->
     <h2 id="birth-form-title">出生資料</h2>
 
     <fieldset class="seg" data-field="calendar">

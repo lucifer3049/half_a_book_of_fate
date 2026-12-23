@@ -5,6 +5,9 @@
 # - Release tags `v*` always run it: the constitution's release gate needs the E2E tests and
 #   the image scan, and GitHub does not evaluate `paths` for tag pushes (owner decision
 #   2026-12-23).
+# - The weekly schedule runs only `deps`, the audit of both pnpm projects (constitution VII;
+#   plan 001 "依賴漏洞修補政策"): advisories published while nothing changes are found too.
+#   Every other event runs only `frontend`, which has the same two audits.
 # - Every third-party action is pinned to a full commit SHA (tag in the trailing comment;
 #   SHAs verified 2026-12-23 with `git ls-remote` and `gh api repos/<owner>/<repo>/commits/<tag>`).
 # - pnpm comes from Corepack at the version in package.json `packageManager`.
@@ -31,12 +34,15 @@ on:
       - "backend/uv.lock"
       - "specs/002-bazi-chart/contracts/**"
       - ".github/workflows/frontend-ci.yml"
+  schedule:
+    - cron: "53 3 * * 1" # Mondays 03:53 UTC: weekly dependency audit
 
 permissions:
   contents: read
 
 concurrency:
-  group: frontend-ci-${{ github.ref }}
+  # Per event: a push to main must not cancel the scheduled audit.
+  group: frontend-ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 defaults:
@@ -52,6 +58,7 @@ env:
 
 jobs:
   frontend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -136,3 +143,22 @@ jobs:
           "${RUNNER_TEMP}/trivy" image --scanners vuln
           --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-db-update
           "$IMAGE"
+
+  deps:
+    # `pnpm audit` reads the lockfiles, so nothing is installed.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.1"
+      - name: Check the pinned pnpm version
+        run: test "$(corepack pnpm --version)" = "12.30.1"
+      - name: Audit frontend production dependencies
+        run: corepack pnpm audit --prod --audit-level high
+      - name: Audit every openapi tool dependency
+        run: corepack pnpm --dir tools/openapi audit

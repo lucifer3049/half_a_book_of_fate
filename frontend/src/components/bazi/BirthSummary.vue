@@ -17,6 +17,7 @@ import {
   SOLAR_TERM_LABELS,
   TRUE_SOLAR_TIME_LABELS,
   TST_NOT_APPLIED_REASON_LABELS,
+  endOfCivilDay,
   ganzhiName,
   instantAtOffset,
 } from '../../labels';
@@ -45,14 +46,17 @@ function causeOf(field: 'shichen' | 'lunar_date_effective' | 'jie_interval'): st
   return cause ? `（${LIMITATION_LABELS[cause.code]}）` : '';
 }
 
-/** 可能時段的起訖（出生地時間）；精確時刻沒有時段。 */
+/**
+ * 可能時段的起訖（出生地時間）；精確時刻沒有時段。`utc_offset` 只代表起點：當日時鐘有調整時，
+ * 用它換算的終點不是當地鐘錶時刻。等級 C、D 的時段就是整個民用日，所以終點直接寫次日 00:00。
+ */
 const gregorianWindow = computed(() => {
-  const { moment } = props.calendar;
+  const { moment, data_quality_grade: grade } = props.calendar;
   if (!moment.window_start_utc || !moment.window_end_utc) return null;
-  return {
-    start: instantAtOffset(moment.window_start_utc, moment.utc_offset),
-    end: instantAtOffset(moment.window_end_utc, moment.utc_offset),
-  };
+  const start = instantAtOffset(moment.window_start_utc, moment.utc_offset);
+  const endAtStartOffset = instantAtOffset(moment.window_end_utc, moment.utc_offset);
+  const end = grade === 'C' || grade === 'D' ? endOfCivilDay(start) : endAtStartOffset;
+  return { start, end, clocksChange: end !== endAtStartOffset };
 });
 
 const gregorianDisplay = computed(() => {
@@ -155,6 +159,9 @@ const trueSolarTimeDisplay = computed(() => {
                 ? `（夏令時間，標準\u00a0${calendar.moment.standard_offset}）`
                 : ''
             }}
+          </span>
+          <span v-if="gregorianWindow?.clocksChange" class="fact-sub">
+            當日時鐘有調整，偏移為時段開始時
           </span>
           <span v-if="dateDifferenceNote" class="fact-sub">{{ dateDifferenceNote }}</span>
         </dd>

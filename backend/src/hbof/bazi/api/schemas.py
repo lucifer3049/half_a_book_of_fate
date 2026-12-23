@@ -79,9 +79,9 @@ from hbof.calendar.api.schemas import (
     LunarDateParts,
     RuleManifest,
     SolarTermCode,
-    SolarTermTransition,
     TimeInput,
 )
+from hbof.shared.errors import UtcOffset
 
 # Standalone contract enums declared in `components/schemas` without a direct `$ref`
 # from `BaziChartResponse` (their values appear inline as `const` / subset `enum`).
@@ -1875,11 +1875,32 @@ class BaziChart(BaseModel):
         )
 
 
+class ChartCandidateTransition(BaseModel):
+    """The 001 `SolarTermTransition` fields plus the local clock time (CODE-001)."""
+
+    model_config = _RESPONSE
+
+    term_code: SolarTermCode
+    instant_utc: InstantUtc
+    clock_local: str
+    utc_offset: UtcOffset
+
+    @classmethod
+    def from_domain(cls, value: domain.TransitionInstant) -> Self:
+        clock = value.clock_local
+        return cls(
+            term_code=SolarTermCode(value.term_code.value),
+            instant_utc=InstantUtc.of(value.instant_utc),
+            clock_local=clock.isoformat(timespec="seconds"),
+            utc_offset=UtcOffset(f"{clock:%:z}"),
+        )
+
+
 class ChartCandidate(BaseModel):
     model_config = _RESPONSE
 
     condition: Literal["before_transition", "after_transition"]
-    transition: SolarTermTransition
+    transition: ChartCandidateTransition
     chart: BaziChart
 
     @classmethod
@@ -1887,10 +1908,7 @@ class ChartCandidate(BaseModel):
         return cls.model_validate(
             {
                 "condition": value.condition,
-                "transition": SolarTermTransition(
-                    term_code=SolarTermCode(value.transition.term_code.value),
-                    instant_utc=InstantUtc.of(value.transition.instant_utc),
-                ),
+                "transition": ChartCandidateTransition.from_domain(value.transition),
                 "chart": BaziChart.from_domain(value.chart),
             }
         )

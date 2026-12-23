@@ -7,6 +7,7 @@
  * - 晚子時：2024-02-10 23:30、Asia/Taipei、男（spec US1 #3）。
  * - 部分命盤（素材範例「阿哲」）：1996-06-18、時辰不詳、Asia/Taipei、男（spec US5 #1）。
  * - 候選命盤（立春交接日）：2024-02-04、時辰不詳、Asia/Taipei、男（spec US5 #2）。
+ * - 候選命盤（交接日當天時鐘調整）：1993-04-04、時辰不詳、America/New_York、男（合成，CODE-001）。
  * - 年界差異（立春前、春節後）：2025-01-30 12:00、Asia/Taipei、男（spec US7 #9）。
  * - 隱私金絲雀：privacy.spec.ts 自訂的可辨識合成資料。
  *
@@ -74,6 +75,15 @@ export const CASE_LICHUN_DAY: BirthInput = {
   day: '4',
   unknownTime: true,
   timezone: 'Asia/Taipei',
+  gender: 'male',
+};
+
+export const CASE_CLOCK_CHANGE_DAY: BirthInput = {
+  year: '1993',
+  month: '4',
+  day: '4',
+  unknownTime: true,
+  timezone: 'America/New_York',
   gender: 'male',
 };
 
@@ -198,9 +208,9 @@ export async function showPartialChart(page: Page): Promise<void> {
 }
 
 /** 排出候選命盤，並等到兩張都出現。 */
-export async function showCandidateCharts(page: Page): Promise<void> {
+export async function showCandidateCharts(page: Page, input = CASE_LICHUN_DAY): Promise<void> {
   await openBaziPage(page);
-  await fillBirthForm(page, CASE_LICHUN_DAY);
+  await fillBirthForm(page, input);
   await submitAndWaitForChart(page);
   await expect(page.getByTestId('candidate-chart')).toHaveCount(2, { timeout: RENDER_TIMEOUT });
 }

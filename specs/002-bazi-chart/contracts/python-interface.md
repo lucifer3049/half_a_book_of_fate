@@ -86,6 +86,8 @@ class BaziChartResult:
     candidates: tuple[ChartCandidate, ChartCandidate] | None  # before_transition, after_transition
 ```
 
+`ChartCandidate.transition` 有三個欄位：`term_code`（`SolarTermCode`）、`instant_utc`（tz-aware UTC），以及 `clock_local`（tz-aware，交接當下出生地鐘錶的讀數，帶當時生效的偏移；專案負責人 2026-12-23 核准增補，CODE-001）。HTTP 回應由 `clock_local` 輸出 `clock_local` 與 `utc_offset` 兩個字串（data-model §2.24）。
+
 欄位結構見 data-model §2.3–§2.27。`chart` 與 `candidates` 恰有一個非 `None`。
 
 ### 3.3 錯誤

@@ -8,6 +8,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_CLOCK_CHANGE_DAY,
   CASE_LATE_ZI,
   CASE_LICHUN_DAY,
   CASE_YEAR_BOUNDARY,
@@ -427,6 +428,21 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expect(segments.filter({ hasText: '反吟' })).toHaveCount(0);
 
     expect(chartRequests.count()).toBe(0);
+  });
+
+  test('CODE-001：交接日當天時鐘調整 → 交接時刻與可能時段都是當地鐘錶時刻', async ({ page }) => {
+    await showCandidateCharts(page, CASE_CLOCK_CHANGE_DAY);
+    // 清明 18:37Z（solar_terms.csv）；紐約當日 02:00 起為 UTC-04:00，所以是 14:37。
+    const shown = '1993-04-04 14:37（UTC-04:00）';
+    await expectText(page.getByTestId('candidates'), `「清明」交接時刻（${shown}）`);
+    for (const condition of ['before_transition', 'after_transition'] as const) {
+      const transition = candidateChart(page, condition).getByTestId('candidate-transition');
+      await expectText(transition, `清明交接時刻：${shown}`);
+    }
+    await expectText(
+      chartView(page).locator('section.birth-summary'),
+      '1993-04-04 00:00 ～ 1993-04-05 00:00',
+    );
   });
 
   test('US5 #2、#8：立春交接日時辰不詳 → 並列兩張完整的候選命盤，不預先選定', async ({ page }) => {

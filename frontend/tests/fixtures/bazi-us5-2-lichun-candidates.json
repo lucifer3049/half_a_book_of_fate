@@ -239,7 +239,9 @@
       "condition": "before_transition",
       "transition": {
         "term_code": "lichun",
-        "instant_utc": "2024-02-04T08:27:00Z"
+        "instant_utc": "2024-02-04T08:27:00Z",
+        "clock_local": "2024-02-04T16:27:00+08:00",
+        "utc_offset": "+08:00"
       },
       "chart": {
         "data_quality_grade": "C",
@@ -17431,7 +17433,9 @@
       "condition": "after_transition",
       "transition": {
         "term_code": "lichun",
-        "instant_utc": "2024-02-04T08:27:00Z"
+        "instant_utc": "2024-02-04T08:27:00Z",
+        "clock_local": "2024-02-04T16:27:00+08:00",
+        "utc_offset": "+08:00"
       },
       "chart": {
         "data_quality_grade": "C",

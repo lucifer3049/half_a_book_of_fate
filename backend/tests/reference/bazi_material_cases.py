@@ -1507,6 +1507,27 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
         expected_partial_basis=("WITHOUT_HOUR_PILLAR",),
         provenance=_spec("User Story 5 Acceptance Scenario #2"),
     ),
+    # 清明 18:37Z（csv:1243）是紐約夏令時間 14:37，在當日之內。年柱：1993－4＝1,989，
+    # 餘 9，癸酉。月柱：癸年寅月起甲寅，卯月乙卯、辰月丙辰。日柱：距 1949-10-01（甲子）
+    # 15,891 天，餘 51，乙卯。
+    BaziUiIncompleteCase(
+        case_id="spec-us5-2-clock-change",
+        birth_date="1993-04-04",
+        time_precision="unknown",
+        timezone="America/New_York",
+        gender="男",
+        expected_pillars=(
+            ("癸酉", "乙卯", "乙卯", None),
+            ("癸酉", "丙辰", "乙卯", None),
+        ),
+        expected_partial_basis=("WITHOUT_HOUR_PILLAR",),
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="合成輸入（CODE-001）；User Story 5 Acceptance Scenario #2",
+            version=BAZI_SPEC_VERSION,
+        ),
+    ),
     # 年柱：1979－4＝1,975，餘 55，己未（立春已過，csv:1049）。月柱：立秋與白露之間
     # （csv:1055、1056）為申月，己年寅月起丙寅，申月壬申。日柱：臺灣夏令時間 +09:00，
     # 鐘面整日是標準時 14 日 23:00～15 日 22:59；`no_advance` 下 23 時仍屬 14 日，癸丑、

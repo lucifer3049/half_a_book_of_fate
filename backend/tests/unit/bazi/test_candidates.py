@@ -21,6 +21,9 @@ Expected value provenance (never derived from `hbof.bazi`):
 - Dayun directions, 10-step sequences, Geju names, Liunian start years and sub-window
   `seconds_diff` / `minutes_diff` bounds: hand-derived from the above pillars,
   `solar_terms.csv` instants and fixed UTC+8 offset (no DST in 2000 or 2024 Taiwan).
+- Local clock time of a transition (CODE-001): the `solar_terms.csv` instant plus the
+  offset the published clock rules put in effect at that instant, added by hand; the
+  rule is quoted in each row of `TRANSITION_CLOCKS`.
 
 Synthetic inputs only (constitution VII).
 """
@@ -404,3 +407,83 @@ def test_grade_b_shichen_crossing_jie_produces_two_four_pillar_candidates(
     assert after.dayun.qiyun.minutes_diff == IntRange(
         earliest=43_309, latest=43_390, is_unique=False
     )
+
+
+# --- Local clock time of the transition (CODE-001, owner-approved 2026-12-23) --------
+
+# (zone, date, term, transition UTC, local clock time with the offset in effect).
+# US rules: DST starts at 02:00 standard time on the first Sunday of April (1987-2006)
+# and ends at 02:00 daylight time on the first Sunday of November (from 2007).
+TRANSITION_CLOCKS: Final = [
+    pytest.param(
+        # Starts 07:00Z, before the transition: EDT, UTC-4. EST would read 13:37.
+        *("America/New_York", (1993, 4, 4), SolarTermCode.QINGMING),
+        *("1993-04-04T18:37:00+00:00", "1993-04-04T14:37:00-04:00"),
+        id="spring-change-then-transition",
+    ),
+    pytest.param(
+        # Ends 06:00Z, before the transition: EST, UTC-5. EDT would read 19:48.
+        *("America/New_York", (2016, 11, 6), SolarTermCode.LIDONG),
+        *("2016-11-06T23:48:00+00:00", "2016-11-06T18:48:00-05:00"),
+        id="autumn-change-then-transition",
+    ),
+    pytest.param(
+        # Starts 08:00Z, 16 minutes after the transition: still CST, UTC-6.
+        *("America/Chicago", (1987, 4, 5), SolarTermCode.QINGMING),
+        *("1987-04-05T07:44:00+00:00", "1987-04-05T01:44:00-06:00"),
+        id="transition-then-spring-change",
+    ),
+    pytest.param(
+        # Ends 06:00Z, after the transition: still EDT, UTC-4.
+        *("America/New_York", (2021, 11, 7), SolarTermCode.LIDONG),
+        *("2021-11-07T04:59:00+00:00", "2021-11-07T00:59:00-04:00"),
+        id="transition-then-autumn-change",
+    ),
+    pytest.param(
+        # Ends 06:00Z: 01:37 is read twice that day, and this is the first reading.
+        *("America/New_York", (2083, 11, 7), SolarTermCode.LIDONG),
+        *("2083-11-07T05:37:00+00:00", "2083-11-07T01:37:00-04:00"),
+        id="repeated-reading",
+    ),
+    pytest.param(
+        # No clock change in Taiwan in 2024: UTC+8 all day.
+        *("Asia/Taipei", (2024, 2, 4), SolarTermCode.LICHUN),
+        *("2024-02-04T08:27:00+00:00", "2024-02-04T16:27:00+08:00"),
+        id="ordinary-day",
+    ),
+    pytest.param(
+        # Local mean time until 1901, UTC+8:05:43: local whole minutes are not whole in
+        # UTC, so the transition falls between two of them.
+        *("Asia/Shanghai", (1900, 5, 6), SolarTermCode.LIXIA),
+        *("1900-05-05T23:55:00+00:00", "1900-05-06T08:00:43+08:05:43"),
+        id="offset-with-seconds",
+    ),
+]
+
+
+@pytest.mark.parametrize(("zone", "day", "term", "utc", "clock"), TRANSITION_CLOCKS)
+def test_transition_carries_the_local_clock_time_in_effect(
+    service: BaziService,
+    zone: str,
+    day: tuple[int, int, int],
+    term: SolarTermCode,
+    utc: str,
+    clock: str,
+) -> None:
+    """FR-058: what local clocks read at the transition, not at the start of the day."""
+    assert _ref_jie_utc(day[0], term.value) == datetime.fromisoformat(utc)
+    moment = BirthMomentInput(
+        calendar="gregorian",
+        gregorian_date=GregorianDateParts(*day),
+        time=UnknownTime(),
+        timezone=zone,
+    )
+
+    result = service.chart(BaziChartInput(moment=moment, gender="male"))
+
+    _assert_candidate_envelope(
+        result, expected_term=term, expected_transition_utc=datetime.fromisoformat(utc)
+    )
+    assert result.candidates is not None
+    for candidate in result.candidates:
+        assert candidate.transition.clock_local.isoformat() == clock
