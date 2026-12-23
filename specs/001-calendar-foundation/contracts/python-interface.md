@@ -35,7 +35,7 @@ from hbof.calendar import (
 - **2026-12-23 修訂（QA-001，專案負責人核准）**：`CALENDAR_RULE_VERSION` 升為 `1.0.1`。標準時偏移改取自 tzdb 原始規則（research R-11），部分時區與期間的結果改變；公開名稱與簽章不變。
 
 - `BirthMomentInput.lunar_date` 為 `LunarDateParts`（只有 `year` 必填，缺月、日或閏月標記時 `resolve_birth_moment` 拋 `INSUFFICIENT_INPUT`）；`lunar_to_gregorian` 的參數為四欄必填的 `LunarDateInput`（對應 openapi 同名 schema；2026-12-15，plan R9）。
-- 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone`、`.application`、`.data` 等內部子模組（以 Ruff `TID251` banned-api 規則與 import 檢查測試強制；`.application`、`.data` 於 2026-12-17 加入，plan M6）。HTTP 層 `hbof.calendar.api` 只由應用程式工廠 `hbof.main` 掛載；唯一的唯讀匯入例外是 `hbof.bazi.api`（含子模組）匯入 `hbof.calendar.api.schemas`，以便八字回應內嵌的曆法段沿用同一份序列化（2026-12-19，OD-01；Feature 002 research R-01）。這項例外不涵蓋 `hbof.calendar.api` 套件本身與 `hbof.calendar.api.router`，掛載者仍只有 `hbof.main`。
+- 其他模組 `MUST` 只從 `hbof.calendar` 匯入，`MUST NOT` 匯入 `hbof.calendar.domain`、`.astronomy`、`.timezone`、`.application`、`.data` 等內部子模組（以 Ruff `TID251` banned-api 規則與 import 檢查測試強制；`.application`、`.data` 於 2026-12-17 加入，plan M6）。HTTP 層 `hbof.calendar.api` 只由應用程式工廠 `hbof.main` 掛載；唯一的唯讀匯入例外是 `hbof.bazi.api`（含子模組）匯入 `hbof.calendar.api.schemas`，以便八字回應內嵌的曆法段沿用同一份序列化（2026-12-19，OD-01；Feature 002 research R-01），並共用 `CalendarError` 的錯誤轉換 `calendar_api_error`（2026-12-23 專案負責人核准，Feature 002 CODE-003）。這項例外不涵蓋 `hbof.calendar.api` 套件本身與 `hbof.calendar.api.router`，掛載者仍只有 `hbof.main`。
 - `hbof.calendar` 不依賴 FastAPI；FastAPI router 位於 `hbof.calendar.api`，只由 `hbof.main` 掛載。
 
 ## 2. 組裝
