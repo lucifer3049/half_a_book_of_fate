@@ -1329,7 +1329,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 依 quickstart §6 驗證回應標頭：CSP、`nosniff`、`Referrer-Policy`、`frame-ancestors 'none'`。
   - 結果記入驗收報告。
   - 〔OD-04；R-17；SPEC-008〕
-- [ ] T181 全面確認 Green，並記錄每一項的結果：
+- [x] T181 全面確認 Green，並記錄每一項的結果：
   - 後端：`uv run pytest`、`-m perf`、`-m exhaustive`、`ruff`、`pyright`。
   - 前端：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e`。
   - 依賴稽核：兩處 `pnpm audit`。`reviews/20261219-od-verification.md` 所載 4 則 moderate 開發依賴公告，依憲法「依賴漏洞修補政策」處理並記錄。
@@ -1345,10 +1345,10 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 本檔的 Red／Green 紀錄摘要、人工檢查紀錄、依賴稽核結果與 lockfile 雜湊。
   - FR-052 確認：測試資料只有素材與合成資料。
   - 〔憲法 V〕
-- [ ] T184 以 `sdd-review` 的 code 角色獨立審查實作，比對 spec、plan 與本 tasks。須含 SC-010「沒有旺衰或 LLM 路徑」的程式碼審查。
+- [x] T184 以 `sdd-review` 的 code 角色獨立審查實作，比對 spec、plan 與本 tasks。須含 SC-010「沒有旺衰或 LLM 路徑」的程式碼審查。
   - 報告寫入 `specs/002-bazi-chart/reviews/`。
   - 〔憲法「審查關卡」〕
-- [ ] T185 以 `sdd-review` 的 qa 角色獨立審查測試與資安，涵蓋紅燈紀錄真實性、預期值來源、隱私與安全標頭，報告寫入 `specs/002-bazi-chart/reviews/`。
+- [x] T185 以 `sdd-review` 的 qa 角色獨立審查測試與資安，涵蓋紅燈紀錄真實性、預期值來源、隱私與安全標頭，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 〔憲法「審查關卡」〕
 - [ ] T186 以 `sdd-review` 的 coordinator 角色整合 T184、T185 的報告並裁決，報告寫入 `specs/002-bazi-chart/reviews/`。
   - 有阻擋項時，回到對應任務修正並重跑 T181。
@@ -1669,13 +1669,13 @@ T160 ｜ T161
 | T054 | 2026-12-20 | 查表 352／352；pillars 27／27；meta 18／18；旗標延伸 69／84 | 查表 `test_tables_basic` 352／352（`NotImplementedError`）；`test_pillars` 12／12、`test_bazi_material_cases` 15／15（`NotImplementedError`）；Gemini 首版 `test_chart_meta` 18／18（`NotImplementedError`）。FR-005 裁決後重寫：`test_boundary_flag_extensions` 69／84（55 依賴清單不符、1 裸 `/dayun`、6 未知欄位未報錯、7 `prune_unresolvable` 不存在之 `pytest.fail`），`test_chart_meta` 9／9 通過；無收集錯誤、無 skip／xfail | T059 | 2026-12-20 | 查表 352、pillars＋素材案例 27、meta 9、旗標延伸 84 全綠；完整 pytest 4026 passed、1 skipped、3 deselected；ruff、ruff format、pyright 0 錯誤；`hbof/calendar`、`hbof/shared`、001 既有測試相對 `2b1f349` 零修改（主代理重跑確認）。BF-17～19 端對端、BF-27～29、BF-31 實例可解析性留待 T138 |
 | T066 | 2026-12-20 | 818／818 | 建樁後：`test_structure` 11／11（Codex）、`test_relations_tables` 332／332 與 `test_relations` 21／21（Gemini）、`test_shensha_core` 303／303 與 `test_shensha_extended` 151／151（Opus 子代理），全為 `NotImplementedError`；無收集錯誤、無 skip／xfail。T065 於實作後撰寫，無 Red（首次執行 10／10 通過，照實記錄） | T072 | 2026-12-20 | structure 11、relations 353、shensha 454、素材案例新增 10 全綠。Gemini 首次 Green 時 2 筆失敗，為測試預期漏列月干丙與時干壬的 `STEM_CLASH`（素材 §10.1 第 449 行「相沖：甲庚、乙辛、丙壬、丁癸」），補入後預期更嚴格，主代理已核對素材。完整 pytest 見下方 Phase 4 裁決節 |
 | T080 | 2026-12-20 | 大運 45→35、流年 30／30、參考 155／185 | 大運（Codex）建樁後 `test_dayun_sequence` 12、`test_qiyun_conversion` 21、`test_jiaoyun_dates` 12 failed，測試調整後 22、13 重跑確認；流年（Gemini）18／18、12／12；皆 `NotImplementedError`。T076 `test_bazi_dayun_reference` 153／158、T079 新增 2／27（service `timeline` 樁 `NotImplementedError`）；T076 有 4 個直接呼叫已完成 `build_dayun` 的測試與 1 個選樣自檢無法 Red（照實記錄）。首輪另有 121 個五行斷言失敗，原因為參考函式本身單位寫錯（×2 應為 ×20），修正參考函式後重跑 | T086 | 2026-12-21 | 主代理獨立重跑：完整 pytest 5457 passed、1 skipped、3 deselected，ruff、ruff format（209 檔）、pyright 0 錯誤，exit 0；`hbof/calendar`、`hbof/shared`、`tests/unit`、contract、integration 相對 `271a7a5` 零修改；`chart.py` 只加 import 與檔尾 `build_timeline`，FR-005 程式零修改；參考函式（`ref_*`）經 AST 檢查不使用任何 `hbof` 名稱 |
-| T101 | | | | T108 | | |
-| T123 | | | | T134 | | |
+| T101 | 2026-12-21 | 見 Phase 6 紀錄 | 見 Phase 6 紀錄 | T108 | 2026-12-21 | 見 Phase 6 紀錄 |
+| T123 | 2026-12-21 | 見 Phase 7 第三批紀錄 | 見 Phase 7 第三批紀錄 | T134 | 2026-12-21 | 見 Phase 7 第三批紀錄 |
 | T140（US5 後端） | 2026-12-21／2026-12-22 | T135 35／37；T136 3／3；T137 14／14；T138 素材 18／108、大運 6／171；T139 契約 5／7、parity 5／7；T143 防呆改寫 27／29、契約 3／10 | 12-21 首次執行 T135～T137，12-22 重現。T135～T138 與防呆為 `NotImplementedError`（T137 有 9 個是等級 A 版本取窗口分鐘時的 `ValueError`）；T139 與 `test_contract_bazi_chart` 為 500 ≠ 200。未失敗的是既有測試、選樣自檢與等級 A 案例（照實記錄）；無收集錯誤。2026-12-22 裁決後另有一輪：`test_undetermined` 35／62、`test_codes` 1／67、三柱窮舉不變條件 1／1（393 個已定事實會隨時柱改變，全在閘門 (d)），皆為斷言失敗 | T144 | 2026-12-22 | 後端 6,371 個收集：6,370 passed、1 skipped（Windows POSIX 權限測試）；另跑 `-m exhaustive` 2 passed（完整四柱 518,400 種 423 秒、三柱 43,200 種 262 秒）；ruff、format、pyright 0 錯誤。前端 typecheck、lint、format、build 通過，337 passed、2 failed（T119 的 US5、US7 待補項目，預期內）；`schema.gen.ts` 與契約重新產生的結果相同 |
 | T148（US5 前端） | 2026-12-23 | 元件 160／516（US5 新增 158／172；另 2 個為 T119 的 US7 待補）：Undetermined 46／52、PartialNotice 51／57、CandidateCharts 32／33、LiunianViewer 8／17、DayunTimeline 8／17、BirthSummary 13／17。E2E 17／41：flows 5／12、a11y 5／11、responsive 5／11、content-scan 2／6、privacy 0／1 | 元件全為斷言失敗：空殼沒有文字、缺原因、null 的區塊整塊消失、候選命盤不渲染、區間寫成「至」、可能時段顯示 UTC。E2E 為等不到部分判定說明或兩張候選命盤、交運區間寫法不符，以及 360 px 四柱表寬 480 px 而容器只有 298 px。既有測試沒有新增失敗 | T150 | 2026-12-23 | 前端 `typecheck`、`lint`、`format:check`、`build` exit 0；元件 518 個：516 passed、2 failed（T119 的 US7 待補項目，預期內）；E2E 45／45。後端 6,395 passed、1 skipped（Windows POSIX 權限測試），ruff、format、pyright 0 錯誤；`schema.gen.ts` 重新產生的結果相同。以上由主代理重跑確認 |
 | T154（US7 後端） | 2026-12-23 | T151 0／93；T152 0／14；T153 0／45；T159 漂移測試 10／54，補農曆年界後另 4／57 | T151～T153 首次執行全部通過，沒有 Red：行為都已由先前任務實作（逐項見 Phase 9 紀錄）。改以植入錯誤驗證測試：在副本中植入 32 種，全部抓到（子代理回報）。T159 為斷言失敗（缺情境、缺檔、內容），無收集錯誤 | T158 | 2026-12-23 | 後端 6,571 passed、1 skipped（Windows POSIX 權限測試）、2 deselected；ruff、format、pyright 0 錯誤；`backend/src` 零修改（主代理重跑確認） |
 | T162（US7 前端） | 2026-12-23 | AdvancedSettings 40／43；SettingsSwitch 17／17；YearBoundaryNote 13／13；requirements-map 1／5；E2E 新增 7／7 | 元件皆為斷言失敗（缺選單、請求次數不符、缺說明或年柱列、US7 仍待補）；E2E 為缺選單或說明，flows 為等候逾時。未失敗的 3 個為自檢與既有行為。無匯入、編譯或缺檔錯誤 | T164 | 2026-12-23 | `typecheck`、`lint`、`format:check`、`build` exit 0；元件 595／595（T119 全綠，無待補）；E2E 52／52，沒有遇到 429；後端同 T158（主代理重跑確認） |
-| T173 | 2026-12-23 | T166 15／48；T167 12／65；T168 1／37；T169 0；T171、T172 38／51，補升級步驟後另 2／61 | T166 缺工具腳本與 CSV；T171、T172 缺 Dockerfile、nginx、compose 服務與 workflow，皆為斷言失敗。T167、T168 的失敗是新測試自己寫錯，不是產品缺行為；T167～T169 屬回歸，見 Phase 10 紀錄 | T181 | | |
+| T173 | 2026-12-23 | T166 15／48；T167 12／65；T168 1／37；T169 0；T171、T172 38／51，補升級步驟後另 2／61 | T166 缺工具腳本與 CSV；T171、T172 缺 Dockerfile、nginx、compose 服務與 workflow，皆為斷言失敗。T167、T168 的失敗是新測試自己寫錯，不是產品缺行為；T167～T169 屬回歸，見 Phase 10 紀錄 | T181 | 2026-12-23 | 後端 6,851 passed、1 skipped；exhaustive 2、perf 2 passed；前端元件 654、E2E 52 passed；ruff、pyright、typecheck、lint、format、build exit 0；兩處 `pnpm audit` exit 0（主專案為 `--prod`）。詳見 verification-report.md §2、§8 |
 
 ---
 
@@ -2118,3 +2118,11 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 - **T180 的日誌**：沒有 `Read-only file system` 錯誤；映像啟動腳本有一行 `info: can not modify … (read-only file system?)`，是略過選用的 IPv6 設定，不影響運作。
 - **已知限制**：compose 沒有設定 `HBOF_TRUSTED_PROXIES`，經 8080 的請求共用同一個限流桶。前端映像的套件版本隨建置日期改變。
 - **T182 發現並修正**：本機啟動指令（`run-dev.mjs`、Playwright 設定、001 與 002 的 quickstart）缺 `--no-proxy-headers`。Uvicorn 預設採信來自 127.0.0.1 的 `X-Forwarded-For`，實測偽造標頭可繞過限流；加上參數後，偽造標頭與一般請求同樣回 429。容器映像原本就有此參數，不受影響。002 quickstart §5 另補上漏列的 `HBOF_EPHEMERIS_PATH`。修正後 E2E 52／52 通過。
+
+### 審查後裁決（2026-12-23）
+
+T184 結論 PASS WITH WARNINGS，T185 結論 FAIL（QA-001）。負責人裁決（2026-12-23）：
+
+- **QA-001（001 標準時偏移）**：在本分支修正。標準時改由鎖定的 tzdata 套件內附的 tzdb 原始規則（`tzdata.zi`）取得，不再由 `ZoneInfo.dst()` 反推，不新增依賴。`1.0.0` 已合併至 `main`，依 FR-030 升版為 `CALENDAR_RULE_VERSION` 1.0.1。
+- **CODE-001（候選命盤的交接時刻）**：在本分支修正。候選命盤的交接資訊增加當地鐘錶時刻與當時偏移，頁面直接顯示；只增加欄位，現有欄位不變。
+- 其餘 QA-002、QA-003、CODE-002、CODE-004 屬補齊既有規定，一併修正。CODE-003 留待之後整理。QA-004 只是紀錄方式的建議，不需改程式。
