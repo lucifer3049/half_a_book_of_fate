@@ -2,6 +2,9 @@
 #
 # - Also triggered by backend source and dependencies, because the E2E tests run against
 #   the real backend (U-06, SPEC-007; approved 2026-12-19).
+# - Release tags `v*` always run it: the constitution's release gate needs the E2E tests and
+#   the image scan, and GitHub does not evaluate `paths` for tag pushes (owner decision
+#   2026-12-23).
 # - Every third-party action is pinned to a full commit SHA (tag in the trailing comment;
 #   SHAs verified 2026-12-23 with `git ls-remote` and `gh api repos/<owner>/<repo>/commits/<tag>`).
 # - pnpm comes from Corepack at the version in package.json `packageManager`.
@@ -20,6 +23,7 @@ on:
       - ".github/workflows/frontend-ci.yml"
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "frontend/**"
       - "backend/src/**"

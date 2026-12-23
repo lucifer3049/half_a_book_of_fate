@@ -2113,6 +2113,7 @@ T145（2026-12-22）：字面案例放在 `bazi_material_cases.py` 的 `BAZI_UI_
 - **T170（SC-011）**：機器閒置時量測，冷快取 p95 542 ms、熱快取 p95 264 ms（各 1,000 筆）；單筆最長 3,919 ms，出現在冷快取的候選命盤。回應 177～444 KiB，未壓縮。等級 C 與候選命盤 p95 674 ms、572 ms。
 - **T171、T172**：植入 32 種錯誤全部抓到（子代理回報）。
 - **T177**：每週與手動的 exhaustive 不會被 main 的 push 取消（併發群組加上事件名稱）。
+- **發布標籤**：負責人裁決（2026-12-23）`frontend-ci` 在 `v*` 標籤也執行，以符合憲法的發版關卡（E2E 與映像掃描）；GitHub 對標籤推送不套用 `paths`。先寫測試，Red 1 個，實作後轉綠。
 - **T180**（子代理執行）：Trivy 0.77.0 掃描 0 個弱點。`compose` 以暫時的 port 覆寫啟動（8000、8080 被其他程式占用），其餘設定不變：`/`、`/bazi` 回 200，`id -u` 為 101，`nginx -t` 通過，三個安全標頭在 200、301、403、404、504 都有；經 nginx 排盤 200，外部 Origin 回 403，偽造的 `X-Forwarded-For`、`X-Forwarded-Proto` 被覆寫；瀏覽器主控台沒有 CSP 違規。
 - **T180 的日誌**：沒有 `Read-only file system` 錯誤；映像啟動腳本有一行 `info: can not modify … (read-only file system?)`，是略過選用的 IPv6 設定，不影響運作。
 - **已知限制**：compose 沒有設定 `HBOF_TRUSTED_PROXIES`，經 8080 的請求共用同一個限流桶。前端映像的套件版本隨建置日期改變。

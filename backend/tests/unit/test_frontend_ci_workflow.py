@@ -87,6 +87,15 @@ def test_triggers() -> None:
     assert "    branches: [main]" in block(on, "push", 2)
 
 
+def test_release_tags_run_the_release_gate() -> None:
+    # Constitution release gate: E2E and image scan. GitHub ignores `paths` for
+    # tag pushes, so every release tag runs this job (owner decision 2026-12-23).
+    push = block(block(text().splitlines(), "on", 0), "push", 2)
+    assert '    tags: ["v*"]' in push
+    jobs = block(text().splitlines(), "jobs", 0)
+    assert not [line for line in jobs if re.match(r"\s+(- )?if:", line)]
+
+
 def test_node_and_pnpm_versions() -> None:
     assert 'node-version: "24.18.1"' in step("actions/setup-node")
     assert 'test "$(corepack pnpm --version)" = "12.30.1"' in text()
