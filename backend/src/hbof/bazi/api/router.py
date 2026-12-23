@@ -8,7 +8,6 @@ the exact same contract `ApiError` as 001 (FR-004).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Final
 
 from fastapi import APIRouter, Request
@@ -21,15 +20,8 @@ from hbof.bazi.api.schemas import (
 )
 from hbof.bazi.application.service import BaziService
 from hbof.calendar import CalendarError
-from hbof.shared.errors import (
-    AmbiguousTimeCandidate,
-    ApiError,
-    ErrorCode,
-    ErrorDetails,
-    ErrorResponse,
-    Occurrence,
-    UtcOffset,
-)
+from hbof.calendar.api.schemas import calendar_api_error
+from hbof.shared.errors import ErrorResponse
 
 JSON_MEDIA_TYPE: Final = "application/json"
 
@@ -45,50 +37,6 @@ def _service(request: Request) -> BaziService:
     return service
 
 
-def _calendar_api_error(error: CalendarError) -> ApiError:
-    """Pass through a 001 `CalendarError` with identical code and details."""
-    details: Mapping[str, object] = error.details
-    raw_candidates = details.get("candidates")
-    candidates: list[AmbiguousTimeCandidate] | None = None
-    if isinstance(raw_candidates, tuple):
-        candidates = [
-            AmbiguousTimeCandidate(
-                occurrence=Occurrence(str(item["occurrence"])),
-                utc_offset=UtcOffset(str(item["utc_offset"])),
-                is_dst=bool(item["is_dst"]),
-            )
-            for item in raw_candidates
-            if isinstance(item, Mapping)
-        ]
-    offset_before = details.get("offset_before")
-    offset_after = details.get("offset_after")
-    gap_minutes = details.get("gap_minutes")
-    field = details.get("field")
-    raw_allowed = details.get("allowed_values")
-    allowed_values = (
-        [item for item in raw_allowed if isinstance(item, str)]
-        if isinstance(raw_allowed, tuple)
-        else None
-    )
-    return ApiError(
-        ErrorCode(error.code.value),
-        details=ErrorDetails(
-            candidates=candidates,
-            offset_before=UtcOffset(offset_before)
-            if isinstance(offset_before, str)
-            else None,
-            offset_after=UtcOffset(offset_after)
-            if isinstance(offset_after, str)
-            else None,
-            gap_minutes=gap_minutes
-            if isinstance(gap_minutes, int) and not isinstance(gap_minutes, bool)
-            else None,
-            field=field if isinstance(field, str) else None,
-            allowed_values=allowed_values,
-        ),
-    )
-
-
 @router.post(
     "/chart",
     operation_id="computeBaziChart",
@@ -100,5 +48,5 @@ def compute_bazi_chart(body: BaziChartRequest, request: Request) -> Response:
     try:
         result = _service(request).chart(body.to_domain())
     except CalendarError as error:
-        raise _calendar_api_error(error) from None
+        raise calendar_api_error(error) from None
     return Response(serialize_bazi_chart_result(result), media_type=JSON_MEDIA_TYPE)
