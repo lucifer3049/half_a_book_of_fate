@@ -150,9 +150,9 @@ export interface components {
             sha256: string;
         };
         RuleManifest: {
-            /** @example 1.0.0 */
+            /** @example 1.0.1 */
             calendar_rule_version: string;
-            /** @example 1.0.0|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8 */
+            /** @example 1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8 */
             version_summary_code: string;
             /** @example 30 */
             sensitivity_window_minutes: number;
@@ -231,7 +231,7 @@ export interface components {
             precision: "unknown";
         };
         TimeInput: components["schemas"]["MinuteTimeInput"] | components["schemas"]["ShichenTimeInput"] | components["schemas"]["UnknownTimeInput"];
-        /** @description kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。負 DST（dst() < 0，如 Europe/Dublin 冬季）視為標準時間（is_dst = false、standard_offset = utc_offset；SPEC-006，2026-12-16）。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）。已知限制（SPEC-R2-003，2026-12-15）：kind=window 對外只提供集合的起訖界與窗口起點的偏移；窗口跨標準偏移變更（例：Asia/Taipei 1945-09-21，+09:00→+08:00）時，終段偏移不會出現在回應中，window_end_utc − window_start_utc 也不等於名目長度；集合不連續（例：America/St_Johns 2010-11-07）時，起訖界之間的空洞不屬窗口。計算一律以完整的實際時刻集合為準，不受此表示方式影響 */
+        /** @description kind=instant（等級 A）：clock_local、instant_utc、local_standard 有值，window_* 為 null。kind=window（等級 B／C／D）：window_start_utc／window_end_utc 有值，clock_local、instant_utc、local_standard、occurrence 為 null；utc_offset、standard_offset、is_dst 取窗口起點的值。負 DST（SAVE < 0，如 Europe/Dublin 冬季）視為標準時間（is_dst = false、standard_offset = utc_offset；SPEC-006，2026-12-16）。窗口＝當地鐘錶讀數落在窗口內的所有真實時刻（DST 跳過的分鐘排除、重複的分鐘都納入；plan R2、R7，data-model §2.3）。已知限制（SPEC-R2-003，2026-12-15）：kind=window 對外只提供集合的起訖界與窗口起點的偏移；窗口跨標準偏移變更（例：Asia/Taipei 1945-09-21，+09:00→+08:00）時，終段偏移不會出現在回應中，window_end_utc − window_start_utc 也不等於名目長度；集合不連續（例：America/St_Johns 2010-11-07）時，起訖界之間的空洞不屬窗口。計算一律以完整的實際時刻集合為準，不受此表示方式影響 */
         NormalizedMoment: {
             /** @enum {string} */
             kind: "instant" | "window";
@@ -246,9 +246,9 @@ export interface components {
             local_standard: components["schemas"]["LocalDateTime"] | null;
             /** @description kind=window 時只代表窗口起點（SPEC-R2-003） */
             utc_offset: components["schemas"]["UtcOffset"];
-            /** @description dst() > 0 時為 utc_offset − dst；負 DST（dst() < 0，如 Europe/Dublin 冬季）視為標準時間，等於 utc_offset（SPEC-006，2026-12-16） */
+            /** @description SAVE > 0 時為 utc_offset − SAVE（SAVE 取自 tzdb 原始規則，2026-12-23）；負 DST（SAVE < 0，如 Europe/Dublin 冬季）視為標準時間，等於 utc_offset（SPEC-006，2026-12-16） */
             standard_offset: components["schemas"]["UtcOffset"];
-            /** @description 僅 dst() > 0 時為 true；負 DST（dst() < 0）視為標準時間，為 false（SPEC-006，2026-12-16） */
+            /** @description 僅 SAVE > 0 時為 true；負 DST（SAVE < 0）視為標準時間，為 false（SPEC-006，2026-12-16） */
             is_dst: boolean;
             occurrence: components["schemas"]["Occurrence"] | null;
             tzdb_version: string;
