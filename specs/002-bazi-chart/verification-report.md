@@ -15,23 +15,24 @@
 
 ## 2. 關卡結果（T181）
 
-| 指令 | 結果 | 執行時的版本 |
-|---|---|---|
-| `pytest tests/unit` | 4,601 passed、1 skipped | `ec0220d` 的內容 |
-| `pytest tests/reference` | 1,513 passed、2 deselected | 同上 |
-| `pytest tests/contract` | 416 passed | 同上 |
-| `pytest tests/integration` | 321 passed | 同上 |
-| `pytest -m perf tests/perf/test_bazi_latency.py` | 2 passed（310 秒） | 同上 |
-| `pytest -m exhaustive` | 2 passed（554 秒） | `ec0220d`；執行期間只有測試、workflow、啟動指令與文件變動 |
-| `ruff check .`、`ruff format --check .`、`pyright` | 全部 exit 0，pyright 0 錯誤 | `ec0220d` 的內容 |
-| `corepack pnpm typecheck`、`lint`、`format:check`、`build` | 全部 exit 0 | `ec0220d` |
-| `corepack pnpm test` | 654 passed（30 檔） | `ec0220d` |
-| `corepack pnpm gen:api` 後比對 | 沒有差異 | `ec0220d` |
-| `corepack pnpm test:e2e` | 52 passed | `ec0220d`；加上 `--no-proxy-headers` 後重跑，52 passed |
+全部在 `0eb787c` 執行，這是審查修正後的最終程式。
 
-- 後端四層合計 6,851 passed。略過的 1 項是既有的 POSIX 檔案權限測試，在 Windows 不適用。
-- `a1ae49b` 之後新增 1 項 workflow 測試，該檔單獨重跑 14 passed；後端全套沒有在這之後重跑。
-- 001 的 `tests/perf/test_latency.py` 這次沒有重跑。
+| 指令 | 結果 |
+|---|---|
+| `pytest tests/unit` | 4,701 passed、1 skipped |
+| `pytest tests/reference` | 1,515 passed、2 deselected |
+| `pytest tests/contract` | 420 passed |
+| `pytest tests/integration` | 324 passed |
+| `pytest -m exhaustive` | 2 passed（446 秒） |
+| `pytest -m perf tests/perf` | 5 passed（424 秒，其他檢查結束後單獨執行） |
+| `ruff check .`、`ruff format --check .`、`pyright` | exit 0，pyright 0 錯誤 |
+| `corepack pnpm typecheck`、`lint`、`format:check`、`build` | exit 0 |
+| `corepack pnpm test` | 666 passed（30 檔；含複審後補的 1 項，補後重跑） |
+| `corepack pnpm gen:api` 後比對 | 沒有差異 |
+| `corepack pnpm test:e2e` | 54 passed |
+
+- 後端四層合計 6,960 passed。略過的 1 項是既有的 POSIX 檔案權限測試，在 Windows 不適用。
+- 審查前在 `ec0220d` 也完整跑過一次，全部通過；上表取代那次的數字。
 
 ## 3. 成功標準
 
@@ -45,22 +46,22 @@
 | SC-004 | `reference/test_bazi_dayun_reference.py`（171）、`unit/bazi/test_qiyun_conversion.py`（22）、`test_jiaoyun_dates.py`（14） | — | 通過 |
 | SC-005 | `reference/test_bazi_dayun_reference.py`、`reference/test_bazi_settings_reference.py`（14） | 2025-01-30 切換年界，年柱與大運方向一起改變 | 通過 |
 | SC-006 | `integration/test_bazi_determinism.py`（13） | — | 通過 |
-| SC-007 | `unit/bazi/test_undetermined.py`（62）、`contract/test_contract_bazi_partial.py`（7） | 時辰不詳與立春候選經 API 和頁面實際操作 | 通過 |
+| SC-007 | `unit/bazi/test_undetermined.py`（62）、`contract/test_contract_bazi_partial.py` | 時辰不詳與立春候選經 API 和頁面實際操作 | 通過 |
 | SC-008 | `contract/test_contract_bazi_errors.py`（28） | 錯誤碼經 API 逐項呼叫，見第 6 節 | 通過 |
 | SC-009 | `integration/test_log_redaction.py`（37） | 走查期間的伺服器日誌，出生日期、性別、偽造 IP 出現 0 次 | 通過 |
-| SC-010 | `contract/test_contract_bazi_content.py`（65） | 程式碼審查屬 T184 | 自動測試通過，審查未完成 |
-| SC-011 | `perf/test_bazi_latency.py`（2） | p95：冷快取 542.27 ms、熱快取 263.74 ms | 通過 |
+| SC-010 | `contract/test_contract_bazi_content.py`（65） | 程式碼審查見 [T184 報告](reviews/20261223-code-claude.md) | 通過（T184 審查確認沒有旺衰、喜忌、吉凶或 LLM 路徑） |
+| SC-011 | `perf/test_bazi_latency.py`（2） | p95：冷快取 511.44 ms、熱快取 258.25 ms | 通過 |
 | SC-012 | `integration/test_bazi_http_service_parity.py`（7）、`test_http_security.py`（135）、`unit/shared/http/`（74） | 4,096 bytes 回 200、4,097 回 413；八字超限時曆法端點仍回 200 | 通過 |
 | SC-013 | `unit/bazi/test_geju_names.py`、`test_geju_zaqi.py`（25）、`test_cong_evaluation.py`（39）、`test_cong_evidence.py`（26）、`test_huaqi_evaluation.py`（20） | — | 通過 |
 | SC-014 | `unit/bazi/test_liunian_events.py`（31）、`test_liunian_segments.py`（12） | 2006、1994 年的事件在頁面上相符 | 通過 |
-| SC-015 | `frontend/tests/component/`（654，含 `requirements-map.spec.ts`） | — | 通過 |
-| SC-016 | `e2e/flows.spec.ts`（15） | — | 通過 |
+| SC-015 | `frontend/tests/component/`（666，含 `requirements-map.spec.ts`） | — | 通過 |
+| SC-016 | `e2e/flows.spec.ts`（17） | — | 通過 |
 | SC-017 | `e2e/a11y.spec.ts`（12） | **NVDA 尚未檢查** | 自動測試通過，人工未完成 |
 | SC-018 | `e2e/responsive.spec.ts`（17） | — | 通過 |
 | SC-019 | `e2e/privacy.spec.ts`（1） | 走查時網址、Local Storage、IndexedDB、Cookie、主控台都是空的；Session Storage 只有 vue-router 的捲動位置 | 通過 |
 | SC-020、SC-021 | `e2e/content-scan.spec.ts`（7） | 擴充神煞與童子煞的說明文字在頁面上相符 | 通過 |
 
-SC-011 的量測方式是冷、熱快取各 1,000 筆依序請求（seed 20261223）。單筆最長 3,919 ms，出現在冷快取的候選命盤。回應大小 177～444 KiB，未壓縮。
+SC-011 的量測方式是冷、熱快取各 1,000 筆依序請求（seed 20261223）。單筆最長 1,025.82 ms；審查前那次量測的單筆最長是 3,919 ms（冷快取的候選命盤）。回應大小 177～444 KiB，未壓縮。
 
 ## 4. 決策驗收（plan「核准條件與驗收項目」）
 
@@ -114,6 +115,8 @@ T151～T153 與 T167～T169 改以植入錯誤確認測試有效，全部抓到�
 - 經 nginx 排盤回 200；外部 Origin 回 403；偽造的轉送標頭被覆寫。
 - 8000 與 8080 當時被其他程式占用，因此用暫時的 port 覆寫執行。
 
+另於 `0eb787c` 重建後端映像，以唯讀檔案系統、無網路、非 root（uid 10001）執行：`calendar_rule_version` 為 1.0.1；`Europe/London` 1944-07-02 00:30 排出丙寅日己亥時；日誌沒有錯誤。前端映像這次沒有重建。
+
 ## 8. 依賴稽核
 
 | 範圍 | 結果 |
@@ -129,6 +132,16 @@ T151～T153 與 T167～T169 改以植入錯誤確認測試有效，全部抓到�
 | `frontend/pnpm-lock.yaml` | `c761d17bd0e1decb0e897a3a4acfdfdd6dd25f3260e3a7b1732172d12b86adc5` |
 | `frontend/tools/openapi/pnpm-lock.yaml` | `b37e53ccd11fa02855631b511c777b6f60b641a9483284066c740eff6bc0f69d` |
 | `backend/uv.lock` | `3e839218dd5ad08f3cde374b80e4a46689e7ef07435872beadbdfc709da93e49` |
+
+## 8a. 審查後的修正
+
+T185 初審結論為 FAIL，阻擋項是 QA-001。經負責人 2026-12-23 裁決，以下都在本分支修正，細節見 [tasks.md](tasks.md)「審查後裁決」：
+
+- **QA-001**：標準時偏移改取自 tzdb 原始規則，`CALENDAR_RULE_VERSION` 升為 1.0.1。
+- **CODE-001**：交接時刻與時段結束時間改用當地鐘錶時刻，回應增加三個欄位。
+- **QA-002、QA-003、CODE-002、CODE-004**：補上回歸測試、表單設定、每週稽核與 E2E 設定。
+
+CODE-003（兩處重複的錯誤轉換）留待之後整理。
 
 ## 9. 測試資料（FR-052）
 

@@ -213,6 +213,6 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 
 ### 7.4 不變項與版本關係（SPEC-005）
 
-- **Python 介面 MINOR 擴充與規則版本 `1.0.0`**：本節擴充屬 001 `contracts/python-interface.md` §4.9 預告之增補性（additive）Python 介面 MINOR 擴充（只新增公開函式、型別與唯讀方法，不改動既有簽章）。因完全不改變 001 任何既有方法或 HTTP 端點的計算結果，`CALENDAR_RULE_VERSION` 維持 **`1.0.0`**，實作後須以 001 既有回歸測試確認舊結果逐欄不變。
+- **Python 介面 MINOR 擴充與規則版本 `1.0.0`**：本節擴充屬 001 `contracts/python-interface.md` §4.9 預告之增補性（additive）Python 介面 MINOR 擴充（只新增公開函式、型別與唯讀方法，不改動既有簽章）。因完全不改變 001 任何既有方法或 HTTP 端點的計算結果，`CALENDAR_RULE_VERSION` 維持 **`1.0.0`**（2026-12-23 因 QA-001 經專案負責人核准升為 `1.0.1`，與本次擴充無關），實作後須以 001 既有回歸測試確認舊結果逐欄不變。
 - **001 HTTP 契約不變**：不新增、不修改 001 任何 HTTP 端點；001 `contracts/openapi.json` 維持不變（全站 OpenAPI 組合嚴格比對見 §5）。
 - **001 介面文件同步**：001 `contracts/python-interface.md` §1 的 `__all__`（增列 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant`）與 §3 方法表（增列 `jie_interval_at`、`moment_instants`）隨 OD-01 實作（001 輕量變更）同步更新。

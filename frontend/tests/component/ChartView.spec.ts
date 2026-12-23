@@ -31,6 +31,7 @@ import RelationsList from '../../src/components/bazi/RelationsList.vue';
 import ShenshaList from '../../src/components/bazi/ShenshaList.vue';
 import TenGodCounts from '../../src/components/bazi/TenGodCounts.vue';
 import VersionSummary from '../../src/components/bazi/VersionSummary.vue';
+import { SHICHEN_ONLY, loadFixture } from './us5-support';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import { useChartStore } from '../../src/stores/chart';
 
@@ -121,6 +122,14 @@ describe('ChartView（T118）', () => {
       DEFAULT.meta.notice_codes,
     );
     expect(wrapper.findComponent(NextModulesNav).exists()).toBe(true);
+  });
+
+  it('把可能時段終點的偏移傳給出生資料摘要', () => {
+    const response = loadFixture(SHICHEN_ONLY.fixture);
+    // 合成 fixture 是臺北未時，當日沒有時鐘調整：UTC+8。
+    expect(mountChart(response).findComponent(BirthSummary).props('windowEndUtcOffset')).toBe(
+      '+08:00',
+    );
   });
 
   it('命盤旁固定顯示傳統文化提示（FR-064）', () => {

@@ -125,7 +125,7 @@ class CalendarService:
 
 ### OD-01 擴充（2026-12-19 修訂，專案負責人核准；Feature 002 `contracts/python-interface.md` §7、research R-02）
 
-Feature 002 需要的三項能力由本層以向後相容的 MINOR 擴充提供（§4 第 9 點）。只新增公開名稱與唯讀方法，既有簽章與結果不變；`CALENDAR_RULE_VERSION` 維持 `1.0.0`，`version_summary_code` 不變，不新增 HTTP 端點（FR-034 端點清單不變）。
+Feature 002 需要的三項能力由本層以向後相容的 MINOR 擴充提供（§4 第 9 點）。只新增公開名稱與唯讀方法，既有簽章與結果不變；`CALENDAR_RULE_VERSION` 維持 `1.0.0`（2026-12-23 因 QA-001 經專案負責人核准升為 `1.0.1`，與本次擴充無關），`version_summary_code` 不變，不新增 HTTP 端點（FR-034 端點清單不變）。
 
 **干支工具**（純函式，不受 1900–2100 限制；三者都拒絕把 `bool` 當作 `int`，§4 第 8 點）：
 

@@ -1675,7 +1675,7 @@ T160 ｜ T161
 | T148（US5 前端） | 2026-12-23 | 元件 160／516（US5 新增 158／172；另 2 個為 T119 的 US7 待補）：Undetermined 46／52、PartialNotice 51／57、CandidateCharts 32／33、LiunianViewer 8／17、DayunTimeline 8／17、BirthSummary 13／17。E2E 17／41：flows 5／12、a11y 5／11、responsive 5／11、content-scan 2／6、privacy 0／1 | 元件全為斷言失敗：空殼沒有文字、缺原因、null 的區塊整塊消失、候選命盤不渲染、區間寫成「至」、可能時段顯示 UTC。E2E 為等不到部分判定說明或兩張候選命盤、交運區間寫法不符，以及 360 px 四柱表寬 480 px 而容器只有 298 px。既有測試沒有新增失敗 | T150 | 2026-12-23 | 前端 `typecheck`、`lint`、`format:check`、`build` exit 0；元件 518 個：516 passed、2 failed（T119 的 US7 待補項目，預期內）；E2E 45／45。後端 6,395 passed、1 skipped（Windows POSIX 權限測試），ruff、format、pyright 0 錯誤；`schema.gen.ts` 重新產生的結果相同。以上由主代理重跑確認 |
 | T154（US7 後端） | 2026-12-23 | T151 0／93；T152 0／14；T153 0／45；T159 漂移測試 10／54，補農曆年界後另 4／57 | T151～T153 首次執行全部通過，沒有 Red：行為都已由先前任務實作（逐項見 Phase 9 紀錄）。改以植入錯誤驗證測試：在副本中植入 32 種，全部抓到（子代理回報）。T159 為斷言失敗（缺情境、缺檔、內容），無收集錯誤 | T158 | 2026-12-23 | 後端 6,571 passed、1 skipped（Windows POSIX 權限測試）、2 deselected；ruff、format、pyright 0 錯誤；`backend/src` 零修改（主代理重跑確認） |
 | T162（US7 前端） | 2026-12-23 | AdvancedSettings 40／43；SettingsSwitch 17／17；YearBoundaryNote 13／13；requirements-map 1／5；E2E 新增 7／7 | 元件皆為斷言失敗（缺選單、請求次數不符、缺說明或年柱列、US7 仍待補）；E2E 為缺選單或說明，flows 為等候逾時。未失敗的 3 個為自檢與既有行為。無匯入、編譯或缺檔錯誤 | T164 | 2026-12-23 | `typecheck`、`lint`、`format:check`、`build` exit 0；元件 595／595（T119 全綠，無待補）；E2E 52／52，沒有遇到 429；後端同 T158（主代理重跑確認） |
-| T173 | 2026-12-23 | T166 15／48；T167 12／65；T168 1／37；T169 0；T171、T172 38／51，補升級步驟後另 2／61 | T166 缺工具腳本與 CSV；T171、T172 缺 Dockerfile、nginx、compose 服務與 workflow，皆為斷言失敗。T167、T168 的失敗是新測試自己寫錯，不是產品缺行為；T167～T169 屬回歸，見 Phase 10 紀錄 | T181 | 2026-12-23 | 後端 6,851 passed、1 skipped；exhaustive 2、perf 2 passed；前端元件 654、E2E 52 passed；ruff、pyright、typecheck、lint、format、build exit 0；兩處 `pnpm audit` exit 0（主專案為 `--prod`）。詳見 verification-report.md §2、§8 |
+| T173 | 2026-12-23 | T166 15／48；T167 12／65；T168 1／37；T169 0；T171、T172 38／51，補升級步驟後另 2／61 | T166 缺工具腳本與 CSV；T171、T172 缺 Dockerfile、nginx、compose 服務與 workflow，皆為斷言失敗。T167、T168 的失敗是新測試自己寫錯，不是產品缺行為；T167～T169 屬回歸，見 Phase 10 紀錄 | T181 | 2026-12-23 | 審查修正後於 `0eb787c` 重跑：後端 6,960 passed、1 skipped；exhaustive 2、perf 5 passed；前端元件 665、E2E 54 passed；ruff、pyright、typecheck、lint、format、build exit 0；兩處 `pnpm audit` exit 0（主專案為 `--prod`）。詳見 verification-report.md §2、§8 |
 
 ---
 
@@ -2126,3 +2126,20 @@ T184 結論 PASS WITH WARNINGS，T185 結論 FAIL（QA-001）。負責人裁決�
 - **QA-001（001 標準時偏移）**：在本分支修正。標準時改由鎖定的 tzdata 套件內附的 tzdb 原始規則（`tzdata.zi`）取得，不再由 `ZoneInfo.dst()` 反推，不新增依賴。`1.0.0` 已合併至 `main`，依 FR-030 升版為 `CALENDAR_RULE_VERSION` 1.0.1。
 - **CODE-001（候選命盤的交接時刻）**：在本分支修正。候選命盤的交接資訊增加當地鐘錶時刻與當時偏移，頁面直接顯示；只增加欄位，現有欄位不變。
 - 其餘 QA-002、QA-003、CODE-002、CODE-004 屬補齊既有規定，一併修正。CODE-003 留待之後整理。QA-004 只是紀錄方式的建議，不需改程式。
+- **時段結束時間（2026-12-23 補充裁決）**：只知時辰、該時辰內時鐘又有調整時，摘要的結束時間會差一小時。負責人核准在八字回應增加 `window_end_utc_offset`，在本分支修正。
+
+修正結果（實作由子代理完成，主代理審查差異並重跑全部檢查）：
+
+| 項目 | Red | 結果 |
+|---|---|---|
+| QA-001 | `test_standard_offset` 27／34，為標準時、日柱、時柱與窗口錯誤。`test_tzdb_rules` 首次只有 ImportError，不算 Red；改以舊邏輯接上新介面驗證，兩檔共 29 個失敗 | 598 個時區名稱、1900～2100 年每次轉換都與 TZif 一致；45 個名稱的部分期間改變，其餘 553 個不變。植入 17 種錯誤全部抓到（子代理回報） |
+| CODE-001 交接時刻 | 後端 13、前端元件 8 | 回應增加 `clock_local`、`utc_offset`。紐約 1993-04-04 顯示 14:37（UTC-04:00） |
+| CODE-001 時段結束 | 後端 25／107、前端元件 2／47 | 紐約 2024-11-03 丑時顯示 01:00 ～ 03:00 |
+| QA-002 | 沒有自然的 Red（參數已存在）；逐一從 5 個檔案移除參數，對應測試都失敗 | `test_start_commands.py` 15 項 |
+| QA-003 | 1 | 整張表單 `autocomplete="off"`；沒有在 Firefox、Safari 實際確認 |
+| CODE-002 | 17／21，多數是共用輔助函式改為預期兩個 job | 每週一只執行兩處 `pnpm audit` |
+| CODE-004 | 無（測試設定） | 只提高 E2E 後端的限流額度 |
+
+既有測試只改了三類斷言，沒有放寬：版本字串 1.0.0 → 1.0.1；新增欄位造成的完整鍵集合與測試輸入；`frontend-ci` 新增的觸發與 job。
+
+T185 複審（`reviews/20261223-qa-claude-2.md`）：QA-001～QA-003 已關閉，結論 PASS WITH WARNINGS。兩個新的 P3 已補：`ChartView.spec.ts` 增加有偏移值的案例（把該屬性寫死為 null 時會失敗）；三處「維持 1.0.0」的敘述加註後來升版。
