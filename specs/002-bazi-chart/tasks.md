@@ -1334,7 +1334,7 @@ description: "Feature 002 八字命盤（BaZi Chart）實作任務清單"
   - 前端：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e`。
   - 依賴稽核：兩處 `pnpm audit`。`reviews/20261219-od-verification.md` 所載 4 則 moderate 開發依賴公告，依憲法「依賴漏洞修補政策」處理並記錄。
   - 〔憲法驗證誠信〕
-- [ ] T182 依 `specs/002-bazi-chart/quickstart.md` §1～§7 完整走一遍，含 §5.1～§5.3 的 API 驗證與 §5.4 的頁面手動驗證。
+- [x] T182 依 `specs/002-bazi-chart/quickstart.md` §1～§7 完整走一遍，含 §5.1～§5.3 的 API 驗證與 §5.4 的頁面手動驗證。
   - 以 Windows NVDA 人工檢查表單標籤、錯誤宣告與四柱表欄列標頭。
   - 檢查 WebP 遮罩與水墨視覺。
   - 結果只記實際觀察，不得推定。
@@ -2145,3 +2145,5 @@ T184 結論 PASS WITH WARNINGS，T185 結論 FAIL（QA-001）。負責人裁決�
 T185 複審（`reviews/20261223-qa-claude-2.md`）：QA-001～QA-003 已關閉，結論 PASS WITH WARNINGS。兩個新的 P3 已補：`ChartView.spec.ts` 增加有偏移值的案例（把該屬性寫死為 null 時會失敗）；三處「維持 1.0.0」的敘述加註後來升版。
 
 T186 最終裁決（`reviews/20261223-coordinator-claude.md`）：APPROVED WITH WARNINGS，沒有阻擋開 PR 的問題。它指出驗收報告四處寫錯或過時的敘述（R-009），已更正。T183 的報告在 NVDA 與 CI 結果出來後再補上。
+
+T182：專案負責人 2026-12-23 回報 NVDA 四項檢查正常（未提供 NVDA 與瀏覽器版本）；API、頁面與容器走查見 verification-report.md §6、§7。
