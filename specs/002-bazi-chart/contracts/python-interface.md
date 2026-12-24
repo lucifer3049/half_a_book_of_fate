@@ -60,7 +60,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
     def rule_version(self) -> str: ...                    # "1.1.0"（第十六輪前為 "1.0.0"）
-    def default_settings(self) -> BaziRuleSettings: ...  # 完整 15 項預設
+    def default_settings(self) -> BaziRuleSettings: ...  # 完整 17 項預設（第十六輪前 15 項）
 ```
 
 ### 3.1 `BaziChartInput`
@@ -120,7 +120,7 @@ class BaziChartResult:
    - **分鐘法（`minute`）**：對非負秒差取四捨五入至整分鐘（half-up，即 `(seconds_diff + 30) // 60`），記錄於 `QiyunDetail.minutes_diff`（`IntRange`），再行折算。
    - **時辰法（`shichen`）**：直接以 `seconds_diff // 7200` 計算完整時辰整商（不先對分鐘四捨五入）；`QiyunDetail.minutes_diff`（`IntRange`）記錄對應完整分鐘數（completed minutes，即 `seconds_diff // 60`）。
    - **交運起點與年齡區間**：起運差按絕對 UTC 時刻計算；交運時刻推算以 `MomentInstant.clock_local`（naive 當地鐘面讀數，見 §7.3）為起點做曆法加法後捨去分鐘。童限列與第 1–10 步大運均由後端完整輸出實歲起訖區間，整歲簡法開啟且不唯一時亦由後端回傳區間（欄位見 `data-model.md` §2.21–§2.22 與 `openapi.json`）。
-5. **設定**：結果的 `meta.settings_applied` 恆為完整 15 項；不作用的設定照常記錄（FR-040、FR-041）。
+5. **設定**：結果的 `meta.settings_applied` 恆為完整 17 項（第十六輪前 15 項）；不作用的設定照常記錄（FR-040、FR-041）。
 6. **不可判定**：依賴不可判定欄位的值為 `None`，並列入 `undetermined_fields`；不猜測、不以預設值代替（FR-037–FR-039）。
 7. **範圍禁區**：結果型別沒有旺衰、用神、喜忌、成敗、清濁、吉凶或解讀文字欄位；新增此類欄位 `MUST` 先修改 spec（FR-045–FR-048）。
 8. **執行緒安全**：`BaziService` 無可變狀態，可在多執行緒共用（HTTP 端點為 sync def，在 threadpool 執行）。
@@ -225,4 +225,5 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 - 只增加型別與欄位，既有型別、方法簽章與行為不變。`BAZI_RULE_VERSION` 升為 `1.1.0`。
 - `BaziChart.auxiliary_pillars` 恆有值；其中各欄可為 `None`，並列入 `undetermined_fields`。
 - 有 `TRUE_SOLAR_TIME_SENSITIVE` 時，`chart()` 會多呼叫一次 `CalendarService.resolve_birth_moment`（只改 `true_solar_time`）。第二次呼叫的輸入已通過驗證，不會產生新的領域錯誤；若仍失敗，照一般例外處理，不吞掉。
+- `BaziRuleSettings` 增加固定設定 `palace_month_change`、`tai_yuan_method`。
 - 001 的公開介面、匯出名單與規則版本不變。

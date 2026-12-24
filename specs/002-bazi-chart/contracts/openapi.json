@@ -184,11 +184,13 @@
                             "earth_growth",
                             "fuyin_scope",
                             "hidden_stem_order",
+                            "palace_month_change",
                             "qiyun_conversion",
                             "qiyun_display",
                             "sanhe_shensha_basis",
                             "shensha_self_seat",
                             "shensha_set",
+                            "tai_yuan_method",
                             "tiande_zhongyue",
                             "tongzi_sha",
                             "wu_wei_combination",
@@ -2666,6 +2668,30 @@
             ],
             "default": null,
             "description": "固定設定：伏吟範圍含原局伏吟；允許值 ['natal_included']，預設 `natal_included`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "palace_month_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：命宮、身宮以中氣換月；允許值 ['zhongqi']，預設 `zhongqi`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證；第十六輪）"
+          },
+          "tai_yuan_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：胎元取月干進一、月支進三；允許值 ['month_pillar']，預設 `month_pillar`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證；第十六輪）"
           }
         }
       },
@@ -2688,7 +2714,9 @@
           "xueren_method",
           "tiande_zhongyue",
           "xiaoyun",
-          "fuyin_scope"
+          "fuyin_scope",
+          "palace_month_change",
+          "tai_yuan_method"
         ],
         "properties": {
           "earth_growth": {
@@ -2811,6 +2839,20 @@
               "natal_included"
             ],
             "description": "固定設定：伏吟範圍含原局伏吟"
+          },
+          "palace_month_change": {
+            "type": "string",
+            "enum": [
+              "zhongqi"
+            ],
+            "description": "固定設定：命宮、身宮以中氣換月（第十六輪）"
+          },
+          "tai_yuan_method": {
+            "type": "string",
+            "enum": [
+              "month_pillar"
+            ],
+            "description": "固定設定：胎元取月干進一、月支進三（第十六輪）"
           }
         }
       },
@@ -6210,7 +6252,7 @@
       "TrueSolarTimeComparison": {
         "type": "object",
         "additionalProperties": false,
-        "description": "真太陽時未校正與校正後的時辰對照（FR-073、US9 #3）。兩側都由 001 以同一輸入、只改 `true_solar_time` 算出",
+        "description": "真太陽時未校正與校正後的時辰對照（FR-073、US9 #3）。兩側都由 001 以同一輸入、只改 `true_solar_time` 算出；uncorrected 以當地標準時間判定，夏令時間期間不等於手錶讀數",
         "required": [
           "uncorrected",
           "corrected"

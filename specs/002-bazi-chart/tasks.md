@@ -2167,7 +2167,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 - [ ] T188 以 `sdd-review` 的 spec 角色獨立審查第十六輪的 spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round16-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
 - [ ] T189 依 T188 修正文件並由同一角色複審，直到沒有阻擋項；複審報告另存新檔。
-- [ ] T190 🔒 專案負責人核准設計定案，連同 plan OD-09、OD-10。⛔ 未核准不得開始 Phase 12。
+- [ ] T190 🔒 專案負責人核准設計定案，連同 plan OD-09～OD-12。⛔ 未核准不得開始 Phase 12。
 
 ## Phase 12：US8 後端 - 胎元、胎息、命宮、身宮（Priority: P8）
 
@@ -2176,12 +2176,12 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 準備（在任何實作之前）
 
-- [ ] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以**未修改的程式**產生 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。
-  - 輸入為 `bazi_cases_shouxing.csv` 的 520 組與 `export_bazi_ui_fixtures.py` 的 14 組；每組存正規化 JSON 的 SHA-256。檔案記錄產生時的 commit。
-  - ⛔ `git status` 顯示 `backend/src/` 有任何變更時不得執行；腳本自行檢查並拒絕。
+- [ ] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以 `c364dec` 版的後端程式產生 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。
+  - 輸入為 `bazi_cases_shouxing.csv` 的 520 組與 `export_bazi_ui_fixtures.py` 的 14 組；每組存識別碼、請求本文與正規化 JSON 的 SHA-256；檔頭記錄 commit。
+  - ⛔ `backend/src/` 與 `c364dec` 不同（含未提交的變更），或基準檔已存在時，腳本自行拒絕。
   - 〔SC-023；R-24〕
 - [ ] T192 [P] 列出素材 2.4.6 → 2.5.0 與規則版本 1.0.0 → 1.1.0 影響的測試與 fixture（`backend/tests/`、`frontend/tests/`），寫入本檔「第十六輪紀錄」。內容未變的章節只改版本字串；不得順便改動預期值。〔憲法「素材升版」；FR-041、FR-042〕
-- [ ] T193 [P] 新增 `backend/tests/reference/tools/build_bazi_auxiliary_shouxing.py`，產生 `bazi_auxiliary_shouxing.csv`（≥200 組）、`zhongqi_1996_guyu_shouxing.csv` 與各自的 provenance。
+- [ ] T193 [P] 新增 `backend/tests/reference/tools/build_bazi_auxiliary_shouxing.py`，產生 `bazi_auxiliary_shouxing.csv`（≥200 組）、`zhongqi_1996_guyu_shouxing.csv` 與各自的 provenance，並更新 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`（`test_fixture_provenance.py` 會檢查）。
   - 工具不得 import `hbof`。輸入以固定種子產生，涵蓋 1900～2100 年、12 個月支、12 個時支；只收距「節」與「中氣」都超過 30 分鐘、且未過中氣者；選例規則在比對前寫定，剔除數寫入 provenance。
   - 排除晚子時，或以套件對應的換日設定對齊，並寫明作法。
   - 〔SC-022；R-23〕
@@ -2198,18 +2198,18 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T195 [P] [US8] 撰寫 `backend/tests/reference/test_bazi_auxiliary_reference.py`。
   - P1～P6 四柱、四項與納音，字面量＋provenance。
   - T193 的 ≥200 組，四項（身宮取今法）100% 一致。
-  - 12 種中氣各至少一筆，取 `solar_terms.csv` 的獨立時刻，另加 1996 年穀雨，各測前後一分鐘（捨入模糊者用 `T_low`、`T_high`）：命宮與身宮依預期改變，其餘欄位完全相同。1996 年穀雨的六個結果用素材字面量。
-  - 節交接（非立春）前後各一分鐘：命宮、身宮不變；立春前後宮干隨年干改變。
+  - 12 種中氣各至少一筆，取 `solar_terms.csv` 的獨立時刻，另加 1996 年穀雨，各測前後一分鐘（捨入模糊者用 `T_low`、`T_high`）：命宮與身宮依預期改變；`BaziChart` 中 `pillars` 到 `geju` 的全部原局欄位與胎元、胎息完全相同；`dayun`、`liunian` 不列入相等比對，起運差依 US3 #15 驗證。1996 年穀雨的六個結果用素材字面量。
+  - 節交接（非立春）前後各一分鐘：命宮、身宮的干支與納音不變（`basis` 的中氣會換，另行斷言）；立春前後宮干隨年干改變。
   - 1967-01-25 16:00 分別採立春與農曆年界，命宮皆為乙未。
   - 真太陽時改變時支時，命宮、身宮隨之改變，`is_after_zhongqi` 不變。
   - 〔SC-022；US8 #1～#3；FR-071〕
-- [ ] T196 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary_partial.py`：等級 C、D 只有 `palaces` 不可判定；日柱不可判定時胎息不可判定；等級 B 時段內有中氣（1996-04-20 寅時）列出兩種結果、交接的 UTC 與當地鐘錶時刻，`palaces` 為 null；中氣恰在時段第一分鐘時唯一判定為已過；立春候選兩張各自計算；新項目附加在清單最後。〔FR-037～FR-039、FR-073；US8 #4、#5〕
+- [ ] T196 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary_partial.py`：等級 C、D 只有 `palaces` 不可判定；日柱不可判定時胎息不可判定；等級 B 時段內有中氣（1996-04-20 寅時）列出兩種結果、交接的 UTC 與當地鐘錶時刻，`palaces` 為 null；中氣恰在時段第一分鐘時唯一判定為已過；立春候選兩張各自計算，以等級 B 的 2024-02-04 申時（台北）為例：交接前命宮己未、身宮今癸亥、古乙丑，交接後命宮辛未、身宮今乙亥、古丁丑；新項目附加在清單最後。〔FR-037～FR-039、FR-073；US8 #4、#5〕
 - [ ] T197 [P] [US8] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 41 項與固定次序；E1～E21 依 data-model §2.26.9 的新項數；新項目以字面量寫出，不由程式集合推導。〔FR-005；R-23〕
-- [ ] T198 [P] [US8] 撰寫 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組輸入依 R-24 移除新項目後，雜湊與 T191 基準相同；另以植入錯誤確認測試會失敗（改一個既有欄位、改一筆既有清單項目的次序）。〔SC-023；FR-072〕
+- [ ] T198 [P] [US8] 撰寫 `backend/tests/integration/test_bazi_round15_baseline.py`：以基準檔為輸入來源，斷言恰 534 組且 commit 為 `c364dec`；依 R-24 移除新項目後，雜湊與基準相同；另以植入錯誤確認測試會失敗（改一個既有欄位、改一筆既有清單項目的次序）。〔SC-023；FR-072〕
 - [ ] T199 [P] [US8] 契約與中繼資料測試：
   - `backend/tests/contract/test_contract_bazi_chart.py`、`test_contract_bazi_partial.py`、`test_contract_bazi_content.py`：新 schema、新列舉值、禁止欄位掃描涵蓋新區塊。
-  - `backend/tests/unit/bazi/{test_codes,test_public_interface,test_rule_version,test_chart_meta}.py`：匯出名單、`1.1.0`、`2.5.0`、golden snapshot 與版本摘要。
-  - 新增 `backend/tests/integration/test_bazi_true_solar_comparison.py`：旗標存在時有值、不存在時為 null；兩側與分別以 on、off 直接呼叫 001 的 `shichen` 相同；目前設定為 on 或 off 時兩側意義不變；1988-04-25 06:58 台中市經度為例；沒有旗標時 001 只被呼叫一次。
+  - `backend/tests/unit/bazi/{test_codes,test_public_interface,test_rule_version,test_chart_meta}.py`：匯出名單、`1.1.0`、`2.5.0`、golden snapshot 與版本摘要；`test_settings*.py`：設定 17 項，兩項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`。
+  - 新增 `backend/tests/integration/test_bazi_true_solar_comparison.py`：旗標存在時有值、不存在時為 null；兩側與分別以 on、off 直接呼叫 001 的 `shichen` 相同；目前設定為 on 或 off 時兩側意義不變；以 1988-04-25 06:58 台中市經度為例；另測 1990-02-11 00:05（跨午夜，延伸清單為空、兩盤四柱相同）、1990-11-03 22:50（跨 23:00，日柱與時柱都在清單內）、1979-09-20 07:56（夏令時間，`uncorrected` 為卯時）；沒有旗標時 001 只被呼叫一次。
   - 〔FR-053、FR-054、FR-073；US9 #3；data-model §2.31〕
 - [ ] T200 確認 Red：執行 T194～T199，記錄失敗數與原因。T198 在尚無新欄位時應為綠，記為回歸而非 Red。
 
@@ -2218,7 +2218,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T201 [US8] 新增 `backend/src/hbof/bazi/domain/auxiliary.py`，並在 `codes.py`、`models.py`、`__init__.py` 加型別與匯出。納音沿用 `tables/nayin.py`，干支運算沿用 001 匯出的工具；不得另寫曆法計算。〔FR-070、FR-071〕
 - [ ] T202 [US8] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-073〕
 - [ ] T203 [US8] 在 `application/service.py` 加入真太陽時對照。〔FR-073；R-27〕
-- [ ] T204 [US8] 更新 `domain/rule_version.py`（1.1.0、2.5.0）、`api/schemas.py`，並依 T192 清單更新版本字串。〔FR-041、FR-042〕
+- [ ] T204 [US8] 更新 `domain/rule_version.py`（1.1.0、2.5.0）、`domain/settings.py`（兩項固定設定）、`api/schemas.py`，並依 T192 清單更新版本字串；重新匯出既有 14 份頁面 fixture，差異只能是新欄位、新項目、設定與版本。〔FR-040～FR-042〕
 - [ ] T205 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`git diff` 確認 `backend/src/hbof/calendar/` 沒有變更。獨立的測試群組可平行執行。
 
 **Checkpoint**：API 可回傳新欄位，SC-022、SC-023 通過，才進入 Phase 13。
@@ -2228,16 +2228,16 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 **Goal**: 只填四組欄位就能看到命盤；命盤一張表看完，專業細節收合。
 **Independent Test**: T207～T214 全綠。
 
-- [ ] T206 重新產生 `frontend/src/api/schema.gen.ts`（`gen:api`）與 `frontend/tests/fixtures/`；`export_bazi_ui_fixtures.py` 新增五組合成輸入：1988-04-25 06:30（P1）、06:58（真太陽時對照）、接近中氣、等級 B 時段內有中氣、十神有兩項皆為 0。漂移測試同步擴充。〔R-18；SC-015〕
+- [ ] T206 重新產生 `frontend/src/api/schema.gen.ts`（`gen:api`）；`export_bazi_ui_fixtures.py` 新增八組合成輸入並匯出：1988-04-25 06:30（P1）、06:58（真太陽時對照）、1990-02-11 00:05（跨午夜）、1990-11-03 22:50（跨 23:00）、1979-09-20 07:56（夏令時間）、接近中氣、等級 B 時段內有中氣、十神有兩項皆為 0。漂移測試同步擴充。〔R-18；SC-015〕
 
 ### 測試（先寫，確認 Red）⚠️
 
 - [ ] T207 [P] [US9] 撰寫 `frontend/tests/component/PlacePicker.spec.ts` 與 `places.spec.ts`：22 縣市恰好一次；五個舊縣名、「臺」字寫法全部命中；「新竹」「嘉義」同時列出縣與市；經度都在 118～123；選取、修改、重選後的顯示；找不到時的文字與按鈕；combobox 的 ARIA 與鍵盤操作。〔FR-056；US9 #2、#5；SC-024〕
-- [ ] T208 [P] [US9] 改寫 `BirthForm.spec.ts`、`AdvancedSettings.spec.ts`：初始可見的 `data-field-group` 恰四組；時辰選單 14 項與送出值；民國年 1、85、189 有提示，0、190、1900、農曆沒有提示，未按按鈕不更改；重複時刻的出現與清除；專業設定預設收合、錯誤時展開並移動焦點；未選出生地也未選時區時不送出；送出內容不含地名。〔FR-056、FR-057、FR-073；US9 #1、#4、#5；US4 #5〕
+- [ ] T208 [P] [US9] 改寫 `BirthForm.spec.ts`、`AdvancedSettings.spec.ts`：初始可見的 `data-field-group` 恰四組；時辰選單 14 項的次序與送出值；民國年 1、85、189 有提示，0、190、1900、農曆沒有提示，未按按鈕不更改；重複時刻的出現與清除；專業設定預設收合、錯誤時展開並移動焦點；未選出生地也未選時區時不送出；送出內容不含地名。〔FR-056、FR-057、FR-073；US9 #1、#4、#5；US4 #5〕
 - [ ] T209 [P] [US8] 撰寫 `AuxiliaryPillars.spec.ts`：四項干支、納音與固定說明；今法與古法的樣式類別相同；接近中氣提示；不可判定原因；中氣前後兩種結果；說明文字在不同命盤下相同；沒有「較準」「懷孕」「健康」「壽命」等斷言（「不是實際的受孕日期」為唯一例外）。〔FR-075；US8 #4～#6〕
-- [ ] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：時辰不同、日期不同兩種句型；目前設定的文字；按鈕送出的變更；沒有欄位時不渲染，且專業設定與進階資料以外沒有「真太陽時」「太陽時間」。〔FR-073；US9 #3〕
-- [ ] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
-- [ ] T212 [P] [US9] 改寫 `ChartView.spec.ts`、`BirthSummary.spec.ts`、`BoundaryNotices.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`TenGodCounts.spec.ts`、`ShenshaList.spec.ts`、`GejuPanel.spec.ts`：contracts/ui-simplified-page.md §3 的區塊次序；進階資料預設收合，展開後原有內容的斷言全部保留；每一種 `bazi_affected_fields` 非空的旗標與每一種限制說明都不在收合區；空清單旗標在進階資料；皆為 0 的十神顯示「沒有出現」。〔FR-058、FR-061、FR-065、FR-074；US9 #6、#7〕
+- [ ] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：以 T206 後端匯出的 fixture 測試：只有時柱、日柱加時柱、夏令時間三種文字；跨午夜不渲染，旗標改列進階資料；受影響欄位清單；目前設定的文字；未開啟校正且沒有對照時，專業設定與進階資料以外沒有「真太陽時」「太陽時間」；自行開啟後基本資料列出校正後時刻。流程：改年界 → 按切換 → 再改另一項設定，三者都保留且表單開關同步。〔FR-073；US9 #3〕
+- [ ] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試；選第 3 步後仍能到達流年範圍的第一年與最後一年；換運年同時列在前後兩步；候選命盤兩張共用選擇。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
+- [ ] T212 [P] [US9] 改寫 `ChartView.spec.ts`、`BirthSummary.spec.ts`、`BoundaryNotices.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`TenGodCounts.spec.ts`、`ShenshaList.spec.ts`、`GejuPanel.spec.ts`：contracts/ui-simplified-page.md §3 的區塊次序；進階資料預設收合，展開後原有內容的斷言全部保留；每一種 `bazi_affected_fields` 非空的旗標與每一種限制說明都不在收合區；空清單旗標在進階資料；自坐旗標、日上見、擴充集分組的位置依契約 §3；皆為 0 的十神顯示「沒有出現」。〔FR-058、FR-061、FR-065、FR-074；US9 #6、#7〕
 - [ ] T213 [P] [US9] 更新 `frontend/tests/requirements-map.ts` 與 `labels.spec.ts`：「大運 8／10 切換」改為「大運 10 步與選擇」，新增輔助干支、出生地、真太陽時對照、進階資料；新代碼與新 pointer 都有中文名稱。〔SC-015〕
 - [ ] T214 [P] [US9] E2E：新增 `frontend/tests/e2e/simplified.spec.ts`（不展開專業設定走完全程；SC-024 各項）；改寫 `flows`、`a11y`、`responsive`、`privacy`、`content-scan`：六種狀態各檢查收合與展開；360 px 與 1280 px；網路請求全文不含地名；新區塊納入禁用字串掃描。〔SC-016～SC-021、SC-024〕
 - [ ] T215 確認 Red：執行 T207～T214 並記錄；同時列出每處改寫的既有斷言與對應 FR。
@@ -2248,7 +2248,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T217 [US9] 新增 `PlacePicker.vue`，改寫 `BirthForm.vue`、`AdvancedSettings.vue`。`BirthForm.vue` 已近 900 行，時間與出生地欄位拆成獨立元件。〔FR-056、FR-057〕
 - [ ] T218 [US8] 新增 `AuxiliaryPillars.vue` 與 `labels/` 文案。〔FR-075〕
 - [ ] T219 [US9] 新增 `TrueSolarComparison.vue`、`AdvancedData.vue`，改寫 `ChartView.vue`、`ChartSections.vue`、`BirthSummary.vue`、`BoundaryNotices.vue`、`TenGodCounts.vue`、`ShenshaList.vue`、`GejuPanel.vue`、`CandidateCharts.vue`。樣式參考 `preview/` 原型。〔FR-058、FR-061、FR-074〕
-- [ ] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`、`stores/viewPrefs.ts`。〔FR-062、FR-074〕
+- [ ] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`、`stores/viewPrefs.ts`、`stores/chart.ts`（`formSettings`）。〔FR-062、FR-074〕
 - [ ] T221 前端 Green：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e` 皆 exit 0；`gen:api` 後沒有差異。
 
 **Checkpoint**：SC-015～SC-021、SC-024 的自動化部分通過。
@@ -2275,7 +2275,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | 需求 | 任務 |
 |---|---|
 | FR-005（新 pointer） | T197、T202 |
-| FR-041、FR-042（版本） | T192、T199、T204 |
+| FR-040～FR-042（設定與版本） | T192、T199、T204 |
 | FR-055 | T211、T219、T220 |
 | FR-056、FR-057 | T207、T208、T216、T217 |
 | FR-058 | T211、T212、T219 |
@@ -2294,7 +2294,9 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | SC-023 | T191、T198 |
 | SC-024 | T207、T208、T212、T214 |
 | OD-09 | T190、T196～T198 |
-| OD-10 | T190、T216 |
+| OD-10 | T190、T207、T216 |
+| OD-11 | T190、T199、T204 |
+| OD-12 | T190、T199、T210 |
 
 | 驗收情境 | 任務 |
 |---|---|

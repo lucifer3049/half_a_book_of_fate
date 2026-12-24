@@ -96,7 +96,7 @@
 
 - 查表（藏干、十神、長生兩版、納音、空亡旬、干支關係、神煞核心與擴充、格局名稱、化神月份）寫成 `hbof.bazi.domain` 內的不可變常數（`Mapping`／`tuple`），以語言中立代碼為鍵與值；不從外部檔案載入。
 - `BAZI_RULE_VERSION = "1.0.0"`、`BAZI_MATERIAL_VERSION = "2.4.6"`。變更偵測比照 001 plan R3-14：測試端的 golden snapshot（把所有規則常數與預設值序列化後比對），任一常數變動而版本未升即失敗（FR-042）。首次發布前在 1.0.0 內修正，仍須附回歸測試（FR-042 比照 001 FR-030）。
-- 八字版本摘要代碼：以「八字規則版本＋完整八字層設定（含預設值）」的正規化 JSON 計算 SHA-256；JSON 結構為 `{"bazi_rule_version":"1.0.0","settings":{…}}`，`settings` 含全部 15 項八字層設定（含預設值與固定設定），值為列舉的實際字串值；遞迴依鍵名排序、緊湊分隔（`,`、`:`）、UTF-8、非 ASCII 不跳脫、無 BOM、無尾端換行；輸出 64 字元小寫十六進位。與 001 `version_summary_code`（可讀管線字串，不雜湊）格式不同，001 維持不變（2026-12-20 負責人裁決，修正原「取法與長度比照 001」的錯誤前提）。於 `hbof.bazi.domain` 自行實作（不 import 曆法內部）。曆法層的 `RuleManifest` 原樣內嵌（FR-041）。
+- 八字版本摘要代碼：以「八字規則版本＋完整八字層設定（含預設值）」的正規化 JSON 計算 SHA-256；JSON 結構為 `{"bazi_rule_version":"1.0.0","settings":{…}}`，`settings` 含全部 15 項（第十六輪起 17 項）八字層設定（含預設值與固定設定），值為列舉的實際字串值；遞迴依鍵名排序、緊湊分隔（`,`、`:`）、UTF-8、非 ASCII 不跳脫、無 BOM、無尾端換行；輸出 64 字元小寫十六進位。與 001 `version_summary_code`（可讀管線字串，不雜湊）格式不同，001 維持不變（2026-12-20 負責人裁決，修正原「取法與長度比照 001」的錯誤前提）。於 `hbof.bazi.domain` 自行實作（不 import 曆法內部）。曆法層的 `RuleManifest` 原樣內嵌（FR-041）。
 
 **理由**：憲法 III（規則版本化、升版附回歸）；與 001 一致的治理方式，審查者不必學兩套。
 
@@ -108,7 +108,7 @@
 
 **決策**：
 
-- 請求以兩個獨立物件傳設定：`calendar_settings`（原樣交給 001，未知名稱或值由 001 回 `CAL_UNKNOWN_RULE_SETTING`）與 `bazi_settings`（13 項可切換＋2 項固定設定，未知名稱、值或固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`）。
+- 請求以兩個獨立物件傳設定：`calendar_settings`（原樣交給 001，未知名稱或值由 001 回 `CAL_UNKNOWN_RULE_SETTING`）與 `bazi_settings`（13 項可切換＋固定設定 2 項，第十六輪起 4 項；未知名稱、值或固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`）。
 - 性別欄位在 schema 中為可選字串，由領域層驗證：缺少或 null 回 `BAZI_GENDER_REQUIRED`，字串但非 `male`／`female` 回 `BAZI_GENDER_INVALID`；非字串型別由 schema 擋成 `API_REQUEST_MALFORMED`（比照 001 對領域驗證字串欄位的型別錯誤處理）。
 - `bazi_settings` 有多個錯誤時，依設定名稱字母序回報第一個（結果確定，與文件列舉順序無關）。
 - 驗證順序固定（FR-050）：性別必填 → 性別值 → 八字層設定 → 交給曆法層（001 自有順序）。寫入 openapi 描述與契約測試。
@@ -492,7 +492,8 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 - **命宮與身宮合為一個可判定單位** `palaces`：三者的輸入完全相同，必定同時可判定或同時不可判定，只列一筆 `/auxiliary_pillars/palaces`。
 - **等級 B 時段內有中氣**：`palaces` 為 null、原因 `ZHONGQI_WITHIN_WINDOW`，`palace_candidates` 並列前後兩種。當地鐘錶時刻沿用候選命盤既有的 `_clock_local` 取法，不另寫時區換算。
 - **等級 A 接近中氣**：不新增 001 旗標，提示放在 `palaces.basis.is_near_zhongqi`；敏感區間取 `calendar.rule.sensitivity_window_minutes`（目前 30，含等號），不另立常數。
-- **旗標延伸**（R-22）：新增 3 個 pointer，附加在詞彙最後（39～41），原編號不動。M 加 `tai_yuan`，D 加 `tai_xi`，H 與 L 加 `palaces`。**J 與 M 不加 `palaces`**：節交接前必已過上一個中氣，Q＝前一月支＋1；交接後未到下一個中氣，Q＝新的月支，兩者恆相等。這是恆等式，不是數值碰巧相同，不違反 R-22 第 1 點；若列入，頁面會錯誤地說接近節交接時命宮可能不同。立春例外由 L 涵蓋（年干改變）。
+- **旗標延伸**（R-22）：新增 3 個 pointer，附加在詞彙最後（39～41），原編號不動。M 加 `tai_yuan`，D 加 `tai_xi`，H 與 L 加 `palaces`。**J 與 M 不加 `palaces`**：節交接前必已過上一個中氣，Q＝前一月支＋1；交接後未到下一個中氣，Q＝新的月支，兩者恆相等。這是恆等式，不是數值碰巧相同，不違反 R-22 第 1 點；若列入，頁面會錯誤地說接近節交接時命宮可能不同。立春例外由 L 涵蓋（年干改變）。恆等的是三組干支；`basis` 內的中氣與距離會改變，屬證據。
+- **具名設定**（憲法 III）：命宮換月與胎元算法有流派分歧，本輪不開放切換，比照小運與伏吟範圍加兩項固定設定 `palace_month_change = zhongqi`、`tai_yuan_method = month_pillar`，記入 `settings_applied` 與版本摘要。身宮今、古法都輸出，不需要設定。
 - **版本**：`BAZI_RULE_VERSION` 1.0.0 → 1.1.0（只增加輸出，既有結果不變），`BAZI_MATERIAL_VERSION` → 2.5.0。版本摘要代碼隨之改變。`CALENDAR_RULE_VERSION` 與 001 程式都不動。
 
 **理由**：001 已提供全部所需資料（節區間含中氣、立春年柱、真實分鐘），不需擴充 001 介面，也不在八字層重算曆法（憲法 VIII）。
@@ -515,8 +516,9 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 **決策**：
 
-- 實作任何第十六輪程式之前，先用目前 `main` 的程式對 SC-003 的 520 組輸入與 14 份頁面 fixture 的輸入各跑一次，把正規化 JSON 的 SHA-256 存成 `backend/tests/reference/fixtures/bazi_round15_baseline.json`，並記錄產生時的 commit。
-- 比對時先移除：`meta.bazi_rule_version`、`meta.material_version`、`meta.bazi_version_summary_code`、新欄位 `auxiliary_pillars` 與 `true_solar_time_comparison`，以及 `undetermined_fields`、`bazi_affected_fields` 中以 `/auxiliary_pillars` 開頭的項目。其餘內容與次序必須逐位元組相同。
+- 實作任何第十六輪程式之前，先用 `main` 的 `c364dec` 版程式對 SC-003 的 520 組輸入與 14 份頁面 fixture 的輸入各跑一次，存成 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。每組記錄識別碼、請求本文與正規化 JSON 的 SHA-256，檔頭記錄 commit。
+- 產生腳本在 `backend/src/` 與 `c364dec` 內容不同，或基準檔已存在時拒絕執行。測試以基準檔本身為輸入來源，斷言恰為 534 組且 commit 為 `c364dec`。
+- 比對時先移除：`meta.bazi_rule_version`、`meta.material_version`、`meta.bazi_version_summary_code`、`meta.settings_applied` 的兩項新固定設定、新欄位 `auxiliary_pillars` 與 `true_solar_time_comparison`，以及 `undetermined_fields`、`bazi_affected_fields` 中以 `/auxiliary_pillars` 開頭的項目。其餘內容與次序必須逐位元組相同。
 - `is_partial` 依定義是「`undetermined_fields` 有任何項目」。移除新項目後重新判斷，再與舊值比對；只有「新項目是唯一的不可判定項目」時，新舊值才可能不同。
 - 基準是系統自身輸出，只作回歸，不當作正確性的依據（憲法 V；比照 R-14）。
 
@@ -527,10 +529,14 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 **決策**：
 
 - **四柱表**：`PillarsTable` 增加兩個選用欄「當步大運」「流年」，資料取自後端 `DayunStep` 與 `LiunianEntry`（干支、天干十神、藏干與十神）。長生、納音、空亡、神煞後端沒有提供，儲存格顯示「—」，`MUST NOT` 由前端推算。
-- **預設選擇**（只選顯示範圍，FR-062 的 `MAY`）：以裝置日期的西元年找流年；該年只有一段時取其所屬大運，有多段時取包含裝置當地日期的那一段。童限顯示「童限」、歸屬未定顯示「歸屬未定」，都不代選大運。該年不在流年範圍時，選第一步大運與該步第一年。
-- **大運 10 步**直接列出，不提供步數切換；選一步即把流年清單限於該步年份，並改選該步的第一年（目前流年仍在範圍內時不變）。
+- **預設選擇**（只選顯示範圍，FR-062 的 `MAY`）：以裝置日期的西元年找流年；該年只有一段時取其所屬大運，有多段時取包含裝置當地日期的那一段。該段屬童限時選「童限」；歸屬未定時選「全部」，不代選大運。該年不在流年範圍時，選「全部」與第一年。
+- **大運 10 步**直接列出，不提供步數切換；另有「全部」與「童限」兩個選項，所以流年範圍內任一年都選得到（FR-062）。
+  - 選一步或童限時，流年清單只列任一分段（含歸屬未定的兩種可能）屬於它的年份；換運年因此同時出現在前後兩步。第 10 步結束的那一年列在第 10 步。「全部」列出所有年份。
+  - 目前選定的流年仍在清單內時不變，否則改選清單第一年。
+  - 四柱表的大運欄：選一步時顯示該步；選「童限」顯示「童限」；選「全部」時顯示選定流年的所屬大運，該年有多段時顯示「此年換運」，歸屬未定時顯示「歸屬未定」。
+- **候選命盤**：兩張共用同一組選擇（與現行 store、測試相同）。兩張的年份清單各依自己的分段產生；選定流年不在某一張的清單時，該張仍列出並顯示該年，所屬大運照該張的後端資料
 - **收合**：`<details>`「進階資料」預設收合，用原生元素，鍵盤與螢幕閱讀器不需額外處理。內含通根、十神透藏狀態、從格與化氣判定、神煞依據、採用設定、版本摘要。收合狀態不保存。
-- **哪些旗標不得收合**由後端資料決定：`bazi_affected_fields` 非空的旗標顯示在命盤上方，空清單的放進階資料。`TRUE_SOLAR_TIME_SENSITIVE` 一律由真太陽時對照區塊呈現，不重複列出。限制說明除 `HISTORICAL_TZ_DATA_BASIS` 外都直接顯示。
+- **哪些旗標不得收合**由後端資料決定：`bazi_affected_fields` 非空的旗標顯示在命盤上方，空清單的放進階資料。`TRUE_SOLAR_TIME_SENSITIVE` 會改變任何一柱時由真太陽時對照區塊呈現（含受影響欄位）；清單為空時同樣放進階資料。限制說明除 `HISTORICAL_TZ_DATA_BASIS` 外都直接顯示。
 - **「沒有出現」**：加權值與出現次數皆為 0 的十神顯示此文字。
 
 **理由**：後端已判定哪些旗標會影響八字欄位，前端不必另寫一份名單。
@@ -553,7 +559,9 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 - 回應增加 `true_solar_time_comparison`。只在 001 回傳 `TRUE_SOLAR_TIME_SENSITIVE` 時，`BaziService` 以同一輸入、只把 `true_solar_time` 反轉，再呼叫一次 001 `resolve_birth_moment`，取兩次結果的 `shichen`。
 - 兩側都是 001 的 `ShichenResult`，八字層不計算經度差或均時差。
-- 頁面比較 `shichen` 與日期的差異組成固定句型；兩側時辰相同而日期不同時（跨午夜），改說日期不同。切換沿用既有的 `switchSettings`，整張重算。
+- 哪幾柱會不同，取自該旗標 `bazi_affected_fields` 中的 `/pillars/{year,day,hour}`，頁面不比較、不推論。清單為空時（預設設定下早子時與前一日晚子時的四柱相同）不顯示對照區塊。
+- `calendar.moment.is_dst` 為真時，未校正的一側稱「扣掉夏令時間後的時間」。
+- **設定只有一份**：表單的曆法與八字設定移到 `chart` store 的 `formSettings`，`BirthForm`、`AdvancedSettings` 與對照按鈕都讀寫它。按鈕只改 `true_solar_time`，再以整組設定呼叫 `switchSettings`，所以其他設定不會遺失，表單也同步。
 
 **理由**：001 的旗標只說「會不同」，沒有另一種設定的時辰；前端不得自行計算（FR-055）。只在有旗標時多算一次，其他請求不受影響。
 

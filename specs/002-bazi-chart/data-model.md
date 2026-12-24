@@ -306,15 +306,17 @@
 | `xueren_method` | `month_branch_common`、`year_branch_xingxue` | 血刃查法：月支通行版／年支版（《星學大成》卷三） | 只在 `extended` |
 | `tiande_zhongyue` | `swap_branch`、`not_taken` | 天德四仲月取法：換支版／不取天德 | 月支為卯午酉子時 |
 
-2 項固定設定（只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
+4 項固定設定（只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
 
 | 名稱 | 唯一允許值 | 意義 |
 |---|---|---|
 | `xiaoyun` | `not_shown` | 小運：不顯示（本 Feature 不計算小運） |
 | `fuyin_scope` | `natal_included` | 伏吟範圍：含原局伏吟；原局伏吟、支伏吟、行運伏吟、歲運並臨一律分欄 |
+| `palace_month_change` | `zhongqi` | 命宮、身宮以中氣換月（第十六輪；素材 §6.9） |
+| `tai_yuan_method` | `month_pillar` | 胎元取月干進一、月支進三（第十六輪；素材 §6.9） |
 
 - 不受理的名稱（例：`dayun_display_steps`、`strength_rule_version`、`ciguan_method`）一律為未知名稱（FR-040 第 3 點）。學堂「只看支放寬版」、詞館「日干臨官支」等口徑不是允許值。
-- 未提供或 `null` 採預設；回傳的 `settings_applied` 一律為完整 15 項（FR-041）。不作用的設定照常記錄（FR-040 末段）。
+- 未提供或 `null` 採預設；回傳的 `settings_applied` 一律為完整 17 項（第十五輪以前 15 項；FR-041）。不作用的設定照常記錄（FR-040 末段）。
 
 ### 1.19 錯誤碼 `BaziErrorCode`（FR-050）
 
@@ -343,7 +345,7 @@
 
 ### 2.2 `BaziRuleSettings`（採用設定，FR-040、FR-041）
 
-完整 15 項（§1.18），全部為非 null 的代碼字串。附於 `BaziMeta.settings_applied`。
+完整 17 項（§1.18），全部為非 null 的代碼字串。附於 `BaziMeta.settings_applied`。
 
 ### 2.3 `BaziMeta`（命盤中繼資料，FR-041、FR-049）
 
@@ -351,7 +353,7 @@
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
 | `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`） | FR-042 |
-| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（15 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
+| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（17 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
 | `material_version` | `str`（第十六輪起 `2.5.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
@@ -899,7 +901,7 @@
 |---|---|---|---|---|---|---|---|
 | `/auxiliary_pillars/tai_yuan` | － | O | － | － | － | － | FR-070；素材 §6.9 |
 | `/auxiliary_pillars/tai_xi` | － | － | O | － | － | － | FR-070；素材 §6.9 |
-| `/auxiliary_pillars/palaces` | － | － | － | O | － | O | FR-071。時支、立春界定的年干。M、J 標「－」：Q 在節交接兩側恆等，見 R-23 |
+| `/auxiliary_pillars/palaces` | － | － | － | O | － | O | FR-071。時支、立春界定的年干。M、J 標「－」：Q 在節交接兩側恆等，見 R-23。只指干支；`basis` 內的中氣會換成下一個，屬證據，不列為受影響欄位 |
 
 #### 2.26.4 具名依賴集合與 `deps(field, ctx)`
 
@@ -1098,7 +1100,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
 
-第十六輪起：`selected_dayun_step`（`1`～`10` \| `null`）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。只影響顯示，不送往後端、不保存。
+第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤兩張共用同一組。只影響顯示，不送往後端、不保存。
 
 ### 2.30 `AuxiliaryPillars`（胎元、胎息、命宮、身宮；第十六輪，FR-070～FR-073；research R-23）
 
@@ -1137,7 +1139,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.31 `TrueSolarTimeComparison`（第十六輪，FR-073；research R-27）
 
-`uncorrected`、`corrected`，各為 001 `ShichenResult`。與 `meta`、`calendar` 採用的設定無關，兩側的意義固定。
+`uncorrected`、`corrected`，各為 001 `ShichenResult`。`uncorrected` 以當地標準時間判定；夏令時間期間與手錶讀數不同，頁面用語見 contracts/ui-simplified-page.md §4。與 `meta`、`calendar` 採用的設定無關，兩側的意義固定。
 
 ### 2.32 前端：`Place`（出生地清單，第十六輪，FR-056；research R-26）
 
