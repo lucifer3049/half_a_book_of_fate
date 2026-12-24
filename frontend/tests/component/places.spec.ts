@@ -146,6 +146,17 @@ describe('縣市與城市同一個清單（T236；FR-056；契約 §5）', () =>
     expect(search(query)).toEqual([name]);
   });
 
+  it.each([
+    ['New York', '紐約（美國）'],
+    ['newyork', '紐約（美國）'],
+    ['new_york', '紐約（美國）'],
+    ['los angeles', '洛杉磯（美國）'],
+    ['America/Los Angeles', '洛杉磯（美國）'],
+    ['hong kong', '香港'],
+  ])('英文城市名不分空格與底線：「%s」找得到%s（CODE17-007）', (query, name) => {
+    expect(search(query)).toEqual([name]);
+  });
+
   it('城市帶時區，沒有經度', () => {
     expect(searchBirthPlaces('東京', CITIES)).toMatchObject([
       { timezone: 'Asia/Tokyo', longitude: null },

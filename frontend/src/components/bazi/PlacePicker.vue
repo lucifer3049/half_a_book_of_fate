@@ -17,7 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 使用者選定（可能是同一個地點）或取消選定；null 表示輸入的文字不再是清單中的地點。 */
   change: [place: Place | null, previous: Place | null];
-  /** 離開欄位時，代為選回上一次選定的同一個地點；使用者改過的經度要保留。 */
+  /** 由輸入的文字選回上一次選定的同一個地點；使用者改過的經度要保留。 */
   restore: [place: Place];
 }>();
 
@@ -50,7 +50,19 @@ function setSelected(place: Place | null): void {
 function onQuery(text: string): void {
   query.value = text;
   const place = findPlace(text) ?? null;
-  if (place?.id !== selected.value?.id) setSelected(place);
+  if (place) adoptTyped(place);
+  else if (selected.value) setSelected(null);
+}
+
+/** 採用由文字認出的地點：換了地點就等同明確選擇，同一個地點則保留使用者改過的經度。 */
+function adoptTyped(place: Place): void {
+  if (place.id === selected.value?.id) return;
+  if (place.id !== lastSelected?.id) {
+    setSelected(place);
+    return;
+  }
+  selected.value = place;
+  emit('restore', place);
 }
 
 function onSelect(id: string): void {
@@ -60,7 +72,7 @@ function onSelect(id: string): void {
   setSelected(place);
 }
 
-/** 離開欄位或送出時，認得出打的是哪個地點就採用它。換了地點就等同明確選擇。 */
+/** 離開欄位或送出時，認得出打的是哪個地點就採用它。 */
 function settle(): void {
   if (query.value.trim() === '') {
     lastSelected = null;
@@ -69,13 +81,7 @@ function settle(): void {
   const place = recognizeBirthPlace(query.value, props.cities);
   if (!place) return;
   query.value = place.name;
-  if (place.id === selected.value?.id) return;
-  if (place.id !== lastSelected?.id) {
-    setSelected(place);
-    return;
-  }
-  selected.value = place;
-  emit('restore', place);
+  adoptTyped(place);
 }
 
 /** 按 Enter 送出時還沒離開欄位，由表單先呼叫 `settle`。 */

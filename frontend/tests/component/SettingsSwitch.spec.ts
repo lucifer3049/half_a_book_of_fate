@@ -190,7 +190,7 @@ describe('切換設定重新排盤（US7 #10）', () => {
     expect(sent[0]!.body.longitude).toBeNull();
     await chooseOption(wrapper, 'true_solar_time', 'on');
     await must(wrapper, '#birth-longitude').setValue('139.7');
-    await must(wrapper, '#birth-longitude').trigger('blur');
+    (must(wrapper, '#birth-longitude').element as HTMLInputElement).blur();
     const { body } = request(1);
     expect(body.calendar_settings?.true_solar_time).toBe('on');
     expect(body.longitude).toBe(139.7);

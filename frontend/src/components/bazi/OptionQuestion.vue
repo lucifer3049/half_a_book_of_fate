@@ -15,6 +15,7 @@ const props = defineProps<{
   setting: string;
   title: string;
   why: string;
+  /** 第一個是預設。 */
   options: readonly QuestionOption[];
   value: string;
   /** 不用選的原因；null 表示照常顯示。 */
@@ -34,7 +35,7 @@ const emit = defineEmits<{ choose: [value: string] }>();
     <p v-if="props.skipReason" class="note" data-testid="option-skip">{{ props.skipReason }}</p>
     <template v-else>
       <p :id="`option-${props.setting}-why`" class="note">{{ props.why }}</p>
-      <label v-for="option in props.options" :key="option.value" class="option">
+      <label v-for="(option, index) in props.options" :key="option.value" class="option">
         <input
           type="radio"
           :name="props.setting"
@@ -42,7 +43,7 @@ const emit = defineEmits<{ choose: [value: string] }>();
           :checked="option.value === props.value"
           @change="emit('choose', option.value)"
         />
-        <b>{{ option.label }}</b>
+        <b>{{ option.label }} <span v-if="index === 0" class="default">預設</span></b>
         <small>{{ option.note }}</small>
       </label>
     </template>
@@ -111,6 +112,13 @@ const emit = defineEmits<{ choose: [value: string] }>();
 .option small {
   font-size: 13px;
   line-height: 1.55;
+  color: var(--muted);
+}
+
+.option .default {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--muted);
 }
 

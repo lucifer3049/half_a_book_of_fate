@@ -199,6 +199,15 @@ describe('PlacePicker（T207、T236；FR-056）', () => {
       expect(await submitted(wrapper)).toMatchObject({ timezone: 'Asia/Taipei', longitude: 119 });
     });
 
+    it('刪成「台」再打完「台中市」：保留手動改的經度（CODE17-006）', async () => {
+      const wrapper = await formWithManualEdits();
+      await search(wrapper, '台');
+      await typeAndLeave(wrapper, '台中市');
+      expect(summary(wrapper)).toContain('台中市');
+      expect(valueOf(wrapper, '#birth-longitude')).toBe('119');
+      expect(await submitted(wrapper)).toMatchObject({ timezone: 'Asia/Taipei', longitude: 119 });
+    });
+
     it('輸入「高雄」離開，自動選定另一個地點：換成高雄市的經度（CODE16-008）', async () => {
       const wrapper = await formWithManualEdits();
       await typeAndLeave(wrapper, '高雄');

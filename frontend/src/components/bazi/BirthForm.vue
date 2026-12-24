@@ -246,6 +246,12 @@ function longitudeError(): string | null {
   return isSolarChosen.value ? '請填經度。' : null;
 }
 
+/** 離開經度欄時，讀不懂的內容不等送出就說明。 */
+function showLongitudeError(): void {
+  const problem = longitudeError();
+  if (problem) localErrors.longitude = problem;
+}
+
 /** 一次列出所有要補的欄位；日期、時刻是否成立由後端判定。 */
 function findErrors(): Partial<Record<BirthFormField, string>> {
   const errors: Partial<Record<BirthFormField, string>> = {};
@@ -404,6 +410,7 @@ defineExpose({ longitude, isBirthDataChanged });
       :facts="facts"
       :place="place"
       :errors="optionsErrors"
+      @invalid-longitude="showLongitudeError"
     />
 
     <p class="privacy">出生資料僅用於本次排盤計算，不會被保存、記錄或寫入網址。</p>

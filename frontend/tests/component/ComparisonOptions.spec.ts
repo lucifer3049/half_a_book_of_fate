@@ -37,6 +37,8 @@ let wrapper: VueWrapper;
 let bodies: BaziChartRequest[];
 /** 設為 true 時，請求停在載入中，由 `release` 放行。 */
 let isHeld: boolean;
+/** 設為 true 時，請求以網路錯誤結束。 */
+let isOffline: boolean;
 let release: () => Promise<void>;
 
 beforeEach(() => {
@@ -44,6 +46,7 @@ beforeEach(() => {
   setActivePinia(pinia);
   bodies = [];
   isHeld = false;
+  isOffline = false;
   const waiting: (() => void)[] = [];
   release = async () => {
     for (const respond of waiting.splice(0)) respond();
@@ -54,6 +57,7 @@ beforeEach(() => {
     vi.fn<typeof fetch>(async (_url, init) => {
       bodies.push(JSON.parse(String(init?.body)) as BaziChartRequest);
       if (isHeld) await new Promise<void>((resolve) => waiting.push(resolve));
+      if (isOffline) throw new TypeError('Failed to fetch');
       return new Response(JSON.stringify(loadFixture('bazi-18-1-default')), { status: 200 });
     }),
   );
@@ -93,6 +97,22 @@ function note(): string {
   return must(wrapper, NOTE).text();
 }
 
+async function leaveLongitude(text: string): Promise<void> {
+  const field = must(wrapper, LONGITUDE);
+  (field.element as HTMLInputElement).focus();
+  await field.setValue(text);
+  (field.element as HTMLInputElement).blur();
+  await flushPromises();
+}
+
+/** 在經度欄按 Enter；回傳有沒有攔下表單送出（jsdom 不會自己送出）。 */
+async function pressEnterInLongitude(): Promise<boolean> {
+  const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  must(wrapper, LONGITUDE).element.dispatchEvent(event);
+  await flushPromises();
+  return event.defaultPrevented;
+}
+
 function solarTimes(): unknown[] {
   return bodies.map((body) => body.calendar_settings?.true_solar_time);
 }
@@ -112,7 +132,7 @@ describe('四題（契約 §6、§6.1）', () => {
       title: '出生時間要換成太陽時間嗎？',
       why: '手錶是同一個時區共用的時間，太陽時間則依出生地微調。在台灣通常差二十幾分鐘以內；1945年以前或夏令時間出生的人，可能差一小時以上。會改變四柱時，命盤上方會主動告訴你。',
       options: [
-        ['off', '不換多數網站的做法；夏令時間會先扣掉'],
+        ['off', '不換預設多數網站的做法；夏令時間會先扣掉'],
         ['on', '換成太陽時間時辰可能因此不同'],
       ],
     },
@@ -121,7 +141,7 @@ describe('四題（契約 §6、§6.1）', () => {
       title: '晚上11點到12點出生，算哪一天？',
       why: '傳統的一天從晚上11點開始，所以有兩種算法。夏令時間期間出生的人要先減一小時再看，例如半夜0:30算晚上11:30。',
       options: [
-        ['advance', '算隔天日柱用隔天的'],
+        ['advance', '算隔天預設日柱用隔天的'],
         ['no_advance', '算當天日柱用當天的'],
       ],
     },
@@ -130,7 +150,7 @@ describe('四題（契約 §6、§6.1）', () => {
       title: '新的一年從哪天開始？',
       why: '只影響一、二月前後出生的人，年柱可能差一年；年柱不同時，大運的方向也會相反。',
       options: [
-        ['lichun', '立春，約2月4日八字常見的算法'],
+        ['lichun', '立春，約2月4日預設八字常見的算法'],
         ['lunar_new_year', '農曆正月初一和一般說的生肖年相同'],
       ],
     },
@@ -139,7 +159,7 @@ describe('四題（契約 §6、§6.1）', () => {
       title: '神煞要列多少？',
       why: '神煞是傳統的象徵標記，例如桃花、驛馬。只是多列或少列，不影響命盤其他部分。',
       options: [
-        ['core', '列常用的20種'],
+        ['core', '列常用的預設20種'],
         ['extended', '多列一些加上較少見的，例如學堂、流霞'],
       ],
     },
@@ -159,6 +179,12 @@ describe('四題（契約 §6、§6.1）', () => {
       true,
       false,
     ]);
+  });
+
+  it('改選之後，「預設」仍標在原來的選項（CODE17-001）', async () => {
+    await choose('year_boundary', 'lunar_new_year');
+    const labels = question('year_boundary').findAll('label.option');
+    expect(labels.map((label) => label.text().includes('預設'))).toEqual([true, false]);
   });
 
   it('四題的次序', () => {
@@ -424,6 +450,80 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       expect(note()).toBe('填好經度後就會換算。');
     });
 
+    it('打到一半切換視窗：焦點還在欄位，不換算；填完離開才送出一次（CODE17-002）', async () => {
+      const field = must(wrapper, LONGITUDE);
+      await field.setValue('13');
+      expect(document.activeElement).toBe(field.element);
+      field.element.dispatchEvent(new FocusEvent('blur'));
+      await flushPromises();
+      expect(bodies).toHaveLength(1);
+      expect(note()).toBe('填好經度後就會換算。');
+
+      await leaveLongitude('139.7');
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toMatchObject({ longitude: 139.7 });
+    });
+
+    it.each(['1397', '-181', '180.01'])(
+      '經度「%s」超出範圍就離開：在欄位說明，不送出，命盤還在（CODE17-004）',
+      async (text) => {
+        await leaveLongitude(text);
+        expect(bodies).toHaveLength(1);
+        expect(must(wrapper, '#birth-longitude-error').text()).toBe('請輸入有效的數值經度。');
+        expect(note()).toBe('填好經度後就會換算。');
+        must(wrapper, '.chart-view');
+
+        await leaveLongitude('139.7');
+        expect(wrapper.find('#birth-longitude-error').exists()).toBe(false);
+        expect(bodies).toHaveLength(2);
+      },
+    );
+
+    it('經度超出範圍時按 Enter：由表單說明錯誤，不送出（CODE17-004）', async () => {
+      await must(wrapper, LONGITUDE).setValue('1397');
+      expect(await pressEnterInLongitude()).toBe(false);
+      await submitForm(wrapper);
+      await flushPromises();
+      expect(bodies).toHaveLength(1);
+      expect(must(wrapper, '#birth-longitude-error').text()).toBe('請輸入有效的數值經度。');
+      must(wrapper, '.chart-view');
+    });
+
+    it.each([180, -180])('經度 %i 在範圍內：照常換算（CODE17-004）', async (value) => {
+      await leaveLongitude(String(value));
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toMatchObject({ longitude: value });
+    });
+
+    it('等待期間重排失敗：不承諾換算；填好按一次 Enter 就由表單送出（CODE17-005）', async () => {
+      isOffline = true;
+      await choose('shensha_set', 'extended');
+      expect(bodies).toHaveLength(2);
+      expect(wrapper.find('.chart-view').exists()).toBe(false);
+      expect(note()).toBe('按「排出八字」後換算。');
+
+      isOffline = false;
+      await must(wrapper, LONGITUDE).setValue('139.7');
+      expect(await pressEnterInLongitude()).toBe(false);
+      await submitForm(wrapper);
+      await flushPromises();
+      expect(bodies).toHaveLength(3);
+      expect(bodies[2]).toMatchObject({ longitude: 139.7 });
+      expect(solarTimes()).toEqual(['off', 'off', 'on']);
+      expect(note()).toBe('');
+    });
+
+    it('重排失敗期間已填好經度，之後命盤回來：指引按「排出八字」（CODE17-005）', async () => {
+      isOffline = true;
+      await choose('shensha_set', 'extended');
+      await leaveLongitude('139.7');
+      isOffline = false;
+      await choose('shensha_set', 'core');
+      must(wrapper, '.chart-view');
+      expect(solarTimes()).toEqual(['off', 'off', 'off']);
+      expect(note()).toBe('按「排出八字」後換算。');
+    });
+
     it('焦點移到「排出八字」：不先單獨換算，由表單送出一次', async () => {
       await must(wrapper, LONGITUDE).setValue('139.7');
       (must(wrapper, 'button[type="submit"]').element as HTMLButtonElement).focus();
@@ -545,6 +645,54 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
     await submitForm(wrapper);
     expect(bodies).toHaveLength(2);
     expect(must(wrapper, '#birth-longitude-error').text()).toContain('請填經度');
+  });
+
+  describe('已採用後修改經度（CODE17-003）', () => {
+    const MODIFIED = '經度已修改，請按「排出八字」。';
+
+    beforeEach(async () => {
+      await submitBirth(TAICHUNG);
+      await choose('true_solar_time', 'on');
+    });
+
+    it('不送出，附註要按「排出八字」；送出後附註消失', async () => {
+      expect(note()).toBe('');
+      await leaveLongitude('121');
+      expect(bodies).toHaveLength(2);
+      expect(note()).toBe(MODIFIED);
+
+      await choose('shensha_set', 'extended');
+      expect(bodies[2]).toMatchObject({ longitude: 120.68 });
+      expect(note()).toBe(MODIFIED);
+
+      await submitForm(wrapper);
+      await flushPromises();
+      expect(bodies[3]).toMatchObject({ longitude: 121 });
+      expect(note()).toBe('');
+    });
+
+    it('改回上次送出的值（寫法不同也算相同）：附註消失', async () => {
+      await leaveLongitude('121');
+      expect(note()).toBe(MODIFIED);
+      await leaveLongitude('120.680');
+      expect(note()).toBe('');
+    });
+
+    it('改選「不換」後經度不影響命盤：沒有附註', async () => {
+      await leaveLongitude('121');
+      expect(note()).toBe(MODIFIED);
+      await choose('true_solar_time', 'off');
+      expect(note()).toBe('');
+    });
+
+    it('改成無效的經度：只顯示欄位錯誤，不要求按「排出八字」', async () => {
+      await leaveLongitude('121');
+      expect(note()).toBe(MODIFIED);
+      await leaveLongitude('1397');
+      expect(must(wrapper, '#birth-longitude-error').text()).toBe('請輸入有效的數值經度。');
+      expect(note()).toBe('');
+      expect(bodies).toHaveLength(2);
+    });
   });
 
   it('已採用後改回「不換」：送出一次', async () => {

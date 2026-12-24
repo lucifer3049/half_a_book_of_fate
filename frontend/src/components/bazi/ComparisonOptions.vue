@@ -76,6 +76,11 @@ const props = defineProps<{
   errors: Partial<Record<OptionsField, string | undefined>>;
 }>();
 
+const emit = defineEmits<{
+  /** 離開經度欄，內容不是有效的經度；空白不算。 */
+  invalidLongitude: [];
+}>();
+
 const longitudeText = defineModel<string>('longitudeText', { required: true });
 
 const chart = useChartStore();
@@ -136,13 +141,29 @@ const longitudeHint = computed(() => {
     : `已帶入${props.place.name}的代表值，知道更準的可以改。`;
 });
 
-/** 選了太陽時間而還沒生效時，說明何時會換算。 */
+/** 已採用太陽時間，而表單的經度與命盤用的不同。無效的經度已有欄位錯誤時，不再要求送出。 */
+const isLongitudeModified = computed(() => {
+  if (!chart.formSettings.true_solar_time || !chart.latestRequest) return false;
+  if (longitude.value === null && props.errors.longitude) return false;
+  return longitude.value !== chart.latestRequest.longitude;
+});
+
+/** 經度填好並離開欄位時會自動換算；沒有命盤，或已經離開而沒有換算時不會。 */
+const willConvert = computed(
+  () =>
+    chart.isAwaitingLongitude &&
+    chart.response !== null &&
+    (longitude.value === null || isLongitudeFocused.value),
+);
+
+/** 太陽時間或新的經度還沒生效時，說明何時會換算。 */
 const solarNote = computed(() => {
+  if (isLongitudeModified.value) return '經度已修改，請按「排出八字」。';
   if (!chart.isSolarPending) return '';
   if (chart.response && !chart.isLatestBirthData(props.birth)) {
     return '出生資料已修改，請按「排出八字」。';
   }
-  if (chart.isAwaitingLongitude) return '填好經度後就會換算。';
+  if (willConvert.value) return '填好經度後就會換算。';
   return chart.latestRequest && !chart.isLoading ? '按「排出八字」後換算。' : '';
 });
 
@@ -157,9 +178,9 @@ async function onSolarTime(value: string): Promise<void> {
   focusControl('#birth-longitude');
 }
 
-/** 等待經度時，填好了就換算；回傳有沒有換算。 */
+/** 等待經度時，填好了就換算；回傳有沒有換算。沒有命盤時由表單送出。 */
 function convertWithLongitude(): boolean {
-  const isReady = chart.isAwaitingLongitude && longitude.value !== null;
+  const isReady = chart.isAwaitingLongitude && chart.response && longitude.value !== null;
   if (!isReady || !chart.isLatestBirthData(props.birth)) return false;
   void chart.chooseSolarTime(props.birth, longitude.value);
   return true;
@@ -171,12 +192,16 @@ function onLongitudeEnter(event: KeyboardEvent): void {
 }
 
 function onLongitudeBlur(event: FocusEvent): void {
+  // 切到別的視窗時也會觸發，但焦點仍在原處，經度可能只打到一半。
+  if (event.target === document.activeElement) return;
   isLongitudeFocused.value = false;
   const next = event.relatedTarget as Element | null;
   // 有的瀏覽器按下按鈕時不移動焦點，另看哪個控制項正被按著。
   const isDecidedElsewhere =
     next?.matches(CONVERSION_DECIDERS) || document.querySelector(`${CONVERSION_DECIDERS}:active`);
-  if (!isDecidedElsewhere) convertWithLongitude();
+  if (isDecidedElsewhere) return;
+  if (longitude.value === null && longitudeText.value.trim() !== '') emit('invalidLongitude');
+  convertWithLongitude();
 }
 
 function choose(setting: 'late_zi_day' | 'year_boundary' | 'shensha_set', value: string): void {
