@@ -212,3 +212,34 @@ CODE-003（兩處重複的錯誤轉換）在合併後整理，見 [tasks.md](tas
 - 出生地清單只有台灣 22 縣市；其他地點要在專業設定選時區並填經度。
 - 輸入農曆生日時沒有民國年提示（規格只要求國曆）。
 - 沒有在 Firefox、Safari、實體手機或螢幕閱讀器測試。200% 縮放以 640 px 視窗模擬。
+
+## 12. 第十七輪：好填的表單與白話對照選項（2026-12-25）
+
+### 12.1 檢查
+
+主 session 在實作完成後重跑：
+
+| 指令 | 結果 |
+|---|---|
+| `pytest`（後端預設四層，含新增的 `test_bazi_option_relevance.py`） | 7,309 passed，1 skipped，7 deselected（perf、exhaustive） |
+| `ruff check`、`ruff format --check`、`pyright` | 通過；0 errors |
+| `corepack pnpm typecheck`、`lint`、`format:check`、`build` | exit 0 |
+| `corepack pnpm test` | 1,183 passed（38 檔） |
+| E2E | 84 passed；以暫時設定檔在 8100、4273 埠執行（8000、4173 供負責人使用），其餘與正式設定相同，執行後刪除 |
+
+- 後端程式碼、API 契約與依賴沒有變更，所以沒有重跑 exhaustive、perf 與依賴稽核。`gen:api` 由實作者比對，沒有差異。
+
+### 12.2 成功標準
+
+| SC | 證據 | 結果 |
+|---|---|---|
+| SC-015 | `frontend/tests/component/`（1,183） | 通過 |
+| SC-016、SC-018～SC-021 | E2E（84） | 通過 |
+| SC-017 | `e2e/a11y.spec.ts`：收合與兩層展開各掃描 | 自動化部分通過；**NVDA 尚未執行（T245）** |
+| SC-024 | `e2e/simplified.spec.ts` | 通過 |
+| SC-025 | `component/birthDate.spec.ts`、`birthTime.spec.ts`、`BirthForm.spec.ts` | 通過 |
+| SC-026 | `integration/test_bazi_option_relevance.py`、`component/optionRelevance.spec.ts` | 通過 |
+
+### 12.3 走查（T243）
+
+依 quickstart §5.6 以真實後端操作六項，全部符合，沒有頁面錯誤。流派細項在「多列一些」時多出的三項沒有在走查中逐項核對，由 `ExpertSettings.spec.ts` 檢查。沒有在 Firefox、Safari、實體手機或螢幕閱讀器測試。
