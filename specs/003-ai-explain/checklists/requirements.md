@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- 尚餘 Q1（報告產生方式）、Q2（每月上限）、Q3（危機文案）待專案負責人決定。
+- Q1～Q3 已由專案負責人於 2026-12-25 定案。
 - 供應商名稱 Claude 是負責人的決定，不視為實作細節。
