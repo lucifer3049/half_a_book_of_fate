@@ -3,6 +3,7 @@
 - 任務：T183。日期：2026-12-23。分支：`002-phase10-polish`。
 - 原則：只記錄實際執行的指令與輸出。沒有執行或沒有完成的項目照實標示。
 - **合併**：PR #5 於 2026-12-23 合併到 `main`（T187），PR 與合併後 `main` 的 CI 全部通過。獨立審查（T184～T186）已完成，最終裁決見 [T186 報告](reviews/20261223-coordinator-claude.md)。
+- **第十六輪**（2026-12-24）：第 1～10 節是第十五輪以前的紀錄，保留原樣；第十六輪的結果見第 11 節。
 
 ## 1. 環境
 
@@ -155,3 +156,59 @@ CODE-003（兩處重複的錯誤轉換）在合併後整理，見 [tasks.md](tas
 - 前端映像的套件版本隨建置日期改變，基底映像由 digest 固定。
 - 沒有在 Firefox、Safari 確認瀏覽器是否會記住表單內容。
 - 只有 GitHub 能確認：`frontend-ci` 在 Ubuntu 的完整執行、exhaustive 在 CI 的耗時、CodeQL 的 TypeScript 分析。
+
+## 11. 第十六輪（輔助干支與簡化頁面，2026-12-24）
+
+分支 `002-phase14-verification`，最終程式 `4f1c384`。環境同第 1 節。尚未推送，也還沒有 CI 結果。
+
+### 11.1 關卡結果
+
+| 指令 | 結果 |
+|---|---|
+| `pytest tests/unit` | 4,907 passed、1 skipped |
+| `pytest tests/reference` | 1,565 passed、2 deselected |
+| `pytest tests/contract` | 446 passed |
+| `pytest tests/integration` | 383 passed |
+| `pytest -m exhaustive` | 兩項分開執行，皆 1 passed（282.97 秒、193.50 秒） |
+| `pytest -m perf tests/perf` | 5 passed（482 秒，其他檢查結束後單獨執行） |
+| `ruff check`、`ruff format --check`、`pyright` | exit 0 |
+| `corepack pnpm typecheck`、`lint`、`format:check`、`build` | exit 0 |
+| `corepack pnpm test` | 897 passed（34 檔） |
+| `corepack pnpm test:e2e` | 72 passed |
+| `corepack pnpm gen:api` 後比對 | 沒有差異 |
+
+- 後端四層合計 7,301 passed。略過的 1 項同第 2 節。
+- exhaustive 在 `c2ceeee` 執行；`backend/src` 自 `bc2efe4` 起沒有變更，所以沒有重跑。
+- 本輪沒有新增或更新依賴，鎖定檔與 `c364dec` 相同，所以沒有重跑第 8 節的依賴稽核。容器也沒有重建。
+
+### 11.2 成功標準
+
+| SC | 證據 | 結果 |
+|---|---|---|
+| SC-005 | `reference/test_bazi_dayun_reference.py`、`reference/test_bazi_settings_reference.py`，含在 11.1 的 `tests/reference` | 通過 |
+| SC-011 | `perf/test_bazi_latency.py`（2），p95：冷快取 633.33 ms、熱快取 288.49 ms。 帶真太陽時旗標的請求各 1,000 筆，p95：冷 431.4 ms、熱 68.2 ms（T222，另以腳本量測） | 通過 |
+| SC-015 | `frontend/tests/component/`（897，含 `requirements-map.spec.ts`） | 通過 |
+| SC-016 | `e2e/flows.spec.ts`（17） | 通過 |
+| SC-017 | `e2e/a11y.spec.ts`（12），收合與展開各掃描一次；獨立 QA 另以 axe 掃描 10 種狀態，0 項違規 | 自動化部分通過；**NVDA 尚未執行（T225）** |
+| SC-018 | `e2e/responsive.spec.ts`（17），含全部展開 | 通過 |
+| SC-019 | `e2e/privacy.spec.ts`（2），含地名不送出 | 通過 |
+| SC-020、SC-021 | `e2e/content-scan.spec.ts`（7），含展開後的內容 | 通過 |
+| SC-022 | `unit/bazi/test_auxiliary.py`、`test_auxiliary_partial.py`、`reference/test_bazi_auxiliary_reference.py`：P1–P6、古籍例、720 種組合對手推法、12 種中氣前後各一分鐘；288 組未過中氣的合成輸入與 `lunar_python` 1.5.0（壽星萬年曆）相同 | 通過，限制見 11.4 |
+| SC-023 | `integration/test_bazi_round15_baseline.py`：534 組（520＋14）與 `c364dec` 的輸出相同，另驗真實 `is_partial` | 通過 |
+| SC-024 | `e2e/simplified.spec.ts`（17）、`component/PlacePicker.spec.ts`、`places.spec.ts` | 通過 |
+
+- SC-023 的基準是系統自身的輸出，只證明舊欄位沒有改變，不證明正確性。主 session 另以 `c364dec` 的原始碼重新產生一次，檔案逐位元組相同。
+
+### 11.3 人工走查與獨立審查
+
+- **走查（T224）**：依 quickstart §5.5 以真實後端操作七項，全部符合。走查在 T227a 之前進行；之後改動的行為由 E2E 與 QA 在實際頁面重測。
+- **設計審查（T188、T189）**：首輪 FAIL，修正後 PASS WITH WARNINGS。
+- **實作審查（T227）**：code 與 qa 兩位審查者各做首輪、複審、最終確認，皆 PASS WITH WARNINGS，沒有 P0、P1。QA 自行推算核對約 2,500 筆合成請求，沒有不符。最後三項 P3 在 `4f1c384` 修正，由主 session 核對，沒有再送獨立審查。
+
+### 11.4 已知限制
+
+- **身宮古法，以及已過中氣後的命宮與身宮，沒有開源實作可以比對**。這些結果只由手推法、素材案例與古籍例驗證。
+- 縣市經度是縣市政府所在地的代表值。採用太陽時間時，縣市內的位置差異可能改變時柱；頁面有說明，也可以自行填寫經度。
+- 出生地清單只有台灣 22 縣市；其他地點要在專業設定選時區並填經度。
+- 輸入農曆生日時沒有民國年提示（規格只要求國曆）。
+- 沒有在 Firefox、Safari、實體手機或螢幕閱讀器測試。200% 縮放以 640 px 視窗模擬。
