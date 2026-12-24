@@ -6,7 +6,7 @@
 |---|---|---|
 | `Fact` | `id`、`category`、`candidate`、`params` | 由 002 命盤產生，語言中立。候選命盤的 `id` 加前綴，例如 `before.pillar.month.stem` |
 | `FactSheet` | `facts`、`undetermined`、`reference_date` | 外送內容的唯一來源 |
-| `Turn` | `role`（`user`、`assistant`）、`text` | 瀏覽器帶回，不可信；最多 6 則 |
+| `Turn` | `role`（`user`、`assistant`）、`text` | 瀏覽器帶回，不可信；最多 6 則。回答以佔位代碼格式帶回，後端重新驗證代碼 |
 | `Draft` | `kind`、`sections[{key, text}]`、`next_questions` | 供應商輸出，尚未檢查；`text` 以佔位代碼引用事實（R-04） |
 | `Answer` | 見 contract | 檢查通過後的結果 |
 
@@ -29,9 +29,12 @@
 
 ### 1.2 「目前」的定義
 
-- 基準時刻為後端可注入的時鐘，換算為該命盤時區後，與 002 流年、大運的分段比對。因此立春前仍算前一個干支年，與 002 一致。
+- 基準時刻為後端可注入的時鐘。
+- **流年**以立春時刻決定，立春時刻取自共用曆法層：早於當年立春時，「今年」為前一個西元年的那一筆。例：2027 年 1 月的「今年」是 2026 丙午，「明年」是 2027 丁未。002 的流年分段依西元年元旦裁切，`MUST NOT` 用來決定今年。
+- 立春之前，頁面附固定說明：「立春前仍算丙午年；命盤頁的 2027 丁未從立春開始」（年份與干支由系統填入）。
+- **大運**以基準時刻換算為命盤時區後，與 002 的大運分段比對。
 - `reference_date` 隨回應傳回，頁面顯示「以 YYYY-MM-DD 計」。
-- 換運年依當下所在的分段；歸屬未定的分段把兩種可能都列入並標為不可判定。
+- 大運在換運年依當下所在的分段；歸屬未定的分段把兩種可能都列入並標為不可判定。
 - 還沒起運、已超出第十步大運，或 002 沒有大運、流年時，不送該項並標為不可判定。
 
 ## 2. 設定
@@ -49,6 +52,8 @@
 | `ANTHROPIC_API_KEY` | 密鑰；不得出現在日誌或錯誤訊息 |
 | `HBOF_AI_MONTHLY_CAP_USD` | 預設 100 |
 | `HBOF_AI_HOURLY_CAP_USD` | 預設 10；不得大於每月上限 |
+| `HBOF_AI_RATE_PER_MINUTE`、`HBOF_AI_RATE_BURST` | 預設 60、20 |
+| `HBOF_AI_SOURCE_CONCURRENCY`、`HBOF_AI_TOTAL_CONCURRENCY`、`HBOF_AI_QUEUE_LIMIT` | 預設 4、16、16 |
 | `HBOF_DATABASE_URL` | 密鑰；未設定時 AI 停用，只有開發環境改用記憶體紀錄（R-11） |
 
 ## 3. 資料表
@@ -67,9 +72,9 @@
 
 `MUST NOT` 有問題、回答、命盤、IP 或同意紀錄的欄位。
 
-狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額；啟動時把上次中斷留下、超過 5 分鐘的 `reserved` 改為此狀態）、`released`（確定沒有送出）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。本小時花費以 `created_at` 所在的整點計算，算法相同。預扣以單一交易加月份鎖完成，同時檢查兩個上限。
+狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額；啟動時把上次中斷留下、超過 5 分鐘的 `reserved` 改為此狀態）、`released`（沒有送出，或供應商明確回錯且沒有用量）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。本小時花費以 `created_at` 所在的整點計算，算法相同。預扣以單一交易加月份鎖完成，同時檢查兩個上限。
 
-**`ai_settings`、`ai_settings_log`**（第二階段）：目前的供應商、模型、上限、啟用狀態；每次變更的時間、項目、前後值。後台設定存在時優先於環境變數，金鑰除外。
+**`ai_settings`、`ai_settings_log`**（第二階段）：目前的供應商、模型、每月與每小時上限、啟用狀態；每次變更的時間、項目、前後值。後台設定存在時優先於環境變數，金鑰除外。
 
 ## 4. 前端狀態
 
