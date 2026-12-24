@@ -21,6 +21,7 @@ from hbof.bazi.domain import models as domain
 from hbof.bazi.domain.codes import (
     AgeNoteCode,
     AttributionKind,
+    AuxiliaryPillarRule,
     BoundaryKind,
     ChildhoodGanzhiCode,
     ConditionSource,
@@ -78,6 +79,8 @@ from hbof.calendar.api.schemas import (
     LocalDateTime,
     LunarDateParts,
     RuleManifest,
+    ShichenResult,
+    SolarTerm,
     SolarTermCode,
     TimeInput,
 )
@@ -103,6 +106,14 @@ _NotShown = Annotated[
 _NatalIncluded = Annotated[
     Literal["natal_included"],
     WithJsonSchema({"type": "string", "enum": ["natal_included"]}),
+]
+_ZhongqiMonthChange = Annotated[
+    Literal["zhongqi"],
+    WithJsonSchema({"type": "string", "enum": ["zhongqi"]}),
+]
+_MonthPillarMethod = Annotated[
+    Literal["month_pillar"],
+    WithJsonSchema({"type": "string", "enum": ["month_pillar"]}),
 ]
 _BranchThreeHarmonyEnum = Annotated[
     Literal["BRANCH_THREE_HARMONY"],
@@ -140,10 +151,12 @@ class BaziRuleSettingsInput(BaseModel):
     tiande_zhongyue: str | None = None
     xiaoyun: str | None = None
     fuyin_scope: str | None = None
+    palace_month_change: str | None = None
+    tai_yuan_method: str | None = None
 
 
 class BaziRuleSettings(BaseModel):
-    """Resolved 15-field BaZi settings returned in `BaziMeta`."""
+    """Resolved 17-field BaZi settings returned in `BaziMeta`."""
 
     model_config = _RESPONSE
 
@@ -162,6 +175,8 @@ class BaziRuleSettings(BaseModel):
     tiande_zhongyue: Literal["swap_branch", "not_taken"]
     xiaoyun: _NotShown
     fuyin_scope: _NatalIncluded
+    palace_month_change: _ZhongqiMonthChange
+    tai_yuan_method: _MonthPillarMethod
 
     @classmethod
     def from_domain(cls, value: domain.BaziRuleSettings) -> Self:
@@ -182,6 +197,8 @@ class BaziRuleSettings(BaseModel):
                 "tiande_zhongyue": value.tiande_zhongyue.value,
                 "xiaoyun": value.xiaoyun.value,
                 "fuyin_scope": value.fuyin_scope.value,
+                "palace_month_change": value.palace_month_change.value,
+                "tai_yuan_method": value.tai_yuan_method.value,
             }
         )
 
@@ -1798,6 +1815,145 @@ class LiunianEntry(BaseModel):
 # --- Top-level chart, candidate, meta & response -------------------------------------
 
 
+class ChartCandidateTransition(BaseModel):
+    """The 001 `SolarTermTransition` fields plus the local clock time (CODE-001)."""
+
+    model_config = _RESPONSE
+
+    term_code: SolarTermCode
+    instant_utc: InstantUtc
+    clock_local: str
+    utc_offset: UtcOffset
+
+    @classmethod
+    def from_domain(cls, value: domain.TransitionInstant) -> Self:
+        clock = value.clock_local
+        return cls(
+            term_code=SolarTermCode(value.term_code.value),
+            instant_utc=InstantUtc.of(value.instant_utc),
+            clock_local=clock.isoformat(timespec="seconds"),
+            utc_offset=UtcOffset(f"{clock:%:z}"),
+        )
+
+
+class AuxiliaryPillar(BaseModel):
+    model_config = _RESPONSE
+
+    ganzhi: GanZhi
+    nayin: Nayin
+    rule_code: AuxiliaryPillarRule
+
+    @classmethod
+    def from_domain(cls, value: domain.AuxiliaryPillar) -> Self:
+        return cls(
+            ganzhi=GanZhi.from_domain(value.ganzhi),
+            nayin=Nayin.from_domain(value.nayin),
+            rule_code=value.rule_code,
+        )
+
+
+class ShenGong(BaseModel):
+    model_config = _RESPONSE
+
+    modern: AuxiliaryPillar
+    classical: AuxiliaryPillar
+
+    @classmethod
+    def from_domain(cls, value: domain.ShenGong) -> Self:
+        return cls(
+            modern=AuxiliaryPillar.from_domain(value.modern),
+            classical=AuxiliaryPillar.from_domain(value.classical),
+        )
+
+
+class PalaceBasis(BaseModel):
+    model_config = _RESPONSE
+
+    palace_month_branch: _BranchInt
+    is_after_zhongqi: bool
+    zhongqi: SolarTerm
+    zhongqi_distance_minutes: Annotated[int, Field(ge=0)] | None
+    is_near_zhongqi: bool
+    year_stem: _StemInt
+    hour_branch: _BranchInt
+
+    @classmethod
+    def from_domain(cls, value: domain.PalaceBasis) -> Self:
+        return cls(
+            palace_month_branch=value.palace_month_branch,
+            is_after_zhongqi=value.is_after_zhongqi,
+            zhongqi=SolarTerm.from_domain(value.zhongqi),
+            zhongqi_distance_minutes=value.zhongqi_distance_minutes,
+            is_near_zhongqi=value.is_near_zhongqi,
+            year_stem=value.year_stem,
+            hour_branch=value.hour_branch,
+        )
+
+
+class Palaces(BaseModel):
+    model_config = _RESPONSE
+
+    ming_gong: AuxiliaryPillar
+    shen_gong: ShenGong
+    basis: PalaceBasis
+
+    @classmethod
+    def from_domain(cls, value: domain.Palaces) -> Self:
+        return cls(
+            ming_gong=AuxiliaryPillar.from_domain(value.ming_gong),
+            shen_gong=ShenGong.from_domain(value.shen_gong),
+            basis=PalaceBasis.from_domain(value.basis),
+        )
+
+
+class PalaceCandidates(BaseModel):
+    model_config = _RESPONSE
+
+    transition: ChartCandidateTransition
+    before_transition: Palaces
+    after_transition: Palaces
+
+    @classmethod
+    def from_domain(cls, value: domain.PalaceCandidates) -> Self:
+        return cls(
+            transition=ChartCandidateTransition.from_domain(value.transition),
+            before_transition=Palaces.from_domain(value.before_transition),
+            after_transition=Palaces.from_domain(value.after_transition),
+        )
+
+
+class AuxiliaryPillars(BaseModel):
+    model_config = _RESPONSE
+
+    tai_yuan: AuxiliaryPillar | None
+    tai_xi: AuxiliaryPillar | None
+    palaces: Palaces | None
+    palace_candidates: PalaceCandidates | None
+
+    @classmethod
+    def from_domain(cls, value: domain.AuxiliaryPillars) -> Self:
+        return cls(
+            tai_yuan=(
+                None
+                if value.tai_yuan is None
+                else AuxiliaryPillar.from_domain(value.tai_yuan)
+            ),
+            tai_xi=(
+                None
+                if value.tai_xi is None
+                else AuxiliaryPillar.from_domain(value.tai_xi)
+            ),
+            palaces=(
+                None if value.palaces is None else Palaces.from_domain(value.palaces)
+            ),
+            palace_candidates=(
+                None
+                if value.palace_candidates is None
+                else PalaceCandidates.from_domain(value.palace_candidates)
+            ),
+        )
+
+
 class BaziChart(BaseModel):
     model_config = _RESPONSE
 
@@ -1816,6 +1972,7 @@ class BaziChart(BaseModel):
     geju: GejuResult | None
     dayun: DayunTimeline | None
     liunian: list[LiunianEntry] | None
+    auxiliary_pillars: AuxiliaryPillars
     boundary_flag_extensions: list[BoundaryFlagExtension]
     undetermined_fields: list[UndeterminedField]
 
@@ -1864,6 +2021,9 @@ class BaziChart(BaseModel):
                     if value.liunian is None
                     else [LiunianEntry.from_domain(e) for e in value.liunian]
                 ),
+                "auxiliary_pillars": AuxiliaryPillars.from_domain(
+                    value.auxiliary_pillars
+                ),
                 "boundary_flag_extensions": [
                     BoundaryFlagExtension.from_domain(b)
                     for b in value.boundary_flag_extensions
@@ -1872,27 +2032,6 @@ class BaziChart(BaseModel):
                     UndeterminedField.from_domain(u) for u in value.undetermined_fields
                 ],
             }
-        )
-
-
-class ChartCandidateTransition(BaseModel):
-    """The 001 `SolarTermTransition` fields plus the local clock time (CODE-001)."""
-
-    model_config = _RESPONSE
-
-    term_code: SolarTermCode
-    instant_utc: InstantUtc
-    clock_local: str
-    utc_offset: UtcOffset
-
-    @classmethod
-    def from_domain(cls, value: domain.TransitionInstant) -> Self:
-        clock = value.clock_local
-        return cls(
-            term_code=SolarTermCode(value.term_code.value),
-            instant_utc=InstantUtc.of(value.instant_utc),
-            clock_local=clock.isoformat(timespec="seconds"),
-            utc_offset=UtcOffset(f"{clock:%:z}"),
         )
 
 
@@ -1938,6 +2077,20 @@ class BaziMeta(BaseModel):
         )
 
 
+class TrueSolarTimeComparison(BaseModel):
+    model_config = _RESPONSE
+
+    uncorrected: ShichenResult
+    corrected: ShichenResult
+
+    @classmethod
+    def from_domain(cls, value: domain.TrueSolarTimeComparison) -> Self:
+        return cls(
+            uncorrected=ShichenResult.from_domain(value.uncorrected),
+            corrected=ShichenResult.from_domain(value.corrected),
+        )
+
+
 class BaziChartResponse(BaseModel):
     model_config = _RESPONSE
 
@@ -1949,6 +2102,7 @@ class BaziChartResponse(BaseModel):
         Annotated[list[ChartCandidate], Field(min_length=2, max_length=2)] | None
     )
     window_end_utc_offset: UtcOffset | None
+    true_solar_time_comparison: TrueSolarTimeComparison | None
 
     @classmethod
     def from_domain(cls, value: domain.BaziChartResult) -> Self:
@@ -1966,6 +2120,13 @@ class BaziChartResponse(BaseModel):
                 None
                 if value.window_end_utc_offset is None
                 else UtcOffset(value.window_end_utc_offset)
+            ),
+            true_solar_time_comparison=(
+                None
+                if value.true_solar_time_comparison is None
+                else TrueSolarTimeComparison.from_domain(
+                    value.true_solar_time_comparison
+                )
             ),
         )
 

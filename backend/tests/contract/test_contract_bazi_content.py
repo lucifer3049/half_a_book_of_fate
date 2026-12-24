@@ -2,8 +2,9 @@
 
 FR-036, FR-045–FR-048; SC-010; research R-11; data-model §0.4, §2.27.
 
-**Response scan** — a full, two partial, a candidate and an extended-Shensha chart from
-the real endpoint. Every string value must be a member of a closed vocabulary: an enum
+**Response scan** — a full, two partial, a candidate and an extended-Shensha chart, one
+with both palace results and one with both true-solar-time shichen, from the real
+endpoint. Every string value must be a member of a closed vocabulary: an enum
 or `const` value of the published contract, a rule code of data-model §2.27, a field
 name or JSON Pointer, a date, a time or an offset; the few version strings are pinned to
 their exact paths. Free text in any language therefore fails, not only known bad words.
@@ -65,6 +66,18 @@ REQUESTS: Final[dict[str, dict[str, Any]]] = {
         **_MATERIAL_CASE_1,
         "gregorian_date": {"year": 2024, "month": 2, "day": 4},
         "time": {"precision": "unknown"},
+    },
+    "palace-candidates": {  # 穀雨 at 19:10Z, within the 戌 shichen of UTC+0
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1996, "month": 4, "day": 19},
+        "time": {"precision": "shichen", "branch": 10},
+        "timezone": "Africa/Abidjan",
+    },
+    "true-solar-comparison": {
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1988, "month": 4, "day": 26},
+        "time": {"precision": "minute", "hour": 6, "minute": 58},
+        "longitude": 120.68,
     },
     "extended": {
         **_MATERIAL_CASE_1,
@@ -333,8 +346,18 @@ def test_scanned_results_are_the_intended_kinds(
             ["WITHOUT_HOUR_PILLAR", "WITHOUT_DAY_MASTER"],
         ),
         "candidates": ("candidates", None),
+        "palace-candidates": ("chart", []),
+        "true-solar-comparison": ("chart", []),
         "extended": ("chart", []),
     }
+    # The new blocks are filled in, so the scans below really read them.
+    assert "auxiliary_pillars" in results["palace-candidates", "male"]["chart"]
+    auxiliary = results["palace-candidates", "male"]["chart"]["auxiliary_pillars"]
+    assert auxiliary["palaces"] is None
+    assert auxiliary["palace_candidates"]["before_transition"]["ming_gong"]
+    compared = results["true-solar-comparison", "male"]
+    assert compared["true_solar_time_comparison"]["corrected"]["code"] == "chen"
+    assert compared["chart"]["auxiliary_pillars"]["palaces"]["shen_gong"]["classical"]
     shensha = results["extended", "male"]["chart"]["shensha"]
     assert shensha["set"] == "extended"
     assert "extended" in {hit["set"] for hit in shensha["hits"]}
@@ -359,7 +382,7 @@ def test_no_field_names_a_verdict(
 
 
 def test_contract_result_schemas_name_no_verdict() -> None:
-    """Also covers fields that these five charts happen to leave out."""
+    """Also covers fields that these charts happen to leave out."""
     schemas = load_bazi_contract()["components"]["schemas"]
     errors = {"ErrorBody", "ErrorDetails", "ErrorResponse"}
     found = {

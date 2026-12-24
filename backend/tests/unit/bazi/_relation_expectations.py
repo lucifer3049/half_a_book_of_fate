@@ -1,6 +1,6 @@
 """共用的地支兩兩關係字面量（T061 定義，T106c 共用）。
 
-從 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §10.2 逐一抄成字面量，
+從 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §10.2 逐一抄成字面量，
 原封不動移自 `test_relations_tables.py`。
 
 索引約定（data-model §0）：

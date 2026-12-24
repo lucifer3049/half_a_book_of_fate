@@ -18,11 +18,13 @@ from hbof.bazi.domain.codes import (
     FuyinScope,
     Gender,
     HiddenStemOrder,
+    PalaceMonthChange,
     QiyunConversion,
     QiyunDisplay,
     SanheShenshaBasis,
     ShenshaSelfSeat,
     ShenshaSet,
+    TaiYuanMethod,
     TiandeZhongyue,
     TongziSha,
     WuWeiCombination,
@@ -81,6 +83,8 @@ _ALLOWED_VALUE_VOCABULARY: Final = _SETTING_FIELDS | frozenset(
         TiandeZhongyue,
         Xiaoyun,
         FuyinScope,
+        PalaceMonthChange,
+        TaiYuanMethod,
     )
     for member in enum_type
 )

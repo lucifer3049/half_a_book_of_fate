@@ -68,6 +68,7 @@ CHART_KEYS: Final = frozenset(
         "chart",
         "candidates",
         "window_end_utc_offset",
+        "true_solar_time_comparison",
     }
 )
 SETTINGS: Final = AppSettings(
@@ -293,6 +294,37 @@ def test_partial_grade_b_dst_ambiguous_hour_matches_contract(
         and u["upstream_code"] == "HOUR_AMBIGUOUS_UNDER_DST"
         for u in chart["undetermined_fields"]
     )
+
+
+def test_zhongqi_within_the_window_matches_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    """US8 #5: 1996-04-20 寅時; 穀雨 at 03:10 (`zhongqi_1996_guyu_shouxing.csv`)."""
+    moment = {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 1996, "month": 4, "day": 20},
+        "time": {"precision": "shichen", "branch": 2},
+        "timezone": "Asia/Taipei",
+    }
+    chart = _assert_200_contract(client, response_validator, moment)["chart"]
+    assert chart["is_partial"] is True
+    assert chart["undetermined_fields"][-1] == {
+        "path": "/auxiliary_pillars/palaces",
+        "reason": "ZHONGQI_WITHIN_WINDOW",
+        "upstream_code": "MINUTE_UNKNOWN",
+    }
+    auxiliary = chart["auxiliary_pillars"]
+    assert auxiliary["palaces"] is None
+    candidates = auxiliary["palace_candidates"]
+    assert candidates["transition"] == {
+        "term_code": "guyu",
+        "instant_utc": "1996-04-19T19:10:00Z",
+        "clock_local": "1996-04-20T03:10:00+08:00",
+        "utc_offset": "+08:00",
+    }
+    # 己亥 → 戊戌 (material §19.0).
+    assert candidates["before_transition"]["ming_gong"]["ganzhi"]["index"] == 35
+    assert candidates["after_transition"]["ming_gong"]["ganzhi"]["index"] == 34
 
 
 # --- Candidate charts (US5 #2) -------------------------------------------------------

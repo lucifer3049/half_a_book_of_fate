@@ -1,6 +1,6 @@
 """T092：化氣判定：閘門 1、2、3、4、5a、5b、6、7 的四態與判定標籤。
 
-素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.4.6 §10.1（化氣七條、化神月份、分級）、
+素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.5.0 §10.1（化氣七條、化神月份、分級）、
 §19.1（孫岳例）；spec FR-027「化氣閘門」「化氣判定標籤」、FR-018、US6 #11、表 R1、R2，
 research R-10、R-11。
 

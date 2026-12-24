@@ -1,4 +1,4 @@
-"""T073, FR-028–033. ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.4.6
+"""T073, FR-028–033. ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.5.0
 §4.1, §5.1, §7.1, §15.1, §18.1/18.5 and spec US3 #1–2, #6, #16.
 Jie doubles use tests/reference/fixtures/solar_terms.csv rounded_minute_utc.
 """

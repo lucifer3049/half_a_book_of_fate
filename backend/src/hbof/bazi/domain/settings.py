@@ -16,11 +16,13 @@ from hbof.bazi.domain.codes import (
     FuyinScope,
     Gender,
     HiddenStemOrder,
+    PalaceMonthChange,
     QiyunConversion,
     QiyunDisplay,
     SanheShenshaBasis,
     ShenshaSelfSeat,
     ShenshaSet,
+    TaiYuanMethod,
     TiandeZhongyue,
     TongziSha,
     WuWeiCombination,
@@ -49,6 +51,8 @@ DEFAULT_BAZI_SETTINGS: Final = BaziRuleSettings(
     tiande_zhongyue=TiandeZhongyue.SWAP_BRANCH,
     xiaoyun=Xiaoyun.NOT_SHOWN,
     fuyin_scope=FuyinScope.NATAL_INCLUDED,
+    palace_month_change=PalaceMonthChange.ZHONGQI,
+    tai_yuan_method=TaiYuanMethod.MONTH_PILLAR,
 )
 
 # FR-003: BaZi explicitly supplies calendar defaults when omitted/null.
@@ -79,6 +83,8 @@ _FIELD_TYPES: Final[Mapping[str, type[StrEnum]]] = MappingProxyType(
         "tiande_zhongyue": TiandeZhongyue,
         "xiaoyun": Xiaoyun,
         "fuyin_scope": FuyinScope,
+        "palace_month_change": PalaceMonthChange,
+        "tai_yuan_method": TaiYuanMethod,
     }
 )
 _SORTED_FIELD_NAMES: Final = tuple(sorted(_FIELD_TYPES))
@@ -86,7 +92,7 @@ _GENDER_VALUES: Final = tuple(member.value for member in Gender)
 
 
 def default_bazi_settings() -> BaziRuleSettings:
-    """Return the complete 15-field default BaZi settings (FR-040)."""
+    """Return the complete 17-field default BaZi settings (FR-040)."""
     return DEFAULT_BAZI_SETTINGS
 
 

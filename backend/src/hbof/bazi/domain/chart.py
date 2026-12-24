@@ -4,6 +4,8 @@ FR-005, FR-041, FR-043, FR-049; data-model §2.3, §2.26; research R-22.
 Dayun and Liunian sections (task T085): FR-028–FR-036; research R-07, R-09.
 Chart assembly for every grade, partial and candidate charts included (tasks T107,
 T143): FR-037–FR-039, FR-053, FR-054; data-model §0.2, §2.4, §2.5, §2.24, §2.25, §3.1.
+Auxiliary pillars and both true-solar-time shichen (tasks T201, T202): FR-070–FR-073;
+data-model §2.30, §2.31.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Final
 
+from hbof.bazi.domain.auxiliary import build_auxiliary_pillars
 from hbof.bazi.domain.codes import (
     Gender,
     NoticeCode,
@@ -40,6 +43,7 @@ from hbof.bazi.domain.models import (
     LiunianEntry,
     Pillars,
     TransitionInstant,
+    TrueSolarTimeComparison,
     UndeterminedField,
 )
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
@@ -79,7 +83,7 @@ DEFAULT_NOTICE_CODES: Final[tuple[NoticeCode, ...]] = (
     NoticeCode.TRADITIONAL_CULTURE_REFERENCE,
 )
 
-# Closed 38-item RFC 6901 pointer vocabulary & canonical order (data-model §2.26.2).
+# Closed 41-item RFC 6901 pointer vocabulary & canonical order (data-model §2.26.2).
 _POINTER_VOCABULARY: Final[tuple[str, ...]] = (
     "/pillars/year",
     "/pillars/year/stem_ten_god",
@@ -119,6 +123,9 @@ _POINTER_VOCABULARY: Final[tuple[str, ...]] = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_yuan",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
 )
 
 # Shared whole-chart structure pointers affected by any pillar change (§2.26.3).
@@ -137,7 +144,7 @@ _WHOLE_CHART_DEPS: Final[frozenset[str]] = frozenset(
 
 # Named dependency sets Y, M, D, H, J, L (data-model §2.26.4).
 _DEPS_NONE: Final[frozenset[str]] = frozenset()
-_DEPS_L: Final[frozenset[str]] = frozenset({"/liunian"})
+_DEPS_L: Final[frozenset[str]] = frozenset({"/liunian", "/auxiliary_pillars/palaces"})
 _DEPS_J: Final[frozenset[str]] = frozenset(
     {
         "/dayun/qiyun",
@@ -162,10 +169,26 @@ _DEPS_Y: Final[frozenset[str]] = (
     | _DEPS_J
 )
 _DEPS_M: Final[frozenset[str]] = (
-    frozenset({"/pillars/month", "/dayun/steps", "/liunian"}) | _WHOLE_CHART_DEPS
+    frozenset(
+        {
+            "/pillars/month",
+            "/dayun/steps",
+            "/liunian",
+            "/auxiliary_pillars/tai_yuan",
+        }
+    )
+    | _WHOLE_CHART_DEPS
 )
 _DEPS_H: Final[frozenset[str]] = (
-    frozenset({"/pillars/hour", "/dayun/steps", "/liunian"}) | _WHOLE_CHART_DEPS
+    frozenset(
+        {
+            "/pillars/hour",
+            "/dayun/steps",
+            "/liunian",
+            "/auxiliary_pillars/palaces",
+        }
+    )
+    | _WHOLE_CHART_DEPS
 )
 _DEPS_D: Final[frozenset[str]] = (
     frozenset(
@@ -179,7 +202,15 @@ _DEPS_D: Final[frozenset[str]] = (
             "in_void/day_xun",
         )
     )
-    | frozenset({"/pillars/day", "/day_master", "/dayun/steps", "/liunian"})
+    | frozenset(
+        {
+            "/pillars/day",
+            "/day_master",
+            "/dayun/steps",
+            "/liunian",
+            "/auxiliary_pillars/tai_xi",
+        }
+    )
     | _WHOLE_CHART_DEPS
 )
 
@@ -253,7 +284,7 @@ def _subsume(pointers: frozenset[str]) -> frozenset[str]:
 
 
 def _canonical_order(pointers: frozenset[str]) -> tuple[str, ...]:
-    """Order pointers by the closed 38-item §2.26.2 vocabulary."""
+    """Order pointers by the closed 41-item §2.26.2 vocabulary."""
     return tuple(p for p in _POINTER_VOCABULARY if p in pointers)
 
 
@@ -371,6 +402,7 @@ def assemble_bazi_chart(
     gender: Gender,
     settings: BaziRuleSettings,
     jie_interval_at: Callable[[datetime], JieInterval],
+    true_solar_time_comparison: TrueSolarTimeComparison | None = None,
 ) -> BaziChartResult:
     """Assemble one chart, or both candidates of a window across a jie (T107, T143).
 
@@ -429,6 +461,7 @@ def assemble_bazi_chart(
         chart=chart,
         candidates=candidates,
         window_end_utc_offset=_window_end_utc_offset(calendar_result, instants),
+        true_solar_time_comparison=true_solar_time_comparison,
     )
 
 
@@ -468,6 +501,18 @@ def _build_chart(
         settings=settings,
         jie_interval_at=jie_interval_at,
     )
+    auxiliary_pillars, auxiliary_fields = build_auxiliary_pillars(
+        month=month,
+        day=day,
+        hour=hour,
+        upstream_codes=basis.upstream_codes,
+        lichun_year_pillar=lichun_year_pillar,
+        instants=instants,
+        grade=calendar_result.data_quality_grade,
+        sensitivity_window_minutes=calendar_result.rule.sensitivity_window_minutes,
+        jie_interval_at=jie_interval_at,
+        clock_local_at=functools.partial(_clock_local, minutes=instants),
+    )
     fields = (
         *undetermined_fields(
             basis,
@@ -477,6 +522,7 @@ def _build_chart(
             liunian=() if liunian is None else liunian,
         ),
         *timeline_fields,
+        *auxiliary_fields,
     )
     null_paths = {f"/pillars/{p.value}" for p in basis.undetermined_positions}
     if dayun is None:
@@ -501,6 +547,7 @@ def _build_chart(
         geju=geju,
         dayun=dayun,
         liunian=liunian,
+        auxiliary_pillars=auxiliary_pillars,
         boundary_flag_extensions=extend_boundary_flags(
             calendar_result, null_paths=frozenset(null_paths)
         ),

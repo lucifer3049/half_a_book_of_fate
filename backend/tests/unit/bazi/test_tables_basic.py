@@ -1,4 +1,4 @@
-"""T050 (FR-008–012). 專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.4.6.
+"""T050 (FR-008–012). 專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.5.0.
 
 逐格列出素材對應的代碼（data-model §0、§1.1–1.4）。天干從甲、地支從子、
 甲子序號從甲子起，皆由 0 開始。參數化只選取格子，不計算預期值。

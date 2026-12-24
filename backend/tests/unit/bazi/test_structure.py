@@ -1,4 +1,4 @@
-"""T060，FR-013～015、FR-044。素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.4.6。
+"""T060，FR-013～015、FR-044。素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.5.0。
 
 四柱和手算依 §4.1、§5.1、§7.1–7.2、§12.2、§18.1 及 spec US2 #3、#4。
 驚蟄案例 A 取 tasks.md 末尾與 research R-22 的獨立手算值。

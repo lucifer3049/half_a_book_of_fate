@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from hbof.bazi.application.service import BaziService, build_bazi_service
 from hbof.bazi.domain.codes import (
+    AuxiliaryPillarRule,
     CongLabel,
     EventType,
     GateState,
@@ -25,6 +26,8 @@ from hbof.bazi.domain.codes import (
 )
 from hbof.bazi.domain.errors import BaziError, BaziErrorCode
 from hbof.bazi.domain.models import (
+    AuxiliaryPillar,
+    AuxiliaryPillars,
     BaziChart,
     BaziChartInput,
     BaziChartResult,
@@ -48,14 +51,19 @@ from hbof.bazi.domain.models import (
     LiunianEntry,
     LiunianSegment,
     MonthOrderGeju,
+    PalaceBasis,
+    PalaceCandidates,
+    Palaces,
     PillarDetail,
     QiyunDetail,
     Relation,
     SelfSeatFlag,
+    ShenGong,
     ShenshaHit,
     ShenshaResult,
     TenGodCounts,
     TenGodStatus,
+    TrueSolarTimeComparison,
     UndeterminedField,
     VoidResult,
     YinbiCombinationValidation,
@@ -108,6 +116,13 @@ __all__ = [
     "UndeterminedField",
     "BoundaryFlagExtension",
     "BaziEvidence",
+    "AuxiliaryPillars",
+    "AuxiliaryPillar",
+    "ShenGong",
+    "Palaces",
+    "PalaceBasis",
+    "PalaceCandidates",
+    "TrueSolarTimeComparison",
     # codes
     "TenGod",
     "QiPosition",
@@ -123,6 +138,7 @@ __all__ = [
     "PairingGrade",
     "UndeterminedReason",
     "PartialBasis",
+    "AuxiliaryPillarRule",
     # errors
     "BaziError",
     "BaziErrorCode",

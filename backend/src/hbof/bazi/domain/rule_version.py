@@ -12,8 +12,8 @@ from typing import Final
 
 from hbof.bazi.domain.models import BaziRuleSettings
 
-BAZI_RULE_VERSION: Final = "1.0.0"
-BAZI_MATERIAL_VERSION: Final = "2.4.6"
+BAZI_RULE_VERSION: Final = "1.1.0"
+BAZI_MATERIAL_VERSION: Final = "2.5.0"
 
 
 def bazi_version_summary_code(
@@ -22,7 +22,7 @@ def bazi_version_summary_code(
     """Return the SHA-256 version summary of a BaZi rule version and its settings.
 
     The digest covers the canonical JSON
-    `{"bazi_rule_version": <rule_version>, "settings": {<all 15 settings>}}`, with
+    `{"bazi_rule_version": <rule_version>, "settings": {<all 17 settings>}}`, with
     enum values as their string values, keys sorted recursively, compact separators,
     UTF-8 without BOM, non-ASCII unescaped and no trailing newline. The result is 64
     lowercase hexadecimal characters. Unlike the calendar layer's readable

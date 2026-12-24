@@ -211,6 +211,7 @@ def test_committed_chart_fixture_format(name: str) -> None:
         "chart",
         "candidates",
         "window_end_utc_offset",
+        "true_solar_time_comparison",
     }
 
 

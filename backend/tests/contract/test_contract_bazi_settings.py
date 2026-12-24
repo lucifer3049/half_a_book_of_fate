@@ -33,7 +33,7 @@ from tests.contract.conftest import validate_response_body
 CHART_PATH: Final = "/api/v1/bazi/chart"
 INPUT_ECHOES: Final = ("1990-05-15", "10:30", "Asia/Taipei")
 
-# data-model §1.18: 13 switchable settings (default first) and 2 fixed ones.
+# data-model §1.18: 13 switchable settings (default first) and 4 fixed ones.
 ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "earth_growth": ["fire_earth", "water_earth"],
     "yangren_method": ["lu_next", "diwang", "yang_stem_only"],
@@ -50,6 +50,8 @@ ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "tiande_zhongyue": ["swap_branch", "not_taken"],
     "xiaoyun": ["not_shown"],
     "fuyin_scope": ["natal_included"],
+    "palace_month_change": ["zhongqi"],
+    "tai_yuan_method": ["month_pillar"],
 }
 DEFAULTS: Final = {name: values[0] for name, values in ALLOWED_VALUES.items()}
 UNKNOWN_DETAILS: Final = {
@@ -119,6 +121,18 @@ def _assert_error(
             "xingyun_only",
             _details("fuyin_scope"),
             id="fuyin-xingyun-only",
+        ),
+        pytest.param(
+            "palace_month_change",
+            "jie",
+            _details("palace_month_change"),
+            id="palace-month-by-jie",
+        ),
+        pytest.param(
+            "tai_yuan_method",
+            "days_before_birth",
+            _details("tai_yuan_method"),
+            id="tai-yuan-by-days",
         ),
         pytest.param(
             "xuetang_method",

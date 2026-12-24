@@ -12,7 +12,7 @@ data-model §2.26 人工寫出，不呼叫被測的延伸程式。
 
 以真實 `CalendarService` 取得四柱，再交給 `hbof.bazi.domain.pillars` 的建構函式。
 輸入與預期值全部取自 T040 字面量 fixture `tests/reference/bazi_material_cases.py`
-（素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §18.1、§19；spec US1 #3），
+（素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §18.1、§19；spec US1 #3），
 US2 的代碼與手算明細也在該模組，不由被測程式推算。
 
 曆法設定明確傳入八字預設（FR-003）：年界立春、晚子時進一日、晚子時時干跟隨日柱、
@@ -889,7 +889,10 @@ QIYUN: Final = (
     "/dayun/steps",
     "/dayun/end_boundary",
 )
-E1: Final = ("/pillars/month", *STRUCTURE, *QIYUN, "/liunian")
+TAI_YUAN: Final = "/auxiliary_pillars/tai_yuan"
+TAI_XI: Final = "/auxiliary_pillars/tai_xi"
+PALACES: Final = "/auxiliary_pillars/palaces"
+E1: Final = ("/pillars/month", *STRUCTURE, *QIYUN, "/liunian", TAI_YUAN)
 E2: Final = (
     "/pillars/year",
     "/pillars/month",
@@ -899,8 +902,10 @@ E2: Final = (
     *DIRECTION,
     *QIYUN,
     "/liunian",
+    TAI_YUAN,
+    PALACES,
 )
-E3: Final = E1
+E3: Final = (*E1, PALACES)
 # 時柱為 null：等級 C、D 不列時柱；等級 B 的窗口可能改變時柱，所以照列 `/pillars/hour`。
 E16: Final = (
     *by_day("year"),
@@ -910,6 +915,7 @@ E16: Final = (
     *STRUCTURE,
     *QIYUN,
     "/liunian",
+    TAI_XI,
 )
 E17: Final = (
     *by_day("year"),
@@ -920,6 +926,8 @@ E17: Final = (
     *STRUCTURE,
     *QIYUN,
     "/liunian",
+    TAI_XI,
+    PALACES,
 )
 E21: Final = (
     "/pillars/year",
@@ -939,8 +947,8 @@ NO_YEAR_PILLARS: Final = (
     "/day_master",
     *STRUCTURE,
 )
-BF29_NO_DAYUN: Final = (*NO_YEAR_PILLARS, "/liunian")
-BF29_WITH_DAYUN: Final = (*NO_YEAR_PILLARS, *DIRECTION, *QIYUN, "/liunian")
+BF29_NO_DAYUN: Final = (*NO_YEAR_PILLARS, "/liunian", TAI_XI)
+BF29_WITH_DAYUN: Final = (*NO_YEAR_PILLARS, *DIRECTION, *QIYUN, "/liunian", TAI_XI)
 
 DST: Final = "DST_IN_EFFECT"
 NEAR_JIE: Final = "NEAR_JIE_TRANSITION"
@@ -964,7 +972,7 @@ BF27: Final = {
 
 def test_extension_literals_have_the_documented_counts() -> None:
     """自檢：人工清單的項數與 data-model §2.26.9 的 n 欄、tasks T138 相同。"""
-    assert [len(e) for e in (E1, E2, E3, E16, E17, E21)] == [14, 19, 14, 25, 26, 18]
+    assert [len(e) for e in (E1, E2, E3, E16, E17, E21)] == [15, 21, 16, 26, 28, 18]
 
 
 @pytest.mark.parametrize(

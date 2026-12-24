@@ -177,11 +177,13 @@
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
       "xiaoyun": "not_shown",
-      "fuyin_scope": "natal_included"
+      "fuyin_scope": "natal_included",
+      "palace_month_change": "zhongqi",
+      "tai_yuan_method": "month_pillar"
     },
-    "bazi_rule_version": "1.0.0",
-    "bazi_version_summary_code": "306c1e1111b6037e8ea64fe2ca1a0139df407c40f4f84d948fef4454a3a99abf",
-    "material_version": "2.4.6",
+    "bazi_rule_version": "1.1.0",
+    "bazi_version_summary_code": "5ee1283adbfffaa53d70b4d062a4a3b8c88914cfcf89f1df281fd9fd4899e521",
+    "material_version": "2.5.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -18293,6 +18295,87 @@
         ]
       }
     ],
+    "auxiliary_pillars": {
+      "tai_yuan": {
+        "ganzhi": {
+          "stem": 2,
+          "branch": 4,
+          "index": 52
+        },
+        "nayin": {
+          "code": "sha_zhong_tu",
+          "element": 2
+        },
+        "rule_code": "TAI_YUAN_MONTH_STEM1_BRANCH3"
+      },
+      "tai_xi": {
+        "ganzhi": {
+          "stem": 9,
+          "branch": 3,
+          "index": 39
+        },
+        "nayin": {
+          "code": "jin_bo_jin",
+          "element": 3
+        },
+        "rule_code": "TAI_XI_DAY_COMBINATION"
+      },
+      "palaces": {
+        "ming_gong": {
+          "ganzhi": {
+            "stem": 6,
+            "branch": 8,
+            "index": 56
+          },
+          "nayin": {
+            "code": "shi_liu_mu",
+            "element": 0
+          },
+          "rule_code": "MING_GONG_ZHONGQI"
+        },
+        "shen_gong": {
+          "modern": {
+            "ganzhi": {
+              "stem": 8,
+              "branch": 10,
+              "index": 58
+            },
+            "nayin": {
+              "code": "da_hai_shui",
+              "element": 4
+            },
+            "rule_code": "SHEN_GONG_MODERN_ZHONGQI"
+          },
+          "classical": {
+            "ganzhi": {
+              "stem": 0,
+              "branch": 2,
+              "index": 50
+            },
+            "nayin": {
+              "code": "da_xi_shui",
+              "element": 4
+            },
+            "rule_code": "SHEN_GONG_CLASSICAL_OPPOSITE"
+          }
+        },
+        "basis": {
+          "palace_month_branch": 2,
+          "is_after_zhongqi": true,
+          "zhongqi": {
+            "code": "dahan",
+            "kind": "zhongqi",
+            "longitude_deg": 300,
+            "instant_utc": "2024-01-20T14:07:00Z"
+          },
+          "zhongqi_distance_minutes": null,
+          "is_near_zhongqi": false,
+          "year_stem": 9,
+          "hour_branch": 7
+        }
+      },
+      "palace_candidates": null
+    },
     "boundary_flag_extensions": [],
     "undetermined_fields": [
       {
@@ -18353,5 +18436,6 @@
     ]
   },
   "candidates": null,
-  "window_end_utc_offset": "+08:00"
+  "window_end_utc_offset": "+08:00",
+  "true_solar_time_comparison": null
 }

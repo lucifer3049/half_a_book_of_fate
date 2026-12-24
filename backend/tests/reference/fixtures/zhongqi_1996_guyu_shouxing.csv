@@ -1,0 +1,2 @@
+year,term_code,longitude_deg,sc001_sample,instant_utc,rounded_minute_utc,rounding_ambiguous,T_low,T_high,instant_tt,source,time_scale,rounding
+1996,guyu,30,false,1996-04-19T19:09:53Z,1996-04-19T19:10:00Z,false,1996-04-19T19:09:00Z,1996-04-19T19:10:00Z,1996-04-19T19:10:54.526,shouxing,UT1,nearest-second; minute half-up

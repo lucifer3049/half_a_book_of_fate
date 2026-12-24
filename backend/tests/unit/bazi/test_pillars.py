@@ -1,6 +1,6 @@
 """T051（FR-006～FR-012、FR-044；US1 #1；SC-001）。
 
-以素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §18.1 示範命盤四柱
+以素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §18.1 示範命盤四柱
 （庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
 
 預期值全部是字面量，不由被測程式或查表推算：

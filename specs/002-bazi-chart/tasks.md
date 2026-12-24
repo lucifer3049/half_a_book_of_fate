@@ -2176,26 +2176,26 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 準備（在任何實作之前）
 
-- [ ] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以 `c364dec` 版的後端程式產生 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。
+- [x] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以 `c364dec` 版的後端程式產生 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。
   - 輸入為 `bazi_cases_shouxing.csv` 的 520 組與 `export_bazi_ui_fixtures.py` 的 14 組；每組存識別碼、請求本文與正規化 JSON 的 SHA-256；檔頭記錄 commit。
   - ⛔ `backend/src/` 與 `c364dec` 不同（含未提交的變更），或基準檔已存在時，腳本自行拒絕。
   - 〔SC-023；R-24〕
-- [ ] T192 [P] 列出素材 2.4.6 → 2.5.0 與規則版本 1.0.0 → 1.1.0 影響的測試與 fixture（`backend/tests/`、`frontend/tests/`），寫入本檔「第十六輪紀錄」。內容未變的章節只改版本字串；不得順便改動預期值。〔憲法「素材升版」；FR-041、FR-042〕
-- [ ] T193 [P] 新增 `backend/tests/reference/tools/build_bazi_auxiliary_shouxing.py`，產生 `bazi_auxiliary_shouxing.csv`（≥200 組）、`zhongqi_1996_guyu_shouxing.csv` 與各自的 provenance，並更新 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`（`test_fixture_provenance.py` 會檢查）。
+- [x] T192 [P] 列出素材 2.4.6 → 2.5.0 與規則版本 1.0.0 → 1.1.0 影響的測試與 fixture（`backend/tests/`、`frontend/tests/`），寫入本檔「第十六輪紀錄」。內容未變的章節只改版本字串；不得順便改動預期值。〔憲法「素材升版」；FR-041、FR-042〕
+- [x] T193 [P] 新增 `backend/tests/reference/tools/build_bazi_auxiliary_shouxing.py`，產生 `bazi_auxiliary_shouxing.csv`（≥200 組）、`zhongqi_1996_guyu_shouxing.csv` 與各自的 provenance，並更新 `backend/tests/reference/fixtures/THIRD_PARTY_NOTICES.md`（`test_fixture_provenance.py` 會檢查）。
   - 工具不得 import `hbof`。輸入以固定種子產生，涵蓋 1900～2100 年、12 個月支、12 個時支；只收距「節」與「中氣」都超過 30 分鐘、且未過中氣者；選例規則在比對前寫定，剔除數寫入 provenance。
   - 排除晚子時，或以套件對應的換日設定對齊，並寫明作法。
   - 〔SC-022；R-23〕
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T194 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary.py`。
+- [x] T194 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary.py`。
   - 720 組（5 組年干 × 12 定宮月支 × 12 時支）與測試內另寫的手推法比對。手推法逐宮數，`MUST NOT` 使用餘數公式，也 `MUST NOT` import `hbof`。
   - 胎元 60 種月柱、胎息 60 種日柱：天干五合與地支六合以字面量對照表驗證。
   - 古籍例 6 筆（素材 §19.0），字面量。
   - `palaces` 不可判定的四種原因與先後次序；交接時刻恰等於出生時刻算已過。
   - 接近中氣：29、30、31 分鐘，前後各一次；等級 B 恆為 false。
   - 〔FR-070、FR-071、FR-073；US8 #1；data-model §2.30〕
-- [ ] T195 [P] [US8] 撰寫 `backend/tests/reference/test_bazi_auxiliary_reference.py`。
+- [x] T195 [P] [US8] 撰寫 `backend/tests/reference/test_bazi_auxiliary_reference.py`。
   - P1～P6 四柱、四項與納音，字面量＋provenance。
   - T193 的 ≥200 組，四項（身宮取今法）100% 一致。
   - 12 種中氣各至少一筆，取 `solar_terms.csv` 的獨立時刻，另加 1996 年穀雨，各測前後一分鐘（捨入模糊者用 `T_low`、`T_high`）：命宮與身宮依預期改變；`BaziChart` 中 `pillars` 到 `geju` 的全部原局欄位與胎元、胎息完全相同；`dayun`、`liunian` 不列入相等比對，起運差依 US3 #15 驗證。1996 年穀雨的六個結果用素材字面量。
@@ -2203,23 +2203,23 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - 1967-01-25 16:00 分別採立春與農曆年界，命宮皆為乙未。
   - 真太陽時改變時支時，命宮、身宮隨之改變，`is_after_zhongqi` 不變。
   - 〔SC-022；US8 #1～#3；FR-071〕
-- [ ] T196 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary_partial.py`：等級 C、D 只有 `palaces` 不可判定；日柱不可判定時胎息不可判定；等級 B 時段內有中氣（1996-04-20 寅時）列出兩種結果、交接的 UTC 與當地鐘錶時刻，`palaces` 為 null；中氣恰在時段第一分鐘時唯一判定為已過；立春候選兩張各自計算，以等級 B 的 2024-02-04 申時（台北）為例：交接前命宮己未、身宮今癸亥、古乙丑，交接後命宮辛未、身宮今乙亥、古丁丑；新項目附加在清單最後。〔FR-037～FR-039、FR-073；US8 #4、#5〕
-- [ ] T197 [P] [US8] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 41 項與固定次序；E1～E21 依 data-model §2.26.9 的新項數；新項目以字面量寫出，不由程式集合推導。〔FR-005；R-23〕
-- [ ] T198 [P] [US8] 撰寫 `backend/tests/integration/test_bazi_round15_baseline.py`：以基準檔為輸入來源，斷言恰 534 組且 commit 為 `c364dec`；依 R-24 移除新項目後，雜湊與基準相同；另以植入錯誤確認測試會失敗（改一個既有欄位、改一筆既有清單項目的次序）。〔SC-023；FR-072〕
-- [ ] T199 [P] [US8] 契約與中繼資料測試：
+- [x] T196 [P] [US8] 撰寫 `backend/tests/unit/bazi/test_auxiliary_partial.py`：等級 C、D 只有 `palaces` 不可判定；日柱不可判定時胎息不可判定；等級 B 時段內有中氣（1996-04-20 寅時）列出兩種結果、交接的 UTC 與當地鐘錶時刻，`palaces` 為 null；中氣恰在時段第一分鐘時唯一判定為已過；立春候選兩張各自計算，以等級 B 的 2024-02-04 申時（台北）為例：交接前命宮己未、身宮今癸亥、古乙丑，交接後命宮辛未、身宮今乙亥、古丁丑；新項目附加在清單最後。〔FR-037～FR-039、FR-073；US8 #4、#5〕
+- [x] T197 [P] [US8] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 41 項與固定次序；E1～E21 依 data-model §2.26.9 的新項數；新項目以字面量寫出，不由程式集合推導。〔FR-005；R-23〕
+- [x] T198 [P] [US8] 撰寫 `backend/tests/integration/test_bazi_round15_baseline.py`：以基準檔為輸入來源，斷言恰 534 組且 commit 為 `c364dec`；依 R-24 移除新項目後，雜湊與基準相同；另以植入錯誤確認測試會失敗（改一個既有欄位、改一筆既有清單項目的次序）。〔SC-023；FR-072〕
+- [x] T199 [P] [US8] 契約與中繼資料測試：
   - `backend/tests/contract/test_contract_bazi_chart.py`、`test_contract_bazi_partial.py`、`test_contract_bazi_content.py`：新 schema、新列舉值、禁止欄位掃描涵蓋新區塊。
   - `backend/tests/unit/bazi/{test_codes,test_public_interface,test_rule_version,test_chart_meta}.py`：匯出名單、`1.1.0`、`2.5.0`、golden snapshot 與版本摘要；`test_settings*.py`：設定 17 項，兩項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`。
   - 新增 `backend/tests/integration/test_bazi_true_solar_comparison.py`：旗標存在時有值、不存在時為 null；兩側與分別以 on、off 直接呼叫 001 的 `shichen` 相同；目前設定為 on 或 off 時兩側意義不變；以 1988-04-25 06:58 台中市經度為例；另測 1990-02-11 00:05（跨午夜，延伸清單為空、兩盤四柱相同）、1990-11-03 22:50（跨 23:00，日柱與時柱都在清單內）、1979-09-20 07:56（夏令時間，`uncorrected` 為卯時）；沒有旗標時 001 只被呼叫一次。
   - 〔FR-053、FR-054、FR-073；US9 #3；data-model §2.31〕
-- [ ] T200 確認 Red：執行 T194～T199，記錄失敗數與原因。T198 在尚無新欄位時應為綠，記為回歸而非 Red。
+- [x] T200 確認 Red：執行 T194～T199，記錄失敗數與原因。T198 在尚無新欄位時應為綠，記為回歸而非 Red。
 
 ### 實作
 
-- [ ] T201 [US8] 新增 `backend/src/hbof/bazi/domain/auxiliary.py`，並在 `codes.py`、`models.py`、`__init__.py` 加型別與匯出。納音沿用 `tables/nayin.py`，干支運算沿用 001 匯出的工具；不得另寫曆法計算。〔FR-070、FR-071〕
-- [ ] T202 [US8] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-073〕
-- [ ] T203 [US8] 在 `application/service.py` 加入真太陽時對照。〔FR-073；R-27〕
-- [ ] T204 [US8] 更新 `domain/rule_version.py`（1.1.0、2.5.0）、`domain/settings.py`（兩項固定設定）、`api/schemas.py`，並依 T192 清單更新版本字串；重新匯出既有 14 份頁面 fixture，差異只能是新欄位、新項目、設定與版本。〔FR-040～FR-042〕
-- [ ] T205 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`git diff` 確認 `backend/src/hbof/calendar/` 沒有變更。獨立的測試群組可平行執行。
+- [x] T201 [US8] 新增 `backend/src/hbof/bazi/domain/auxiliary.py`，並在 `codes.py`、`models.py`、`__init__.py` 加型別與匯出。納音沿用 `tables/nayin.py`，干支運算沿用 001 匯出的工具；不得另寫曆法計算。〔FR-070、FR-071〕
+- [x] T202 [US8] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-073〕
+- [x] T203 [US8] 在 `application/service.py` 加入真太陽時對照。〔FR-073；R-27〕
+- [x] T204 [US8] 更新 `domain/rule_version.py`（1.1.0、2.5.0）、`domain/settings.py`（兩項固定設定）、`api/schemas.py`，並依 T192 清單更新版本字串；重新匯出既有 14 份頁面 fixture，差異只能是新欄位、新項目、設定與版本。〔FR-040～FR-042〕
+- [x] T205 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`git diff` 確認 `backend/src/hbof/calendar/` 沒有變更。獨立的測試群組可平行執行。
 
 **Checkpoint**：API 可回傳新欄位，SC-022、SC-023 通過，才進入 Phase 13。
 
@@ -2327,3 +2327,42 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 - **T188、T189（2026-12-24）**：首輪 FAIL（2 個 P1、8 個 P2、6 個 P3），修正於 `8b519c2`。複審 PASS WITH WARNINGS（4 個 P2、1 個 P3，R16-017～021），沒有阻擋項；依複審意見，由撰寫者修正後自行核對，未再送第三輪審查。
 - **T190（2026-12-24）**：專案負責人在對話中核准設計定案與 OD-09～OD-12，並同意開始實作。
+- **T191（2026-12-24）**：`backend/src` 與 `c364dec` 無差異（`git diff --quiet` exit 0）時產生基準一次，534 組，檔案 SHA-256 `bf71302a1fb5b442aa454ca618078aec9bec9cf9c00fa854bbc965a1c9605435`。它是系統自身輸出的回歸快照，不是正確性證明。
+  - 拒絕執行的驗證（隔離 clone）：`hbof` 由別處匯入、未暫存變更、已暫存變更、已提交變更、未追蹤檔案、基準檔已存在，六種情形皆 exit 1，且既有檔案內容不變；乾淨狀態 exit 0，產出與正式檔雜湊相同。正式工作區第二次執行也 exit 1。
+  - **操作失誤**：第一次驗證時 clone 失敗而腳本沒有中止，後續命令落在正式工作區：曾在本機建立測試提交 `243673d`（只在 `rule_version.py` 加一行註解），隨即以 `git reset --hard HEAD~1` 還原，並刪除當時產生的基準檔。事後確認 HEAD 為 `c62c1f6`、`backend/src` 與 `c364dec` 無差異、沒有推送。該提交仍在本機 reflog。基準檔因此在正式工作區產生過兩次，留下的是第二次；兩次之間原始碼相同。
+- **T192（2026-12-24）**：版本變更影響清單。素材 2.4.6 → 2.5.0 只有新增內容，既有章節未變。
+  - 有斷言或字面量：`backend/tests/contract/test_contract_bazi_{chart,errors,settings}.py`、`backend/tests/reference/bazi_material_cases.py`、`backend/tests/unit/bazi/test_{rule_version,chart_meta,chart_invariants,public_interface,settings,codes}.py`；頁面 fixture 14 份；`frontend/tests/component/VersionSummary.spec.ts` 第 6、40、41 行（前端，留待 Phase 13）。
+  - 只有註解或 docstring 引用素材版本：`backend/tests/reference/test_bazi_{fixture_provenance,material_cases}.py`；`backend/tests/unit/bazi/` 的 `_relation_expectations.py` 與 `test_{cong_evaluation,cong_evidence,dayun_sequence,geju_names,geju_zaqi,huaqi_evaluation,jiaoyun_dates,liunian_events,pillars,qiyun_conversion,relations,relations_tables,settings_domain,settings_effects,settings_tables,shensha_core,shensha_extended,shensha_settings,structure,tables_basic,yinbi_validation}.py`；`backend/tests/unit/calendar/test_ganzhi_offset.py`；`backend/src/hbof/bazi/domain/tables/shensha.py`。以上只改版本字串。
+  - 前端只有註解引用（未改）：`BirthForm`、`BirthSummary`、`ChartView`、`DayMasterRoots`、`DayunTimeline`、`FiveElementDistribution`、`GejuPanel`、`LiunianViewer`、`PillarsTable`、`RelationsList`、`ShenshaList`、`TenGodCounts` 的 `.spec.ts`；`frontend/src/api/schema.gen.ts` 第 1492 行由 T206 重新產生。
+- **T193（2026-12-24）**：`bazi_auxiliary_shouxing.csv` 288 組（種子 20261224），重跑結果逐位元組相同。產生時重抽：已過中氣 145、未到該月的節 118、距中氣 30 分鐘內 1、距節 30 分鐘內 2；晚子時不抽。比對後剔除 0 組。`zhongqi_1996_guyu_shouxing.csv` 1 筆（19:09:53Z，捨入為 19:10Z，無捨入歧義）。
+  - 限制：身宮古法與過中氣後的命宮、身宮沒有開源套件可對照，只由手推法與素材例驗證。
+- **T200 Red（2026-12-24）**：以只丟 `NotImplementedError` 的樁執行 T194～T199 相關檔案：363 failed、734 passed，沒有 import 或 collection 錯誤。原因：`AssertionError`／`assert` 205、`NotImplementedError` 157、`pytest.raises` 未拋出 1（真太陽時第二次查詢失敗不得被吞掉）。T198 全綠（8 passed），記為回歸。第一次執行時 T198 有 6 個 error，是測試寫錯基準案例名稱，修正後重跑才得上述數字。
+  - 樁期間新列舉與型別已是定案內容，所以 `test_codes.py` 與部分匯出測試在樁階段已綠；加樁之前它們的 5 項（含 `test_site_openapi`）為紅。
+  - 實作後才發現自己新寫的 `test_auxiliary_partial.py` 日柱不可判定一例漏設 `late_zi_day=no_advance`，輸入仍有日柱；已補設定，預期值未改。
+- **T201～T204（2026-12-24）**：完成。14 份頁面 fixture 逐欄比對：新增 `auxiliary_pillars`、`true_solar_time_comparison`、兩項設定，`undetermined_fields` 與 `bazi_affected_fields` 只在尾端多出 `/auxiliary_pillars/…`；改值的只有 `bazi_rule_version`、`material_version`、`bazi_version_summary_code`。
+  - `domain/errors.py` 的 `allowed_values` 白名單補上兩個新列舉（FR-040；tasks 未列此檔）。
+  - 植入 6 種錯誤（中氣比較改為 `>`、接近門檻改為 `<`、等級 B 也算距離、五虎遁不取餘數、新項目不在清單最後、真太陽時兩側不隨設定對調），測試皆轉紅。
+- **既有斷言修改（第十六輪，全部）**：
+  | 檔案（`backend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `contract/test_contract_bazi_chart.py` | `material_version` `2.4.6` → `2.5.0` | FR-041 |
+  | `contract/test_contract_bazi_errors.py` | `CHART_KEYS` 加 `true_solar_time_comparison`；`allowed_values` 15 → 17 | FR-073；FR-040 |
+  | `contract/test_contract_bazi_partial.py` | `CHART_KEYS` 加 `true_solar_time_comparison` | FR-073 |
+  | `contract/test_contract_bazi_settings.py` | `ALLOWED_VALUES` 加兩項固定設定 | FR-040 |
+  | `contract/test_contract_bazi_content.py` | 掃描種類字典加兩組請求 | FR-070～FR-073 |
+  | `integration/test_bazi_ui_fixtures_drift.py` | 頂層鍵加 `true_solar_time_comparison` | FR-073 |
+  | `reference/bazi_material_cases.py` | `BAZI_MATERIAL_VERSION` `2.4.6` → `2.5.0` | FR-041 |
+  | `reference/test_bazi_material_cases.py` | E1、E2、E3、E16、E17 與兩份 BF-29 清單尾端加新 pointer；項數 `[14, 19, 14, 25, 26, 18]` → `[15, 21, 16, 26, 28, 18]` | FR-005；data-model §2.26.9 |
+  | `reference/test_fixture_provenance.py` | 可提交檔案除 `.gitkeep` 外，另允許 `bazi_round15_baseline.json` 這一個檔名 | SC-023；R-24 |
+  | `unit/bazi/test_boundary_flag_extensions.py` | 詞彙 38 → 41；M、D、H、L 與各聯集、修剪清單加新 pointer；E3 由 `J_M` 改用 `J_L_M` | FR-005；R-23 |
+  | `unit/bazi/test_chart_assembly_guard.py` | 無年柱命盤的不可判定清單加 `/auxiliary_pillars/tai_xi`、`/auxiliary_pillars/palaces` | FR-073；data-model §2.25 |
+  | `unit/bazi/test_chart_invariants.py` | 設定 15 → 17；版本 `1.0.0` → `1.1.0`、`2.4.6` → `2.5.0` | FR-040～FR-042 |
+  | `unit/bazi/test_chart_meta.py` | 同上；預設設定與兩份規範 JSON 加兩鍵 | FR-040～FR-042 |
+  | `unit/bazi/test_codes.py` | 列舉對照加 `AuxiliaryPillarRule`、`PalaceMonthChange`、`TaiYuanMethod` | FR-040；FR-070 |
+  | `unit/bazi/test_public_interface.py` | `1.0.0` → `1.1.0`；設定 15 → 17 | FR-040；FR-042 |
+  | `unit/bazi/test_rule_version.py` | 版本常數、規範 JSON 字面量、`GOLDEN_DEFAULT_DIGEST`、`FIXED_SETTINGS`（2 → 4 項）；golden table 新增胎元、胎息、命宮身宮三表，雜湊取自手推法 | FR-040～FR-042 |
+  | `unit/bazi/test_settings.py` | 設定 15 → 17；預設值與無效值參數加兩項 | FR-040 |
+- **待負責人知悉（2026-12-24）**：
+  - R-24 指定基準 JSON 放在 `backend/tests/reference/fixtures/`，但 IMPL-02（2026-12-20）的裁定是該目錄不放 CSV 與 provenance 以外的檔案。目前依 T191 路徑放置，並只豁免這一個檔名。
+  - `test_contract_bazi_content.py` 的用詞掃描會把十二長生的合法代碼 `shuai`（衰）當成旺衰判定。既有輸入剛好沒有這個代碼；本輪未放寬掃描，新增的兩組輸入改用不含 `shuai` 的日期。
+- **T205 Green（2026-12-24）**：分四組平行執行 `uv run --no-sync pytest`（預設不含 perf、exhaustive），皆 exit 0：`tests/unit` 4907 passed、1 skipped（實作前即有）；`tests/reference`＋`tests/perf` 1565 passed、7 deselected；`tests/contract` 436 passed；`tests/integration` 348 passed。合計 7256 passed、1 skipped、7 deselected。`ruff check`、`ruff format --check`（259 檔）、`pyright`（0 errors）皆 exit 0。`git diff --exit-code -- src/hbof/calendar` exit 0。基準檔雜湊未變。

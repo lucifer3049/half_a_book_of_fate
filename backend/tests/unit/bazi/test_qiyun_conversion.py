@@ -1,4 +1,4 @@
-"""T074. ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.4.6 §15.2.
+"""T074. ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.5.0 §15.2.
 FR-029, FR-031, US3 #3, #5, #15–16, US7 #6. Literal seconds, no calendar service.
 """
 
