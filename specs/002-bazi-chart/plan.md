@@ -6,7 +6,7 @@
 
 **Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
 
-> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**待獨立設計審查與負責人核准。**
+> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**獨立設計審查已通過（PASS WITH WARNINGS），待負責人核准。**
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
@@ -60,7 +60,7 @@
 
 - 7 個 User Story、87 個驗收情境、69 項 FR、21 項 SC。
 - 1 個新公開端點；16 個端點可觸發錯誤碼（12 個 `CAL_*` 領域碼＋4 個 `BAZI_*`），頁面顯示 17 碼（另含 `CAL_RATE_LIMITED`）。
-- 13 項可切換八字設定＋2 項固定設定，另 5 項曆法層設定。
+- 13 項可切換八字設定＋2 項固定設定（第十六輪起 4 項），另 5 項曆法層設定。
 - 每張命盤約 110 筆流年；候選時兩張完整命盤。
 - 獨立來源交叉核對至少 500 組合成輸入（SC-003）；全組合回歸 518,400 盤（R-14）。
 - 前端 1 頁、約 22 個元件。
@@ -77,7 +77,7 @@
 
 - [x] **Principle I (Spec-Driven & Authority)**：每個模組、端點、元件都追溯到 FR／SC。八字規則依素材 2.4.6，曆法事實依 001。FR-029 餘秒與 OD-05 交運錨點已依負責人裁決寫入第十二輪 Clarifications。
 - [x] **Principle II (Deterministic Core & Separation — NON-NEGOTIABLE)**：純函式核心、全部在後端；前端只對照代碼與排版。不使用 AI。曆法與時區只經 001。
-- [x] **Principle III (Parameterized Schools & Versions)**：13 項具名設定＋2 項固定設定，連同八字規則版本、版本摘要與素材版本隨結果回傳；不替紫微決定預設；規則常數 golden snapshot 強制升版。
+- [x] **Principle III (Parameterized Schools & Versions)**：13 項具名設定＋2 項固定設定（第十六輪起 4 項），連同八字規則版本、版本摘要與素材版本隨結果回傳；不替紫微決定預設；規則常數 golden snapshot 強制升版。
 - [x] **Principle IV (Evidence & Explicit Uncertainty)**：每項衍生欄位附證據；不可判定欄位以 JSON Pointer 清單明示；候選命盤並列、所從同分全留、交運區間未定段並列兩種歸屬。
 - [x] **Principle V (Test-First & Verification Integrity — NON-NEGOTIABLE)**：tasks 將測試排在實作前並記錄 Red；素材案例、全查表、獨立來源（寿星）、獨立節氣參考時刻 ±1 分鐘、確定性重跑、契約與整合、元件與 E2E 測試都有規劃。
 - [x] **Principle VI (Safety & Ethics Redlines — NON-NEGOTIABLE)**：不產生解讀文字、不呼叫 LLM、不接受自由文字；神煞與格局只以代碼輸出，頁面附固定中性說明與傳統文化提示；以內容掃描驗證禁用字串為 0。
@@ -325,7 +325,7 @@ TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 
 
 ## 第十六輪增補（plan v1.2.0，2026-12-24）
 
-**狀態**　草案，待設計審查。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
+**狀態**　設計審查已通過，待負責人核准（T190）。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
 
 ### 摘要
 
@@ -352,7 +352,7 @@ backend/tests/{unit/bazi,reference,contract,integration}/…
 frontend/src/data/places.ts                          # 新增
 frontend/src/components/bazi/{PlacePicker,AuxiliaryPillars,TrueSolarComparison,AdvancedData}.vue  # 新增
 frontend/src/components/bazi/{BirthForm,AdvancedSettings,ChartView,ChartSections,BirthSummary,PillarsTable,DayunTimeline,LiunianViewer,BoundaryNotices,TenGodCounts,ShenshaList,GejuPanel}.vue
-frontend/src/{stores/viewPrefs.ts,labels/*,api/schema.gen.ts,pages/BaziPage.vue}
+frontend/src/{stores/chart.ts,stores/viewPrefs.ts,labels/*,api/schema.gen.ts,pages/BaziPage.vue}
 frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
 ```
 

@@ -145,7 +145,7 @@ export interface CandidateChartsProps {
 - 根元素 `<section data-testid="candidates" aria-labelledby="candidates-title">`，標題（`h2`）「兩張候選命盤」，說明三句：
   - 「出生的可能時段跨過「{節}」交接時刻（{時刻}），交接前後的月柱不同，所以並列兩張完整的命盤。」
   - 「頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。」
-  - 「大運與流年的選擇由兩張命盤共用，改一張會同時套用到另一張，方便對照。」
+  - 「兩張命盤顯示同一個流年，改一張會同時套用到另一張，方便對照；大運各自選擇，因為兩張的起運時間可能不同。」
 - `{時刻}`：照寫後端的 `transition.clock_local`（只到分）與 `transition.utc_offset`，例如「2024-02-04 16:27（UTC+08:00）」。兩者是交接當下出生地的鐘錶時刻與偏移（專案負責人 2026-12-23 核准增補，CODE-001）；不用 `moment.utc_offset` 換算，當日時鐘有調整時它可能差一小時。例：紐約 1993-04-04 的清明是「1993-04-04 14:37（UTC-04:00）」。
 - 頁內連結兩個，指向 `#before-candidate-title`、`#after-candidate-title`，文字「交接前：癸卯年 乙丑月」「交接後：甲辰年 丙寅月」；年柱為 null 時寫「年柱無法判定」。
 - 每張一個 `<article data-testid="candidate-chart" data-condition="before_transition|after_transition">`，依後端次序：
@@ -156,7 +156,7 @@ export interface CandidateChartsProps {
 - 不預選、不合併：沒有選擇命盤的控制項、分頁、收合，也沒有「建議」「較可能」「推薦」等字樣；兩張的外觀與標記相同。
 - 出生資料摘要、傳統文化提示、版本摘要各一次。限制說明由兩張共用，在兩張之後另成一個區塊「限制說明（兩張命盤共用）」。
 - 編號不重複：候選命盤的 `id`、`name` 加前綴 `before-`、`after-`；單張命盤不加。區塊、可捲動表格與註記的可及名稱都帶「交接前」或「交接後」，例如 `aria-labelledby="before-candidate-title before-pillars-title"`。
-- 選定的大運與流年是全頁共用的顯示偏好（data-model §2.29），切換不送出請求。
+- 選定的流年是全頁共用，大運每張各自選擇（research R-25），都是顯示偏好（data-model §2.29），切換不送出請求。
 - 預選年份只做一次：已選年份在任一張的範圍內就沿用；否則用裝置的當年（在任一張的範圍內時）；再否則用第一張的第一年。
 - 排盤完成的 `aria-live` 宣告為「已排出兩張候選命盤。」；單張命盤維持「命盤已更新。」
 

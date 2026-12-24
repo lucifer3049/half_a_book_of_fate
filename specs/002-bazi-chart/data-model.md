@@ -1094,13 +1094,15 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | `longitude` | `number \| null` | 選填 |
 | `gender` | `male` \| `female` \| `null` | |
 | `true_solar_time` | `bool` | |
-| `calendar_settings`、`bazi_settings` | 部分設定 | 進階區 |
+| `calendar_settings`、`bazi_settings` | 部分設定 | 專業設定 |
+
+第十六輪起，`true_solar_time`、`calendar_settings`、`bazi_settings` 移到 `chart` store 的 `formSettings`，全頁只有這一份；變更一律經 `applySettings`，由它送出一次請求（research R-27）。其餘欄位仍屬表單，按送出才生效；專業設定的時區與經度也是。
 
 只存在頁面記憶體（Pinia store，無持久化），`MUST NOT` 寫入網址、任何瀏覽器儲存或日誌；重新整理即清空。
 
 ### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
 
-第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤兩張共用同一組。只影響顯示，不送往後端、不保存。
+第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。
 
 ### 2.30 `AuxiliaryPillars`（胎元、胎息、命宮、身宮；第十六輪，FR-070～FR-073；research R-23）
 

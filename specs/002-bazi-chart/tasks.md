@@ -2165,8 +2165,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 11：設計定案關卡（第十六輪）
 
-- [ ] T188 以 `sdd-review` 的 spec 角色獨立審查第十六輪的 spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round16-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
-- [ ] T189 依 T188 修正文件並由同一角色複審，直到沒有阻擋項；複審報告另存新檔。
+- [x] T188 以 `sdd-review` 的 spec 角色獨立審查第十六輪的 spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round16-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
+- [x] T189 依 T188 修正文件並由同一角色複審，直到沒有阻擋項；複審報告另存新檔。
 - [ ] T190 🔒 專案負責人核准設計定案，連同 plan OD-09～OD-12。⛔ 未核准不得開始 Phase 12。
 
 ## Phase 12：US8 後端 - 胎元、胎息、命宮、身宮（Priority: P8）
@@ -2232,11 +2232,11 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T207 [P] [US9] 撰寫 `frontend/tests/component/PlacePicker.spec.ts` 與 `places.spec.ts`：22 縣市恰好一次；五個舊縣名、「臺」字寫法全部命中；「新竹」「嘉義」同時列出縣與市；經度都在 118～123；選取、修改、重選後的顯示；找不到時的文字與按鈕；combobox 的 ARIA 與鍵盤操作。〔FR-056；US9 #2、#5；SC-024〕
+- [ ] T207 [P] [US9] 撰寫 `frontend/tests/component/PlacePicker.spec.ts` 與 `places.spec.ts`：22 縣市恰好一次；五個舊縣名、「臺」字寫法全部命中；「新竹」「嘉義」同時列出縣與市；經度都在 118～123；選取、修改、重選後的顯示；找不到時的文字與按鈕；專業設定內的 GeoNames 出處文字；combobox 的 ARIA 與鍵盤操作。〔FR-056；US9 #2、#5；SC-024〕
 - [ ] T208 [P] [US9] 改寫 `BirthForm.spec.ts`、`AdvancedSettings.spec.ts`：初始可見的 `data-field-group` 恰四組；時辰選單 14 項的次序與送出值；民國年 1、85、189 有提示，0、190、1900、農曆沒有提示，未按按鈕不更改；重複時刻的出現與清除；專業設定預設收合、錯誤時展開並移動焦點；未選出生地也未選時區時不送出；送出內容不含地名。〔FR-056、FR-057、FR-073；US9 #1、#4、#5；US4 #5〕
 - [ ] T209 [P] [US8] 撰寫 `AuxiliaryPillars.spec.ts`：四項干支、納音與固定說明；今法與古法的樣式類別相同；接近中氣提示；不可判定原因；中氣前後兩種結果；說明文字在不同命盤下相同；沒有「較準」「懷孕」「健康」「壽命」等斷言（「不是實際的受孕日期」為唯一例外）。〔FR-075；US8 #4～#6〕
-- [ ] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：以 T206 後端匯出的 fixture 測試：只有時柱、日柱加時柱、夏令時間三種文字；跨午夜不渲染，旗標改列進階資料；受影響欄位清單；目前設定的文字；未開啟校正且沒有對照時，專業設定與進階資料以外沒有「真太陽時」「太陽時間」；自行開啟後基本資料列出校正後時刻。流程：改年界 → 按切換 → 再改另一項設定，三者都保留且表單開關同步。〔FR-073；US9 #3〕
-- [ ] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試；選第 3 步後仍能到達流年範圍的第一年與最後一年；換運年同時列在前後兩步；候選命盤兩張共用選擇。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
+- [ ] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：以 T206 後端匯出的 fixture 測試：只有時柱、日柱加時柱、夏令時間三種文字；跨午夜不渲染，旗標在進階資料使用專屬文字，全頁沒有「會改變結果」「會使時辰、日期或日柱不同」；受影響欄位清單；目前設定的文字；未開啟校正且沒有對照時，專業設定與進階資料以外沒有「真太陽時」「太陽時間」；自行開啟後基本資料列出校正後時刻。流程：改年界 → 按切換 → 再改另一項設定，三者都保留且表單開關同步，每次操作恰送出一次請求。〔FR-073；US9 #3〕
+- [ ] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍、選定流年與表中兩欄，且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試；選第 3 步後仍能到達流年範圍的第一年與最後一年；換運年同時列在前後兩步；候選命盤共用流年、大運各自選擇，以兩張步次差一步的 1993 年紐約 fixture（`bazi-us5-2-clock-change-candidates.json`）驗證：同一年在兩張顯示各自的大運，改一張的年份後另一張不出現不相符的組合。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
 - [ ] T212 [P] [US9] 改寫 `ChartView.spec.ts`、`BirthSummary.spec.ts`、`BoundaryNotices.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`TenGodCounts.spec.ts`、`ShenshaList.spec.ts`、`GejuPanel.spec.ts`：contracts/ui-simplified-page.md §3 的區塊次序；進階資料預設收合，展開後原有內容的斷言全部保留；每一種 `bazi_affected_fields` 非空的旗標與每一種限制說明都不在收合區；空清單旗標在進階資料；自坐旗標、日上見、擴充集分組的位置依契約 §3；皆為 0 的十神顯示「沒有出現」。〔FR-058、FR-061、FR-065、FR-074；US9 #6、#7〕
 - [ ] T213 [P] [US9] 更新 `frontend/tests/requirements-map.ts` 與 `labels.spec.ts`：「大運 8／10 切換」改為「大運 10 步與選擇」，新增輔助干支、出生地、真太陽時對照、進階資料；新代碼與新 pointer 都有中文名稱。〔SC-015〕
 - [ ] T214 [P] [US9] E2E：新增 `frontend/tests/e2e/simplified.spec.ts`（不展開專業設定走完全程；SC-024 各項）；改寫 `flows`、`a11y`、`responsive`、`privacy`、`content-scan`：六種狀態各檢查收合與展開；360 px 與 1280 px；網路請求全文不含地名；新區塊納入禁用字串掃描。〔SC-016～SC-021、SC-024〕
@@ -2245,10 +2245,11 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 ### 實作
 
 - [ ] T216 [US9] 新增 `frontend/src/data/places.ts`。經度取自 GeoNames 各縣市政府所在地，以第二個獨立來源核對（差 ≤0.05°）；來源、日期、授權寫入檔頭與 `frontend/THIRD_PARTY_NOTICES.md`。⛔ 兩個來源不一致且查不出原因時停止提報。〔FR-056；OD-10；R-26〕
-- [ ] T217 [US9] 新增 `PlacePicker.vue`，改寫 `BirthForm.vue`、`AdvancedSettings.vue`。`BirthForm.vue` 已近 900 行，時間與出生地欄位拆成獨立元件。〔FR-056、FR-057〕
+- [ ] T216a [US9] 改寫 `frontend/src/stores/chart.ts`（`formSettings`、`applySettings`）與 `stores/viewPrefs.ts`（data-model §2.28、§2.29）。`applySettings` 是唯一送出設定變更的入口。〔FR-062、FR-063、FR-073；R-25、R-27〕
+- [ ] T217 [US9] 新增 `PlacePicker.vue`，改寫 `BirthForm.vue`（移除自行重送設定的 watcher）、`AdvancedSettings.vue`（含 GeoNames 出處文字）。`BirthForm.vue` 已近 900 行，時間與出生地欄位拆成獨立元件。〔FR-056、FR-057〕
 - [ ] T218 [US8] 新增 `AuxiliaryPillars.vue` 與 `labels/` 文案。〔FR-075〕
 - [ ] T219 [US9] 新增 `TrueSolarComparison.vue`、`AdvancedData.vue`，改寫 `ChartView.vue`、`ChartSections.vue`、`BirthSummary.vue`、`BoundaryNotices.vue`、`TenGodCounts.vue`、`ShenshaList.vue`、`GejuPanel.vue`、`CandidateCharts.vue`。樣式參考 `preview/` 原型。〔FR-058、FR-061、FR-074〕
-- [ ] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`、`stores/viewPrefs.ts`、`stores/chart.ts`（`formSettings`）。〔FR-062、FR-074〕
+- [ ] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`。〔FR-062、FR-074〕
 - [ ] T221 前端 Green：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e` 皆 exit 0；`gen:api` 後沒有差異。
 
 **Checkpoint**：SC-015～SC-021、SC-024 的自動化部分通過。
@@ -2267,7 +2268,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 - T188 → T189 → T190 → Phase 12。T191 必須在 T201 之前完成；T191～T193 可平行。
 - T194～T199 → T200 → T201 → T202 → T203、T204 → T205。
-- T205 → T206 → T207～T214（可平行）→ T215 → T216 → T217；T218～T220 可與 T217 平行，但 T219 與 T220 都動到命盤版面，由同一個子代理依序做。
+- T205 → T206 → T207～T214（可平行）→ T215 → T216、T216a（可平行）→ T217；T218～T220 在 T216a 之後可與 T217 平行，但 T219 與 T220 都動到命盤版面，由同一個子代理依序做。
 - T221 → Phase 14。T222～T224 可平行。
 
 ## 第十六輪需求追溯
@@ -2277,10 +2278,10 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | FR-005（新 pointer） | T197、T202 |
 | FR-040～FR-042（設定與版本） | T192、T199、T204 |
 | FR-055 | T211、T219、T220 |
-| FR-056、FR-057 | T207、T208、T216、T217 |
+| FR-056、FR-057 | T207、T208、T216、T216a、T217 |
 | FR-058 | T211、T212、T219 |
 | FR-061 | T212、T219 |
-| FR-062 | T211、T220 |
+| FR-062 | T211、T216a、T220 |
 | FR-070 | T194、T195、T201 |
 | FR-071 | T194、T195、T201 |
 | FR-072 | T198、T202、T223 |
@@ -2294,7 +2295,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | SC-023 | T191、T198 |
 | SC-024 | T207、T208、T212、T214 |
 | OD-09 | T190、T196～T198 |
-| OD-10 | T190、T207、T216 |
+| OD-10 | T190、T207、T216、T217 |
 | OD-11 | T190、T199、T204 |
 | OD-12 | T190、T199、T210 |
 
@@ -2323,3 +2324,5 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | 重複當地時刻的選擇 | T208、T214 |
 
 ## 第十六輪紀錄（實作時填寫；不得捏造）
+
+- **T188、T189（2026-12-24）**：首輪 FAIL（2 個 P1、8 個 P2、6 個 P3），修正於 `8b519c2`。複審 PASS WITH WARNINGS（4 個 P2、1 個 P3，R16-017～021），沒有阻擋項；依複審意見，由撰寫者修正後自行核對，未再送第三輪審查。
