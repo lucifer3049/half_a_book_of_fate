@@ -23,6 +23,7 @@ import {
   settingChange,
   settingValue,
 } from './schoolSettings';
+import { useAfterPress } from './useAfterPress';
 import { useFocusedSetting } from './useFocusedSetting';
 
 export type OptionsField = 'longitude' | 'calendar_settings' | 'bazi_settings';
@@ -86,6 +87,7 @@ const longitudeText = defineModel<string>('longitudeText', { required: true });
 const chart = useChartStore();
 const summary = useTemplateRef<HTMLElement>('summary');
 const { focusedSetting, onFocusin, onFocusout } = useFocusedSetting();
+const afterPress = useAfterPress();
 
 const isOpen = ref(false);
 const isExpertOpen = ref(false);
@@ -200,7 +202,9 @@ function onLongitudeBlur(event: FocusEvent): void {
   const isDecidedElsewhere =
     next?.matches(CONVERSION_DECIDERS) || document.querySelector(`${CONVERSION_DECIDERS}:active`);
   if (isDecidedElsewhere) return;
-  if (longitude.value === null && longitudeText.value.trim() !== '') emit('invalidLongitude');
+  if (longitude.value === null && longitudeText.value.trim() !== '') {
+    afterPress(() => emit('invalidLongitude'));
+  }
   convertWithLongitude();
 }
 

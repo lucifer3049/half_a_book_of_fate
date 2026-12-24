@@ -153,6 +153,7 @@ describe('縣市與城市同一個清單（T236；FR-056；契約 §5）', () =>
     ['los angeles', '洛杉磯（美國）'],
     ['America/Los Angeles', '洛杉磯（美國）'],
     ['hong kong', '香港'],
+    ['Ho Chi Minh', '胡志明市（越南）'],
   ])('英文城市名不分空格與底線：「%s」找得到%s（CODE17-007）', (query, name) => {
     expect(search(query)).toEqual([name]);
   });

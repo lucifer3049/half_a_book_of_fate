@@ -104,12 +104,15 @@ function onKeydown(event: KeyboardEvent): void {
       @input="onInput"
       @keydown="onKeydown"
     />
+    <!-- 可捲動的清單會被瀏覽器當成 Tab 的停留點，但焦點要一直留在輸入欄；用滑鼠拖曳捲軸時也一樣。 -->
     <ul
       v-if="isListShown"
       :id="listboxId"
       class="combobox__list"
       role="listbox"
+      tabindex="-1"
       :aria-label="props.listLabel"
+      @mousedown.prevent
     >
       <li
         v-for="(option, index) in props.options"

@@ -115,6 +115,76 @@ describe('操作次序（契約 §3 的表）', () => {
   });
 });
 
+describe('選過的上午／下午被 24 小時制取代後，要重新選（契約 §3 規則 5；QA-003）', () => {
+  it.each([
+    ['選下午 → 1830 → 0630', [choose('pm'), type('1830'), type('0630')], '6:30'],
+    ['選下午 → 0030 → 0930', [choose('pm'), type('0030'), type('0930')], '9:30'],
+    ['選上午 → 1830 → 0630', [choose('am'), type('1830'), type('0630')], '6:30'],
+    ['選下午 → 1830 → 清空 → 逐鍵 0630', [choose('pm'), type('1830'), keys('0630')], '6:30'],
+    [
+      '選下午 → 1030，在欄位中段改成 0930',
+      [choose('pm'), ...['1030', '030', '0030', '030', '0930'].map(type)],
+      '9:30',
+    ],
+  ] as const)('%s', (_, steps, clock) => {
+    const entry = run(...steps);
+    expect(clockOf(entry)).toBeNull();
+    expect(clockStatus(entry, false).text).toBe(`${clock}，請選上午或下午。`);
+  });
+
+  it('重新選了就照選的；之後改寫法也沿用', () => {
+    const entry = run(choose('pm'), type('1830'), type('0630'), choose('pm'));
+    expect(clockOf(entry)).toBe('18:30');
+    expect(clockOf(run(() => entry, type('0730')))).toBe('19:30');
+  });
+
+  it('從來沒選過：1830 改成 0630 仍自動選上午', () => {
+    expect(clockOf(run(type('1830'), type('0630')))).toBe('06:30');
+  });
+
+  it('任意逐鍵增刪：讀到的不是使用者選的那一半時，文字必定是 24 小時制', () => {
+    // 固定種子的隨機序列，每次執行都相同。
+    let seed = 20261225;
+    const random = (limit: number): number => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % limit;
+    };
+    const flips: string[] = [];
+    let readCount = 0;
+    for (let round = 0; round < 2000; round += 1) {
+      let chosen: Half = random(2) === 0 ? 'am' : 'pm';
+      let entry = run(choose(chosen));
+      const history: string[] = [chosen];
+      for (let step = 0; step < 30; step += 1) {
+        const { text } = entry;
+        const at = random(text.length + 1);
+        const action = random(20);
+        if (action === 0) {
+          chosen = random(2) === 0 ? 'am' : 'pm';
+          entry = chooseHalf(entry, chosen);
+          history.push(chosen);
+        } else {
+          const isDeletion = action < 9 || text.length > 4;
+          const inserted = isDeletion ? '' : '0012356789:'[random(11)]!;
+          entry = typeClock(
+            entry,
+            text.slice(0, at) + inserted + text.slice(at + (inserted ? 0 : 1)),
+          );
+          history.push(entry.text);
+        }
+        const clock = clockOf(entry);
+        if (clock === null) continue;
+        readCount += 1;
+        const isWrittenIn24Hours = /^(00?|1[3-9]|2[0-3]):?\d{2}$/.test(entry.text);
+        const half = Number(clock.slice(0, 2)) < 12 ? 'am' : 'pm';
+        if (!isWrittenIn24Hours && half !== chosen) flips.push(`${history.join(' ')} → ${clock}`);
+      }
+    }
+    expect(readCount).toBeGreaterThan(5000);
+    expect(flips.slice(0, 3)).toEqual([]);
+  });
+});
+
 describe('逐鍵輸入（契約 §3 規則 3）', () => {
   it('選下午後逐鍵打 0100～0959，全部維持下午', () => {
     const wrong: string[] = [];

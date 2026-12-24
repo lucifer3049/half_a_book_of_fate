@@ -288,6 +288,27 @@ describe('PlacePicker（T207、T236；FR-056）', () => {
       expect(input(wrapper).attributes('aria-describedby')).toContain('birth-place-error');
     });
 
+    it('離開欄位就說明有幾個符合，不必等送出；改了字就消失（QA S-5）', async () => {
+      const wrapper = mountForm();
+      await search(wrapper, '台北');
+      expect(wrapper.find('#birth-place-error').exists()).toBe(false);
+      await input(wrapper).trigger('blur');
+      expect(must(wrapper, '#birth-place-error').text()).toBe(
+        '有 2 個符合的地點，請從清單選一個。',
+      );
+      await search(wrapper, '台北市');
+      expect(wrapper.find('#birth-place-error').exists()).toBe(false);
+    });
+
+    it.each(['', '洛杉', '大阪', '台中'])(
+      '「%s」離開欄位：沒有好幾個符合，不顯示錯誤（QA S-5）',
+      async (text) => {
+        const wrapper = mountForm();
+        await typeAndLeave(wrapper, text);
+        expect(wrapper.find('#birth-place-error').exists()).toBe(false);
+      },
+    );
+
     it('改了輸入的字，舊的筆數就不再顯示', async () => {
       const wrapper = await submitWithPlace('台北');
       must(wrapper, '#birth-place-error');
@@ -339,6 +360,16 @@ describe('PlacePicker 的 combobox（T207；FR-067）', () => {
     expect(combobox.attributes('aria-controls')).toBe('birth-place-listbox');
     expect(must(wrapper, '#birth-place-listbox').attributes('role')).toBe('listbox');
     expect(options(wrapper)).toHaveLength(22);
+  });
+
+  it('在清單上按滑鼠（例如拖曳捲軸）不移走焦點，清單才不會收起（QA-002）', async () => {
+    const wrapper = mountForm();
+    await input(wrapper).trigger('focus');
+    const list = must(wrapper, '#birth-place-listbox');
+    expect(list.attributes('tabindex')).toBe('-1');
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    list.element.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('方向鍵移動、Enter 選取、Escape 收起', async () => {

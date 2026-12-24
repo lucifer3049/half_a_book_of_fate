@@ -132,6 +132,16 @@ const VALUE_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   ...BAZI_SETTING_VALUE_LABELS,
 };
 
+/** 對照表的名稱太長，手機上的選單放不下時改用的短名；完整名稱在版本摘要。 */
+const SHORT_NAMES: Readonly<Record<string, string>> = {
+  follow_day_pillar: '隨日柱日干',
+  software: '軟體版',
+  book: '書本版',
+  exact_with_virtual_age: '實歲＋虛歲區間',
+  exclude_with_flag: '排除基準柱',
+  year_branch_xingxue: '年支版',
+};
+
 const props = defineProps<{
   /** 確定不是晚上 11 點前後出生。 */
   isLateZiIrrelevant: boolean;
@@ -158,7 +168,7 @@ function isShown(key: ExpertKey): boolean {
 }
 
 function optionText(key: ExpertKey, value: string, plain: string): string {
-  const name = VALUE_NAMES[key]?.[value] ?? plain;
+  const name = SHORT_NAMES[value] ?? VALUE_NAMES[key]?.[value] ?? plain;
   const text = name === plain ? plain : `${plain}（${name}）`;
   return isDefaultValue(key, value) ? `${text}（預設）` : text;
 }

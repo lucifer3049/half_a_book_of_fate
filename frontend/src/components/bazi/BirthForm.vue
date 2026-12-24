@@ -361,6 +361,7 @@ defineExpose({ longitude, isBirthDataChanged });
       :disabled="props.submitting"
       @change="onPlaceChange"
       @restore="onPlaceRestore"
+      @ambiguous="localErrors.place = placeError()"
     />
 
     <fieldset

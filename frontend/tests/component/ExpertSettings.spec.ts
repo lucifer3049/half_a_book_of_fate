@@ -46,7 +46,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '晚上 11 點後出生，時柱的天干怎麼推',
     hint: '晚子時時干；會改變時柱',
     options: [
-      ['follow_day_pillar', '跟著日柱（時干隨日柱日干）'],
+      ['follow_day_pillar', '跟著日柱（隨日柱日干）'],
       ['next_day', '用隔天的日干（時干依次日日干）'],
       ['original_day', '用當天的日干（時干依當日日干）'],
     ],
@@ -57,8 +57,8 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '「巳」裡面天干的先後',
     hint: '藏干順序；會影響十神和五行的比重',
     options: [
-      ['software', '丙、庚、戊（軟體版（巳藏丙庚戊））'],
-      ['book', '丙、戊、庚（書本版（巳藏丙戊庚））'],
+      ['software', '丙、庚、戊（軟體版）'],
+      ['book', '丙、戊、庚（書本版）'],
     ],
   },
   {
@@ -97,7 +97,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '要不要另外標出整數歲',
     hint: '起運顯示；不影響日期',
     options: [
-      ['exact_with_virtual_age', '不用（精確實歲＋虛歲區間）'],
+      ['exact_with_virtual_age', '不用（實歲＋虛歲區間）'],
       ['with_whole_year_shorthand', '要（另附整歲簡法標籤）'],
     ],
   },
@@ -129,7 +129,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '拿來對照的那一柱，自己算不算',
     hint: '神煞自坐；不算時會另外標示',
     options: [
-      ['exclude_with_flag', '不算（排除基準柱，另標自坐旗標）'],
+      ['exclude_with_flag', '不算（排除基準柱）'],
       ['include', '算（計入自坐）'],
     ],
   },
@@ -161,7 +161,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     hint: '血刃查法',
     options: [
       ['month_branch_common', '月柱（月支通行版）'],
-      ['year_branch_xingxue', '年柱（年支版（《星學大成》卷三））'],
+      ['year_branch_xingxue', '年柱（年支版）'],
     ],
   },
   {

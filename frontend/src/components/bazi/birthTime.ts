@@ -56,9 +56,16 @@ export interface ClockEntry {
   readonly half: Half | null;
   /** 由文字自動選的上午／下午只屬於那次輸入，改了文字就重新判斷。 */
   readonly isHalfAutomatic: boolean;
+  /** 使用者選過，但被 24 小時制的寫法取代；重新選之前，不再由前導 0 自動選上午。 */
+  readonly isChoiceReplaced: boolean;
 }
 
-export const EMPTY_CLOCK: ClockEntry = { text: '', half: null, isHalfAutomatic: false };
+export const EMPTY_CLOCK: ClockEntry = {
+  text: '',
+  half: null,
+  isHalfAutomatic: false,
+  isChoiceReplaced: false,
+};
 
 /** 文字裡的幾點幾分，還沒考慮上午／下午。 */
 interface Clock {
@@ -103,22 +110,32 @@ function clockText(hour: number, minute: number): string {
 /** 使用者改了文字。 */
 export function typeClock(entry: ClockEntry, text: string): ClockEntry {
   const chosenHalf = entry.isHalfAutomatic ? null : entry.half;
+  const { isChoiceReplaced } = entry;
   const clock = parseClock(text);
   if (clock.kind === 'clock') {
-    const automatic =
-      halfIn24HourClock(clock) ?? (clock.hasLeadingZero && !chosenHalf ? 'am' : null);
-    if (automatic) return { text, half: automatic, isHalfAutomatic: true };
+    const written = halfIn24HourClock(clock);
+    if (written) {
+      return {
+        text,
+        half: written,
+        isHalfAutomatic: true,
+        isChoiceReplaced: isChoiceReplaced || chosenHalf !== null,
+      };
+    }
+    if (clock.hasLeadingZero && !chosenHalf && !isChoiceReplaced) {
+      return { text, half: 'am', isHalfAutomatic: true, isChoiceReplaced };
+    }
   }
-  return { text, half: chosenHalf, isHalfAutomatic: false };
+  return { text, half: chosenHalf, isHalfAutomatic: false, isChoiceReplaced };
 }
 
 /** 使用者選了上午或下午；與 24 小時制的寫法不合時，文字改成 12 小時制。 */
 export function chooseHalf(entry: ClockEntry, half: Half): ClockEntry {
   const clock = parseClock(entry.text);
   const written = clock.kind === 'clock' ? halfIn24HourClock(clock) : null;
-  if (clock.kind !== 'clock' || !written) return { ...entry, half, isHalfAutomatic: false };
-  if (written === half) return { ...entry, half, isHalfAutomatic: true };
-  return { text: clockText(clock.hour, clock.minute), half, isHalfAutomatic: false };
+  if (written === half) return { ...entry, half, isHalfAutomatic: true, isChoiceReplaced: true };
+  const text = clock.kind === 'clock' && written ? clockText(clock.hour, clock.minute) : entry.text;
+  return { text, half, isHalfAutomatic: false, isChoiceReplaced: false };
 }
 
 /** 還沒打完、讀不懂，或還沒選上午／下午時為 null。 */

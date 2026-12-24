@@ -7,7 +7,7 @@
  * 合成案例 1988-04-25、台中市、男；預期值抄自素材 §19.0 的 P1（胎元丁未、胎息乙卯、命宮辛酉、
  * 身宮今法辛酉與古法乙卯）與 spec 的 US9 #3（06:58 是卯時，換成太陽時間是辰時）。
  */
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import {
   type BirthInput,
   CHART_PATH,
@@ -243,6 +243,44 @@ test('US9 #10：改過數項設定後按「全部改回預設」，只送出一�
   await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
   expect(requests).toHaveLength(1);
   expect(requests[0]!.postDataJSON()).toEqual(first.postDataJSON());
+});
+
+test.describe('用滑鼠離開欄位：說明出現時版面下移，那次點擊仍有作用', () => {
+  /** 與真人相同，按下與放開之間有間隔。 */
+  async function press(page: Page, target: Locator): Promise<void> {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 6);
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    await page.mouse.up();
+  }
+
+  for (const { text, feedback } of [
+    { text: '台中', feedback: '[data-testid="place-summary"]' },
+    { text: '台北', feedback: '#birth-place-error' },
+  ]) {
+    test(`打「${text}」後直接點性別`, async ({ page }) => {
+      await openBaziPage(page);
+      await page.locator('#birth-place').fill(text);
+      await page.keyboard.press('Escape');
+      const male = page.locator('label', { has: page.locator('input[name="gender"]') }).first();
+      await press(page, male);
+      await expect(page.locator('input[name="gender"][value="male"]')).toBeChecked();
+      await expect(page.locator(feedback)).toBeVisible();
+    });
+  }
+
+  test('填了無效的經度後直接點下一題', async ({ page }) => {
+    await openBaziPage(page);
+    await openComparisonOptions(page);
+    await chooseOption(page, 'true_solar_time', 'on');
+    await page.locator('#birth-longitude').fill('1397');
+    const next = optionRadio(page, 'late_zi_day', 'no_advance');
+    await press(page, page.locator('label.option', { has: next }));
+    await expect(next).toBeChecked();
+    await expect(page.locator('#birth-longitude-error')).toBeVisible();
+  });
 });
 
 test.describe('國外城市換成太陽時間：等待經度（ui-easy-input §6.1）', () => {

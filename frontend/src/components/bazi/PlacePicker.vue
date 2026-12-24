@@ -7,6 +7,7 @@ import { computed, ref } from 'vue';
 import { findPlace, recognizeBirthPlace, searchBirthPlaces, type Place } from '../../data/places';
 import type { TimezoneOption } from '../../labels';
 import SearchCombobox from './SearchCombobox.vue';
+import { useAfterPress } from './useAfterPress';
 
 const props = defineProps<{
   cities: readonly TimezoneOption[];
@@ -19,9 +20,12 @@ const emit = defineEmits<{
   change: [place: Place | null, previous: Place | null];
   /** 由輸入的文字選回上一次選定的同一個地點；使用者改過的經度要保留。 */
   restore: [place: Place];
+  /** 離開欄位時有好幾個地點符合，要由使用者從清單選。 */
+  ambiguous: [];
 }>();
 
 const query = defineModel<string>('query', { required: true });
+const afterPress = useAfterPress();
 const selected = ref<Place | null>(null);
 /** 上一次選定的地點；輸入的文字暫時不符合時仍記得，空著離開欄位才忘記。 */
 let lastSelected: Place | null = null;
@@ -84,6 +88,11 @@ function settle(): void {
   adoptTyped(place);
 }
 
+function onLeave(): void {
+  settle();
+  if (query.value.trim() !== '' && !selected.value && matches.value.length > 1) emit('ambiguous');
+}
+
 /** 按 Enter 送出時還沒離開欄位，由表單先呼叫 `settle`。 */
 defineExpose({ settle });
 </script>
@@ -105,7 +114,7 @@ defineExpose({ settle });
         :disabled="props.disabled"
         @update:model-value="onQuery"
         @select="onSelect"
-        @blur="settle"
+        @blur="afterPress(onLeave)"
       />
       <small v-if="selected" id="birth-place-summary" class="summary" data-testid="place-summary">
         <span aria-hidden="true">✓ </span>{{ selected.name }}｜時差已自動處理

@@ -464,8 +464,8 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       expect(bodies[1]).toMatchObject({ longitude: 139.7 });
     });
 
-    it.each(['1397', '-181', '180.01'])(
-      '經度「%s」超出範圍就離開：在欄位說明，不送出，命盤還在（CODE17-004）',
+    it.each(['1397', '-181', '180.01', 'abc', '0x79', '1e2', '1.2.3', '+-5', '.'])(
+      '經度「%s」無效就離開：在欄位說明，不送出，命盤還在（CODE17-004、QA-005、QA-006）',
       async (text) => {
         await leaveLongitude(text);
         expect(bodies).toHaveLength(1);
@@ -487,6 +487,17 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       expect(bodies).toHaveLength(1);
       expect(must(wrapper, '#birth-longitude-error').text()).toBe('請輸入有效的數值經度。');
       must(wrapper, '.chart-view');
+    });
+
+    it.each([
+      ['１３９．７', 139.7],
+      ['+139.7', 139.7],
+      ['－７４', -74],
+      ['139.', 139],
+    ])('經度「%s」是十進位數字：照常換算（QA-006）', async (text, value) => {
+      await leaveLongitude(text);
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toMatchObject({ longitude: value });
     });
 
     it.each([180, -180])('經度 %i 在範圍內：照常換算（CODE17-004）', async (value) => {
@@ -604,6 +615,14 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       (field.element as HTMLInputElement).blur();
       await flushPromises();
       expect(bodies).toHaveLength(1);
+    });
+
+    it('改了生日時填好經度，再把生日改回來：指引按「排出八字」（QA-005）', async () => {
+      await must(wrapper, '#birth-date').setValue('19880426');
+      await leaveLongitude('139.7');
+      await must(wrapper, '#birth-date').setValue('19880425');
+      expect(bodies).toHaveLength(1);
+      expect(note()).toBe('按「排出八字」後換算。');
     });
   });
 

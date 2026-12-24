@@ -315,6 +315,23 @@ test('US4 #8：只用鍵盤完成填表、送出、選擇大運、檢視流年',
   expectFocusOk(steps);
 });
 
+for (const { name, text } of [
+  { name: '沒打字，列出 22 縣市', text: '' },
+  { name: '「美國」有很多城市', text: '美國' },
+]) {
+  test(`QA-002：出生地清單可捲動時（${name}），按 Tab 直接到性別`, async ({ page }) => {
+    await openBaziPage(page);
+    await page.locator('#birth-place').focus();
+    await page.keyboard.type(text);
+    const list = page.locator('#birth-place-listbox');
+    await expect(list).toBeVisible();
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight), '清單可捲動').toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('input[name="gender"]').first()).toBeFocused();
+    await expect(list).toHaveCount(0);
+  });
+}
+
 test('US7 #9、#10：只用鍵盤切換年界，焦點留在選項；舊命盤標示期間與換上後 axe 都沒有違規', async ({
   page,
 }) => {

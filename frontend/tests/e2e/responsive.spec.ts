@@ -394,6 +394,28 @@ test.describe('1920 px 候選命盤（T149）', () => {
 test.describe('360 px 完整命盤（T147）', () => {
   test.use({ viewport: { width: 360, height: 900 } });
 
+  test('QA-007：流派細項的選單放得下每個選項的完整文字', async ({ page }) => {
+    await openBaziPage(page);
+    await openComparisonOptions(page);
+    await page.locator('input[name="shensha_set"][value="extended"]').check();
+    await page.getByTestId('expert-settings').locator('summary').click();
+    const selects = page.getByTestId('expert-settings').locator('select');
+    await expect(selects).toHaveCount(13);
+    // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+    const cut = await selects.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const needed = natural.getBoundingClientRect().width;
+        natural.remove();
+        const actual = el.getBoundingClientRect().width;
+        return needed > actual ? [`${el.id}：需要 ${needed}，只有 ${actual}`] : [];
+      }),
+    );
+    expect(cut, '放不下的選單').toEqual([]);
+  });
+
   test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
