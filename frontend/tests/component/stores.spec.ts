@@ -14,7 +14,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
-import { useChartStore } from '../../src/stores/chart';
+import { useChartStore, type BirthData } from '../../src/stores/chart';
 import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
@@ -281,6 +281,140 @@ describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
         bazi_settings: { ...UNTOUCHED.bazi_settings, hidden_stem_order: 'book' },
       },
     ]);
+  });
+
+  describe('換成太陽時間（T237a；FR-063、FR-077；ui-easy-input §6.1）', () => {
+    const BIRTH: BirthData = {
+      calendar: CANARY_REQUEST.calendar,
+      gregorian_date: CANARY_REQUEST.gregorian_date,
+      lunar_date: CANARY_REQUEST.lunar_date,
+      time: CANARY_REQUEST.time,
+      timezone: CANARY_REQUEST.timezone,
+      occurrence: CANARY_REQUEST.occurrence,
+      date_uncertain: CANARY_REQUEST.date_uncertain,
+      gender: CANARY_REQUEST.gender,
+    };
+    const OTHER_PLACE = { ...BIRTH, timezone: 'Asia/Taipei' };
+
+    async function storeWithChart(longitude: number | null = null) {
+      fetchMock.mockImplementation(async () => jsonResponse(DEFAULT_CHART));
+      const store = useChartStore();
+      await store.submit({ ...CANARY_REQUEST, longitude });
+      return store;
+    }
+
+    it('applySettings 併入經度：只送一次，其他出生資料不變', async () => {
+      const store = await storeWithChart();
+      await store.applySettings({ true_solar_time: true, longitude: 176.5 });
+      expect(sentBodies()).toHaveLength(2);
+      expect(sentBodies()[1]).toEqual({
+        ...CANARY_REQUEST,
+        ...UNTOUCHED,
+        longitude: 176.5,
+        calendar_settings: { ...UNTOUCHED.calendar_settings, true_solar_time: 'on' },
+      });
+      await store.applySettings({ bazi_settings: { hidden_stem_order: 'book' } });
+      expect(sentBodies()[2]?.longitude).toBe(176.5);
+    });
+
+    it('有命盤、資料相同、有經度：併入經度送出一次', async () => {
+      const store = await storeWithChart();
+      await store.chooseSolarTime(BIRTH, 176.5);
+      expect(sentBodies()).toHaveLength(2);
+      expect(sentBodies()[1]).toMatchObject({ longitude: 176.5, timezone: 'Pacific/Chatham' });
+      expect(store.formSettings.true_solar_time).toBe(true);
+      expect(store.isSolarPending).toBe(false);
+    });
+
+    it('有命盤、沒有經度：等待，不送出也不寫入設定；期間改其他設定仍以「不換」送出', async () => {
+      const store = await storeWithChart();
+      await store.chooseSolarTime(BIRTH, null);
+      expect(store.isAwaitingLongitude).toBe(true);
+      expect(store.isSolarPending).toBe(true);
+      expect(store.formSettings.true_solar_time).toBe(false);
+      expect(store.response).toEqual(DEFAULT_CHART);
+      expect(sentBodies()).toHaveLength(1);
+
+      await store.applySettings({ calendar_settings: { year_boundary: 'lunar_new_year' } });
+      expect(sentBodies()).toHaveLength(2);
+      expect(sentBodies()[1]?.calendar_settings).toMatchObject({
+        true_solar_time: 'off',
+        year_boundary: 'lunar_new_year',
+      });
+      expect(store.isAwaitingLongitude).toBe(true);
+    });
+
+    it('出生資料與上次送出的不同：不送出、不混用兩地資料；其他設定與「改用太陽時間」仍以上次資料重送', async () => {
+      const store = await storeWithChart(176.4321);
+      await store.chooseSolarTime(OTHER_PLACE, 121.53);
+      expect(store.isSolarPending).toBe(true);
+      expect(store.isAwaitingLongitude).toBe(false);
+      expect(sentBodies()).toHaveLength(1);
+
+      await store.applySettings({ bazi_settings: { hidden_stem_order: 'book' } });
+      expect(sentBodies()[1]).toMatchObject({ timezone: 'Pacific/Chatham', longitude: 176.4321 });
+      expect(sentBodies()[1]?.calendar_settings?.true_solar_time).toBe('off');
+
+      await store.applySettings({ true_solar_time: true });
+      expect(sentBodies()[2]).toMatchObject({ timezone: 'Pacific/Chatham', longitude: 176.4321 });
+      expect(sentBodies()[2]?.calendar_settings?.true_solar_time).toBe('on');
+      expect(store.isSolarPending).toBe(false);
+    });
+
+    it('出生資料還沒填完：視為不同，不送出', async () => {
+      const store = await storeWithChart();
+      await store.chooseSolarTime(null, 121.53);
+      expect(store.isSolarPending).toBe(true);
+      expect(sentBodies()).toHaveLength(1);
+    });
+
+    it('還沒有命盤：只記下選擇；送出前採用', async () => {
+      const store = useChartStore();
+      await store.chooseSolarTime(BIRTH, 176.5);
+      expect(store.isSolarPending).toBe(true);
+      expect(store.isAwaitingLongitude).toBe(false);
+      expect(store.formSettings.true_solar_time).toBe(false);
+      store.adoptPendingSolarTime();
+      expect(store.formSettings.true_solar_time).toBe(true);
+      expect(store.isSolarPending).toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('改選「不換」：等待中就取消、不送出；已採用才送出一次', async () => {
+      const store = await storeWithChart();
+      await store.chooseSolarTime(BIRTH, null);
+      expect(store.isSolarPending).toBe(true);
+      await store.chooseClockTime();
+      expect(store.isSolarPending).toBe(false);
+      expect(sentBodies()).toHaveLength(1);
+
+      await store.chooseSolarTime(BIRTH, 176.5);
+      await store.chooseClockTime();
+      expect(sentBodies()).toHaveLength(3);
+      expect(sentBodies()[2]?.calendar_settings?.true_solar_time).toBe('off');
+    });
+
+    it('全部改回預設：只送一次，取消等待，經度不變', async () => {
+      const store = await storeWithChart(176.4321);
+      await store.applySettings({
+        calendar_settings: { year_boundary: 'lunar_new_year' },
+        bazi_settings: { hidden_stem_order: 'book', shensha_set: 'extended' },
+      });
+      await store.chooseSolarTime(OTHER_PLACE, 121.53);
+      expect(store.isSolarPending).toBe(true);
+      await store.resetSettings();
+      expect(sentBodies()).toHaveLength(3);
+      expect(sentBodies()[2]).toEqual({ ...CANARY_REQUEST, ...UNTOUCHED });
+      expect(store.isSolarPending).toBe(false);
+    });
+
+    it('reset() 一併清掉等待中的選擇', async () => {
+      const store = await storeWithChart();
+      await store.chooseSolarTime(BIRTH, null);
+      expect(store.isSolarPending).toBe(true);
+      store.reset();
+      expect(store.isSolarPending).toBe(false);
+    });
   });
 
   it('reset() 一併清掉設定', async () => {

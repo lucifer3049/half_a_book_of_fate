@@ -2488,21 +2488,21 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，先看到 Red）
 
-- [ ] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 及寅時、戌時實際排盤；界限讀自 `contracts/option-relevance.json`；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
-- [ ] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、12 時與 0 時；§3 操作次序表逐列測試，並以真實逐鍵輸入檢查選下午後的 `0100`～`0959` 全部維持下午；6、7 碼延後顯示。〔FR-076；SC-025〕
-- [ ] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：界限讀自 `contracts/option-relevance.json`，檢查兩側；另含表單與已送出資料不同、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
-- [ ] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
-- [ ] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；「台灣」「Taipei」列出 22 縣市、「馬祖」；城市只認完整名稱；再選同一縣市的兩種情形；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
-- [ ] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；§6.1 太陽時間的四種送出情形、取消等待、Enter 與直接按「排出八字」都只送一次；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
-- [ ] T237a [P] [US9] 改寫 `stores.spec.ts`：`applySettings` 併入經度；從對照選項選太陽時間而出生資料與上次送出的不同時，不送出、不混用兩地資料（其他設定與命盤上方的「改用太陽時間」照常以上次資料重送）；等待期間改其他設定仍以「不換」送出。〔FR-063、FR-077〕
-- [ ] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
+- [x] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 及寅時、戌時實際排盤；界限讀自 `contracts/option-relevance.json`；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
+- [x] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、12 時與 0 時；§3 操作次序表逐列測試，並以真實逐鍵輸入檢查選下午後的 `0100`～`0959` 全部維持下午；6、7 碼延後顯示。〔FR-076；SC-025〕
+- [x] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：界限讀自 `contracts/option-relevance.json`，檢查兩側；另含表單與已送出資料不同、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
+- [x] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
+- [x] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；「台灣」「Taipei」列出 22 縣市、「馬祖」；城市只認完整名稱；再選同一縣市的兩種情形；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
+- [x] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；§6.1 太陽時間的四種送出情形、取消等待、Enter 與直接按「排出八字」都只送一次；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
+- [x] T237a [P] [US9] 改寫 `stores.spec.ts`：`applySettings` 併入經度；從對照選項選太陽時間而出生資料與上次送出的不同時，不送出、不混用兩地資料（其他設定與命盤上方的「改用太陽時間」照常以上次資料重送）；等待期間改其他設定仍以「不換」送出。〔FR-063、FR-077〕
+- [x] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
 
 ### 實作
 
-- [ ] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
-- [ ] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
-- [ ] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `stores/chart.ts`（併入經度、等待經度）、`BaziPage.vue`（錯誤欄位加入 `place`）、 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
-- [ ] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
+- [x] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
+- [x] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
+- [x] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `stores/chart.ts`（併入經度、等待經度）、`BaziPage.vue`（錯誤欄位加入 `place`）、 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
+- [x] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
 
 ## Phase 17：驗證與合併關卡（第十七輪）
 
@@ -2533,3 +2533,47 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | US9 #9、#10 | T234、T237、T238 |
 
 ## 第十七輪紀錄（實作時填寫；不得捏造）
+
+- **T232（2026-12-25）**：既有後端行為的驗證，8 passed，直接通過。暫時改壞 `option-relevance.json` 的界限再還原（逐位元組相同），測試都會失敗：國曆起月 3→2，1 failed；農曆迄月 10→12，1 failed；`clock_from` 03:00→00:30，2 failed；`clock_to` 21:59→23:30，2 failed。
+  - 年初的邊界在 01:00 檢查，不用 00:00：台北 1952-03-01 的 00:00～01:00 因夏令時間不存在。
+- **T233～T237a Red（2026-12-25）**：以不做事的樁執行全部元件測試，1181 項中 437 項失敗、744 項通過，失敗全部是 `AssertionError`，沒有 import 或 collection 錯誤。在此之前，`BirthForm.spec.ts` 有 1 項是找不到標籤而丟出的 `Error`，已改成先斷言再取值。
+- **T238 Red（2026-12-25）**：以改版前的 `dist`、每項 8 秒逾時執行，84 項中 82 項失敗、2 項通過。其中 77 項是等不到新欄位而逾時（`fill`），不是斷言失敗；其餘 5 項為斷言不符或等不到狀態。
+- **Red 之後修正的測試**：
+  - `labels.spec.ts` 的兩項時區錯誤欄位，實作後才發現要改（見下表）。
+  - `ComparisonOptions.spec.ts`：「改選不換」先把焦點移到單選，與瀏覽器相同；另拆出「填好經度後直接改選不換」。新增「請填經度」會消失一項，先看到失敗才修正 `BirthForm.vue`。
+  - `stores.spec.ts`：出生資料改為逐欄列出，只改寫法。
+  - E2E 第一次 Green 執行為 80 passed、4 failed，原因都在測試：兩項以 `getByRole('status')` 取命盤宣告，表單新增朗讀區後不唯一，改以命盤區為範圍；一項的版本摘要名稱應為「羊刃取法（神煞標籤）」；一項斷言送出失敗後焦點在生日欄，合約沒有規定，已移除（本輪新寫的斷言）。
+- **T239～T241（2026-12-25）**：完成。tasks 未列的新檔：`DateFields.vue`、`FieldReading.vue`、`OptionQuestion.vue`、`halfWidth.ts`、`longitude.ts`、`schoolSettings.ts`、`useTypingPause.ts`、`useFocusedSetting.ts`。`optionRelevance.ts` 的界限是抄寫的，因為部署時只有 `frontend/`；測試檢查它與 `option-relevance.json` 相同。
+- **T242 Green（2026-12-25）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 38 檔 1183 passed；E2E 84 passed；`gen:api` 重跑後 `schema.gen.ts` 雜湊不變；T232 重跑 8 passed，`ruff` 通過。後端程式碼、API 契約與相依套件沒有變更。
+  - E2E 以暫時的設定檔在 8100、4273 埠執行，因為設定檔固定的 8000、4173 正由負責人使用。與正式設定只差埠號、代理目標與 `uv run --no-sync`；執行後已刪除。
+- **既有斷言修改（第十七輪，全部）**：填寫步驟改為新欄位的不逐項列出（`fillBirth`、`fillBirthForm`；FR-056、FR-076）。
+  | 檔案（`frontend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `component/BirthForm.spec.ts` | 時區選單的搜尋、鍵盤、完整文字與部分文字 → 出生地欄的同一組檢查（台北改用東京）；沒有獨立時區欄 | FR-056；合約 §5 |
+  | 同上 | 年、月、日三欄的標籤與錯誤 → `#birth-date`；日期錯誤文字改為「請填寫生日，例如 19880425 或 77/4/25。」 | FR-076；合約 §2 |
+  | 同上 | 民國年提示與「改成」按鈕（含農曆不提示、按後焦點）→ 欄位下方直接顯示換算結果，國曆、農曆相同；送出值與顯示相同。190、1900 仍不當民國年，0 年由 `birthDate.spec.ts` 檢查 | FR-076；US9 #4 |
+  | 同上 | 真太陽時開關與必填經度 → 第一題單選與「請填經度。」；神煞集合改單選、童子煞改下拉選單 | FR-077；合約 §6.1、§6.3 |
+  | 同上 | 專業設定的標題與 19 個控制項次序 → 新標題與「四組、送出、對照選項、隱私」次序；設定本身由 `ComparisonOptions`、`ExpertSettings` 檢查 | FR-077；合約 §1、§6 |
+  | 同上 | 時辰選單文字改為時間在前 | FR-076；合約 §3 |
+  | 同上 | 錯誤展開與焦點：時區 → 留在出生地欄、不展開；年界 → 單選；八字設定另展開流派細項 | FR-077；合約 §6.4 |
+  | 同上 | 出生地錯誤文字 → 「請選擇出生地。」 | FR-056；合約 §5 |
+  | `component/PlacePicker.spec.ts` | 摘要的時區與經度 → 「時差已自動處理」；時區與經度改由送出值與經度欄檢查。只針對「另外手改時區」的三項移除，該欄已不存在 | FR-056；合約 §5 |
+  | 同上 | 找不到地點的文字；按鈕移除；例子由東京改大阪；「有 n 個符合的縣市」→「地點」；「市」9 → 12（加三個外國城市） | FR-056；US9 #5 |
+  | 同上 | GeoNames 出處由經度欄移到對照選項最下方 | 合約 §6.1 |
+  | `component/AdvancedSettings.spec.ts` | 由 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代：設定齊全、預設與後端一致、只改一項、固定設定不提供、標籤與鍵盤的斷言保留；名稱與選項文字改為白話；童子煞改下拉選單 | FR-077；合約 §6.3 |
+  | `component/SettingsSwitch.spec.ts` | 選太陽時間：「只用上次送出的經度」→ 出生資料相同時併入表單的經度 | FR-063、FR-077；合約 §6.1 |
+  | 同上 | 改過地點而沒送出時選太陽時間：送出後由錯誤指引 → 不送出，直接附註；送出後的斷言不變。原本的錯誤指引改由 store 直接觸發，仍有檢查 | FR-063、FR-077 |
+  | `component/ErrorPanel.spec.ts` | 三項補救文字：專業設定 → 對照選項；時區缺漏改為「請選擇出生地。」 | 合約 §6.4 |
+  | `component/labels.spec.ts` | 兩項時區錯誤的欄位 `timezone` → `place` | FR-056；合約 §5 |
+  | `component/TrueSolarComparison.spec.ts` | 「接近時辰交界」的末句；兩項年界測試的合成生日改為 1988-01-25 23:30，否則題目不顯示 | 合約 §6.2、§7 |
+  | `requirements-map.ts` | 設定切換一列的說明與檔名 | FR-077 |
+  | `e2e/flows.spec.ts` | 設定改以白話名稱選取；命盤宣告以命盤區為範圍；預期結果不變 | FR-077；合約 §4、§6.3 |
+  | `e2e/a11y.spec.ts` | 對照選項改在送出按鈕之後，走訪由 Shift+Tab 改為 Tab；年界改單選；時間改為真的逐鍵輸入，不再有例外 | FR-076、FR-077；合約 §1 |
+  | `e2e/content-scan.spec.ts` | 15 個選單 → 四題，加流派細項 9 個（列常用的）與 12 個（多列一些） | 合約 §6.3 |
+  | `e2e/privacy.spec.ts` | 重新整理後檢查生日、時間、出生地三欄；經度欄先確認不存在，選太陽時間後確認是空的 | FR-076；合約 §6.1 |
+  | `e2e/simplified.spec.ts` | US9 #4、#5 依新的驗收情境改寫；出生地摘要與錯誤文字；時區欄與經度欄由「看不到」改為「不存在」；QA16-001 改為不送出並附註；年界測試的生日改為一月 | FR-056、FR-063、FR-076、FR-077 |
+- **待負責人知悉（2026-12-25）**：
+  - `CAL_TIMEZONE_INVALID` 的補救原為「請從時區清單重新選擇。」，頁面已沒有時區清單，已改為「請重新選擇出生地。」（主審檢查時修正，合約 §6.4 同步）。
+  - 三碼而分鐘不成立、但再打一碼就成立的時間（例如 `183`），輸入中視為還沒打完，離開欄位才說讀不懂；合約 §3 沒有寫明。
+  - 流派細項保留一行「農曆曆表固定採用東八區農曆曆表」，因為原斷言要求保留；合約 §6.3 沒有提到。
+  - 等待經度時改選有代表經度的地點，不立即換算，附註改為按「排出八字」；合約 §6.1 沒有寫明。

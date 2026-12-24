@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 可搜尋的下拉選單（tasks T113、T217；FR-056、FR-067）：出生地與時區共用。只管輸入、清單與鍵盤；
- * 要列出哪些選項、選了代表什麼，由使用它的欄位決定。
+ * 可搜尋的下拉選單（tasks T113、T217、T240；FR-056、FR-067）：只管輸入、清單與鍵盤；要列出哪些
+ * 選項、選了代表什麼，由使用它的欄位決定。沒有選項時不展開清單。
  */
 import { computed, ref } from 'vue';
 
@@ -17,8 +17,6 @@ const props = defineProps<{
   options: readonly ComboboxOption[];
   selectedKey?: string | undefined;
   placeholder?: string;
-  /** 沒有選項時在清單內顯示；不給就不展開清單。 */
-  emptyText?: string;
   invalid?: boolean;
   describedBy?: string | undefined;
   disabled?: boolean;
@@ -32,9 +30,7 @@ const isOpen = ref(false);
 const activeIndex = ref(-1);
 
 const listboxId = computed(() => `${props.id}-listbox`);
-const isListShown = computed(
-  () => isOpen.value && (props.options.length > 0 || props.emptyText !== undefined),
-);
+const isListShown = computed(() => isOpen.value && props.options.length > 0);
 
 function optionId(index: number): string {
   return `${props.id}-option-${index}`;
@@ -127,9 +123,6 @@ function onKeydown(event: KeyboardEvent): void {
       >
         {{ option.label }}
       </li>
-      <li v-if="props.options.length === 0" class="tz-empty" role="presentation">
-        {{ props.emptyText }}
-      </li>
     </ul>
   </div>
 </template>
@@ -184,12 +177,5 @@ function onKeydown(event: KeyboardEvent): void {
 
 .combobox__option.active.selected {
   outline-color: var(--jade-ink);
-}
-
-.tz-empty {
-  padding: 8px 12px;
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--muted);
 }
 </style>

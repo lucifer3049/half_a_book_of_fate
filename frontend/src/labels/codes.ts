@@ -173,7 +173,7 @@ export const BOUNDARY_FLAG_DESCRIPTIONS: Labels<S['BoundaryFlag']['code']> = {
 
 /** 採用太陽時間時的 `NEAR_SHICHEN_BOUNDARY` 說明：出生時間確定，經度的誤差仍可能改變時柱（R-26）。 */
 export const NEAR_SHICHEN_SOLAR_DESCRIPTION =
-  '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可以在專業設定改成出生地的經度。';
+  '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可在「想和其他網站對照？」的第一題改成出生地的經度。';
 
 export const LIMITATION_LABELS: Labels<S['Limitation']['code']> = {
   HOUR_UNKNOWN: '時辰不詳',
@@ -703,7 +703,7 @@ export const YINBI_GROUP_LABELS: Labels<S['YinbiRoot']['ten_god_group']> = {
 type BaziSettings = S['BaziRuleSettings'];
 type CalendarSettings = S['CalendarRuleSettings'];
 
-/** 設定名稱（版本摘要、專業設定用）。 */
+/** 設定名稱（版本摘要、流派細項用）。 */
 export const BAZI_SETTING_NAMES: Labels<keyof BaziSettings> = {
   earth_growth: '土的長生',
   yangren_method: '羊刃取法（神煞標籤）',

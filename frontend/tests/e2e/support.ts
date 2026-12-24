@@ -1,5 +1,5 @@
 /**
- * E2E 共用輔助（tasks T120～T122、T147、T161）。只操作畫面與觀察網路，不計算命盤；
+ * E2E 共用輔助（tasks T120～T122、T147、T161、T238）。只操作畫面與觀察網路，不計算命盤；
  * 預期值一律由各測試檔從 spec 字面值抄寫。
  *
  * 測試資料皆為合成或素材案例：
@@ -37,10 +37,9 @@ export interface BirthInput {
   unknownTime?: boolean;
   /** 只知時辰：時辰選單的值，例如 `early_zi`（早子時）、`chou`（丑時）。 */
   shichen?: string;
-  /** 出生地清單的名稱；填了就不展開專業設定（SC-024）。 */
-  place?: string;
-  /** 直接在專業設定選時區；`place` 與 `timezone` 至少填一項。 */
-  timezone?: string;
+  /** 出生地清單的完整名稱，例如「台中市」「紐約（美國）」。 */
+  place?: string | undefined;
+  /** 自行修改的經度；填好後仍選「不換成太陽時間」。 */
   longitude?: string;
   gender?: 'male' | 'female';
   extendedShensha?: boolean;
@@ -52,7 +51,7 @@ export const CASE_18_1: BirthInput = {
   month: '5',
   day: '15',
   time: '10:30',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -61,7 +60,7 @@ export const CASE_LATE_ZI: BirthInput = {
   month: '2',
   day: '10',
   time: '23:30',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -70,7 +69,7 @@ export const CASE_HOUR_UNKNOWN: BirthInput = {
   month: '6',
   day: '18',
   unknownTime: true,
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -79,7 +78,7 @@ export const CASE_LICHUN_DAY: BirthInput = {
   month: '2',
   day: '4',
   unknownTime: true,
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -88,7 +87,7 @@ export const CASE_CLOCK_CHANGE_DAY: BirthInput = {
   month: '4',
   day: '4',
   unknownTime: true,
-  timezone: 'America/New_York',
+  place: '紐約（美國）',
   gender: 'male',
 };
 
@@ -97,7 +96,7 @@ export const CASE_SHICHEN_CLOCK_CHANGE: BirthInput = {
   month: '11',
   day: '3',
   shichen: 'chou',
-  timezone: 'America/New_York',
+  place: '紐約（美國）',
   gender: 'male',
 };
 
@@ -106,7 +105,7 @@ export const CASE_YEAR_BOUNDARY: BirthInput = {
   month: '1',
   day: '30',
   time: '12:00',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -116,14 +115,14 @@ export async function openBaziPage(page: Page): Promise<void> {
 }
 
 export async function fillBirthForm(page: Page, input: BirthInput): Promise<void> {
-  await page.locator('#birth-year').fill(input.year);
-  await page.locator('#birth-month').fill(input.month);
-  await page.locator('#birth-day').fill(input.day);
+  await page.locator('#birth-date').fill(`${input.year}/${input.month}/${input.day}`);
   const shichen = input.unknownTime ? 'unknown' : input.shichen;
   if (shichen !== undefined) {
-    await page.getByRole('checkbox', { name: '不確定幾點' }).check();
+    await page.getByRole('checkbox', { name: '不確定幾點幾分' }).check();
     await page.locator('#birth-shichen').selectOption(shichen);
   } else if (input.time !== undefined) {
+    const half = Number(input.time.split(':')[0]) < 12 ? '上午' : '下午';
+    await page.getByRole('radio', { name: half, exact: true }).check();
     await page.locator('#birth-time').fill(input.time);
   }
   if (input.place !== undefined) await choosePlace(page, input.place);
@@ -132,7 +131,7 @@ export async function fillBirthForm(page: Page, input: BirthInput): Promise<void
   } else if (input.gender === 'female') {
     await page.getByRole('radio', { name: '女', exact: true }).check();
   }
-  await fillProSettings(page, input);
+  await fillOptions(page, input);
 }
 
 export async function choosePlace(page: Page, name: string): Promise<void> {
@@ -140,20 +139,31 @@ export async function choosePlace(page: Page, name: string): Promise<void> {
   await page.getByRole('option', { name, exact: true }).click();
 }
 
-/** 填專業設定內的欄位後收回；沒有要填的欄位就不展開。 */
-async function fillProSettings(page: Page, input: BirthInput): Promise<void> {
-  const { timezone, longitude, extendedShensha, tongziSha } = input;
-  if (timezone === undefined && longitude === undefined && !extendedShensha && !tongziSha) return;
-  await openAdvancedSettings(page);
-  if (timezone !== undefined) {
-    const combobox = page.getByRole('combobox', { name: '出生地時區' });
-    await combobox.fill(timezone);
-    await combobox.press('Escape');
+/** 填對照選項內的欄位後收回；沒有要填的欄位就不展開。 */
+async function fillOptions(page: Page, input: BirthInput): Promise<void> {
+  const { longitude, extendedShensha, tongziSha } = input;
+  if (longitude === undefined && !extendedShensha && !tongziSha) return;
+  await openComparisonOptions(page);
+  if (longitude !== undefined) {
+    await chooseOption(page, 'true_solar_time', 'on');
+    await page.locator('#birth-longitude').fill(longitude);
+    await chooseOption(page, 'true_solar_time', 'off');
   }
-  if (longitude !== undefined) await page.locator('#birth-longitude').fill(longitude);
-  if (extendedShensha) await page.locator('#bazi-shensha-set').selectOption('extended');
-  if (tongziSha) await page.locator('#bazi-tongzi-sha').check();
+  if (extendedShensha) await chooseOption(page, 'shensha_set', 'extended');
+  if (tongziSha) {
+    await openExpertSettings(page);
+    await page.locator('#bazi-tongzi-sha').selectOption('on');
+  }
   await page.locator(PRO_SETTINGS_SUMMARY).click();
+}
+
+/** 對照選項四題的單選。 */
+export function optionRadio(page: Page, setting: string, value: string): Locator {
+  return page.locator(`input[name="${setting}"][value="${value}"]`);
+}
+
+export async function chooseOption(page: Page, setting: string, value: string): Promise<void> {
+  await optionRadio(page, setting, value).check();
 }
 
 export function submitButton(page: Page): Locator {
@@ -195,6 +205,11 @@ export async function expectText(target: Locator, ...expected: string[]): Promis
   for (const text of expected) {
     await expect.poll(async () => squash(await target.textContent())).toContain(squash(text));
   }
+}
+
+/** 命盤區的載入與完成宣告；表單的讀取結果另有自己的朗讀區（ui-easy-input §4）。 */
+export function chartAnnouncement(page: Page): Locator {
+  return page.getByRole('region', { name: '命盤', exact: true }).getByRole('status');
 }
 
 /** 部分判定說明（約定 §2）；候選命盤兩張各有一則，以所屬的那一張為範圍。 */
@@ -270,12 +285,18 @@ export async function rewriteChartRequest(
   });
 }
 
-export async function openAdvancedSettings(page: Page): Promise<void> {
+export async function openComparisonOptions(page: Page): Promise<void> {
   await page.locator(PRO_SETTINGS_SUMMARY).click();
   await expect(page.getByTestId('pro-settings')).toHaveAttribute('open');
 }
 
-/** 展開頁面上所有收合區（專業設定、進階資料與說明），檢查收起來的內容。 */
+/** 展開流派細項；對照選項須已展開。 */
+export async function openExpertSettings(page: Page): Promise<void> {
+  await page.getByTestId('expert-settings').locator('> summary').click();
+  await expect(page.getByTestId('expert-settings')).toHaveAttribute('open');
+}
+
+/** 展開頁面上所有收合區（對照選項、流派細項、進階資料與說明），檢查收起來的內容。 */
 export async function expandAll(page: Page): Promise<void> {
   await page.locator('details').evaluateAll((all) => {
     for (const details of all) (details as HTMLDetailsElement).open = true;

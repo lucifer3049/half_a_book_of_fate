@@ -457,8 +457,8 @@ describe('錯誤碼（FR-066、US4 #7）', () => {
   });
 
   it('其他可對應欄位的錯誤標示該欄位', () => {
-    expect(errorOf('CAL_TIMEZONE_MISSING').field).toBe('timezone');
-    expect(errorOf('CAL_TIMEZONE_INVALID').field).toBe('timezone');
+    expect(errorOf('CAL_TIMEZONE_MISSING').field).toBe('place');
+    expect(errorOf('CAL_TIMEZONE_INVALID').field).toBe('place');
     expect(errorOf('CAL_LONGITUDE_REQUIRED').field).toBe('longitude');
     expect(errorOf('CAL_LONGITUDE_INVALID').field).toBe('longitude');
     expect(errorOf('CAL_NONEXISTENT_LOCAL_TIME').field).toBe('time');

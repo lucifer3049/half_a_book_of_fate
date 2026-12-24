@@ -16,6 +16,7 @@ import {
   CHART_TIMEOUT,
   appliedSetting,
   candidateChart,
+  chartAnnouncement,
   chartView,
   chooseYear,
   errorPanel,
@@ -24,7 +25,9 @@ import {
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
-  openAdvancedSettings,
+  chooseOption,
+  openComparisonOptions,
+  openExpertSettings,
   openBaziPage,
   partialNotice,
   previousSettingsNote,
@@ -269,7 +272,7 @@ test.describe('八字命盤頁流程（T120）', () => {
       month: '11',
       day: '7',
       time: '01:30',
-      timezone: 'America/New_York',
+      place: '紐約（美國）',
       gender: 'female',
     });
     await submitAndWait(page);
@@ -453,7 +456,7 @@ test.describe('資料不完整的命盤（T147）', () => {
   test('US5 #2、#8：立春交接日時辰不詳 → 並列兩張完整的候選命盤，不預先選定', async ({ page }) => {
     await showCandidateCharts(page);
     const view = chartView(page);
-    await expect(page.getByRole('status')).toHaveText('已排出兩張候選命盤。');
+    await expect(chartAnnouncement(page)).toHaveText('已排出兩張候選命盤。');
 
     const candidates = page.getByTestId('candidates');
     await expect(candidates.getByRole('heading', { name: '兩張候選命盤' })).toBeVisible();
@@ -634,15 +637,16 @@ test.describe('流派設定（T161）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
-    await openAdvancedSettings(page);
+    await openComparisonOptions(page);
+    await openExpertSettings(page);
     const summaryCode = page.locator('.version__codes code').first();
     const defaultCode = (await summaryCode.textContent()) ?? '';
     const chartRequests = watchChartRequests(page);
 
     const held = await holdNextChartRequest(page);
-    await page.getByLabel('藏干順序').selectOption('book');
+    await page.getByLabel('「巳」裡面天干的先後').selectOption('book');
     await expect(previousSettingsNote(page)).toContainText('依舊設定');
-    await expect(page.getByRole('status')).toContainText('重新排盤');
+    await expect(chartAnnouncement(page)).toContainText('重新排盤');
     // 請求還沒回來：每個區塊都仍是舊設定。
     await expect(appliedSetting(page, '藏干順序')).toHaveText('軟體版（巳藏丙庚戊）');
     await expect(summaryCode).toHaveText(defaultCode);
@@ -651,7 +655,7 @@ test.describe('流派設定（T161）', () => {
 
     held.release();
     await expectApplied(page, '藏干順序', '書本版（巳藏丙戊庚）');
-    await expect(page.getByRole('status')).toHaveText('命盤已更新。');
+    await expect(chartAnnouncement(page)).toHaveText('命盤已更新。');
     await expect(summaryCode).not.toHaveText(defaultCode);
     expect(await readPillars(page)).toEqual(['庚午', '辛巳', '庚辰', '辛巳']);
     expect(await monthHiddenStems(page)).toBe('丙戊庚');
@@ -660,7 +664,7 @@ test.describe('流派設定（T161）', () => {
     expect(await elementScores(page)).toEqual(BOOK_SCORES);
 
     // FR-031：1990-05-15 02:30Z 到芒種 1990-06-05 22:46Z 滿 21 天，除以 3 得 7，再加 1 為虛歲 8。
-    await page.getByLabel('起運顯示').selectOption('with_whole_year_shorthand');
+    await page.getByLabel('要不要另外標出整數歲').selectOption('with_whole_year_shorthand');
     await expectApplied(page, '起運顯示', '另附整歲簡法標籤');
     await expectText(page.getByTestId('dayun-qiyun'), '整歲簡法 8 歲（整歲簡法，只作標籤）');
     // 前一項設定仍然保留；一次切換只送出一次請求。
@@ -672,13 +676,14 @@ test.describe('流派設定（T161）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
-    await openAdvancedSettings(page);
+    await openComparisonOptions(page);
+    await openExpertSettings(page);
 
     const held = await holdNextChartRequest(page);
-    await page.getByLabel('藏干順序').selectOption('book');
+    await page.getByLabel('「巳」裡面天干的先後').selectOption('book');
     await expect(previousSettingsNote(page)).toBeVisible();
-    await page.getByLabel('土的長生').selectOption('water_earth');
-    await page.getByLabel('藏干順序').selectOption('software');
+    await page.getByLabel('「土」的十二階段跟著誰').selectOption('water_earth');
+    await page.getByLabel('「巳」裡面天干的先後').selectOption('software');
     await expectApplied(page, '土的長生', '水土同宮');
     // 第一次的請求這時才放行，不得改掉最後一次的結果。
     held.release();
@@ -711,8 +716,8 @@ test.describe('流派設定（T161）', () => {
     await expectText(note, '紫微斗數預設以農曆正月初一換年，與本盤不同');
     await expect(page.locator('[data-flag="YEAR_BOUNDARY_DIFFERS"]')).toBeVisible();
 
-    await openAdvancedSettings(page);
-    await page.getByLabel('年界', { exact: true }).selectOption('lunar_new_year');
+    await openComparisonOptions(page);
+    await chooseOption(page, 'year_boundary', 'lunar_new_year');
     await expectApplied(page, '年界', '農曆正月初一換年');
     expect((await readPillars(page)).slice(0, 2)).toEqual(['乙巳', '丁丑']);
     await expect(dayun).toContainText('逆行');

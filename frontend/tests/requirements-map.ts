@@ -247,8 +247,12 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'settings-switch',
     sc015: '其他展示區塊與互動',
-    item: '專業設定 13 項與曆法層設定；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063；US7 #10）',
-    tests: ['tests/component/AdvancedSettings.spec.ts', 'tests/component/SettingsSwitch.spec.ts'],
+    item: '對照選項四題與流派細項；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063、FR-077；US7 #10；US9 #9、#10）',
+    tests: [
+      'tests/component/ComparisonOptions.spec.ts',
+      'tests/component/ExpertSettings.spec.ts',
+      'tests/component/SettingsSwitch.spec.ts',
+    ],
     status: '已涵蓋',
   },
 ];

@@ -27,7 +27,7 @@ const FORM_FIELDS: readonly BirthFormField[] = [
   'time',
   'shichen',
   'zi_part',
-  'timezone',
+  'place',
   'longitude',
   'gender',
   'occurrence',

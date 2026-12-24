@@ -10,14 +10,19 @@
  * 順序）；書本版的數值（比肩 1.6、偏印 2.0、土 27.5、金 47.5）抄自 spec US7 #4，預設值抄自
  * US2 #4（土 22.5、金 52.5）。`bazi-us7-9-year-boundary` 與 `bazi-us7-9-lunar-new-year` 是同一筆
  * 2025-01-30 的兩種年界，年柱與大運方向抄自 US7 #9。後端以可控制先後的 fetch 替身代替。
+ *
+ * T235（FR-056、FR-063、FR-077；contracts/ui-easy-input.md §6.1）：表單改為直接打字；選太陽時間時，
+ * 經度備妥前與出生資料改過時都不送出。替身的回應與送出的出生資料無關，只看請求。
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
+import { useChartStore } from '../../src/stores/chart';
 import ambiguousTime from '../fixtures/errors/CAL_AMBIGUOUS_LOCAL_TIME.json';
 import missingLongitude from '../fixtures/errors/CAL_LONGITUDE_REQUIRED.json';
+import { chooseOption, fillBirth, pickPlace, submitForm } from './birth-form-support';
 import {
   chooseYear,
   expectNoText,
@@ -91,22 +96,17 @@ function mountPage() {
 
 async function submitBirth(
   wrapper: VueWrapper,
-  year = '1990',
-  timezone = 'Asia/Taipei',
+  date = '19900515',
+  place = '台北市',
 ): Promise<void> {
-  await must(wrapper, '#birth-year').setValue(year);
-  await must(wrapper, '#birth-month').setValue('5');
-  await must(wrapper, '#birth-day').setValue('15');
-  await must(wrapper, '#birth-time').setValue('10:30');
-  await must(wrapper, '#birth-timezone').setValue(timezone);
-  await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
-  await must(wrapper, 'form').trigger('submit');
+  await fillBirth(wrapper, { date, place });
+  await submitForm(wrapper);
 }
 
 /** 頁面已顯示一張命盤（US7 #10 的前提）。 */
-async function pageWithChart(response: BaziChartResponse = DEFAULT) {
+async function pageWithChart(response: BaziChartResponse = DEFAULT, date?: string) {
   const wrapper = mountPage();
-  await submitBirth(wrapper);
+  await submitBirth(wrapper, date);
   await request(0).respond(response);
   must(wrapper, '.chart-view');
   return wrapper;
@@ -159,34 +159,45 @@ describe('切換設定重新排盤（US7 #10）', () => {
 
   it('改了表單但還沒送出的出生資料不混進去', async () => {
     const wrapper = await pageWithChart();
-    await must(wrapper, '#birth-year').setValue('2001');
+    await must(wrapper, '#birth-date').setValue('20010515');
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
     expect(request(1).body.gregorian_date).toEqual({ year: 1990, month: 5, day: 15 });
   });
 
   it('設定會累計：再切換另一項時保留前一項', async () => {
-    const wrapper = await pageWithChart();
+    // 一月出生，年界那題照常顯示。
+    const wrapper = await pageWithChart(DEFAULT, '19900115');
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
     await request(1).respond(BOOK);
-    await choose(wrapper, '#calendar-year-boundary', 'lunar_new_year');
+    await chooseOption(wrapper, 'year_boundary', 'lunar_new_year');
     const { bazi_settings: bazi, calendar_settings: calendar } = request(2).body;
     expect(bazi?.hidden_stem_order).toBe('book');
     expect(calendar?.year_boundary).toBe('lunar_new_year');
   });
 
-  it('童子煞開關也會重新排盤', async () => {
+  it('童子煞也會重新排盤', async () => {
     const wrapper = await pageWithChart();
-    await must(wrapper, '#bazi-tongzi-sha').setValue(true);
-    expect(request(1).body.bazi_settings?.tongzi_sha).toBe('on');
+    await chooseOption(wrapper, 'shensha_set', 'extended');
+    await request(1).respond(EXTENDED);
+    await choose(wrapper, '#bazi-tongzi-sha', 'on');
+    expect(request(2).body.bazi_settings?.tongzi_sha).toBe('on');
   });
 
-  it('真太陽時開關也會重新排盤，經度只用上次送出的', async () => {
-    const wrapper = await pageWithChart();
-    await must(wrapper, '#birth-longitude').setValue('121.5');
-    await must(wrapper, '#birth-true-solar-time').setValue(true);
+  it('換成太陽時間也會重新排盤，出生資料沒改時併入表單的經度（FR-077）', async () => {
+    const wrapper = mountPage();
+    await submitBirth(wrapper, '19900515', '東京（日本）');
+    await request(0).respond(DEFAULT);
+    expect(sent[0]!.body.longitude).toBeNull();
+    await chooseOption(wrapper, 'true_solar_time', 'on');
+    await must(wrapper, '#birth-longitude').setValue('139.7');
+    await must(wrapper, '#birth-longitude').trigger('blur');
     const { body } = request(1);
     expect(body.calendar_settings?.true_solar_time).toBe('on');
-    expect(body.longitude).toBeNull();
+    expect(body.longitude).toBe(139.7);
+    expect({ ...body, longitude: null, calendar_settings: null }).toEqual({
+      ...sent[0]!.body,
+      calendar_settings: null,
+    });
   });
 
   it('還沒排過盤時，切換設定不送出請求', async () => {
@@ -203,10 +214,10 @@ describe('上次送出沒有經度，之後開啟真太陽時（CODE16-001、QA1
   const ASK_TO_SUBMIT =
     '上次送出時沒有經度；表單現在已經有了，請按「排出八字」重新排盤，或關閉真太陽時。';
 
-  /** 在專業設定只選時區、不填經度，排出命盤。 */
-  async function pageWithoutLongitude(timezone: string) {
+  /** 選國外城市、不填經度，排出命盤。 */
+  async function pageWithoutLongitude(place: string) {
     const wrapper = mountPage();
-    await submitBirth(wrapper, '1990', timezone);
+    await submitBirth(wrapper, '19900515', place);
     await request(0).respond(DEFAULT);
     return wrapper;
   }
@@ -216,32 +227,48 @@ describe('上次送出沒有經度，之後開啟真太陽時（CODE16-001、QA1
   }
 
   it.each([
-    { timezone: 'America/New_York', place: '台北市', longitude: 121.53 },
-    { timezone: 'Asia/Tokyo', place: '高雄市', longitude: 120.31 },
+    { city: '紐約（美國）', timezone: 'America/New_York', place: '台北市', longitude: 121.53 },
+    { city: '東京（日本）', timezone: 'Asia/Tokyo', place: '高雄市', longitude: 120.31 },
   ])(
-    '$timezone 的命盤，改選 $place 但沒送出：不混用兩地，並指引按「排出八字」',
-    async ({ timezone, place, longitude }) => {
-      const wrapper = await pageWithoutLongitude(timezone);
-      await must(wrapper, '#birth-place').setValue(place);
-      await must(wrapper, '#birth-true-solar-time').setValue(true);
-      const { body } = request(1);
-      expect(body).toMatchObject({ timezone, longitude: null });
-      expect(body.calendar_settings?.true_solar_time).toBe('on');
+    '$timezone 的命盤，改選 $place 但沒送出：不送出、不混用兩地，並指引按「排出八字」（FR-077）',
+    async ({ city, timezone, place, longitude }) => {
+      const wrapper = await pageWithoutLongitude(city);
+      expect(sent[0]!.body).toMatchObject({ timezone, longitude: null });
+      await pickPlace(wrapper, place);
+      await chooseOption(wrapper, 'true_solar_time', 'on');
+      expect(sent).toHaveLength(1);
+      expect(must(wrapper, '[data-testid="solar-note"]').text()).toBe(
+        '出生資料已修改，請按「排出八字」。',
+      );
+      must(wrapper, '.chart-view');
 
-      await request(1).respond(missingLongitude, 422);
-      expect(longitudeError(wrapper)).toBe(ASK_TO_SUBMIT);
-      expectText(must(wrapper, '.error-panel'), ASK_TO_SUBMIT);
-      expectNoText(wrapper, ASK_FOR_LONGITUDE);
-
-      await must(wrapper, 'form').trigger('submit');
-      expect(request(2).body).toMatchObject({ timezone: 'Asia/Taipei', longitude });
-      expect(request(2).body.calendar_settings?.true_solar_time).toBe('on');
+      await submitForm(wrapper);
+      expect(request(1).body).toMatchObject({ timezone: 'Asia/Taipei', longitude });
+      expect(request(1).body.calendar_settings?.true_solar_time).toBe('on');
     },
   );
 
+  // 頁面不會再送出「太陽時間、沒有經度」的請求；後端仍可能這樣回應，處理方式不變。
+  it('表單已有新地點的經度時，後端說缺經度：指引按「排出八字」', async () => {
+    const wrapper = await pageWithoutLongitude('東京（日本）');
+    await pickPlace(wrapper, '高雄市');
+    void useChartStore().applySettings({ true_solar_time: true });
+    const { body } = request(1);
+    expect(body).toMatchObject({ timezone: 'Asia/Tokyo', longitude: null });
+    expect(body.calendar_settings?.true_solar_time).toBe('on');
+    await request(1).respond(missingLongitude, 422);
+    expect(longitudeError(wrapper)).toBe(ASK_TO_SUBMIT);
+    expectText(must(wrapper, '.error-panel'), ASK_TO_SUBMIT);
+    expectNoText(wrapper, ASK_FOR_LONGITUDE);
+
+    await submitForm(wrapper);
+    expect(request(2).body).toMatchObject({ timezone: 'Asia/Taipei', longitude: 120.31 });
+    expect(request(2).body.calendar_settings?.true_solar_time).toBe('on');
+  });
+
   it('表單也沒有經度：請使用者填寫；之後選了出生地就改為指引送出，焦點不被移走', async () => {
-    const wrapper = await pageWithoutLongitude('Asia/Tokyo');
-    await must(wrapper, '#birth-true-solar-time').setValue(true);
+    const wrapper = await pageWithoutLongitude('東京（日本）');
+    void useChartStore().applySettings({ true_solar_time: true });
     await request(1).respond(missingLongitude, 422);
     expect(longitudeError(wrapper)).toBe(ASK_FOR_LONGITUDE);
     expect(document.activeElement?.id).toBe('birth-longitude');
@@ -273,7 +300,7 @@ describe('重複時刻之後改了出生資料，但還沒送出（CODE16-009、
 
   it('改日期再改設定：重送的是舊日期，選項不再出現；下次按「排出八字」才恢復', async () => {
     const wrapper = await pageWithRepeatedTime();
-    await must(wrapper, '#birth-day').setValue('16');
+    await must(wrapper, '#birth-date').setValue('19900516');
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
     expect(request(1).body.gregorian_date?.day).toBe(15);
     await request(1).respond(ambiguousTime, 422);
@@ -301,7 +328,7 @@ describe('重複時刻之後改了出生資料，但還沒送出（CODE16-009、
     const wrapper = await pageWithRepeatedTime();
     expectRemedy(wrapper, ASK_TO_CHOOSE, ASK_TO_SUBMIT);
 
-    await must(wrapper, '#birth-day').setValue('16');
+    await must(wrapper, '#birth-date').setValue('19900516');
     expect(choices(wrapper)).toBe(0);
     expectRemedy(wrapper, ASK_TO_SUBMIT, ASK_TO_CHOOSE);
 
@@ -390,10 +417,10 @@ describe('請求期間與替換（US7 #10；FR-063）', () => {
   });
 
   it('US7 #9：改採農曆年界後，年柱、大運方向與年界說明一起更換', async () => {
-    const wrapper = await pageWithChart(YEAR_BOUNDARY);
+    const wrapper = await pageWithChart(YEAR_BOUNDARY, '20250130');
     const yearPillar = () => pillarChars(wrapper, '天干')[0]! + pillarChars(wrapper, '地支')[0]!;
     const direction = () => section(wrapper, 'dayun-title').find('.panel-head').text();
-    await choose(wrapper, '#calendar-year-boundary', 'lunar_new_year');
+    await chooseOption(wrapper, 'year_boundary', 'lunar_new_year');
     must(wrapper, PREVIOUS_NOTE);
     expect(yearPillar()).toBe('甲辰');
     expect(direction()).toContain('順行');
@@ -432,7 +459,7 @@ describe('請求期間與替換（US7 #10；FR-063）', () => {
 
   it('改送另一筆出生資料時，舊命盤隱藏，不標成「依舊設定」', async () => {
     const wrapper = await pageWithChart();
-    await submitBirth(wrapper, '1991');
+    await submitBirth(wrapper, '19910515');
     request(1);
     expect(wrapper.find('.chart-view').exists()).toBe(false);
     // 這時再切換設定：舊命盤屬於另一筆出生資料，仍然隱藏。
@@ -461,7 +488,7 @@ describe('只採用最後一次請求（US7 #10）', () => {
   it('較早的回應先到：不顯示，舊命盤繼續標「依舊設定」', async () => {
     const wrapper = await pageWithChart();
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
-    await choose(wrapper, '#bazi-shensha-set', 'extended');
+    await chooseOption(wrapper, 'shensha_set', 'extended');
     request(2);
     await sent[1]!.respond(BOOK);
     must(wrapper, PREVIOUS_NOTE);
@@ -474,7 +501,7 @@ describe('只採用最後一次請求（US7 #10）', () => {
   it('較早的回應後到：不覆蓋最後一次的命盤', async () => {
     const wrapper = await pageWithChart();
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
-    await choose(wrapper, '#bazi-shensha-set', 'extended');
+    await chooseOption(wrapper, 'shensha_set', 'extended');
     await request(2).respond(EXTENDED);
     await sent[1]!.respond(BOOK);
     expectWholeChart(wrapper, EXTENDED);

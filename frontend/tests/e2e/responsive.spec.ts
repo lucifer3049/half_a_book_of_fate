@@ -26,7 +26,7 @@ import {
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
-  openAdvancedSettings,
+  openComparisonOptions,
   openBaziPage,
   partialNotice,
   previousSettingsNote,
@@ -93,9 +93,21 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px（T121）`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('空白表單與表單錯誤', async ({ page }) => {
+    test('空白表單、讀取結果與表單錯誤', async ({ page }) => {
       await openBaziPage(page);
       await expectNoHorizontalOverflow(page, '空白表單');
+      // 欄位下方最長的文字，以及兩層選項全部顯示時（T238；FR-076、FR-077）。
+      await page.locator('input[name="calendar"][value="lunar"]').check();
+      await page.locator('#birth-leap-month').check();
+      await page.locator('#birth-date').fill('1987年12月30日');
+      await page.locator('#birth-time').fill('0030');
+      await page.locator('#birth-place').fill('大阪');
+      await page.locator('input[name="shensha_set"][value="extended"]').check();
+      await page.locator('input[name="true_solar_time"][value="on"]').check();
+      await expect(page.locator('#birth-longitude')).toBeVisible();
+      await expect(page.locator('#bazi-tongzi-sha')).toBeVisible();
+      await expectWithinViewport(page, '讀取結果與兩層選項');
+      await page.reload();
       await submitButton(page).click();
       await expect(page.locator('.birth .field-error').first()).toBeVisible();
       await expectNoHorizontalOverflow(page, '表單錯誤');
@@ -400,7 +412,7 @@ for (const width of [360, 1280]) {
       await openBaziPage(page);
       await fillBirthForm(page, CASE_YEAR_BOUNDARY);
       await submitAndWaitForChart(page);
-      await openAdvancedSettings(page);
+      await openComparisonOptions(page);
       await expect(page.getByTestId('year-boundary')).toBeVisible();
       await expectNoHorizontalOverflow(page, '展開流派設定');
 
