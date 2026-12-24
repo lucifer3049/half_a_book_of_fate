@@ -256,6 +256,9 @@ describe('上次送出沒有經度，之後開啟真太陽時（CODE16-001、QA1
 });
 
 describe('重複時刻之後改了出生資料，但還沒送出（CODE16-009、QA16-011）', () => {
+  const ASK_TO_CHOOSE = '請選擇出生在較早的一次，還是較晚的一次。';
+  const ASK_TO_SUBMIT = '這是上次送出的出生資料的問題；表單已經改過了，請按「排出八字」重新排盤。';
+
   function choices(wrapper: VueWrapper): number {
     return wrapper.findAll('input[name="occurrence"]').length;
   }
@@ -280,6 +283,37 @@ describe('重複時刻之後改了出生資料，但還沒送出（CODE16-009、
     expect(request(2).body.gregorian_date?.day).toBe(16);
     await request(2).respond(ambiguousTime, 422);
     expect(choices(wrapper)).toBe(2);
+  });
+
+  function expectRemedy(wrapper: VueWrapper, expected: string, absent: string): void {
+    expect(must(wrapper, '.error-panel__remedy').text()).toBe(expected);
+    expect(must(wrapper, '[data-field-group="time"] #birth-occurrence-error').text()).toBe(
+      expected,
+    );
+    const alerts = wrapper.findAll('[role="alert"]');
+    expect(alerts).toHaveLength(2);
+    for (const alert of alerts) expect(alert.text()).toContain(expected);
+    expect(status(wrapper)).toBe('');
+    expectNoText(wrapper, absent);
+  }
+
+  it('選項收起時，錯誤區、欄位與宣告都不要求選擇，改請使用者重新送出（QA16-013）', async () => {
+    const wrapper = await pageWithRepeatedTime();
+    expectRemedy(wrapper, ASK_TO_CHOOSE, ASK_TO_SUBMIT);
+
+    await must(wrapper, '#birth-day').setValue('16');
+    expect(choices(wrapper)).toBe(0);
+    expectRemedy(wrapper, ASK_TO_SUBMIT, ASK_TO_CHOOSE);
+
+    await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
+    await request(1).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(0);
+    expectRemedy(wrapper, ASK_TO_SUBMIT, ASK_TO_CHOOSE);
+
+    await must(wrapper, 'form').trigger('submit');
+    await request(2).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(2);
+    expectRemedy(wrapper, ASK_TO_CHOOSE, ASK_TO_SUBMIT);
   });
 
   it('出生資料沒有改，只改設定：選項與選擇都保留', async () => {

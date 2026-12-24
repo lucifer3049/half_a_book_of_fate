@@ -78,7 +78,8 @@ const occurrence = ref<'' | 'first' | 'second'>('');
 /** 重複時刻的兩個選項；排盤成功後仍保留，直到日期、時間、出生地或時區改動。 */
 const candidates = ref<readonly AmbiguousTimeCandidate[]>([]);
 /** 送出後又改過日期、時間、出生地或時區時，收到的選項屬於舊資料，不採用。 */
-let birthDataState: 'never-submitted' | 'submitted' | 'changed-since' = 'never-submitted';
+const birthDataState = ref<'never-submitted' | 'submitted' | 'changed-since'>('never-submitted');
+const isBirthDataChanged = computed(() => birthDataState.value === 'changed-since');
 
 const placeQuery = ref('');
 const timezoneQuery = ref('');
@@ -126,7 +127,7 @@ watch(isTimeUnsure, () => {
 watch(
   () => props.ambiguousCandidates,
   (received) => {
-    if (received.length > 0 && birthDataState !== 'changed-since') candidates.value = received;
+    if (received.length > 0 && !isBirthDataChanged.value) candidates.value = received;
   },
   { immediate: true },
 );
@@ -147,7 +148,7 @@ watch(
 );
 
 function onBirthDataChange(): void {
-  if (birthDataState === 'submitted') birthDataState = 'changed-since';
+  if (birthDataState.value === 'submitted') birthDataState.value = 'changed-since';
   candidates.value = [];
   occurrence.value = '';
 }
@@ -324,7 +325,7 @@ function onSubmit(): void {
     return;
   }
 
-  birthDataState = 'submitted';
+  birthDataState.value = 'submitted';
   const isLunar = calendar.value === 'lunar';
   emit('submit', {
     calendar: calendar.value,
@@ -340,8 +341,8 @@ function onSubmit(): void {
   });
 }
 
-/** 供頁面判斷缺經度的錯誤要請使用者填寫，還是只差送出。 */
-defineExpose({ longitude });
+/** 供頁面判斷上次送出的錯誤要在欄位上修正，還是表單已經改好、只差送出。 */
+defineExpose({ longitude, isBirthDataChanged });
 </script>
 
 <template>
@@ -483,6 +484,9 @@ defineExpose({ longitude });
           {{ occurrenceError }}
         </p>
       </fieldset>
+      <p v-else-if="occurrenceError" id="birth-occurrence-error" class="field-error" role="alert">
+        {{ occurrenceError }}
+      </p>
     </TimeFields>
 
     <PlacePicker

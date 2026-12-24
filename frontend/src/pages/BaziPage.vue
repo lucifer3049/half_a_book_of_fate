@@ -15,7 +15,7 @@ import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue
 import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
 import { TRUE_SOLAR_SWITCH_ID } from '../components/bazi/trueSolarTime';
-import { LONGITUDE_NOT_SENT_REMEDY, errorLabel } from '../labels';
+import { BIRTH_DATA_CHANGED_REMEDY, LONGITUDE_NOT_SENT_REMEDY, errorLabel } from '../labels';
 import { useChartStore } from '../stores/chart';
 import { useViewPrefsStore } from '../stores/viewPrefs';
 
@@ -38,16 +38,29 @@ const FORM_FIELDS: readonly BirthFormField[] = [
 const chart = useChartStore();
 const viewPrefs = useViewPrefsStore();
 
-const birthForm = useTemplateRef<{ readonly longitude: number | null }>('birthForm');
+const birthForm = useTemplateRef<{
+  readonly longitude: number | null;
+  readonly isBirthDataChanged: boolean;
+}>('birthForm');
 const resultRegion = useTemplateRef<HTMLElement>('resultRegion');
+
+/** 表單已改好、只差送出時的修正方式；其他情形為 null，用該代碼的固定說明。 */
+function resubmitRemedy(code: string | null): string | null {
+  const form = birthForm.value;
+  if (code === 'CAL_LONGITUDE_REQUIRED' && typeof form?.longitude === 'number') {
+    return LONGITUDE_NOT_SENT_REMEDY;
+  }
+  if (code === 'CAL_AMBIGUOUS_LOCAL_TIME' && form?.isBirthDataChanged) {
+    return BIRTH_DATA_CHANGED_REMEDY;
+  }
+  return null;
+}
 
 const failureLabel = computed(() => {
   if (chart.status !== 'error') return null;
   const code = chart.failure?.code ?? null;
-  const isLongitudeOnForm = typeof birthForm.value?.longitude === 'number';
-  return code === 'CAL_LONGITUDE_REQUIRED' && isLongitudeOnForm
-    ? { ...errorLabel(code), remedy: LONGITUDE_NOT_SENT_REMEDY }
-    : errorLabel(code);
+  const label = errorLabel(code);
+  return { ...label, remedy: resubmitRemedy(code) ?? label.remedy };
 });
 
 const fieldErrors = computed<Partial<Record<BirthFormField, string>>>(() => {

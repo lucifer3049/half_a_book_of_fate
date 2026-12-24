@@ -239,6 +239,33 @@ test('重複時刻選好後，只改性別再送出仍沿用（QA16-005）', asy
   await expect(page.getByRole('radio', { name: /較早一次/ })).toBeChecked();
 });
 
+test('重複時刻之後改了年份再改設定：不要求選畫面上沒有的選項，指引重新送出（QA16-013）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, {
+    ...TAICHUNG_CASE,
+    year: '1975',
+    month: '9',
+    day: '30',
+    time: '23:30',
+  });
+  await submitAndWait(page);
+  await expect(errorPanel(page)).toContainText('請選擇出生在較早的一次，還是較晚的一次。');
+  await page.locator('#birth-year').fill('1988');
+  await openAdvancedSettings(page);
+  const resent = page.waitForResponse((response) => response.url().endsWith(CHART_PATH));
+  await page.locator('#bazi-shensha-set').selectOption('extended');
+  expect((await resent).status()).toBe(422);
+
+  const message = '這是上次送出的出生資料的問題；表單已經改過了，請按「排出八字」重新排盤。';
+  await expect(errorPanel(page)).toContainText(message, { timeout: CHART_TIMEOUT });
+  await expect(page.locator('#birth-occurrence-error')).toHaveText(message);
+  await expect(page.getByRole('radio', { name: /較早一次/ })).toHaveCount(0);
+  await submitAndWaitForChart(page);
+  await expect(errorPanel(page)).toHaveCount(0);
+});
+
 test('US9 #5：找不到出生地時說明下一步，按鈕展開專業設定', async ({ page }) => {
   await openBaziPage(page);
   await page.locator('#birth-place').fill('東京');

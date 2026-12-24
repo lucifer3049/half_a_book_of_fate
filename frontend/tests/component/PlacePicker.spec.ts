@@ -194,6 +194,29 @@ describe('PlacePicker（T207；FR-056）', () => {
       expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.68°E（縣市代表值）');
     });
 
+    /** 清空欄位後手動填紐約與 −74；選定的地點與它帶入的值都已清掉。 */
+    async function clearPlaceThenEdit(wrapper: VueWrapper, leavesField: boolean): Promise<void> {
+      await pick(wrapper, '台中市');
+      await search(wrapper, '');
+      if (leavesField) await input(wrapper).trigger('blur');
+      await must(wrapper, '#birth-timezone').setValue('紐約（美國）');
+      await must(wrapper, '#birth-longitude').setValue('-74');
+    }
+
+    it('清空出生地並離開後，再輸入同一個地點：整組帶入（CODE16-010、QA16-014）', async () => {
+      const wrapper = mountForm();
+      await clearPlaceThenEdit(wrapper, true);
+      await typeAndLeave(wrapper, '台中');
+      expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.68°E（縣市代表值）');
+    });
+
+    it('還在欄位裡，清空後重打同一個地點：保留手動修改', async () => {
+      const wrapper = mountForm();
+      await clearPlaceThenEdit(wrapper, false);
+      await typeAndLeave(wrapper, '台中');
+      expect(summary(wrapper)).toBe('時區：紐約（美國）｜經度：74°W');
+    });
+
     it.each(['台中', '台中市'])(
       '先填紐約與 −74，再輸入「%s」離開：送出的都是台中市的時區與經度（CODE16-008、QA16-012）',
       async (text) => {

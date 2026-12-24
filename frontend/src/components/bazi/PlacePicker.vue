@@ -26,7 +26,7 @@ const emit = defineEmits<{
 
 const query = defineModel<string>('query', { required: true });
 const selected = ref<Place | null>(null);
-/** 上一次選定的地點；輸入的文字暫時不符合時仍記得。 */
+/** 上一次選定的地點；輸入的文字暫時不符合時仍記得，空著離開欄位才忘記。 */
 let lastSelected: Place | null = null;
 
 const matches = computed(() => searchPlaces(query.value));
@@ -77,8 +77,12 @@ function onSelect(id: string): void {
 
 /** 離開欄位時，打的字只符合一個地點就採用它；符合多個時不代選。換了地點就等同明確選擇。 */
 function onBlur(): void {
+  if (query.value.trim() === '') {
+    lastSelected = null;
+    return;
+  }
   const [only, ...others] = matches.value;
-  if (query.value.trim() === '' || !only || others.length > 0) return;
+  if (!only || others.length > 0) return;
   query.value = only.name;
   if (only.id === selected.value?.id) return;
   if (only.id !== lastSelected?.id) {

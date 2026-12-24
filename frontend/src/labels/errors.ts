@@ -156,6 +156,10 @@ export const GENERIC_ERROR_LABEL: ErrorLabel = {
 export const LONGITUDE_NOT_SENT_REMEDY =
   '上次送出時沒有經度；表單現在已經有了，請按「排出八字」重新排盤，或關閉真太陽時。';
 
+/** `CAL_AMBIGUOUS_LOCAL_TIME` 而表單的出生資料已改過、選項已收起時，取代該碼的修正方式。 */
+export const BIRTH_DATA_CHANGED_REMEDY =
+  '這是上次送出的出生資料的問題；表單已經改過了，請按「排出八字」重新排盤。';
+
 export function isUiErrorCode(code: string): code is UiErrorCode {
   return Object.hasOwn(ERROR_LABELS, code);
 }
