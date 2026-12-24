@@ -2260,13 +2260,13 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [x] T222 [P] 重跑 SC-011 效能測試；另量測帶真太陽時旗標的請求（多一次曆法查詢），p95 < 1 秒。〔SC-011；R-27〕
 - [x] T223 [P] 重跑 `-m exhaustive`，結果與既有基準相同。〔R-14；FR-072〕
 - [x] T224 依 quickstart §5.5 實際操作頁面（1280 px 與 360 px），記錄結果。〔憲法「前端經實際操作驗收」〕
-- [ ] T225 🔒 專案負責人以 NVDA 確認：四組欄位、出生地清單、專業設定與進階資料的展開收合、四柱表的大運流年欄可正確朗讀。〔SC-017〕
+- [ ] T225 🔒（延到第十七輪完成後，與 T245 一起做）專案負責人以 NVDA 確認：四組欄位、出生地清單、專業設定與進階資料的展開收合、四柱表的大運流年欄可正確朗讀。〔SC-017〕
 - [x] T226 更新 `verification-report.md`：SC-022～SC-024 與受影響的 SC-005、SC-015～SC-021；註明身宮古法與已過中氣沒有開源實作可比對。〔SC-022〕
 - [x] T227 以 `sdd-review` 的 code 與 qa 角色各做一次獨立審查，修正後複審。〔憲法「審查關卡」〕
 - [x] T227a 修正 CODE16-001～007 與 QA16-001～008（專案負責人 2026-12-24 指示審查後直接修、修完複審）：可重現的缺陷先寫失敗的回歸測試；QA16-008 的農曆民國年提示不在規格內，不做。
 - [x] T227b 修正複審的 CODE16-008、009 與 QA16-009～012（QA16-012 與 CODE16-008 同一件，依 FR-056 以新輸入的地點為準；QA16-011 與 CODE16-009 同一件）。
 - [x] T227c 修正最終確認的 CODE16-010／QA16-014（清空出生地後離開欄位即忘記上次地點）、CODE16-011（合約補列）與 QA16-013（選項已收起時的錯誤訊息）。
-- [ ] T228 🔒 專案負責人核准合併。⛔ 未核准不得合併到 `main`。
+- [ ] T228 🔒（延到第十七輪完成後，與 T246 一起做）專案負責人核准合併。⛔ 未核准不得合併到 `main`。
 
 ## 第十六輪依賴
 
@@ -2466,3 +2466,68 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - Green：前端 `typecheck`、`lint`、`format:check`、`build` exit 0，`test` 894 passed，`test:e2e` 71 passed。後端未變更。
 - **T227 最終確認（2026-12-24）**：code 與 qa 對 T227b 皆 PASS WITH WARNINGS，並明確表示沒有事項應阻擋合併；CODE16-008、009 與 QA16-006、007、009～012 全部關閉。新增 P3：CODE16-010（同 QA16-014）、CODE16-011、QA16-013。
 - **T227c（2026-12-24）**：三項 P3 修正完成，由主 session 審查差異並重跑檢查，未再送第四輪獨立審查。沒有修改既有斷言。前端 `typecheck`、`lint`、`format:check`、`build` exit 0，`test` 897 passed，`test:e2e` 72 passed；`gen:api` 後沒有差異；`backend/src` 與 `bc2efe4` 相同。
+
+- **本機啟動腳本（2026-12-25，專案負責人要求）**：`run-dev.mjs` 遇 port 被占用時往下找，並以 `HBOF_DEV_BACKEND_ORIGIN` 告知前端 proxy（`40f3709`）。不改規格行為。
+
+---
+
+# 第十七輪任務（2026-12-25）
+
+依據 plan v1.3.0「第十七輪增補」、research R-29～R-31、[contracts/ui-easy-input.md](./contracts/ui-easy-input.md)。格式、Red 認定、改寫既有測試的規則與 🔒⛔ 規則沿用第十六輪。後端程式與契約 `MUST NOT` 變更。
+
+## Phase 15：設計定案關卡（第十七輪）
+
+- [ ] T229 以 `sdd-review` 的 spec 角色獨立審查第十七輪的文件，報告寫入 `reviews/<YYYYMMDD>-round17-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
+- [ ] T230 依 T229 修正並由同一角色複審，直到沒有阻擋項。
+- [ ] T231 🔒 專案負責人核准設計定案，連同 plan OD-13～OD-15。⛔ 未核准不得開始 Phase 16。
+
+## Phase 16：US9 - 好輸入的表單與對照選項（Priority: P9）
+
+**Goal**: 不懂命理的人能直接打字填完，看得懂的才需要選。
+**Independent Test**: T232～T238 全綠。
+
+### 測試（先寫，先看到 Red）
+
+- [ ] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 實際排盤；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
+- [ ] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、自動與手動上午／下午、12 時與 0 時。〔FR-076；SC-025〕
+- [ ] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：合約 §6.2 的界限兩側、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
+- [ ] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
+- [ ] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
+- [ ] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
+- [ ] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
+
+### 實作
+
+- [ ] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
+- [ ] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
+- [ ] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
+- [ ] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
+
+## Phase 17：驗證與合併關卡（第十七輪）
+
+- [ ] T243 依 quickstart §5.6 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024～SC-026）。
+- [ ] T244 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [ ] T245 🔒 專案負責人以 NVDA 確認（含 T225 的項目）：讀取結果的朗讀、上午／下午、四題與流派細項、出生地清單。〔SC-017〕
+- [ ] T246 🔒 專案負責人核准合併第十六、十七輪（含 T228）。⛔ 未核准不得合併到 `main`。
+
+依賴：T229 → T230 → T231 → T232～T238 → T239 → T240、T241 → T242 → T243 → T244 → T245、T246。
+
+## 第十七輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-056、FR-057（改寫） | T235、T236、T240 |
+| FR-073（改寫） | T236、T237、T241 |
+| FR-076 | T233、T235、T239、T240 |
+| FR-077 | T232、T234、T237、T239、T241 |
+| SC-016～SC-021 | T238、T242、T245 |
+| SC-024（改寫） | T236、T238 |
+| SC-025 | T233、T235、T238 |
+| SC-026 | T232、T234 |
+| OD-13～OD-15 | T231 |
+| US9 #1、#2 | T235、T236、T238 |
+| US9 #4、#8 | T233、T235、T238 |
+| US9 #5 | T236、T238 |
+| US9 #9、#10 | T234、T237、T238 |
+
+## 第十七輪紀錄（實作時填寫；不得捏造）

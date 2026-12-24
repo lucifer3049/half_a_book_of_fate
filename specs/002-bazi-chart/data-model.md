@@ -1090,13 +1090,15 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | `time_precision` | `minute` \| `shichen` \| `unknown` | |
 | `time` | `{hour, minute}` \| `{branch, zi_part?}` \| `null` | 子時必選 `early`／`late` |
 | `place_id` | `string \| null` | 第十六輪；選取後帶入 `timezone`、`longitude`，本身不送出 |
-| `timezone` | `string \| null` | 不預選（FR-056）；專業設定可修改 |
+| `timezone` | `string \| null` | 不預選（FR-056）；第十七輪起只由出生地帶入 |
 | `longitude` | `number \| null` | 選填 |
 | `gender` | `male` \| `female` \| `null` | |
 | `true_solar_time` | `bool` | |
-| `calendar_settings`、`bazi_settings` | 部分設定 | 專業設定 |
+| `calendar_settings`、`bazi_settings` | 部分設定 | 第十七輪起在對照選項（四題與流派細項） |
 
-第十六輪起，`true_solar_time`、`calendar_settings`、`bazi_settings` 移到 `chart` store 的 `formSettings`，全頁只有這一份；變更一律經 `applySettings`，由它送出一次請求（research R-27）。其餘欄位仍屬表單，按送出才生效；專業設定的時區與經度也是。
+第十六輪起，`true_solar_time`、`calendar_settings`、`bazi_settings` 移到 `chart` store 的 `formSettings`，全頁只有這一份；變更一律經 `applySettings`，由它送出一次請求（research R-27）。其餘欄位仍屬表單，按送出才生效；經度也是。
+
+第十七輪起，畫面上的原始文字（`date_text`、`time_text`）與 `half`（`am` \| `pm` \| `null`，並記錄是自動判斷或使用者所選）也屬表單狀態；`date`、`time` 由它們讀出，讀不出來為 `null`（FR-076；contracts/ui-easy-input.md §2、§3）。
 
 只存在頁面記憶體（Pinia store，無持久化），`MUST NOT` 寫入網址、任何瀏覽器儲存或日誌；重新整理即清空。
 
@@ -1145,7 +1147,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.32 前端：`Place`（出生地清單，第十六輪，FR-056；research R-26）
 
-`id`、`name`（現行縣市名）、`aliases`、`timezone`（IANA）、`longitude`。頁面靜態資料，不屬個資。使用者選了哪一筆只存在頁面記憶體，不送往後端。
+`id`、`name`（現行縣市名）、`aliases`、`timezone`（IANA）、`longitude`。第十七輪起，清單另含時區城市，`longitude` 為 `null`，資料取自既有的時區對照表（research R-30）。頁面靜態資料，不屬個資。使用者選了哪一筆只存在頁面記憶體，不送往後端。
 
 ## 3. 狀態轉換
 

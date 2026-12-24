@@ -4,6 +4,8 @@
 
 本文件把 US8 #6、US9 落成文案、元件與測試錨點。與 `spec.md`、`data-model.md` 不一致時，以後兩者為準。部分與候選命盤的文案仍依 [ui-partial-candidates.md](./ui-partial-candidates.md)，本文件只改區塊位置。畫面參考 `preview/` 原型的「命盤」分頁；「白話報告」分頁不在範圍。
 
+> **第十七輪（2026-12-25）**　§1、§2 由 [ui-easy-input.md](./ui-easy-input.md) 取代，以下保留第十六輪原文供對照；重複時刻、時辰選單的次序與送出值仍有效。§3 以後的「專業設定」改稱「對照選項」。
+
 ## 1. 表單 `BirthForm.vue`
 
 初始可見的欄位組恰為四組，依序如下。每組是一個帶 `data-field-group` 的 `fieldset`，E2E 以此計數（SC-024）。

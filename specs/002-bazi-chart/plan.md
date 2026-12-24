@@ -8,6 +8,8 @@
 
 > **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**獨立設計審查通過（PASS WITH WARNINGS），專案負責人 2026-12-24 核准。**
 
+> **第十七輪修訂（plan v1.3.0，2026-12-25）**　只改表單的輸入與呈現，內容在文末「第十七輪增補」。**待獨立設計審查與專案負責人核准。**
+
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
 > **決策關卡**　專案負責人於 2026-12-19 在對話中明確核准本版 OD-01～05、08。OD-06、07 不阻擋 tasks。核准條件列入下方驗收表，後續 tasks 必須追蹤。spec、plan、tasks 齊備後仍須獨立審查，設計核准不等同實作通過。
@@ -393,3 +395,58 @@ frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
 | 收合後使用者看不到重要提示 | 不得收合的項目由後端資料決定，元件測試逐一檢查 |
 | 縣市代表經度與實際出生地有差 | 畫面標「縣市代表值」，可修改；接近時辰交界有提示 |
 | 既有元件與 E2E 測試大量改寫，可能放寬驗收 | 每處改寫列出對應的第十六輪條文；不得刪除仍有效的斷言；合併前審查逐項核對 |
+
+## 第十七輪增補（plan v1.3.0，2026-12-25）
+
+**狀態**　待獨立審查與設計定案核准（T229～T231）。基準 commit：`d961b75`。依據：spec 第十七輪。
+
+### 摘要
+
+- **前端**：生日與時間改為直接打數字並即時顯示讀到的結果；出生地清單加上國外城市，取消獨立的時區欄；專業設定改為「想和其他網站對照？」，先問四題，其餘收進流派細項。
+- **後端**：程式、契約、規則版本都不變，只新增驗證「不用選」範圍的測試。
+- **不變**：依賴清單、素材版本、命盤區塊、`applySettings` 的行為。
+
+設計決策見 research R-29～R-31；介面見 [contracts/ui-easy-input.md](./contracts/ui-easy-input.md)。需求總數：77 項 FR、26 項 SC、103 個驗收情境。
+
+### 檔案變動
+
+```text
+frontend/src/components/bazi/birthDate.ts            # 新增：讀取生日文字（純函式）
+frontend/src/components/bazi/optionRelevance.ts      # 新增：「不用選」的固定範圍（純函式）
+frontend/src/components/bazi/{ComparisonOptions,ExpertSettings}.vue  # 新增；取代 AdvancedSettings.vue
+frontend/src/components/bazi/{BirthForm,TimeFields,PlacePicker}.vue  frontend/src/components/bazi/birthTime.ts
+frontend/src/labels/{codes,errors}.ts  frontend/src/pages/BaziPage.vue
+frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
+backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。只列受影響的條款。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動 | ✅ | ✅ | 依 FR-076、FR-077；原型只作參考，已改正其晚子時判斷 |
+| II 確定性、前端不計算 | ✅ | ✅ | 前端只整理輸入格式與換算民國年；不推時辰、不判斷節氣。「不用選」用固定範圍，只影響顯示，由後端測試證明 |
+| III 參數化流派 | ✅ | ✅ | 可切換設定一項不少，預設值不變 |
+| V 測試先行 | ✅ | ✅ | 讀取規則、範圍與元件都先寫測試 |
+| VI 倫理紅線 | ✅ | ✅ | 題目不評論哪種較準；神煞只稱傳統象徵標記 |
+| VII 隱私 | ✅ | ✅ | 城市名不送出；不存、不寫網址；測試只用合成案例 |
+| 無障礙 | ✅ | ✅ | 原生單選與 `<details>`；讀取結果停止輸入 1 秒後才朗讀 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-13 | 民國年直接換算並顯示結果，取代「按一下才改」；沒寫明紀年的 1～189 年都當民國年，農曆也適用 | 待核准 |
+| OD-14 | 取消獨立的時區欄，國外出生直接在出生地選城市；經度移到太陽時間那一題 | 待核准 |
+| OD-15 | 流派設定改為四題白話問題加流派細項；確定無關的題目寫明不用選 | 待核准 |
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 6 碼數字可能是省略世紀的西元年（`900315`） | 立即顯示「2001 年…（民國 90 年）」，使用者可看出不同 |
+| 「不用選」的範圍有誤會誤導使用者 | 範圍取保守值，SC-026 由後端逐年、逐時區檢查；已改過的題目不收起 |
+| 選國外城市後想比較太陽時間 | 選「換成太陽時間」時才顯示經度欄並說明要填 |
+| 既有表單測試要大量改寫 | 只改輸入步驟與文案；送出內容的斷言不得放寬，逐處記錄並由審查核對 |
