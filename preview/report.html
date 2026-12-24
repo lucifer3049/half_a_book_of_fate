@@ -1,0 +1,297 @@
+<main class="mod rp" id="main">
+  <template v-if="!done">
+    <mod-head :index="0" title="八字命盤" lead="填四項出生資料，就能看到一份白話報告。"/>
+    <form class="rp-form" @submit.prevent="submit" novalidate aria-label="出生資料">
+      <fieldset class="rp-field">
+        <legend>生日</legend>
+        <div class="rp-cal seg">
+          <label><input type="radio" value="solar" v-model="f.calendar">國曆</label>
+          <label><input type="radio" value="lunar" v-model="f.calendar">農曆</label>
+        </div>
+        <div class="rp-date">
+          <label><input inputmode="numeric" maxlength="4" v-model="f.y" aria-label="西元年"><span>年</span></label>
+          <label><input inputmode="numeric" maxlength="2" v-model="f.m" aria-label="月"><span>月</span></label>
+          <label><input inputmode="numeric" maxlength="2" v-model="f.d" aria-label="日"><span>日</span></label>
+        </div>
+        <small v-if="rocHint">民國 {{f.y}} 年＝西元 {{Number(f.y)+1911}} 年。<button type="button" class="link" @click="f.y=String(Number(f.y)+1911)">改成西元</button></small>
+      </fieldset>
+
+      <div class="rp-field">
+        <label for="rp-time">出生時間</label>
+        <input v-if="!f.unsure" id="rp-time" type="time" v-model="f.time">
+        <select v-else id="rp-time" v-model="f.shichen">
+          <option value="">完全不知道</option>
+          <option v-for="s in R.shichen" :value="s">{{s}}</option>
+        </select>
+        <label class="check"><input type="checkbox" v-model="f.unsure">不確定幾點</label>
+      </div>
+
+      <div class="rp-field rp-place">
+        <label for="rp-place">出生地</label>
+        <input id="rp-place" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="rp-places" :aria-expanded="open"
+          :aria-activedescendant="open&&hits.length?'rp-opt-'+active:undefined" v-model="f.query" placeholder="輸入縣市，舊地名也可以"
+          @focus="$event.target.select()" @click="open=true" @input="typing" @blur="settle"
+          @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter="open&&hits.length&&($event.preventDefault(),pick(hits[active]))" @keydown.esc="open=false">
+        <ul v-show="open" id="rp-places" role="listbox" aria-label="出生地">
+          <li v-for="(p,i) in hits" :id="'rp-opt-'+i" role="option" :aria-selected="i===active" @mousedown.prevent="pick(p)">{{p.name}}<small v-if="p.old">舊稱 {{p.old}}</small></li>
+          <li v-if="!hits.length" class="none" role="presentation">找不到這個地方。原型只收錄台灣縣市。</li>
+        </ul>
+        <small v-if="f.place" class="ok">時區和經度已自動帶入（UTC+8，東經約 {{f.place.lon}}°）</small>
+      </div>
+
+      <fieldset class="rp-field">
+        <legend>性別</legend>
+        <div class="seg">
+          <label><input type="radio" value="男" v-model="f.gender">男</label>
+          <label><input type="radio" value="女" v-model="f.gender">女</label>
+        </div>
+        <small>只用來決定大運的順逆方向。</small>
+      </fieldset>
+
+      <p v-if="error" class="rp-error" role="alert">{{error}}</p>
+      <button class="action" type="submit">看我的報告<icon/></button>
+
+      <details class="rp-pro">
+        <summary>專業設定<small>不用動，已選好常用設定</small></summary>
+        <div>
+          <label class="switch-row"><input type="checkbox" role="switch" v-model="f.solar">用真太陽時排盤</label>
+          <p>手錶走的是全台統一的時間；真太陽時則看你出生地的太陽實際走到哪裡。在台灣通常只差幾分鐘到十幾分鐘，多數人的結果不會變。如果會影響你的時辰，報告會主動告訴你。</p>
+          <label class="rp-field">從哪天開始算新的一年<select v-model="f.yearStart"><option value="">立春（預設）</option><option>農曆正月初一</option></select></label>
+          <label class="rp-field">晚上 11 點後出生，算哪一天<select v-model="f.lateZi"><option value="">隔天（預設）</option><option>當天</option></select></label>
+          <p>其他流派細項，正式版也會收在這裡。</p>
+        </div>
+      </details>
+      <p class="privacy"><icon name="lock"/>原型不會傳送或儲存你輸入的資料。</p>
+    </form>
+  </template>
+
+  <article v-else class="report">
+    <h1 class="rp-sr" tabindex="-1">你的八字報告</h1>
+    <div class="rp-bar">
+      <p><b>{{f.calendar==='lunar'?'農曆':''}} {{f.y}}/{{f.m}}/{{f.d}}</b> {{timeText}}・{{f.place.name}}・{{f.gender}}</p>
+      <button class="ghost" @click="edit">修改資料</button>
+    </div>
+    <p v-if="!matched" class="proto" role="status"><icon name="info"/><span>原型不會即時排盤。以下仍是<b>範例</b>的報告（虛構案例：1988/4/25 06:30，台中市，男），不是你輸入的資料。</span></p>
+
+    <section v-if="nearLine" class="rp-near" aria-labelledby="near-title">
+      <h2 id="near-title">你的出生時間剛好在時辰交界</h2>
+      <p>手錶上是 06:58，屬於<b>卯時</b>；換算成台中的太陽時間是 07:02，屬於<b>辰時</b>。兩種算法都有人用，時柱會不同，可以都看看哪個比較像你。</p>
+      <div class="seg" role="group" aria-label="選擇時辰算法">
+        <label><input type="radio" :value="false" v-model="f.solar">卯時（手錶時間）</label>
+        <label><input type="radio" :value="true" v-model="f.solar">辰時（太陽時間）</label>
+      </div>
+    </section>
+
+    <div class="rp-tabs seg" role="group" aria-label="顯示方式">
+      <label><input type="radio" value="report" v-model="view">白話報告</label>
+      <label><input type="radio" value="chart" v-model="view">命盤</label>
+    </div>
+
+    <template v-if="view==='report'">
+    <nav class="rp-nav" aria-label="報告目錄"><button v-for="n in nav" @click="jump(n[0])">{{n[1]}}</button></nav>
+
+    <section class="rp-hero" id="rp-me" aria-labelledby="hero-title">
+      <div class="rp-hero-text">
+        <p class="eyebrow">代表你的字</p>
+        <h2 id="hero-title"><span class="big">{{R.dayMaster.char}}</span><span>你是{{R.dayMaster.name}}<small>像{{R.dayMaster.image}}</small></span></h2>
+        <ul class="rp-words"><li v-for="w in R.dayMaster.words">{{w}}</li></ul>
+        <p>{{R.dayMaster.body}}</p>
+      </div>
+      <div class="rp-eight">
+        <h3>你的八個字</h3>
+        <ol>
+          <li v-for="p in c.pillars" :class="{me:p.pos==='日'}"><small>{{p.pos}}</small><b :class="'e'+R.el(p.gan)">{{p.gan}}</b><b :class="'e'+R.el(p.zhi)">{{p.zhi}}</b></li>
+        </ol>
+        <p>年、月、日、時各兩個字。日柱上面那個字代表你自己。</p>
+      </div>
+    </section>
+
+    <section class="panel rp-whole" aria-labelledby="whole-title">
+      <h2 id="whole-title">整體來看</h2>
+      <p>{{c.portrait}}</p>
+      <p>{{R.dayMaster.more}}</p>
+    </section>
+
+    <section id="rp-trait" aria-labelledby="trait-title">
+      <h2 class="sec-title" id="trait-title">你的性格</h2>
+      <div class="rp-traits">
+        <article v-for="t in traits" class="panel">
+          <p class="eyebrow">{{t.where}}</p>
+          <h3>{{t.title}}</h3>
+          <p>{{t.body}}</p>
+          <p class="tip"><b>可以留意</b>{{t.tip}}</p>
+          <details><summary>為什麼這樣說？</summary><p>{{t.why}}</p></details>
+        </article>
+      </div>
+      <h3 class="rp-sub">你身上的兩面</h3>
+      <div class="panel rp-pairs">
+        <div v-for="p in pairs"><p class="ab"><b>{{p.a}}</b><span>但也</span><b>{{p.b}}</b></p><p>{{p.body}}</p></div>
+      </div>
+    </section>
+
+    <section id="rp-daily" aria-labelledby="daily-title">
+      <h2 class="sec-title" id="daily-title">日常生活中的你</h2>
+      <div class="panel rp-daily">
+        <div v-for="(name,i) in R.scenes"><h3>{{name}}</h3><ul><li v-for="g in shownGods">{{R.daily[g][i]}}</li></ul></div>
+      </div>
+    </section>
+
+    <section id="rp-four" aria-labelledby="four-title">
+      <h2 class="sec-title" id="four-title">命盤的四個位置</h2>
+      <div class="panel">
+        <p>四柱各管一塊生活。每個位置上的字，說的是你在那裡常遇到的主題。</p>
+        <ol class="rp-four">
+          <li v-for="p in c.pillars"><span class="gz"><b :class="'e'+R.el(p.gan)">{{p.gan}}</b><b :class="'e'+R.el(p.zhi)">{{p.zhi}}</b></span>
+            <div><h3>{{R.places4[p.pos].name}}<small>{{R.places4[p.pos].about}}</small></h3>
+            <p v-if="p.pos==='日'">上面是你自己，下面的主題是<b>{{R.gods[p.hidden[0][1]].theme}}</b>。</p>
+            <p v-else-if="p.god===p.hidden[0][1]">裡外都是同一個主題：<b>{{R.gods[p.god].theme}}</b>，所以特別明顯。</p>
+            <p v-else>外在的主題是<b>{{R.gods[p.god].theme}}</b>，底下是<b>{{R.gods[p.hidden[0][1]].theme}}</b>。</p></div></li>
+        </ol>
+      </div>
+      <h3 class="rp-sub">它們怎麼互相影響</h3>
+      <div class="rp-traits">
+        <article v-for="t in c.ties" class="panel"><h3>{{t.title}}</h3><p>{{t.body}}</p><details><summary>為什麼這樣說？</summary><p>{{t.why}}</p></details></article>
+      </div>
+    </section>
+
+    <section class="panel" id="rp-el" aria-labelledby="el-title">
+      <h2 id="el-title">五行比例</h2>
+      <p>你的命盤裡<b :class="'e'+most">{{R.elements[most]}}</b>最多，<b :class="'e'+least">{{R.elements[least]}}</b>最少。</p>
+      <ul class="rp-bars">
+        <li v-for="(n,i) in c.percent"><span :class="'e'+i">{{R.elements[i]}}</span><span class="track"><span :class="'fill e'+i" :style="{width:n/50*100+'%'}"></span></span><b>{{Math.round(n)}}%</b></li>
+      </ul>
+      <div class="rp-two">
+        <div><h3>最多的{{R.elements[most]}}</h3><p>傳統上像{{R.elementText[most].image}}，對應「{{R.elementText[most].key}}」。{{R.elementText[most].most}}</p></div>
+        <div><h3>最少的{{R.elements[least]}}</h3><p>傳統上像{{R.elementText[least].image}}，對應「{{R.elementText[least].key}}」。{{R.elementText[least].least}}</p></div>
+      </div>
+      <p class="foot">這只是比例。少不代表不好，也不代表需要「補」。</p>
+    </section>
+
+    <section class="panel" id="rp-now" aria-labelledby="now-title">
+      <h2 id="now-title">你現在的階段</h2>
+      <p>八字把人生分成一段段十年，叫做「大運」。點點看每一段的主題。</p>
+      <div class="rp-line" role="group" aria-label="大運">
+        <button v-for="(s,i) in R.steps" :aria-pressed="i===step" :class="{now:i===R.nowStep}" @click="step=i">
+          <em v-if="i===R.nowStep">現在</em><small>{{s.from}}</small><b>{{s.gz}}</b>
+        </button>
+      </div>
+      <div class="rp-step" aria-live="polite">
+        <p class="eyebrow">{{R.steps[step].from}}–{{R.steps[step].from+10}} 年</p>
+        <h3>{{R.gods[R.steps[step].god].theme}}</h3>
+        <p>{{R.phase[R.steps[step].god].body}}</p>
+        <p v-if="R.steps[step].inner!==R.steps[step].god">後五年會多一個主題：<b>{{R.gods[R.steps[step].inner].theme}}</b>。{{R.phase[R.steps[step].inner].body}}</p>
+        <p class="tip"><b>可以這樣用</b>{{R.phase[R.steps[step].god].use}}</p>
+        <p v-if="step===R.nowStep" class="turn">{{R.steps[step].from+10}} 年 {{c.turn}}前後換到下一段，主題會變成「{{R.gods[R.steps[step+1].god].theme}}」。</p>
+        <details><summary>為什麼這樣說？</summary><p>這一步大運是{{R.steps[step].gz}}。{{R.steps[step].gz[0]}}對{{R.dayMaster.name}}來說是「{{R.steps[step].god}}」，{{R.steps[step].gz[1]}}裡面主要是「{{R.steps[step].inner}}」。前五年看上面的字、後五年看下面的字，是傳統分法，僅供參考。</p></details>
+      </div>
+    </section>
+
+    <section id="rp-year" aria-labelledby="year-title">
+      <h2 class="sec-title" id="year-title">今年和明年</h2>
+      <div class="rp-traits">
+        <article v-for="(y,i) in c.years" class="panel">
+          <p class="eyebrow">{{i?'明年':'今年'}} {{y.year}}（{{y.gz}}年）</p>
+          <h3>{{R.gods[y.god].theme}}</h3>
+          <p>{{y.lead}}</p>
+          <dl class="rp-events"><template v-for="e in y.events"><dt>{{e[0]}}</dt><dd>{{e[1]}}</dd></template></dl>
+          <details><summary>為什麼這樣說？</summary><p>{{y.why}}</p></details>
+        </article>
+      </div>
+      <p class="foot">說的是比較容易遇到的主題，不代表一定會發生，也不分好壞。</p>
+    </section>
+
+    <p class="rp-limit"><b>這份報告不談什麼？</b>不談運勢好壞，也不預測財運、感情和健康。這些判斷的方法還在驗證，準備好之前不會放進來。</p>
+
+    <button class="ghost rp-more" @click="toChart">看完整命盤<icon/></button>
+    </template>
+
+    <template v-else>
+    <section class="panel rp-board" aria-labelledby="board-title">
+      <div class="rp-board-head"><h2 id="board-title">八字命盤</h2>
+        <label class="check"><input type="checkbox" v-model="withNow">一起看現在的大運和流年</label></div>
+      <dl class="rp-facts">
+        <div><dt>造別</dt><dd>陽男・肖龍</dd></div>
+        <div><dt>國曆</dt><dd>1988/4/25 {{c.clock}}</dd></div>
+        <div><dt>農曆</dt><dd>戊辰年 3 月 10 日 {{c.hour}}</dd></div>
+        <div><dt>節氣</dt><dd>穀雨後、立夏前<small>4/20 04:45 – 5/5 15:02</small></dd></div>
+        <div><dt>起運</dt><dd>{{c.start}}<small>順行，1991 年 {{c.turn}}交運</small></dd></div>
+        <div><dt>空亡</dt><dd>日空 寅卯<small>年空 戌亥</small></dd></div>
+      </dl>
+      <div class="rp-scroll" tabindex="0" role="region" aria-label="四柱命盤，可左右捲動">
+        <table class="rp-chart">
+          <thead><tr><td></td><th v-for="p in c.pillars" scope="col" :class="{me:p.pos==='日'}">{{p.pos}}柱</th>
+            <template v-if="withNow"><th scope="col" class="now">大運<small>{{R.steps[R.nowStep].from}} 起</small></th><th scope="col" class="now">流年<small>{{R.yearNow.year}}</small></th></template></tr></thead>
+          <tbody>
+            <tr class="star"><th scope="row">主星</th><td v-for="p in c.pillars" :class="{me:p.pos==='日'}">{{p.god}}</td><td v-for="x in nowCols" class="now">{{x.god}}</td></tr>
+            <tr class="chars"><th scope="row">天干</th><td v-for="p in c.pillars" :class="['e'+R.el(p.gan),{me:p.pos==='日'}]">{{p.gan}}<small>{{R.elements[R.el(p.gan)]}}</small></td><td v-for="x in nowCols" class="now" :class="'e'+R.el(x.gz[0])">{{x.gz[0]}}<small>{{R.elements[R.el(x.gz[0])]}}</small></td></tr>
+            <tr class="chars"><th scope="row">地支</th><td v-for="p in c.pillars" :class="['e'+R.el(p.zhi),{me:p.pos==='日'}]">{{p.zhi}}<small>{{R.elements[R.el(p.zhi)]}}</small></td><td v-for="x in nowCols" class="now" :class="'e'+R.el(x.gz[1])">{{x.gz[1]}}<small>{{R.elements[R.el(x.gz[1])]}}</small></td></tr>
+            <tr class="hid"><th scope="row">藏干<br>副星</th><td v-for="p in c.pillars" :class="{me:p.pos==='日'}"><div v-for="q in p.hidden"><b :class="'e'+R.el(q[0])">{{q[0]}}</b>{{q[1]}}</div></td><td v-for="x in nowCols" class="now"><div v-for="q in x.hidden"><b :class="'e'+R.el(q[0])">{{q[0]}}</b>{{q[1]}}</div></td></tr>
+            <tr><th scope="row">長生</th><td v-for="p in c.pillars" :class="{me:p.pos==='日'}">{{p.stage}}</td><td v-for="x in nowCols" class="now">—</td></tr>
+            <tr><th scope="row">納音</th><td v-for="p in c.pillars" :class="{me:p.pos==='日'}">{{p.nayin}}</td><td v-for="x in nowCols" class="now">—</td></tr>
+            <tr class="sha"><th scope="row">神煞</th><td v-for="(p,i) in c.pillars" :class="{me:p.pos==='日'}"><div v-for="x in c.shensha[i]">{{x}}</div><div v-if="p.empty">{{p.empty}}</div><template v-if="!c.shensha[i].length&&!p.empty">—</template></td><td v-for="x in nowCols" class="now">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="foot">神煞是傳統象徵說法，僅供文化參考。</p>
+    </section>
+
+    <section class="panel" aria-labelledby="extra-title">
+      <h2 id="extra-title">胎元、胎息、命宮、身宮</h2>
+      <p>四柱以外的補充資料，傳統上搭配四柱一起看。</p>
+      <ul class="rp-extra">
+        <li v-for="x in R.extras(c)"><h3>{{x.name}}</h3>
+          <div class="gz" :class="{two:x.all.length>1}"><div v-for="v in x.all"><em v-if="v.tag">{{v.tag}}</em><b><i :class="'e'+R.el(v.gz[0])">{{v.gz[0]}}</i><i :class="'e'+R.el(v.gz[1])">{{v.gz[1]}}</i></b><small>{{v.nayin}}</small></div></div>
+          <p><strong>{{x.about}}</strong>{{x.body}}</p></li>
+      </ul>
+      <details class="rp-how"><summary>怎麼算的？為什麼別的網站可能不一樣？</summary>
+        <dl class="rp-list">
+          <dt>胎元</dt><dd>月柱天干往後一位、地支往後三位：丙辰得丁未。另有從生日往前推三百天的古法。</dd>
+          <dt>胎息</dt><dd>取和日柱相合的天干、地支：庚合乙、戌合卯，得乙卯。</dd>
+          <dt>命宮</dt><dd>你在穀雨之後出生，所以月份算作下一個月，再配合{{c.hour}}推得{{c.ming[0]}}。有些網站要到立夏才換月，會得到{{c.other.jie[0]}}。</dd>
+          <dt>身宮</dt><dd>今法是現代排盤常見的推法，得{{c.shen[0]}}，還沒找到古籍原文；立夏才換月的網站會得到{{c.other.jie[1]}}。古法出自《淵海子平》「再數至酉，即安身也」：從命宮再數六位，所以身宮一定在命宮正對面，得{{c.other.old[0]}}。原文沒有說明何時換月，這裡和命宮用同一種算法。</dd>
+          <dt>時辰</dt><dd>命宮和身宮會跟著時辰改變。不知道時辰就無法推算；胎元和胎息通常不受影響。</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="luck-title">
+      <h2 id="luck-title">大運與流年</h2>
+      <p>點一步大運，看那十年的流年。</p>
+      <div class="rp-luck" role="group" aria-label="大運">
+        <button v-for="(s,i) in R.luck10" :aria-pressed="i===luck" :class="{now:i===R.nowStep}" @click="luck=i">
+          <small>{{R.luckStart.age+i*10}} 歲</small><span>{{s.god}}</span><b><i :class="'e'+R.el(s.gz[0])">{{s.gz[0]}}</i><i :class="'e'+R.el(s.gz[1])">{{s.gz[1]}}</i></b><span>{{s.hidden[0][1]}}</span><small>{{R.steps[i].from}}</small>
+        </button>
+      </div>
+      <h3 class="rp-sub">{{R.luck10[luck].gz}}大運的流年<small>{{R.steps[luck].from}} 年 {{c.turn}} 至 {{R.steps[luck].from+10}} 年 {{c.turn}}</small></h3>
+      <ol class="rp-years" aria-live="polite">
+        <li v-for="y in years" :class="{now:y[0]===R.yearNow.year}"><small>{{y[0]}}<br>{{y[4]}} 歲</small><span>{{y[2]}}</span><b><i :class="'e'+R.el(y[1][0])">{{y[1][0]}}</i><i :class="'e'+R.el(y[1][1])">{{y[1][1]}}</i></b><span>{{y[3]}}</span></li>
+      </ol>
+      <p class="foot">歲數是虛歲。頭尾兩年各有一部分屬於前一步或後一步大運。上面是天干的十神，下面是地支主要的十神。</p>
+    </section>
+
+    <section class="panel" aria-labelledby="stat-title">
+      <h2 id="stat-title">五行與十神</h2>
+      <div class="rp-scroll" tabindex="0" role="region" aria-label="五行與十神，可左右捲動">
+        <table class="rp-sum">
+          <thead><tr><th scope="col">五行</th><th scope="col">比例</th><th scope="col">對你來說</th><th scope="col">出現次數</th><th scope="col">五常</th></tr></thead>
+          <tbody><tr v-for="x in sums"><th scope="row" :class="'e'+x.i">{{R.elements[x.i]}}</th><td>{{c.percent[x.i]}}%</td><td>{{x.group}}</td><td>{{x.gods}}</td><td>{{R.elementText[x.i].key}}</td></tr></tbody>
+        </table>
+      </div>
+      <dl class="rp-list">
+        <dt>干支關係</dt><dd>{{c.relations.join('、')}}</dd>
+        <dt>月令格局</dt><dd>雜氣格、偏印格（候選，非定論）</dd>
+        <dt>採用設定</dt><dd>立春換年、晚子時算隔天、{{f.solar?'採用':'不採用'}}真太陽時；八字規則 1.0.0、曆法規則 1.0.1</dd>
+      </dl>
+    </section>
+    </template>
+
+    <p class="disclaim">傳統命理僅供文化參考與自我探索，結果為傾向而非斷言。</p>
+  </article>
+
+  <aside class="rp-demo" aria-label="原型示範">
+    <b>原型示範</b>
+    <button @click="demo('06:30')">虛構案例 06:30</button>
+    <button @click="demo('06:58')">時辰交界 06:58</button>
+    <a href="#/bazi-old">舊版原型</a>
+  </aside>
+</main>

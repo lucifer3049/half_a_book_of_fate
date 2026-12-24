@@ -1,11 +1,13 @@
 // Three independent homepage studies, switchable with ?variant=A, B or C.
-import { createApp, defineComponent, ref, computed, nextTick, watch } from 'vue'
+import { createApp, defineComponent, ref, reactive, computed, nextTick, watch } from 'vue'
 import { river } from './river'
 import { createPinia, defineStore } from 'pinia'
 import template from './page.html'
 import medallion from './medallion.html'
 import birthTemplate from './birth.html'
 import baziTemplate from './bazi.html'
+import reportTemplate from './report.html'
+import * as R from './report'
 import ziweiTemplate from './ziwei.html'
 import yuanchenTemplate from './yuanchen.html'
 import * as E from './eastern'
@@ -32,10 +34,10 @@ const paths = [
 ]
 const looks = ['水墨長卷','星夜觀象','彩繪小誌']
 const routes = ['bazi','ziwei','yuanchen'] as const
-type Route = 'home' | typeof routes[number]
+type Route = 'home' | 'bazi-old' | typeof routes[number] // bazi-old：2026-12-16 的八字原型，留作對照
 const parseRoute = ():Route => {
   const r=location.hash.replace(/^#\/?/,'')
-  return (routes as readonly string[]).includes(r) ? r as Route : 'home'
+  return r==='bazi-old' || (routes as readonly string[]).includes(r) ? r as Route : 'home'
 }
 const current = () => Math.max(0,['A','B','C'].indexOf(new URL(location.href).searchParams.get('variant') || 'A'))
 const usePreview = defineStore('preview', {
@@ -129,6 +131,82 @@ const BaziPage = defineComponent({
     return {charted,...E}
   }
 })
+const ReportPage = defineComponent({
+  template:reportTemplate,
+  setup(){
+    const home=R.places.find(p=>p.name==='台中市')!
+    const sample={calendar:'solar',y:'1988',m:'4',d:'25',time:'06:30',unsure:false,shichen:'',query:home.name,place:home as typeof home|null,gender:'男',solar:false,yearStart:'',lateZi:''}
+    const f=reactive({...sample})
+    const done=ref(false), error=ref(''), open=ref(false), active=ref(0), step=ref(R.nowStep), typed=ref(false)
+    const clean=(t:string)=>t.trim().replace(/臺/g,'台')
+    const hits=computed(()=>{
+      const q=typed.value?clean(f.query):''
+      return R.places.filter(p=>!q||p.name.includes(q)||p.old?.includes(q)||q.startsWith(p.name)||(p.old&&q.startsWith(p.old)))
+    })
+    const rocHint=computed(()=>/^\d{2,3}$/.test(f.y)&&Number(f.y)>0&&Number(f.y)<=115)
+    const matched=computed(()=>f.calendar==='solar'&&+f.y===1988&&+f.m===4&&+f.d===25&&!f.unsure&&['06:30','06:58'].includes(f.time)&&f.place?.name===home.name&&f.gender==='男'&&!f.yearStart&&!f.lateZi)
+    const nearLine=computed(()=>matched.value&&f.time==='06:58')
+    const c=computed(()=>!nearLine.value?R.mao:f.solar?R.chen:R.maoLate)
+    const timeText=computed(()=>!f.unsure?f.time:f.shichen?f.shichen.split(' ')[0]:'時間不詳')
+    // 性格＝露在外面的三個天干（同一種合併）＋日支裡的主要力量。
+    const traits=computed(()=>{
+      const out=new Map<string,string[]>()
+      for(const p of c.value.pillars)if(p.pos!=='日')out.set(p.god,[...(out.get(p.god)??[]),p.pos+'柱的'+p.gan])
+      const shown=[...out].map(([god,at])=>({where:'別人容易看到的你',...R.gods[god],why:`${at.join('、')}對${R.dayMaster.name}來說是「${god}」，也就是${R.gods[god].is}。它露在天干，傳統上代表外顯的性格。`}))
+      const [stem,god]=c.value.pillars[2].hidden[0]
+      const inside=`日柱下面的${c.value.pillars[2].zhi}，裡面主要是${stem}，對${R.dayMaster.name}來說是「${god}」，也就是${R.gods[god].is}。日支傳統上代表內在需求。`
+      const same=shown.find(t=>t.title===R.gods[god].title)
+      if(same){same.where='裡外都看得到的你';same.why+=inside;return shown}
+      return [...shown,{where:'你心裡的樣子',...R.gods[god],why:inside}]
+    })
+    const shownGods=computed(()=>[...new Set([...c.value.pillars.filter(p=>p.pos!=='日').map(p=>p.god),c.value.pillars[2].hidden[0][1]])])
+    const pairs=computed(()=>R.pairs.filter(p=>p.of.every(g=>shownGods.value.includes(g))))
+    // 命盤分頁
+    const view=ref('report'), withNow=ref(true), luck=ref(R.nowStep)
+    const nowCols=computed(()=>withNow.value?[R.luck10[R.nowStep],R.yearNow]:[])
+    const years=computed(()=>R.liunian.filter(y=>y[0]>=R.steps[luck.value].from&&y[0]<=R.steps[luck.value].from+10))
+    const groups=[['財星','正財','偏財'],['官殺','正官','七殺'],['印星','正印','偏印'],['比劫','比肩','劫財'],['食傷','食神','傷官']] // 庚金日主：木火土金水
+    const sums=computed(()=>groups.map(([group,...g],i)=>({i,group,gods:c.value.counts.filter(x=>g.includes(x[0])).map(x=>x[0]+' '+x[1]).join('、')})))
+    // 窄螢幕：十步大運可左右捲動，先捲到「現在」那一步。
+    watch([done,view],()=>document.querySelectorAll<HTMLElement>('.rp-line,.rp-luck').forEach(row=>{
+      const now=row.querySelector<HTMLElement>('.now')
+      if(now)row.scrollLeft+=now.getBoundingClientRect().left-row.getBoundingClientRect().left-row.clientWidth/2+now.clientWidth/2
+    }),{flush:'post'})
+    async function toChart(){view.value='chart';await nextTick();document.querySelector('.rp-tabs')?.scrollIntoView();document.querySelector<HTMLElement>('.rp-tabs input:checked')?.focus({preventScroll:true})}
+    const nav=[['me','認識你'],['trait','性格'],['daily','日常'],['four','四個位置'],['el','五行'],['now','人生階段'],['year','今年明年']]
+    function jump(id:string){document.getElementById('rp-'+id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+    const most=computed(()=>c.value.percent.indexOf(Math.max(...c.value.percent)))
+    const least=computed(()=>c.value.percent.indexOf(Math.min(...c.value.percent)))
+    function pick(p:typeof home){f.place=p;f.query=p.name;open.value=false;typed.value=false}
+    function typing(){typed.value=true;f.place=null;active.value=0;open.value=true}
+    function settle(){
+      if(!f.place&&f.query.trim()&&hits.value.length===1)pick(hits.value[0])
+      open.value=false
+    }
+    async function move(n:number){
+      if(!open.value){open.value=true;return}
+      active.value=(active.value+n+hits.value.length)%(hits.value.length||1)
+      await nextTick()
+      document.getElementById('rp-opt-'+active.value)?.scrollIntoView({block:'nearest'})
+    }
+    async function show(on:boolean){
+      done.value=on;step.value=luck.value=R.nowStep;view.value='report'
+      await nextTick()
+      window.scrollTo(0,0)
+      document.querySelector<HTMLElement>('.rp h1')?.focus({preventScroll:true})
+    }
+    function submit(){
+      const y=+f.y,m=+f.m,d=+f.d
+      error.value=rocHint.value?'年份請填西元年。':
+        !(y>=1900&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=31)?'請檢查生日的年、月、日。':
+        !f.unsure&&!f.time?'請填出生時間；不知道的話，勾選「不確定幾點」。':
+        !f.place?'請從清單選出生地。':''
+      if(!error.value)show(true)
+    }
+    function demo(time:string){Object.assign(f,sample,{time});error.value='';show(true)}
+    return {R,f,done,error,open,active,step,hits,rocHint,matched,nearLine,c,timeText,traits,shownGods,pairs,nav,jump,view,withNow,nowCols,luck,years,sums,toChart,most,least,pick,typing,settle,move,submit,demo,edit:()=>show(false)}
+  }
+})
 const ZiweiPage = defineComponent({
   template:ziweiTemplate,
   setup(){
@@ -211,7 +289,7 @@ const app = createApp({
       if(cinema.value)voyage(false)
       window.scrollTo(0,0)
       await nextTick()
-      document.querySelector<HTMLElement>(s.route==='home'?'.poem h1':'.mod-head h1')?.focus({preventScroll:true})
+      document.querySelector<HTMLElement>(s.route==='home'?'.poem h1':'.mod h1')?.focus({preventScroll:true})
     })
     window.addEventListener('keydown',e=>{
       if(s.route!=='home')return
@@ -239,4 +317,4 @@ const app = createApp({
 })
 app.component('medallion',{props:{index:Number},template:medallion})
   .component('icon',Icon).component('mod-head',ModHead).component('birth-form',BirthForm)
-  .component('bazi-page',BaziPage).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')
+  .component('bazi-page',BaziPage).component('report-page',ReportPage).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')

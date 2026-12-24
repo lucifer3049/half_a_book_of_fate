@@ -24,7 +24,8 @@
     </div>
   </header>
 
-  <bazi-page v-if="s.route==='bazi'"/>
+  <report-page v-if="s.route==='bazi'"/>
+  <bazi-page v-else-if="s.route==='bazi-old'"/>
   <ziwei-page v-else-if="s.route==='ziwei'"/>
   <yuanchen-page v-else-if="s.route==='yuanchen'"/>
   <main v-else-if="s.variant===0" class="scroll" id="main">
