@@ -79,14 +79,17 @@ const announcement = computed(() => {
 });
 
 /**
- * 換上新結果時，舊命盤的切換按鈕會被移除。焦點還在按鈕上才移到新的按鈕（沒有時移到命盤區）；
- * 使用者已移到別處就不動。捲動位置一律不變。
+ * 換上新結果時，舊命盤的控制項會被移除。焦點原在切換按鈕上就移到新的按鈕；原在命盤區的其他地方，
+ * 或沒有新按鈕時，移到命盤區。焦點沒有遺失（例如在表單）就不動。捲動位置一律不變。
  */
 watch(visibleResponse, async () => {
-  if (document.activeElement?.id !== TRUE_SOLAR_SWITCH_ID) return;
+  const focused = document.activeElement;
+  if (!resultRegion.value?.contains(focused)) return;
+  const wasOnSwitch = focused?.id === TRUE_SOLAR_SWITCH_ID;
   await nextTick();
-  const target = document.getElementById(TRUE_SOLAR_SWITCH_ID) ?? resultRegion.value;
-  target?.focus({ preventScroll: true });
+  if (document.activeElement !== document.body) return;
+  const newSwitch = wasOnSwitch ? document.getElementById(TRUE_SOLAR_SWITCH_ID) : null;
+  (newSwitch ?? resultRegion.value).focus({ preventScroll: true });
 });
 
 function onSubmit(request: BaziChartRequest): void {

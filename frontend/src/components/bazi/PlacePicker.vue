@@ -19,13 +19,15 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 使用者選定（可能是同一個地點）或取消選定；null 表示輸入的文字不再是清單中的地點。 */
   change: [place: Place | null, previous: Place | null];
-  /** 離開欄位時代為選定，不是使用者明確的選擇。 */
-  'auto-select': [place: Place];
+  /** 離開欄位時，代為選回上一次選定的同一個地點；使用者改過的時區與經度要保留。 */
+  restore: [place: Place];
   'open-settings': [];
 }>();
 
 const query = defineModel<string>('query', { required: true });
 const selected = ref<Place | null>(null);
+/** 上一次選定的地點；輸入的文字暫時不符合時仍記得。 */
+let lastSelected: Place | null = null;
 
 const matches = computed(() => searchPlaces(query.value));
 const options = computed(() => matches.value.map(({ id, name }) => ({ key: id, label: name })));
@@ -56,6 +58,7 @@ const describedBy = computed(
 function setSelected(place: Place | null): void {
   const previous = selected.value;
   selected.value = place;
+  if (place) lastSelected = place;
   emit('change', place, previous);
 }
 
@@ -72,14 +75,18 @@ function onSelect(id: string): void {
   setSelected(place);
 }
 
-/** 離開欄位時，打的字只符合一個地點就採用它；符合多個時不代選。 */
+/** 離開欄位時，打的字只符合一個地點就採用它；符合多個時不代選。換了地點就等同明確選擇。 */
 function onBlur(): void {
   const [only, ...others] = matches.value;
   if (query.value.trim() === '' || !only || others.length > 0) return;
   query.value = only.name;
   if (only.id === selected.value?.id) return;
+  if (only.id !== lastSelected?.id) {
+    setSelected(only);
+    return;
+  }
   selected.value = only;
-  emit('auto-select', only);
+  emit('restore', only);
 }
 </script>
 

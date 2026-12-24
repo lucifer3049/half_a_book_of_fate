@@ -77,6 +77,8 @@ const shichen = ref('');
 const occurrence = ref<'' | 'first' | 'second'>('');
 /** 重複時刻的兩個選項；排盤成功後仍保留，直到日期、時間、出生地或時區改動。 */
 const candidates = ref<readonly AmbiguousTimeCandidate[]>([]);
+/** 送出後又改過日期、時間、出生地或時區時，收到的選項屬於舊資料，不採用。 */
+let birthDataState: 'never-submitted' | 'submitted' | 'changed-since' = 'never-submitted';
 
 const placeQuery = ref('');
 const timezoneQuery = ref('');
@@ -124,14 +126,14 @@ watch(isTimeUnsure, () => {
 watch(
   () => props.ambiguousCandidates,
   (received) => {
-    if (received.length > 0) candidates.value = received;
+    if (received.length > 0 && birthDataState !== 'changed-since') candidates.value = received;
   },
   { immediate: true },
 );
 
 watch(
   [calendar, yearText, monthText, dayText, isLeapMonth, timeText, isTimeUnsure, shichen, timezone],
-  discardCandidates,
+  onBirthDataChange,
 );
 
 watch(placeQuery, () => {
@@ -144,7 +146,8 @@ watch(
   () => void revealProSettingsError(props.fieldErrors),
 );
 
-function discardCandidates(): void {
+function onBirthDataChange(): void {
+  if (birthDataState === 'submitted') birthDataState = 'changed-since';
   candidates.value = [];
   occurrence.value = '';
 }
@@ -180,7 +183,7 @@ function parseLongitude(raw: string): number | null {
 /** 選了地點就帶入它的時區與經度；取消時只清掉仍是由它帶入的值。 */
 function onPlaceChange(place: Place | null, previous: Place | null): void {
   delete localErrors.place;
-  if (place?.id !== previous?.id) discardCandidates();
+  if (place?.id !== previous?.id) onBirthDataChange();
   if (place) {
     selectTimezone(place.timezone);
     longitudeText.value = String(place.longitude);
@@ -191,12 +194,12 @@ function onPlaceChange(place: Place | null, previous: Place | null): void {
   }
 }
 
-/** 代為選定的地點只補空白的欄位；使用者改過的時區與經度不動，也不配上別的時區的經度。 */
-function onPlaceAutoSelect(place: Place): void {
+/** 選回同一個地點：只補空白的欄位，使用者改過的時區與經度不動。 */
+function onPlaceRestore(place: Place): void {
   delete localErrors.place;
-  discardCandidates();
+  onBirthDataChange();
   if (timezoneQuery.value.trim() === '') selectTimezone(place.timezone);
-  if (longitudeText.value.trim() === '' && timezone.value === place.timezone) {
+  if (longitudeText.value.trim() === '') {
     longitudeText.value = String(place.longitude);
     delete localErrors.longitude;
   }
@@ -321,6 +324,7 @@ function onSubmit(): void {
     return;
   }
 
+  birthDataState = 'submitted';
   const isLunar = calendar.value === 'lunar';
   emit('submit', {
     calendar: calendar.value,
@@ -488,7 +492,7 @@ defineExpose({ longitude });
       :error="errorOf('place')"
       :disabled="props.submitting"
       @change="onPlaceChange"
-      @auto-select="onPlaceAutoSelect"
+      @restore="onPlaceRestore"
       @open-settings="openProSettings('birth-timezone')"
     />
 

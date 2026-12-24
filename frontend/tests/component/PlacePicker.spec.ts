@@ -159,24 +159,62 @@ describe('PlacePicker（T207；FR-056）', () => {
       expect(valueOf(wrapper, '#birth-longitude')).toBe('119');
     });
 
-    it.each([
-      ['台中', '台中市'],
-      ['高雄', '高雄市'],
-    ])('輸入「%s」離開後自動選定%s：保留手動改的經度，只補空白的時區', async (text, name) => {
-      const wrapper = await formWithManualEdits();
+    async function typeAndLeave(wrapper: VueWrapper, text: string): Promise<void> {
       await search(wrapper, text);
       await input(wrapper).trigger('blur');
-      expect(valueOf(wrapper, '#birth-place')).toBe(name);
+    }
+
+    it('輸入「台中」離開，自動選定的還是台中市：保留手動改的經度，只補空白的時區', async () => {
+      const wrapper = await formWithManualEdits();
+      await typeAndLeave(wrapper, '台中');
+      expect(valueOf(wrapper, '#birth-place')).toBe('台中市');
       expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：119°E');
     });
 
-    it('輸入「台中」離開後自動選定台中市：手動改的時區也保留，不配上台中市的經度', async () => {
+    it('自動選定的還是台中市：手動改的時區也保留', async () => {
       const wrapper = mountForm();
+      await pick(wrapper, '台中市');
       await must(wrapper, '#birth-timezone').setValue('紐約（美國）');
-      await search(wrapper, '台中');
-      await input(wrapper).trigger('blur');
-      expect(summary(wrapper)).toBe('時區：紐約（美國）｜經度：未填');
+      await typeAndLeave(wrapper, '台中');
+      expect(summary(wrapper)).toBe('時區：紐約（美國）｜經度：120.68°E');
     });
+
+    it('輸入「高雄」離開，自動選定另一個地點：整組換成高雄市的時區與經度（CODE16-008）', async () => {
+      const wrapper = await formWithManualEdits();
+      await typeAndLeave(wrapper, '高雄');
+      expect(valueOf(wrapper, '#birth-place')).toBe('高雄市');
+      expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.31°E（縣市代表值）');
+    });
+
+    it('改過另一個地點後，再輸入「台中」也是整組帶入（CODE16-008）', async () => {
+      const wrapper = await formWithManualEdits();
+      await typeAndLeave(wrapper, '高雄');
+      await must(wrapper, '#birth-longitude').setValue('119');
+      await typeAndLeave(wrapper, '台中');
+      expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.68°E（縣市代表值）');
+    });
+
+    it.each(['台中', '台中市'])(
+      '先填紐約與 −74，再輸入「%s」離開：送出的都是台中市的時區與經度（CODE16-008、QA16-012）',
+      async (text) => {
+        const wrapper = mountForm();
+        await must(wrapper, '#birth-timezone').setValue('紐約（美國）');
+        await must(wrapper, '#birth-longitude').setValue('-74');
+        await typeAndLeave(wrapper, text);
+        expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.68°E（縣市代表值）');
+
+        await must(wrapper, '#birth-year').setValue('1988');
+        await must(wrapper, '#birth-month').setValue('4');
+        await must(wrapper, '#birth-day').setValue('25');
+        await must(wrapper, '#birth-time').setValue('06:30');
+        await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
+        await must(wrapper, 'form').trigger('submit');
+        expect(wrapper.findComponent(BirthForm).emitted('submit')![0]![0]).toMatchObject({
+          timezone: 'Asia/Taipei',
+          longitude: 120.68,
+        });
+      },
+    );
   });
 
   describe('打的字符合好幾個縣市（QA16-004）', () => {

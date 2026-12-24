@@ -12,6 +12,7 @@ import {
   BOUNDARY_FLAG_LABELS,
   LIMITATION_DESCRIPTIONS,
   LIMITATION_LABELS,
+  NEAR_SHICHEN_SOLAR_DESCRIPTION,
   pointerLabel,
 } from '../../labels';
 import { useChartScope } from './chartScope';
@@ -25,11 +26,14 @@ export interface BoundaryNoticesProps {
   flags: readonly BoundaryFlag[];
   extensions: readonly BoundaryFlagExtension[];
   limitations: readonly components['schemas']['Limitation'][];
+  /** 後端回報已換算成太陽時間。 */
+  isSolarTimeApplied?: boolean;
   title?: string;
   titleId?: string;
 }
 
 const props = withDefaults(defineProps<BoundaryNoticesProps>(), {
+  isSolarTimeApplied: false,
   title: '邊界與限制說明',
   titleId: 'boundary-title',
 });
@@ -60,10 +64,13 @@ const notices = computed<FlagNotice[]>(() => {
         pointers,
       };
     }
+    const isNearShichenOnSolarTime = code === 'NEAR_SHICHEN_BOUNDARY' && props.isSolarTimeApplied;
     return {
       code,
       title: BOUNDARY_FLAG_LABELS[code],
-      description: BOUNDARY_FLAG_DESCRIPTIONS[code],
+      description: isNearShichenOnSolarTime
+        ? NEAR_SHICHEN_SOLAR_DESCRIPTION
+        : BOUNDARY_FLAG_DESCRIPTIONS[code],
       pointers,
     };
   });

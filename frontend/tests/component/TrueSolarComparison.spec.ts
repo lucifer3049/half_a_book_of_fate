@@ -12,6 +12,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
+import { useChartStore } from '../../src/stores/chart';
 import {
   expectNoText,
   expectText,
@@ -156,6 +157,41 @@ describe('四柱不變時（T210；FR-073）', () => {
   });
 });
 
+describe('「接近時辰交界」的說明依後端有沒有套用太陽時間（QA16-009；research R-26）', () => {
+  const NEAR_BOUNDARY = '[data-flag="NEAR_SHICHEN_BOUNDARY"]';
+  const WITHOUT_SOLAR_TIME =
+    '排盤用的時間靠近兩個時辰的交界。如果確定出生時間沒有記錯，就不用理會；如果只記得大概，時柱可能不同，午夜前後出生的話，日柱也可能不同。';
+  const WITH_SOLAR_TIME =
+    '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可以在專業設定改成出生地的經度。';
+
+  function setApplied(applied: boolean) {
+    return ({ calendar }: BaziChartResponse) => {
+      calendar.true_solar_time.applied = applied;
+    };
+  }
+
+  it.each([
+    { name: '沒有套用', applied: false, expected: WITHOUT_SOLAR_TIME },
+    { name: '已套用', applied: true, expected: WITH_SOLAR_TIME },
+  ])('$name', ({ applied, expected }) => {
+    // 表單開關刻意相反：以後端回報為準。
+    void useChartStore().applySettings({ true_solar_time: !applied });
+    const wrapper = mountFixture(HOUR, setApplied(applied));
+    expect(must(wrapper, `${NEAR_BOUNDARY} p`).text()).toBe(expected);
+  });
+
+  it('旗標不改變任何柱而放在進階資料時，也用同一套說明', () => {
+    const wrapper = mountFixture(HOUR, (response) => {
+      setApplied(true)(response);
+      const flag = response.chart!.boundary_flag_extensions.find(
+        ({ code }) => code === 'NEAR_SHICHEN_BOUNDARY',
+      )!;
+      flag.bazi_affected_fields = [];
+    });
+    expect(must(must(wrapper, ADVANCED), `${NEAR_BOUNDARY} p`).text()).toBe(WITH_SOLAR_TIME);
+  });
+});
+
 describe('切換流程：一次操作送出一次請求，其他設定保留（T210；FR-063；R-27）', () => {
   type BaziChartRequest = components['schemas']['BaziChartRequest'];
   let bodies: BaziChartRequest[];
@@ -248,19 +284,40 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
       expect(document.activeElement).toBe(switchButton());
     });
 
-    it('請求期間焦點留在原按鈕；已移到別處時不搶回來', async () => {
-      await submitBirth();
+    /** 切換的回應先不送達；回傳送達用的函式。 */
+    function holdSwitchResponse(): () => Promise<void> {
       let release: () => void = () => undefined;
       respondToSwitch = () =>
         new Promise((resolve) => {
           release = () => resolve(new Response(JSON.stringify(loadFixture(HOUR))));
         });
+      return async () => {
+        release();
+        await flushPromises();
+      };
+    }
+
+    it('請求期間焦點移進舊命盤的其他控制項：舊命盤換掉後，焦點移到命盤區（QA16-010）', async () => {
+      await submitBirth();
+      const release = holdSwitchResponse();
+      await pressSwitch();
+      const summary = must(wrapper, `${BLOCK} summary`).element as HTMLElement;
+      summary.tabIndex = 0;
+      summary.focus();
+      expect(document.activeElement).toBe(summary);
+      await release();
+      expect(summary.isConnected).toBe(false);
+      expect(document.activeElement).toBe(must(wrapper, 'section[aria-label="命盤"]').element);
+    });
+
+    it('請求期間焦點留在原按鈕；已移到別處時不搶回來', async () => {
+      await submitBirth();
+      const release = holdSwitchResponse();
       await pressSwitch();
       expect(document.activeElement).toBe(switchButton());
       const elsewhere = must(wrapper, '#bazi-hidden-stem-order').element as HTMLSelectElement;
       elsewhere.focus();
-      release();
-      await flushPromises();
+      await release();
       expect(document.activeElement).toBe(elsewhere);
     });
 

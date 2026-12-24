@@ -16,6 +16,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
+import ambiguousTime from '../fixtures/errors/CAL_AMBIGUOUS_LOCAL_TIME.json';
 import missingLongitude from '../fixtures/errors/CAL_LONGITUDE_REQUIRED.json';
 import {
   chooseYear,
@@ -251,6 +252,44 @@ describe('上次送出沒有經度，之後開啟真太陽時（CODE16-001、QA1
     await flushPromises();
     expect(longitudeError(wrapper)).toBe(ASK_TO_SUBMIT);
     expect(document.activeElement?.id).toBe('birth-place');
+  });
+});
+
+describe('重複時刻之後改了出生資料，但還沒送出（CODE16-009、QA16-011）', () => {
+  function choices(wrapper: VueWrapper): number {
+    return wrapper.findAll('input[name="occurrence"]').length;
+  }
+
+  async function pageWithRepeatedTime() {
+    const wrapper = mountPage();
+    await submitBirth(wrapper);
+    await request(0).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(2);
+    return wrapper;
+  }
+
+  it('改日期再改設定：重送的是舊日期，選項不再出現；下次按「排出八字」才恢復', async () => {
+    const wrapper = await pageWithRepeatedTime();
+    await must(wrapper, '#birth-day').setValue('16');
+    await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
+    expect(request(1).body.gregorian_date?.day).toBe(15);
+    await request(1).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(0);
+
+    await must(wrapper, 'form').trigger('submit');
+    expect(request(2).body.gregorian_date?.day).toBe(16);
+    await request(2).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(2);
+  });
+
+  it('出生資料沒有改，只改設定：選項與選擇都保留', async () => {
+    const wrapper = await pageWithRepeatedTime();
+    await must(wrapper, 'input[name="occurrence"][value="first"]').setValue(true);
+    await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
+    await request(1).respond(ambiguousTime, 422);
+    expect(choices(wrapper)).toBe(2);
+    const first = must(wrapper, 'input[name="occurrence"][value="first"]');
+    expect((first.element as HTMLInputElement).checked).toBe(true);
   });
 });
 

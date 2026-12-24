@@ -171,6 +171,10 @@ export const BOUNDARY_FLAG_DESCRIPTIONS: Labels<S['BoundaryFlag']['code']> = {
     '出生地有自己的農曆曆表傳統；本結果採東八區曆表，農曆日期可能與當地曆書不同。',
 };
 
+/** 採用太陽時間時的 `NEAR_SHICHEN_BOUNDARY` 說明：出生時間確定，經度的誤差仍可能改變時柱（R-26）。 */
+export const NEAR_SHICHEN_SOLAR_DESCRIPTION =
+  '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可以在專業設定改成出生地的經度。';
+
 export const LIMITATION_LABELS: Labels<S['Limitation']['code']> = {
   HOUR_UNKNOWN: '時辰不詳',
   MINUTE_UNKNOWN: '只知時辰',

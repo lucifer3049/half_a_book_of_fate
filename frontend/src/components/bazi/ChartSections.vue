@@ -78,13 +78,16 @@ const notices = computed(() => {
   const flags = props.calendar.boundary_flags.filter(isListed);
   const extensions = props.chart.boundary_flag_extensions.filter(isListed);
   const limitations = placeLimitations(props.limitations);
+  const isSolarTimeApplied = props.calendar.true_solar_time.applied;
   return {
     visible: {
+      isSolarTimeApplied,
       flags: flags.filter(({ code }) => changing.has(code)),
       extensions: extensions.filter(({ code }) => changing.has(code)),
       limitations: limitations.visible,
     },
     advanced: {
+      isSolarTimeApplied,
       flags: flags.filter(({ code }) => !changing.has(code)),
       extensions: extensions.filter(({ code }) => !changing.has(code)),
       limitations: limitations.advanced,

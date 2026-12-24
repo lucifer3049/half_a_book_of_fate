@@ -8,6 +8,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   type BirthInput,
+  CHART_PATH,
   CHART_TIMEOUT,
   choosePlace,
   appliedSetting,
@@ -149,6 +150,56 @@ test('US9 #3：先改曆法與八字設定再按切換，兩邊的設定都保�
   await expect(appliedSetting(page, '藏干順序')).toHaveText('書本版（巳藏丙戊庚）');
   await expect(page.locator('#calendar-year-boundary')).toHaveValue('lunar_new_year');
   await expect(page.locator('#bazi-hidden-stem-order')).toHaveValue('book');
+});
+
+test.describe('換上新命盤時的焦點與捲動位置（QA16-010）', () => {
+  /** 排出 06:58 的命盤並按下切換；回應先不送達，回傳送達用的函式。 */
+  async function switchWithHeldResponse(page: Page): Promise<() => void> {
+    await openBaziPage(page);
+    await fillBirthForm(page, { ...TAICHUNG_CASE, time: '06:58' });
+    await submitAndWaitForChart(page);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${CHART_PATH}`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: '改用太陽時間' }).press('Enter');
+    await expect(page.getByTestId('previous-settings-note')).toBeVisible();
+    return release;
+  }
+
+  /** 捲到命盤中段，切換按鈕離開畫面。 */
+  async function scrollAway(page: Page): Promise<number> {
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(page.locator('#true-solar-switch')).not.toBeInViewport();
+    return page.evaluate(() => window.scrollY);
+  }
+
+  test('焦點移到新的切換按鈕，畫面不捲回按鈕', async ({ page }) => {
+    const release = await switchWithHeldResponse(page);
+    const scrollY = await scrollAway(page);
+    release();
+    const switchBack = page.getByRole('button', { name: '改回手錶時間' });
+    await expect(switchBack).toBeFocused({ timeout: CHART_TIMEOUT });
+    await expect(switchBack).not.toBeInViewport();
+    // 新舊命盤的說明長短不同，容許幾行的差距。
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThan(120);
+  });
+
+  test('等待時按 Tab 移到舊命盤的收合標題：完成後焦點在命盤區，畫面不捲動', async ({ page }) => {
+    const release = await switchWithHeldResponse(page);
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('true-solar-comparison').locator('summary')).toBeFocused();
+    const scrollY = await scrollAway(page);
+    release();
+    await expect(page.locator('section[aria-label="命盤"]')).toBeFocused({
+      timeout: CHART_TIMEOUT,
+    });
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThan(120);
+  });
 });
 
 test('上次送出沒有經度：開啟真太陽時不混用表單上的新地點，並指引重新送出（QA16-001）', async ({

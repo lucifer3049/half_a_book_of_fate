@@ -17,6 +17,8 @@ export interface AdvancedDataProps {
   flags: readonly S['BoundaryFlag'][];
   extensions: readonly S['BoundaryFlagExtension'][];
   limitations: readonly S['Limitation'][];
+  /** 後端回報已換算成太陽時間。 */
+  isSolarTimeApplied: boolean;
 }
 
 defineProps<AdvancedDataProps>();
@@ -49,6 +51,7 @@ defineProps<AdvancedDataProps>();
         :flags="flags"
         :extensions="extensions"
         :limitations="limitations"
+        :is-solar-time-applied="isSolarTimeApplied"
       />
       <slot />
     </div>
