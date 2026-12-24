@@ -1,8 +1,9 @@
 // 一鍵啟動本機開發環境，Windows、Linux、macOS 通用：node run-dev.mjs
-// 後端 127.0.0.1:8000、前端 127.0.0.1:5173；按 Ctrl+C 同時停止。僅供本機開發。
+// 後端從 127.0.0.1:8000、前端從 127.0.0.1:5173 開始，被占用就往下找可用的 port。
+// 按 Ctrl+C 同時停止。僅供本機開發。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { connect } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -11,10 +12,9 @@ const backendDir = join(import.meta.dirname, 'backend');
 const frontendDir = join(import.meta.dirname, 'frontend');
 const ephemeris = join(backendDir, '.cache', 'ephemeris', 'de440s.bsp');
 const HOST = '127.0.0.1';
-const BACKEND_PORT = 8000; // vite.config.ts 的 proxy 固定指向這個 port
-const FRONTEND_PORT = 5173;
-const backendUrl = `http://${HOST}:${BACKEND_PORT}`;
-const frontendUrl = `http://${HOST}:${FRONTEND_PORT}`;
+const FIRST_BACKEND_PORT = 8000;
+const FIRST_FRONTEND_PORT = 5173;
+const PORT_ATTEMPTS = 20;
 const children = [];
 
 function stop(exitCode) {
@@ -67,6 +67,24 @@ function isPortInUse(port) {
   });
 }
 
+/** 有些 port 沒有程式在聽，卻被系統保留（例如 Hyper-V），所以要實際綁定看看。 */
+function canListen(port) {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.on('error', () => resolve(false));
+    server.listen(port, HOST, () => server.close(() => resolve(true)));
+  });
+}
+
+async function findFreePort(name, firstPort) {
+  const lastPort = firstPort + PORT_ATTEMPTS - 1;
+  for (let port = firstPort; port <= lastPort; port += 1) {
+    if (!(await isPortInUse(port)) && (await canListen(port))) return port;
+    console.log(`${name} port ${port} 無法使用，改試下一個。`);
+  }
+  fail(`${name} port ${firstPort}～${lastPort} 都無法使用。`);
+}
+
 async function waitUntilReady(name, url) {
   for (const deadline = Date.now() + 60_000; Date.now() < deadline; await sleep(300)) {
     try {
@@ -84,9 +102,6 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => s
 if (existsSync(join(backendDir, '.venv', isWindows ? 'bin' : 'Scripts'))) {
   fail('backend/.venv 是另一個作業系統建立的。請改用原本的系統執行，或另外 clone 一份專案。');
 }
-for (const port of [BACKEND_PORT, FRONTEND_PORT]) {
-  if (await isPortInUse(port)) fail(`port ${port} 已被占用，請先關閉該程式。`);
-}
 
 console.log('==> 同步套件');
 prepare('uv sync --locked', backendDir);
@@ -95,22 +110,31 @@ if (!existsSync(ephemeris)) {
   prepare('uv run --no-sync python scripts/fetch_ephemeris.py', backendDir);
 }
 
+// 後端的 CORS 設定需要前端網址，所以先決定兩個 port 再啟動。
+const backendPort = await findFreePort('後端', FIRST_BACKEND_PORT);
+const frontendPort = await findFreePort('前端', FIRST_FRONTEND_PORT);
+const backendUrl = `http://${HOST}:${backendPort}`;
+const frontendUrl = `http://${HOST}:${frontendPort}`;
+
 console.log('==> 啟動後端');
-const uvicornArgs = `hbof.main:app --host ${HOST} --port ${BACKEND_PORT} --no-access-log --no-proxy-headers --reload --reload-dir src`;
+const uvicornArgs = `hbof.main:app --host ${HOST} --port ${backendPort} --no-access-log --no-proxy-headers --reload --reload-dir src`;
 start('後端', 'uv', ['run', '--no-sync', 'uvicorn', ...uvicornArgs.split(' ')], {
   cwd: backendDir,
   env: {
     ...process.env,
     HBOF_ENV: 'development',
     HBOF_EPHEMERIS_PATH: ephemeris,
-    HBOF_CORS_ALLOWED_ORIGINS: `${frontendUrl},http://localhost:${FRONTEND_PORT}`,
+    HBOF_CORS_ALLOWED_ORIGINS: `${frontendUrl},http://localhost:${frontendPort}`,
   },
 });
 await waitUntilReady('後端', `${backendUrl}/healthz`);
 
 console.log('==> 啟動前端');
-const viteArgs = `node_modules/vite/bin/vite.js --host ${HOST} --port ${FRONTEND_PORT} --strictPort`;
-start('前端', process.execPath, viteArgs.split(' '), { cwd: frontendDir });
+const viteArgs = `node_modules/vite/bin/vite.js --host ${HOST} --port ${frontendPort} --strictPort`;
+start('前端', process.execPath, viteArgs.split(' '), {
+  cwd: frontendDir,
+  env: { ...process.env, HBOF_DEV_BACKEND_ORIGIN: backendUrl }, // vite.config.ts 的 proxy 目標
+});
 await waitUntilReady('前端', frontendUrl);
 
 console.log(`
