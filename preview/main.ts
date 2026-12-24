@@ -8,6 +8,7 @@ import birthTemplate from './birth.html'
 import baziTemplate from './bazi.html'
 import reportTemplate from './report.html'
 import * as R from './report'
+import { AskAi } from './ask'
 import ziweiTemplate from './ziwei.html'
 import yuanchenTemplate from './yuanchen.html'
 import * as E from './eastern'
@@ -214,6 +215,7 @@ const ReportPage = defineComponent({
       if(now)row.scrollLeft+=now.getBoundingClientRect().left-row.getBoundingClientRect().left-row.clientWidth/2+now.clientWidth/2
     }),{flush:'post'})
     async function toChart(){view.value='chart';await nextTick();document.querySelector('.rp-tabs')?.scrollIntoView();document.querySelector<HTMLElement>('.rp-tabs input:checked')?.focus({preventScroll:true})}
+    async function toAsk(){view.value='ask';await nextTick();document.querySelector('.rp-tabs')?.scrollIntoView();document.querySelector<HTMLElement>('#ask-title')?.focus({preventScroll:true})}
     const nav=[['me','認識你'],['trait','性格'],['daily','日常'],['four','四個位置'],['el','五行'],['now','人生階段'],['year','今年明年']]
     function jump(id:string){document.getElementById('rp-'+id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
     const most=computed(()=>c.value.percent.indexOf(Math.max(...c.value.percent)))
@@ -244,7 +246,7 @@ const ReportPage = defineComponent({
       if(!error.value)show(true)
     }
     async function demo(time:string){Object.assign(f,sample,options,{clock:time.replace(/^0/,'')});await nextTick();error.value='';show(true)}
-    return {R,f,done,error,open,active,step,hits,dateRead,timeRead,fixClock,lateZi,noEffect,showExpert,changed,resetAll,fill,matched,nearLine,c,timeText,traits,shownGods,pairs,nav,jump,view,withNow,nowCols,luck,years,sums,toChart,most,least,pick,typing,settle,move,submit,demo,edit:()=>show(false)}
+    return {R,f,done,error,open,active,step,hits,dateRead,timeRead,fixClock,lateZi,noEffect,showExpert,changed,resetAll,fill,matched,nearLine,c,timeText,traits,shownGods,pairs,nav,jump,view,withNow,nowCols,luck,years,sums,toChart,toAsk,most,least,pick,typing,settle,move,submit,demo,edit:()=>show(false)}
   }
 })
 const ZiweiPage = defineComponent({
@@ -357,4 +359,4 @@ const app = createApp({
 })
 app.component('medallion',{props:{index:Number},template:medallion})
   .component('icon',Icon).component('mod-head',ModHead).component('birth-form',BirthForm)
-  .component('bazi-page',BaziPage).component('report-page',ReportPage).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')
+  .component('bazi-page',BaziPage).component('report-page',ReportPage).component('ask-ai',AskAi).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')

@@ -111,6 +111,7 @@
     <div class="rp-tabs seg" role="group" aria-label="顯示方式">
       <label><input type="radio" value="report" v-model="view">白話報告</label>
       <label><input type="radio" value="chart" v-model="view">命盤</label>
+      <label><input type="radio" value="ask" v-model="view">問 AI</label>
     </div>
 
     <template v-if="view==='report'">
@@ -231,7 +232,7 @@
     <button class="ghost rp-more" @click="toChart">看完整命盤<icon/></button>
     </template>
 
-    <template v-else>
+    <template v-else-if="view==='chart'">
     <section class="panel rp-board" aria-labelledby="board-title">
       <div class="rp-board-head"><h2 id="board-title">八字命盤</h2>
         <label class="check"><input type="checkbox" v-model="withNow">一起看現在的大運和流年</label></div>
@@ -310,6 +311,10 @@
       </dl>
     </section>
     </template>
+
+    <!-- v-show：切換分頁時保留對話。 -->
+    <ask-ai v-show="view==='ask'" :key="c.clock+c.hour" :chart="c"/>
+    <section v-if="view!=='ask'" class="panel ask-go"><p><b>有看不懂的地方？</b>可以問 AI，它會根據這張命盤用白話回答。</p><button class="ghost" @click="toAsk">問 AI</button></section>
 
     <p class="disclaim">傳統命理僅供文化參考與自我探索，結果為傾向而非斷言。</p>
   </article>

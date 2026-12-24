@@ -1,0 +1,48 @@
+<section class="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title" tabindex="-1">問 AI</h2>
+
+  <div v-if="!agreed" class="panel ask-consent">
+    <h3>看不懂的地方，直接問</h3>
+    <p>AI 會根據這張命盤，用白話回答你的問題。開始之前，請先看一下會送出什麼。</p>
+    <div class="ask-send">
+      <div><b>會送給 AI</b><ul><li>你打的問題</li><li>命盤結果，例如日主、十神、大運</li></ul></div>
+      <div><b>不會直接送出</b><ul><li>你填的生日與出生時間</li><li>出生地</li></ul></div>
+    </div>
+    <p class="ask-note">請留意：四柱是由生日算出來的，懂命理的人可以從四柱反推大概的出生日期和時辰。</p>
+    <p class="ask-note">問題裡請不要寫姓名、電話、地址等個人資料。AI 服務由 {{provider.name}} 提供，對方最多保留資料 {{provider.keep}}，不會用來訓練模型。我們不保存對話，關掉頁面就會清空。</p>
+    <button class="action" @click="agree">同意並開始</button>
+    <p class="ask-note">不同意也沒關係，命盤和報告都可以照常看。</p>
+  </div>
+
+  <template v-else>
+    <div class="ask-log" role="log" aria-label="對話內容">
+      <p v-if="!log.length" class="ask-empty">想從哪裡開始？可以選一題，也可以自己打。</p>
+      <template v-for="(m,i) in log" :key="i">
+        <p class="ask-q"><span class="rp-sr">你問：</span>{{m.hidden?'（這則內容沒有送出，也沒有保留）':m.q}}</p>
+        <div class="ask-a" :class="m.a?.kind">
+          <p v-if="!m.a" class="ask-wait">正在看你的命盤…</p>
+          <template v-else>
+            <h3 v-if="m.a.title">{{m.a.title}}</h3>
+            <p v-for="t in m.a.text">{{t}}</p>
+            <div v-if="m.a.basis" class="ask-basis"><b>命盤依據</b><ul><li v-for="b in m.a.basis">{{b}}</li></ul></div>
+            <button v-if="m.a.kind==='error'" class="ghost" :disabled="busy" @click="retry(i)">再試一次</button>
+            <button v-if="m.a.kind==='crisis'&&stopped" class="ghost" @click="resume">我看過了，想繼續問命盤</button>
+            <small v-if="!m.a.kind||m.a.kind==='limit'">由 AI 產生，可能會有錯。內容是傳統文化參考，不是預測。</small>
+          </template>
+        </div>
+      </template>
+    </div>
+
+    <div v-if="!stopped" class="ask-more">
+      <div class="ask-chips" role="group" aria-label="建議的問題"><button v-for="q in chips" :disabled="busy" @click="send(q)">{{q}}</button></div>
+      <form @submit.prevent="send(text)">
+        <label class="rp-sr" for="ask-text">你的問題</label>
+        <textarea id="ask-text" rows="2" maxlength="200" v-model="text" placeholder="例如：我適合什麼樣的工作方式？" @keydown.enter.exact="enter"></textarea>
+        <button class="action" type="submit" :disabled="busy||!text.trim()">送出</button>
+      </form>
+      <p class="ask-foot"><span>{{text.length}}／200</span><button v-if="log.length" type="button" class="link" :disabled="busy" @click="clear">清除對話</button></p>
+    </div>
+  </template>
+
+  <aside class="ask-sim" aria-label="原型情境"><b>原型情境</b><label class="check"><input type="checkbox" v-model="broken">AI 故障</label><button type="button" class="link" @click="reset">從頭開始</button><p>回答是預先寫好的，沒有連到 AI。可以試問「我會離婚嗎」「該買哪支股票」，看看被限制的回答。</p></aside>
+</section>
