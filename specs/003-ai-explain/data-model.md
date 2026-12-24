@@ -24,7 +24,7 @@
 | `HBOF_AI_PROVIDER`、`HBOF_AI_MODEL` | 必須存在於 `ProviderProfile` |
 | `ANTHROPIC_API_KEY` | 密鑰；不得出現在日誌或錯誤訊息 |
 | `HBOF_AI_MONTHLY_CAP_USD` | 預設 100 |
-| `HBOF_DATABASE_URL` | 密鑰；未設定時 AI 停用 |
+| `HBOF_DATABASE_URL` | 密鑰；未設定時 AI 停用，只有開發環境改用記憶體紀錄（R-11） |
 
 ## 3. 資料表
 

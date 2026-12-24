@@ -69,7 +69,7 @@ frontend/src/stores/explain.ts
 |---|---|---|
 | OD-01 | 第一個供應商為 Anthropic，模型先用 `claude-opus-5-6`；核准後結案 `TODO(LLM_PROVIDER)`，憲法文字的更新另行提案 | 待核准 |
 | OD-02 | 新增後端依賴 `anthropic`（官方 SDK） | 待核准 |
-| OD-03 | 開始使用 PostgreSQL 存用量，新增驅動 `psycopg`；沒有資料庫時 AI 停用、排盤照常 | 待核准 |
+| OD-03 | 開始使用 PostgreSQL 存用量，新增驅動 `psycopg`；沒有資料庫時 AI 停用、排盤照常；本機開發可不裝資料庫（R-11） | 待核准 |
 | OD-04 | 後台只有一位管理者，密碼雜湊放環境變數，不做會員系統（第二階段） | 待核准 |
 
 ## 風險
