@@ -441,6 +441,19 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       expect(bodies).toHaveLength(2);
     });
 
+    it('換算還在進行時再按 Enter：不送出表單；改了經度才由表單送出（CODE17-011）', async () => {
+      await must(wrapper, LONGITUDE).setValue('139.7');
+      isHeld = true;
+      expect(await pressEnterInLongitude()).toBe(true);
+      expect(await pressEnterInLongitude()).toBe(true);
+      expect(bodies).toHaveLength(2);
+
+      await must(wrapper, LONGITUDE).setValue('139.8');
+      expect(await pressEnterInLongitude()).toBe(false);
+      isHeld = false;
+      await release();
+    });
+
     it.each(['', '東京', '一百三十九'])('經度是「%s」就離開：不送出，繼續等待', async (text) => {
       const field = must(wrapper, LONGITUDE);
       await field.setValue(text);

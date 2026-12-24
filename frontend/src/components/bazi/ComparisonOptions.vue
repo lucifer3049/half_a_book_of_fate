@@ -186,9 +186,19 @@ function convertWithLongitude(): boolean {
   return true;
 }
 
-/** 換算時不另外送出表單。 */
+/** 以表單目前的經度換算的請求還在進行。 */
+function isConverting(): boolean {
+  return (
+    chart.isSwitchingSettings &&
+    chart.formSettings.true_solar_time &&
+    chart.isLatestBirthData(props.birth) &&
+    longitude.value === chart.latestRequest?.longitude
+  );
+}
+
+/** 換算時不另外送出表單；換算還沒完成就再按一次也一樣。 */
 function onLongitudeEnter(event: KeyboardEvent): void {
-  if (convertWithLongitude()) event.preventDefault();
+  if (isConverting() || convertWithLongitude()) event.preventDefault();
 }
 
 function onLongitudeBlur(event: FocusEvent): void {

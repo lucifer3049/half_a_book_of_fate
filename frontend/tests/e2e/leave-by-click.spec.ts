@@ -212,6 +212,27 @@ for (const width of [360, 1280]) {
       await expect(optionRadio(page, 'year_boundary', 'lichun')).toHaveCount(0);
     });
 
+    for (const edge of ['top', 'bottom'] as const) {
+      test(`年界改回預設後，再按同一題另一個選項的邊緣（${edge}）：選得到`, async ({ page }) => {
+        await openBaziPage(page);
+        await openComparisonOptions(page);
+        await chooseOption(page, 'year_boundary', 'lunar_new_year');
+        await fillBirthForm(page, TAICHUNG);
+        await press(page, optionLabel(page, 'year_boundary', 'lichun'), 'top');
+        await expect(optionRadio(page, 'year_boundary', 'lichun')).toBeFocused();
+        const other = optionLabel(page, 'year_boundary', 'lunar_new_year');
+        const box = (await other.boundingBox())!;
+        // 圓角以內、離邊緣 2 px；左右兩側最容易落在單選鈕外面。
+        await page.mouse.move(box.x + 14, edge === 'top' ? box.y + 2 : box.y + box.height - 2);
+        await page.mouse.down();
+        await page.waitForTimeout(80);
+        await page.mouse.up();
+        const radio = optionRadio(page, 'year_boundary', 'lunar_new_year');
+        await expect(radio).toBeChecked();
+        await expect(radio).toBeFocused();
+      });
+    }
+
     test('拖曳選取的生日文字後，出生地打「台中」按 Tab：照常認出', async ({ page }) => {
       await openBaziPage(page);
       const date = page.locator('#birth-date');

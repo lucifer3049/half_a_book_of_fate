@@ -217,15 +217,15 @@ CODE-003（兩處重複的錯誤轉換）在合併後整理，見 [tasks.md](tas
 
 ### 12.1 檢查
 
-主 session 在實作完成後重跑：
+後端各項在實作完成時（`83b7807`）執行，之後後端沒有變更；前端各項在審查修正全部完成後，由主 session 重跑：
 
 | 指令 | 結果 |
 |---|---|
 | `pytest`（後端預設四層，含新增的 `test_bazi_option_relevance.py`） | 7,309 passed，1 skipped，7 deselected（perf、exhaustive） |
 | `ruff check`、`ruff format --check`、`pyright` | 通過；0 errors |
 | `corepack pnpm typecheck`、`lint`、`format:check`、`build` | exit 0 |
-| `corepack pnpm test` | 1,183 passed（38 檔） |
-| E2E | 84 passed；以暫時設定檔在 8100、4273 埠執行（8000、4173 供負責人使用），其餘與正式設定相同，執行後刪除 |
+| `corepack pnpm test` | 1,231 passed（38 檔） |
+| E2E | 113 passed；以暫時設定檔在 8100、4273 埠執行（8000、4173 供負責人使用），其餘與正式設定相同，執行後刪除 |
 
 - 後端程式碼、API 契約與依賴沒有變更，所以沒有重跑 exhaustive、perf 與依賴稽核。`gen:api` 由實作者比對，沒有差異。
 
@@ -233,8 +233,8 @@ CODE-003（兩處重複的錯誤轉換）在合併後整理，見 [tasks.md](tas
 
 | SC | 證據 | 結果 |
 |---|---|---|
-| SC-015 | `frontend/tests/component/`（1,183） | 通過 |
-| SC-016、SC-018～SC-021 | E2E（84） | 通過 |
+| SC-015 | `frontend/tests/component/`（1,231） | 通過 |
+| SC-016、SC-018～SC-021 | E2E（113） | 通過 |
 | SC-017 | `e2e/a11y.spec.ts`：收合與兩層展開各掃描 | 自動化部分通過；**NVDA 尚未執行（T245）** |
 | SC-024 | `e2e/simplified.spec.ts` | 通過 |
 | SC-025 | `component/birthDate.spec.ts`、`birthTime.spec.ts`、`BirthForm.spec.ts` | 通過 |
@@ -243,3 +243,22 @@ CODE-003（兩處重複的錯誤轉換）在合併後整理，見 [tasks.md](tas
 ### 12.3 走查（T243）
 
 依 quickstart §5.6 以真實後端操作六項，全部符合，沒有頁面錯誤。流派細項在「多列一些」時多出的三項沒有在走查中逐項核對，由 `ExpertSettings.spec.ts` 檢查。沒有在 Firefox、Safari、實體手機或螢幕閱讀器測試。
+
+### 12.4 獨立審查（T244）
+
+code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.md`。
+
+| 次別 | code | qa |
+|---|---|---|
+| 首輪 | PASS WITH WARNINGS | PASS WITH WARNINGS（P2 兩項、P3 五項） |
+| 複審 | PASS WITH WARNINGS（P2 一項、P3 兩項） | PASS（P3 兩項） |
+| 最終確認 | PASS（P3 一項） | PASS（P3 兩項） |
+
+- 沒有 P0、P1。除 QA-010 與 QA 的部分改善建議外，問題都已修正。
+- 最後兩項 P3（CODE17-011、QA-011）由主 session 核對並重跑測試，沒有再送獨立審查。
+
+### 12.5 已知限制
+
+- 按住滑鼠期間新命盤剛好換上時，命盤內被換掉的控制項收不到那次點擊，要再按一次（QA-010）。
+- 離開欄位時版面仍可能上下移動，只保證點擊不落空。
+- 沒有在 Firefox、Safari、實體手機、NVDA 或真實的注音輸入法測試。

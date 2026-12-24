@@ -91,10 +91,13 @@ const emit = defineEmits<{ choose: [value: string] }>();
   cursor: pointer;
 }
 
+/* 點擊範圍蓋滿整個選項，含邊框；原生的單選鈕是圓的，四周會按不到。 */
 .option input {
   position: absolute;
-  inset: 0;
+  inset: -1px;
   margin: 0;
+  appearance: none;
+  border-radius: 0;
   opacity: 0;
   cursor: pointer;
 }
