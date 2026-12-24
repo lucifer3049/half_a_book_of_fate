@@ -4,17 +4,41 @@
 
 | 型別 | 欄位 | 說明 |
 |---|---|---|
-| `Fact` | `id`、`category`、`text` | 由 002 命盤產生；`id` 為固定代碼 |
-| `FactSheet` | `facts`、`undetermined`、`candidate`（`null`、`before`、`after`） | 外送內容的唯一來源（R-05） |
+| `Fact` | `id`、`category`、`candidate`、`params` | 由 002 命盤產生，語言中立。候選命盤的 `id` 加前綴，例如 `before.pillar.month.stem` |
+| `FactSheet` | `facts`、`undetermined`、`reference_date` | 外送內容的唯一來源 |
 | `Turn` | `role`（`user`、`assistant`）、`text` | 瀏覽器帶回，不可信；最多 6 則 |
-| `Draft` | `kind`、`sections[{key, text, fact_ids}]`、`next_questions` | 供應商輸出，尚未檢查 |
-| `Answer` | `kind`、`sections[{key, text, basis[]}]`、`next_questions`、`notice_codes` | 檢查通過後的結果；`basis` 由後端產生 |
+| `Draft` | `kind`、`sections[{key, text}]`、`next_questions` | 供應商輸出，尚未檢查；`text` 以佔位代碼引用事實（R-04） |
+| `Answer` | 見 contract | 檢查通過後的結果 |
 
-`Answer.kind`：`answer`、`not_available`（本站沒有這項判定）、`off_topic`、`limited`（醫療、投資、婚姻斷定等）、`safe_fallback`、`crisis`。除 `answer` 與 `limited` 外，文字全部是固定文案。
+供應商需要的中文由應用層的對照表產生，並有測試核對它與 `frontend/src/labels/codes.ts` 一致。
+
+### 1.1 事實表的內容
+
+| 002 欄位 | 外送 | 說明 |
+|---|---|---|
+| 四柱、藏干、十神、長生、納音 | 是 | |
+| 日主、通根、十神計數、五行分佈、空亡 | 是 | |
+| 干支關係、伏吟反吟、神煞、格局名稱與候選 | 是 | 格局標明是否為候選 |
+| 不可判定項目 | 是 | 只送項目與原因代碼 |
+| 大運 | 只送目前與下一步的干支、十神 | 以「目前」「下一步」表示，不送年份與歲數 |
+| 流年 | 只送今年與明年的年份、干支、十神、與命盤的關係 | 不送虛歲與分段時刻 |
+| 胎元、命宮、身宮 | 否 | 會進一步縮小可能的生日；問到時回 `see_chart` |
+| 其他大運與流年 | 否 | 問到時回 `see_chart` |
+| 性別 | 否 | 大運順逆已由後端算好 |
+| `calendar`、`meta`、交運時刻、真太陽時比較、邊界旗標 | 否 | 含日期、時刻或地點資訊 |
+
+### 1.2 「目前」的定義
+
+- 基準時刻為後端可注入的時鐘，換算為該命盤時區後，與 002 流年、大運的分段比對。因此立春前仍算前一個干支年，與 002 一致。
+- `reference_date` 隨回應傳回，頁面顯示「以 YYYY-MM-DD 計」。
+- 換運年依當下所在的分段；歸屬未定的分段把兩種可能都列入並標為不可判定。
+- 還沒起運、已超出第十步大運，或 002 沒有大運、流年時，不送該項並標為不可判定。
 
 ## 2. 設定
 
-`ProviderProfile`（程式內，隨版本控制）：`code`、`display_name`、`models[{id, input_price, output_price, price_checked_on}]`、`terms_version`、`retention_code`、`training_code`、`api_key_env`。
+`ProviderProfile`（程式內，隨版本控制）：`code`、`display_name`、`api_key_env`、`models[{id, input_price, output_price, price_checked_on, retention_code, training_code, terms_version}]`。
+
+條款識別碼 `terms_id` 由供應商、模型、`terms_version` 與外送欄位版本組成；啟動時驗證全站唯一。任何一項改變，識別碼就改變並須重新同意。
 
 環境變數：
 
@@ -42,10 +66,10 @@
 
 `MUST NOT` 有問題、回答、命盤、IP 或同意紀錄的欄位。
 
-狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額）、`released`（確定沒有送出）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。預扣以單一交易加月份鎖完成。
+狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額；啟動時把上次中斷留下、超過 5 分鐘的 `reserved` 改為此狀態）、`released`（確定沒有送出）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。預扣以單一交易加月份鎖完成。
 
 **`ai_settings`、`ai_settings_log`**（第二階段）：目前的供應商、模型、上限、啟用狀態；每次變更的時間、項目、前後值。後台設定存在時優先於環境變數，金鑰除外。
 
 ## 4. 前端狀態
 
-`explain` store：`status`、`agreed_terms`、`turns`、`pending`、`report`、`stopped`。只存在記憶體。命盤的回應改變時全部清空，並丟棄進行中的回答。
+`explain` store：`status`、`agreed_terms_id`、`turns`、`pending`、`report`、`stopped`。只存在記憶體。命盤的回應改變時全部清空，並丟棄進行中的回答。
