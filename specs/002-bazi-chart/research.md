@@ -516,7 +516,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 **決策**：
 
-- 實作任何第十六輪程式之前，先用 `main` 的 `c364dec` 版程式對 SC-003 的 520 組輸入與 14 份頁面 fixture 的輸入各跑一次，存成 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。每組記錄識別碼、請求本文與正規化 JSON 的 SHA-256，檔頭記錄 commit。
+- 實作任何第十六輪程式之前，先用 `main` 的 `c364dec` 版程式對 SC-003 的 520 組輸入與 14 份頁面 fixture 的輸入各跑一次，存成 `backend/tests/integration/baselines/bazi_round15_baseline.json`。每組記錄識別碼、請求本文與正規化 JSON 的 SHA-256，檔頭記錄 commit。
 - 產生腳本在 `backend/src/` 與 `c364dec` 內容不同，或基準檔已存在時拒絕執行。測試以基準檔本身為輸入來源，斷言恰為 534 組且 commit 為 `c364dec`。
 - 比對時先移除：`meta.bazi_rule_version`、`meta.material_version`、`meta.bazi_version_summary_code`、`meta.settings_applied` 的兩項新固定設定、新欄位 `auxiliary_pillars` 與 `true_solar_time_comparison`，以及 `undetermined_fields`、`bazi_affected_fields` 中以 `/auxiliary_pillars` 開頭的項目。其餘內容與次序必須逐位元組相同。
 - `is_partial` 依定義是「`undetermined_fields` 有任何項目」。移除新項目後重新判斷，再與舊值比對；只有「新項目是唯一的不可判定項目」時，新舊值才可能不同。

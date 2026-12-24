@@ -2176,7 +2176,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 準備（在任何實作之前）
 
-- [x] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以 `c364dec` 版的後端程式產生 `backend/tests/reference/fixtures/bazi_round15_baseline.json`。
+- [x] T191 新增 `backend/scripts/export_bazi_round15_baseline.py`，以 `c364dec` 版的後端程式產生 `backend/tests/integration/baselines/bazi_round15_baseline.json`（原置於 `tests/reference/fixtures/`；依 IMPL-02 於 2026-12-24 原檔移至此處，CODE16-003）。
   - 輸入為 `bazi_cases_shouxing.csv` 的 520 組與 `export_bazi_ui_fixtures.py` 的 14 組；每組存識別碼、請求本文與正規化 JSON 的 SHA-256；檔頭記錄 commit。
   - ⛔ `backend/src/` 與 `c364dec` 不同（含未提交的變更），或基準檔已存在時，腳本自行拒絕。
   - 〔SC-023；R-24〕
@@ -2263,6 +2263,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T225 🔒 專案負責人以 NVDA 確認：四組欄位、出生地清單、專業設定與進階資料的展開收合、四柱表的大運流年欄可正確朗讀。〔SC-017〕
 - [ ] T226 更新 `verification-report.md`：SC-022～SC-024 與受影響的 SC-005、SC-015～SC-021；註明身宮古法與已過中氣沒有開源實作可比對。〔SC-022〕
 - [ ] T227 以 `sdd-review` 的 code 與 qa 角色各做一次獨立審查，修正後複審。〔憲法「審查關卡」〕
+- [ ] T227a 修正 CODE16-001～007 與 QA16-001～008（專案負責人 2026-12-24 指示審查後直接修、修完複審）：可重現的缺陷先寫失敗的回歸測試；QA16-008 的農曆民國年提示不在規格內，不做。
 - [ ] T228 🔒 專案負責人核准合併。⛔ 未核准不得合併到 `main`。
 
 ## 第十六輪依賴
