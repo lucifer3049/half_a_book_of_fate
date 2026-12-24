@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import {
+  chooseYear,
   expectNoText,
   expectText,
   factOf,
@@ -261,12 +262,12 @@ describe('請求期間與替換（US7 #10；FR-063）', () => {
     must(wrapper, PREVIOUS_NOTE);
     expect(yearPillar()).toBe('甲辰');
     expect(direction()).toContain('順行');
-    expectText(section(wrapper, 'year-boundary-title'), '本盤以立春換年');
+    expectText(must(wrapper, '[data-testid="year-boundary"]'), '本盤以立春換年');
 
     await request(1).respond(LUNAR_NEW_YEAR);
     expect(yearPillar()).toBe('乙巳');
     expect(direction()).toContain('逆行');
-    expectText(section(wrapper, 'year-boundary-title'), '本盤以農曆正月初一換年');
+    expectText(must(wrapper, '[data-testid="year-boundary"]'), '本盤以農曆正月初一換年');
     expect(factOf(wrapper, '年界').text()).toBe('農曆正月初一換年');
     expectWholeChart(wrapper, LUNAR_NEW_YEAR);
   });
@@ -286,7 +287,7 @@ describe('請求期間與替換（US7 #10；FR-063）', () => {
 
   it('原本選的流年不在新命盤的範圍時，改選新命盤的年份', async () => {
     const wrapper = await pageWithChart(DEFAULT);
-    await must(wrapper, '#liunian-year').setValue('1994');
+    await chooseYear(wrapper, 1994);
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
     // 2025 年出生的命盤沒有 1994 年。
     await request(1).respond(YEAR_BOUNDARY);

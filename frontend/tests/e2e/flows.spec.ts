@@ -17,7 +17,9 @@ import {
   appliedSetting,
   candidateChart,
   chartView,
+  chooseYear,
   errorPanel,
+  expandAll,
   expectText,
   fillBirthForm,
   holdNextChartRequest,
@@ -104,7 +106,7 @@ async function distinctShenshaNames(shensha: Locator): Promise<string[]> {
 }
 
 test.describe('八字命盤頁流程（T120）', () => {
-  test('US4 #1–#3：§18.1 完整排盤，切換 8／10 步與流年不送出請求', async ({ page }) => {
+  test('US4 #1–#3：§18.1 完整排盤，大運列 10 步，選擇大運與流年不送出請求', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     const request = await submitAndWaitForChart(page);
@@ -135,6 +137,9 @@ test.describe('八字命盤頁流程（T120）', () => {
     const relations = view.locator('section[aria-labelledby="relations-title"]');
     await expect(relations.locator('[data-relations-fuyin]')).toContainText('月柱');
     await expect(relations.locator('[data-relations-fuyin]')).toContainText('時柱');
+    await expect(view.locator('#version-title')).toHaveText('版本摘要');
+    await expect(view.locator('#version-title')).not.toBeVisible();
+    await page.getByTestId('advanced-data').locator('> summary').click();
     const shensha = view.locator('section[aria-labelledby="shensha-title"]');
     // US2 #1：成立的神煞恰為 8 項（同一項落在兩柱時逐柱列出）。
     expect(await distinctShenshaNames(shensha)).toEqual(CORE_SHENSHA);
@@ -154,6 +159,8 @@ test.describe('八字命盤頁流程（T120）', () => {
       '丁亥',
       '戊子',
       '己丑',
+      '庚寅',
+      '辛卯',
     ]);
     await expect(page.getByTestId('childhood-row')).toBeVisible();
     await expect(page.getByTestId('dayun-qiyun')).toContainText('起運');
@@ -161,34 +168,24 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(view.getByRole('heading', { name: '版本摘要', exact: true })).toBeVisible();
     await expect(view.getByRole('note', { name: '傳統文化提示' })).toBeVisible();
 
-    // US4 #2：切換 10 步多出庚寅、辛卯，不送出請求；切回 8 步亦同。
+    // US4 #2：選第 3 步甲申，流年只列那一步的年份，四柱表的大運欄跟著換；原局四柱不變。
+    // 首步 1997 年起，每步 10 年（FR-034），第 3 步從 2017 年交運到 2027 年。
     const chartRequests = watchChartRequests(page);
-    const pillarsBefore = await pillars.innerText();
-    await page.getByRole('radio', { name: '10 步' }).check();
-    expect(await readDayunSteps(page)).toEqual([
-      '壬午',
-      '癸未',
-      '甲申',
-      '乙酉',
-      '丙戌',
-      '丁亥',
-      '戊子',
-      '己丑',
-      '庚寅',
-      '辛卯',
-    ]);
-    await page.getByRole('radio', { name: '8 步' }).check();
-    expect(await readDayunSteps(page)).toHaveLength(8);
-    expect(await pillars.innerText()).toBe(pillarsBefore);
+    await page.locator('input[name="dayun-choice"][value="3"]').check();
+    const years = page.getByLabel('選擇流年').locator('option:not([disabled])');
+    await expect(years).toHaveCount(11);
+    await expect(years.first()).toHaveAttribute('value', '2017');
+    await expect(years.last()).toHaveAttribute('value', '2027');
+    await expect(pillars.locator('td[data-luck="dayun"] .ganzhi-char')).toHaveText(['甲', '申']);
+    expect(await readPillars(page)).toEqual(['庚午', '辛巳', '庚辰', '辛巳']);
 
     // US4 #3：流年 2006 丙戌（歲剋日）與 1994 甲戌（日剋歲＋反吟）。
-    const year = page.getByLabel('選擇流年');
-    await year.selectOption('2006');
+    await chooseYear(page, '2006');
     await expect(liunianDetail(page)).toContainText('2006 年・丙戌');
     await expect(liunianDetail(page)).toContainText('七殺');
     await expect(liunianDetail(page)).toContainText('天剋地沖（歲剋日）');
     await expect(liunianDetail(page)).not.toContainText('天剋地沖（日剋歲）');
-    await year.selectOption('1994');
+    await chooseYear(page, '1994');
     await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
     await expect(liunianDetail(page)).toContainText('偏財');
     await expect(liunianDetail(page)).toContainText('天剋地沖（日剋歲）');
@@ -232,22 +229,19 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(chartView(page)).toHaveCount(0);
   });
 
-  test('US4 #7：子時未指明午夜前後（繞過前端檢查）→ CAL_ZI_HOUR_UNSPECIFIED 並標示子時欄', async ({
+  test('US4 #7：子時未指明午夜前後（繞過前端檢查）→ CAL_ZI_HOUR_UNSPECIFIED 並標示時辰欄', async ({
     page,
   }) => {
     await openBaziPage(page);
-    await fillBirthForm(page, { ...CASE_18_1, time: undefined, shichen: '0', ziPart: 'early' });
+    await fillBirthForm(page, { ...CASE_18_1, time: undefined, shichen: 'early_zi' });
     await rewriteChartRequest(page, (body) => ({
       ...body,
       time: { precision: 'shichen', branch: 0, zi_part: null },
     }));
     await submitAndWait(page);
     await expect(errorPanel(page)).toContainText('子時需要指明午夜前後');
-    await expect(page.locator('fieldset[data-field="zi_part"]')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
-    await expect(page.locator('#birth-zi-part-error')).toContainText(
+    await expect(page.locator('#birth-shichen')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#birth-shichen-error')).toContainText(
       '請選擇出生在午夜前，還是午夜後。',
     );
   });
@@ -292,6 +286,7 @@ test.describe('八字命盤頁流程（T120）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, { ...CASE_18_1, extendedShensha: true, tongziSha: true });
     await submitAndWaitForChart(page);
+    await expandAll(page);
     const shensha = page.locator('section[aria-labelledby="shensha-title"]');
     for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '童子煞']) {
       const items = shensha.locator('[data-shensha-item]', {
@@ -366,7 +361,7 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expectText(cong.filter({ hasText: '所從水' }), '不入從');
     await expect(cong.filter({ hasText: '所從水' })).not.toContainText('最高只到');
     // 丙與辛才相合，年干丙、月干甲都不是；時干未知，所以不能寫成確定沒有化氣。
-    const geju = sectionOf(page, 'geju-title');
+    const geju = sectionOf(page, 'geju-evaluations-title');
     await expectText(geju, '時干不明，時干的化氣無法判定（時辰不詳）', '已知的天干沒有化氣判定。');
     await expect(geju.getByTestId('huaqi-evaluation')).toHaveCount(0);
   });
@@ -376,8 +371,8 @@ test.describe('資料不完整的命盤（T147）', () => {
     const chartRequests = watchChartRequests(page);
 
     // 丙年男命順行，自甲午往後（FR-028、FR-032）。
-    const eightSteps = ['乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅'];
-    expect(await readDayunSteps(page)).toEqual(eightSteps);
+    const tenSteps = '乙未 丙申 丁酉 戊戌 己亥 庚子 辛丑 壬寅 癸卯 甲辰'.split(' ');
+    expect(await readDayunSteps(page)).toEqual(tenSteps);
     await expectText(
       page.getByTestId('dayun-range-note'),
       '出生時間只知範圍，起運與交運只列最早與最晚；實際時刻落在兩者之間。',
@@ -388,10 +383,7 @@ test.describe('資料不完整的命盤（T147）', () => {
       '6 歲 0 個月 20 天～6 歲 4 個月 20 天起運',
       '2002-07-09 01:00～2002-11-07 00:00',
     );
-    await page.getByRole('radio', { name: '10 步' }).check();
-    expect(await readDayunSteps(page)).toEqual([...eightSteps, '癸卯', '甲辰']);
-
-    await page.getByLabel('選擇流年').selectOption('2002');
+    await chooseYear(page, '2002');
     const detail = liunianDetail(page);
     await expectText(detail, '2002 年・壬午');
     const segments = detail.getByTestId('liunian-segment');
@@ -492,7 +484,7 @@ test.describe('資料不完整的命盤（T147）', () => {
         '無法判定（時辰不詳）',
       );
       await expectText(chart.getByTestId('month-order'), expected.geju);
-      expect(await readDayunSteps(chart)).toEqual(expected.steps);
+      expect(await readDayunSteps(chart)).toEqual([...expected.steps, ...expected.lastTwoSteps]);
       await expectText(chart.getByTestId('dayun-qiyun'), expected.direction, expected.firstJiaoyun);
       await expect(liunianDetail(chart)).toBeVisible();
     }
@@ -501,20 +493,21 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expect(page.locator('table.pillars-table')).toHaveCount(2);
     await expect(view.locator('section.birth-summary')).toHaveCount(1);
     await expect(view.getByRole('note', { name: '傳統文化提示' })).toHaveCount(1);
-    await expect(view.getByRole('heading', { name: '版本摘要', exact: true })).toHaveCount(1);
+    await expect(view.locator('section.version h2')).toHaveText(['版本摘要']);
     const limitations = await view
       .locator('[data-limitation]')
       .evaluateAll((items) => items.map((item) => item.getAttribute('data-limitation')));
     expect(limitations.length).toBeGreaterThan(0);
     expect(limitations).toEqual([...new Set(limitations)]);
 
-    // US5 #8：沒有用來選一張的控制項、分頁或收合，沒有建議字樣，外觀也沒有主次。
-    await expect(candidates.locator('input[type="radio"]:not([name$="dayun-steps"])')).toHaveCount(
+    // US5 #8：沒有用來選一張的控制項或分頁，兩張都不在收合區內，沒有建議字樣，外觀也沒有主次。
+    await expect(candidates.locator('input[type="radio"]:not([name$="dayun-choice"])')).toHaveCount(
       0,
     );
-    await expect(
-      candidates.locator('[role="tab"], [aria-selected], [aria-expanded], details'),
-    ).toHaveCount(0);
+    await expect(candidates.locator('[role="tab"], [aria-selected], [aria-expanded]')).toHaveCount(
+      0,
+    );
+    await expect(page.locator('details [data-testid="candidate-chart"]')).toHaveCount(0);
     for (const word of ['建議', '較可能', '推薦']) {
       await expect(candidates).not.toContainText(word);
     }
@@ -523,18 +516,16 @@ test.describe('資料不完整的命盤（T147）', () => {
     );
   });
 
-  test('US5 #8：步數與流年由兩張共用，切換時同步且不送出請求', async ({ page }) => {
+  test('US5 #8：流年由兩張共用、大運各自選擇，切換時不送出請求', async ({ page }) => {
     await showCandidateCharts(page);
     const chartRequests = watchChartRequests(page);
     const before = candidateChart(page, 'before_transition');
     const after = candidateChart(page, 'after_transition');
 
-    await before.getByRole('radio', { name: '10 步' }).check();
-    await after.getByLabel('選擇流年').selectOption('2033');
+    await before.getByRole('radio', { name: '全部', exact: true }).check();
+    await chooseYear(after, '2033');
     for (const expected of CANDIDATES) {
       const chart = candidateChart(page, expected.condition);
-      await expect(chart.getByRole('radio', { name: '10 步' })).toBeChecked();
-      expect(await readDayunSteps(chart)).toEqual([...expected.steps, ...expected.lastTwoSteps]);
       await expect(chart.getByLabel('選擇流年')).toHaveValue('2033');
       await expectText(liunianDetail(chart), '2033 年・癸丑');
       // US5 #2：未定段依各自的窗口計算，不共用整日區間。
@@ -558,6 +549,10 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expect(hint).toBeDisabled();
     await expect(after.getByLabel('選擇流年')).toHaveValue('2134');
 
+    // 大運只屬於那一張：後一張選第 10 步，前一張仍是「全部」。
+    await after.locator('input[name="after-dayun-choice"][value="10"]').check();
+    await expect(before.getByRole('radio', { name: '全部', exact: true })).toBeChecked();
+
     await before.getByLabel('選擇流年').selectOption('2026');
     await expectText(liunianDetail(before), '2026 年・丙午');
     await expectText(liunianDetail(after), '2026 年・丙午');
@@ -572,7 +567,7 @@ test.describe('資料不完整的命盤（T147）', () => {
     await fillBirthForm(page, {
       ...CASE_LICHUN_DAY,
       unknownTime: false,
-      shichen: '7',
+      shichen: 'wei',
       gender: 'female',
     });
     // 表單沒有「起運折算法」，改寫送出的請求（設定屬 US7）。
@@ -591,7 +586,7 @@ test.describe('資料不完整的命盤（T147）', () => {
       '時辰法',
       '2024-02-04 14:00～2024-02-14 14:00',
     );
-    await page.getByLabel('選擇流年').selectOption('2024');
+    await chooseYear(page, '2024');
     await expectText(
       liunianDetail(page).locator('[data-testid="liunian-segment"][data-status="undetermined"]'),
       '2024-02-04 14:00 至 2024-02-14 14:00',
@@ -641,7 +636,7 @@ test.describe('流派設定（T161）', () => {
     await submitAndWaitForChart(page);
     await openAdvancedSettings(page);
     const summaryCode = page.locator('.version__codes code').first();
-    const defaultCode = await summaryCode.innerText();
+    const defaultCode = (await summaryCode.textContent()) ?? '';
     const chartRequests = watchChartRequests(page);
 
     const held = await holdNextChartRequest(page);
@@ -700,7 +695,7 @@ test.describe('流派設定（T161）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_YEAR_BOUNDARY);
     await submitAndWaitForChart(page);
-    const note = sectionOf(page, 'year-boundary-title');
+    const note = page.getByTestId('year-boundary');
     const lichun = note.locator('[data-boundary="lichun"]');
     const lunarNewYear = note.locator('[data-boundary="lunar_new_year"]');
     const dayun = sectionOf(page, 'dayun-title').locator('.panel-head');

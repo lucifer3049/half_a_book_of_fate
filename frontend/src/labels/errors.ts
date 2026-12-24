@@ -13,7 +13,7 @@ type ErrorCode = components['schemas']['ErrorCode'];
 export type UiErrorCode = Exclude<ErrorCode, `API_${string}`>;
 
 /**
- * 錯誤可對應的表單欄位。兩項設定（`*_settings`）指進階設定區，其餘與 `BirthForm` 的
+ * 錯誤可對應的表單欄位。兩項設定（`*_settings`）指專業設定區，其餘與 `BirthForm` 的
  * `BirthFormField` 名稱一致。
  */
 export type ErrorField =
@@ -43,7 +43,7 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   CAL_TIMEZONE_MISSING: {
     title: '請選擇出生地時區',
     description: '排盤需要出生地的時區。',
-    remedy: '請在「出生地時區」選擇一個時區。',
+    remedy: '請選擇出生地。找不到時，可在專業設定直接選時區。',
     field: 'timezone',
   },
   CAL_TIMEZONE_INVALID: {
@@ -84,8 +84,8 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   },
   CAL_UNKNOWN_RULE_SETTING: {
     title: '無法辨識曆法設定',
-    description: '進階設定中的曆法設定有無法辨識的項目或值。',
-    remedy: '請在進階設定重新選擇曆法設定。',
+    description: '專業設定中的曆法設定有無法辨識的項目或值。',
+    remedy: '請在專業設定重新選擇曆法設定。',
     field: 'calendar_settings',
   },
   CAL_LONGITUDE_REQUIRED: {
@@ -132,8 +132,8 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   },
   BAZI_UNKNOWN_RULE_SETTING: {
     title: '無法辨識流派設定',
-    description: '進階設定中的八字流派設定有無法辨識的項目或值。',
-    remedy: '請在進階設定重新選擇流派設定。',
+    description: '專業設定中的八字流派設定有無法辨識的項目或值。',
+    remedy: '請在專業設定重新選擇流派設定。',
     field: 'bazi_settings',
   },
   BAZI_RATE_LIMITED: {

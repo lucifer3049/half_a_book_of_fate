@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
- * 年界說明（tasks T163；FR-061；US7 #9；`li-fa-he-xin.md` §8.3、§10）。
- * 每張命盤都寫明本盤採用的年界，以及月柱以十二節換月。後端給的兩種年柱不同時並列，標出本盤
+ * 年界說明（tasks T163、T219；FR-061、FR-074；US7 #9；`li-fa-he-xin.md` §8.3、§10）。
+ * 放在基本資料內。每張命盤都寫明本盤採用的年界，以及月柱以十二節換月。後端給的兩種年柱不同時並列，標出本盤
  * 採用者，並說明紫微斗數預設的年界。只對照與比較後端的值，不推算年柱。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
 import { YEAR_BOUNDARY_LABELS, ganzhiName } from '../../labels';
-import { useChartScope } from './chartScope';
 
 type S = components['schemas'];
 type YearBoundary = S['CalendarRuleSettings']['year_boundary'];
@@ -20,7 +19,6 @@ export interface YearBoundaryNoteProps {
 }
 
 const props = defineProps<YearBoundaryNoteProps>();
-const scope = useChartScope();
 
 /** 紫微斗數預設的年界（`li-fa-he-xin.md` §10）。 */
 const ZIWEI_DEFAULT: YearBoundary = 'lunar_new_year';
@@ -37,11 +35,7 @@ const differing = computed(() => {
 </script>
 
 <template>
-  <section class="panel" :aria-labelledby="scope.labelledBy('year-boundary-title')">
-    <div class="panel-head">
-      <h2 :id="scope.id('year-boundary-title')">年界說明</h2>
-    </div>
-
+  <div class="year-boundary" data-testid="year-boundary">
     <p class="wrap-by-clause">本盤以{{ YEAR_BOUNDARY_LABELS[yearBoundary] }}，月柱以十二節換月。</p>
 
     <template v-if="differing.length > 0">
@@ -60,10 +54,15 @@ const differing = computed(() => {
         }}，與本盤{{ yearBoundary === ZIWEI_DEFAULT ? '相同' : '不同' }}。
       </p>
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+.year-boundary {
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+
 .year-boundary__pillars {
   margin: 12px 0;
 }

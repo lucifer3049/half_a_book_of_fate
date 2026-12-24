@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /**
- * 一張命盤的全部區塊（tasks T133、T149、T163；FR-058、FR-060）：由部分判定說明起，到這張命盤的
- * 邊界旗標。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
+ * 一張命盤的全部區塊（tasks T133、T149、T163、T219；FR-058、FR-060、FR-061、FR-074；
+ * contracts/ui-simplified-page.md §3）。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
+ * 會改變命盤的旗標與限制說明直接顯示，其餘放進階資料。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
+import { useViewPrefsStore } from '../../stores/viewPrefs';
+import AdvancedData from './AdvancedData.vue';
+import AuxiliaryPillars from './AuxiliaryPillars.vue';
 import BoundaryNotices from './BoundaryNotices.vue';
-import DayMasterRoots from './DayMasterRoots.vue';
 import DayunTimeline from './DayunTimeline.vue';
 import FiveElementDistribution from './FiveElementDistribution.vue';
 import GejuPanel from './GejuPanel.vue';
@@ -14,82 +17,130 @@ import LiunianViewer from './LiunianViewer.vue';
 import PartialNotice from './PartialNotice.vue';
 import PillarsTable from './PillarsTable.vue';
 import RelationsList from './RelationsList.vue';
-import ShenshaList from './ShenshaList.vue';
 import TenGodCounts from './TenGodCounts.vue';
-import YearBoundaryNote from './YearBoundaryNote.vue';
+import TrueSolarComparison from './TrueSolarComparison.vue';
 import { candidateScope, provideChartScope, type TransitionCondition } from './chartScope';
+import { placeLimitations } from './limitationPlacement';
+import { useLuckSelection } from './luckSelection';
+import { changedPillars, trueSolarFields } from './trueSolarTime';
+
+type S = components['schemas'];
 
 export interface ChartSectionsProps {
-  chart: components['schemas']['BaziChart'];
-  calendar: components['schemas']['CalendarResult'];
-  /** 候選命盤的分歧條件；單張命盤省略。 */
-  condition?: TransitionCondition;
+  chart: S['BaziChart'];
+  calendar: S['CalendarResult'];
+  /** 這張命盤要列的限制說明；兩張候選命盤的由 `CandidateCharts` 列一次。 */
+  limitations?: readonly S['Limitation'][];
+  comparison?: S['TrueSolarTimeComparison'] | null;
+  /** 候選命盤的分歧條件；單張命盤為 null。 */
+  condition?: TransitionCondition | null;
 }
 
-const props = defineProps<ChartSectionsProps>();
+const props = withDefaults(defineProps<ChartSectionsProps>(), {
+  limitations: () => [],
+  comparison: null,
+  condition: null,
+});
+defineSlots<{
+  /** 基本資料，在四柱之前。 */
+  basics(): unknown;
+  /** 進階資料的最後。 */
+  advanced?(): unknown;
+}>();
 
 if (props.condition) provideChartScope(candidateScope(props.condition));
+
+const prefs = useViewPrefsStore();
+const { luck, selectableYears, columns, choose } = useLuckSelection(
+  () => props.chart,
+  props.condition ?? 'single',
+);
 
 const partial = computed(() => ({
   partialBasis: props.chart.partial_basis,
   undeterminedFields: props.chart.undetermined_fields,
 }));
 
-/** 候選命盤的兩種年干支在各自的候選上（001 FR-024）；單張命盤在頂層。 */
-const yearPillars = computed(() => {
-  const own = props.calendar.candidates.find(({ condition }) => condition === props.condition);
-  return (own ?? props.calendar).year_pillar_by_boundary;
+const solarFields = computed(() => trueSolarFields(props.chart.boundary_flag_extensions));
+/** 換算會改變任何一柱時，這個旗標改由對照呈現。 */
+const shownComparison = computed(() =>
+  changedPillars(solarFields.value).length > 0 ? props.comparison : null,
+);
+
+const notices = computed(() => {
+  const changing = new Set(
+    props.chart.boundary_flag_extensions
+      .filter((extension) => extension.bazi_affected_fields.length > 0)
+      .map(({ code }) => code),
+  );
+  const isListed = ({ code }: { code: S['BoundaryFlag']['code'] }): boolean =>
+    !(shownComparison.value && code === 'TRUE_SOLAR_TIME_SENSITIVE');
+  const flags = props.calendar.boundary_flags.filter(isListed);
+  const extensions = props.chart.boundary_flag_extensions.filter(isListed);
+  const limitations = placeLimitations(props.limitations);
+  return {
+    visible: {
+      flags: flags.filter(({ code }) => changing.has(code)),
+      extensions: extensions.filter(({ code }) => changing.has(code)),
+      limitations: limitations.visible,
+    },
+    advanced: {
+      flags: flags.filter(({ code }) => !changing.has(code)),
+      extensions: extensions.filter(({ code }) => !changing.has(code)),
+      limitations: limitations.advanced,
+    },
+  };
 });
 </script>
 
 <template>
   <PartialNotice v-bind="partial" />
+  <TrueSolarComparison
+    v-if="shownComparison"
+    :comparison="shownComparison"
+    :affected-fields="solarFields"
+    :is-dst="calendar.moment.is_dst"
+    :setting="calendar.settings_applied.true_solar_time"
+  />
+  <BoundaryNotices v-bind="notices.visible" :title="condition ? '邊界說明' : '邊界與限制說明'" />
+  <slot name="basics" />
   <PillarsTable
     v-bind="partial"
+    v-model:show-luck-columns="prefs.showLuckColumns"
     :pillars="chart.pillars"
     :void-result="chart.void"
     :day-master="chart.day_master"
+    :shensha="chart.shensha"
+    :luck-columns="columns"
   />
-  <YearBoundaryNote
-    :year-boundary="calendar.settings_applied.year_boundary"
-    :pillars="yearPillars"
+  <AuxiliaryPillars
+    :auxiliary="chart.auxiliary_pillars"
+    :undetermined-fields="chart.undetermined_fields"
   />
-  <DayMasterRoots
+  <DayunTimeline
+    :undetermined-fields="chart.undetermined_fields"
+    :dayun="chart.dayun"
+    :luck="luck"
+    @choose="choose"
+  />
+  <LiunianViewer
     v-bind="partial"
-    :day-master="chart.day_master"
-    :day-master-roots="chart.day_master_roots"
+    :liunian="chart.liunian"
+    :dayun-steps="chart.dayun?.steps ?? []"
+    :selectable-years="selectableYears"
   />
-  <TenGodCounts v-bind="partial" :ten-god-counts="chart.ten_god_counts" />
   <FiveElementDistribution
     :partial-basis="chart.partial_basis"
     :distribution="chart.five_element_distribution"
   />
+  <TenGodCounts v-bind="partial" :ten-god-counts="chart.ten_god_counts" />
   <RelationsList
     :partial-basis="chart.partial_basis"
     :relations="chart.relations"
     :fuyin-marks="chart.fuyin_marks"
   />
-  <ShenshaList :partial-basis="chart.partial_basis" :shensha="chart.shensha" />
   <GejuPanel v-bind="partial" :geju="chart.geju" />
-  <DayunTimeline :undetermined-fields="chart.undetermined_fields" :dayun="chart.dayun" />
-  <LiunianViewer
-    v-bind="partial"
-    :liunian="chart.liunian"
-    :dayun-steps="chart.dayun?.steps ?? []"
-    :year-preselected="condition !== undefined"
-  />
-  <!-- 限制說明屬於整個排盤結果；候選命盤由 CandidateCharts 在兩張之後列一次。 -->
-  <BoundaryNotices
-    v-if="condition"
-    title="邊界說明"
-    :flags="calendar.boundary_flags"
-    :extensions="chart.boundary_flag_extensions"
-    :limitations="[]"
-  />
-  <BoundaryNotices
-    v-else
-    :flags="calendar.boundary_flags"
-    :extensions="chart.boundary_flag_extensions"
-    :limitations="calendar.limitations"
-  />
+  <AdvancedData v-bind="notices.advanced" :chart="chart">
+    <slot name="advanced" />
+  </AdvancedData>
 </template>

@@ -19,6 +19,8 @@ import { expect, type Locator, type Page, type Request } from '@playwright/test'
 
 export const CHART_PATH = '/api/v1/bazi/chart';
 
+export const PRO_SETTINGS_SUMMARY = '[data-testid="pro-settings"] > summary';
+
 /** 首次排盤含後端暖機，給較寬的等待時間。 */
 export const CHART_TIMEOUT = 45_000;
 
@@ -33,10 +35,12 @@ export interface BirthInput {
   time?: string | undefined;
   /** 時辰不詳：時間與時辰都不填。 */
   unknownTime?: boolean;
-  /** 只知時辰：0（子）～11（亥）。 */
+  /** 只知時辰：時辰選單的值，例如 `early_zi`（早子時）、`chou`（丑時）。 */
   shichen?: string;
-  ziPart?: 'early' | 'late';
-  timezone: string;
+  /** 出生地清單的名稱；填了就不展開專業設定（SC-024）。 */
+  place?: string;
+  /** 直接在專業設定選時區；`place` 與 `timezone` 至少填一項。 */
+  timezone?: string;
   longitude?: string;
   gender?: 'male' | 'female';
   extendedShensha?: boolean;
@@ -92,7 +96,7 @@ export const CASE_SHICHEN_CLOCK_CHANGE: BirthInput = {
   year: '2024',
   month: '11',
   day: '3',
-  shichen: '1',
+  shichen: 'chou',
   timezone: 'America/New_York',
   gender: 'male',
 };
@@ -115,39 +119,41 @@ export async function fillBirthForm(page: Page, input: BirthInput): Promise<void
   await page.locator('#birth-year').fill(input.year);
   await page.locator('#birth-month').fill(input.month);
   await page.locator('#birth-day').fill(input.day);
-  if (input.unknownTime) {
-    await page.getByRole('radio', { name: '時辰不詳' }).check();
-  } else if (input.shichen !== undefined) {
-    await page.getByRole('radio', { name: '只知時辰' }).check();
-    await page.locator('#birth-shichen').selectOption(input.shichen);
-    if (input.ziPart === 'early') {
-      await page.getByRole('radio', { name: '早子時（午夜後）' }).check();
-    } else if (input.ziPart === 'late') {
-      await page.getByRole('radio', { name: '晚子時（午夜前）' }).check();
-    }
+  const shichen = input.unknownTime ? 'unknown' : input.shichen;
+  if (shichen !== undefined) {
+    await page.getByRole('checkbox', { name: '不確定幾點' }).check();
+    await page.locator('#birth-shichen').selectOption(shichen);
   } else if (input.time !== undefined) {
     await page.locator('#birth-time').fill(input.time);
   }
-  const timezone = page.getByRole('combobox', { name: '出生地時區' });
-  await timezone.fill(input.timezone);
-  await timezone.press('Escape');
-  if (input.longitude !== undefined) {
-    await page.locator('#birth-longitude').fill(input.longitude);
-  }
+  if (input.place !== undefined) await choosePlace(page, input.place);
   if (input.gender === 'male') {
     await page.getByRole('radio', { name: '男', exact: true }).check();
   } else if (input.gender === 'female') {
     await page.getByRole('radio', { name: '女', exact: true }).check();
   }
-  if (input.extendedShensha || input.tongziSha) {
-    await page.locator('summary.adv-summary').click();
-    if (input.extendedShensha) {
-      await page.locator('#bazi-shensha-set').selectOption('extended');
-    }
-    if (input.tongziSha) {
-      await page.locator('#bazi-tongzi-sha').check();
-    }
+  await fillProSettings(page, input);
+}
+
+export async function choosePlace(page: Page, name: string): Promise<void> {
+  await page.getByRole('combobox', { name: '出生地', exact: true }).fill(name);
+  await page.getByRole('option', { name, exact: true }).click();
+}
+
+/** 填專業設定內的欄位後收回；沒有要填的欄位就不展開。 */
+async function fillProSettings(page: Page, input: BirthInput): Promise<void> {
+  const { timezone, longitude, extendedShensha, tongziSha } = input;
+  if (timezone === undefined && longitude === undefined && !extendedShensha && !tongziSha) return;
+  await openAdvancedSettings(page);
+  if (timezone !== undefined) {
+    const combobox = page.getByRole('combobox', { name: '出生地時區' });
+    await combobox.fill(timezone);
+    await combobox.press('Escape');
   }
+  if (longitude !== undefined) await page.locator('#birth-longitude').fill(longitude);
+  if (extendedShensha) await page.locator('#bazi-shensha-set').selectOption('extended');
+  if (tongziSha) await page.locator('#bazi-tongzi-sha').check();
+  await page.locator(PRO_SETTINGS_SUMMARY).click();
 }
 
 export function submitButton(page: Page): Locator {
@@ -225,11 +231,11 @@ export async function showCandidateCharts(page: Page, input = CASE_LICHUN_DAY): 
   await expect(page.getByTestId('candidate-chart')).toHaveCount(2, { timeout: RENDER_TIMEOUT });
 }
 
-/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字）；無法判定的柱不列。 */
+/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字，不含大運、流年兩欄）；無法判定的柱不列。 */
 export async function readPillars(scope: Page | Locator): Promise<string[]> {
   const rows = scope.locator('table.pillars-table tbody tr');
-  const stems = await rows.nth(1).locator('.ganzhi-char').allInnerTexts();
-  const branches = await rows.nth(2).locator('.ganzhi-char').allInnerTexts();
+  const stems = await rows.nth(1).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
+  const branches = await rows.nth(2).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
   return stems.map((stem, i) => `${stem.trim()}${(branches[i] ?? '').trim()}`);
 }
 
@@ -265,8 +271,21 @@ export async function rewriteChartRequest(
 }
 
 export async function openAdvancedSettings(page: Page): Promise<void> {
-  await page.locator('summary.adv-summary').click();
-  await expect(page.locator('details.adv-settings')).toHaveAttribute('open');
+  await page.locator(PRO_SETTINGS_SUMMARY).click();
+  await expect(page.getByTestId('pro-settings')).toHaveAttribute('open');
+}
+
+/** 展開頁面上所有收合區（專業設定、進階資料與說明），檢查收起來的內容。 */
+export async function expandAll(page: Page): Promise<void> {
+  await page.locator('details').evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+}
+
+/** 選「全部」後流年清單列出整個範圍，再選年份；兩者都只在本機切換。 */
+export async function chooseYear(scope: Page | Locator, year: string): Promise<void> {
+  await scope.getByRole('radio', { name: '全部', exact: true }).check();
+  await scope.getByLabel('選擇流年').selectOption(year);
 }
 
 /** 請求期間留在畫面上的舊命盤標示（US7 #10）。 */

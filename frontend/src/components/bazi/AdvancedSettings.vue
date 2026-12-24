@@ -1,28 +1,24 @@
 <script setup lang="ts">
 /**
- * 進階流派設定（tasks T127、T163；FR-040、FR-056；US4 #11、US7）：八字層 13 項可切換設定與
- * 曆法層的年界、晚子時設定。真太陽時是表單上的開關；小運與伏吟範圍是固定設定，不提供。
+ * 專業設定裡的流派設定（tasks T127、T163、T217；FR-040、FR-056；US4 #11、US7）：八字層 13 項可切換設定與
+ * 曆法層的年界、晚子時設定。真太陽時是表單上的開關；小運、伏吟範圍、命宮身宮換月與胎元算法是固定設定，不提供。
  * 選項與名稱取自代碼對照表，與版本摘要的用語相同。請求進行中也能改，只採用最後一次。
  */
 import { computed } from 'vue';
-import type { components } from '../../api/schema.gen';
 import {
   BAZI_SETTING_NAMES,
   BAZI_SETTING_VALUE_LABELS,
   CALENDAR_SETTING_NAMES,
   CALENDAR_SETTING_VALUE_LABELS,
 } from '../../labels';
-
-type BaziSettings = Omit<components['schemas']['BaziRuleSettings'], 'xiaoyun' | 'fuyin_scope'>;
-type CalendarSettings = Pick<
-  components['schemas']['CalendarRuleSettings'],
-  'year_boundary' | 'late_zi_day' | 'late_zi_hour_stem_basis'
->;
-type Settings = BaziSettings & CalendarSettings;
-type SettingKey = keyof Settings;
+import type { FormSettings } from '../../stores/chart';
 
 /** null 表示還沒改過，由後端採預設值。 */
-export type AdvancedSettingsValue = { readonly [K in SettingKey]: Settings[K] | null };
+export type AdvancedSettingsValue = FormSettings['calendar_settings'] &
+  FormSettings['bazi_settings'];
+
+type SettingKey = keyof AdvancedSettingsValue;
+type Settings = { readonly [K in SettingKey]: NonNullable<AdvancedSettingsValue[K]> };
 
 const NAMES = { ...CALENDAR_SETTING_NAMES, ...BAZI_SETTING_NAMES };
 const VALUE_LABELS = { ...CALENDAR_SETTING_VALUE_LABELS, ...BAZI_SETTING_VALUE_LABELS };
@@ -86,15 +82,11 @@ const GROUPS: readonly { readonly title: string; readonly keys: readonly Setting
   },
 ];
 
-const props = withDefaults(
-  defineProps<{
-    modelValue: AdvancedSettingsValue;
-    open?: boolean;
-  }>(),
-  {
-    open: false,
-  },
-);
+const props = defineProps<{
+  modelValue: AdvancedSettingsValue;
+  /** 後端拒絕其中某一項設定時的說明。 */
+  error?: string | undefined;
+}>();
 
 const emit = defineEmits<{
   'update:modelValue': [value: AdvancedSettingsValue];
@@ -137,82 +129,55 @@ function onTongziChange(event: Event): void {
 </script>
 
 <template>
-  <details class="adv-settings" :open="props.open">
-    <summary class="adv-summary">進階流派設定</summary>
-    <div class="adv-body">
-      <p class="adv-note">排出命盤後，改動任一項都會以新設定重新排出整張命盤。</p>
+  <div class="adv-settings">
+    <p v-if="props.error" class="field-error" role="alert">{{ props.error }}</p>
+    <p class="adv-note">排出命盤後，改動任一項都會以新設定重新排出整張命盤。</p>
 
-      <fieldset v-for="group in groups" :key="group.title" class="adv-group">
-        <legend>{{ group.title }}</legend>
-        <div v-for="setting in group.settings" :key="setting.key" class="field">
-          <label v-if="setting.key === 'tongzi_sha'" class="check" :for="setting.id">
-            <input
-              :id="setting.id"
-              type="checkbox"
-              :checked="setting.value === 'on'"
-              :aria-describedby="`${setting.id}-hint`"
-              @change="onTongziChange"
-            />
-            <span>開啟童子煞</span>
-          </label>
-          <template v-else>
-            <label :for="setting.id">{{ setting.name }}</label>
-            <select
-              :id="setting.id"
-              :value="setting.value"
-              :aria-describedby="`${setting.id}-hint`"
-              @change="onSelect(setting.key, $event)"
-            >
-              <option v-for="option in setting.options" :key="option.value" :value="option.value">
-                {{ option.text }}
-              </option>
-            </select>
-          </template>
-          <small :id="`${setting.id}-hint`">{{ setting.hint }}</small>
-        </div>
-      </fieldset>
+    <fieldset v-for="group in groups" :key="group.title" class="adv-group">
+      <legend>{{ group.title }}</legend>
+      <div v-for="setting in group.settings" :key="setting.key" class="field">
+        <label v-if="setting.key === 'tongzi_sha'" class="check" :for="setting.id">
+          <input
+            :id="setting.id"
+            type="checkbox"
+            :checked="setting.value === 'on'"
+            :aria-describedby="`${setting.id}-hint`"
+            @change="onTongziChange"
+          />
+          <span>開啟童子煞</span>
+        </label>
+        <template v-else>
+          <label :for="setting.id">{{ setting.name }}</label>
+          <select
+            :id="setting.id"
+            :value="setting.value"
+            :aria-describedby="`${setting.id}-hint`"
+            @change="onSelect(setting.key, $event)"
+          >
+            <option v-for="option in setting.options" :key="option.value" :value="option.value">
+              {{ option.text }}
+            </option>
+          </select>
+        </template>
+        <small :id="`${setting.id}-hint`">{{ setting.hint }}</small>
+      </div>
+    </fieldset>
 
-      <p class="adv-note">
-        {{ CALENDAR_SETTING_NAMES.lunar_table_basis }}固定採用{{
-          CALENDAR_SETTING_VALUE_LABELS.lunar_table_basis.utc_plus_8
-        }}；真太陽時請用上方的開關。
-      </p>
-    </div>
-  </details>
+    <p class="adv-note">
+      {{ CALENDAR_SETTING_NAMES.lunar_table_basis }}固定採用{{
+        CALENDAR_SETTING_VALUE_LABELS.lunar_table_basis.utc_plus_8
+      }}；真太陽時請用上方的開關。
+    </p>
+  </div>
 </template>
 
 <style scoped>
 .adv-settings {
-  border: 1px solid var(--line, #d9d1bf);
-  border-radius: var(--radius-md, 8px);
-  padding: 10px 14px;
-  background: var(--surface, #ffffff);
-}
-
-.adv-summary {
-  cursor: pointer;
-  font: 600 15px var(--serif, 'Noto Serif TC', serif);
-  color: var(--heading, #2c4646);
-  letter-spacing: 0.08em;
-  list-style-position: inside;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-}
-
-.adv-summary:focus-visible {
-  outline: var(--focus-ring, 2px solid #37595a);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.adv-body {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed var(--line, #d9d1bf);
+  border-top: 1px dashed var(--line);
 }
 
 .adv-note {

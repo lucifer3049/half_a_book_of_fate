@@ -1,0 +1,56 @@
+<script setup lang="ts">
+/**
+ * 「進階資料」（tasks T219；FR-058、FR-061、FR-074；contracts/ui-simplified-page.md §3 第 11 列）：
+ * 判讀依據、口徑註記，以及不會改變命盤的旗標與說明，預設收合。預設插槽放採用設定與版本摘要。
+ */
+import type { components } from '../../api/schema.gen';
+import BoundaryNotices from './BoundaryNotices.vue';
+import DayMasterRoots from './DayMasterRoots.vue';
+import GejuEvaluations from './GejuEvaluations.vue';
+import ShenshaList from './ShenshaList.vue';
+import TenGodStatusTable from './TenGodStatusTable.vue';
+
+type S = components['schemas'];
+
+export interface AdvancedDataProps {
+  chart: S['BaziChart'];
+  flags: readonly S['BoundaryFlag'][];
+  extensions: readonly S['BoundaryFlagExtension'][];
+  limitations: readonly S['Limitation'][];
+}
+
+defineProps<AdvancedDataProps>();
+</script>
+
+<template>
+  <details class="advanced-data" data-testid="advanced-data">
+    <summary>進階資料</summary>
+    <div class="advanced-data__body">
+      <DayMasterRoots
+        :partial-basis="chart.partial_basis"
+        :undetermined-fields="chart.undetermined_fields"
+        :day-master="chart.day_master"
+        :day-master-roots="chart.day_master_roots"
+      />
+      <TenGodStatusTable
+        :partial-basis="chart.partial_basis"
+        :undetermined-fields="chart.undetermined_fields"
+        :ten-god-counts="chart.ten_god_counts"
+      />
+      <GejuEvaluations
+        :partial-basis="chart.partial_basis"
+        :undetermined-fields="chart.undetermined_fields"
+        :geju="chart.geju"
+      />
+      <ShenshaList :partial-basis="chart.partial_basis" :shensha="chart.shensha" />
+      <BoundaryNotices
+        title="其他邊界與限制說明"
+        title-id="other-boundary-title"
+        :flags="flags"
+        :extensions="extensions"
+        :limitations="limitations"
+      />
+      <slot />
+    </div>
+  </details>
+</template>

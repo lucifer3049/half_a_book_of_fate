@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * 格局名稱與候選（tasks T131、T149；FR-037、FR-058、FR-059、FR-060、FR-064；US6）。
+ * 格局名稱與候選（tasks T131、T149、T219；FR-037、FR-058、FR-059、FR-060、FR-064；US6）。
  * 只把後端 `GejuResult` 的代碼換成繁中名稱並排版；不判定、不選定主格，
- * 不呈現成敗、清濁、用神、喜忌或日主強弱。日主無法判定時整個區塊只寫原因。
+ * 不呈現成敗、清濁、用神、喜忌或日主強弱。從格與化氣判定在進階資料的 `GejuEvaluations`。日主無法判定時整個區塊只寫原因。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -24,8 +24,6 @@ import {
 } from '../../labels';
 import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
-import CongEvaluation from './CongEvaluation.vue';
-import HuaqiEvaluation from './HuaqiEvaluation.vue';
 import Undetermined from './Undetermined.vue';
 
 type MonthOrderGeju = components['schemas']['MonthOrderGeju'];
@@ -143,21 +141,6 @@ function groundText(ground: ZaqiGround): string {
           </li>
         </ul>
       </div>
-
-      <h3 class="geju__sub">從格判定</h3>
-      <BasisNote :partial-basis="partialBasis" />
-      <CongEvaluation
-        :evaluations="geju.cong_evaluations"
-        :partial-basis="partialBasis"
-        :undetermined-fields="undeterminedFields"
-      />
-
-      <h3 class="geju__sub">化氣判定</h3>
-      <HuaqiEvaluation
-        :evaluations="geju.huaqi_evaluations"
-        :partial-basis="partialBasis"
-        :undetermined-fields="undeterminedFields"
-      />
     </template>
     <Undetermined v-else :fields="undeterminedFields" path="/geju" subject="格局名稱與候選" block />
   </section>

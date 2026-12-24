@@ -14,37 +14,37 @@
  * 掛載 US5 合成 fixture（tasks T145），原因取自所屬命盤的 `undetermined_fields`。預期值抄自 spec
  * US5 #1（交運界限 2002-07-09 01:00 至 2002-11-07 00:00；之前童限、之後第 1 步乙未；午未六合只在
  * 已交運）、US5 #6（2 月 4 日 14:00 與 2 月 14 日 14:00），其餘手算，見各測試內註解。
+ *
+ * T211（FR-062、FR-074；US3 #10、US9 #6；research R-25）：大運選擇限定流年清單；預設選擇以固定時鐘
+ * 測試五種情形；候選命盤共用流年、大運各選各的。每步十年，首步交運年抄自上列各命盤：
+ * 18.1 是 1997 年、US5 #6 是 2024 年；`bazi-us5-2-clock-change-candidates`（1993 年紐約）交接前首步
+ * 2003 年、交接後首步 1993 年，所以 2025 年各是第 3 步與第 4 步。
  */
-import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import type { components } from '../../src/api/schema.gen';
-import LiunianViewer from '../../src/components/bazi/LiunianViewer.vue';
 import { useChartStore } from '../../src/stores/chart';
 import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 import {
+  CLOCK_CHANGE_DAY,
+  COMPLETE,
   DAY_UNDETERMINED,
   HOUR_UNKNOWN,
   SHICHEN_ONLY,
+  candidateChart,
+  chooseLuck,
   chooseYear,
   expectNoText,
   expectText,
   factOf,
+  loadFixture,
   mountCase,
+  mountChart,
   must,
+  section,
   squash,
   type ChartCase,
+  type Scope,
 } from './us5-support';
-
-type BaziChartResponse = components['schemas']['BaziChartResponse'];
-
-const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
-  eager: true,
-  import: 'default',
-});
-const CHART = CHARTS['../fixtures/bazi-18-1-default.json']!.chart!;
-const LIUNIAN = CHART.liunian!;
-const STEPS = CHART.dayun!.steps;
 
 let pinia: Pinia;
 let fetchSpy: MockInstance<typeof fetch>;
@@ -62,15 +62,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** 流年清單受大運選擇限定，所以掛載整張命盤。 */
 function mountViewer() {
-  return mount(LiunianViewer, {
-    props: { liunian: LIUNIAN, dayunSteps: STEPS },
-    global: { plugins: [pinia] },
-  });
+  return mountCase(COMPLETE, pinia).wrapper;
 }
 
 async function selectYear(wrapper: ReturnType<typeof mountViewer>, year: number) {
-  await wrapper.find('select#liunian-year').setValue(String(year));
+  await chooseYear(wrapper, year);
 }
 
 function natalSection(wrapper: ReturnType<typeof mountViewer>) {
@@ -80,8 +78,9 @@ function natalSection(wrapper: ReturnType<typeof mountViewer>) {
 }
 
 describe('LiunianViewer（T117）', () => {
-  it('年份選單有標籤，涵蓋後端回傳的全部流年（1990–2097）', () => {
+  it('年份選單有標籤，選「全部」時涵蓋後端回傳的全部流年（1990–2097）', async () => {
     const wrapper = mountViewer();
+    await chooseLuck(wrapper, 'all');
     const select = wrapper.find('select#liunian-year');
     expect(select.exists()).toBe(true);
     expect(wrapper.find('label[for="liunian-year"]').text()).toContain('流年');
@@ -347,5 +346,162 @@ describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
     ).toBe('十神無法判定（夏令時間使日期不唯一）');
     for (const name of ['甲', '丙', '戊']) expectText(hidden, name);
     expect(hidden.text().split('無法判定')).toHaveLength(2);
+  });
+});
+
+/** 流年選單上可選的年份；「請選擇流年」不算。 */
+function listedYears(scope: Scope): number[] {
+  return section(scope, 'liunian-title')
+    .findAll('select option:not([disabled])')
+    .map((option) => Number(option.attributes('value')));
+}
+
+function chosenLuck(scope: Scope): string | undefined {
+  const checked = section(scope, 'dayun-title')
+    .findAll('input[type="radio"]')
+    .find((input) => (input.element as HTMLInputElement).checked);
+  return checked?.attributes('value');
+}
+
+function chosenYear(scope: Scope): string {
+  return (must(scope, 'select[id$="liunian-year"]').element as HTMLSelectElement).value;
+}
+
+/** 四柱表大運欄或流年欄的文字，從上到下。 */
+function luckColumn(scope: Scope, column: 'dayun' | 'liunian'): string {
+  const cells = section(scope, 'pillars-title').findAll(`tbody [data-luck="${column}"]`);
+  expect(cells.length).toBeGreaterThan(0);
+  return cells.map((cell) => squash(cell.text())).join('|');
+}
+
+function setToday(year: number, month: number, day: number): void {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(year, month - 1, day, 12, 0, 0));
+}
+
+describe('預設選擇（T211；R-25；US9 #6）', () => {
+  it.each([
+    // 2025 乙巳年整年屬第 3 步甲申（2017-08-26 至 2027-08-26）。
+    { name: '一般', testCase: COMPLETE, today: [2025, 6, 1], luck: '3', year: 2025 },
+    // 2027 年 8 月 26 日 18:00 換到第 4 步乙酉。
+    { name: '換運年、交運前', testCase: COMPLETE, today: [2027, 8, 25], luck: '3', year: 2027 },
+    { name: '換運年、交運後', testCase: COMPLETE, today: [2027, 8, 27], luck: '4', year: 2027 },
+    { name: '童限', testCase: COMPLETE, today: [1995, 6, 1], luck: 'childhood', year: 1995 },
+    // US5 #6：2024 年 2 月 4 日 14:00 至 14 日 14:00 歸屬未定，之後第 1 步。
+    { name: '歸屬未定', testCase: SHICHEN_ONLY, today: [2024, 2, 9], luck: 'all', year: 2024 },
+    { name: '未定段之後', testCase: SHICHEN_ONLY, today: [2024, 6, 1], luck: '1', year: 2024 },
+    { name: '超出範圍', testCase: COMPLETE, today: [2100, 6, 1], luck: 'all', year: 1990 },
+  ] as const)('$name：$today → 大運 $luck、流年 $year', ({ testCase, today, luck, year }) => {
+    setToday(...(today as unknown as [number, number, number]));
+    const { scope } = mountCase(testCase, pinia);
+    expect(chosenLuck(scope)).toBe(luck);
+    expect(chosenYear(scope)).toBe(String(year));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('選擇大運（T211；FR-062；US4 #2；US3 #10）', () => {
+  it('流年仍在清單內時不變，否則改選第一年', async () => {
+    setToday(2027, 6, 1);
+    const wrapper = mountViewer();
+    // 2027 年同時屬於第 3、4 步。
+    await chooseLuck(wrapper, '4');
+    expect(chosenYear(wrapper)).toBe('2027');
+    await chooseLuck(wrapper, '6');
+    expect(chosenYear(wrapper)).toBe('2047');
+    expectText(must(wrapper, '[data-testid="liunian-detail"]'), '2047 年');
+  });
+
+  it('換運年同時列在前後兩步', async () => {
+    const wrapper = mountViewer();
+    await chooseLuck(wrapper, 'childhood');
+    expect(listedYears(wrapper)).toEqual([1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997]);
+    await chooseLuck(wrapper, '1');
+    expect(listedYears(wrapper)[0]).toBe(1997);
+    expect(listedYears(wrapper).at(-1)).toBe(2007);
+    await chooseLuck(wrapper, '2');
+    expect(listedYears(wrapper)[0]).toBe(2007);
+  });
+
+  it('歸屬未定的年份列在兩種可能的大運', async () => {
+    const { scope } = mountCase(HOUR_UNKNOWN, pinia);
+    await chooseLuck(scope, 'childhood');
+    expect(listedYears(scope).at(-1)).toBe(2002);
+    await chooseLuck(scope, '1');
+    expect(listedYears(scope)[0]).toBe(2002);
+    await chooseLuck(scope, '10');
+    expect(listedYears(scope).at(-1)).toBe(2102);
+  });
+
+  it('選第 3 步後仍到得了流年範圍的第一年與最後一年', async () => {
+    const wrapper = mountViewer();
+    await chooseLuck(wrapper, '3');
+    for (const year of [1990, 2097]) {
+      await chooseYear(wrapper, year);
+      expectText(must(wrapper, '[data-testid="liunian-detail"]'), `${year} 年`);
+    }
+  });
+
+  it('四柱表的大運欄與流年欄跟著選擇', async () => {
+    setToday(2025, 6, 1);
+    const wrapper = mountViewer();
+    // 第 3 步甲申偏財，申藏庚壬戊；2025 乙巳正財，巳藏丙庚戊（日主庚）。
+    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲\|申\|庚.*比肩.*壬.*食神.*戊.*偏印/);
+    expect(luckColumn(wrapper, 'liunian')).toMatch(/^正財\|乙\|巳\|丙.*七殺.*庚.*比肩.*戊.*偏印/);
+    await chooseLuck(wrapper, 'childhood');
+    expect(luckColumn(wrapper, 'dayun')).toBe('童限');
+    expect(luckColumn(wrapper, 'liunian')).toMatch(/^比肩\|庚\|午/);
+    await chooseYear(wrapper, 2025);
+    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲\|申/);
+    await chooseYear(wrapper, 2027);
+    expect(luckColumn(wrapper, 'dayun')).toBe('此年換運');
+  });
+
+  it('選「全部」而該年歸屬未定：大運欄寫「歸屬未定」', async () => {
+    const { scope } = mountCase(SHICHEN_ONLY, pinia);
+    await chooseYear(scope, 2024);
+    expect(luckColumn(scope, 'dayun')).toBe('歸屬未定');
+  });
+});
+
+describe('候選命盤：流年共用、大運各自選擇（T211；R-25）', () => {
+  function mountPair(today: [number, number, number]) {
+    setToday(...today);
+    const wrapper = mountChart(loadFixture(CLOCK_CHANGE_DAY.fixture), pinia);
+    return {
+      before: candidateChart(wrapper, 'before_transition'),
+      after: candidateChart(wrapper, 'after_transition'),
+    };
+  }
+
+  it('同一年在兩張顯示各自的大運', () => {
+    const { before, after } = mountPair([2025, 6, 1]);
+    expect([chosenYear(before), chosenYear(after)]).toEqual(['2025', '2025']);
+    expect([chosenLuck(before), chosenLuck(after)]).toEqual(['3', '4']);
+  });
+
+  it('在一張選大運而換年：另一張跟著換年，清單沒有該年時改為「全部」', async () => {
+    const { before, after } = mountPair([2025, 6, 1]);
+    await chooseLuck(before, '6');
+    // 交接前第 6 步 2053 年起；同一年在交接後不屬第 4 步（2023～2033）。
+    expect([chosenYear(before), chosenYear(after)]).toEqual(['2053', '2053']);
+    expect([chosenLuck(before), chosenLuck(after)]).toEqual(['6', 'all']);
+    expect(luckColumn(after, 'dayun')).toMatch(/此年換運|歸屬未定/);
+  });
+
+  it('另一張的清單仍有該年時，它的大運選擇不變', async () => {
+    const { before, after } = mountPair([2025, 6, 1]);
+    await must(before, 'select[id$="liunian-year"]').setValue('2028');
+    expect(chosenYear(after)).toBe('2028');
+    expect([chosenLuck(before), chosenLuck(after)]).toEqual(['3', '4']);
+  });
+
+  it('該年超出另一張的流年範圍：兩欄寫「這張命盤沒有這一年」', async () => {
+    const { before, after } = mountPair([2025, 6, 1]);
+    // 交接前到 2103 年，交接後只到 2093 年。
+    await chooseYear(before, 2103);
+    expect(chosenLuck(after)).toBe('all');
+    expect(luckColumn(after, 'liunian')).toBe('這張命盤沒有這一年');
+    expectNoText(section(after, 'pillars-title'), '此年換運');
   });
 });

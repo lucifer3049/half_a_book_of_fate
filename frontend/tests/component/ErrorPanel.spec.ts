@@ -28,7 +28,7 @@ const ERRORS = import.meta.glob<ErrorResponse>('../fixtures/errors/*.json', {
 const EXPECTED: Record<string, { title: string; remedy: string }> = {
   CAL_TIMEZONE_MISSING: {
     title: '請選擇出生地時區',
-    remedy: '請在「出生地時區」選擇一個時區。',
+    remedy: '請選擇出生地。找不到時，可在專業設定直接選時區。',
   },
   CAL_TIMEZONE_INVALID: { title: '無法辨識這個時區', remedy: '請從時區清單重新選擇。' },
   CAL_INVALID_DATETIME: { title: '日期或時間不正確', remedy: '請檢查出生年、月、日與時間。' },
@@ -47,7 +47,7 @@ const EXPECTED: Record<string, { title: string; remedy: string }> = {
   },
   CAL_UNKNOWN_RULE_SETTING: {
     title: '無法辨識曆法設定',
-    remedy: '請在進階設定重新選擇曆法設定。',
+    remedy: '請在專業設定重新選擇曆法設定。',
   },
   CAL_LONGITUDE_REQUIRED: {
     title: '採用真太陽時需要經度',
@@ -64,7 +64,7 @@ const EXPECTED: Record<string, { title: string; remedy: string }> = {
   BAZI_GENDER_INVALID: { title: '性別不正確', remedy: '請重新選擇性別。' },
   BAZI_UNKNOWN_RULE_SETTING: {
     title: '無法辨識流派設定',
-    remedy: '請在進階設定重新選擇流派設定。',
+    remedy: '請在專業設定重新選擇流派設定。',
   },
   BAZI_RATE_LIMITED: { title: '排盤請求太頻繁', remedy: '請稍後再試。' },
 };

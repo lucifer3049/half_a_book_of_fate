@@ -6,7 +6,7 @@
  *   `Record<代碼型別, string>` 檢查，執行期另以 TypeScript 解析產生檔逐一比對。
  * - 17 個錯誤碼（002 端點 16 碼＋`CAL_RATE_LIMITED`）各有說明、修正方式與對應欄位；
  *   `API_*` 與未知代碼顯示通用說明。
- * - `bazi_affected_fields` 的 38 項 pointer（data-model §2.26.2）各有繁中標籤。
+ * - `bazi_affected_fields` 的 41 項 pointer（data-model §2.26.2）各有繁中標籤。
  *
  * 預期值來源：spec FR-050、FR-058、FR-064～FR-066、US4 #7、#11；data-model §1.1、
  * §1.3、§1.4、§1.6、§1.8、§1.9、§1.17、§2.26.2。字面量抄自上述文件，不由被測程式推算。
@@ -138,7 +138,7 @@ const UI_ERROR_CODES = [
   'BAZI_RATE_LIMITED',
 ] as const;
 
-// data-model §2.26.2，依編號 1～38。
+// data-model §2.26.2，依編號 1～41。
 const POINTERS_2_26_2 = [
   '/pillars/year',
   '/pillars/year/stem_ten_god',
@@ -178,6 +178,9 @@ const POINTERS_2_26_2 = [
   '/dayun/steps',
   '/dayun/end_boundary',
   '/liunian',
+  '/auxiliary_pillars/tai_yuan',
+  '/auxiliary_pillars/tai_xi',
+  '/auxiliary_pillars/palaces',
 ] as const;
 
 /** 先斷言存在再取用，未實作時以斷言失敗呈現。 */
@@ -493,13 +496,19 @@ describe('錯誤碼（FR-066、US4 #7）', () => {
 });
 
 describe('受影響欄位 pointer（data-model §2.26.2）', () => {
-  it('38 項 pointer 依固定次序', () => {
+  it('41 項 pointer 依固定次序', () => {
     expect(AFFECTED_FIELD_POINTERS).toEqual(POINTERS_2_26_2);
   });
 
   it.each(POINTERS_2_26_2)('%s 有繁中標籤', (pointer) => {
     expect(AFFECTED_FIELD_LABELS[pointer] ?? '').toMatch(CJK);
     expect(pointerLabel(pointer)).toBe(AFFECTED_FIELD_LABELS[pointer]);
+  });
+
+  it('輔助干支的 pointer 寫出項目名稱（FR-005、FR-073）', () => {
+    expect(pointerLabel('/auxiliary_pillars/tai_yuan')).toBe('胎元');
+    expect(pointerLabel('/auxiliary_pillars/tai_xi')).toBe('胎息');
+    expect(pointerLabel('/auxiliary_pillars/palaces')).toBe('命宮與身宮');
   });
 
   it('子欄位 pointer 的標籤不寫成整柱干支改變', () => {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 出生資料摘要（tasks T129、T149；FR-055、FR-058、FR-060、FR-067）。
+ * 基本資料（tasks T129、T149、T219；FR-055、FR-058、FR-060、FR-067、FR-073、FR-074）。
  * 僅呈現後端回應的曆法層結果與造別，不做任何曆法或命盤推算。可能時段依後端給的偏移
- * 改寫成出生地時間；無法判定的欄位寫明原因。
+ * 改寫成出生地時間；無法判定的欄位寫明原因。沒有開啟校正時不提太陽時間。`facts` 插槽接在
+ * 同一組項目之後，預設插槽接在下方，放依命盤而異的內容。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -139,7 +140,7 @@ const trueSolarTimeDisplay = computed(() => {
 <template>
   <section class="panel birth-summary" aria-labelledby="birth-summary-title">
     <div class="panel-head">
-      <h2 id="birth-summary-title">出生資料摘要</h2>
+      <h2 id="birth-summary-title">基本資料</h2>
       <span>
         {{ INPUT_CALENDAR_LABELS[calendar.input_calendar] }}・{{
           DATA_QUALITY_GRADE_LABELS[calendar.data_quality_grade]
@@ -194,7 +195,7 @@ const trueSolarTimeDisplay = computed(() => {
         </dd>
       </div>
 
-      <div>
+      <div v-if="calendar.settings_applied.true_solar_time === 'on'">
         <dt>真太陽時</dt>
         <dd>{{ trueSolarTimeDisplay }}</dd>
       </div>
@@ -203,7 +204,9 @@ const trueSolarTimeDisplay = computed(() => {
         <dt>造別</dt>
         <dd>{{ GENDER_LABELS[gender] }}</dd>
       </div>
+      <slot name="facts" />
     </dl>
+    <slot />
   </section>
 </template>
 

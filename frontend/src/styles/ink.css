@@ -340,6 +340,22 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* Secondary action inside a sentence or note */
+.text-button {
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--jade);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--jade);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.text-button:hover {
+  background: var(--highlight-bg);
+}
+
 /* Birth form */
 .birth {
   background: var(--panel);
@@ -552,6 +568,94 @@ button:disabled {
   margin: 2px 0 0;
   font: 600 15px / 1.5 var(--serif);
   color: var(--heading);
+}
+
+/* Pills listing the chart fields a notice affects */
+.field-tags {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.field-tags li {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+}
+
+/* Disclosure titles inside the chart */
+.mod-main summary {
+  width: fit-content;
+  min-height: 32px;
+  cursor: pointer;
+  font: 600 15px / 32px var(--serif);
+  color: var(--ink);
+}
+
+/* Auxiliary pillar cards */
+.aux-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.aux-card h3 {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.aux-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.aux-value b {
+  font: 600 24px / 1.3 var(--serif);
+  color: var(--heading);
+}
+
+.aux-value small {
+  font-size: 13px;
+  color: var(--body);
+}
+
+.aux-description {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  text-align: left;
+}
+
+/* Collapsed reference data below the chart */
+.advanced-data {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 4px;
+}
+
+.advanced-data > summary {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  line-height: 44px;
+  color: var(--heading);
+}
+
+.advanced-data__body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 12px 0;
 }
 
 /* Table container scroll (prevents page horizontal overflow at 360px) */

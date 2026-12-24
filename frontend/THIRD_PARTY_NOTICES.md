@@ -51,3 +51,7 @@ SPDX-License-Identifier: Unicode-3.0
 ## tzdb（公有領域）
 
 時區所屬的國家或地區取自 IANA Time Zone Database 2026b 的 `zone.tab`（公有領域，無須授權聲明）。
+
+## GeoNames（CC BY 4.0）
+
+`src/data/places.ts` 的縣市代表經度取自 GeoNames（https://www.geonames.org/ ）的 `TW.zip`（https://download.geonames.org/export/dump/TW.zip ，2026-12-24 取得），依創用 CC 姓名標示 4.0 國際（https://creativecommons.org/licenses/by/4.0/ ）授權使用。改動：只取 22 個縣市政府所在地的經度，並捨入到小數 2 位；名稱改用現行縣市名，「臺」寫作「台」。頁面在專業設定的經度欄下標示出處。

@@ -52,7 +52,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     });
 
     const text = wrapper.text();
-    expect(text).toContain('出生資料摘要');
+    expect(text).toContain('基本資料');
     expect(text).toContain('1990-05-15');
     expect(text).toContain('10:30');
     expect(text).toContain('+08:00');
@@ -68,7 +68,9 @@ describe('BirthSummary (T114 / FR-058)', () => {
     expect(text).toContain('立夏');
     expect(text).toContain('芒種');
     expect(text).toContain('小滿');
-    expect(text).toContain('不採用真太陽時');
+    // FR-073：沒有開啟校正時，專業設定與進階資料以外不提真太陽時。
+    expect(text).not.toContain('真太陽時');
+    expect(text).not.toContain('太陽時間');
     expect(text).toContain('男（乾造）');
     expect(text).toContain('資料等級 A（精確時刻）');
 

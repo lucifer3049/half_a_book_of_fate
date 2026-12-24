@@ -1,7 +1,7 @@
 /**
  * 響應式版面（tasks T121、T147、T149、T161；FR-068；SC-018；US4 #9、US5 #8）。
- * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含 10 步大運與流年明細）、部分命盤與
- * 候選命盤（含 10 步大運與歸屬未定段）、錯誤畫面都沒有整頁水平捲動；除了自身可水平捲動的
+ * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
+ * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
  * 候選命盤與未定段的兩種可能：1280 px 左右並列、360 px 依序排列（約定 §6）。
  * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
@@ -19,7 +19,9 @@ import {
   CHART_TIMEOUT,
   candidateChart,
   chartView,
+  chooseYear,
   errorPanel,
+  expandAll,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
@@ -73,6 +75,12 @@ async function layoutReport(page: Page): Promise<LayoutReport> {
 }
 
 async function expectNoHorizontalOverflow(page: Page, state: string): Promise<void> {
+  await expectWithinViewport(page, `${state}（收合）`);
+  await expandAll(page);
+  await expectWithinViewport(page, `${state}（展開）`);
+}
+
+async function expectWithinViewport(page: Page, state: string): Promise<void> {
   const report = await layoutReport(page);
   expect(report.pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(
     report.viewportWidth,
@@ -92,12 +100,11 @@ for (const width of [360, 1280]) {
       await expectNoHorizontalOverflow(page, '表單錯誤');
     });
 
-    test('完整命盤（10 步大運與流年明細）', async ({ page }) => {
+    test('完整命盤（大運與流年明細）', async ({ page }) => {
       await openBaziPage(page);
       await fillBirthForm(page, CASE_18_1);
       await submitAndWaitForChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
-      await page.getByLabel('選擇流年').selectOption('1994');
+      await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
       await expectNoHorizontalOverflow(page, '完整命盤');
       // 寬表格只在自身容器內捲動，容器本身可用（寬度不為 0）。
@@ -211,15 +218,15 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
 
 /** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
 const SECTION_TITLE_IDS = [
+  'chart-basics-title',
   'pillars-title',
-  'day-master-roots-title',
-  'ten-god-counts-title',
-  'five-elements-title',
-  'relations-title',
-  'shensha-title',
-  'geju-title',
+  'auxiliary-title',
   'dayun-title',
   'liunian-title',
+  'five-elements-title',
+  'ten-god-counts-title',
+  'relations-title',
+  'geju-title',
 ];
 
 /** 1280 px：同名區塊上緣對齊；捲動時兩個頁內連結留在頂端，各在自己那一欄的上方。 */
@@ -269,10 +276,9 @@ for (const { width, expectArranged, expectOriented } of [
   test.describe(`${width} px（T147）`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('部分命盤（10 步大運與有歸屬未定段的 2002 年）', async ({ page }) => {
+    test('部分命盤（有歸屬未定段的 2002 年）', async ({ page }) => {
       await showPartialChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
-      await page.getByLabel('選擇流年').selectOption('2002');
+      await chooseYear(page, '2002');
       const options = page.getByTestId('segment-option');
       await expect(options).toHaveCount(2);
       await expectArranged(options.nth(0), options.nth(1));
@@ -281,12 +287,11 @@ for (const { width, expectArranged, expectOriented } of [
       await expectTablesFit(page, width);
     });
 
-    test('US5 #8：候選命盤（10 步大運與兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
+    test('US5 #8：候選命盤（兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
       await showCandidateCharts(page);
       const before = candidateChart(page, 'before_transition');
       const after = candidateChart(page, 'after_transition');
-      await before.getByRole('radio', { name: '10 步' }).check();
-      await before.getByLabel('選擇流年').selectOption('2033');
+      await chooseYear(before, '2033');
       await expect(page.getByTestId('segment-option')).toHaveCount(4);
       await expectNoHorizontalOverflow(page, '候選命盤');
       await expectPillarsFit(page, 2);
@@ -321,7 +326,6 @@ test.describe('1280 px 最寬的大運表（T149）', () => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_HOUR_UNKNOWN, ...date, gender: 'female' });
       await submitAndWaitForChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
       await expectFitsWithoutScrolling(page, 'dayun-title');
     });
   }
@@ -394,7 +398,7 @@ for (const width of [360, 1280]) {
       await fillBirthForm(page, CASE_YEAR_BOUNDARY);
       await submitAndWaitForChart(page);
       await openAdvancedSettings(page);
-      await expect(page.locator('#year-boundary-title')).toBeVisible();
+      await expect(page.getByTestId('year-boundary')).toBeVisible();
       await expectNoHorizontalOverflow(page, '展開流派設定');
 
       const lastSetting = page.locator('#bazi-tiande-zhongyue');

@@ -39,7 +39,6 @@ import {
   pillarCells,
   pillarChars,
   section,
-  showTenSteps,
   squash,
   type ChartCase,
   type Scope,
@@ -167,7 +166,7 @@ describe('Undetermined：以路徑查原因', () => {
     // 鍵取自對照表（labels.spec.ts 已驗與契約列舉一致）；只比對文字的形式。
     const reasons = Object.keys(UNDETERMINED_REASON_LABELS) as Reason[];
     const upstreams = Object.keys(LIMITATION_LABELS) as NonNullable<Upstream>[];
-    expect(reasons).toHaveLength(8);
+    expect(reasons).toHaveLength(9);
     expect(upstreams).toHaveLength(8);
     const zh = '[\\p{Script=Han}\\d，「」]+';
     const inline = new RegExp(`^大運無法判定（${zh}）$`, 'u');
@@ -198,6 +197,7 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     day_master_roots: 'day-master-roots-title',
     ten_god_counts: 'ten-god-counts-title',
     geju: 'geju-title',
+    auxiliary_pillars: 'auxiliary-title',
     dayun: 'dayun-title',
     liunian: 'liunian-title',
   };
@@ -216,6 +216,13 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     return path.replace(/\/\d+\/ten_god$/, '');
   }
 
+  /** 從格與化氣判定在進階資料自成一個區塊（FR-074）。 */
+  function titleIdOf(path: string): string {
+    return /^\/geju\/(cong|huaqi)_evaluations/.test(path)
+      ? 'geju-evaluations-title'
+      : TITLE_IDS[path.split('/')[1]!]!;
+  }
+
   function requiredTexts({ path, reason, upstream_code }: UndeterminedField): string[] {
     const upstream = UPSTREAM_TEXT.get(upstream_code);
     if (!upstream) throw new Error(`unexpected upstream code ${upstream_code}`);
@@ -226,7 +233,7 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
   /** 沒有在所屬區塊寫出原因的欄位；同一路徑出現多次時每一處都要寫。 */
   function unexplained(scope: Scope, fields: readonly UndeterminedField[]): string[] {
     const isExplained = (item: UndeterminedField): boolean => {
-      const titleId = TITLE_IDS[item.path.split('/')[1]!];
+      const titleId = titleIdOf(item.path);
       const shown = scope.findAll(
         `section[aria-labelledby$="${titleId}"] [data-undetermined="${displayPath(item.path)}"]`,
       );
@@ -239,9 +246,8 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     return fields.filter((item) => !isExplained(item)).map((item) => item.path);
   }
 
-  it.each(PARTIAL_CASES)('$title：流年以外的每一筆', async (testCase) => {
+  it.each(PARTIAL_CASES)('$title：流年以外的每一筆', (testCase) => {
     const { scope, chart } = mountCase(testCase, pinia);
-    if (chart.dayun) await showTenSteps(scope);
     const fields = chart.undetermined_fields.filter(
       ({ path }) =>
         !/^\/liunian\/\d+\//.test(path) &&
@@ -291,15 +297,15 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     expect(missing).toEqual([]);
   });
 
-  it.each(PARTIAL_CASES)('$title：值為 null 的格子不留空白，也不只寫「—」', async (testCase) => {
-    const { scope, chart } = mountCase(testCase, pinia);
-    if (chart.dayun) await showTenSteps(scope);
-    // 空亡列的「—」表示已判定而未落空（另在四柱表核對）；童限列的「—」是不適用。
+  it.each(PARTIAL_CASES)('$title：值為 null 的格子不留空白，也不只寫「—」', (testCase) => {
+    const { scope } = mountCase(testCase, pinia);
+    // 空亡列、神煞列的「—」表示已判定而沒有（另在四柱表核對）；童限列的「—」是不適用；
+    // 大運、流年兩欄的「—」是後端不提供（契約 ui-simplified-page §3）。
     const pillarRows = section(scope, 'pillars-title')
       .findAll('tbody tr')
-      .filter((row) => row.find('th').text() !== '空亡');
+      .filter((row) => !['空亡', '神煞'].includes(row.find('th').text()));
     const cells = [
-      ...pillarRows.flatMap((row) => row.findAll('td')),
+      ...pillarRows.flatMap((row) => row.findAll('td:not([data-luck])')),
       ...scope.findAll('tr[data-step] td'),
       ...scope.findAll('[data-testid="liunian-detail"] dd'),
     ];
@@ -315,14 +321,16 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
       for (const { titleId } of CHART_SECTIONS) {
         const text = section(scope, titleId).text();
         expect(text).not.toMatch(/[A-Z]{2,}_[A-Z]/);
-        expect(text).not.toMatch(/\/(pillars|void|day_master|ten_god_counts|geju|dayun|liunian)/);
+        expect(text).not.toMatch(
+          /\/(pillars|void|day_master|ten_god_counts|geju|dayun|liunian|auxiliary_pillars)/,
+        );
       }
     },
   );
 });
 
 describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', () => {
-  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '納音', '空亡'];
+  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '納音', '空亡', '神煞'];
   const DATE = '無法判定（夏令時間使日期不唯一）';
   const HOUR = '無法判定（時辰不詳）';
 
@@ -537,7 +545,7 @@ describe('格局判定的原因寫在該筆、該項之內（FR-037、FR-060）'
     const { scope } = mountCase(HOUR_UNKNOWN, pinia, (chart) => {
       for (const row of chart.geju!.cong_evaluations) row.is_yin_stem_following_trend = value;
     });
-    const geju = section(scope, 'geju-title');
+    const geju = section(scope, 'geju-evaluations-title');
     expect(geju.findAll('[data-testid="cong-evaluation"]')).toHaveLength(2);
     expectNoText(geju, '陰干從勢');
   });

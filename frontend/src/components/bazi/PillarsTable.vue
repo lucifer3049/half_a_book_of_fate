@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * 四柱表（tasks T129、T149；FR-037、FR-055、FR-058、FR-060、FR-067、FR-068）。
+ * 四柱表（tasks T129、T149、T220；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、FR-068、
+ * FR-074；contracts/ui-simplified-page.md §3）。
  * 僅做代碼對照與排版，具備欄列標頭（th scope）。無法判定的柱合併成一格留白並寫原因，
  * 不顯示假設的干支；容器窄時縮小欄寬與字，四柱不必捲動就能全部看到。
+ * 神煞名稱列在最後一列；大運、流年兩欄可以關掉，後端沒有提供的格子寫「—」。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -11,8 +13,12 @@ import {
   NAYIN_LABELS,
   PILLAR_POSITION_LABELS,
   QI_POSITION_LABELS,
+  SHENSHA_LABELS,
+  SHENSHA_NEUTRAL_NOTE,
   STEM_TEN_GOD_LABELS,
   TEN_GOD_LABELS,
+  XUN_LABELS,
+  XUN_ORDER,
   YIN_YANG_LABELS,
   branchName,
   elementName,
@@ -21,6 +27,7 @@ import {
   stemName,
 } from '../../labels';
 import { useChartScope } from './chartScope';
+import type { LuckColumn } from './luckSelection';
 import Undetermined from './Undetermined.vue';
 
 type PillarPosition = components['schemas']['PillarPosition'];
@@ -28,6 +35,8 @@ type PillarDetail = components['schemas']['PillarDetail'];
 type VoidResult = components['schemas']['VoidResult'];
 type XunVoid = components['schemas']['XunVoid'];
 type Xun = keyof VoidResult;
+type ShenshaResult = components['schemas']['ShenshaResult'];
+type ShenshaSet = components['schemas']['ShenshaSet'];
 
 export interface PillarsTableProps {
   pillars: components['schemas']['Pillars'];
@@ -35,6 +44,9 @@ export interface PillarsTableProps {
   dayMaster?: components['schemas']['DayMaster'] | null | undefined;
   partialBasis?: readonly components['schemas']['PartialBasis'][];
   undeterminedFields?: readonly components['schemas']['UndeterminedField'][];
+  shensha?: ShenshaResult | null;
+  /** 大運與流年兩欄；無法判定時是空清單，連開關也不顯示。 */
+  luckColumns?: readonly LuckColumn[];
 }
 
 const props = withDefaults(defineProps<PillarsTableProps>(), {
@@ -42,15 +54,27 @@ const props = withDefaults(defineProps<PillarsTableProps>(), {
   dayMaster: null,
   partialBasis: () => [],
   undeterminedFields: () => [],
+  shensha: null,
+  luckColumns: () => [],
 });
+const showLuckColumns = defineModel<boolean>('showLuckColumns', { default: true });
 const scope = useChartScope();
 
 const PILLAR_ORDER: readonly PillarPosition[] = ['year', 'month', 'day', 'hour'];
-/** 合併格涵蓋的資料列：十神、天干、地支、藏干、長生、納音、空亡。 */
-const DATA_ROW_COUNT = 7;
+const LUCK_HEADINGS: Readonly<Record<LuckColumn['column'], string>> = {
+  dayun: '大運',
+  liunian: '流年',
+};
+const SHENSHA_SETS: readonly ShenshaSet[] = ['core', 'extended'];
 
-const XUN_ORDER: readonly Xun[] = ['day_xun', 'year_xun'];
-const XUN_LABELS: Readonly<Record<Xun, string>> = { day_xun: '日旬', year_xun: '年旬' };
+/** 合併格涵蓋的資料列：十神、天干、地支、藏干、長生、納音、空亡，以及有給時的神煞。 */
+const dataRowCount = computed(() => (props.shensha ? 8 : 7));
+
+const shownLuckColumns = computed(() => (showLuckColumns.value ? props.luckColumns : []));
+/** 有干支的欄；只有說明文字的欄在第一列已合併成一格。 */
+const ganzhiLuckColumns = computed(() =>
+  shownLuckColumns.value.flatMap((item) => (item.message === null ? [item] : [])),
+);
 
 /** 可判定的柱。無法判定的柱在第一列已合併成一格，其餘各列不再有它的格子。 */
 const knownPillars = computed(() =>
@@ -66,6 +90,30 @@ const missing = computed(() => missingPillars(props.partialBasis));
 function notableXuns(pillar: PillarDetail): Xun[] {
   return XUN_ORDER.filter((xun) => pillar.in_void[xun] !== false);
 }
+
+interface ShenshaLine {
+  readonly set: ShenshaSet;
+  readonly names: readonly string[];
+}
+
+/** 一柱命中的神煞名稱，核心集與擴充集各一行；同一項有多個依據時只寫一次。 */
+function shenshaLines(position: PillarPosition): ShenshaLine[] {
+  const hits = props.shensha?.hits.filter((hit) => hit.position === position) ?? [];
+  return SHENSHA_SETS.flatMap((set) => {
+    const names = hits
+      .filter((hit) => hit.set === set)
+      .map((hit) => SHENSHA_LABELS[hit.code] + (hit.is_day_stem_hit ? '（日上見）' : ''));
+    return names.length > 0 ? [{ set, names: [...new Set(names)] }] : [];
+  });
+}
+
+const selfSeatText = computed(() => {
+  const flags = props.shensha?.self_seat_flags ?? [];
+  const texts = flags.map(
+    (flag) => `${SHENSHA_LABELS[flag.code]}（${PILLAR_POSITION_LABELS[flag.basis_position]}）`,
+  );
+  return [...new Set(texts)].join('、');
+});
 
 function formatXunVoid(xun: XunVoid): string {
   const branches = xun.void_branches.map(branchName).join('、');
@@ -110,13 +158,16 @@ function formatXunVoid(xun: XunVoid): string {
             >
               {{ PILLAR_POSITION_LABELS[pos] }}
             </th>
+            <th v-for="{ column } in shownLuckColumns" :key="column" scope="col" class="is-luck">
+              {{ LUCK_HEADINGS[column] }}
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">十神</th>
             <template v-for="pos in PILLAR_ORDER" :key="pos">
-              <td v-if="!pillars[pos]" class="is-blank" :rowspan="DATA_ROW_COUNT">
+              <td v-if="!pillars[pos]" class="is-blank" :rowspan="dataRowCount">
                 <Undetermined
                   class="blank-slip"
                   :fields="undeterminedFields"
@@ -138,6 +189,25 @@ function formatXunVoid(xun: XunVoid): string {
                 />
               </td>
             </template>
+            <template v-for="luck in shownLuckColumns" :key="luck.column">
+              <td
+                v-if="luck.message !== null"
+                class="is-message"
+                :data-luck="luck.column"
+                :rowspan="dataRowCount"
+              >
+                <span class="message-slip">{{ luck.message }}</span>
+              </td>
+              <td v-else class="is-luck" :data-luck="luck.column">
+                <template v-if="luck.stemTenGod">{{ TEN_GOD_LABELS[luck.stemTenGod] }}</template>
+                <Undetermined
+                  v-else
+                  class="cell-note"
+                  :fields="undeterminedFields"
+                  :path="luck.stemPath"
+                />
+              </td>
+            </template>
           </tr>
 
           <tr>
@@ -151,6 +221,14 @@ function formatXunVoid(xun: XunVoid): string {
               <span :class="['elem-badge', 'e' + pillar.stem_element]">
                 {{ YIN_YANG_LABELS[pillar.stem_yin_yang] }}{{ elementName(pillar.stem_element) }}
               </span>
+            </td>
+            <td
+              v-for="luck in ganzhiLuckColumns"
+              :key="luck.column"
+              class="is-luck"
+              :data-luck="luck.column"
+            >
+              <span class="ganzhi-char">{{ stemName(luck.ganzhi.stem) }}</span>
             </td>
           </tr>
 
@@ -166,6 +244,14 @@ function formatXunVoid(xun: XunVoid): string {
                 {{ YIN_YANG_LABELS[pillar.branch_yin_yang]
                 }}{{ elementName(pillar.branch_element) }}
               </span>
+            </td>
+            <td
+              v-for="luck in ganzhiLuckColumns"
+              :key="luck.column"
+              class="is-luck"
+              :data-luck="luck.column"
+            >
+              <span class="ganzhi-char">{{ branchName(luck.ganzhi.branch) }}</span>
             </td>
           </tr>
 
@@ -201,6 +287,30 @@ function formatXunVoid(xun: XunVoid): string {
                 subject="十神"
               />
             </td>
+            <td
+              v-for="luck in ganzhiLuckColumns"
+              :key="luck.column"
+              class="is-luck"
+              :data-luck="luck.column"
+            >
+              <ul class="hidden-list">
+                <li v-for="hidden in luck.hiddenStems" :key="hidden.stem" class="hidden-item">
+                  <span :class="['hidden-stem', 'e' + hidden.element]">
+                    {{ stemName(hidden.stem) }}{{ elementName(hidden.element) }}
+                  </span>
+                  <span v-if="hidden.ten_god" class="hidden-god">
+                    {{ TEN_GOD_LABELS[hidden.ten_god] }}
+                  </span>
+                </li>
+              </ul>
+              <Undetermined
+                v-if="luck.hiddenStems.some((hidden) => !hidden.ten_god)"
+                class="cell-note hidden-note"
+                :fields="undeterminedFields"
+                :path="luck.hiddenPath"
+                subject="十神"
+              />
+            </td>
           </tr>
 
           <tr>
@@ -220,6 +330,14 @@ function formatXunVoid(xun: XunVoid): string {
                 :path="`/pillars/${pos}/growth_stage`"
               />
             </td>
+            <td
+              v-for="{ column } in ganzhiLuckColumns"
+              :key="column"
+              class="is-luck"
+              :data-luck="column"
+            >
+              <span role="img" aria-label="不列">—</span>
+            </td>
           </tr>
 
           <tr>
@@ -233,6 +351,14 @@ function formatXunVoid(xun: XunVoid): string {
               <span :class="['elem-badge', 'e' + pillar.nayin.element]">
                 {{ elementName(pillar.nayin.element) }}
               </span>
+            </td>
+            <td
+              v-for="{ column } in ganzhiLuckColumns"
+              :key="column"
+              class="is-luck"
+              :data-luck="column"
+            >
+              <span role="img" aria-label="不列">—</span>
             </td>
           </tr>
 
@@ -256,9 +382,51 @@ function formatXunVoid(xun: XunVoid): string {
               </template>
               <template v-if="notableXuns(pillar).length === 0">—</template>
             </td>
+            <td
+              v-for="{ column } in ganzhiLuckColumns"
+              :key="column"
+              class="is-luck"
+              :data-luck="column"
+            >
+              <span role="img" aria-label="不列">—</span>
+            </td>
+          </tr>
+
+          <tr v-if="shensha">
+            <th scope="row">神煞</th>
+            <td v-for="{ pos } in knownPillars" :key="pos" :class="{ 'is-day': pos === 'day' }">
+              <p
+                v-for="line in shenshaLines(pos)"
+                :key="line.set"
+                class="shensha-line"
+                :data-shensha-set="line.set"
+              >
+                <span v-if="line.set === 'extended'">擴充</span>
+                <span v-for="name in line.names" :key="name">{{ name }}</span>
+              </p>
+              <template v-if="shenshaLines(pos).length === 0">—</template>
+            </td>
+            <td
+              v-for="{ column } in ganzhiLuckColumns"
+              :key="column"
+              class="is-luck"
+              :data-luck="column"
+            >
+              <span role="img" aria-label="不列">—</span>
+            </td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <label v-if="luckColumns.length > 0" class="check luck-toggle">
+      <input v-model="showLuckColumns" type="checkbox" />
+      <span>顯示大運與流年</span>
+    </label>
+
+    <div v-if="shensha" class="foot wrap-by-clause">
+      <p v-if="selfSeatText" data-testid="self-seat-line">自坐（不算命中）：{{ selfSeatText }}</p>
+      <p data-testid="shensha-neutral-note">神煞：{{ SHENSHA_NEUTRAL_NOTE }}。</p>
     </div>
 
     <div v-if="voidResult" class="foot wrap-by-clause">
@@ -355,6 +523,43 @@ function formatXunVoid(xun: XunVoid): string {
   color: var(--ink);
 }
 
+.pillars-table :is(thead th, tbody td).is-luck {
+  background: var(--tag-bg);
+}
+
+.pillars-table td.is-message {
+  background: var(--tag-bg);
+  vertical-align: middle;
+}
+
+/* 整欄只有一句話時直排，像留白處的題籤。 */
+.message-slip {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  font: 600 15px / 1.4 var(--serif);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.shensha-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.shensha-line + .shensha-line {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.luck-toggle {
+  width: fit-content;
+  margin-top: 10px;
+}
+
 .cell-note {
   display: block;
   font-size: 13px;
@@ -443,13 +648,23 @@ td:has(.cell-note) > .void-separator {
     padding: 8px 3px;
   }
 
+  .pillars-table thead th {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .seal-mini {
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
+
   .pillars-table thead th:first-child {
-    width: 38px;
+    width: 34px;
     font-size: 13px;
   }
 
   .pillars-table thead th.is-blank {
-    width: 44px;
+    width: 42px;
   }
 
   .pillars-table tbody th {
@@ -462,8 +677,18 @@ td:has(.cell-note) > .void-separator {
     font-size: 12.5px;
   }
 
-  /* 氣位名稱只在括號與空格處換行。 */
+  .blank-slip {
+    padding-inline: 2px;
+  }
+
+  .pillars-table td:has(.hidden-list) {
+    padding-inline: 2px;
+  }
+
+  /* 氣位名稱只在括號與空格處換行；全形括號外側的空白可以伸進格子的內距。 */
   .hidden-qi {
+    margin-inline: -3px;
+    font-size: 11px;
     word-break: keep-all;
   }
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * 流年檢視（tasks T132、T149；FR-035、FR-058、FR-060、FR-062；US3 #7、#11–#14；US4 #3；
+ * 流年檢視（tasks T132、T149、T220；FR-035、FR-058、FR-060、FR-062；US3 #7、#11–#14；US4 #3；
  * US5 #1、#6）。
- * 選擇後端流年範圍內任一年，顯示干支、十神、所屬大運分段（起訖時刻與歸屬）與事件；
+ * 年份清單由選擇的大運限定（`selectableYears`），選「全部」時是後端的整個流年範圍。
+ * 選擇其中一年，顯示干支、十神、所屬大運分段（起訖時刻與歸屬）與事件；
  * 與原局的事件整年另列一次。天剋地沖的「歲剋日」「日剋歲」是不同的事件項目。
  * 交運時刻只知範圍時，歸屬未定的一段並列兩種可能，不標示哪一個較可能。
- * 依裝置日期預選當年只影響顯示，不送出請求；不呈現吉凶、喜忌或斷言。
+ * 選擇只影響顯示，不送出請求；不呈現吉凶、喜忌或斷言。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -42,8 +43,8 @@ export interface LiunianViewerProps {
   dayunSteps: readonly DayunStep[];
   partialBasis?: readonly components['schemas']['PartialBasis'][];
   undeterminedFields?: readonly components['schemas']['UndeterminedField'][];
-  /** 年份已由外層預選：兩張候選命盤共用一個年份，各自預選會互相改掉。 */
-  yearPreselected?: boolean;
+  /** 選擇的大運之下的年份。 */
+  selectableYears: readonly number[];
 }
 
 const props = withDefaults(defineProps<LiunianViewerProps>(), {
@@ -53,9 +54,9 @@ const props = withDefaults(defineProps<LiunianViewerProps>(), {
 const prefs = useViewPrefsStore();
 const scope = useChartScope();
 
-if (props.liunian && !props.yearPreselected) {
-  prefs.preselectLiunianYear(props.liunian.map((entry) => entry.year));
-}
+const selectableEntries = computed(
+  () => props.liunian?.filter(({ year }) => props.selectableYears.includes(year)) ?? [],
+);
 
 /** 選定年份在清單的索引，也是 `undetermined_fields` 路徑的索引；不在這張命盤的範圍時為 -1。 */
 const selectedIndex = computed(
@@ -128,7 +129,7 @@ function attributionName(attribution: Attribution): string {
         <label :for="scope.id('liunian-year')">選擇流年</label>
         <select :id="scope.id('liunian-year')" v-model="selectedYear">
           <option v-if="!selected" value="" disabled>請選擇流年</option>
-          <option v-for="entry in liunian" :key="entry.year" :value="String(entry.year)">
+          <option v-for="entry in selectableEntries" :key="entry.year" :value="String(entry.year)">
             {{ entry.year }}（{{ ganzhiName(entry.ganzhi) }}）
           </option>
         </select>

@@ -1,6 +1,7 @@
 /**
  * US5 元件測試共用輔助（tasks T146）：載入 fixture、以 ChartView 掛載整張命盤、取得各張命盤與
  * 各區塊的範圍。不計算命盤；預期值一律寫在各測試檔。
+ * 區塊次序與收合依 contracts/ui-simplified-page.md §3（第十六輪）。
  */
 import { mount, type DOMWrapper } from '@vue/test-utils';
 import type { Pinia } from 'pinia';
@@ -78,18 +79,28 @@ export const PARTIAL_CASES: readonly ChartCase[] = [
   MONTH_PILLAR_ONLY,
 ];
 
-/** 每張命盤的區塊，依閱讀次序（FR-058）。 */
-export const CHART_SECTIONS = [
+/** 每張命盤直接顯示的區塊，依閱讀次序（FR-058、FR-074）。 */
+export const VISIBLE_SECTIONS = [
   { titleId: 'pillars-title', heading: '四柱' },
-  { titleId: 'day-master-roots-title', heading: '日主與通根' },
-  { titleId: 'ten-god-counts-title', heading: '十神計數' },
-  { titleId: 'five-elements-title', heading: '五行分佈' },
-  { titleId: 'relations-title', heading: '干支關係與伏吟' },
-  { titleId: 'shensha-title', heading: '神煞' },
-  { titleId: 'geju-title', heading: '格局名稱與候選' },
+  { titleId: 'auxiliary-title', heading: '胎元、胎息、命宮、身宮' },
   { titleId: 'dayun-title', heading: '大運' },
   { titleId: 'liunian-title', heading: '流年' },
+  { titleId: 'five-elements-title', heading: '五行分佈' },
+  { titleId: 'ten-god-counts-title', heading: '十神計數' },
+  { titleId: 'relations-title', heading: '干支關係與伏吟' },
+  { titleId: 'geju-title', heading: '格局名稱與候選' },
 ] as const;
+
+/** 收在「進階資料」的區塊，依閱讀次序（FR-074）。 */
+export const ADVANCED_SECTIONS = [
+  { titleId: 'day-master-roots-title', heading: '日主與通根' },
+  { titleId: 'ten-god-status-title', heading: '十神透藏狀態' },
+  { titleId: 'geju-evaluations-title', heading: '從格與化氣判定' },
+  { titleId: 'shensha-title', heading: '神煞' },
+] as const;
+
+/** 每張命盤的全部區塊，依閱讀次序（FR-058）。 */
+export const CHART_SECTIONS = [...VISIBLE_SECTIONS, ...ADVANCED_SECTIONS] as const;
 
 /** FR-059、US4 #4：畫面不得出現的判斷層字樣（與 ChartView.spec.ts 相同）。 */
 export const FORBIDDEN_WORDS = [
@@ -179,12 +190,12 @@ export function factOf(scope: Scope, term: string): DOMWrapper<Element> {
   return must(row!, 'dd');
 }
 
-/** 四柱表中列標頭為 `heading` 的格子（不含列標頭）。 */
+/** 四柱表中列標頭為 `heading` 的四柱格子（不含列標頭與大運、流年兩欄）。 */
 export function pillarCells(scope: Scope, heading: string): DOMWrapper<Element>[] {
   const rows = section(scope, 'pillars-title').findAll('tbody tr');
   const row = rows.find((item) => item.find('th').text() === heading);
   expect(row, `四柱表應有「${heading}」列`).toBeDefined();
-  return row!.findAll('td');
+  return row!.findAll('td:not([data-luck])');
 }
 
 /** 四柱表「天干」或「地支」列依柱位次序的字；缺少的柱不佔字。 */
@@ -221,11 +232,14 @@ export function expectBefore(first: DOMWrapper<Element>, second: DOMWrapper<Elem
   expect(position & Node.DOCUMENT_POSITION_FOLLOWING, '閱讀次序').toBeGreaterThan(0);
 }
 
-export async function showTenSteps(scope: Scope): Promise<void> {
-  await must(scope, 'input[type="radio"][value="10"]').setValue(true);
+/** 大運的選擇：`all`、`childhood` 或步次。 */
+export async function chooseLuck(scope: Scope, luck: string): Promise<void> {
+  await must(section(scope, 'dayun-title'), `input[type="radio"][value="${luck}"]`).setValue(true);
 }
 
+/** 先選「全部」，流年清單才列出範圍內的每一年。 */
 export async function chooseYear(scope: Scope, year: number): Promise<void> {
+  await chooseLuck(scope, 'all');
   await must(scope, 'select[id$="liunian-year"]').setValue(String(year));
 }
 

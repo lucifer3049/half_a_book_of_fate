@@ -596,6 +596,19 @@ export const EVENT_TARGET_KIND_LABELS: Labels<S['EventTargetKind']> = {
   dayun_step: '當步大運',
 };
 
+/** 輔助干支的推算規則（data-model §2.30）。 */
+export const AUXILIARY_PILLAR_RULE_LABELS: Labels<S['AuxiliaryPillarRule']> = {
+  TAI_YUAN_MONTH_STEM1_BRANCH3: '胎元：月干進一位、月支進三位',
+  TAI_XI_DAY_COMBINATION: '胎息：日柱的天干五合與地支六合',
+  MING_GONG_ZHONGQI: '命宮：以中氣換月',
+  SHEN_GONG_MODERN_ZHONGQI: '身宮今法：以中氣換月',
+  SHEN_GONG_CLASSICAL_OPPOSITE: '身宮古法：《淵海子平》，沿用命宮的換月',
+};
+
+/** 空亡的兩種基準，依顯示次序。 */
+export const XUN_ORDER: readonly (keyof S['VoidResult'])[] = ['day_xun', 'year_xun'];
+export const XUN_LABELS: Labels<keyof S['VoidResult']> = { day_xun: '日旬', year_xun: '年旬' };
+
 /** 不可判定原因（data-model §1.15）。 */
 export const UNDETERMINED_REASON_LABELS: Labels<S['UndeterminedReason']> = {
   HOUR_PILLAR_UNDETERMINED: '時柱無法判定',
@@ -606,6 +619,7 @@ export const UNDETERMINED_REASON_LABELS: Labels<S['UndeterminedReason']> = {
   JIAOYUN_INSTANT_NOT_UNIQUE: '交運時刻只知區間',
   DAYUN_END_NOT_UNIQUE: `${TENTH_STEP}的結束時刻只知區間`,
   LICHUN_YEAR_UNDETERMINED: '出生所屬的立春年不唯一',
+  ZHONGQI_WITHIN_WINDOW: '可能時段內遇到中氣交接',
 };
 
 export const PARTIAL_BASIS_LABELS: Labels<S['PartialBasis']> = {
@@ -684,7 +698,7 @@ export const YINBI_GROUP_LABELS: Labels<S['YinbiRoot']['ten_god_group']> = {
 type BaziSettings = S['BaziRuleSettings'];
 type CalendarSettings = S['CalendarRuleSettings'];
 
-/** 設定名稱（版本摘要、進階設定用）。 */
+/** 設定名稱（版本摘要、專業設定用）。 */
 export const BAZI_SETTING_NAMES: Labels<keyof BaziSettings> = {
   earth_growth: '土的長生',
   yangren_method: '羊刃取法（神煞標籤）',
@@ -701,6 +715,8 @@ export const BAZI_SETTING_NAMES: Labels<keyof BaziSettings> = {
   tiande_zhongyue: '天德四仲月取法',
   xiaoyun: '小運',
   fuyin_scope: '伏吟範圍',
+  palace_month_change: '命宮身宮換月',
+  tai_yuan_method: '胎元算法',
 };
 
 export const CALENDAR_SETTING_NAMES: Labels<keyof CalendarSettings> = {
@@ -735,6 +751,8 @@ export const BAZI_SETTING_VALUE_LABELS: {
   tiande_zhongyue: { swap_branch: '換支版', not_taken: '不取天德' },
   xiaoyun: { not_shown: '不顯示' },
   fuyin_scope: { natal_included: '含原局伏吟' },
+  palace_month_change: { zhongqi: '以中氣換月' },
+  tai_yuan_method: { month_pillar: '由月柱推算' },
 };
 
 export const CALENDAR_SETTING_VALUE_LABELS: {
@@ -768,6 +786,7 @@ export const CODE_LABELS: Readonly<Record<string, Readonly<Record<string, string
   'ShichenResult.zi_part': ZI_PART_LABELS,
   'ShichenResult.judgment_basis': JUDGMENT_BASIS_LABELS,
   'LunarDate.table_basis': LUNAR_TABLE_BASIS_LABELS,
+  AuxiliaryPillarRule: AUXILIARY_PILLAR_RULE_LABELS,
   'CandidateSet.condition': TRANSITION_CONDITION_LABELS,
   'BoundaryFlag.code': BOUNDARY_FLAG_LABELS,
   'Limitation.code': LIMITATION_LABELS,
@@ -842,7 +861,7 @@ export const CODE_LABELS: Readonly<Record<string, Readonly<Record<string, string
   'ChartCandidate.condition': TRANSITION_CONDITION_LABELS,
 };
 
-// --- 邊界旗標受影響欄位（data-model §2.26.2：38 項封閉詞彙與固定次序） ---------------
+// --- 邊界旗標受影響欄位（data-model §2.26.2：41 項封閉詞彙與固定次序） ---------------
 
 export const AFFECTED_FIELD_POINTERS = [
   '/pillars/year',
@@ -883,6 +902,9 @@ export const AFFECTED_FIELD_POINTERS = [
   '/dayun/steps',
   '/dayun/end_boundary',
   '/liunian',
+  '/auxiliary_pillars/tai_yuan',
+  '/auxiliary_pillars/tai_xi',
+  '/auxiliary_pillars/palaces',
 ] as const;
 
 export type AffectedFieldPointer = (typeof AFFECTED_FIELD_POINTERS)[number];
@@ -930,6 +952,9 @@ export const AFFECTED_FIELD_LABELS: Labels<AffectedFieldPointer> = {
   '/dayun/steps': '大運各步（部分項目可能受影響）',
   '/dayun/end_boundary': '大運結束界限',
   '/liunian': '流年（部分項目可能受影響）',
+  '/auxiliary_pillars/tai_yuan': '胎元',
+  '/auxiliary_pillars/tai_xi': '胎息',
+  '/auxiliary_pillars/palaces': '命宮與身宮',
 };
 
 /** 詞彙外的 pointer（不應出現）只顯示通用標籤，不回顯原字串。 */

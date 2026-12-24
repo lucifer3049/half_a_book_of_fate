@@ -1,11 +1,12 @@
 /**
- * 命盤狀態（tasks T126、T163；FR-063、FR-069；R-16；data-model §2.28、§3.2）。
+ * 命盤狀態（tasks T126、T163、T216a；FR-063、FR-069、FR-073；R-16、R-27；data-model §2.28、§3.2）。
  *
  * - 只存在頁面記憶體：不使用任何持久化外掛，不寫 localStorage、sessionStorage、
  *   IndexedDB 或 cookie；重新整理（重新建立 store）即清空。
  * - `request` 是最後一次有結果的請求本文；`response` 是最後一次被採用的成功回應。
- * - 切換設定（`switchSettings`）以最後一次送出的出生資料加新設定重送，不讀表單上還沒送出的
- *   修改；還沒送出過表單時不發請求。
+ * - `formSettings` 是全頁唯一一份設定；變更一律經 `applySettings`，由它送出恰好一次請求。
+ * - 切換設定以最後一次送出的出生資料加新設定重送，不讀表單上還沒送出的修改；還沒送出過表單時
+ *   只更新設定，不發請求。
  * - 只採用最後一次請求的結果（client 的序號與 AbortController）；請求期間若已有命盤，
  *   `showingPreviousChart` 為 true。舊命盤與這次請求是同一筆出生資料、只差設定時
  *   `isSwitchingSettings` 才為 true，畫面標「依舊設定」；否則暫時隱藏（FR-063）。
@@ -20,9 +21,70 @@ type BaziChartRequest = components['schemas']['BaziChartRequest'];
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 type ErrorDetails = components['schemas']['ErrorDetails'];
 
-/** 切換設定時換掉的部分；`longitude` 只在採用真太陽時才需要一併更新。 */
-export type SettingsChange = Pick<BaziChartRequest, 'calendar_settings' | 'bazi_settings'> &
-  Partial<Pick<BaziChartRequest, 'longitude'>>;
+type CalendarRuleSettings = components['schemas']['CalendarRuleSettings'];
+type BaziRuleSettings = components['schemas']['BaziRuleSettings'];
+
+/** 後端固定、頁面不提供選擇的設定。 */
+type FixedCalendarSetting = 'lunar_table_basis';
+type FixedBaziSetting = 'xiaoyun' | 'fuyin_scope' | 'palace_month_change' | 'tai_yuan_method';
+
+/** 還沒改過的項目為 null，由後端採預設值（FR-040）。 */
+type Unset<T> = { readonly [K in keyof T]: T[K] | null };
+
+export interface FormSettings {
+  readonly true_solar_time: boolean;
+  readonly calendar_settings: Unset<
+    Omit<CalendarRuleSettings, FixedCalendarSetting | 'true_solar_time'>
+  >;
+  readonly bazi_settings: Unset<Omit<BaziRuleSettings, FixedBaziSetting>>;
+}
+
+/** 只寫要改的項目，其餘保留。 */
+export interface FormSettingsChange {
+  readonly true_solar_time?: boolean;
+  readonly calendar_settings?: Partial<FormSettings['calendar_settings']>;
+  readonly bazi_settings?: Partial<FormSettings['bazi_settings']>;
+}
+
+const UNTOUCHED_SETTINGS: FormSettings = {
+  true_solar_time: false,
+  calendar_settings: { year_boundary: null, late_zi_day: null, late_zi_hour_stem_basis: null },
+  bazi_settings: {
+    earth_growth: null,
+    yangren_method: null,
+    hidden_stem_order: null,
+    shensha_self_seat: null,
+    sanhe_shensha_basis: null,
+    wu_wei_combination: null,
+    qiyun_conversion: null,
+    qiyun_display: null,
+    shensha_set: 'core',
+    xuetang_method: null,
+    tongzi_sha: 'off',
+    xueren_method: null,
+    tiande_zhongyue: null,
+  },
+};
+
+/** 送往後端的兩組設定；固定設定送 null。 */
+export function toRequestSettings(
+  settings: FormSettings,
+): Pick<BaziChartRequest, 'calendar_settings' | 'bazi_settings'> {
+  return {
+    calendar_settings: {
+      ...settings.calendar_settings,
+      true_solar_time: settings.true_solar_time ? 'on' : 'off',
+      lunar_table_basis: null,
+    },
+    bazi_settings: {
+      ...settings.bazi_settings,
+      xiaoyun: null,
+      fuyin_scope: null,
+      palace_month_change: null,
+      tai_yuan_method: null,
+    },
+  };
+}
 
 export type ChartStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -37,6 +99,7 @@ export interface ChartFailure {
 export const useChartStore = defineStore('chart', () => {
   const client = createChartClient();
 
+  const formSettings = shallowRef<FormSettings>(UNTOUCHED_SETTINGS);
   const request = shallowRef<BaziChartRequest | null>(null);
   const response = shallowRef<BaziChartResponse | null>(null);
   const status = ref<ChartStatus>('idle');
@@ -60,8 +123,24 @@ export const useChartStore = defineStore('chart', () => {
     await send(body);
   }
 
-  async function switchSettings(change: SettingsChange): Promise<void> {
-    if (latestSent) await send({ ...latestSent, ...change });
+  /**
+   * 變更設定的唯一入口。`formLongitude` 是表單上目前的經度：上次送出時沒有經度，而這次要採用
+   * 真太陽時，才用它補上。
+   */
+  async function applySettings(
+    change: FormSettingsChange,
+    formLongitude: number | null = null,
+  ): Promise<void> {
+    const current = formSettings.value;
+    formSettings.value = {
+      true_solar_time: change.true_solar_time ?? current.true_solar_time,
+      calendar_settings: { ...current.calendar_settings, ...change.calendar_settings },
+      bazi_settings: { ...current.bazi_settings, ...change.bazi_settings },
+    };
+    if (!latestSent) return;
+    const longitude =
+      latestSent.longitude ?? (formSettings.value.true_solar_time ? formLongitude : null);
+    await send({ ...latestSent, ...toRequestSettings(formSettings.value), longitude });
   }
 
   async function send(body: BaziChartRequest): Promise<void> {
@@ -91,6 +170,7 @@ export const useChartStore = defineStore('chart', () => {
 
   function reset(): void {
     client.abort();
+    formSettings.value = UNTOUCHED_SETTINGS;
     latestSent = null;
     birthDataPending.value = false;
     request.value = null;
@@ -108,8 +188,9 @@ export const useChartStore = defineStore('chart', () => {
     isLoading,
     showingPreviousChart,
     isSwitchingSettings,
+    formSettings,
     submit,
-    switchSettings,
+    applySettings,
     reset,
   };
 });

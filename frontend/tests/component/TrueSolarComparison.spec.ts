@@ -1,0 +1,245 @@
+/**
+ * T210（TrueSolarComparison）：真太陽時對照（FR-061、FR-063、FR-073；US9 #3；SC-024；
+ * contracts/ui-simplified-page.md §4；research R-27）。
+ *
+ * 資料來源：T206 由後端匯出的四筆合成輸入（台中市 120.68°E、男）：1988-04-25 06:58 卯→辰（只有
+ * 時柱）、1990-02-11 00:05 早子→晚子（四柱不變）、1990-11-03 22:50 亥→晚子（日柱與時柱）、
+ * 1979-09-20 07:56 夏令時間卯→辰。經度差（120.68−120）×4＝2.72 分，均時差依 US9 #3；兩側時辰
+ * 抄自 spec US9 #3 與匯出腳本的案例表。文案抄自契約 §4。
+ */
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { components } from '../../src/api/schema.gen';
+import BaziPage from '../../src/pages/BaziPage.vue';
+import {
+  expectNoText,
+  expectText,
+  factOf,
+  loadFixture,
+  mountChart,
+  must,
+  section,
+  squash,
+  type BaziChartResponse,
+} from './us5-support';
+
+const HOUR = 'bazi-us9-3-true-solar-hour';
+const MIDNIGHT = 'bazi-us9-3-true-solar-midnight';
+const DAY = 'bazi-us9-3-true-solar-day';
+const SUMMER_TIME = 'bazi-us9-3-true-solar-summer-time';
+const BLOCK = '[data-testid="true-solar-comparison"]';
+const ADVANCED = '[data-testid="advanced-data"]';
+
+let pinia: Pinia;
+
+beforeEach(() => {
+  pinia = createPinia();
+  setActivePinia(pinia);
+});
+
+function mountFixture(name: string, edit?: (response: BaziChartResponse) => void) {
+  const response = loadFixture(name);
+  edit?.(response);
+  return mountChart(response, pinia);
+}
+
+/** 進階資料以外的畫面文字。 */
+function textOutsideAdvanced(wrapper: VueWrapper): string {
+  const copy = wrapper.element.cloneNode(true) as Element;
+  for (const element of copy.querySelectorAll(ADVANCED)) element.remove();
+  return squash(copy.textContent ?? '');
+}
+
+describe('對照文字（T210；FR-073；US9 #3）', () => {
+  it.each([
+    {
+      name: '只有時柱',
+      fixture: HOUR,
+      sentence:
+        '手錶時間是卯時，換成出生地的太陽時間是辰時。換算後時柱會不同。目前用的是手錶時間。多數網站不做這項換算；兩種做法都有人用。',
+    },
+    {
+      name: '日柱與時柱',
+      fixture: DAY,
+      sentence:
+        '手錶時間是亥時，換成出生地的太陽時間是晚子時。換算後日柱、時柱會不同。日柱改變，日主也跟著改變。目前用的是手錶時間。多數網站不做這項換算；兩種做法都有人用。',
+    },
+    {
+      name: '夏令時間',
+      fixture: SUMMER_TIME,
+      sentence:
+        '扣掉夏令時間後的時間是卯時，換成出生地的太陽時間是辰時。換算後時柱會不同。目前用的是扣掉夏令時間後的時間。多數網站不做這項換算；兩種做法都有人用。',
+    },
+  ])('$name', ({ fixture, sentence }) => {
+    const block = must(mountFixture(fixture), BLOCK);
+    expect(block.attributes('role')).toBe('note');
+    expect(block.element.closest('details')).toBeNull();
+    expectText(block, sentence);
+    expect(must(block, 'button').text()).toBe('改用太陽時間');
+  });
+
+  it('只有時柱時不提日主', () => {
+    const block = must(mountFixture(HOUR), BLOCK);
+    expectText(block, '時柱會不同');
+    expectNoText(block, '日主也跟著改變');
+  });
+
+  it.each([
+    { fixture: HOUR, name: '手錶時間' },
+    { fixture: SUMMER_TIME, name: '扣掉夏令時間後的時間' },
+  ])('已改用太陽時間：寫目前的設定，按鈕改回「$name」', ({ fixture, name }) => {
+    const wrapper = mountFixture(fixture, ({ calendar }) => {
+      calendar.settings_applied.true_solar_time = 'on';
+    });
+    const block = must(wrapper, BLOCK);
+    expectText(block, '目前用的是太陽時間。');
+    expect(must(block, 'button').text()).toBe(`改回${name}`);
+  });
+
+  it('「哪些內容會不同」列出後端的受影響欄位，預設收合', () => {
+    const response = loadFixture(HOUR);
+    const pointers = response.chart!.boundary_flag_extensions.find(
+      ({ code }) => code === 'TRUE_SOLAR_TIME_SENSITIVE',
+    )!.bazi_affected_fields;
+    const details = must(must(mountFixture(HOUR), BLOCK), 'details');
+    expect(must(details, 'summary').text()).toBe('哪些內容會不同');
+    expect((details.element as HTMLDetailsElement).open).toBe(false);
+    const labels = details.findAll('[data-testid="affected-field"]').map((entry) => entry.text());
+    expect(labels).toHaveLength(pointers.length);
+    expect(labels[0]).toBe('時柱（整柱）');
+    expect(labels).toContain('命宮與身宮');
+  });
+
+  it('這個旗標不在一般的邊界說明重複出現', () => {
+    const wrapper = mountFixture(HOUR);
+    must(wrapper, BLOCK);
+    expect(wrapper.findAll('[data-flag="TRUE_SOLAR_TIME_SENSITIVE"]')).toHaveLength(0);
+    must(wrapper, '[data-flag="NEAR_SHICHEN_BOUNDARY"]');
+  });
+});
+
+describe('四柱不變時（T210；FR-073）', () => {
+  it('跨午夜：不渲染對照；旗標在進階資料用專屬文字', () => {
+    const wrapper = mountFixture(MIDNIGHT);
+    expect(wrapper.find(BLOCK).exists()).toBe(false);
+    const flag = must(must(wrapper, ADVANCED), '[data-flag="TRUE_SOLAR_TIME_SENSITIVE"]');
+    expectText(flag, '太陽時間換算');
+    expectText(flag, '換成出生地的太陽時間，四柱不變。');
+    expectNoText(wrapper, '會改變結果');
+    expectNoText(wrapper, '會使時辰、日期或日柱不同');
+  });
+
+  it.each(['bazi-18-1-default', 'bazi-us8-1-auxiliary-p1', MIDNIGHT])(
+    '%s：未開啟校正且沒有對照時，進階資料以外沒有太陽時間的字樣',
+    (fixture) => {
+      const text = textOutsideAdvanced(mountFixture(fixture));
+      expect(text).toContain('國曆');
+      expect(text).not.toContain('真太陽時');
+      expect(text).not.toContain('太陽時間');
+    },
+  );
+
+  it('自行開啟校正後，基本資料列出校正後的時刻（合成）', () => {
+    const wrapper = mountFixture('bazi-us8-1-auxiliary-p1', ({ calendar }) => {
+      calendar.settings_applied.true_solar_time = 'on';
+      Object.assign(calendar.true_solar_time, {
+        applied: true,
+        not_applied_reason: null,
+        corrected_local: '1988-04-25T06:34:44',
+      });
+    });
+    expectText(section(wrapper, 'birth-summary-title'), '1988-04-25T06:34:44');
+  });
+});
+
+describe('切換流程：一次操作送出一次請求，其他設定保留（T210；FR-063；R-27）', () => {
+  type BaziChartRequest = components['schemas']['BaziChartRequest'];
+  let bodies: BaziChartRequest[];
+  let wrapper: VueWrapper;
+
+  beforeEach(() => {
+    bodies = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)) as BaziChartRequest);
+        const response = loadFixture(HOUR);
+        const { calendar_settings: settings } = bodies.at(-1)!;
+        response.calendar.settings_applied.true_solar_time =
+          settings!.true_solar_time === 'on' ? 'on' : 'off';
+        return new Response(JSON.stringify(response), { status: 200 });
+      }),
+    );
+    wrapper = mount(BaziPage, { global: { plugins: [pinia] }, attachTo: document.body });
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  function solarSwitch(): boolean {
+    return (must(wrapper, '#birth-true-solar-time').element as HTMLInputElement).checked;
+  }
+
+  it('改年界 → 按切換 → 再改藏干順序：三項都保留，表單開關同步', async () => {
+    await must(wrapper, '#birth-year').setValue('1988');
+    await must(wrapper, '#birth-month').setValue('4');
+    await must(wrapper, '#birth-day').setValue('25');
+    await must(wrapper, '#birth-time').setValue('06:58');
+    await must(wrapper, '#birth-place').setValue('台中市');
+    await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
+    await must(wrapper, 'form').trigger('submit');
+    await flushPromises();
+    expect(bodies).toHaveLength(1);
+
+    await must(wrapper, '#calendar-year-boundary').setValue('lunar_new_year');
+    await flushPromises();
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]!.calendar_settings).toMatchObject({
+      year_boundary: 'lunar_new_year',
+      true_solar_time: 'off',
+    });
+
+    await must(wrapper, `${BLOCK} button`).trigger('click');
+    await flushPromises();
+    expect(bodies).toHaveLength(3);
+    expect(bodies[2]).toEqual({
+      ...bodies[1],
+      calendar_settings: { ...bodies[1]!.calendar_settings, true_solar_time: 'on' },
+    });
+    expect(solarSwitch()).toBe(true);
+    expect(must(wrapper, `${BLOCK} button`).text()).toBe('改回手錶時間');
+
+    await must(wrapper, '#bazi-hidden-stem-order').setValue('book');
+    await flushPromises();
+    expect(bodies).toHaveLength(4);
+    expect(bodies[3]).toEqual({
+      ...bodies[2],
+      bazi_settings: { ...bodies[2]!.bazi_settings, hidden_stem_order: 'book' },
+    });
+    expect(bodies[3]!.calendar_settings).toMatchObject({
+      year_boundary: 'lunar_new_year',
+      true_solar_time: 'on',
+    });
+    expect(bodies[3]!.longitude).toBe(120.68);
+    expect(factOf(wrapper, '年界').text()).not.toBe('');
+  });
+
+  it('從表單開關切換也只送一次，且送出內容沒有地名', async () => {
+    await must(wrapper, '#birth-year').setValue('1988');
+    await must(wrapper, '#birth-month').setValue('4');
+    await must(wrapper, '#birth-day').setValue('25');
+    await must(wrapper, '#birth-time').setValue('06:58');
+    await must(wrapper, '#birth-place').setValue('台中市');
+    await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
+    await must(wrapper, 'form').trigger('submit');
+    await flushPromises();
+    await must(wrapper, '#birth-true-solar-time').setValue(true);
+    await flushPromises();
+    expect(bodies).toHaveLength(2);
+    expect(JSON.stringify(bodies)).not.toContain('台中');
+    expect(must(wrapper, `${BLOCK} button`).text()).toBe('改回手錶時間');
+  });
+});

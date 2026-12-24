@@ -4,13 +4,24 @@
  * Test data provenance:
  * - 1990-05-15 10:30 Asia/Taipei male: BaZi material v2.4.6 §18.1 benchmark case.
  * - 1979-07-01 00:30 Asia/Taipei, 2024-02-04 16:27 Asia/Taipei, 2024-02-30, 2023 leap month 2 day 15: synthetic fixtures.
+ *
+ * T208 (FR-056, FR-057, FR-073; US9 #1, #4, #5; contracts/ui-simplified-page.md §1): the simplified
+ * form. Texts, the order of the 14 shichen choices and the Minguo years are copied from the contract;
+ * Minguo n is Gregorian n + 1911, so 1, 85 and 189 are 1912, 1996 and 2100.
  */
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
+import { must } from './us5-support';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
+
+const REPEATED_TIME = [
+  { occurrence: 'first', utc_offset: '+09:00', is_dst: true },
+  { occurrence: 'second', utc_offset: '+08:00', is_dst: false },
+] as const;
 
 function getDescribedByText(wrapper: VueWrapper, el: Element): string {
   const ids = (el.getAttribute('aria-describedby') ?? '')
@@ -91,6 +102,10 @@ async function fillBaseGregorianForm(
     await wrapper.find(`input[name="gender"][value="${gender}"]`).setValue(true);
   }
 }
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
 
 describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
   it('supports Intl.supportedValuesOf("timeZone") in jsdom and does not pre-select any timezone', () => {
@@ -220,6 +235,8 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
         tiande_zhongyue: null,
         xiaoyun: null,
         fuyin_scope: null,
+        palace_month_change: null,
+        tai_yuan_method: null,
       },
     });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -260,16 +277,15 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(payload.gender).toBe('female');
   });
 
-  it('disables time input and shows explanation when unknown time precision is selected (US4 #5)', async () => {
+  it('replaces the time input and shows explanation when the time is completely unknown (US4 #5)', async () => {
     const wrapper = mount(BirthForm);
 
-    await wrapper.find('input[name="time-precision"][value="unknown"]').setValue(true);
+    await must(wrapper, '#birth-time-unsure').setValue(true);
+    expect(wrapper.find('#birth-time').exists()).toBe(false);
+    const shichenSelect = must(wrapper, '#birth-shichen');
+    await shichenSelect.setValue('unknown');
 
-    const timeInput = wrapper.find('#birth-time');
-    expect(timeInput.exists()).toBe(true);
-    expect((timeInput.element as HTMLInputElement).disabled).toBe(true);
-
-    const describedText = getDescribedByText(wrapper, timeInput.element);
+    const describedText = getDescribedByText(wrapper, shichenSelect.element);
     expect(describedText).toContain('無法判定');
 
     await fillBaseGregorianForm(wrapper);
@@ -281,18 +297,21 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(payload.time).toEqual({ precision: 'unknown' });
   });
 
-  it('requires early/late choice for Zi shichen and emits shichen payload cleanly (US4 #5)', async () => {
+  it('requires a shichen choice and emits early and late Zi with their zi_part (US4 #5)', async () => {
     const wrapper = mount(BirthForm);
 
-    await wrapper.find('input[name="time-precision"][value="shichen"]').setValue(true);
-    const shichenSelect = wrapper.find('#birth-shichen');
+    await must(wrapper, '#birth-time-unsure').setValue(true);
+    const shichenSelect = must(wrapper, '#birth-shichen');
     expect(shichenSelect.exists()).toBe(true);
-
-    // Non-Zi branch does not require zi_part
-    await shichenSelect.setValue('6');
-    expect(wrapper.find('input[name="zi-part"]').exists()).toBe(false);
-
     await fillBaseGregorianForm(wrapper);
+
+    // Nothing is chosen for the user
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    expect(shichenSelect.attributes('aria-invalid')).toBe('true');
+    expect(getDescribedByText(wrapper, shichenSelect.element)).toContain('請選擇出生時辰');
+
+    await shichenSelect.setValue('wu');
     await wrapper.find('form').trigger('submit');
     expect(wrapper.emitted('submit')).toHaveLength(1);
     expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).time).toEqual({
@@ -301,26 +320,19 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
       zi_part: null,
     });
 
-    // Zi branch (0) requires early or late selection
-    await shichenSelect.setValue('0');
-    const earlyRadio = wrapper.find('input[name="zi-part"][value="early"]');
-    const lateRadio = wrapper.find('input[name="zi-part"][value="late"]');
-    expect(earlyRadio.exists()).toBe(true);
-    expect(lateRadio.exists()).toBe(true);
-    expect((earlyRadio.element as HTMLInputElement).checked).toBe(false);
-    expect((lateRadio.element as HTMLInputElement).checked).toBe(false);
-
+    // Early and late Zi are two separate choices
+    await shichenSelect.setValue('early_zi');
     await wrapper.find('form').trigger('submit');
-    expect(wrapper.emitted('submit')).toHaveLength(1);
-
-    const ziFieldset = wrapper.find('[data-field="zi_part"]');
-    expect(ziFieldset.attributes('aria-invalid')).toBe('true');
-    expect(getDescribedByText(wrapper, ziFieldset.element)).toContain('子時');
-
-    await lateRadio.setValue(true);
-    await wrapper.find('form').trigger('submit');
-    expect(wrapper.emitted('submit')).toHaveLength(2);
     expect((wrapper.emitted('submit')![1]![0] as BaziChartRequest).time).toEqual({
+      precision: 'shichen',
+      branch: 0,
+      zi_part: 'early',
+    });
+
+    await shichenSelect.setValue('late_zi');
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toHaveLength(3);
+    expect((wrapper.emitted('submit')![2]![0] as BaziChartRequest).time).toEqual({
       precision: 'shichen',
       branch: 0,
       zi_part: 'late',
@@ -509,29 +521,24 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
 
     expectAllOff();
     await wrapper.find('input[name="calendar"][value="lunar"]').setValue(true);
-    await wrapper.find('input[name="time-precision"][value="shichen"]').setValue(true);
-    await wrapper.find('#birth-shichen').setValue('0');
+    // Changing the calendar withdraws the choice of a repeated time, so it was checked above.
+    await must(wrapper, '#birth-time-unsure').setValue(true);
     expectAllOff();
 
     // Every field that holds birth data was on the form in one of the two states.
     expect([...seen]).toEqual(
       expect.arrayContaining([
         ...['calendar', 'birth-year', 'birth-month', 'birth-day', 'birth-leap-month'],
-        ...['time-precision', 'birth-time', 'birth-shichen', 'zi-part', 'occurrence'],
+        ...['birth-time-unsure', 'birth-time', 'birth-shichen', 'occurrence', 'birth-place'],
         ...['birth-timezone', 'birth-longitude', 'birth-true-solar-time', 'gender'],
       ]),
     );
   });
 
   it('renders occurrence selector when ambiguousCandidates prop is provided and emits chosen occurrence', async () => {
-    const wrapper = mount(BirthForm, {
-      props: {
-        ambiguousCandidates: [
-          { occurrence: 'first', utc_offset: '+09:00', is_dst: true },
-          { occurrence: 'second', utc_offset: '+08:00', is_dst: false },
-        ],
-      },
-    });
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper);
+    await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
 
     const firstRadio = wrapper.find('input[name="occurrence"][value="first"]');
     const secondRadio = wrapper.find('input[name="occurrence"][value="second"]');
@@ -539,11 +546,196 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(secondRadio.exists()).toBe(true);
 
     await secondRadio.setValue(true);
-    await fillBaseGregorianForm(wrapper);
     await wrapper.find('form').trigger('submit');
 
     const emitted = wrapper.emitted('submit');
     expect(emitted).toHaveLength(1);
     expect((emitted![0]![0] as BaziChartRequest).occurrence).toBe('second');
+  });
+});
+
+describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () => {
+  const PRO_SETTINGS = 'details[data-testid="pro-settings"]';
+
+  function isOpen(wrapper: VueWrapper): boolean {
+    return (must(wrapper, PRO_SETTINGS).element as HTMLDetailsElement).open;
+  }
+
+  it('shows exactly four field groups, in order, and nothing of the professional settings', () => {
+    const wrapper = mount(BirthForm);
+    const groups = wrapper.findAll('fieldset[data-field-group]');
+    expect(groups.map((group) => group.attributes('data-field-group'))).toEqual([
+      'birthday',
+      'time',
+      'place',
+      'gender',
+    ]);
+    expect(groups.map((group) => group.find('legend').text())).toEqual([
+      '生日',
+      '出生時間',
+      '出生地',
+      '性別',
+    ]);
+    const settings = must(wrapper, PRO_SETTINGS);
+    expect(settings.find('summary').text()).toBe('專業設定（一般不用改）');
+    expect(isOpen(wrapper)).toBe(false);
+    // Every control outside the four groups is inside the collapsed settings.
+    const outside = wrapper
+      .findAll('input, select')
+      .filter(
+        ({ element }) => !element.closest('[data-field-group]') && !element.closest(PRO_SETTINGS),
+      );
+    expect(outside).toHaveLength(0);
+  });
+
+  it('orders the professional settings: timezone, longitude, true solar time, school settings', () => {
+    const wrapper = mount(BirthForm);
+    const ids = wrapper
+      .findAll(`${PRO_SETTINGS} :is(input, select)`)
+      .map((control) => control.attributes('id'));
+    expect(ids.slice(0, 4)).toEqual([
+      'birth-timezone',
+      'birth-longitude',
+      'birth-true-solar-time',
+      'calendar-year-boundary',
+    ]);
+    expect(ids).toHaveLength(19);
+  });
+
+  it('offers 14 shichen choices in clock order', async () => {
+    const wrapper = mount(BirthForm);
+    await must(wrapper, '#birth-time-unsure').setValue(true);
+    const choices = wrapper
+      .findAll('#birth-shichen option')
+      .filter((option) => option.attributes('value') !== '');
+    expect(choices.map((option) => option.text())).toEqual([
+      '完全不知道',
+      '早子時（00:00–01:00）',
+      '丑時（01:00–03:00）',
+      '寅時（03:00–05:00）',
+      '卯時（05:00–07:00）',
+      '辰時（07:00–09:00）',
+      '巳時（09:00–11:00）',
+      '午時（11:00–13:00）',
+      '未時（13:00–15:00）',
+      '申時（15:00–17:00）',
+      '酉時（17:00–19:00）',
+      '戌時（19:00–21:00）',
+      '亥時（21:00–23:00）',
+      '晚子時（23:00–24:00）',
+    ]);
+  });
+
+  it.each([
+    ['1', '1912'],
+    ['85', '1996'],
+    ['189', '2100'],
+  ])('Minguo year %s: hints %s and changes the field only on request', async (year, converted) => {
+    const wrapper = mount(BirthForm);
+    const field = wrapper.find('#birth-year');
+    await field.setValue(year);
+    const hint = must(wrapper, '[data-testid="roc-year-hint"]');
+    expect(hint.exists()).toBe(true);
+    expect(hint.text().replace(/\s+/g, '')).toContain(`民國${year}年是西元${converted}年。`);
+    expect((field.element as HTMLInputElement).value).toBe(year);
+
+    const button = hint.find('button');
+    expect(button.text()).toBe(`改成 ${converted}`);
+    await button.trigger('click');
+    expect((field.element as HTMLInputElement).value).toBe(converted);
+    expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(false);
+  });
+
+  it.each(['0', '190', '1900'])('no Minguo hint for year %s', async (year) => {
+    const wrapper = mount(BirthForm);
+    await wrapper.find('#birth-year').setValue('85');
+    expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(true);
+    await wrapper.find('#birth-year').setValue(year);
+    expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(false);
+  });
+
+  it('no Minguo hint for a lunar date', async () => {
+    const wrapper = mount(BirthForm);
+    await wrapper.find('#birth-year').setValue('85');
+    expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(true);
+    await wrapper.find('input[name="calendar"][value="lunar"]').setValue(true);
+    expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(false);
+  });
+
+  it('does not submit without a place or a timezone, and says what to do', async () => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { timezone: '' });
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    const place = must(wrapper, '#birth-place');
+    expect(place.attributes('aria-invalid')).toBe('true');
+    expect(getDescribedByText(wrapper, place.element)).toContain(
+      '請選擇出生地。找不到時，可在專業設定直接選時區。',
+    );
+  });
+
+  it('submits the timezone and longitude of the chosen place, never its name (US9 #2)', async () => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { timezone: '' });
+    await must(wrapper, '#birth-place').setValue('台中市');
+    await wrapper.find('form').trigger('submit');
+    const payload = wrapper.emitted('submit')![0]![0] as BaziChartRequest;
+    expect(payload.timezone).toBe('Asia/Taipei');
+    expect(payload.longitude).toBe(120.68);
+    expect(JSON.stringify(payload)).not.toMatch(/台中|taichung/i);
+  });
+
+  describe('repeated local time', () => {
+    const CHANGES: readonly [string, (wrapper: VueWrapper) => Promise<void>][] = [
+      ['date', (wrapper) => wrapper.find('#birth-day').setValue('16')],
+      ['time', (wrapper) => wrapper.find('#birth-time').setValue('10:31')],
+      ['place', (wrapper) => must(wrapper, '#birth-place').setValue('台北市')],
+      ['timezone', (wrapper) => wrapper.find('#birth-timezone').setValue('America/New_York')],
+    ];
+
+    it.each(CHANGES)(
+      'appears inside the time group and leaves after the %s changes',
+      async (_, change) => {
+        const wrapper = mount(BirthForm);
+        await fillBaseGregorianForm(wrapper);
+        expect(wrapper.find('input[name="occurrence"]').exists()).toBe(false);
+        await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
+        const choices = wrapper.findAll('[data-field-group="time"] input[name="occurrence"]');
+        expect(choices).toHaveLength(2);
+        await choices[1]!.setValue(true);
+
+        await change(wrapper);
+        expect(wrapper.find('input[name="occurrence"]').exists()).toBe(false);
+        await wrapper.find('form').trigger('submit');
+        expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).occurrence).toBeNull();
+      },
+    );
+  });
+
+  it.each([
+    ['timezone', 'birth-timezone'],
+    ['longitude', 'birth-longitude'],
+    ['calendar_settings', 'calendar-year-boundary'],
+    ['bazi_settings', 'bazi-hidden-stem-order'],
+  ])('opens the settings and moves focus when the backend rejects %s', async (field, id) => {
+    const wrapper = mount(BirthForm, { attachTo: document.body });
+    try {
+      expect(isOpen(wrapper)).toBe(false);
+      await wrapper.setProps({ fieldErrors: { [field]: '請重新填寫。' } });
+      await wrapper.vm.$nextTick();
+      expect(isOpen(wrapper)).toBe(true);
+      expect(document.activeElement?.id).toBe(id);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('keeps the settings collapsed when the error is in one of the four groups', async () => {
+    const wrapper = mount(BirthForm);
+    await wrapper.setProps({ fieldErrors: { date: '請檢查出生年、月、日與時間。' } });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('#birth-year').attributes('aria-invalid')).toBe('true');
+    expect(wrapper.find(PRO_SETTINGS).exists()).toBe(true);
+    expect(isOpen(wrapper)).toBe(false);
   });
 });

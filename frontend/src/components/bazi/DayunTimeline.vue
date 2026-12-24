@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 大運時間軸（tasks T132、T149；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068；US3、
- * US4 #1、#2、US5 #1）。
- * 顯示方向、起運標籤（精確實歲＋虛歲）、童限列與各步交運日期。後端恆給 10 步，
- * 預設顯示前 8 步、可切換為 10 步；切換只改顯示偏好，不送出請求、不改其他內容。
+ * 大運時間軸（tasks T132、T149、T220；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068；US3、
+ * US4 #1、#2、US5 #1、US9 #6）。
+ * 顯示方向、起運標籤（精確實歲＋虛歲）、童限列與 10 步的交運日期。選擇一步、「童限」或「全部」
+ * 只限定流年清單與四柱表的大運欄，由外層決定；不送出請求，不改這個區塊的內容。
  * 出生時間只知範圍時，起運與交運列出最早與最晚；大運方向無法判定時整個區塊只寫原因。
  */
 import { computed } from 'vue';
@@ -21,53 +21,49 @@ import {
   localDateTime,
   stemName,
 } from '../../labels';
-import { useViewPrefsStore, type DayunStepsShown } from '../../stores/viewPrefs';
+import type { LuckChoice } from '../../stores/viewPrefs';
 import { useChartScope } from './chartScope';
 import PeriodText from './PeriodText.vue';
 import RangeText from './RangeText.vue';
 import Undetermined from './Undetermined.vue';
+import { bounds, ymd } from './rangeBounds';
 
-type YMD = components['schemas']['YMD'];
 type HiddenStem = components['schemas']['HiddenStem'];
-
-/** 後端 `IntRange`、`YMDRange`、`LocalDateTimeRange` 的共同形狀。 */
-interface Range<T> {
-  readonly earliest: T;
-  readonly latest: T;
-  readonly is_unique: boolean;
-}
 
 export interface DayunTimelineProps {
   dayun: components['schemas']['DayunTimeline'] | null;
   undeterminedFields?: readonly components['schemas']['UndeterminedField'][];
+  luck?: LuckChoice;
 }
 
-const props = withDefaults(defineProps<DayunTimelineProps>(), { undeterminedFields: () => [] });
-const prefs = useViewPrefsStore();
+const props = withDefaults(defineProps<DayunTimelineProps>(), {
+  undeterminedFields: () => [],
+  luck: 'all',
+});
+const emit = defineEmits<{ choose: [luck: LuckChoice] }>();
 const scope = useChartScope();
 
-const STEP_OPTIONS: readonly DayunStepsShown[] = [8, 10];
+interface LuckOption {
+  readonly value: LuckChoice;
+  readonly name: string;
+  /** 首年，例如「1997 起」；交運年只知範圍時寫最早與最晚。 */
+  readonly from: string;
+}
 
-const stepsShown = computed<string>({
-  get: () => String(prefs.dayunStepsShown),
-  set: (value) => {
-    const match = STEP_OPTIONS.find((option) => String(option) === value);
-    if (match) prefs.setDayunStepsShown(match);
-  },
+const luckOptions = computed<readonly LuckOption[]>(() => {
+  if (!props.dayun) return [];
+  return [
+    { value: 'all', name: '全部', from: '' },
+    { value: 'childhood', name: '童限', from: '起運前' },
+    ...props.dayun.steps.map((step) => ({
+      value: step.step,
+      name: ganzhiName(step.ganzhi),
+      from: `${bounds(step.year_range.start, String).join('～')} 起`,
+    })),
+  ];
 });
 
-const visibleSteps = computed(() => props.dayun?.steps.slice(0, prefs.dayunStepsShown) ?? []);
 const isJiaoyunCertain = computed(() => props.dayun?.qiyun.first_jiaoyun.is_unique ?? true);
-
-/** 範圍的界寫成文字，供 `RangeText`、`PeriodText` 使用；確定時只有一個。 */
-function bounds<T>(range: Range<T>, format: (value: T) => string): string[] {
-  const values = range.is_unique ? [range.earliest] : [range.earliest, range.latest];
-  return values.map(format);
-}
-
-function ymd(value: YMD): string {
-  return `${value.years} 歲 ${value.months} 個月 ${value.days} 天`;
-}
 
 function hiddenStems(items: readonly HiddenStem[]): string {
   return items
@@ -141,16 +137,18 @@ function hiddenStems(items: readonly HiddenStem[]): string {
         出生時間只知範圍，起運與交運只列最早與最晚；實際時刻落在兩者之間。
       </p>
 
-      <fieldset class="seg dayun__toggle">
-        <legend>大運顯示步數</legend>
-        <label v-for="option in STEP_OPTIONS" :key="option">
+      <fieldset class="dayun__choice">
+        <legend>選擇大運</legend>
+        <label v-for="option in luckOptions" :key="option.value">
           <input
-            v-model="stepsShown"
             type="radio"
-            :name="scope.id('dayun-steps')"
-            :value="String(option)"
+            :name="scope.id('dayun-choice')"
+            :value="String(option.value)"
+            :checked="option.value === luck"
+            @change="emit('choose', option.value)"
           />
-          {{ option }} 步
+          <b>{{ option.name }}</b>
+          <small v-if="option.from">{{ option.from }}</small>
         </label>
       </fieldset>
 
@@ -206,7 +204,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
                 <RangeText :bounds="bounds(dayun.childhood.end, localDateTime)" />
               </td>
             </tr>
-            <tr v-for="(step, i) in visibleSteps" :key="step.step" :data-step="step.step">
+            <tr v-for="(step, i) in dayun.steps" :key="step.step" :data-step="step.step">
               <th scope="row">{{ ganzhiName(step.ganzhi) }}</th>
               <td>
                 <template v-if="step.stem_ten_god">
@@ -292,8 +290,75 @@ function hiddenStems(items: readonly HiddenStem[]): string {
   color: var(--muted);
 }
 
-.dayun__toggle {
-  margin: 16px 0 12px;
+.dayun {
+  container: dayun / inline-size;
+}
+
+.dayun__choice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 16px 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.dayun__choice legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dayun__choice label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+}
+
+.dayun__choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dayun__choice b {
+  font: 600 18px / 1.3 var(--serif);
+  color: var(--heading);
+}
+
+.dayun__choice small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.dayun__choice label:has(input:checked) {
+  border-color: var(--jade);
+  background: var(--jade);
+}
+
+.dayun__choice label:has(input:checked) :is(b, small) {
+  color: var(--jade-ink);
+}
+
+.dayun__choice label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .dayun__scroll {
@@ -370,5 +435,12 @@ function hiddenStems(items: readonly HiddenStem[]): string {
   width: 6.2em;
   font-size: 13px;
   white-space: normal;
+}
+
+/* 12 個選項：寬容器排兩列，窄容器排三列。 */
+@container dayun (width >= 560px) {
+  .dayun__choice {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 </style>

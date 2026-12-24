@@ -5,10 +5,11 @@
  * - 前端只渲染後端清單，不自行推算依賴：子欄位 pointer 不寫成整柱改變；陣列級 `/dayun/steps`、
  *   `/liunian` 表示「部分項目可能受影響」；詞彙外 pointer 顯示通用標籤、不回顯原字串。
  *
- * 資料來源：`bazi-18-1-default.json`（NEAR_SHICHEN_BOUNDARY，11 項受影響欄位）、
- * `bazi-late-zi-2024-02-10.json`（NEAR_SHICHEN_BOUNDARY 與 LATE_ZI_HOUR，各 23 項，含子欄位 pointer）、
+ * 資料來源：`bazi-18-1-default.json`（NEAR_SHICHEN_BOUNDARY，12 項受影響欄位）、
+ * `bazi-late-zi-2024-02-10.json`（NEAR_SHICHEN_BOUNDARY 與 LATE_ZI_HOUR，各 25 項，含子欄位 pointer）、
  * `bazi-us6-17-undetermined-main.json`（無旗標）；限制說明以契約 `Limitation` 手寫合成資料。
- * 標籤字面值抄自 `src/labels` 的 38 項 pointer 對照（data-model §2.26.2）。
+ * 標籤字面值抄自 `src/labels` 的 41 項 pointer 對照（data-model §2.26.2）。
+ * T212（FR-005）：時柱改變時命宮與身宮跟著改變；日柱改變時另有胎息。
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -66,6 +67,7 @@ const SHICHEN_FIELDS_18_1 = [
   '格局名稱與候選',
   '大運各步（部分項目可能受影響）',
   '流年（部分項目可能受影響）',
+  '命宮與身宮',
 ];
 
 const LATE_ZI_FIELDS = [
@@ -92,10 +94,12 @@ const LATE_ZI_FIELDS = [
   '格局名稱與候選',
   '大運各步（部分項目可能受影響）',
   '流年（部分項目可能受影響）',
+  '胎息',
+  '命宮與身宮',
 ];
 
 describe('BoundaryNotices（T118）', () => {
-  it('§18.1：接近時辰交界以繁中名稱與說明呈現，並依後端次序列出 11 項受影響欄位', () => {
+  it('§18.1：接近時辰交界以繁中名稱與說明呈現，並依後端次序列出 12 項受影響欄位', () => {
     const wrapper = mountFixture('bazi-18-1-default');
     const flag = wrapper.find('[data-flag="NEAR_SHICHEN_BOUNDARY"]');
     expect(flag.text()).toContain('接近時辰交界');

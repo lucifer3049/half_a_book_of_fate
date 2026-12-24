@@ -1,6 +1,6 @@
 """Export the BaZi UI fixtures for the frontend component tests (R-18).
 
-Tasks T110, T145 and T159.
+Tasks T110, T145, T159 and T206.
 
 Each scenario is charted by the real `BaziService` (the same `BaziChartRequest`
 conversion and `serialize_bazi_chart_result` serializer as the HTTP endpoint) and
@@ -9,8 +9,8 @@ test_bazi_ui_fixtures_drift.py` re-runs `export_chart_fixtures` in memory and re
 the committed files to match byte for byte.
 
 Inputs are material or synthetic cases only (FR-052, constitution VII); each scenario
-names the literal case in `backend/tests/reference/bazi_material_cases.py` it copies,
-and the drift test checks the copy field by field.
+names the literal case it copies (in `backend/tests/reference/bazi_material_cases.py`,
+or in the drift test for T206), and the drift test checks the copy field by field.
 
 Output format is deterministic and matches what Prettier (frontend `.prettierrc`:
 `printWidth` 100, two-space indent) leaves unchanged, so `pnpm format:check` passes
@@ -71,6 +71,28 @@ _DEMO_INPUT: Final[Mapping[str, Any]] = {
     "timezone": "Asia/Taipei",
     "gender": "male",
 }
+
+TAICHUNG_LONGITUDE: Final = 120.68
+
+
+def _taichung_body(
+    date: tuple[int, int, int], time: Mapping[str, Any]
+) -> Mapping[str, Any]:
+    """What the form sends for a man born in Taichung: time zone and longitude."""
+    year, month, day = date
+    return {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": year, "month": month, "day": day},
+        "time": time,
+        "timezone": "Asia/Taipei",
+        "longitude": TAICHUNG_LONGITUDE,
+        "gender": "male",
+    }
+
+
+def _minute(hour: int, minute: int) -> Mapping[str, Any]:
+    return {"precision": "minute", "hour": hour, "minute": minute}
+
 
 SCENARIOS: Final[tuple[Scenario, ...]] = (
     # Material §18.1 demo chart with default settings (spec US1 #1, US4 #1).
@@ -235,6 +257,54 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
             "gender": "male",
             "bazi_settings": {"yangren_method": "diwang"},
         },
+    ),
+    # Material §19.0 P1 (US8 #1): the four auxiliary pillars.
+    Scenario(
+        "bazi-us8-1-auxiliary-p1.json",
+        "material-19.0-p1",
+        _taichung_body((1988, 4, 25), _minute(6, 30)),
+    ),
+    # Spec US9 #3: true solar time moves the hour pillar only.
+    Scenario(
+        "bazi-us9-3-true-solar-hour.json",
+        "spec-us9-3-hour",
+        _taichung_body((1988, 4, 25), _minute(6, 58)),
+    ),
+    # Spec US9 #3: across midnight, early and late Zi of the same day; no pillar moves.
+    Scenario(
+        "bazi-us9-3-true-solar-midnight.json",
+        "spec-us9-3-midnight",
+        _taichung_body((1990, 2, 11), _minute(0, 5)),
+    ),
+    # Spec US9 #3: across 23:00, the day and hour pillars move.
+    Scenario(
+        "bazi-us9-3-true-solar-day.json",
+        "spec-us9-3-day",
+        _taichung_body((1990, 11, 3), _minute(22, 50)),
+    ),
+    # Spec US9 #3: Taiwan's summer time, so the uncorrected side is not the wall clock.
+    Scenario(
+        "bazi-us9-3-true-solar-summer-time.json",
+        "spec-us9-3-summer-time",
+        _taichung_body((1979, 9, 20), _minute(7, 56)),
+    ),
+    # Spec US8 #2: five minutes before 穀雨 (1996-04-19T19:10Z).
+    Scenario(
+        "bazi-us8-2-near-zhongqi.json",
+        "spec-us8-2-near-zhongqi",
+        _taichung_body((1996, 4, 20), _minute(3, 5)),
+    ),
+    # Spec US8 #4: only the hour branch 寅 is known and 穀雨 falls inside it.
+    Scenario(
+        "bazi-us8-4-zhongqi-in-window.json",
+        "spec-us8-4-zhongqi-in-window",
+        _taichung_body((1996, 4, 20), {"precision": "shichen", "branch": 2}),
+    ),
+    # FR-058: 正官 and 正印 appear neither in the stems nor in the hidden stems.
+    Scenario(
+        "bazi-fr058-absent-ten-gods.json",
+        "fr-058-absent-ten-gods",
+        _taichung_body((2002, 3, 22), _minute(15, 30)),
     ),
 )
 

@@ -2228,29 +2228,29 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 **Goal**: 只填四組欄位就能看到命盤；命盤一張表看完，專業細節收合。
 **Independent Test**: T207～T214 全綠。
 
-- [ ] T206 重新產生 `frontend/src/api/schema.gen.ts`（`gen:api`）；`export_bazi_ui_fixtures.py` 新增八組合成輸入並匯出：1988-04-25 06:30（P1）、06:58（真太陽時對照）、1990-02-11 00:05（跨午夜）、1990-11-03 22:50（跨 23:00）、1979-09-20 07:56（夏令時間）、接近中氣、等級 B 時段內有中氣、十神有兩項皆為 0。漂移測試同步擴充。〔R-18；SC-015〕
+- [x] T206 重新產生 `frontend/src/api/schema.gen.ts`（`gen:api`）；`export_bazi_ui_fixtures.py` 新增八組合成輸入並匯出：1988-04-25 06:30（P1）、06:58（真太陽時對照）、1990-02-11 00:05（跨午夜）、1990-11-03 22:50（跨 23:00）、1979-09-20 07:56（夏令時間）、接近中氣、等級 B 時段內有中氣、十神有兩項皆為 0。漂移測試同步擴充。〔R-18；SC-015〕
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T207 [P] [US9] 撰寫 `frontend/tests/component/PlacePicker.spec.ts` 與 `places.spec.ts`：22 縣市恰好一次；五個舊縣名、「臺」字寫法全部命中；「新竹」「嘉義」同時列出縣與市；經度都在 118～123；選取、修改、重選後的顯示；找不到時的文字與按鈕；專業設定內的 GeoNames 出處文字；combobox 的 ARIA 與鍵盤操作。〔FR-056；US9 #2、#5；SC-024〕
-- [ ] T208 [P] [US9] 改寫 `BirthForm.spec.ts`、`AdvancedSettings.spec.ts`：初始可見的 `data-field-group` 恰四組；時辰選單 14 項的次序與送出值；民國年 1、85、189 有提示，0、190、1900、農曆沒有提示，未按按鈕不更改；重複時刻的出現與清除；專業設定預設收合、錯誤時展開並移動焦點；未選出生地也未選時區時不送出；送出內容不含地名。〔FR-056、FR-057、FR-073；US9 #1、#4、#5；US4 #5〕
-- [ ] T209 [P] [US8] 撰寫 `AuxiliaryPillars.spec.ts`：四項干支、納音與固定說明；今法與古法的樣式類別相同；接近中氣提示；不可判定原因；中氣前後兩種結果；說明文字在不同命盤下相同；沒有「較準」「懷孕」「健康」「壽命」等斷言（「不是實際的受孕日期」為唯一例外）。〔FR-075；US8 #4～#6〕
-- [ ] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：以 T206 後端匯出的 fixture 測試：只有時柱、日柱加時柱、夏令時間三種文字；跨午夜不渲染，旗標在進階資料使用專屬文字，全頁沒有「會改變結果」「會使時辰、日期或日柱不同」；受影響欄位清單；目前設定的文字；未開啟校正且沒有對照時，專業設定與進階資料以外沒有「真太陽時」「太陽時間」；自行開啟後基本資料列出校正後時刻。流程：改年界 → 按切換 → 再改另一項設定，三者都保留且表單開關同步，每次操作恰送出一次請求。〔FR-073；US9 #3〕
-- [ ] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍、選定流年與表中兩欄，且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試；選第 3 步後仍能到達流年範圍的第一年與最後一年；換運年同時列在前後兩步；候選命盤共用流年、大運各自選擇，以兩張步次差一步的 1993 年紐約 fixture（`bazi-us5-2-clock-change-candidates.json`）驗證：同一年在兩張顯示各自的大運，改一張的年份後另一張不出現不相符的組合。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
-- [ ] T212 [P] [US9] 改寫 `ChartView.spec.ts`、`BirthSummary.spec.ts`、`BoundaryNotices.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`TenGodCounts.spec.ts`、`ShenshaList.spec.ts`、`GejuPanel.spec.ts`：contracts/ui-simplified-page.md §3 的區塊次序；進階資料預設收合，展開後原有內容的斷言全部保留；每一種 `bazi_affected_fields` 非空的旗標與每一種限制說明都不在收合區；空清單旗標在進階資料；自坐旗標、日上見、擴充集分組的位置依契約 §3；皆為 0 的十神顯示「沒有出現」。〔FR-058、FR-061、FR-065、FR-074；US9 #6、#7〕
-- [ ] T213 [P] [US9] 更新 `frontend/tests/requirements-map.ts` 與 `labels.spec.ts`：「大運 8／10 切換」改為「大運 10 步與選擇」，新增輔助干支、出生地、真太陽時對照、進階資料；新代碼與新 pointer 都有中文名稱。〔SC-015〕
-- [ ] T214 [P] [US9] E2E：新增 `frontend/tests/e2e/simplified.spec.ts`（不展開專業設定走完全程；SC-024 各項）；改寫 `flows`、`a11y`、`responsive`、`privacy`、`content-scan`：六種狀態各檢查收合與展開；360 px 與 1280 px；網路請求全文不含地名；新區塊納入禁用字串掃描。〔SC-016～SC-021、SC-024〕
-- [ ] T215 確認 Red：執行 T207～T214 並記錄；同時列出每處改寫的既有斷言與對應 FR。
+- [x] T207 [P] [US9] 撰寫 `frontend/tests/component/PlacePicker.spec.ts` 與 `places.spec.ts`：22 縣市恰好一次；五個舊縣名、「臺」字寫法全部命中；「新竹」「嘉義」同時列出縣與市；經度都在 118～123；選取、修改、重選後的顯示；找不到時的文字與按鈕；專業設定內的 GeoNames 出處文字；combobox 的 ARIA 與鍵盤操作。〔FR-056；US9 #2、#5；SC-024〕
+- [x] T208 [P] [US9] 改寫 `BirthForm.spec.ts`、`AdvancedSettings.spec.ts`：初始可見的 `data-field-group` 恰四組；時辰選單 14 項的次序與送出值；民國年 1、85、189 有提示，0、190、1900、農曆沒有提示，未按按鈕不更改；重複時刻的出現與清除；專業設定預設收合、錯誤時展開並移動焦點；未選出生地也未選時區時不送出；送出內容不含地名。〔FR-056、FR-057、FR-073；US9 #1、#4、#5；US4 #5〕
+- [x] T209 [P] [US8] 撰寫 `AuxiliaryPillars.spec.ts`：四項干支、納音與固定說明；今法與古法的樣式類別相同；接近中氣提示；不可判定原因；中氣前後兩種結果；說明文字在不同命盤下相同；沒有「較準」「懷孕」「健康」「壽命」等斷言（「不是實際的受孕日期」為唯一例外）。〔FR-075；US8 #4～#6〕
+- [x] T210 [P] [US9] 撰寫 `TrueSolarComparison.spec.ts`：以 T206 後端匯出的 fixture 測試：只有時柱、日柱加時柱、夏令時間三種文字；跨午夜不渲染，旗標在進階資料使用專屬文字，全頁沒有「會改變結果」「會使時辰、日期或日柱不同」；受影響欄位清單；目前設定的文字；未開啟校正且沒有對照時，專業設定與進階資料以外沒有「真太陽時」「太陽時間」；自行開啟後基本資料列出校正後時刻。流程：改年界 → 按切換 → 再改另一項設定，三者都保留且表單開關同步，每次操作恰送出一次請求。〔FR-073；US9 #3〕
+- [x] T211 [P] [US9] 改寫 `PillarsTable.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`stores.spec.ts`：大運、流年欄與開關；後端沒有的儲存格為「—」；10 步一次列出、沒有步數切換；選擇大運只改流年範圍、選定流年與表中兩欄，且不呼叫 API；預設選擇的五種情形（一般、換運年、童限、歸屬未定、超出範圍），以固定時鐘測試；選第 3 步後仍能到達流年範圍的第一年與最後一年；換運年同時列在前後兩步；候選命盤共用流年、大運各自選擇，以兩張步次差一步的 1993 年紐約 fixture（`bazi-us5-2-clock-change-candidates.json`）驗證：同一年在兩張顯示各自的大運，改一張的年份後另一張不出現不相符的組合。〔FR-058、FR-062、FR-074；US3 #10；US4 #1、#2；US9 #6〕
+- [x] T212 [P] [US9] 改寫 `ChartView.spec.ts`、`BirthSummary.spec.ts`、`BoundaryNotices.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`TenGodCounts.spec.ts`、`ShenshaList.spec.ts`、`GejuPanel.spec.ts`：contracts/ui-simplified-page.md §3 的區塊次序；進階資料預設收合，展開後原有內容的斷言全部保留；每一種 `bazi_affected_fields` 非空的旗標與每一種限制說明都不在收合區；空清單旗標在進階資料；自坐旗標、日上見、擴充集分組的位置依契約 §3；皆為 0 的十神顯示「沒有出現」。〔FR-058、FR-061、FR-065、FR-074；US9 #6、#7〕
+- [x] T213 [P] [US9] 更新 `frontend/tests/requirements-map.ts` 與 `labels.spec.ts`：「大運 8／10 切換」改為「大運 10 步與選擇」，新增輔助干支、出生地、真太陽時對照、進階資料；新代碼與新 pointer 都有中文名稱。〔SC-015〕
+- [x] T214 [P] [US9] E2E：新增 `frontend/tests/e2e/simplified.spec.ts`（不展開專業設定走完全程；SC-024 各項）；改寫 `flows`、`a11y`、`responsive`、`privacy`、`content-scan`：六種狀態各檢查收合與展開；360 px 與 1280 px；網路請求全文不含地名；新區塊納入禁用字串掃描。〔SC-016～SC-021、SC-024〕
+- [x] T215 確認 Red：執行 T207～T214 並記錄；同時列出每處改寫的既有斷言與對應 FR。
 
 ### 實作
 
-- [ ] T216 [US9] 新增 `frontend/src/data/places.ts`。經度取自 GeoNames 各縣市政府所在地，以第二個獨立來源核對（差 ≤0.05°）；來源、日期、授權寫入檔頭與 `frontend/THIRD_PARTY_NOTICES.md`。⛔ 兩個來源不一致且查不出原因時停止提報。〔FR-056；OD-10；R-26〕
-- [ ] T216a [US9] 改寫 `frontend/src/stores/chart.ts`（`formSettings`、`applySettings`）與 `stores/viewPrefs.ts`（data-model §2.28、§2.29）。`applySettings` 是唯一送出設定變更的入口。〔FR-062、FR-063、FR-073；R-25、R-27〕
-- [ ] T217 [US9] 新增 `PlacePicker.vue`，改寫 `BirthForm.vue`（移除自行重送設定的 watcher）、`AdvancedSettings.vue`（含 GeoNames 出處文字）。`BirthForm.vue` 已近 900 行，時間與出生地欄位拆成獨立元件。〔FR-056、FR-057〕
-- [ ] T218 [US8] 新增 `AuxiliaryPillars.vue` 與 `labels/` 文案。〔FR-075〕
-- [ ] T219 [US9] 新增 `TrueSolarComparison.vue`、`AdvancedData.vue`，改寫 `ChartView.vue`、`ChartSections.vue`、`BirthSummary.vue`、`BoundaryNotices.vue`、`TenGodCounts.vue`、`ShenshaList.vue`、`GejuPanel.vue`、`CandidateCharts.vue`。樣式參考 `preview/` 原型。〔FR-058、FR-061、FR-074〕
-- [ ] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`。〔FR-062、FR-074〕
-- [ ] T221 前端 Green：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e` 皆 exit 0；`gen:api` 後沒有差異。
+- [x] T216 [US9] 新增 `frontend/src/data/places.ts`。經度取自 GeoNames 各縣市政府所在地，以第二個獨立來源核對（差 ≤0.05°）；來源、日期、授權寫入檔頭與 `frontend/THIRD_PARTY_NOTICES.md`。⛔ 兩個來源不一致且查不出原因時停止提報。〔FR-056；OD-10；R-26〕
+- [x] T216a [US9] 改寫 `frontend/src/stores/chart.ts`（`formSettings`、`applySettings`）與 `stores/viewPrefs.ts`（data-model §2.28、§2.29）。`applySettings` 是唯一送出設定變更的入口。〔FR-062、FR-063、FR-073；R-25、R-27〕
+- [x] T217 [US9] 新增 `PlacePicker.vue`，改寫 `BirthForm.vue`（移除自行重送設定的 watcher）、`AdvancedSettings.vue`（含 GeoNames 出處文字）。`BirthForm.vue` 已近 900 行，時間與出生地欄位拆成獨立元件。〔FR-056、FR-057〕
+- [x] T218 [US8] 新增 `AuxiliaryPillars.vue` 與 `labels/` 文案。〔FR-075〕
+- [x] T219 [US9] 新增 `TrueSolarComparison.vue`、`AdvancedData.vue`，改寫 `ChartView.vue`、`ChartSections.vue`、`BirthSummary.vue`、`BoundaryNotices.vue`、`TenGodCounts.vue`、`ShenshaList.vue`、`GejuPanel.vue`、`CandidateCharts.vue`。樣式參考 `preview/` 原型。〔FR-058、FR-061、FR-074〕
+- [x] T220 [US9] 改寫 `PillarsTable.vue`、`DayunTimeline.vue`、`LiunianViewer.vue`。〔FR-062、FR-074〕
+- [x] T221 前端 Green：`typecheck`、`lint`、`format:check`、`test`、`build`、`test:e2e` 皆 exit 0；`gen:api` 後沒有差異。
 
 **Checkpoint**：SC-015～SC-021、SC-024 的自動化部分通過。
 
@@ -2366,3 +2366,64 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - R-24 指定基準 JSON 放在 `backend/tests/reference/fixtures/`，但 IMPL-02（2026-12-20）的裁定是該目錄不放 CSV 與 provenance 以外的檔案。目前依 T191 路徑放置，並只豁免這一個檔名。
   - `test_contract_bazi_content.py` 的用詞掃描會把十二長生的合法代碼 `shuai`（衰）當成旺衰判定。既有輸入剛好沒有這個代碼；本輪未放寬掃描，新增的兩組輸入改用不含 `shuai` 的日期。
 - **T205 Green（2026-12-24）**：分四組平行執行 `uv run --no-sync pytest`（預設不含 perf、exhaustive），皆 exit 0：`tests/unit` 4907 passed、1 skipped（實作前即有）；`tests/reference`＋`tests/perf` 1565 passed、7 deselected；`tests/contract` 436 passed；`tests/integration` 348 passed。合計 7256 passed、1 skipped、7 deselected。`ruff check`、`ruff format --check`（259 檔）、`pyright`（0 errors）皆 exit 0。`git diff --exit-code -- src/hbof/calendar` exit 0。基準檔雜湊未變。
+- **T206（2026-12-24）**：`gen:api` 重新產生 `schema.gen.ts`；匯出腳本新增八組合成輸入。`test_bazi_ui_fixtures_drift.py` 同步擴充。
+- **T215 Red（2026-12-24）**：以樁元件執行。
+  - 元件測試：844 項中 271 項失敗、573 項通過，失敗全部是 `AssertionError`。第一次執行有 13 項是取不到元素而丟出的 `Error`／`TypeError`，改成先斷言再取值後重跑，才得上述數字。
+  - E2E（`--timeout=15000`）：66 項中 61 項失敗、5 項通過。沒有 import 或 collection 錯誤，但其中 56 項是操作新畫面上還不存在的控制項而逾時（`click` 25、`check` 25、`fill` 6），不是斷言失敗；其餘 5 項為斷言不符、等不到狀態或鍵盤到不了 `#birth-place`。
+  - Red 之後修正的測試：`simplified.spec.ts` 的胎元、胎息預期值誤植為辛未、辛酉，依素材 §19.0 P1 改為丁未、乙卯；`Undetermined.spec.ts` 的從格與化氣路徑改在 `geju-evaluations-title` 尋找；`flows.spec.ts` 讀神煞依據前先展開進階資料；`TrueSolarComparison.spec.ts` 的替身只改型別寫法。
+- **T216（2026-12-24）**：經度取自 GeoNames `TW.zip`（CC BY 4.0），取到小數二位；以 OpenStreetMap 的縣市政府建物位置核對（只核對，不寫入 OSM 數值）。最大差距 0.0393°（嘉義縣），全部 ≤0.05°。GeoNames 取的是縣市政府所在地的聚落：新北市取板橋、新竹縣取竹北、雲林縣取斗六、嘉義縣取太保、澎湖縣取馬公、金門縣取金城、連江縣取南竿。桃園市政府主建物在 OSM 沒有標名稱，改用同址的市政府工務局。
+  | 縣市 | GeoNames 編號 | GeoNames 經度 | 採用 | OSM 經度 | 差 |
+  |---|---|---|---|---|---|
+  | 基隆市 | 1678228 | 121.74094 | 121.74 | 121.7444 | 0.0035 |
+  | 台北市 | 1668341 | 121.52639 | 121.53 | 121.5645 | 0.0381 |
+  | 新北市 | 1670029 | 121.46719 | 121.47 | 121.4654 | 0.0018 |
+  | 桃園市 | 6696918 | 121.29696 | 121.30 | 121.3010 | 0.0040 |
+  | 新竹市 | 1675151 | 120.96861 | 120.97 | 120.9690 | 0.0004 |
+  | 新竹縣 | 1677112 | 121.00778 | 121.01 | 121.0137 | 0.0059 |
+  | 苗栗縣 | 1671971 | 120.82367 | 120.82 | 120.8208 | 0.0029 |
+  | 台中市 | 1668399 | 120.6839 | 120.68 | 120.6468 | 0.0371 |
+  | 彰化縣 | 1679136 | 120.56276 | 120.56 | 120.5448 | 0.0180 |
+  | 南投縣 | 1671566 | 120.66387 | 120.66 | 120.6901 | 0.0262 |
+  | 雲林縣 | 1665196 | 120.54333 | 120.54 | 120.5265 | 0.0168 |
+  | 嘉義市 | 1678836 | 120.44889 | 120.45 | 120.4536 | 0.0047 |
+  | 嘉義縣 | 1668347 | 120.33222 | 120.33 | 120.2929 | 0.0393 |
+  | 台南市 | 1668355 | 120.20507 | 120.21 | 120.1852 | 0.0199 |
+  | 高雄市 | 1673820 | 120.31333 | 120.31 | 120.3119 | 0.0014 |
+  | 屏東縣 | 1670481 | 120.48814 | 120.49 | 120.4885 | 0.0004 |
+  | 宜蘭縣 | 1674199 | 121.753 | 121.75 | 121.7631 | 0.0101 |
+  | 花蓮縣 | 1674504 | 121.60444 | 121.60 | 121.6193 | 0.0149 |
+  | 台東縣 | 1668295 | 121.14457 | 121.14 | 121.1500 | 0.0054 |
+  | 澎湖縣 | 1672228 | 119.58627 | 119.59 | 119.5665 | 0.0198 |
+  | 金門縣 | 1678008 | 118.31712 | 118.32 | 118.3191 | 0.0020 |
+  | 連江縣 | 7552914 | 119.93284 | 119.93 | 119.9520 | 0.0192 |
+- **T216a～T220（2026-12-24）**：完成。`BirthForm` 拆出 `TimeFields`、`SearchCombobox`、`birthTime.ts`；大運與流年的選擇在 `luckSelection.ts`；從格與化氣判定、十神透藏狀態各自成為 `GejuEvaluations`、`TenGodStatusTable`，放在進階資料。
+- **既有斷言修改（第十六輪前端，全部）**：
+  | 檔案（`frontend/tests/`，另註明者除外） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `backend/tests/integration/test_bazi_ui_fixtures_drift.py` | 「匯出輸入為素材或合成案例」的參數排除本輪八組，改由新測試以字面輸入核對 | SC-015；R-18 |
+  | `component/AdvancedSettings.spec.ts` | 容器 `details.adv-settings` → `.adv-settings`；固定設定 2 → 4 項、採用設定 15 → 17 項 | FR-056；FR-040 |
+  | `component/BirthForm.spec.ts` | 時間精度單選＋子時早晚單選 → 「不確定幾點」＋14 項時辰選單（送出值不變）；時區空白的錯誤改在出生地欄；重複時刻的選項在改動出生資料後消失；設定改動由 `settings-change` 事件改為 `applySettings` | FR-056；FR-057；FR-063；R-27 |
+  | `component/BirthSummary.spec.ts` | 標題「出生資料摘要」→「基本資料」；未開啟校正時「不採用真太陽時」→ 不出現 | FR-074；FR-073 |
+  | `component/BoundaryNotices.spec.ts` | 受影響欄位 11 → 12、23 → 25 項；pointer 38 → 41 | FR-005 |
+  | `component/CandidateCharts.spec.ts` | 共用說明改寫；單選群組 `dayun-steps` → `dayun-choice`；大運步數共用（8／10）→ 各列 10 步、各自選擇；禁用標記清單移除 `details`，另斷言命盤本身不在收合區；版本摘要在收合的共用進階資料 | FR-062；FR-074；R-25 |
+  | `component/ChartView.spec.ts` | 只新增斷言（區塊次序、收合、兩個新元件的 props） | FR-074 |
+  | `component/DayunTimeline.spec.ts` | 預設 8 步、切換 10 步 → 恆列 10 步、12 個大運選項；`dayunStepsShown` 移除 | FR-062；FR-074 |
+  | `component/LiunianViewer.spec.ts` | 掛載整張命盤，選「全部」後再驗原有年份 | FR-062；R-25 |
+  | `component/ErrorPanel.spec.ts` | 補救文字「進階設定」→「專業設定」；時區缺漏的補救改寫 | FR-056 |
+  | `component/GejuPanel.spec.ts`、`PartialNotice.spec.ts` | 從格與化氣的斷言改在 `geju-evaluations-title`；`PartialNotice` 另加十神透藏狀態 | FR-074 |
+  | `component/PillarsTable.spec.ts` | 原斷言不變，新增神煞列與大運、流年欄 | FR-074 |
+  | `component/SettingsSwitch.spec.ts`、`YearBoundaryNote.spec.ts` | 年界說明由獨立區塊（四柱之後，標題「年界說明」）→ 基本資料內（四柱之前）；換年先選「全部」 | FR-074；FR-061 |
+  | `component/TenGodCounts.spec.ts` | 欄位去掉「狀態」，狀態移到 `TenGodStatusTable`；食神、偏財計數 0：「藏而不透」→「沒有出現」 | FR-058；FR-074 |
+  | `component/Undetermined.spec.ts` | 原因 8 → 9；四柱表加神煞列；大運、流年欄與神煞列的「—」不算漏寫；不再切換 10 步 | FR-073；FR-074 |
+  | `component/VersionSummary.spec.ts` | `2.4.6` → `2.5.0`、`1.0.0` → `1.1.0`；設定 15 → 17；版本摘要代碼 `103efb90…` → `fccb5bce…`（fixture） | FR-040～FR-042 |
+  | `component/labels.spec.ts` | pointer 38 → 41 | FR-005 |
+  | `component/stores.spec.ts` | 大運步數 → 大運選擇；`switchSettings` → `applySettings` | FR-062；R-25；R-27 |
+  | `requirements-map.ts`、`component/requirements-map.spec.ts` | 「大運 8／10 切換」→「大運 10 步與選擇」，新增本輪項目 | SC-015 |
+  | `e2e/flows.spec.ts` | 8／10 步切換 → 10 步與選擇；子時未指明的錯誤標示由子時欄 → 時辰選單；候選命盤的大運各自選擇；進階資料先展開再驗 | FR-056；FR-062；FR-074 |
+  | `e2e/a11y.spec.ts` | 掃描改為收合與展開各一次；鍵盤流程改填出生地、改選大運與 2010 年 | FR-056；FR-062；FR-067 |
+  | `e2e/responsive.spec.ts`、`content-scan.spec.ts`、`privacy.spec.ts` | 不再切換 10 步；溢出與字串掃描含展開後；區塊清單依新次序；隱私另驗地名不送出 | FR-068；FR-069；FR-074 |
+- **待負責人知悉（第十六輪前端，2026-12-24）**：
+  - ui-simplified-page §3 說候選命盤各有一整份區塊，ui-partial-candidates §5 說版本摘要由兩張共用、只出現一次。目前做法：每張各有「進階資料」，共用的版本摘要與歷史時區說明另收在「進階資料（兩張命盤共用）」。
+  - data-model §2.28 說經度按送出才生效。目前做法：已送出過經度時沿用該值；沒有送出過而使用者直接開啟校正時，採用表單上的經度，否則一定出錯。
+  - 出生地與時區的搜尋框按 Enter 時，只有一筆符合才採用；原本會採用清單第一筆，容易選錯縣市。
+- **T221 Green（2026-12-24）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；`test` 34 檔 844 passed；`test:e2e` 66 passed；`gen:api` 後 `schema.gen.ts` 雜湊不變。後端漂移、回歸基準與 fixture 出處測試 175 passed；`ruff check`、`ruff format --check`、`pyright` 皆 exit 0；`backend/src` 沒有變更。

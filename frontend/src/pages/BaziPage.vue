@@ -5,6 +5,8 @@
  * 切換設定時，舊命盤標「依舊設定」留在畫面上，回應後整張重建；改送出生資料時，舊命盤屬於另一次
  * 輸入，請求進行中暫時隱藏（FR-063）。載入狀態與完成以常駐的
  * aria-live 區域宣告；錯誤由 ErrorPanel 的 role="alert" 宣告。
+ * 設定由表單與真太陽時對照直接交給 chart store 的 `applySettings`；送出新的出生資料時，顯示偏好
+ * 回到預設，不沿用上一張命盤選的大運與流年。
  * 頁面只做代碼對照與排版，不計算命盤；出生資料只存在頁面記憶體。
  */
 import { computed } from 'vue';
@@ -13,7 +15,8 @@ import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue
 import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
 import { errorLabel } from '../labels';
-import { useChartStore, type SettingsChange } from '../stores/chart';
+import { useChartStore } from '../stores/chart';
+import { useViewPrefsStore } from '../stores/viewPrefs';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
@@ -27,9 +30,12 @@ const FORM_FIELDS: readonly BirthFormField[] = [
   'longitude',
   'gender',
   'occurrence',
+  'calendar_settings',
+  'bazi_settings',
 ];
 
 const chart = useChartStore();
+const viewPrefs = useViewPrefsStore();
 
 const failureLabel = computed(() =>
   chart.status === 'error' ? errorLabel(chart.failure?.code ?? null) : null,
@@ -64,11 +70,8 @@ const announcement = computed(() => {
 });
 
 function onSubmit(request: BaziChartRequest): void {
+  viewPrefs.reset();
   void chart.submit(request);
-}
-
-function onSettingsChange(change: SettingsChange): void {
-  void chart.switchSettings(change);
 }
 </script>
 
@@ -95,7 +98,6 @@ function onSettingsChange(change: SettingsChange): void {
             :field-errors="fieldErrors"
             :ambiguous-candidates="ambiguousCandidates"
             @submit="onSubmit"
-            @settings-change="onSettingsChange"
           />
         </aside>
 

@@ -10,6 +10,10 @@
  * 資料來源：`bazi-18-1-default.json`（素材 2.4.6 §18.1）、`bazi-18-1-extended-tongzi.json`、
  * `bazi-late-zi-2024-02-10.json`、`bazi-us6-17-undetermined-main.json`、
  * `errors/BAZI_GENDER_REQUIRED.json`。
+ *
+ * T212（FR-058、FR-061、FR-065、FR-074；US9 #7；contracts/ui-simplified-page.md §3）：區塊次序、
+ * 「進階資料」預設收合，以及哪些旗標與限制說明不得收合。旗標與限制說明的全部代碼抄自
+ * data-model §1.15 與 001 契約，以 fixture 複本逐一代入。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -23,6 +27,7 @@ import DayMasterRoots from '../../src/components/bazi/DayMasterRoots.vue';
 import DayunTimeline from '../../src/components/bazi/DayunTimeline.vue';
 import ErrorPanel from '../../src/components/bazi/ErrorPanel.vue';
 import FiveElementDistribution from '../../src/components/bazi/FiveElementDistribution.vue';
+import GejuEvaluations from '../../src/components/bazi/GejuEvaluations.vue';
 import GejuPanel from '../../src/components/bazi/GejuPanel.vue';
 import LiunianViewer from '../../src/components/bazi/LiunianViewer.vue';
 import NextModulesNav from '../../src/components/bazi/NextModulesNav.vue';
@@ -30,8 +35,23 @@ import PillarsTable from '../../src/components/bazi/PillarsTable.vue';
 import RelationsList from '../../src/components/bazi/RelationsList.vue';
 import ShenshaList from '../../src/components/bazi/ShenshaList.vue';
 import TenGodCounts from '../../src/components/bazi/TenGodCounts.vue';
+import TenGodStatusTable from '../../src/components/bazi/TenGodStatusTable.vue';
 import VersionSummary from '../../src/components/bazi/VersionSummary.vue';
-import { SHICHEN_ONLY, loadFixture } from './us5-support';
+import {
+  ADVANCED_SECTIONS,
+  CHART_SECTIONS,
+  COMPLETE_TRUE_CONG,
+  PARTIAL_CASES,
+  SHICHEN_ONLY,
+  VISIBLE_SECTIONS,
+  expectBefore,
+  expectText,
+  loadFixture,
+  mountCase,
+  must,
+  section,
+  type Scope,
+} from './us5-support';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import { useChartStore } from '../../src/stores/chart';
 
@@ -95,6 +115,13 @@ describe('ChartView（T118）', () => {
       chart.day_master_roots,
     );
     expect(wrapper.findComponent(TenGodCounts).props('tenGodCounts')).toEqual(chart.ten_god_counts);
+    for (const part of [TenGodStatusTable, GejuEvaluations]) {
+      expect(wrapper.findComponent(part).exists()).toBe(true);
+    }
+    expect(wrapper.findComponent(TenGodStatusTable).props('tenGodCounts')).toEqual(
+      chart.ten_god_counts,
+    );
+    expect(wrapper.findComponent(GejuEvaluations).props('geju')).toEqual(chart.geju);
     expect(wrapper.findComponent(FiveElementDistribution).props('distribution')).toEqual(
       chart.five_element_distribution,
     );
@@ -149,6 +176,136 @@ describe('ChartView（T118）', () => {
   it('渲染命盤不發出任何請求', () => {
     mountChart(DEFAULT);
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
+  const ADVANCED = 'details[data-testid="advanced-data"]';
+  const NOTICE = '[role="note"][aria-label="傳統文化提示"]';
+
+  function isCollapsed(scope: Scope, selector: string): boolean {
+    return must(scope, selector).element.closest('details') !== null;
+  }
+
+  it('單張命盤依契約 §3 的次序排列', () => {
+    const wrapper = mountChart(loadFixture('bazi-us9-3-true-solar-hour'));
+    const order = [
+      must(wrapper, '[data-testid="true-solar-comparison"]'),
+      section(wrapper, 'boundary-title'),
+      section(wrapper, 'birth-summary-title'),
+      ...VISIBLE_SECTIONS.map(({ titleId }) => section(wrapper, titleId)),
+      must(wrapper, ADVANCED),
+      must(wrapper, NOTICE),
+      must(wrapper, '[aria-label="接著看"]'),
+    ];
+    order.slice(1).forEach((current, index) => expectBefore(order[index]!, current));
+  });
+
+  it('部分判定說明在最前面', () => {
+    const { wrapper } = mountCase(PARTIAL_CASES[0]!, pinia);
+    const notice = must(wrapper, '[data-testid="partial-notice"]');
+    expectBefore(notice, section(wrapper, 'boundary-title'));
+    expectBefore(notice, section(wrapper, 'birth-summary-title'));
+  });
+
+  it('基本資料含造別、國曆、農曆、節氣、起運與空亡', () => {
+    const basics = section(mountChart(DEFAULT), 'birth-summary-title');
+    expect(must(basics, 'h2').text()).toBe('基本資料');
+    // §18.1：7 歲 3 個月 11 天起運；庚辰屬甲戌旬，申酉空。
+    for (const text of [
+      '男（乾造）',
+      '1990-05-15',
+      '4月21日',
+      '立夏',
+      '7 歲 3 個月 11 天',
+      '申、酉',
+    ]) {
+      expectText(basics, text);
+    }
+  });
+
+  it.each([COMPLETE_TRUE_CONG, ...PARTIAL_CASES])(
+    '$title：直接顯示的區塊不收合，其餘在預設收合的「進階資料」',
+    (testCase) => {
+      const { scope } = mountCase(testCase, pinia);
+      for (const { titleId } of VISIBLE_SECTIONS) {
+        expect(section(scope, titleId).element.closest('details'), titleId).toBeNull();
+      }
+      const advanced = must(scope, ADVANCED);
+      expect(must(advanced, 'summary').text()).toBe('進階資料');
+      expect((advanced.element as HTMLDetailsElement).open).toBe(false);
+      for (const { titleId } of ADVANCED_SECTIONS) section(advanced, titleId);
+      for (const element of scope.findAll('[data-testid="partial-notice"]')) {
+        expect(element.element.closest('details')).toBeNull();
+      }
+    },
+  );
+
+  it('版本摘要與採用設定在進階資料，格局的「候選、非定論」直接可見', () => {
+    const wrapper = mountChart(DEFAULT);
+    section(must(wrapper, ADVANCED), 'version-title');
+    expectText(section(wrapper, 'geju-title'), '候選、非定論');
+    for (const { heading } of CHART_SECTIONS) expect(wrapper.text()).toContain(heading);
+  });
+
+  type FlagCode = components['schemas']['BoundaryFlag']['code'];
+  type LimitationCode = components['schemas']['Limitation']['code'];
+
+  const FLAG_CODES: readonly FlagCode[] = [
+    'NEAR_JIE_TRANSITION',
+    'NEAR_SHICHEN_BOUNDARY',
+    'LATE_ZI_HOUR',
+    'YEAR_BOUNDARY_DIFFERS',
+    'DST_IN_EFFECT',
+    'TRUE_SOLAR_TIME_SENSITIVE',
+    'LEAP_MONTH',
+    'LOCAL_LUNAR_TABLE_MAY_DIFFER',
+  ];
+
+  function withFlag(code: FlagCode, affected: string[]) {
+    const response = loadFixture('bazi-us6-17-undetermined-main');
+    response.calendar.boundary_flags = [
+      {
+        code,
+        affected_fields: [],
+        distance_minutes: null,
+        reference_instant_utc: null,
+        related_setting: null,
+        note_code: null,
+      },
+    ];
+    response.chart!.boundary_flag_extensions = [{ code, bazi_affected_fields: affected }];
+    return mountChart(response);
+  }
+
+  it.each(FLAG_CODES)('旗標 %s：會改變命盤欄位時不收合，否則放進階資料', (code) => {
+    const selector = `[data-flag="${code}"]`;
+    const affecting = withFlag(code, ['/pillars/hour']);
+    expect(affecting.findAll(selector)).toHaveLength(1);
+    expect(isCollapsed(affecting, selector)).toBe(false);
+    const harmless = withFlag(code, []);
+    expect(harmless.findAll(selector)).toHaveLength(1);
+    expect(must(harmless, selector).element.closest(ADVANCED)).not.toBeNull();
+  });
+
+  const LIMITATION_CODES: readonly LimitationCode[] = [
+    'MINUTE_UNKNOWN',
+    'HOUR_UNKNOWN',
+    'DATE_AMBIGUOUS_UNDER_DST',
+    'HOUR_AMBIGUOUS_UNDER_DST',
+    'TRANSITION_WITHIN_WINDOW',
+    'LATE_ZI_ADVANCE_POSSIBLE',
+    'TRUE_SOLAR_TIME_NOT_APPLIED',
+    'HISTORICAL_TZ_DATA_BASIS',
+  ];
+
+  it.each(LIMITATION_CODES)('限制說明 %s：只有歷史時區資料依據放進階資料', (code) => {
+    const response = loadFixture('bazi-us6-17-undetermined-main');
+    response.calendar.limitations = [{ code, affected_fields: [] }];
+    const wrapper = mountChart(response);
+    const selector = `[data-limitation="${code}"]`;
+    expect(wrapper.findAll(selector)).toHaveLength(1);
+    expect(isCollapsed(wrapper, selector)).toBe(code === 'HISTORICAL_TZ_DATA_BASIS');
   });
 });
 

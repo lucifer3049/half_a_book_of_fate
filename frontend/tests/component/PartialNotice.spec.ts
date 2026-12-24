@@ -183,6 +183,7 @@ describe('僅依已知的柱判定的註記（2026-12-22 裁決；FR-037）', ()
   const PLACES = {
     日主與通根: 'section[aria-labelledby$="day-master-roots-title"]',
     十神計數: 'section[aria-labelledby$="ten-god-counts-title"]',
+    十神透藏狀態: 'section[aria-labelledby$="ten-god-status-title"]',
     五行分佈: 'section[aria-labelledby$="five-elements-title"]',
     神煞: 'section[aria-labelledby$="shensha-title"]',
     一般干支關係: '[data-relations-general]',
@@ -201,6 +202,7 @@ describe('僅依已知的柱判定的註記（2026-12-22 裁決；FR-037）', ()
   it.each<Place>([
     '日主與通根',
     '十神計數',
+    '十神透藏狀態',
     '五行分佈',
     '神煞',
     '一般干支關係',
@@ -214,7 +216,7 @@ describe('僅依已知的柱判定的註記（2026-12-22 裁決；FR-037）', ()
 
   it('時辰不詳：從格判定標題下也有一則（閘門證據值只計入已知的柱）', () => {
     const { scope } = mountCase(HOUR_UNKNOWN, pinia);
-    const geju = section(scope, 'geju-title');
+    const geju = section(scope, 'geju-evaluations-title');
     const heading = geju.findAll('h3').find((item) => item.text() === '從格判定');
     expect(heading).toBeDefined();
     const notes = geju
@@ -257,7 +259,7 @@ describe('僅依已知的柱判定的註記（2026-12-22 裁決；FR-037）', ()
 
 describe('缺柱時從格與化氣標籤只是上限（FR-027；2026-12-22 裁決 2）', () => {
   function titlesOf(scope: Scope, testId: string) {
-    return section(scope, 'geju-title').findAll(`[data-testid="${testId}"]`);
+    return section(scope, 'geju-evaluations-title').findAll(`[data-testid="${testId}"]`);
   }
 
   it.each([true, false])(
@@ -299,7 +301,7 @@ describe('缺柱時從格與化氣標籤只是上限（FR-027；2026-12-22 裁�
     const rows = titlesOf(scope, 'cong-evaluation');
     expect(rows).toHaveLength(2);
     expectText(rows[0]!, '：真從候選');
-    expectNoText(section(scope, 'geju-title'), '最高只到');
+    expectNoText(section(scope, 'geju-evaluations-title'), '最高只到');
   });
 });
 
@@ -311,7 +313,7 @@ describe('化氣清單可能不完整（FR-060；2026-12-22 裁決 4）', () => 
     '$title：清單為空，先說時干的化氣無法判定，再說已知的天干沒有化氣判定',
     (testCase) => {
       const { scope } = mountCase(testCase, pinia);
-      const geju = section(scope, 'geju-title');
+      const geju = section(scope, 'geju-evaluations-title');
       expect(geju.findAll('[data-testid="huaqi-evaluation"]')).toHaveLength(0);
       expect(squash(must(geju, HUAQI).text())).toBe(HOUR_STEM);
       expectInOrder(geju, ['化氣判定', HOUR_STEM, '已知的天干沒有化氣判定。']);
@@ -320,7 +322,7 @@ describe('化氣清單可能不完整（FR-060；2026-12-22 裁決 4）', () => 
 
   it('清單不為空：接在各筆之後仍說時干的化氣無法判定', () => {
     const { scope } = mountCase(BEFORE_LICHUN, pinia);
-    const geju = section(scope, 'geju-title');
+    const geju = section(scope, 'geju-evaluations-title');
     const rows = geju.findAll('[data-testid="huaqi-evaluation"]');
     expect(rows).toHaveLength(1);
     const line = must(geju, HUAQI);
@@ -331,12 +333,15 @@ describe('化氣清單可能不完整（FR-060；2026-12-22 裁決 4）', () => 
 
   it('四柱齊全：清單為空時沿用「沒有化氣判定。」，不說時干不明', () => {
     for (const testCase of [COMPLETE, SHICHEN_ONLY]) {
-      const geju = section(mountCase(testCase, pinia).scope, 'geju-title');
+      const geju = section(mountCase(testCase, pinia).scope, 'geju-evaluations-title');
       expect(geju.findAll(HUAQI)).toHaveLength(0);
       expectNoText(geju, '時干不明');
       expectNoText(geju, '已知的天干');
     }
-    expectText(section(mountCase(COMPLETE, pinia).scope, 'geju-title'), '沒有化氣判定。');
+    expectText(
+      section(mountCase(COMPLETE, pinia).scope, 'geju-evaluations-title'),
+      '沒有化氣判定。',
+    );
   });
 });
 
@@ -467,7 +472,7 @@ describe('缺柱時「沒有」不寫成確定沒有（FR-037；2026-12-22 裁�
     const { scope } = mountCase(HOUR_UNKNOWN, pinia, (chart) => {
       chart.geju!.cong_evaluations = [];
     });
-    expectText(section(scope, 'geju-title'), '沒有從格判定。');
+    expectText(section(scope, 'geju-evaluations-title'), '沒有從格判定。');
   });
 });
 

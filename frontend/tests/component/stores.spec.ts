@@ -6,7 +6,8 @@
  * - 不寫 localStorage、sessionStorage、IndexedDB、cookie（以 spy 驗證），不呼叫 console。
  * - 重新建立 store（等同重新整理頁面）後，表單資料與命盤都清空。
  * - 只採用最後一次請求的結果；請求期間舊命盤標「依舊設定」。
- * - 大運 8／10 步與流年選擇只改顯示偏好，不觸發請求。
+ * - 大運與流年選擇只改顯示偏好，不觸發請求。
+ * - T211（FR-063、FR-073；research R-27）：`applySettings` 是唯一送出設定變更的入口。
  *
  * 出生資料為可辨識的合成金絲雀（FR-052）。
  */
@@ -212,19 +213,105 @@ describe('chart store', () => {
   });
 });
 
+describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
+  /** 還沒改過的設定送 null，由後端採預設值；神煞集合與童子煞由表單明示。 */
+  const UNTOUCHED = {
+    calendar_settings: {
+      year_boundary: null,
+      late_zi_day: null,
+      late_zi_hour_stem_basis: null,
+      true_solar_time: 'off',
+      lunar_table_basis: null,
+    },
+    bazi_settings: {
+      earth_growth: null,
+      yangren_method: null,
+      hidden_stem_order: null,
+      shensha_self_seat: null,
+      sanhe_shensha_basis: null,
+      wu_wei_combination: null,
+      qiyun_conversion: null,
+      qiyun_display: null,
+      shensha_set: 'core',
+      xuetang_method: null,
+      tongzi_sha: 'off',
+      xueren_method: null,
+      tiande_zhongyue: null,
+      xiaoyun: null,
+      fuyin_scope: null,
+      palace_month_change: null,
+      tai_yuan_method: null,
+    },
+  };
+
+  function sentBodies(): BaziChartRequest[] {
+    return fetchMock.mock.calls.map(
+      ([, init]) => JSON.parse(String(init?.body)) as BaziChartRequest,
+    );
+  }
+
+  it('還沒送出過表單：只更新設定，不發請求', async () => {
+    const store = useChartStore();
+    expect(store.formSettings.true_solar_time).toBe(false);
+    await store.applySettings({ true_solar_time: true });
+    expect(store.formSettings.true_solar_time).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('送出後每次變更送一次請求，帶整組設定並保留先前的變更', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(DEFAULT_CHART));
+    const store = useChartStore();
+    await store.submit(CANARY_REQUEST);
+    await store.applySettings({ calendar_settings: { year_boundary: 'lunar_new_year' } });
+    await store.applySettings({ true_solar_time: true });
+    await store.applySettings({ bazi_settings: { hidden_stem_order: 'book' } });
+
+    const calendar = { ...UNTOUCHED.calendar_settings, year_boundary: 'lunar_new_year' };
+    expect(sentBodies()).toEqual([
+      CANARY_REQUEST,
+      { ...CANARY_REQUEST, ...UNTOUCHED, calendar_settings: calendar },
+      {
+        ...CANARY_REQUEST,
+        ...UNTOUCHED,
+        calendar_settings: { ...calendar, true_solar_time: 'on' },
+      },
+      {
+        ...CANARY_REQUEST,
+        calendar_settings: { ...calendar, true_solar_time: 'on' },
+        bazi_settings: { ...UNTOUCHED.bazi_settings, hidden_stem_order: 'book' },
+      },
+    ]);
+  });
+
+  it('reset() 一併清掉設定', async () => {
+    const store = useChartStore();
+    await store.applySettings({ true_solar_time: true });
+    store.reset();
+    expect(store.formSettings.true_solar_time).toBe(false);
+  });
+});
+
 describe('viewPrefs store', () => {
-  it('預設顯示 8 步大運、未選流年（data-model §2.29）', () => {
+  const NO_LUCK = { single: null, before_transition: null, after_transition: null };
+
+  it('預設顯示大運、流年兩欄，未選大運與流年（data-model §2.29）', () => {
     const prefs = useViewPrefsStore();
-    expect(prefs.dayunStepsShown).toBe(8);
+    expect(prefs.showLuckColumns).toBe(true);
+    expect(prefs.selectedLuck).toEqual(NO_LUCK);
     expect(prefs.selectedLiunianYear).toBeNull();
   });
 
-  it('切換步數與選擇流年只改顯示偏好，不發請求（FR-062）', () => {
+  it('大運每張命盤一份；選擇大運、流年與兩欄只改顯示偏好，不發請求（FR-062）', () => {
     const prefs = useViewPrefsStore();
-    prefs.setDayunStepsShown(10);
-    expect(prefs.dayunStepsShown).toBe(10);
-    prefs.setDayunStepsShown(8);
-    expect(prefs.dayunStepsShown).toBe(8);
+    prefs.selectLuck('before_transition', 3);
+    prefs.selectLuck('after_transition', 'childhood');
+    expect(prefs.selectedLuck).toEqual({
+      single: null,
+      before_transition: 3,
+      after_transition: 'childhood',
+    });
+    prefs.showLuckColumns = false;
+    expect(prefs.showLuckColumns).toBe(false);
     prefs.selectLiunianYear(2006);
     expect(prefs.selectedLiunianYear).toBe(2006);
     prefs.selectLiunianYear(null);
@@ -234,14 +321,16 @@ describe('viewPrefs store', () => {
 
   it('reset() 回到預設；重新建立後也是預設', () => {
     const prefs = useViewPrefsStore();
-    prefs.setDayunStepsShown(10);
+    prefs.selectLuck('single', 3);
+    prefs.showLuckColumns = false;
     prefs.selectLiunianYear(1994);
     prefs.reset();
-    expect(prefs.dayunStepsShown).toBe(8);
+    expect(prefs.selectedLuck).toEqual(NO_LUCK);
+    expect(prefs.showLuckColumns).toBe(true);
     expect(prefs.selectedLiunianYear).toBeNull();
 
-    prefs.setDayunStepsShown(10);
+    prefs.selectLuck('single', 3);
     setActivePinia(createPinia());
-    expect(useViewPrefsStore().dayunStepsShown).toBe(8);
+    expect(useViewPrefsStore().selectedLuck).toEqual(NO_LUCK);
   });
 });

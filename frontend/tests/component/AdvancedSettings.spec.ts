@@ -4,12 +4,13 @@
  *
  * - 設定、選項與預設值的字面值抄自 spec FR-040 與 `contracts/openapi.json` 的 enum；選項文字是
  *   版本摘要已用的繁中名稱（VersionSummary.spec.ts、labels.spec.ts 已驗）。
- * - 不提供 2 項固定設定（小運、伏吟範圍）。
+ * - 不提供 4 項固定設定（小運、伏吟範圍；第十六輪加命身宮換月、胎元算法，T208）。
  * - 曆法層 5 項（001 FR-014）：年界、晚子時換日、晚子時時干在進階區；真太陽時是表單上的開關
  *   （FR-056）；農曆曆表只支援一種，只說明、不給選擇。
  */
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
 import { loadFixture, must, squash } from './us5-support';
@@ -171,13 +172,17 @@ const CALENDAR_SETTINGS: readonly SettingCase[] = [
 
 /** 童子煞是開關，其餘都是下拉選單。 */
 const TONGZI = { key: 'tongzi_sha', id: 'bazi-tongzi-sha' } as const;
-const FIXED_KEYS = ['xiaoyun', 'fuyin_scope'];
+const FIXED_KEYS = ['xiaoyun', 'fuyin_scope', 'palace_month_change', 'tai_yuan_method'];
 const SELECTS = [...BAZI_SETTINGS, ...CALENDAR_SETTINGS];
 
 function mountForm() {
   const wrapper = mount(BirthForm);
-  return { wrapper, panel: must(wrapper, 'details.adv-settings') };
+  return { wrapper, panel: must(wrapper, '.adv-settings') };
 }
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
 
 function labelOf(wrapper: VueWrapper, id: string): string {
   return must(wrapper, `label[for="${id}"]`).text();
@@ -209,7 +214,7 @@ describe('AdvancedSettings（T160；FR-040、FR-056）', () => {
     expect([...ids].sort()).toEqual([...SELECTS.map(({ id }) => id), TONGZI.id].sort());
   });
 
-  it('設定清單與後端回報的採用設定一致：15 項扣掉 2 項固定設定', () => {
+  it('設定清單與後端回報的採用設定一致：17 項扣掉 4 項固定設定', () => {
     const { meta } = loadFixture('bazi-18-1-default');
     const offered = [...BAZI_SETTINGS.map(({ key }) => key), TONGZI.key];
     expect([...offered, ...FIXED_KEYS].sort()).toEqual(Object.keys(meta.settings_applied).sort());
@@ -251,6 +256,13 @@ describe('AdvancedSettings（T160；FR-040、FR-056）', () => {
     for (const value of ['not_shown', 'shown', 'natal_included']) {
       expect(panel.find(`option[value="${value}"]`).exists()).toBe(false);
     }
+  });
+
+  it('流派設定收在預設收合的「專業設定」內（T208；FR-056）', () => {
+    const { panel } = mountForm();
+    const details = panel.element.closest('details[data-testid="pro-settings"]');
+    expect(details).not.toBeNull();
+    expect((details as HTMLDetailsElement).open).toBe(false);
   });
 
   it('真太陽時是表單上的開關，農曆曆表只說明唯一支援的一種', () => {

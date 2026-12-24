@@ -16,6 +16,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import CongEvaluation from '../../src/components/bazi/CongEvaluation.vue';
+import GejuEvaluations from '../../src/components/bazi/GejuEvaluations.vue';
 import GejuPanel from '../../src/components/bazi/GejuPanel.vue';
 import HuaqiEvaluation from '../../src/components/bazi/HuaqiEvaluation.vue';
 
@@ -210,13 +211,18 @@ describe('GejuPanel（T116）', () => {
 
   it('從格與化氣判定交由 CongEvaluation、HuaqiEvaluation 呈現，傳入後端清單原樣', () => {
     const geju = gejuOf('bazi-us6-17-undetermined-main');
-    const wrapper = mountPanel(geju);
+    const wrapper = mount(GejuEvaluations, { props: { geju } });
     const cong = wrapper.findComponent(CongEvaluation);
     expect(cong.exists()).toBe(true);
     expect(cong.props('evaluations')).toEqual(geju.cong_evaluations);
     const huaqi = wrapper.findComponent(HuaqiEvaluation);
     expect(huaqi.exists()).toBe(true);
     expect(huaqi.props('evaluations')).toEqual(geju.huaqi_evaluations);
+    // 收在進階資料；直接顯示的區塊只留格局名稱與候選（FR-074）。
+    const panel = mountPanel(geju);
+    expect(panel.text()).toContain('格局名稱與候選');
+    expect(panel.findComponent(CongEvaluation).exists()).toBe(false);
+    expect(panel.findComponent(HuaqiEvaluation).exists()).toBe(false);
   });
 
   it('不呈現成敗、清濁、用神、喜忌或日主強弱（FR-059）', () => {
@@ -226,7 +232,7 @@ describe('GejuPanel（T116）', () => {
       TRANSPARENT_STEM_GEJU,
       ZAQI_GEJU,
     ]) {
-      const text = mountPanel(geju).text();
+      const text = mountPanel(geju).text() + mount(GejuEvaluations, { props: { geju } }).text();
       for (const word of FORBIDDEN) expect(text).not.toContain(word);
     }
   });

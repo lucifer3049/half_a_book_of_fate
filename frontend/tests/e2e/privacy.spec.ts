@@ -12,8 +12,10 @@ import {
   CHART_PATH,
   type BirthInput,
   chartView,
+  chooseYear,
   fillBirthForm,
   liunianDetail,
+  openBaziPage,
   submitAndWaitForChart,
 } from './support';
 
@@ -76,8 +78,7 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
 
   await fillBirthForm(page, CANARY);
   const chartRequest = await submitAndWaitForChart(page);
-  await page.getByRole('radio', { name: '10 步' }).check();
-  await page.getByLabel('選擇流年').selectOption('2006');
+  await chooseYear(page, '2006');
   await expect(liunianDetail(page)).toContainText('2006');
   await page.mouse.wheel(0, 20_000);
 
@@ -172,4 +173,31 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
     () => (window as unknown as { __cspViolations: string[] }).__cspViolations,
   );
   expect(afterReload).toEqual([]);
+});
+
+test('US9 #2：出生地名稱不送出，也不寫入網址與瀏覽器儲存', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    sent.push(decodeURIComponent(request.url()), request.postData() ?? '');
+  });
+  await openBaziPage(page);
+  await fillBirthForm(page, {
+    year: '1988',
+    month: '4',
+    day: '25',
+    time: '06:30',
+    place: '台中市',
+    gender: 'male',
+  });
+  const request = await submitAndWaitForChart(page);
+  const body = JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
+  expect(body.timezone).toBe('Asia/Taipei');
+  // GeoNames 1668399：120.6839°E，取兩位小數。
+  expect(body.longitude).toBe(120.68);
+  const stored = await page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state, document.cookie]),
+  );
+  for (const text of [...sent, stored, decodeURIComponent(page.url())]) {
+    expect(text).not.toMatch(/[台臺]中/);
+  }
 });

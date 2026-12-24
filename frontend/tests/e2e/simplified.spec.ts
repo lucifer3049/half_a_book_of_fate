@@ -1,0 +1,151 @@
+/**
+ * 不懂八字的人也能走完的流程（tasks T214；FR-056、FR-057、FR-073～FR-075；SC-024；US8、US9）。
+ * 全程不展開「專業設定」與「進階資料」，對真實後端執行。
+ *
+ * 合成案例 1988-04-25、台中市、男；預期值抄自素材 §19.0 的 P1（胎元丁未、胎息乙卯、命宮辛酉、
+ * 身宮今法辛酉與古法乙卯）與 spec 的 US9 #3（06:58 是卯時，換成太陽時間是辰時）。
+ */
+import { expect, test, type Page } from '@playwright/test';
+import {
+  type BirthInput,
+  CHART_TIMEOUT,
+  chartView,
+  expectText,
+  fillBirthForm,
+  liunianDetail,
+  openBaziPage,
+  readDayunSteps,
+  submitAndWaitForChart,
+  submitButton,
+  watchChartRequests,
+} from './support';
+
+const TAICHUNG_CASE: BirthInput = {
+  year: '1988',
+  month: '4',
+  day: '25',
+  time: '06:30',
+  place: '台中市',
+  gender: 'male',
+};
+
+async function expectAdvancedPartsClosed(page: Page): Promise<void> {
+  await expect(page.getByTestId('pro-settings')).not.toHaveAttribute('open');
+  await expect(page.getByTestId('advanced-data')).not.toHaveAttribute('open');
+}
+
+for (const width of [360, 1280]) {
+  test.describe(`${width} px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('US9 #1：初始畫面只有四組欄位，專業設定收合', async ({ page }) => {
+      await openBaziPage(page);
+      const groups = page.locator('[data-field-group]');
+      expect(
+        await groups.evaluateAll((all) => all.map((el) => el.getAttribute('data-field-group'))),
+      ).toEqual(['birthday', 'time', 'place', 'gender']);
+      await expect(page.getByTestId('pro-settings')).not.toHaveAttribute('open');
+      await expect(page.locator('#birth-timezone')).not.toBeVisible();
+      await expect(page.locator('#birth-longitude')).not.toBeVisible();
+    });
+
+    test('US9 #2、#6、US8 #1：不展開專業設定就能排盤、看命盤、選大運', async ({ page }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, TAICHUNG_CASE);
+      await expectText(
+        page.getByTestId('place-summary'),
+        '時區：台北（台灣）｜經度：120.68°E（縣市代表值）',
+      );
+      await submitAndWaitForChart(page);
+      await expectAdvancedPartsClosed(page);
+
+      const auxiliary = page.getByTestId('auxiliary-pillars');
+      for (const [key, ganzhi] of [
+        ['tai_yuan', '丁未'],
+        ['tai_xi', '乙卯'],
+        ['ming_gong', '辛酉'],
+      ]) {
+        await expectText(auxiliary.locator(`[data-auxiliary="${key}"]`), ganzhi!);
+      }
+      await expectText(auxiliary.locator('[data-method="modern"]'), '今法', '辛酉');
+      await expectText(auxiliary.locator('[data-method="classical"]'), '古法', '乙卯');
+      expect(await readDayunSteps(page)).toHaveLength(10);
+
+      const requests = watchChartRequests(page);
+      const luckCells = page.locator('table.pillars-table td[data-luck]');
+      await expect(luckCells.first()).toBeVisible();
+      await page.locator('input[name="dayun-choice"][value="2"]').check();
+      await expect(liunianDetail(page)).toBeVisible();
+      await page.getByRole('checkbox', { name: '顯示大運與流年' }).uncheck();
+      await expect(luckCells).toHaveCount(0);
+      expect(requests.count()).toBe(0);
+    });
+
+    test('US9 #3：06:58 出現對照，按一下就換成太陽時間，專業設定同步', async ({ page }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, { ...TAICHUNG_CASE, time: '06:58' });
+      await submitAndWaitForChart(page);
+      const comparison = page.getByTestId('true-solar-comparison');
+      await expectText(
+        comparison,
+        '手錶時間是卯時，換成出生地的太陽時間是辰時。換算後時柱會不同。',
+        '目前用的是手錶時間。',
+      );
+
+      const requests = watchChartRequests(page);
+      await comparison.getByRole('button', { name: '改用太陽時間' }).click();
+      await expect(comparison.getByRole('button', { name: '改回手錶時間' })).toBeVisible({
+        timeout: CHART_TIMEOUT,
+      });
+      await expectText(comparison, '目前用的是太陽時間。');
+      expect(requests.count()).toBe(1);
+      await expect(page.locator('#birth-true-solar-time')).toBeChecked();
+      await expectAdvancedPartsClosed(page);
+    });
+
+    test('US9 #1：不確定幾點時改選時辰，完全不知道也能排盤', async ({ page }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, unknownTime: true });
+      await submitAndWaitForChart(page);
+      await expect(page.getByTestId('partial-notice')).toBeVisible();
+      await expectAdvancedPartsClosed(page);
+    });
+  });
+}
+
+test('US9 #4：民國年只提示，按下按鈕才改成西元', async ({ page }) => {
+  await openBaziPage(page);
+  await page.locator('#birth-year').fill('77');
+  const hint = page.getByTestId('roc-year-hint');
+  await expectText(hint, '民國 77 年是西元 1988 年。');
+  await expect(page.locator('#birth-year')).toHaveValue('77');
+  await hint.getByRole('button', { name: '改成 1988' }).click();
+  await expect(page.locator('#birth-year')).toHaveValue('1988');
+  await expect(hint).toHaveCount(0);
+});
+
+test('US9 #5：找不到出生地時說明下一步，按鈕展開專業設定', async ({ page }) => {
+  await openBaziPage(page);
+  await page.locator('#birth-place').fill('東京');
+  const message = page.getByTestId('place-no-match');
+  await expectText(message, '清單目前只有台灣縣市。其他地點請在專業設定選時區並填經度。');
+  await message.getByRole('button').click();
+  await expect(page.getByTestId('pro-settings')).toHaveAttribute('open');
+  await expect(page.locator('#birth-timezone')).toBeFocused();
+});
+
+test('沒有選出生地就不送出', async ({ page }) => {
+  await openBaziPage(page);
+  const withoutPlace = { ...TAICHUNG_CASE };
+  delete withoutPlace.place;
+  await fillBirthForm(page, withoutPlace);
+  const requests = watchChartRequests(page);
+  await submitButton(page).click();
+  await expect(page.locator('#birth-place')).toHaveAttribute('aria-invalid', 'true');
+  await expectText(
+    page.locator('#birth-place-error'),
+    '請選擇出生地。找不到時，可在專業設定直接選時區。',
+  );
+  expect(requests.count()).toBe(0);
+  await expect(chartView(page)).toHaveCount(0);
+});

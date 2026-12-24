@@ -1,9 +1,20 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+/**
+ * 出生資料表單（tasks T113、T208、T217；FR-056、FR-057、FR-067、FR-069；US9 #1～#5；
+ * contracts/ui-simplified-page.md §1）：平常只看得到生日、出生時間、出生地、性別四組，其餘收在
+ * 「專業設定」。只檢查有沒有填完整，日期、時刻是否成立由後端判定。
+ * 設定存在 chart store，改動由 `applySettings` 送出；其他欄位按送出才生效。
+ */
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import type { components } from '../../api/schema.gen';
-import { findTimezone, searchTimezones, timezoneOptions, type TimezoneOption } from '../../labels';
-import type { SettingsChange } from '../../stores/chart';
+import type { Place } from '../../data/places';
+import { findTimezone, searchTimezones, timezoneOptions } from '../../labels';
+import { toRequestSettings, useChartStore } from '../../stores/chart';
 import AdvancedSettings, { type AdvancedSettingsValue } from './AdvancedSettings.vue';
+import PlacePicker from './PlacePicker.vue';
+import SearchCombobox from './SearchCombobox.vue';
+import TimeFields from './TimeFields.vue';
+import { parseClockTime, parseShichen } from './birthTime';
 
 export type BirthFormField =
   | 'calendar'
@@ -11,63 +22,29 @@ export type BirthFormField =
   | 'time'
   | 'shichen'
   | 'zi_part'
+  | 'occurrence'
+  | 'place'
+  | 'gender'
   | 'timezone'
   | 'longitude'
-  | 'gender'
-  | 'occurrence';
+  | 'calendar_settings'
+  | 'bazi_settings';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 type AmbiguousTimeCandidate = components['schemas']['AmbiguousTimeCandidate'];
 type TimeInput = components['schemas']['TimeInput'];
 
-const SHICHEN_OPTIONS: readonly { branch: number; label: string }[] = [
-  { branch: 0, label: '子時（23:00–01:00）' },
-  { branch: 1, label: '丑時（01:00–03:00）' },
-  { branch: 2, label: '寅時（03:00–05:00）' },
-  { branch: 3, label: '卯時（05:00–07:00）' },
-  { branch: 4, label: '辰時（07:00–09:00）' },
-  { branch: 5, label: '巳時（09:00–11:00）' },
-  { branch: 6, label: '午時（11:00–13:00）' },
-  { branch: 7, label: '未時（13:00–15:00）' },
-  { branch: 8, label: '申時（15:00–17:00）' },
-  { branch: 9, label: '酉時（17:00–19:00）' },
-  { branch: 10, label: '戌時（19:00–21:00）' },
-  { branch: 11, label: '亥時（21:00–23:00）' },
-];
+/** 民國 n 年是西元 n + 1911 年；189 年是支援範圍的最後一年（2100）。 */
+const ROC_YEAR_OFFSET = 1911;
+const LAST_ROC_YEAR = 189;
 
-function getDefaultIanaTimezones(): readonly string[] {
-  if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
-    return Intl.supportedValuesOf('timeZone');
-  }
-  return [];
-}
-
-function parseStrictInteger(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^-?\d+$/.test(trimmed)) {
-    return null;
-  }
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isSafeInteger(parsed) ? parsed : null;
-}
-
-function parseTimeText(raw: string): { hour: number; minute: number } | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(raw.trim());
-  if (!match) {
-    return null;
-  }
-  const hour = Number.parseInt(match[1] ?? '', 10);
-  const minute = Number.parseInt(match[2] ?? '', 10);
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-    return null;
-  }
-  return { hour, minute };
-}
-
-function joinIds(ids: readonly (string | undefined)[]): string | undefined {
-  const filtered = ids.filter((id): id is string => Boolean(id));
-  return filtered.length > 0 ? filtered.join(' ') : undefined;
-}
+/** 專業設定內可能出錯的欄位，與出錯時移到的控制項。 */
+const PRO_SETTINGS_CONTROLS: Partial<Record<BirthFormField, string>> = {
+  timezone: 'birth-timezone',
+  longitude: 'birth-longitude',
+  calendar_settings: 'calendar-year-boundary',
+  bazi_settings: 'bazi-hidden-stem-order',
+};
 
 const props = withDefaults(
   defineProps<{
@@ -84,11 +61,9 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{
-  submit: [payload: BaziChartRequest];
-  /** 切換任一流派設定；已有命盤時由頁面以新設定重新排盤（FR-063）。 */
-  'settings-change': [change: SettingsChange];
-}>();
+const emit = defineEmits<{ submit: [payload: BaziChartRequest] }>();
+
+const chart = useChartStore();
 
 const calendar = ref<'gregorian' | 'lunar'>('gregorian');
 const yearText = ref('');
@@ -96,250 +71,94 @@ const monthText = ref('');
 const dayText = ref('');
 const isLeapMonth = ref(false);
 
-const timePrecision = ref<'minute' | 'shichen' | 'unknown'>('minute');
 const timeText = ref('');
-const shichenBranch = ref('');
-const ziPart = ref<'' | 'early' | 'late'>('');
+const isTimeUnsure = ref(false);
+const shichen = ref('');
+const occurrence = ref<'' | 'first' | 'second'>('');
+/** 後端指出時刻重複之後，出生資料又改過：舊的兩個選項不再適用。 */
+const areCandidatesOutdated = ref(false);
 
 const timezoneQuery = ref('');
-const selectedTimezone = ref('');
-const tzOpen = ref(false);
-const activeTzIndex = ref(-1);
-
 const longitudeText = ref('');
-const trueSolarTime = ref(false);
 const gender = ref<'' | 'male' | 'female'>('');
-const occurrence = ref<'' | 'first' | 'second'>('');
 
-const advancedSettings = ref<AdvancedSettingsValue>({
-  year_boundary: null,
-  late_zi_day: null,
-  late_zi_hour_stem_basis: null,
-  earth_growth: null,
-  yangren_method: null,
-  hidden_stem_order: null,
-  shensha_self_seat: null,
-  sanhe_shensha_basis: null,
-  wu_wei_combination: null,
-  qiyun_conversion: null,
-  qiyun_display: null,
-  shensha_set: 'core',
-  xuetang_method: null,
-  tongzi_sha: 'off',
-  xueren_method: null,
-  tiande_zhongyue: null,
-});
+const isProSettingsOpen = ref(false);
 
 const localErrors = reactive<Partial<Record<BirthFormField, string>>>({});
 
-const allTimezones = computed<readonly TimezoneOption[]>(() =>
-  timezoneOptions(props.timezones ?? getDefaultIanaTimezones()),
+const allTimezones = computed(() =>
+  timezoneOptions(props.timezones ?? Intl.supportedValuesOf('timeZone')),
 );
-
-const filteredTimezones = computed<readonly TimezoneOption[]>(() =>
-  searchTimezones(allTimezones.value, timezoneQuery.value),
+const timezoneChoices = computed(() =>
+  searchTimezones(allTimezones.value, timezoneQuery.value).map(({ zone, label }) => ({
+    key: zone,
+    label,
+  })),
 );
+/** 完整輸入中文地名或 IANA 名稱才算選定；沒有選定時為空字串。 */
+const timezone = computed(() => findTimezone(allTimezones.value, timezoneQuery.value)?.zone ?? '');
 
-const activeTzOptionId = computed<string | undefined>(() => {
-  if (!tzOpen.value || activeTzIndex.value < 0) {
-    return undefined;
-  }
-  return tzOptionId(activeTzIndex.value);
+const longitude = computed(() => parseLongitude(longitudeText.value));
+
+const rocYear = computed(() => {
+  const year = parseStrictInteger(yearText.value);
+  const isRocYear = year !== null && year >= 1 && year <= LAST_ROC_YEAR;
+  return calendar.value === 'gregorian' && isRocYear ? year : null;
 });
 
-const hasAmbiguousCandidates = computed<boolean>(() =>
-  Boolean(props.ambiguousCandidates && props.ambiguousCandidates.length > 0),
-);
+const candidates = computed(() => (areCandidatesOutdated.value ? [] : props.ambiguousCandidates));
 
-watch([advancedSettings, trueSolarTime], () => {
-  emit('settings-change', {
-    ...ruleSettings(),
-    // 經度只在採用真太陽時才有作用；還沒填好時送 null，由後端回報需要經度。
-    ...(trueSolarTime.value ? { longitude: parseLongitude(longitudeText.value) } : {}),
-  });
-});
-
-watch(shichenBranch, (branch) => {
-  if (branch !== '0') {
-    ziPart.value = '';
-    delete localErrors.zi_part;
-  }
-});
-
-watch(timePrecision, () => {
-  delete localErrors.time;
-  delete localErrors.shichen;
-  delete localErrors.zi_part;
-});
+const advancedSettings = computed<AdvancedSettingsValue>(() => ({
+  ...chart.formSettings.calendar_settings,
+  ...chart.formSettings.bazi_settings,
+}));
 
 watch(calendar, (value) => {
-  if (value === 'gregorian') {
-    isLeapMonth.value = false;
-  }
+  if (value === 'gregorian') isLeapMonth.value = false;
+});
+
+watch(isTimeUnsure, () => {
+  delete localErrors.time;
+  delete localErrors.shichen;
 });
 
 watch(
   () => props.ambiguousCandidates,
-  (candidates) => {
-    if (!candidates || candidates.length === 0) {
-      occurrence.value = '';
-      delete localErrors.occurrence;
-    }
+  () => {
+    areCandidatesOutdated.value = false;
+    occurrence.value = '';
   },
 );
 
-function tzOptionId(index: number): string {
-  return `birth-timezone-option-${index}`;
-}
-
-function resolveFieldError(field: BirthFormField): string | undefined {
-  return localErrors[field] ?? props.fieldErrors?.[field];
-}
-
-const dateError = computed(() => resolveFieldError('date'));
-const timeError = computed(() => resolveFieldError('time'));
-const shichenError = computed(() => resolveFieldError('shichen'));
-const ziPartError = computed(() => resolveFieldError('zi_part'));
-const timezoneError = computed(() => resolveFieldError('timezone'));
-const longitudeError = computed(() => resolveFieldError('longitude'));
-const genderError = computed(() => resolveFieldError('gender'));
-const occurrenceError = computed(() => resolveFieldError('occurrence'));
-
-const timeDescribedBy = computed(() =>
-  joinIds([
-    timePrecision.value === 'unknown' ? 'birth-time-unknown-note' : undefined,
-    timeError.value ? 'birth-time-error' : undefined,
-  ]),
+watch(
+  [calendar, yearText, monthText, dayText, isLeapMonth, timeText, isTimeUnsure, shichen, timezone],
+  discardCandidates,
 );
 
-const ziPartDescribedBy = computed(() =>
-  joinIds(['birth-zi-part-hint', ziPartError.value ? 'birth-zi-part-error' : undefined]),
+watch(
+  () => props.fieldErrors,
+  (errors) => void revealProSettingsError(errors),
 );
 
-const timezoneDescribedBy = computed(() =>
-  joinIds(['birth-timezone-hint', timezoneError.value ? 'birth-timezone-error' : undefined]),
-);
-
-const longitudeDescribedBy = computed(() =>
-  joinIds(['birth-longitude-hint', longitudeError.value ? 'birth-longitude-error' : undefined]),
-);
-
-const genderDescribedBy = computed(() =>
-  joinIds(['birth-gender-why', genderError.value ? 'birth-gender-error' : undefined]),
-);
-
-function onTzFocus(): void {
-  tzOpen.value = true;
+function discardCandidates(): void {
+  areCandidatesOutdated.value = true;
+  occurrence.value = '';
 }
 
-function onTzBlur(): void {
-  tzOpen.value = false;
-  activeTzIndex.value = -1;
+function errorOf(field: BirthFormField): string | undefined {
+  return localErrors[field] ?? props.fieldErrors[field];
 }
 
-function onTzInput(event: Event): void {
-  const value = (event.target as HTMLInputElement).value;
-  timezoneQuery.value = value;
-  tzOpen.value = true;
-  activeTzIndex.value = -1;
-  selectedTimezone.value = findTimezone(allTimezones.value, value)?.zone ?? '';
-  delete localErrors.timezone;
-}
+const dateError = computed(() => errorOf('date'));
+const genderError = computed(() => errorOf('gender'));
+const occurrenceError = computed(() => errorOf('occurrence'));
+const timezoneError = computed(() => errorOf('timezone'));
+const longitudeError = computed(() => errorOf('longitude'));
 
-function selectTimezone(option: TimezoneOption): void {
-  timezoneQuery.value = option.label;
-  selectedTimezone.value = option.zone;
-  tzOpen.value = false;
-  activeTzIndex.value = -1;
-  delete localErrors.timezone;
-}
-
-function onTzKeydown(event: KeyboardEvent): void {
-  const list = filteredTimezones.value;
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-    tzOpen.value = true;
-    if (list.length > 0) {
-      activeTzIndex.value = activeTzIndex.value < list.length - 1 ? activeTzIndex.value + 1 : 0;
-    }
-    return;
-  }
-  if (event.key === 'ArrowUp') {
-    event.preventDefault();
-    tzOpen.value = true;
-    if (list.length > 0) {
-      activeTzIndex.value = activeTzIndex.value > 0 ? activeTzIndex.value - 1 : list.length - 1;
-    }
-    return;
-  }
-  if (event.key === 'Enter' && tzOpen.value) {
-    event.preventDefault();
-    const target = list[activeTzIndex.value >= 0 ? activeTzIndex.value : 0];
-    if (target !== undefined) {
-      selectTimezone(target);
-    }
-    return;
-  }
-  if (event.key === 'Escape' && tzOpen.value) {
-    event.preventDefault();
-    tzOpen.value = false;
-    activeTzIndex.value = -1;
-  }
-}
-
-function formatCandidateLabel(candidate: AmbiguousTimeCandidate): string {
-  const orderLabel = candidate.occurrence === 'first' ? '較早一次' : '較晚一次';
-  const dstLabel = candidate.is_dst ? '夏令時間' : '標準時間';
-  return `${orderLabel}（UTC${candidate.utc_offset}，${dstLabel}）`;
-}
-
-function clearLocalErrors(): void {
-  const keys = Object.keys(localErrors) as BirthFormField[];
-  for (const key of keys) {
-    delete localErrors[key];
-  }
-}
-
-function validateAndBuildTime(): TimeInput | null {
-  if (timePrecision.value === 'unknown') {
-    return { precision: 'unknown' };
-  }
-  if (timePrecision.value === 'minute') {
-    const parsed = parseTimeText(timeText.value);
-    if (!parsed) {
-      localErrors.time = '請填寫完整的出生時間（時與分）。';
-      return null;
-    }
-    return { precision: 'minute', hour: parsed.hour, minute: parsed.minute };
-  }
-  const branch = parseStrictInteger(shichenBranch.value);
-  if (branch === null || branch < 0 || branch > 11) {
-    localErrors.shichen = '請選擇出生時辰。';
-    return null;
-  }
-  if (branch === 0) {
-    if (ziPart.value !== 'early' && ziPart.value !== 'late') {
-      localErrors.zi_part = '子時須選擇午夜後（早子時）或午夜前（晚子時）。';
-      return null;
-    }
-    return { precision: 'shichen', branch: 0, zi_part: ziPart.value };
-  }
-  return { precision: 'shichen', branch, zi_part: null };
-}
-
-/** 表單上的流派設定；還沒改過的項目送 null，由後端採預設值（FR-040）。 */
-function ruleSettings(): Pick<SettingsChange, 'calendar_settings' | 'bazi_settings'> {
-  const { year_boundary, late_zi_day, late_zi_hour_stem_basis, ...bazi } = advancedSettings.value;
-  return {
-    calendar_settings: {
-      year_boundary,
-      late_zi_day,
-      late_zi_hour_stem_basis,
-      true_solar_time: trueSolarTime.value ? 'on' : 'off',
-      lunar_table_basis: null,
-    },
-    bazi_settings: { ...bazi, xiaoyun: null, fuyin_scope: null },
-  };
+function parseStrictInteger(raw: string): number | null {
+  const trimmed = raw.trim();
+  const parsed = Number(trimmed);
+  return /^-?\d+$/.test(trimmed) && Number.isSafeInteger(parsed) ? parsed : null;
 }
 
 /** 空白或不是數值時為 null。 */
@@ -348,80 +167,139 @@ function parseLongitude(raw: string): number | null {
   return raw.trim() !== '' && Number.isFinite(parsed) ? parsed : null;
 }
 
-function validateAndBuildLongitude(): { ok: true; value: number | null } | { ok: false } {
-  const raw = longitudeText.value.trim();
-  if (raw === '') {
-    if (trueSolarTime.value) {
-      localErrors.longitude = '啟用真太陽時校正時，請填寫出生地經度。';
-      return { ok: false };
-    }
-    return { ok: true, value: null };
+/** 選了地點就帶入它的時區與經度；取消時只清掉仍是由它帶入的值。 */
+function onPlaceChange(place: Place | null, previous: Place | null): void {
+  delete localErrors.place;
+  discardCandidates();
+  if (place) {
+    selectTimezone(place.timezone);
+    longitudeText.value = String(place.longitude);
+    delete localErrors.longitude;
+  } else if (previous) {
+    if (timezone.value === previous.timezone) timezoneQuery.value = '';
+    if (longitude.value === previous.longitude) longitudeText.value = '';
   }
-  const parsed = parseLongitude(raw);
-  if (parsed === null) {
-    localErrors.longitude = '請輸入有效的數值經度。';
-    return { ok: false };
-  }
-  return { ok: true, value: parsed };
 }
 
-function onSubmit(): void {
-  clearLocalErrors();
+function selectTimezone(zone: string): void {
+  timezoneQuery.value = findTimezone(allTimezones.value, zone)?.label ?? zone;
+  delete localErrors.timezone;
+}
 
+function onTimezoneInput(text: string): void {
+  timezoneQuery.value = text;
+  delete localErrors.timezone;
+}
+
+function onAdvancedSettings(value: AdvancedSettingsValue): void {
+  const { year_boundary, late_zi_day, late_zi_hour_stem_basis, ...bazi_settings } = value;
+  const calendar_settings = { year_boundary, late_zi_day, late_zi_hour_stem_basis };
+  void chart.applySettings({ calendar_settings, bazi_settings }, longitude.value);
+}
+
+function onTrueSolarTime(event: Event): void {
+  const isOn = (event.target as HTMLInputElement).checked;
+  void chart.applySettings({ true_solar_time: isOn }, longitude.value);
+}
+
+function onProSettingsToggle(event: Event): void {
+  isProSettingsOpen.value = (event.target as HTMLDetailsElement).open;
+}
+
+async function openProSettings(controlId: string): Promise<void> {
+  isProSettingsOpen.value = true;
+  await nextTick();
+  document.getElementById(controlId)?.focus();
+}
+
+/** 錯誤在收起的專業設定裡時，展開並把焦點移到那一欄。 */
+async function revealProSettingsError(
+  errors: Partial<Record<BirthFormField, string>>,
+): Promise<void> {
+  const fields = Object.keys(PRO_SETTINGS_CONTROLS) as BirthFormField[];
+  const controlId = fields.filter((field) => errors[field]).map((f) => PRO_SETTINGS_CONTROLS[f])[0];
+  if (controlId) await openProSettings(controlId);
+}
+
+function candidateLabel(candidate: AmbiguousTimeCandidate): string {
+  const order = candidate.occurrence === 'first' ? '較早一次' : '較晚一次';
+  const clock = candidate.is_dst ? '夏令時間' : '標準時間';
+  return `${order}（UTC${candidate.utc_offset}，${clock}）`;
+}
+
+function readDate(): { year: number; month: number; day: number } | null {
   const year = parseStrictInteger(yearText.value);
   const month = parseStrictInteger(monthText.value);
   const day = parseStrictInteger(dayText.value);
-  if (year === null || month === null || day === null) {
-    localErrors.date = '請以整數填寫完整的出生年、月、日。';
+  if (year !== null && month !== null && day !== null) return { year, month, day };
+  localErrors.date = '請以整數填寫完整的出生年、月、日。';
+  return null;
+}
+
+function readTime(): TimeInput | null {
+  if (isTimeUnsure.value) {
+    const time = parseShichen(shichen.value);
+    if (!time) localErrors.shichen = '請選擇出生時辰。';
+    return time;
   }
+  const time = parseClockTime(timeText.value);
+  if (!time) localErrors.time = '請填寫完整的出生時間（時與分）。';
+  return time;
+}
 
-  const timeInput = validateAndBuildTime();
-
-  const resolvedTz =
-    selectedTimezone.value || (findTimezone(allTimezones.value, timezoneQuery.value)?.zone ?? '');
+function readTimezone(): string | null {
+  if (timezone.value !== '') return timezone.value;
   if (timezoneQuery.value.trim() === '') {
-    localErrors.timezone = '請選擇出生地時區。';
-  } else if (resolvedTz === '') {
+    localErrors.place = '請選擇出生地。找不到時，可在專業設定直接選時區。';
+  } else {
     localErrors.timezone = '請從清單中選擇出生地時區，例如「台北（台灣）」。';
   }
+  return null;
+}
 
-  const longitudeResult = validateAndBuildLongitude();
-
-  if (gender.value !== 'male' && gender.value !== 'female') {
-    localErrors.gender = '請選擇性別（必填，只用來決定大運順逆）。';
+function isLongitudeValid(): boolean {
+  if (longitude.value !== null) return true;
+  if (longitudeText.value.trim() !== '') {
+    localErrors.longitude = '請輸入有效的數值經度。';
+  } else if (chart.formSettings.true_solar_time) {
+    localErrors.longitude = '啟用真太陽時校正時，請填寫出生地經度。';
   }
+  return localErrors.longitude === undefined;
+}
 
-  if (
-    year === null ||
-    month === null ||
-    day === null ||
-    timeInput === null ||
-    resolvedTz === '' ||
-    !longitudeResult.ok ||
-    (gender.value !== 'male' && gender.value !== 'female')
-  ) {
+function readGender(): 'male' | 'female' | null {
+  if (gender.value !== '') return gender.value;
+  localErrors.gender = '請選擇性別（必填，只用來決定大運順逆）。';
+  return null;
+}
+
+function onSubmit(): void {
+  for (const field of Object.keys(localErrors) as BirthFormField[]) delete localErrors[field];
+
+  // 先全部檢查過再決定送不送，一次列出所有要補的欄位。
+  const date = readDate();
+  const time = readTime();
+  const zone = readTimezone();
+  const hasValidLongitude = isLongitudeValid();
+  const chosenGender = readGender();
+  if (!date || !time || !zone || !hasValidLongitude || !chosenGender) {
+    void revealProSettingsError(localErrors);
     return;
   }
 
-  const payload: BaziChartRequest = {
+  const isLunar = calendar.value === 'lunar';
+  emit('submit', {
     calendar: calendar.value,
-    gregorian_date: calendar.value === 'gregorian' ? { year, month, day } : null,
-    lunar_date:
-      calendar.value === 'lunar' ? { year, month, is_leap_month: isLeapMonth.value, day } : null,
-    time: timeInput,
-    timezone: resolvedTz,
-    occurrence:
-      hasAmbiguousCandidates.value &&
-      (occurrence.value === 'first' || occurrence.value === 'second')
-        ? occurrence.value
-        : null,
-    longitude: longitudeResult.value,
+    gregorian_date: isLunar ? null : date,
+    lunar_date: isLunar ? { ...date, is_leap_month: isLeapMonth.value } : null,
+    time,
+    timezone: zone,
+    occurrence: occurrence.value === '' ? null : occurrence.value,
+    longitude: longitude.value,
     date_uncertain: false,
-    gender: gender.value,
-    ...ruleSettings(),
-  };
-
-  emit('submit', payload);
+    gender: chosenGender,
+    ...toRequestSettings(chart.formSettings),
+  });
 }
 </script>
 
@@ -436,39 +314,39 @@ function onSubmit(): void {
     <!-- 表單層的 autocomplete 涵蓋每個欄位，單選與時間欄也不讓瀏覽器保存（FR-069）。 -->
     <h2 id="birth-form-title">出生資料</h2>
 
-    <fieldset class="seg" data-field="calendar">
-      <legend>曆法</legend>
-      <label>
-        <input
-          v-model="calendar"
-          type="radio"
-          name="calendar"
-          value="gregorian"
-          :disabled="props.submitting"
-        />
-        國曆
-      </label>
-      <label>
-        <input
-          v-model="calendar"
-          type="radio"
-          name="calendar"
-          value="lunar"
-          :disabled="props.submitting"
-        />
-        農曆
-      </label>
-    </fieldset>
-
     <fieldset
-      class="date-group"
+      class="field-group"
+      data-field-group="birthday"
       data-field="date"
       :aria-invalid="dateError ? 'true' : undefined"
       :aria-describedby="dateError ? 'birth-date-error' : undefined"
     >
-      <legend>{{ calendar === 'lunar' ? '出生日期（農曆）' : '出生日期（國曆）' }}</legend>
+      <legend>生日</legend>
+      <div class="seg" role="radiogroup" aria-label="曆法" data-field="calendar">
+        <label>
+          <input
+            v-model="calendar"
+            type="radio"
+            name="calendar"
+            value="gregorian"
+            :disabled="props.submitting"
+          />
+          國曆
+        </label>
+        <label>
+          <input
+            v-model="calendar"
+            type="radio"
+            name="calendar"
+            value="lunar"
+            :disabled="props.submitting"
+          />
+          農曆
+        </label>
+      </div>
+
       <div class="date-parts">
-        <div class="field date-year">
+        <div class="field">
           <label for="birth-year">{{ calendar === 'lunar' ? '農曆年' : '西元年' }}</label>
           <input
             id="birth-year"
@@ -512,7 +390,18 @@ function onSubmit(): void {
         </div>
       </div>
 
-      <label v-if="calendar === 'lunar'" class="check leap-check" for="birth-leap-month">
+      <div v-if="rocYear !== null" class="roc-hint" data-testid="roc-year-hint">
+        <small>民國 {{ rocYear }} 年是西元 {{ rocYear + ROC_YEAR_OFFSET }} 年。</small>
+        <button
+          type="button"
+          class="text-button"
+          @click="yearText = String(rocYear + ROC_YEAR_OFFSET)"
+        >
+          改成 {{ rocYear + ROC_YEAR_OFFSET }}
+        </button>
+      </div>
+
+      <label v-if="calendar === 'lunar'" class="check" for="birth-leap-month">
         <input
           id="birth-leap-month"
           v-model="isLeapMonth"
@@ -527,262 +416,161 @@ function onSubmit(): void {
       </p>
     </fieldset>
 
-    <fieldset class="seg" data-field="time-precision">
-      <legend>時間精度</legend>
-      <label>
-        <input
-          v-model="timePrecision"
-          type="radio"
-          name="time-precision"
-          value="minute"
-          :disabled="props.submitting"
-        />
-        精確時刻
-      </label>
-      <label>
-        <input
-          v-model="timePrecision"
-          type="radio"
-          name="time-precision"
-          value="shichen"
-          :disabled="props.submitting"
-        />
-        只知時辰
-      </label>
-      <label>
-        <input
-          v-model="timePrecision"
-          type="radio"
-          name="time-precision"
-          value="unknown"
-          :disabled="props.submitting"
-        />
-        時辰不詳
-      </label>
-    </fieldset>
-
-    <div v-if="timePrecision !== 'shichen'" class="field" data-field="time">
-      <label for="birth-time">出生時間</label>
-      <input
-        id="birth-time"
-        v-model="timeText"
-        type="time"
-        :disabled="timePrecision === 'unknown' || props.submitting"
-        :aria-invalid="timeError ? 'true' : undefined"
-        :aria-describedby="timeDescribedBy"
-      />
-      <small v-if="timePrecision === 'unknown'" id="birth-time-unknown-note">
-        時柱與相關欄位會標示「無法判定」，不會用猜的補上。
-      </small>
-      <p v-if="timeError" id="birth-time-error" class="field-error" role="alert">
-        {{ timeError }}
-      </p>
-    </div>
-
-    <template v-else>
-      <div class="field" data-field="shichen">
-        <label for="birth-shichen">出生時辰</label>
-        <select
-          id="birth-shichen"
-          v-model="shichenBranch"
-          :disabled="props.submitting"
-          :aria-invalid="shichenError ? 'true' : undefined"
-          :aria-describedby="shichenError ? 'birth-shichen-error' : undefined"
-        >
-          <option value="">請選擇時辰</option>
-          <option v-for="item in SHICHEN_OPTIONS" :key="item.branch" :value="String(item.branch)">
-            {{ item.label }}
-          </option>
-        </select>
-        <p v-if="shichenError" id="birth-shichen-error" class="field-error" role="alert">
-          {{ shichenError }}
-        </p>
-      </div>
-
+    <TimeFields
+      v-model:time-text="timeText"
+      v-model:is-unsure="isTimeUnsure"
+      v-model:shichen="shichen"
+      :time-error="errorOf('time')"
+      :shichen-error="errorOf('shichen') ?? errorOf('zi_part')"
+      :disabled="props.submitting"
+    >
       <fieldset
-        v-if="shichenBranch === '0'"
-        class="seg"
-        data-field="zi_part"
-        :aria-invalid="ziPartError ? 'true' : undefined"
-        :aria-describedby="ziPartDescribedBy"
+        v-if="candidates.length > 0"
+        class="occurrence"
+        data-field="occurrence"
+        :aria-invalid="occurrenceError ? 'true' : undefined"
+        :aria-describedby="occurrenceError ? 'birth-occurrence-error' : undefined"
       >
-        <legend>子時午夜前後（必填）</legend>
-        <label>
+        <legend>這個時刻當天出現兩次，是哪一次？</legend>
+        <label v-for="candidate in candidates" :key="candidate.occurrence" class="check">
           <input
-            v-model="ziPart"
+            v-model="occurrence"
             type="radio"
-            name="zi-part"
-            value="early"
+            name="occurrence"
+            :value="candidate.occurrence"
             :disabled="props.submitting"
           />
-          早子時（午夜後）
+          <span>{{ candidateLabel(candidate) }}</span>
         </label>
-        <label>
-          <input
-            v-model="ziPart"
-            type="radio"
-            name="zi-part"
-            value="late"
-            :disabled="props.submitting"
-          />
-          晚子時（午夜前）
-        </label>
-        <small id="birth-zi-part-hint" class="field-hint">
-          子時跨午夜，請指明午夜後（00:00–01:00）或午夜前（23:00–24:00）。
-        </small>
-        <p v-if="ziPartError" id="birth-zi-part-error" class="field-error" role="alert">
-          {{ ziPartError }}
+        <p v-if="occurrenceError" id="birth-occurrence-error" class="field-error" role="alert">
+          {{ occurrenceError }}
         </p>
       </fieldset>
-    </template>
+    </TimeFields>
+
+    <PlacePicker
+      :timezone="timezone"
+      :longitude="longitude"
+      :error="errorOf('place')"
+      :disabled="props.submitting"
+      @change="onPlaceChange"
+      @open-settings="openProSettings('birth-timezone')"
+    />
 
     <fieldset
-      v-if="hasAmbiguousCandidates"
-      class="occurrence-group"
-      data-field="occurrence"
-      :aria-invalid="occurrenceError ? 'true' : undefined"
-      :aria-describedby="occurrenceError ? 'birth-occurrence-error' : undefined"
-    >
-      <legend>重複當地時刻選擇</legend>
-      <label
-        v-for="candidate in props.ambiguousCandidates"
-        :key="candidate.occurrence"
-        class="check"
-      >
-        <input
-          v-model="occurrence"
-          type="radio"
-          name="occurrence"
-          :value="candidate.occurrence"
-          :disabled="props.submitting"
-        />
-        <span>{{ formatCandidateLabel(candidate) }}</span>
-      </label>
-      <p v-if="occurrenceError" id="birth-occurrence-error" class="field-error" role="alert">
-        {{ occurrenceError }}
-      </p>
-    </fieldset>
-
-    <div class="field tz-field" data-field="timezone">
-      <label for="birth-timezone">出生地時區</label>
-      <div class="tz-combobox">
-        <input
-          id="birth-timezone"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          :aria-expanded="tzOpen ? 'true' : 'false'"
-          :aria-controls="tzOpen ? 'birth-timezone-listbox' : undefined"
-          :aria-activedescendant="activeTzOptionId"
-          :aria-invalid="timezoneError ? 'true' : undefined"
-          :aria-describedby="timezoneDescribedBy"
-          :value="timezoneQuery"
-          :disabled="props.submitting"
-          placeholder="搜尋城市或國家，例如 台北"
-          @focus="onTzFocus"
-          @blur="onTzBlur"
-          @input="onTzInput"
-          @keydown="onTzKeydown"
-        />
-        <ul
-          v-if="tzOpen"
-          id="birth-timezone-listbox"
-          class="tz-listbox"
-          role="listbox"
-          aria-label="出生地時區清單"
-        >
-          <li
-            v-for="(tz, idx) in filteredTimezones"
-            :id="tzOptionId(idx)"
-            :key="tz.zone"
-            role="option"
-            class="tz-option"
-            :class="{ active: idx === activeTzIndex, selected: tz.zone === selectedTimezone }"
-            :aria-selected="tz.zone === selectedTimezone ? 'true' : 'false'"
-            @mousedown.prevent="selectTimezone(tz)"
-          >
-            {{ tz.label }}
-          </li>
-          <li v-if="filteredTimezones.length === 0" class="tz-empty" role="presentation">
-            找不到符合的城市或國家
-          </li>
-        </ul>
-      </div>
-      <small id="birth-timezone-hint">找不到出生地時，請選同一國家、時區相同的城市。</small>
-      <p v-if="timezoneError" id="birth-timezone-error" class="field-error" role="alert">
-        {{ timezoneError }}
-      </p>
-    </div>
-
-    <div class="field" data-field="longitude">
-      <label for="birth-longitude">出生地經度（選填）</label>
-      <input
-        id="birth-longitude"
-        v-model="longitudeText"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        placeholder="例如 121.5（東經為正、西經為負）"
-        :disabled="props.submitting"
-        :aria-invalid="longitudeError ? 'true' : undefined"
-        :aria-describedby="longitudeDescribedBy"
-      />
-      <small id="birth-longitude-hint"> 選填；範圍 −180 至 180。啟用真太陽時校正時為必填。 </small>
-      <p v-if="longitudeError" id="birth-longitude-error" class="field-error" role="alert">
-        {{ longitudeError }}
-      </p>
-    </div>
-
-    <div class="field">
-      <label class="switch-row" for="birth-true-solar-time">
-        <input
-          id="birth-true-solar-time"
-          v-model="trueSolarTime"
-          type="checkbox"
-          role="switch"
-          :aria-checked="trueSolarTime ? 'true' : 'false'"
-          aria-describedby="birth-tst-hint"
-        />
-        <span>啟用真太陽時校正</span>
-      </label>
-      <small id="birth-tst-hint">依出生地經度與均時差校正出生時刻。</small>
-    </div>
-
-    <fieldset
-      class="seg"
+      class="field-group"
+      data-field-group="gender"
       data-field="gender"
       :aria-invalid="genderError ? 'true' : undefined"
-      :aria-describedby="genderDescribedBy"
+      :aria-describedby="genderError ? 'birth-gender-why birth-gender-error' : 'birth-gender-why'"
     >
-      <legend>性別（必填）</legend>
-      <label>
-        <input
-          v-model="gender"
-          type="radio"
-          name="gender"
-          value="male"
-          :disabled="props.submitting"
-        />
-        男
-      </label>
-      <label>
-        <input
-          v-model="gender"
-          type="radio"
-          name="gender"
-          value="female"
-          :disabled="props.submitting"
-        />
-        女
-      </label>
+      <legend>性別</legend>
+      <div class="seg">
+        <label>
+          <input
+            v-model="gender"
+            type="radio"
+            name="gender"
+            value="male"
+            :disabled="props.submitting"
+          />
+          男
+        </label>
+        <label>
+          <input
+            v-model="gender"
+            type="radio"
+            name="gender"
+            value="female"
+            :disabled="props.submitting"
+          />
+          女
+        </label>
+      </div>
       <small id="birth-gender-why" class="why">只用來決定大運順逆。</small>
       <p v-if="genderError" id="birth-gender-error" class="field-error" role="alert">
         {{ genderError }}
       </p>
     </fieldset>
 
-    <AdvancedSettings v-model="advancedSettings" />
+    <details
+      class="pro-settings"
+      data-testid="pro-settings"
+      :open="isProSettingsOpen"
+      @toggle="onProSettingsToggle"
+    >
+      <summary>專業設定（一般不用改）</summary>
+      <div class="pro-settings__body">
+        <div class="field" data-field="timezone">
+          <label for="birth-timezone">出生地時區</label>
+          <SearchCombobox
+            id="birth-timezone"
+            :model-value="timezoneQuery"
+            list-label="出生地時區清單"
+            placeholder="搜尋城市或國家，例如 台北"
+            empty-text="找不到符合的城市或國家"
+            :options="timezoneChoices"
+            :selected-key="timezone"
+            :invalid="Boolean(timezoneError)"
+            :described-by="
+              timezoneError ? 'birth-timezone-hint birth-timezone-error' : 'birth-timezone-hint'
+            "
+            :disabled="props.submitting"
+            @update:model-value="onTimezoneInput"
+            @select="selectTimezone"
+          />
+          <small id="birth-timezone-hint">找不到出生地時，請選同一國家、時區相同的城市。</small>
+          <p v-if="timezoneError" id="birth-timezone-error" class="field-error" role="alert">
+            {{ timezoneError }}
+          </p>
+        </div>
+
+        <div class="field" data-field="longitude">
+          <label for="birth-longitude">出生地經度（選填）</label>
+          <input
+            id="birth-longitude"
+            v-model="longitudeText"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="例如 121.5（東經為正、西經為負）"
+            :disabled="props.submitting"
+            :aria-invalid="longitudeError ? 'true' : undefined"
+            :aria-describedby="
+              longitudeError ? 'birth-longitude-hint birth-longitude-error' : 'birth-longitude-hint'
+            "
+          />
+          <small id="birth-longitude-hint">
+            範圍 −180 至 180；啟用真太陽時校正時為必填。縣市代表經度取自 GeoNames（CC BY 4.0）
+          </small>
+          <p v-if="longitudeError" id="birth-longitude-error" class="field-error" role="alert">
+            {{ longitudeError }}
+          </p>
+        </div>
+
+        <div class="field">
+          <label class="switch-row" for="birth-true-solar-time">
+            <input
+              id="birth-true-solar-time"
+              type="checkbox"
+              role="switch"
+              :checked="chart.formSettings.true_solar_time"
+              :aria-checked="chart.formSettings.true_solar_time ? 'true' : 'false'"
+              aria-describedby="birth-tst-hint"
+              @change="onTrueSolarTime"
+            />
+            <span>啟用真太陽時校正</span>
+          </label>
+          <small id="birth-tst-hint">依出生地經度與均時差校正出生時刻。</small>
+        </div>
+
+        <AdvancedSettings
+          :model-value="advancedSettings"
+          :error="errorOf('calendar_settings') ?? errorOf('bazi_settings')"
+          @update:model-value="onAdvancedSettings"
+        />
+      </div>
+    </details>
 
     <button class="action" type="submit" :disabled="props.submitting">
       {{ props.submitting ? '排盤中…' : '排出八字' }}
@@ -793,23 +581,32 @@ function onSubmit(): void {
 </template>
 
 <style scoped>
-.date-group,
-.occurrence-group {
-  border: 0;
-  padding: 0;
-  margin: 0;
+.birth :deep(.field-group),
+.occurrence {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* fieldset 預設不窄於內容。 */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.date-group legend,
-.occurrence-group legend {
+.birth :deep(.field-group > legend) {
+  margin-bottom: 8px;
+  padding: 0;
+  font: 600 16px var(--serif);
+  letter-spacing: 0.08em;
+  color: var(--heading);
+}
+
+.occurrence legend {
+  margin-bottom: 4px;
+  padding: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink, #344747);
-  padding: 0;
-  margin-bottom: 4px;
+  color: var(--ink);
 }
 
 .date-parts {
@@ -818,75 +615,38 @@ function onSubmit(): void {
   gap: 8px;
 }
 
-.leap-check {
-  margin-top: 2px;
+.roc-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
-.field-hint {
-  width: 100%;
-  margin-top: 6px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--muted, #56625f);
-  line-height: 1.6;
-  text-wrap: pretty;
+.roc-hint small {
+  font-size: 13px;
+  color: var(--body);
 }
 
-.why {
-  width: 100%;
-  margin-top: 6px;
+.pro-settings {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
 
-.tz-combobox {
-  position: relative;
-}
-
-.tz-listbox {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 15;
-  max-height: 220px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--control-border, #8c8372);
-  border-radius: var(--radius-md, 8px);
-  box-shadow: 0 8px 24px #34474724;
-}
-
-.tz-option {
-  padding: 8px 12px;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--body, #2f3e3e);
+.pro-settings summary {
+  min-height: 32px;
   cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
 }
 
-.tz-option:hover,
-.tz-option.active {
-  background: var(--highlight-bg, #eef2ee);
-  color: var(--jade, #37595a);
-}
-
-.tz-option.selected {
-  font-weight: 600;
-  background: var(--jade, #37595a);
-  color: var(--jade-ink, #fffaf0);
-}
-
-.tz-empty {
-  padding: 8px 12px;
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--muted, #56625f);
+.pro-settings__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
 }
 
 .birth .field-error {
-  width: 100%;
   margin: 4px 0 0;
 }
 </style>
