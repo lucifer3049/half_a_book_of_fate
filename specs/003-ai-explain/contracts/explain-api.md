@@ -12,7 +12,7 @@
 |---|---|
 | `chart_request` | 與 `POST /api/v1/bazi/chart` 相同；後端重新排盤 |
 | `question` | 去頭尾空白後 1～200 字；不得含控制字元 |
-| `history` | 0～6 則 `{role, text}`；每則最多 1,500 字；規則見「前文」 |
+| `history` | 0～6 則 `{role, text}`；每則最多 4,000 字；規則見「前文」 |
 | `terms_id` | 必須等於目前的條款識別碼 |
 
 回應 `Answer`：
@@ -23,6 +23,7 @@
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
 - `next_questions[]`：0～3 個固定問題代碼。
 - `reference_date`：用到大運或流年時的基準日期，否則 `null`。
+- `year_note`：用到流年且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
 
 | `kind` | 內容 | 可再試 |
 |---|---|---|
@@ -72,6 +73,7 @@
 | 前端代理逾時 | 解說路徑 150 秒 |
 | 輸出 token 上限（含思考） | 提問 6,000、報告 12,000 |
 | 顯示長度 | 提問全文 1,000 字；報告每段 500 字 |
+| 佔位代碼 | 每則最多 40 個；代碼長度不超過 60 字元 |
 
 以上為初始值，以 T036 的實測校準。正式環境的 TLS 代理逾時也須不小於 150 秒。
 
