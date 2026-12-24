@@ -11,7 +11,10 @@ export const places = [
   { name: '台南市', lon: 120.2, old: '台南縣' }, { name: '高雄市', lon: 120.3, old: '高雄縣' }, { name: '屏東縣', lon: 120.5 },
   { name: '宜蘭縣', lon: 121.8 }, { name: '花蓮縣', lon: 121.6 }, { name: '台東縣', lon: 121.2 }, { name: '澎湖縣', lon: 119.6 },
   { name: '金門縣', lon: 118.3 }, { name: '連江縣', lon: 120.0, old: '馬祖' },
-] as { name: string, lon: number, old?: string }[]
+  // 國外城市只帶入時區，不帶經度；正式版可沿用現有的時區城市清單。
+  { name: '香港', land: '香港' }, { name: '上海', land: '中國' }, { name: '東京', land: '日本' }, { name: '新加坡', land: '新加坡' },
+  { name: '吉隆坡', land: '馬來西亞' }, { name: '曼谷', land: '泰國' }, { name: '倫敦', land: '英國' }, { name: '紐約', land: '美國' }, { name: '洛杉磯', land: '美國' },
+] as { name: string, lon?: number, old?: string, land?: string }[]
 
 export const shichen = [
   '早子時 00:00–01:00', '丑時 01:00–03:00', '寅時 03:00–05:00', '卯時 05:00–07:00', '辰時 07:00–09:00', '巳時 09:00–11:00', '午時 11:00–13:00',
@@ -194,4 +197,39 @@ export const elementText = [
   { image: '大地', key: '信', most: '重視信用和安穩，做事前想得多，有時會想太久。', least: '比較不受既有做法限制，但也容易覺得不夠安定。' },
   { image: '金屬', key: '義', most: '界線清楚，判斷乾脆。', least: '要拒絕人、做取捨時，可能會多猶豫一下。' },
   { image: '流水', key: '智', most: '想法靈活，善於觀察和變通。', least: '比較習慣直來直往，不太喜歡繞彎。' },
+]
+
+// 白話選項：每題第一個是預設。key 對應後端設定（solar＝true_solar_time、yearStart＝year_boundary、lateZi＝late_zi_day、sha＝shensha_set）。
+export const questions: { key: 'solar' | 'lateZi' | 'yearStart' | 'sha', ask: string, why: string, options: { value: string | boolean, label: string, note: string }[] }[] = [
+  { key: 'solar', ask: '出生時間要換成太陽時間嗎？', why: '手錶是全台統一的時間，太陽時間則依出生地微調，在台灣最多差二十幾分鐘。會改變結果時，命盤上方會主動告訴你。', options: [
+    { value: false, label: '不換，用手錶時間', note: '多數網站的做法' }, { value: true, label: '換成太陽時間', note: '時辰可能因此不同' }] },
+  { key: 'lateZi', ask: '晚上 11 點到 12 點出生，算哪一天？', why: '古時候的一天從晚上 11 點開始，所以有兩種算法。', options: [
+    { value: '', label: '算隔天', note: '日柱用隔天的' }, { value: 'same', label: '算當天', note: '日柱用當天的' }] },
+  { key: 'yearStart', ask: '新的一年從哪天開始？', why: '只影響一、二月出生的人，年柱可能差一年。', options: [
+    { value: '', label: '立春（約 2 月 4 日）', note: '八字最常見的算法' }, { value: 'cny', label: '農曆正月初一', note: '和一般說的生肖年相同' }] },
+  { key: 'sha', ask: '神煞要列多少？', why: '神煞是傳統的象徵標記，例如桃花、驛馬。只是多列或少列，不影響命盤其他部分。', options: [
+    { value: '', label: '列常用的', note: '約 20 種' }, { value: 'more', label: '多列一些', note: '加上較少見的，例如學堂、流霞' }] },
+]
+
+// needs＝什麼情況下才有作用；沒有作用時不顯示。
+export const expert: { title: string, items: { key: string, plain: string, term: string, options: string[], needs?: 'lateZi' | 'sha' }[] }[] = [
+  { title: '四柱與五行', items: [
+    { key: 'ziStem', plain: '晚上 11 點後，時柱的天干怎麼推', term: '晚子時時干', options: ['跟著日柱', '用隔天的日干', '用當天的日干'], needs: 'lateZi' },
+    { key: 'hidden', plain: '「巳」裡面天干的先後', term: '藏干順序；會影響十神和五行的比重', options: ['丙、庚、戊', '丙、戊、庚'] },
+    { key: 'earth', plain: '「土」的十二階段跟著誰', term: '土的長生', options: ['跟著火', '跟著水'] },
+    { key: 'wuwei', plain: '午和未相合時，變成什麼', term: '午未合化', options: ['土', '火'] },
+  ] },
+  { title: '大運', items: [
+    { key: 'qiyun', plain: '幾歲開始走大運，算到多細', term: '起運折算法', options: ['算到分鐘', '算到時辰'] },
+    { key: 'qiyunShow', plain: '要不要另外標出整數歲', term: '起運顯示；不影響日期', options: ['不用', '要'] },
+  ] },
+  { title: '神煞', items: [
+    { key: 'yangren', plain: '「羊刃」怎麼找', term: '羊刃取法', options: ['祿的下一位', '帝旺的位置', '只看陽天干'] },
+    { key: 'sanhe', plain: '桃花、驛馬等從哪一柱找', term: '三合系神煞基準', options: ['年和日都看', '只看年', '只看日'] },
+    { key: 'self', plain: '拿來對照的那一柱，自己算不算', term: '神煞自坐；不算時會另外標示', options: ['不算', '算'] },
+    { key: 'tiande', plain: '二、五、八、十一月要不要列「天德」', term: '天德四仲月取法', options: ['要', '不要'] },
+    { key: 'xuetang', plain: '「學堂」「詞館」照哪一本書', term: '學堂查法', options: ['子平本', '整柱本', '納音本'], needs: 'sha' },
+    { key: 'xueren', plain: '「血刃」從哪一柱找', term: '血刃查法', options: ['月柱', '年柱'], needs: 'sha' },
+    { key: 'tongzi', plain: '要不要列「童子煞」', term: '民間說法，古籍沒有出處', options: ['不要', '要'], needs: 'sha' },
+  ] },
 ]

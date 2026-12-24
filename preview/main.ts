@@ -135,15 +135,55 @@ const ReportPage = defineComponent({
   template:reportTemplate,
   setup(){
     const home=R.places.find(p=>p.name==='台中市')!
-    const sample={calendar:'solar',y:'1988',m:'4',d:'25',time:'06:30',unsure:false,shichen:'',query:home.name,place:home as typeof home|null,gender:'男',solar:false,yearStart:'',lateZi:''}
-    const f=reactive({...sample})
+    const sample={calendar:'solar',y:'1988',m:'4',d:'25',time:'06:30',unsure:false,shichen:'',query:home.name,place:home as typeof home|null,gender:'男',dateText:'19880425',clock:'6:30',half:'am',leap:false}
+    const options={solar:false as boolean|string,yearStart:'',lateZi:'',sha:'',lon:''}
+    const blankExpert=()=>Object.fromEntries(R.expert.flatMap(g=>g.items.map(s=>[s.key,0])))
+    const f=reactive({...sample,y:'',m:'',d:'',time:'',query:'',place:null as typeof home|null,gender:'',dateText:'',clock:'',half:'',...options,expert:blankExpert()})
+    // 生日可以連著打，也可以用任何符號隔開；年份在 189 以下當成民國年。只整理格式，日期對不對由後端判斷。
+    const date=computed(()=>{
+      const t=f.dateText.trim(), run=t.match(/^(\d{2,4})(\d{2})(\d{2})$/), parts=run?run.slice(1):t.match(/\d+/g)??[]
+      if(parts.length!==3)return null
+      const [y,m,d]=parts.map(Number), roc=y<=189
+      return y>0&&m>=1&&m<=12&&d>=1&&d<=31&&(roc||y>=1900&&y<=2100)?{y:roc?y+1911:y,m,d,roc:roc?y:0}:null
+    })
+    const dateRead=computed(()=>{
+      const v=date.value, lunar=f.calendar==='lunar'?'農曆 ':''
+      if(v)return {ok:true,text:`✓ ${lunar}${v.y} 年 ${v.m} 月 ${v.d} 日${v.roc?`（民國 ${v.roc} 年）`:''}`}
+      return {ok:false,text:f.dateText.replace(/\D/g,'').length>=8?'這個日期讀不懂，請檢查年、月、日。':'年月日連著打就好，民國年也可以，例如 770425。'}
+    })
+    const clock=computed(()=>{
+      const m=f.clock.trim().match(/^(\d{1,2})\D*(\d{2})\D*$/)
+      return m&&+m[1]<=23&&+m[2]<=59?{h:+m[1],min:m[2],sure:+m[1]>12||m[1][0]==='0'}:null
+    })
+    watch(clock,v=>{if(v?.sure)f.half=v.h>=12?'pm':'am'})
+    function fixClock(){const v=clock.value;if(v&&(v.h>12||v.h===0))f.clock=`${v.h%12||12}:${v.min}`}
+    const hour24=computed(()=>clock.value&&f.half?clock.value.h%12+(f.half==='pm'?12:0):null)
+    const timeRead=computed(()=>{
+      const v=clock.value,h=hour24.value
+      if(!v)return {ok:false,text:f.clock.replace(/\D/g,'').length>=3?'這個時間讀不懂，請檢查幾點幾分。':'直接打數字，630 就是 6:30；也可以打 1830。'}
+      if(h===null)return {ok:false,text:`${v.h}:${v.min}，請選上午或下午。`}
+      const word=h===0?'半夜':h<12?'上午':h===12?'中午':h<18?'下午':'晚上'
+      return {ok:true,text:`✓ ${word} ${h%12||12}:${v.min}`}
+    })
+    watch(date,v=>{f.y=v?String(v.y):'';f.m=v?String(v.m):'';f.d=v?String(v.d):''})
+    watch([clock,hour24],()=>{f.time=clock.value&&hour24.value!==null?String(hour24.value).padStart(2,'0')+':'+clock.value.min:''})
+    const lateZi=computed(()=>f.unsure?!f.shichen||f.shichen.startsWith('晚子'):!f.time||hour24.value===23)
+    // 確定沒有影響的題目，直接說明原因，不再請使用者選。
+    function noEffect(key:string){
+      if(key==='lateZi'&&!f.solar&&!lateZi.value)return '你不是這個時段出生，這題不用選。'
+      if(key==='yearStart'&&f.calendar==='solar'&&+f.m>=3)return `你是 ${f.m} 月出生，這題不用選。`
+      return ''
+    }
+    const showExpert=(s:{needs?:string})=>!s.needs||(s.needs==='sha'?f.sha!=='':!!f.solar||lateZi.value)
+    const changed=computed(()=>[...Object.entries(options).filter(([k,v])=>(f as any)[k]!==v),...R.expert.flatMap(g=>g.items).filter(s=>f.expert[s.key]!==0&&showExpert(s))])
+    function resetAll(){Object.assign(f,options,{expert:blankExpert()})}
+    const fill=()=>{Object.assign(f,sample);error.value=''}
     const done=ref(false), error=ref(''), open=ref(false), active=ref(0), step=ref(R.nowStep), typed=ref(false)
     const clean=(t:string)=>t.trim().replace(/臺/g,'台')
     const hits=computed(()=>{
       const q=typed.value?clean(f.query):''
       return R.places.filter(p=>!q||p.name.includes(q)||p.old?.includes(q)||q.startsWith(p.name)||(p.old&&q.startsWith(p.old)))
     })
-    const rocHint=computed(()=>/^\d{2,3}$/.test(f.y)&&Number(f.y)>0&&Number(f.y)<=115)
     const matched=computed(()=>f.calendar==='solar'&&+f.y===1988&&+f.m===4&&+f.d===25&&!f.unsure&&['06:30','06:58'].includes(f.time)&&f.place?.name===home.name&&f.gender==='男'&&!f.yearStart&&!f.lateZi)
     const nearLine=computed(()=>matched.value&&f.time==='06:58')
     const c=computed(()=>!nearLine.value?R.mao:f.solar?R.chen:R.maoLate)
@@ -196,15 +236,14 @@ const ReportPage = defineComponent({
       document.querySelector<HTMLElement>('.rp h1')?.focus({preventScroll:true})
     }
     function submit(){
-      const y=+f.y,m=+f.m,d=+f.d
-      error.value=rocHint.value?'年份請填西元年。':
-        !(y>=1900&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=31)?'請檢查生日的年、月、日。':
+      error.value=!date.value?'請檢查生日，例如 19880425。':
         !f.unsure&&!f.time?'請填出生時間；不知道的話，勾選「不確定幾點」。':
-        !f.place?'請從清單選出生地。':''
+        !f.place?'請從清單選出生地。':
+        !f.gender?'請選擇性別。':''
       if(!error.value)show(true)
     }
-    function demo(time:string){Object.assign(f,sample,{time});error.value='';show(true)}
-    return {R,f,done,error,open,active,step,hits,rocHint,matched,nearLine,c,timeText,traits,shownGods,pairs,nav,jump,view,withNow,nowCols,luck,years,sums,toChart,most,least,pick,typing,settle,move,submit,demo,edit:()=>show(false)}
+    async function demo(time:string){Object.assign(f,sample,options,{clock:time.replace(/^0/,'')});await nextTick();error.value='';show(true)}
+    return {R,f,done,error,open,active,step,hits,dateRead,timeRead,fixClock,lateZi,noEffect,showExpert,changed,resetAll,fill,matched,nearLine,c,timeText,traits,shownGods,pairs,nav,jump,view,withNow,nowCols,luck,years,sums,toChart,most,least,pick,typing,settle,move,submit,demo,edit:()=>show(false)}
   }
 })
 const ZiweiPage = defineComponent({

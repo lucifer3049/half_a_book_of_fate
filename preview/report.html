@@ -8,35 +8,41 @@
           <label><input type="radio" value="solar" v-model="f.calendar">國曆</label>
           <label><input type="radio" value="lunar" v-model="f.calendar">農曆</label>
         </div>
-        <div class="rp-date">
-          <label><input inputmode="numeric" maxlength="4" v-model="f.y" aria-label="西元年"><span>年</span></label>
-          <label><input inputmode="numeric" maxlength="2" v-model="f.m" aria-label="月"><span>月</span></label>
-          <label><input inputmode="numeric" maxlength="2" v-model="f.d" aria-label="日"><span>日</span></label>
-        </div>
-        <small v-if="rocHint">民國 {{f.y}} 年＝西元 {{Number(f.y)+1911}} 年。<button type="button" class="link" @click="f.y=String(Number(f.y)+1911)">改成西元</button></small>
+        <input id="rp-birthday" inputmode="numeric" autocomplete="off" v-model="f.dateText" aria-label="生日，年月日連著打" aria-describedby="rp-birthday-read" placeholder="例如 19880425">
+        <small id="rp-birthday-read" :class="{ok:dateRead.ok}" aria-live="polite">{{dateRead.text}}</small>
+        <label v-if="f.calendar==='lunar'" class="check"><input type="checkbox" v-model="f.leap">閏月</label>
       </fieldset>
 
-      <div class="rp-field">
-        <label for="rp-time">出生時間</label>
-        <input v-if="!f.unsure" id="rp-time" type="time" v-model="f.time">
-        <select v-else id="rp-time" v-model="f.shichen">
+      <fieldset class="rp-field">
+        <legend>出生時間</legend>
+        <template v-if="!f.unsure">
+          <div class="rp-clock">
+            <div class="seg" role="radiogroup" aria-label="上午或下午">
+              <label><input type="radio" value="am" v-model="f.half" @change="fixClock">上午</label>
+              <label><input type="radio" value="pm" v-model="f.half" @change="fixClock">下午</label>
+            </div>
+            <input id="rp-time" inputmode="numeric" autocomplete="off" v-model="f.clock" aria-label="幾點幾分" aria-describedby="rp-time-read" placeholder="例如 630">
+          </div>
+          <small id="rp-time-read" :class="{ok:timeRead.ok}" aria-live="polite">{{timeRead.text}}</small>
+        </template>
+        <select v-else v-model="f.shichen" aria-label="大概的時段">
           <option value="">完全不知道</option>
-          <option v-for="s in R.shichen" :value="s">{{s}}</option>
+          <option v-for="s in R.shichen" :value="s">{{s.split(' ')[1]}}（{{s.split(' ')[0]}}）</option>
         </select>
-        <label class="check"><input type="checkbox" v-model="f.unsure">不確定幾點</label>
-      </div>
+        <label class="check"><input type="checkbox" v-model="f.unsure">不確定幾點幾分</label>
+      </fieldset>
 
       <div class="rp-field rp-place">
         <label for="rp-place">出生地</label>
         <input id="rp-place" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="rp-places" :aria-expanded="open"
-          :aria-activedescendant="open&&hits.length?'rp-opt-'+active:undefined" v-model="f.query" placeholder="輸入縣市，舊地名也可以"
+          :aria-activedescendant="open&&hits.length?'rp-opt-'+active:undefined" v-model="f.query" placeholder="縣市或國外城市，例如 台中、東京"
           @focus="$event.target.select()" @click="open=true" @input="typing" @blur="settle"
           @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter="open&&hits.length&&($event.preventDefault(),pick(hits[active]))" @keydown.esc="open=false">
         <ul v-show="open" id="rp-places" role="listbox" aria-label="出生地">
-          <li v-for="(p,i) in hits" :id="'rp-opt-'+i" role="option" :aria-selected="i===active" @mousedown.prevent="pick(p)">{{p.name}}<small v-if="p.old">舊稱 {{p.old}}</small></li>
-          <li v-if="!hits.length" class="none" role="presentation">找不到這個地方。原型只收錄台灣縣市。</li>
+          <li v-for="(p,i) in hits" :id="'rp-opt-'+i" role="option" :aria-selected="i===active" @mousedown.prevent="pick(p)">{{p.name}}<small v-if="p.old||p.land">{{p.land||'舊稱 '+p.old}}</small></li>
+          <li v-if="!hits.length" class="none" role="presentation">找不到這個地方。試試同一個國家的大城市。</li>
         </ul>
-        <small v-if="f.place" class="ok">時區和經度已自動帶入（UTC+8，東經約 {{f.place.lon}}°）</small>
+        <small v-if="f.place" class="ok">✓ {{f.place.name}}，時差已自動處理</small>
       </div>
 
       <fieldset class="rp-field">
@@ -52,16 +58,36 @@
       <button class="action" type="submit">看我的報告<icon/></button>
 
       <details class="rp-pro">
-        <summary>專業設定<small>不用動，已選好常用設定</small></summary>
+        <summary>想和其他網站對照？<small>{{changed.length?`已改 ${changed.length} 項`:'不用動，也能排盤'}}</small></summary>
         <div>
-          <label class="switch-row"><input type="checkbox" role="switch" v-model="f.solar">用真太陽時排盤</label>
-          <p>手錶走的是全台統一的時間；真太陽時則看你出生地的太陽實際走到哪裡。在台灣通常只差幾分鐘到十幾分鐘，多數人的結果不會變。如果會影響你的時辰，報告會主動告訴你。</p>
-          <label class="rp-field">從哪天開始算新的一年<select v-model="f.yearStart"><option value="">立春（預設）</option><option>農曆正月初一</option></select></label>
-          <label class="rp-field">晚上 11 點後出生，算哪一天<select v-model="f.lateZi"><option value="">隔天（預設）</option><option>當天</option></select></label>
-          <p>其他流派細項，正式版也會收在這裡。</p>
+          <p>不同網站排出來不一樣，多半是下面四題的選擇不同。看不懂就別動，已經選好最常見的做法。</p>
+          <fieldset v-for="q in R.questions" :key="q.key" class="rp-q">
+            <legend>{{q.ask}}</legend>
+            <p v-if="!noEffect(q.key)">{{q.why}}</p>
+            <p v-if="noEffect(q.key)" class="rp-skip">{{noEffect(q.key)}}</p>
+            <div v-else class="rp-opts">
+              <label v-for="o in q.options"><input type="radio" :name="q.key" :value="o.value" v-model="f[q.key]"><span><b>{{o.label}}</b><small>{{o.note}}</small></span></label>
+            </div>
+          </fieldset>
+          <button v-if="changed.length" type="button" class="ghost" @click="resetAll">全部改回預設</button>
+
+          <details class="rp-expert">
+            <summary>流派細項<small>研究八字的人才需要</small></summary>
+            <div>
+              <p>這些只影響命盤裡的少數標示，不會改變年、月、日、時四柱<span v-if="lateZi">（只有第一項例外，會改變時柱）</span>。</p>
+              <template v-for="g in R.expert" :key="g.title">
+                <h3>{{g.title}}</h3>
+                <label v-for="s in g.items.filter(s=>showExpert(s))" :key="s.key" class="rp-x">
+                  <span><b>{{s.plain}}</b><small>{{s.term}}</small></span>
+                  <select v-model="f.expert[s.key]"><option v-for="(o,i) in s.options" :value="i">{{o}}{{i===0?'（預設）':''}}</option></select>
+                </label>
+              </template>
+              <label class="rp-x"><span><b>出生地的精確經度</b><small>只有換算太陽時間時才用得到</small></span><input inputmode="decimal" :placeholder="f.place?.lon?String(f.place.lon):'例如 121.5'" v-model="f.lon"></label>
+            </div>
+          </details>
         </div>
       </details>
-      <p class="privacy"><icon name="lock"/>原型不會傳送或儲存你輸入的資料。</p>
+      <p class="privacy"><icon name="lock"/>原型不會傳送或儲存你輸入的資料。<button type="button" class="link" @click="fill">填入範例</button></p>
     </form>
   </template>
 
