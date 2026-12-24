@@ -9,12 +9,13 @@
  * 回到預設，不沿用上一張命盤選的大運與流年。
  * 頁面只做代碼對照與排版，不計算命盤；出生資料只存在頁面記憶體。
  */
-import { computed } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import type { components } from '../api/schema.gen';
 import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue';
 import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
-import { errorLabel } from '../labels';
+import { TRUE_SOLAR_SWITCH_ID } from '../components/bazi/trueSolarTime';
+import { LONGITUDE_NOT_SENT_REMEDY, errorLabel } from '../labels';
 import { useChartStore } from '../stores/chart';
 import { useViewPrefsStore } from '../stores/viewPrefs';
 
@@ -37,9 +38,17 @@ const FORM_FIELDS: readonly BirthFormField[] = [
 const chart = useChartStore();
 const viewPrefs = useViewPrefsStore();
 
-const failureLabel = computed(() =>
-  chart.status === 'error' ? errorLabel(chart.failure?.code ?? null) : null,
-);
+const birthForm = useTemplateRef<{ readonly longitude: number | null }>('birthForm');
+const resultRegion = useTemplateRef<HTMLElement>('resultRegion');
+
+const failureLabel = computed(() => {
+  if (chart.status !== 'error') return null;
+  const code = chart.failure?.code ?? null;
+  const isLongitudeOnForm = typeof birthForm.value?.longitude === 'number';
+  return code === 'CAL_LONGITUDE_REQUIRED' && isLongitudeOnForm
+    ? { ...errorLabel(code), remedy: LONGITUDE_NOT_SENT_REMEDY }
+    : errorLabel(code);
+});
 
 const fieldErrors = computed<Partial<Record<BirthFormField, string>>>(() => {
   const field = failureLabel.value?.field;
@@ -69,6 +78,17 @@ const announcement = computed(() => {
   return '';
 });
 
+/**
+ * 換上新結果時，舊命盤的切換按鈕會被移除。焦點還在按鈕上才移到新的按鈕（沒有時移到命盤區）；
+ * 使用者已移到別處就不動。捲動位置一律不變。
+ */
+watch(visibleResponse, async () => {
+  if (document.activeElement?.id !== TRUE_SOLAR_SWITCH_ID) return;
+  await nextTick();
+  const target = document.getElementById(TRUE_SOLAR_SWITCH_ID) ?? resultRegion.value;
+  target?.focus({ preventScroll: true });
+});
+
 function onSubmit(request: BaziChartRequest): void {
   viewPrefs.reset();
   void chart.submit(request);
@@ -94,6 +114,7 @@ function onSubmit(request: BaziChartRequest): void {
       <div class="mod-body">
         <aside class="mod-side">
           <BirthForm
+            ref="birthForm"
             :submitting="chart.isLoading"
             :field-errors="fieldErrors"
             :ambiguous-candidates="ambiguousCandidates"
@@ -101,10 +122,14 @@ function onSubmit(request: BaziChartRequest): void {
           />
         </aside>
 
-        <section class="mod-main" aria-label="命盤">
+        <section ref="resultRegion" class="mod-main" aria-label="命盤" tabindex="-1">
           <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
 
-          <ErrorPanel v-if="chart.status === 'error'" :code="chart.failure?.code ?? null" />
+          <ErrorPanel
+            v-if="chart.status === 'error'"
+            :code="chart.failure?.code ?? null"
+            :remedy="failureLabel?.remedy"
+          />
           <ChartView
             v-else-if="visibleResponse"
             :key="chart.chartRevision"

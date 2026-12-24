@@ -114,6 +114,109 @@ describe('PlacePicker（T207；FR-056）', () => {
     expect(valueOf(wrapper, '#birth-longitude')).toBe('121.53');
   });
 
+  describe('再選同一個地點與離開欄位（QA16-002）', () => {
+    /** 選台中市之後，把經度改成 119，並清空時區。 */
+    async function formWithManualEdits() {
+      const wrapper = mountForm();
+      await pick(wrapper, '台中市');
+      await must(wrapper, '#birth-longitude').setValue('119');
+      await must(wrapper, '#birth-timezone').setValue('');
+      return wrapper;
+    }
+
+    it('時區清空後，說明寫「未選」，不留空白', async () => {
+      const wrapper = await formWithManualEdits();
+      expect(summary(wrapper)).toBe('時區：未選｜經度：119°E');
+    });
+
+    async function chooseByMouse(wrapper: VueWrapper): Promise<void> {
+      await input(wrapper).trigger('focus');
+      await must(wrapper, '#birth-place-listbox [role="option"]').trigger('mousedown');
+    }
+
+    async function chooseByKeyboard(wrapper: VueWrapper): Promise<void> {
+      await input(wrapper).trigger('focus');
+      await input(wrapper).trigger('keydown', { key: 'Enter' });
+    }
+
+    it.each([
+      ['滑鼠', chooseByMouse],
+      ['鍵盤', chooseByKeyboard],
+    ] as const)('用%s從清單再選一次：重新帶入時區與代表經度', async (_, choose) => {
+      const wrapper = await formWithManualEdits();
+      expect(options(wrapper)).toEqual([]);
+      await choose(wrapper);
+      expect(valueOf(wrapper, '#birth-place')).toBe('台中市');
+      expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：120.68°E（縣市代表值）');
+      expect(valueOf(wrapper, '#birth-longitude')).toBe('120.68');
+    });
+
+    it('只是經過欄位：手動改過的時區與經度都不動', async () => {
+      const wrapper = await formWithManualEdits();
+      await input(wrapper).trigger('focus');
+      await input(wrapper).trigger('blur');
+      expect(valueOf(wrapper, '#birth-timezone')).toBe('');
+      expect(valueOf(wrapper, '#birth-longitude')).toBe('119');
+    });
+
+    it.each([
+      ['台中', '台中市'],
+      ['高雄', '高雄市'],
+    ])('輸入「%s」離開後自動選定%s：保留手動改的經度，只補空白的時區', async (text, name) => {
+      const wrapper = await formWithManualEdits();
+      await search(wrapper, text);
+      await input(wrapper).trigger('blur');
+      expect(valueOf(wrapper, '#birth-place')).toBe(name);
+      expect(summary(wrapper)).toBe('時區：台北（台灣）｜經度：119°E');
+    });
+
+    it('輸入「台中」離開後自動選定台中市：手動改的時區也保留，不配上台中市的經度', async () => {
+      const wrapper = mountForm();
+      await must(wrapper, '#birth-timezone').setValue('紐約（美國）');
+      await search(wrapper, '台中');
+      await input(wrapper).trigger('blur');
+      expect(summary(wrapper)).toBe('時區：紐約（美國）｜經度：未填');
+    });
+  });
+
+  describe('打的字符合好幾個縣市（QA16-004）', () => {
+    async function submitWithPlace(text: string) {
+      const wrapper = mountForm();
+      await search(wrapper, text);
+      await input(wrapper).trigger('blur');
+      await must(wrapper, 'form').trigger('submit');
+      return wrapper;
+    }
+
+    it.each([
+      ['台北', 2],
+      ['臺北', 2],
+      ['新竹', 2],
+      // 基隆、台北、新北、桃園、新竹、台中、嘉義、台南、高雄；別名都沒有「市」。
+      ['市', 9],
+    ])('「%s」：不代選，說明有 %i 個符合並請從清單選', async (text, count) => {
+      const wrapper = await submitWithPlace(text);
+      expect(wrapper.find('[data-testid="place-summary"]').exists()).toBe(false);
+      expect(valueOf(wrapper, '#birth-place')).toBe(text);
+      const error = must(wrapper, '#birth-place-error').text();
+      expect(error).toBe(`有 ${count} 個符合的縣市，請從清單選一個。`);
+      expect(input(wrapper).attributes('aria-describedby')).toContain('birth-place-error');
+    });
+
+    it('改了輸入的字，舊的筆數就不再顯示', async () => {
+      const wrapper = await submitWithPlace('台北');
+      await search(wrapper, '高');
+      expect(wrapper.find('#birth-place-error').exists()).toBe(false);
+    });
+
+    it('沒有符合的縣市：仍指引專業設定', async () => {
+      const wrapper = await submitWithPlace('東京');
+      expect(must(wrapper, '#birth-place-error').text()).toBe(
+        '請選擇出生地。找不到時，可在專業設定直接選時區。',
+      );
+    });
+  });
+
   it('清掉地點：由地點帶入的時區與經度一併清掉', async () => {
     const wrapper = mountForm();
     await pick(wrapper, '台中市');

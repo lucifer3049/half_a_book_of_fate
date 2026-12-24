@@ -52,8 +52,6 @@ RESTRICTED_HOSTS = ("hko.gov.hk", "sinica.edu.tw")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _ISO_Z = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 ALLOWED_SUFFIXES = (".csv", ".provenance.json")
-# 002 research R-24: a regression snapshot of the system itself, not a reference table.
-REGRESSION_BASELINE = "bazi_round15_baseline.json"
 
 
 def _csv_names() -> list[str]:
@@ -75,7 +73,7 @@ def test_only_derived_tables_and_notices_are_committed() -> None:
         for path in FIXTURES_DIR.iterdir()
         if path.is_file()
         and path != NOTICES
-        and path.name not in (".gitkeep", REGRESSION_BASELINE)
+        and path.name != ".gitkeep"
         and not path.name.endswith(ALLOWED_SUFFIXES)
     ]
     assert stray == [], f"raw or unexpected files in fixtures/: {stray}"

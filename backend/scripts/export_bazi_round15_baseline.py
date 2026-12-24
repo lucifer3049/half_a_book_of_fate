@@ -4,10 +4,11 @@ Charts 534 inputs with the backend of commit `c364dec`, the last one before the 
 auxiliary pillars: the 520 inputs of `bazi_cases_shouxing.csv` (SC-003) and the 14
 inputs of `export_bazi_ui_fixtures.py`. For each it stores an id, the request body and
 the SHA-256 of the normalised response in
-`tests/reference/fixtures/bazi_round15_baseline.json`.
+`tests/integration/baselines/bazi_round15_baseline.json`.
 
 The baseline is the system's own output: it only shows that existing fields did not
-change and is never evidence that they are correct (constitution V).
+change and is never evidence that they are correct (constitution V), so it is kept apart
+from the independent tables in `tests/reference/fixtures/`.
 
 It can be made once. The script refuses to run when the baseline exists, when
 `backend/src/` differs from `c364dec` in any way (committed, staged, unstaged or
@@ -41,9 +42,9 @@ from hbof.shared.config import AppSettings, Environment
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
 SOURCE_DIR: Final = BACKEND_DIR / "src"
-FIXTURE_DIR: Final = BACKEND_DIR / "tests" / "reference" / "fixtures"
-SHOUXING_CASES: Final = FIXTURE_DIR / "bazi_cases_shouxing.csv"
-BASELINE: Final = FIXTURE_DIR / "bazi_round15_baseline.json"
+TESTS_DIR: Final = BACKEND_DIR / "tests"
+SHOUXING_CASES: Final = TESTS_DIR / "reference" / "fixtures" / "bazi_cases_shouxing.csv"
+BASELINE: Final = TESTS_DIR / "integration" / "baselines" / "bazi_round15_baseline.json"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 
 BASELINE_COMMIT: Final = "c364dec"

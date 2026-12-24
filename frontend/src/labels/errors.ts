@@ -152,6 +152,10 @@ export const GENERIC_ERROR_LABEL: ErrorLabel = {
   field: null,
 };
 
+/** `CAL_LONGITUDE_REQUIRED` 而表單上已有還沒送出的經度時，取代該碼的修正方式。 */
+export const LONGITUDE_NOT_SENT_REMEDY =
+  '上次送出時沒有經度；表單現在已經有了，請按「排出八字」重新排盤，或關閉真太陽時。';
+
 export function isUiErrorCode(code: string): code is UiErrorCode {
   return Object.hasOwn(ERROR_LABELS, code);
 }

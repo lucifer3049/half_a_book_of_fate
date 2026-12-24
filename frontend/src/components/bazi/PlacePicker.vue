@@ -17,12 +17,14 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** 選定或取消選定；null 表示輸入的文字不再是清單中的地點。 */
+  /** 使用者選定（可能是同一個地點）或取消選定；null 表示輸入的文字不再是清單中的地點。 */
   change: [place: Place | null, previous: Place | null];
+  /** 離開欄位時代為選定，不是使用者明確的選擇。 */
+  'auto-select': [place: Place];
   'open-settings': [];
 }>();
 
-const query = ref('');
+const query = defineModel<string>('query', { required: true });
 const selected = ref<Place | null>(null);
 
 const matches = computed(() => searchPlaces(query.value));
@@ -52,7 +54,6 @@ const describedBy = computed(
 );
 
 function setSelected(place: Place | null): void {
-  if (place?.id === selected.value?.id) return;
   const previous = selected.value;
   selected.value = place;
   emit('change', place, previous);
@@ -60,23 +61,25 @@ function setSelected(place: Place | null): void {
 
 function onQuery(text: string): void {
   query.value = text;
-  setSelected(findPlace(text) ?? null);
-}
-
-function pick(place: Place): void {
-  query.value = place.name;
-  setSelected(place);
+  const place = findPlace(text) ?? null;
+  if (place?.id !== selected.value?.id) setSelected(place);
 }
 
 function onSelect(id: string): void {
   const place = matches.value.find((item) => item.id === id);
-  if (place) pick(place);
+  if (!place) return;
+  query.value = place.name;
+  setSelected(place);
 }
 
 /** 離開欄位時，打的字只符合一個地點就採用它；符合多個時不代選。 */
 function onBlur(): void {
   const [only, ...others] = matches.value;
-  if (query.value.trim() !== '' && only && others.length === 0) pick(only);
+  if (query.value.trim() === '' || !only || others.length > 0) return;
+  query.value = only.name;
+  if (only.id === selected.value?.id) return;
+  selected.value = only;
+  emit('auto-select', only);
 }
 </script>
 
@@ -100,7 +103,8 @@ function onBlur(): void {
         @blur="onBlur"
       />
       <small v-if="selected" id="birth-place-summary" data-testid="place-summary">
-        時區：{{ timezoneLabel(props.timezone) }}｜經度：{{ longitudeText
+        時區：{{ props.timezone === '' ? '未選' : timezoneLabel(props.timezone) }}｜經度：{{
+          longitudeText
         }}{{ isRepresentative ? '（縣市代表值）' : '' }}
       </small>
       <div

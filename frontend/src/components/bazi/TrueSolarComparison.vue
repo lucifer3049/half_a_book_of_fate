@@ -8,7 +8,7 @@ import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
 import { PILLAR_POSITION_LABELS, SHICHEN_LABELS, pointerLabel } from '../../labels';
 import { useChartStore } from '../../stores/chart';
-import { changedPillars } from './trueSolarTime';
+import { TRUE_SOLAR_SWITCH_ID, changedPillars } from './trueSolarTime';
 
 type S = components['schemas'];
 
@@ -49,7 +49,7 @@ function switchTime(): void {
   <div
     class="notice-box solar-comparison wrap-by-clause"
     role="note"
-    aria-label="手錶時間與太陽時間"
+    :aria-label="`${uncorrectedName}與太陽時間`"
     data-testid="true-solar-comparison"
   >
     <p class="solar-comparison__lead">{{ leadText }}</p>
@@ -58,7 +58,7 @@ function switchTime(): void {
         isCorrected ? '太陽時間' : uncorrectedName
       }}。多數網站不做這項換算；兩種做法都有人用。
     </p>
-    <button type="button" class="text-button" @click="switchTime">
+    <button :id="TRUE_SOLAR_SWITCH_ID" type="button" class="text-button" @click="switchTime">
       {{ isCorrected ? `改回${uncorrectedName}` : '改用太陽時間' }}
     </button>
     <details>

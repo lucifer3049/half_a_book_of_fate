@@ -61,8 +61,7 @@ describe('TenGodCounts (T114 / FR-055, FR-058, FR-067)', () => {
       expect(row.find('th[scope="row"]').text().trim()).toBe(expected.name);
       const cells = row.findAll('td').map((td) => td.text().replace(/\s+/g, ' ').trim());
       expect(cells[0]).toBe(expected.weighted);
-      expect(cells[1]).toContain(expected.count);
-      if (expected.count === '0') expect(cells[1]).toContain('沒有出現');
+      expect(cells[1]).toBe(expected.count === '0' ? '0沒有出現' : expected.count);
     });
   });
 

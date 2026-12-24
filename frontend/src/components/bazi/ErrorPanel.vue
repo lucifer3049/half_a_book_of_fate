@@ -10,6 +10,8 @@ import { errorLabel } from '../../labels';
 export interface ErrorPanelProps {
   /** 錯誤碼；網路失敗或回應無法解析時為 null（顯示通用說明）。 */
   code: string | null;
+  /** 依表單目前內容改寫的修正方式；省略時用該代碼的固定說明。 */
+  remedy?: string | undefined;
 }
 
 const props = defineProps<ErrorPanelProps>();
@@ -21,7 +23,7 @@ const label = computed(() => errorLabel(props.code));
   <section class="panel error-panel" role="alert" aria-live="assertive" aria-atomic="true">
     <h2 class="error-panel__title">{{ label.title }}</h2>
     <p>{{ label.description }}</p>
-    <p class="error-panel__remedy">{{ label.remedy }}</p>
+    <p class="error-panel__remedy">{{ props.remedy ?? label.remedy }}</p>
   </section>
 </template>
 

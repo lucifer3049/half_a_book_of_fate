@@ -112,7 +112,10 @@ describe('BoundaryNotices（T118）', () => {
     const wrapper = mountFixture('bazi-18-1-default');
     const flag = wrapper.find('[data-flag="NEAR_SHICHEN_BOUNDARY"]');
     expect(flag.text()).toContain('接近時辰交界');
-    expect(flag.text()).toContain('判定用時刻接近時辰交界，時柱可能不同；跨午夜時日柱也可能不同。');
+    // 契約只定義名稱；說明文字依 QA16-007 的裁決。
+    expect(must(flag, 'p').text()).toBe(
+      '排盤用的時間靠近兩個時辰的交界。如果確定出生時間沒有記錯，就不用理會；如果只記得大概，時柱可能不同，午夜前後出生的話，日柱也可能不同。',
+    );
     expect(affectedLabels(wrapper, 'NEAR_SHICHEN_BOUNDARY')).toEqual(SHICHEN_FIELDS_18_1);
   });
 

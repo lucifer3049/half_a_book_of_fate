@@ -6,6 +6,9 @@ import type { components } from '../../api/schema.gen';
 
 type S = components['schemas'];
 
+/** 切換手錶時間與太陽時間的按鈕；整頁最多一個，命盤重建後頁面以此找回焦點。 */
+export const TRUE_SOLAR_SWITCH_ID = 'true-solar-switch';
+
 /** 契約 §4 列出的次序；月柱不受時刻換算影響。 */
 const PILLARS: readonly S['PillarPosition'][] = ['year', 'day', 'hour'];
 

@@ -19,6 +19,7 @@ import {
   expectNoText,
   expectText,
   loadFixture,
+  mountCase,
   mountChart,
   must,
   squash,
@@ -119,6 +120,15 @@ describe('接近中氣、時段內有中氣與不可判定（T209；FR-073；US8
       squash('出生時間和穀雨交接只差 5 分鐘。如果時間差了幾分鐘，命宮和身宮可能不同。'),
     );
     expect(notice.element.closest('details')).toBeNull();
+  });
+
+  it('相差 0 分鐘：寫成正好在交接的那一分鐘（QA16-008，合成）', () => {
+    const { scope } = mountCase({ title: '', fixture: NEAR, condition: null }, pinia, (chart) => {
+      chart.auxiliary_pillars.palaces!.basis.zhongqi_distance_minutes = 0;
+    });
+    expect(squash(must(scope, '[data-testid="near-zhongqi"]').text())).toBe(
+      '出生時間正好在穀雨交接的那一分鐘。如果時間差了幾分鐘，命宮和身宮可能不同。',
+    );
   });
 
   it('不接近中氣時沒有這一句', () => {

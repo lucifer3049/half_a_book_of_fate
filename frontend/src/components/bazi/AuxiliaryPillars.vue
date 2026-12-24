@@ -44,6 +44,15 @@ const nearZhongqi = computed(() => {
   const basis = props.auxiliary.palaces?.basis;
   return basis?.is_near_zhongqi ? basis : null;
 });
+
+const nearZhongqiLead = computed(() => {
+  if (!nearZhongqi.value) return '';
+  const { zhongqi, zhongqi_distance_minutes: minutes } = nearZhongqi.value;
+  const name = SOLAR_TERM_LABELS[zhongqi.code];
+  return minutes === 0
+    ? `出生時間正好在${name}交接的那一分鐘。`
+    : `出生時間和${name}交接只差 ${minutes} 分鐘。`;
+});
 </script>
 
 <template>
@@ -80,9 +89,7 @@ const nearZhongqi = computed(() => {
     </div>
 
     <p v-if="nearZhongqi" class="notice-box aux-note wrap-by-clause" data-testid="near-zhongqi">
-      出生時間和{{ SOLAR_TERM_LABELS[nearZhongqi.zhongqi.code] }}交接只差
-      {{ nearZhongqi.zhongqi_distance_minutes }}
-      分鐘。如果時間差了幾分鐘，命宮和身宮可能不同。
+      {{ nearZhongqiLead }}如果時間差了幾分鐘，命宮和身宮可能不同。
     </p>
 
     <template v-if="!auxiliary.palaces">

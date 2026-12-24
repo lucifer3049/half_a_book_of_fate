@@ -7,7 +7,7 @@
  */
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import type { components } from '../../api/schema.gen';
-import type { Place } from '../../data/places';
+import { searchPlaces, type Place } from '../../data/places';
 import { findTimezone, searchTimezones, timezoneOptions } from '../../labels';
 import { toRequestSettings, useChartStore } from '../../stores/chart';
 import AdvancedSettings, { type AdvancedSettingsValue } from './AdvancedSettings.vue';
@@ -75,9 +75,10 @@ const timeText = ref('');
 const isTimeUnsure = ref(false);
 const shichen = ref('');
 const occurrence = ref<'' | 'first' | 'second'>('');
-/** 後端指出時刻重複之後，出生資料又改過：舊的兩個選項不再適用。 */
-const areCandidatesOutdated = ref(false);
+/** 重複時刻的兩個選項；排盤成功後仍保留，直到日期、時間、出生地或時區改動。 */
+const candidates = ref<readonly AmbiguousTimeCandidate[]>([]);
 
+const placeQuery = ref('');
 const timezoneQuery = ref('');
 const longitudeText = ref('');
 const gender = ref<'' | 'male' | 'female'>('');
@@ -106,8 +107,6 @@ const rocYear = computed(() => {
   return calendar.value === 'gregorian' && isRocYear ? year : null;
 });
 
-const candidates = computed(() => (areCandidatesOutdated.value ? [] : props.ambiguousCandidates));
-
 const advancedSettings = computed<AdvancedSettingsValue>(() => ({
   ...chart.formSettings.calendar_settings,
   ...chart.formSettings.bazi_settings,
@@ -124,10 +123,10 @@ watch(isTimeUnsure, () => {
 
 watch(
   () => props.ambiguousCandidates,
-  () => {
-    areCandidatesOutdated.value = false;
-    occurrence.value = '';
+  (received) => {
+    if (received.length > 0) candidates.value = received;
   },
+  { immediate: true },
 );
 
 watch(
@@ -135,13 +134,18 @@ watch(
   discardCandidates,
 );
 
+watch(placeQuery, () => {
+  delete localErrors.place;
+});
+
+// 只看哪些欄位有錯：說明文字會隨表單內容改變，那時不能把焦點從使用者手上移走。
 watch(
-  () => props.fieldErrors,
-  (errors) => void revealProSettingsError(errors),
+  () => Object.keys(props.fieldErrors).join(),
+  () => void revealProSettingsError(props.fieldErrors),
 );
 
 function discardCandidates(): void {
-  areCandidatesOutdated.value = true;
+  candidates.value = [];
   occurrence.value = '';
 }
 
@@ -155,22 +159,28 @@ const occurrenceError = computed(() => errorOf('occurrence'));
 const timezoneError = computed(() => errorOf('timezone'));
 const longitudeError = computed(() => errorOf('longitude'));
 
+/** 中文輸入法的全形數字、負號與小數點換成半形。 */
+function toHalfWidth(raw: string): string {
+  return raw.replace(/[０-９－．]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0));
+}
+
 function parseStrictInteger(raw: string): number | null {
-  const trimmed = raw.trim();
+  const trimmed = toHalfWidth(raw).trim();
   const parsed = Number(trimmed);
   return /^-?\d+$/.test(trimmed) && Number.isSafeInteger(parsed) ? parsed : null;
 }
 
 /** 空白或不是數值時為 null。 */
 function parseLongitude(raw: string): number | null {
-  const parsed = Number(raw);
-  return raw.trim() !== '' && Number.isFinite(parsed) ? parsed : null;
+  const text = toHalfWidth(raw).trim();
+  const parsed = Number(text);
+  return text !== '' && Number.isFinite(parsed) ? parsed : null;
 }
 
 /** 選了地點就帶入它的時區與經度；取消時只清掉仍是由它帶入的值。 */
 function onPlaceChange(place: Place | null, previous: Place | null): void {
   delete localErrors.place;
-  discardCandidates();
+  if (place?.id !== previous?.id) discardCandidates();
   if (place) {
     selectTimezone(place.timezone);
     longitudeText.value = String(place.longitude);
@@ -179,6 +189,23 @@ function onPlaceChange(place: Place | null, previous: Place | null): void {
     if (timezone.value === previous.timezone) timezoneQuery.value = '';
     if (longitude.value === previous.longitude) longitudeText.value = '';
   }
+}
+
+/** 代為選定的地點只補空白的欄位；使用者改過的時區與經度不動，也不配上別的時區的經度。 */
+function onPlaceAutoSelect(place: Place): void {
+  delete localErrors.place;
+  discardCandidates();
+  if (timezoneQuery.value.trim() === '') selectTimezone(place.timezone);
+  if (longitudeText.value.trim() === '' && timezone.value === place.timezone) {
+    longitudeText.value = String(place.longitude);
+    delete localErrors.longitude;
+  }
+}
+
+function convertRocYear(year: number): void {
+  yearText.value = String(year + ROC_YEAR_OFFSET);
+  // 按鈕隨提示一起消失，焦點移回年份欄。
+  document.getElementById('birth-year')?.focus();
 }
 
 function selectTimezone(zone: string): void {
@@ -194,12 +221,12 @@ function onTimezoneInput(text: string): void {
 function onAdvancedSettings(value: AdvancedSettingsValue): void {
   const { year_boundary, late_zi_day, late_zi_hour_stem_basis, ...bazi_settings } = value;
   const calendar_settings = { year_boundary, late_zi_day, late_zi_hour_stem_basis };
-  void chart.applySettings({ calendar_settings, bazi_settings }, longitude.value);
+  void chart.applySettings({ calendar_settings, bazi_settings });
 }
 
 function onTrueSolarTime(event: Event): void {
   const isOn = (event.target as HTMLInputElement).checked;
-  void chart.applySettings({ true_solar_time: isOn }, longitude.value);
+  void chart.applySettings({ true_solar_time: isOn });
 }
 
 function onProSettingsToggle(event: Event): void {
@@ -247,10 +274,17 @@ function readTime(): TimeInput | null {
   return time;
 }
 
+function placeError(): string {
+  const matchCount = placeQuery.value.trim() === '' ? 0 : searchPlaces(placeQuery.value).length;
+  return matchCount > 0
+    ? `有 ${matchCount} 個符合的縣市，請從清單選一個。`
+    : '請選擇出生地。找不到時，可在專業設定直接選時區。';
+}
+
 function readTimezone(): string | null {
   if (timezone.value !== '') return timezone.value;
   if (timezoneQuery.value.trim() === '') {
-    localErrors.place = '請選擇出生地。找不到時，可在專業設定直接選時區。';
+    localErrors.place = placeError();
   } else {
     localErrors.timezone = '請從清單中選擇出生地時區，例如「台北（台灣）」。';
   }
@@ -301,6 +335,9 @@ function onSubmit(): void {
     ...toRequestSettings(chart.formSettings),
   });
 }
+
+/** 供頁面判斷缺經度的錯誤要請使用者填寫，還是只差送出。 */
+defineExpose({ longitude });
 </script>
 
 <template>
@@ -392,11 +429,7 @@ function onSubmit(): void {
 
       <div v-if="rocYear !== null" class="roc-hint" data-testid="roc-year-hint">
         <small>民國 {{ rocYear }} 年是西元 {{ rocYear + ROC_YEAR_OFFSET }} 年。</small>
-        <button
-          type="button"
-          class="text-button"
-          @click="yearText = String(rocYear + ROC_YEAR_OFFSET)"
-        >
+        <button type="button" class="text-button" @click="convertRocYear(rocYear)">
           改成 {{ rocYear + ROC_YEAR_OFFSET }}
         </button>
       </div>
@@ -449,11 +482,13 @@ function onSubmit(): void {
     </TimeFields>
 
     <PlacePicker
+      v-model:query="placeQuery"
       :timezone="timezone"
       :longitude="longitude"
       :error="errorOf('place')"
       :disabled="props.submitting"
       @change="onPlaceChange"
+      @auto-select="onPlaceAutoSelect"
       @open-settings="openProSettings('birth-timezone')"
     />
 

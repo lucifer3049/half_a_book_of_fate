@@ -160,7 +160,8 @@ export const BOUNDARY_FLAG_LABELS: Labels<S['BoundaryFlag']['code']> = {
 export const BOUNDARY_FLAG_DESCRIPTIONS: Labels<S['BoundaryFlag']['code']> = {
   NEAR_JIE_TRANSITION:
     '出生時刻接近「節」的交接，月柱可能因時刻誤差而不同；交接為立春時年柱也可能不同。',
-  NEAR_SHICHEN_BOUNDARY: '判定用時刻接近時辰交界，時柱可能不同；跨午夜時日柱也可能不同。',
+  NEAR_SHICHEN_BOUNDARY:
+    '排盤用的時間靠近兩個時辰的交界。如果確定出生時間沒有記錯，就不用理會；如果只記得大概，時柱可能不同，午夜前後出生的話，日柱也可能不同。',
   LATE_ZI_HOUR: '出生於 23:00 至 24:00 的晚子時，日柱與時柱依晚子時設定而定。',
   YEAR_BOUNDARY_DIFFERS: '以立春換年與以農曆正月初一換年，得到的年柱不同。',
   DST_IN_EFFECT: '出生時刻處於夏令時間，已換回當地標準時間計算。',

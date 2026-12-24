@@ -301,9 +301,17 @@ describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
     const { root, before, after } = mountCandidates();
     expectAllSections(before);
     expectAllSections(after);
-    // 單選鈕只有各自的「選擇大運」。
-    const radios = root.findAll('input[type="radio"]').map((input) => input.attributes('name'));
-    expect(new Set(radios)).toEqual(new Set(['before-dayun-choice', 'after-dayun-choice']));
+    // 每張只有「選擇大運」的 12 個單選鈕（全部、童限、10 步）與「顯示大運與流年」的開關。
+    for (const [chart, name] of [
+      [before, 'before-dayun-choice'],
+      [after, 'after-dayun-choice'],
+    ] as const) {
+      const radios = chart.findAll('input[type="radio"]').map((input) => input.attributes('name'));
+      expect(radios).toEqual(Array.from({ length: 12 }, () => name));
+      expect(chart.findAll('input:not([type="radio"])')).toHaveLength(1);
+      must(chart, 'input[type="checkbox"]');
+    }
+    expect(root.findAll('input')).toHaveLength(26);
     expect(
       root.findAll(
         '[role="tab"], [role="tablist"], [role="radio"], [aria-selected], [aria-current], [aria-pressed], [hidden]',

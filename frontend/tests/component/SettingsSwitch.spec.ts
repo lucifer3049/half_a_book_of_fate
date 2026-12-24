@@ -16,6 +16,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
+import missingLongitude from '../fixtures/errors/CAL_LONGITUDE_REQUIRED.json';
 import {
   chooseYear,
   expectNoText,
@@ -87,12 +88,16 @@ function mountPage() {
   return wrapper;
 }
 
-async function submitBirth(wrapper: VueWrapper, year = '1990'): Promise<void> {
+async function submitBirth(
+  wrapper: VueWrapper,
+  year = '1990',
+  timezone = 'Asia/Taipei',
+): Promise<void> {
   await must(wrapper, '#birth-year').setValue(year);
   await must(wrapper, '#birth-month').setValue('5');
   await must(wrapper, '#birth-day').setValue('15');
   await must(wrapper, '#birth-time').setValue('10:30');
-  await must(wrapper, '#birth-timezone').setValue('Asia/Taipei');
+  await must(wrapper, '#birth-timezone').setValue(timezone);
   await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
   await must(wrapper, 'form').trigger('submit');
 }
@@ -174,13 +179,13 @@ describe('切換設定重新排盤（US7 #10）', () => {
     expect(request(1).body.bazi_settings?.tongzi_sha).toBe('on');
   });
 
-  it('真太陽時開關也會重新排盤，並帶上表單的經度', async () => {
+  it('真太陽時開關也會重新排盤，經度只用上次送出的', async () => {
     const wrapper = await pageWithChart();
     await must(wrapper, '#birth-longitude').setValue('121.5');
     await must(wrapper, '#birth-true-solar-time').setValue(true);
     const { body } = request(1);
     expect(body.calendar_settings?.true_solar_time).toBe('on');
-    expect(body.longitude).toBe(121.5);
+    expect(body.longitude).toBeNull();
   });
 
   it('還沒排過盤時，切換設定不送出請求', async () => {
@@ -189,6 +194,63 @@ describe('切換設定重新排盤（US7 #10）', () => {
     expect(sent).toHaveLength(0);
     await submitBirth(wrapper);
     expect(request(0).body.bazi_settings?.hidden_stem_order).toBe('book');
+  });
+});
+
+describe('上次送出沒有經度，之後開啟真太陽時（CODE16-001、QA16-001；data-model §2.28）', () => {
+  const ASK_FOR_LONGITUDE = '請填寫出生地經度，或關閉真太陽時。';
+  const ASK_TO_SUBMIT =
+    '上次送出時沒有經度；表單現在已經有了，請按「排出八字」重新排盤，或關閉真太陽時。';
+
+  /** 在專業設定只選時區、不填經度，排出命盤。 */
+  async function pageWithoutLongitude(timezone: string) {
+    const wrapper = mountPage();
+    await submitBirth(wrapper, '1990', timezone);
+    await request(0).respond(DEFAULT);
+    return wrapper;
+  }
+
+  function longitudeError(wrapper: VueWrapper): string {
+    return must(wrapper, '#birth-longitude-error').text();
+  }
+
+  it.each([
+    { timezone: 'America/New_York', place: '台北市', longitude: 121.53 },
+    { timezone: 'Asia/Tokyo', place: '高雄市', longitude: 120.31 },
+  ])(
+    '$timezone 的命盤，改選 $place 但沒送出：不混用兩地，並指引按「排出八字」',
+    async ({ timezone, place, longitude }) => {
+      const wrapper = await pageWithoutLongitude(timezone);
+      await must(wrapper, '#birth-place').setValue(place);
+      await must(wrapper, '#birth-true-solar-time').setValue(true);
+      const { body } = request(1);
+      expect(body).toMatchObject({ timezone, longitude: null });
+      expect(body.calendar_settings?.true_solar_time).toBe('on');
+
+      await request(1).respond(missingLongitude, 422);
+      expect(longitudeError(wrapper)).toBe(ASK_TO_SUBMIT);
+      expectText(must(wrapper, '.error-panel'), ASK_TO_SUBMIT);
+      expectNoText(wrapper, ASK_FOR_LONGITUDE);
+
+      await must(wrapper, 'form').trigger('submit');
+      expect(request(2).body).toMatchObject({ timezone: 'Asia/Taipei', longitude });
+      expect(request(2).body.calendar_settings?.true_solar_time).toBe('on');
+    },
+  );
+
+  it('表單也沒有經度：請使用者填寫；之後選了出生地就改為指引送出，焦點不被移走', async () => {
+    const wrapper = await pageWithoutLongitude('Asia/Tokyo');
+    await must(wrapper, '#birth-true-solar-time').setValue(true);
+    await request(1).respond(missingLongitude, 422);
+    expect(longitudeError(wrapper)).toBe(ASK_FOR_LONGITUDE);
+    expect(document.activeElement?.id).toBe('birth-longitude');
+
+    const place = must(wrapper, '#birth-place');
+    (place.element as HTMLInputElement).focus();
+    await place.setValue('高雄市');
+    await flushPromises();
+    expect(longitudeError(wrapper)).toBe(ASK_TO_SUBMIT);
+    expect(document.activeElement?.id).toBe('birth-place');
   });
 });
 

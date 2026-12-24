@@ -654,6 +654,45 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
     expect(wrapper.find('[data-testid="roc-year-hint"]').exists()).toBe(false);
   });
 
+  it('moves focus to the year field after the Minguo year is converted (QA16-006)', async () => {
+    const wrapper = mount(BirthForm, { attachTo: document.body });
+    try {
+      await wrapper.find('#birth-year').setValue('77');
+      const button = must(wrapper, '[data-testid="roc-year-hint"] button');
+      (button.element as HTMLButtonElement).focus();
+      await button.trigger('click');
+      expect(document.activeElement?.id).toBe('birth-year');
+      expect((document.activeElement as HTMLInputElement).value).toBe('1988');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('reads full-width digits in the date and the longitude (QA16-008)', async () => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { year: '１９８８', month: '４', day: '２５' });
+    await wrapper.find('#birth-longitude').setValue('－１２０．６８');
+    await wrapper.find('form').trigger('submit');
+    const payload = wrapper.emitted('submit')![0]![0] as BaziChartRequest;
+    expect(payload.gregorian_date).toEqual({ year: 1988, month: 4, day: 25 });
+    expect(payload.longitude).toBe(-120.68);
+  });
+
+  it('recognises a full-width Minguo year (QA16-008)', async () => {
+    const wrapper = mount(BirthForm);
+    await wrapper.find('#birth-year').setValue('７７');
+    const hint = must(wrapper, '[data-testid="roc-year-hint"]');
+    expect(hint.text()).toContain('民國 77 年是西元 1988 年。');
+  });
+
+  it.each(['一九八八', '１９八八', '①⑨⑧⑧', '19²8'])('still rejects the year %s', async (year) => {
+    const wrapper = mount(BirthForm);
+    await fillBaseGregorianForm(wrapper, { year });
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    expect(must(wrapper, '#birth-date-error').text()).toBe('請以整數填寫完整的出生年、月、日。');
+  });
+
   it('no Minguo hint for a lunar date', async () => {
     const wrapper = mount(BirthForm);
     await wrapper.find('#birth-year').setValue('85');
@@ -708,6 +747,50 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
         expect(wrapper.find('input[name="occurrence"]').exists()).toBe(false);
         await wrapper.find('form').trigger('submit');
         expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).occurrence).toBeNull();
+      },
+    );
+
+    it('keeps the choice after a chart is shown and when only the gender changes (QA16-005)', async () => {
+      const wrapper = mount(BirthForm);
+      await fillBaseGregorianForm(wrapper);
+      await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
+      await must(wrapper, 'input[name="occurrence"][value="first"]').setValue(true);
+      await wrapper.setProps({ ambiguousCandidates: [] });
+      await must(wrapper, 'input[name="gender"][value="female"]').setValue(true);
+      const first = must(wrapper, 'input[name="occurrence"][value="first"]');
+      expect((first.element as HTMLInputElement).checked).toBe(true);
+      await wrapper.find('form').trigger('submit');
+      expect(wrapper.emitted('submit')![0]![0]).toMatchObject({
+        occurrence: 'first',
+        gender: 'female',
+      });
+    });
+
+    it('keeps the choice when the same place is picked again (QA16-005)', async () => {
+      const wrapper = mount(BirthForm);
+      await fillBaseGregorianForm(wrapper, { timezone: '' });
+      const place = must(wrapper, '#birth-place');
+      await place.setValue('台中市');
+      await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
+      await must(wrapper, 'input[name="occurrence"][value="first"]').setValue(true);
+      await place.trigger('focus');
+      await must(wrapper, '#birth-place-listbox [role="option"]').trigger('mousedown');
+      await wrapper.find('form').trigger('submit');
+      expect(wrapper.emitted('submit')![0]![0]).toMatchObject({ occurrence: 'first' });
+    });
+
+    it.each(CHANGES)(
+      'forgets a choice kept after success once the %s changes (QA16-005)',
+      async (_, change) => {
+        const wrapper = mount(BirthForm);
+        await fillBaseGregorianForm(wrapper);
+        await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
+        await must(wrapper, 'input[name="occurrence"][value="first"]').setValue(true);
+        await wrapper.setProps({ ambiguousCandidates: [] });
+        await change(wrapper);
+        expect(wrapper.find('input[name="occurrence"]').exists()).toBe(false);
+        await wrapper.find('form').trigger('submit');
+        expect(wrapper.emitted('submit')![0]![0]).toMatchObject({ occurrence: null });
       },
     );
   });

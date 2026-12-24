@@ -42,7 +42,8 @@ button {
 
 button:focus-visible,
 a:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.mod-main:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }

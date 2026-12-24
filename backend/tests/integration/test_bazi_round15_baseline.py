@@ -27,6 +27,7 @@ BACKEND: Final = Path(__file__).resolve().parents[2]
 SCRIPT: Final = BACKEND / "scripts" / "export_bazi_round15_baseline.py"
 CASE_COUNT: Final = 534
 PLANTED_IN: Final = "ui/material-18.1-demo"
+CANDIDATES_IN: Final = "ui/spec-us5-2"
 
 
 def _load_script() -> ModuleType:
@@ -53,6 +54,23 @@ def service(calendar_service: CalendarService) -> BaziService:
     return build_bazi_service(calendar_service)
 
 
+def _is_partial_is_right(payload: bytes) -> bool:
+    """Whether each chart's own `is_partial` says if it has undetermined fields.
+
+    The digest cannot tell: normalisation replaces `is_partial` with a computed value.
+    """
+    body = json.loads(payload)
+    charts = [body["chart"]] if body["chart"] is not None else []
+    charts += [candidate["chart"] for candidate in body["candidates"] or ()]
+    return all(
+        chart["is_partial"] is bool(chart["undetermined_fields"]) for chart in charts
+    )
+
+
+def _equals_baseline(script: ModuleType, payload: bytes, digest: str) -> bool:
+    return _is_partial_is_right(payload) and script.response_digest(payload) == digest
+
+
 def test_baseline_is_the_frozen_one(baseline: dict[str, Any]) -> None:
     assert baseline["commit"] == "c364dec"
     ids = [case["id"] for case in baseline["cases"]]
@@ -67,8 +85,9 @@ def test_existing_fields_equal_the_baseline(
     changed = [
         case["id"]
         for case in baseline["cases"]
-        if script.response_digest(script.chart_payload(service, case["request"]))
-        != case["sha256"]
+        if not _equals_baseline(
+            script, script.chart_payload(service, case["request"]), case["sha256"]
+        )
     ]
     assert changed == []
 
@@ -92,6 +111,10 @@ def _drop_an_entry(body: dict[str, Any]) -> None:
     del body["chart"]["liunian"][0]
 
 
+def _flip_is_partial(body: dict[str, Any]) -> None:
+    body["chart"]["is_partial"] = not body["chart"]["is_partial"]
+
+
 def _add_an_unknown_field(body: dict[str, Any]) -> None:
     body["chart"]["surprise"] = None
 
@@ -102,7 +125,7 @@ def planted_case(
 ) -> tuple[bytes, str]:
     case = next(case for case in baseline["cases"] if case["id"] == PLANTED_IN)
     payload = script.chart_payload(service, case["request"])
-    assert script.response_digest(payload) == case["sha256"]
+    assert _equals_baseline(script, payload, case["sha256"])
     return payload, case["sha256"]
 
 
@@ -114,6 +137,7 @@ def planted_case(
         _reorder_fields,
         _drop_an_entry,
         _add_an_unknown_field,
+        _flip_is_partial,
     ],
 )
 def test_a_planted_change_is_found(
@@ -124,7 +148,23 @@ def test_a_planted_change_is_found(
     payload, digest = planted_case
     body = json.loads(payload)
     plant(body)
-    assert script.response_digest(json.dumps(body).encode()) != digest
+    assert not _equals_baseline(script, json.dumps(body).encode(), digest)
+
+
+@pytest.mark.parametrize("candidate", [0, 1])
+def test_a_wrong_is_partial_in_a_candidate_is_found(
+    script: ModuleType,
+    baseline: dict[str, Any],
+    service: BaziService,
+    candidate: int,
+) -> None:
+    case = next(case for case in baseline["cases"] if case["id"] == CANDIDATES_IN)
+    payload = script.chart_payload(service, case["request"])
+    assert _equals_baseline(script, payload, case["sha256"])
+    body = json.loads(payload)
+    assert body["candidates"][candidate]["chart"]["is_partial"] is True
+    body["candidates"][candidate]["chart"]["is_partial"] = False
+    assert not _equals_baseline(script, json.dumps(body).encode(), case["sha256"])
 
 
 def test_only_round_16_additions_are_removed(

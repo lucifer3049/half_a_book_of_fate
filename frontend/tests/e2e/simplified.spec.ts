@@ -9,12 +9,17 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   type BirthInput,
   CHART_TIMEOUT,
+  choosePlace,
+  appliedSetting,
   chartView,
+  errorPanel,
   expectText,
   fillBirthForm,
   liunianDetail,
+  openAdvancedSettings,
   openBaziPage,
   readDayunSteps,
+  submitAndWait,
   submitAndWaitForChart,
   submitButton,
   watchChartRequests,
@@ -122,6 +127,65 @@ test('US9 #4：民國年只提示，按下按鈕才改成西元', async ({ page 
   await hint.getByRole('button', { name: '改成 1988' }).click();
   await expect(page.locator('#birth-year')).toHaveValue('1988');
   await expect(hint).toHaveCount(0);
+  await expect(page.locator('#birth-year')).toBeFocused();
+});
+
+test('US9 #3：先改曆法與八字設定再按切換，兩邊的設定都保留，焦點在新按鈕（QA16-003、006）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, { ...TAICHUNG_CASE, time: '06:58' });
+  await submitAndWaitForChart(page);
+  await openAdvancedSettings(page);
+  await page.locator('#calendar-year-boundary').selectOption('lunar_new_year');
+  await expect(appliedSetting(page, '年界')).toHaveText('農曆正月初一換年');
+  await page.locator('#bazi-hidden-stem-order').selectOption('book');
+  await expect(appliedSetting(page, '藏干順序')).toHaveText('書本版（巳藏丙戊庚）');
+
+  await page.getByRole('button', { name: '改用太陽時間' }).press('Enter');
+  const switchBack = page.getByRole('button', { name: '改回手錶時間' });
+  await expect(switchBack).toBeFocused({ timeout: CHART_TIMEOUT });
+  await expect(appliedSetting(page, '年界')).toHaveText('農曆正月初一換年');
+  await expect(appliedSetting(page, '藏干順序')).toHaveText('書本版（巳藏丙戊庚）');
+  await expect(page.locator('#calendar-year-boundary')).toHaveValue('lunar_new_year');
+  await expect(page.locator('#bazi-hidden-stem-order')).toHaveValue('book');
+});
+
+test('上次送出沒有經度：開啟真太陽時不混用表單上的新地點，並指引重新送出（QA16-001）', async ({
+  page,
+}) => {
+  const withoutPlace = { ...TAICHUNG_CASE, time: '07:30' };
+  delete withoutPlace.place;
+  await openBaziPage(page);
+  await fillBirthForm(page, { ...withoutPlace, timezone: 'Asia/Tokyo' });
+  await submitAndWaitForChart(page);
+  await choosePlace(page, '高雄市');
+  await openAdvancedSettings(page);
+  await page.locator('#birth-true-solar-time').check();
+
+  const message = '表單現在已經有了，請按「排出八字」重新排盤';
+  await expect(errorPanel(page)).toContainText(message, { timeout: CHART_TIMEOUT });
+  await expect(page.locator('#birth-longitude-error')).toContainText(message);
+  const request = await submitAndWaitForChart(page);
+  expect(request.postDataJSON()).toMatchObject({ timezone: 'Asia/Taipei', longitude: 120.31 });
+});
+
+test('重複時刻選好後，只改性別再送出仍沿用（QA16-005）', async ({ page }) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, {
+    ...TAICHUNG_CASE,
+    year: '1975',
+    month: '9',
+    day: '30',
+    time: '23:30',
+  });
+  await submitAndWait(page);
+  await page.getByRole('radio', { name: /較早一次/ }).check();
+  await submitAndWaitForChart(page);
+  await page.getByRole('radio', { name: '女', exact: true }).check();
+  const request = await submitAndWaitForChart(page);
+  expect(request.postDataJSON()).toMatchObject({ occurrence: 'first', gender: 'female' });
+  await expect(page.getByRole('radio', { name: /較早一次/ })).toBeChecked();
 });
 
 test('US9 #5：找不到出生地時說明下一步，按鈕展開專業設定', async ({ page }) => {

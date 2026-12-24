@@ -2263,7 +2263,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T225 🔒 專案負責人以 NVDA 確認：四組欄位、出生地清單、專業設定與進階資料的展開收合、四柱表的大運流年欄可正確朗讀。〔SC-017〕
 - [ ] T226 更新 `verification-report.md`：SC-022～SC-024 與受影響的 SC-005、SC-015～SC-021；註明身宮古法與已過中氣沒有開源實作可比對。〔SC-022〕
 - [ ] T227 以 `sdd-review` 的 code 與 qa 角色各做一次獨立審查，修正後複審。〔憲法「審查關卡」〕
-- [ ] T227a 修正 CODE16-001～007 與 QA16-001～008（專案負責人 2026-12-24 指示審查後直接修、修完複審）：可重現的缺陷先寫失敗的回歸測試；QA16-008 的農曆民國年提示不在規格內，不做。
+- [x] T227a 修正 CODE16-001～007 與 QA16-001～008（專案負責人 2026-12-24 指示審查後直接修、修完複審）：可重現的缺陷先寫失敗的回歸測試；QA16-008 的農曆民國年提示不在規格內，不做。
 - [ ] T228 🔒 專案負責人核准合併。⛔ 未核准不得合併到 `main`。
 
 ## 第十六輪依賴
@@ -2355,7 +2355,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   | `integration/test_bazi_ui_fixtures_drift.py` | 頂層鍵加 `true_solar_time_comparison` | FR-073 |
   | `reference/bazi_material_cases.py` | `BAZI_MATERIAL_VERSION` `2.4.6` → `2.5.0` | FR-041 |
   | `reference/test_bazi_material_cases.py` | E1、E2、E3、E16、E17 與兩份 BF-29 清單尾端加新 pointer；項數 `[14, 19, 14, 25, 26, 18]` → `[15, 21, 16, 26, 28, 18]` | FR-005；data-model §2.26.9 |
-  | `reference/test_fixture_provenance.py` | 可提交檔案除 `.gitkeep` 外，另允許 `bazi_round15_baseline.json` 這一個檔名 | SC-023；R-24 |
+  | `reference/test_fixture_provenance.py` | 可提交檔案除 `.gitkeep` 外，曾另允許 `bazi_round15_baseline.json`；T227a 移走檔案後已還原，與 `c62c1f6` 逐位元組相同 | IMPL-02；CODE16-003 |
   | `unit/bazi/test_boundary_flag_extensions.py` | 詞彙 38 → 41；M、D、H、L 與各聯集、修剪清單加新 pointer；E3 由 `J_M` 改用 `J_L_M` | FR-005；R-23 |
   | `unit/bazi/test_chart_assembly_guard.py` | 無年柱命盤的不可判定清單加 `/auxiliary_pillars/tai_xi`、`/auxiliary_pillars/palaces` | FR-073；data-model §2.25 |
   | `unit/bazi/test_chart_invariants.py` | 設定 15 → 17；版本 `1.0.0` → `1.1.0`、`2.4.6` → `2.5.0` | FR-040～FR-042 |
@@ -2446,3 +2446,11 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - **T222（2026-12-24）**：`pytest tests/perf -m perf` 5 passed（500.79 秒），冷、熱快取 p95 皆 < 1 秒。另量帶 `TRUE_SOLAR_TIME_SENSITIVE` 的請求（合成輸入，種子 20261224，1,124 次中取帶旗標的 1,000 筆；全新服務、放寬限流，與既有效能測試相同）：冷 p50 34.6 ms、p95 431.4 ms、最大 908.3 ms；熱 p50 34.4 ms、p95 68.2 ms、最大 209.2 ms。第一次量測因腳本沒有放寬限流而收到 429，未取得數據，改正後重跑。
 - **T223（2026-12-24）**：`-m exhaustive` 兩項分開平行執行，皆 exit 0：518,400 盤（282.97 秒）、43,200 種三柱（193.50 秒），預期值未改。
 - **T224（2026-12-24）**：主 session 以建置後的頁面與真實後端，用 Playwright 操作 quickstart §5.5 全部七項，結果都符合：四組欄位；「臺中」「台中縣」找到台中市；P1 四柱與四項輔助干支；民國 77 年提示按下才改；06:58 出現對照，切換只送出一次請求，再改年界仍維持太陽時間；1990-02-11 00:05 不出現對照，進階資料寫「四柱不變」；1996-04-20 寅時並列穀雨前後結果；360 px 全部展開後沒有整頁水平捲動；請求沒有地名，網址、localStorage、Cookie、IndexedDB 沒有輸入資料，`sessionStorage` 只有 `vue-router:scroll`（空物件），重新整理後清空；主控台沒有錯誤。
+- **T227 首輪（2026-12-24）**：code 與 qa 兩份獨立審查皆 PASS WITH WARNINGS（code：P2 4、P3 3；qa：P2 3、P3 5），沒有阻擋項。專案負責人指示「審查完就直接修，修完再複審」。
+- **T227a（2026-12-24）**：
+  - CODE16-001／QA16-001：移除 `applySettings` 的表單經度補值，設定變更只沿用上次送出的出生資料；表單已有經度時改提示按「排出八字」。取代前述「待負責人知悉」的經度做法。
+  - CODE16-002：對照區塊的可及名稱隨夏令時間改用「扣掉夏令時間後的時間」。CODE16-003：基準檔原檔移到 `backend/tests/integration/baselines/`（SHA-256 不變、未重產），001 的測試還原。CODE16-004：`TenGodCounts.spec.ts` 恢復逐列完全相符；同類放寬另查到 `CandidateCharts.spec.ts` 一處（`Set` 取代清單），一併恢復。
+  - CODE16-005：用詞掃描只在 `growth_stage` 接受 `shuai`，並新增含該代碼的輸入。取代前述「待負責人知悉」的用詞掃描一項。CODE16-006：合約補上共用進階資料的說明。CODE16-007：534 組另驗真實 `is_partial`。
+  - QA16-002：再選同一地點會重新帶入；離開欄位的自動選定只補空白欄位，也不配上別的時區的經度。QA16-003：元件與 E2E 測試各證明切換時保留其他設定。QA16-004：多筆符合時提示筆數。QA16-005：重複時刻的選擇保留到日期、時間、出生地或時區改動。QA16-006：切換後焦點移到新按鈕，民國年改填後回到年份欄。QA16-007：改寫「接近時辰交界」說明。QA16-008：0 分鐘用專屬句子；接受全形數字；農曆的民國年提示不在規格內，未做。
+  - 既有斷言修改：`SettingsSwitch.spec.ts` 切換時的 `longitude` `121.5` → `null`（data-model §2.28）；`BoundaryNotices.spec.ts` 說明文字改為新文案並由包含改為完全相符（QA16-007）；`TenGodCounts.spec.ts`、`CandidateCharts.spec.ts` 只收緊。
+  - Green：後端 `tests/unit` 4907 passed、1 skipped，`tests/reference` 1565 passed，`tests/contract` 446 passed，`tests/integration` 383 passed，`ruff`、`pyright` exit 0；前端 `typecheck`、`lint`、`format:check`、`build` exit 0，`test` 885 passed，`test:e2e` 69 passed。
