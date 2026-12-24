@@ -128,5 +128,5 @@
   - 新增 US8、US9、FR-070～075、SC-022～024；修改 FR-040（加兩項固定設定）、041、056、058、062（大運一次顯示 10 步）、US3 情境 10、US4 情境 1、2 與 5、「中氣交接前後」邊界條款與 SC-005、015～017。
   - 共 75 項 FR、24 項 SC、9 個故事、100 個驗收情境。
   - 第十六輪條文尚未實作；plan（v1.2.0）、research、data-model、contracts、quickstart 與 tasks（T188～T228）已於 2026-12-24 同步，待設計審查與負責人核准。
-  - 設計審查首輪 FAIL（`reviews/20261224-round16-spec-review.md`，R16-001～016），已逐項修正。複審 PASS WITH WARNINGS（`reviews/20261224-round16-spec-review-2.md`），R16-017～021 也已修正，待負責人核准（T190）。規格層的修訂：FR-040、FR-072、FR-073、SC-022、SC-023、US9 情境 3（plan OD-09～OD-12）。
+  - 設計審查首輪 FAIL（`reviews/20261224-round16-spec-review.md`，R16-001～016），已逐項修正。複審 PASS WITH WARNINGS（`reviews/20261224-round16-spec-review-2.md`），R16-017～021 也已修正；專案負責人 2026-12-24 核准設計定案（T190）。規格層的修訂：FR-040、FR-072、FR-073、SC-022、SC-023、US9 情境 3（plan OD-09～OD-12）。
   - plan 階段補充兩處界定：清單增加新欄位的項目不算改變既有欄位（FR-072、SC-023）；進階資料不受「不主動提及真太陽時」限制（FR-073、US9 情境 3）。

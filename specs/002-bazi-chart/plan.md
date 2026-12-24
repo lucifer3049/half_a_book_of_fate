@@ -6,7 +6,7 @@
 
 **Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
 
-> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**獨立設計審查已通過（PASS WITH WARNINGS），待負責人核准。**
+> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**獨立設計審查通過（PASS WITH WARNINGS），專案負責人 2026-12-24 核准。**
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
@@ -325,7 +325,7 @@ TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 
 
 ## 第十六輪增補（plan v1.2.0，2026-12-24）
 
-**狀態**　設計審查已通過，待負責人核准（T190）。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
+**狀態**　設計定案已於 2026-12-24 由專案負責人核准（T190）。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
 
 ### 摘要
 
@@ -376,14 +376,14 @@ frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
 
 ### 需要負責人核准的事項
 
-| ID | 事項 | 建議 |
+| ID | 事項 | 核准狀態 |
 |---|---|---|
-| OD-09 | 不可判定清單與旗標延伸清單增加新欄位的項目，不視為改變既有欄位（spec 第十六輪補充） | 核准 |
-| OD-10 | 出生地代表經度取自 GeoNames（CC BY 4.0），在 `THIRD_PARTY_NOTICES.md` 與頁面專業設定內標示出處；不新增程式依賴 | 核准 |
-| OD-11 | 命宮換月（中氣）與胎元算法（月柱法）記為固定設定，不開放切換；採用設定由 15 項變 17 項（憲法原則 III） | 核准 |
-| OD-12 | 真太陽時旗標只在會改變四柱時才在命盤上方提示；四柱相同時放進階資料（FR-073、US9 情境 3 修訂） | 核准 |
+| OD-09 | 不可判定清單與旗標延伸清單增加新欄位的項目，不視為改變既有欄位（spec 第十六輪補充） | Approved 2026-12-24 |
+| OD-10 | 出生地代表經度取自 GeoNames（CC BY 4.0），在 `THIRD_PARTY_NOTICES.md` 與頁面專業設定內標示出處；不新增程式依賴 | Approved 2026-12-24 |
+| OD-11 | 命宮換月（中氣）與胎元算法（月柱法）記為固定設定，不開放切換；採用設定由 15 項變 17 項（憲法原則 III） | Approved 2026-12-24 |
+| OD-12 | 真太陽時旗標只在會改變四柱時才在命盤上方提示；四柱相同時放進階資料（FR-073、US9 情境 3 修訂） | Approved 2026-12-24 |
 
-四項與設計定案一起核准（tasks T190）；未核准前不開始實作。
+四項與設計定案一起核准（tasks T190，2026-12-24）。
 
 ### 風險
 
