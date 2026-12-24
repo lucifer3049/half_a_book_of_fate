@@ -81,6 +81,7 @@
 | `EXPLAIN_REPORT_NOT_SUPPORTED` | 409 | 候選命盤不產生報告 |
 | `EXPLAIN_DISABLED` | 503 | 停用、沒有金鑰或資料庫 |
 | `EXPLAIN_BUDGET_REACHED` | 503 | 本月上限已滿 |
+| `EXPLAIN_HOURLY_BUDGET_REACHED` | 503 | 本小時上限已滿；附 `Retry-After`（到下一個整點）。不影響 `status` 的 `enabled`，提問入口仍在 |
 | `EXPLAIN_RATE_LIMITED` | 429 | 附 `Retry-After` |
 | `EXPLAIN_PROVIDER_UNAVAILABLE` | 503 | 逾時或供應商錯誤；可再試。拒答不屬於這一類 |
 | 既有 `CAL_*`、`BAZI_*` | 不變 | 重新排盤的輸入錯誤 |

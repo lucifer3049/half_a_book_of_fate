@@ -48,6 +48,7 @@
 | `HBOF_AI_PROVIDER`、`HBOF_AI_MODEL` | 必須存在於 `ProviderProfile` |
 | `ANTHROPIC_API_KEY` | 密鑰；不得出現在日誌或錯誤訊息 |
 | `HBOF_AI_MONTHLY_CAP_USD` | 預設 100 |
+| `HBOF_AI_HOURLY_CAP_USD` | 預設 10；不得大於每月上限 |
 | `HBOF_DATABASE_URL` | 密鑰；未設定時 AI 停用，只有開發環境改用記憶體紀錄（R-11） |
 
 ## 3. 資料表
@@ -66,7 +67,7 @@
 
 `MUST NOT` 有問題、回答、命盤、IP 或同意紀錄的欄位。
 
-狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額；啟動時把上次中斷留下、超過 5 分鐘的 `reserved` 改為此狀態）、`released`（確定沒有送出）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。預扣以單一交易加月份鎖完成。
+狀態：`reserved` → `settled`（有用量）、`uncertain`（逾時或不明，計入預扣金額；啟動時把上次中斷留下、超過 5 分鐘的 `reserved` 改為此狀態）、`released`（確定沒有送出）。本月花費為 `settled` 的實際金額加 `reserved`、`uncertain` 的預扣金額。本小時花費以 `created_at` 所在的整點計算，算法相同。預扣以單一交易加月份鎖完成，同時檢查兩個上限。
 
 **`ai_settings`、`ai_settings_log`**（第二階段）：目前的供應商、模型、上限、啟用狀態；每次變更的時間、項目、前後值。後台設定存在時優先於環境變數，金鑰除外。
 

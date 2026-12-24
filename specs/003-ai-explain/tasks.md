@@ -35,7 +35,7 @@
 ## Phase 4：費用紀錄
 
 - [ ] T014a CI 加入 PostgreSQL 服務，並提供本機以既有 PostgreSQL 建立測試資料庫的說明；CI 中資料庫測試 `MUST NOT` 被略過。先於 T014，才能觀察 Red。
-- [ ] T014 [P] [US3] 用量測試：預扣、結算、不明、釋放；上限邊界；並行請求不超過上限；預扣為實際用量的上界；重寫預扣失敗；中斷紀錄轉為不明；跨月；重新啟動後保留；表中沒有內容欄位。〔FR-017、FR-019〕
+- [ ] T014 [P] [US3] 用量測試：預扣、結算、不明、釋放；每月與每小時上限的邊界、整點恢復與可再試時間；並行請求不超過上限；預扣為實際用量的上界；重寫預扣失敗；中斷紀錄轉為不明；跨月；重新啟動後保留；表中沒有內容欄位。〔FR-017、FR-019〕
 - [ ] T015 [US3] 實作 `backend/migrations/001_ai_usage.sql`、`backend/src/hbof/shared/database/`、`backend/src/hbof/explain/infrastructure/usage.py`（PostgreSQL 與開發用記憶體兩種）。〔FR-017、FR-019〕
 - [ ] T016 migration 執行指令、版本檢查與回滾說明；`compose.yaml` 的資料庫服務、最小權限帳號與 AI 環境變數；備份與還原演練腳本。
 
