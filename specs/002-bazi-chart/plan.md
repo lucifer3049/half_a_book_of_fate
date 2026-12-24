@@ -404,7 +404,7 @@ frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
 
 - **前端**：生日與時間改為直接打數字並即時顯示讀到的結果；出生地清單加上國外城市，取消獨立的時區欄；專業設定改為「想和其他網站對照？」，先問四題，其餘收進流派細項。
 - **後端**：程式、契約、規則版本都不變，只新增驗證「不用選」範圍的測試。
-- **不變**：依賴清單、素材版本、命盤區塊、`applySettings` 的行為。
+- **不變**：依賴清單、素材版本、命盤區塊。`applySettings` 仍是唯一送出設定變更的入口，只增加「併入經度」與「等待經度」（合約 §6.1）。
 
 設計決策見 research R-29～R-31；介面見 [contracts/ui-easy-input.md](./contracts/ui-easy-input.md)。需求總數：77 項 FR、26 項 SC、103 個驗收情境。
 
@@ -416,6 +416,7 @@ frontend/src/components/bazi/optionRelevance.ts      # 新增：「不用選」�
 frontend/src/components/bazi/{ComparisonOptions,ExpertSettings}.vue  # 新增；取代 AdvancedSettings.vue
 frontend/src/components/bazi/{BirthForm,TimeFields,PlacePicker}.vue  frontend/src/components/bazi/birthTime.ts
 frontend/src/labels/{codes,errors}.ts  frontend/src/pages/BaziPage.vue
+frontend/src/stores/chart.ts                         # applySettings 併入經度、等待經度
 frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
 ```
@@ -446,7 +447,7 @@ backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
 
 | 風險 | 緩解 |
 |---|---|
-| 6 碼數字可能是省略世紀的西元年（`900315`） | 立即顯示「2001 年…（民國 90 年）」，使用者可看出不同 |
+| 6 碼數字可能是省略世紀的西元年（`900315`） | 停止輸入 1 秒或離開欄位後顯示「2001 年…（民國 90 年）」，使用者可看出不同 |
 | 「不用選」的範圍有誤會誤導使用者 | 範圍取保守值，SC-026 由後端逐年、逐時區檢查；已改過的題目不收起 |
-| 選國外城市後想比較太陽時間 | 選「換成太陽時間」時才顯示經度欄並說明要填 |
+| 選國外城市後想比較太陽時間 | 選「換成太陽時間」時才顯示經度欄；填好才一起送出，原命盤不消失 |
 | 既有表單測試要大量改寫 | 只改輸入步驟與文案；送出內容的斷言不得放寬，逐處記錄並由審查核對 |

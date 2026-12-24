@@ -2477,8 +2477,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 15：設計定案關卡（第十七輪）
 
-- [ ] T229 以 `sdd-review` 的 spec 角色獨立審查第十七輪的文件，報告寫入 `reviews/<YYYYMMDD>-round17-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
-- [ ] T230 依 T229 修正並由同一角色複審，直到沒有阻擋項。
+- [x] T229 以 `sdd-review` 的 spec 角色獨立審查第十七輪的文件，報告寫入 `reviews/<YYYYMMDD>-round17-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
+- [x] T230 依 T229 修正並由同一角色複審，直到沒有阻擋項。
 - [ ] T231 🔒 專案負責人核准設計定案，連同 plan OD-13～OD-15。⛔ 未核准不得開始 Phase 16。
 
 ## Phase 16：US9 - 好輸入的表單與對照選項（Priority: P9）
@@ -2488,19 +2488,20 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，先看到 Red）
 
-- [ ] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 實際排盤；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
-- [ ] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、自動與手動上午／下午、12 時與 0 時。〔FR-076；SC-025〕
-- [ ] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：合約 §6.2 的界限兩側、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
+- [ ] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 及寅時、戌時實際排盤；界限讀自 `contracts/option-relevance.json`；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
+- [ ] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、12 時與 0 時；§3 操作次序表逐列測試，並以真實逐鍵輸入檢查選下午後的 `0100`～`0959` 全部維持下午；6、7 碼延後顯示。〔FR-076；SC-025〕
+- [ ] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：界限讀自 `contracts/option-relevance.json`，檢查兩側；另含表單與已送出資料不同、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
 - [ ] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
-- [ ] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
-- [ ] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
+- [ ] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；「台灣」「Taipei」列出 22 縣市、「馬祖」；城市只認完整名稱；再選同一縣市的兩種情形；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
+- [ ] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；§6.1 太陽時間的四種送出情形、取消等待、Enter 與直接按「排出八字」都只送一次；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
+- [ ] T237a [P] [US9] 改寫 `stores.spec.ts`：`applySettings` 併入經度；從對照選項選太陽時間而出生資料與上次送出的不同時，不送出、不混用兩地資料（其他設定與命盤上方的「改用太陽時間」照常以上次資料重送）；等待期間改其他設定仍以「不換」送出。〔FR-063、FR-077〕
 - [ ] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
 
 ### 實作
 
 - [ ] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
 - [ ] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
-- [ ] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
+- [ ] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `stores/chart.ts`（併入經度、等待經度）、`BaziPage.vue`（錯誤欄位加入 `place`）、 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
 - [ ] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
 
 ## Phase 17：驗證與合併關卡（第十七輪）
@@ -2518,8 +2519,9 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 |---|---|
 | FR-056、FR-057（改寫） | T235、T236、T240 |
 | FR-073（改寫） | T236、T237、T241 |
+| FR-063（改寫） | T237、T237a、T241 |
 | FR-076 | T233、T235、T239、T240 |
-| FR-077 | T232、T234、T237、T239、T241 |
+| FR-077 | T232、T234、T237、T237a、T239、T241 |
 | SC-016～SC-021 | T238、T242、T245 |
 | SC-024（改寫） | T236、T238 |
 | SC-025 | T233、T235、T238 |

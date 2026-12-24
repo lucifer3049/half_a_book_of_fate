@@ -1,0 +1,13 @@
+{
+  "description": "「這題不用選」的固定範圍（ui-easy-input.md §6.2；FR-077、SC-026）。前端與後端測試共用，界限只在這裡定義。",
+  "late_zi_day": {
+    "true_solar_time": "off",
+    "clock_from": "03:00",
+    "clock_to": "21:59",
+    "shichen": ["yin", "mao", "chen", "si", "wu", "wei", "shen", "you", "xu"]
+  },
+  "year_boundary": {
+    "gregorian_months": { "from": 3, "to": 12 },
+    "lunar_months": { "from": 2, "to": 10 }
+  }
+}
