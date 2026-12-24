@@ -282,6 +282,11 @@ export async function expandAll(page: Page): Promise<void> {
   });
 }
 
+/** 邊界旗標的受影響欄位，收在各旗標的「哪些內容可能不同」（T221a）。 */
+export function affectedFields(page: Page): Locator {
+  return page.locator('[data-flag] details [data-testid="affected-field"]');
+}
+
 /** 選「全部」後流年清單列出整個範圍，再選年份；兩者都只在本機切換。 */
 export async function chooseYear(scope: Page | Locator, year: string): Promise<void> {
   await scope.getByRole('radio', { name: '全部', exact: true }).check();

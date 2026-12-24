@@ -2256,6 +2256,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 14：驗證與合併關卡（第十六輪）
 
+- [x] T221a 看過實作畫面後的兩項簡化（專案負責人 2026-12-24 核准）：先改測試並觀察 Red，再改 `BoundaryNotices`（受影響欄位收進 `<details>`「哪些內容可能不同」）與 `BirthSummary`（時刻只寫到分、不接偏移）；T221 的前端檢查全部重跑。〔FR-058、FR-061、FR-074；contracts/ui-simplified-page.md §3〕
 - [ ] T222 [P] 重跑 SC-011 效能測試；另量測帶真太陽時旗標的請求（多一次曆法查詢），p95 < 1 秒。〔SC-011；R-27〕
 - [ ] T223 [P] 重跑 `-m exhaustive`，結果與既有基準相同。〔R-14；FR-072〕
 - [ ] T224 依 quickstart §5.5 實際操作頁面（1280 px 與 360 px），記錄結果。〔憲法「前端經實際操作驗收」〕
@@ -2269,7 +2270,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - T188 → T189 → T190 → Phase 12。T191 必須在 T201 之前完成；T191～T193 可平行。
 - T194～T199 → T200 → T201 → T202 → T203、T204 → T205。
 - T205 → T206 → T207～T214（可平行）→ T215 → T216、T216a（可平行）→ T217；T218～T220 在 T216a 之後可與 T217 平行，但 T219 與 T220 都動到命盤版面，由同一個子代理依序做。
-- T221 → Phase 14。T222～T224 可平行。
+- T221 → Phase 14。T221a 在 T224 之前完成；T222～T224 可平行。
 
 ## 第十六輪需求追溯
 
@@ -2427,3 +2428,17 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - data-model §2.28 說經度按送出才生效。目前做法：已送出過經度時沿用該值；沒有送出過而使用者直接開啟校正時，採用表單上的經度，否則一定出錯。
   - 出生地與時區的搜尋框按 Enter 時，只有一筆符合才採用；原本會採用清單第一筆，容易選錯縣市。
 - **T221 Green（2026-12-24）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；`test` 34 檔 844 passed；`test:e2e` 66 passed；`gen:api` 後 `schema.gen.ts` 雜湊不變。後端漂移、回歸基準與 fixture 出處測試 175 passed；`ruff check`、`ruff format --check`、`pyright` 皆 exit 0；`backend/src` 沒有變更。
+- **T221a Red（2026-12-24）**：先改測試，元件未動。
+  - 元件測試（`BoundaryNotices`、`BirthSummary`、`CandidateCharts`、`TrueSolarComparison` 四檔）exit 1：89 項中 13 項失敗、76 項通過，失敗全部是 `AssertionError`（沒有 `<details>`；時刻帶秒、`T` 或偏移）。
+  - E2E（`-g "完整命盤"`，用改動前的建置）exit 1：5 項中 3 項失敗、2 項通過，失敗都是旗標下找不到收合區內的受影響欄位。
+  - Red 之後修正的測試：`BoundaryNotices.spec.ts` 輔助函式的參數型別；`BirthSummary.spec.ts` 一個測試標題的變數寫法。斷言不變。
+- **T221a 實作（2026-12-24）**：`BoundaryNotices` 的欄位清單收進 `<details>`；標題後以 `.sr-only` 接旗標名稱，候選命盤另接「交接前」「交接後」。`BirthSummary` 改用既有的 `localDateTime`（只截取字串）；國曆時刻加上既有的 `fact-instant`（不換行），否則 1280 px 會在日期中間斷行。
+- **T221a 既有斷言修改（全部）**：
+  | 檔案（`frontend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `component/BoundaryNotices.spec.ts` | 受影響欄位在旗標內讀取 → 在該旗標的 `<details>` 內讀取；清單預期值不變。新增三項：預設收合且名稱與說明在外、兩個旗標的標題分得出來、沒有欄位時不渲染 | FR-061；FR-074 |
+  | `component/CandidateCharts.spec.ts` | 同上，改在 `<details>` 內讀取，預期值不變；新增兩張的標題以「交接前」「交接後」區分 | FR-061；FR-067 |
+  | `component/BirthSummary.spec.ts` | 含 `1990-05-15 10:30:00+08:00`、不含 `1990-05-15T10:30:00+08:00` → 國曆時刻整欄等於 `1990-05-15 10:30 UTC+08:00`；含 `1990-05-15T10:39:48` → 真太陽時以 `1990-05-15 10:39・` 開頭（測試標題同步改寫）。新增三項：06:59:59 寫 06:59 且為卯時、07:00:00 寫 07:00 且為辰時、夏令時間註記不變 | FR-058 |
+  | `component/TrueSolarComparison.spec.ts` | 基本資料含 `1988-04-25T06:34:44` → 真太陽時以 `1988-04-25 06:34` 開頭，後面沒有秒 | FR-058 |
+  | `e2e/a11y.spec.ts`、`e2e/responsive.spec.ts`、`e2e/support.ts` | 沒有改既有斷言；「完整命盤」新增：受影響欄位起初收合，掃描與溢出檢查完時已展開 | FR-067；FR-068；FR-074 |
+- **T221a Green（2026-12-24）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；`test` exit 0，34 檔 850 passed；`test:e2e` exit 0，66 passed。

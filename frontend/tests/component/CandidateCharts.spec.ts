@@ -372,10 +372,15 @@ describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）'
     const { wrapper, before, after } = mountCandidates(addBoundaryFlags);
     const affected = (chart: Scope): string[] =>
       must(chart, '[data-flag="DST_IN_EFFECT"]')
-        .findAll('[data-testid="affected-field"]')
+        .findAll('details [data-testid="affected-field"]')
         .map((item) => item.text());
     expect(affected(before)).toEqual(['年柱（整柱）']);
     expect(affected(after)).toEqual(['起運']);
+    // 兩張的收合區看起來同名，螢幕閱讀器要聽得出是哪一張（T221a；FR-061、FR-067）。
+    const summary = (chart: Scope): string =>
+      squash(must(chart, '[data-flag="DST_IN_EFFECT"] summary').text());
+    expect(summary(before)).toMatch(/^哪些內容可能不同：交接前/);
+    expect(summary(after)).toMatch(/^哪些內容可能不同：交接後/);
     expect(wrapper.findAll('[data-flag]')).toHaveLength(2);
     expect(wrapper.findAll('[data-limitation="HOUR_UNKNOWN"]')).toHaveLength(1);
   });

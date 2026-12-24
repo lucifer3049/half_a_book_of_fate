@@ -17,6 +17,7 @@ import {
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
+  affectedFields,
   candidateChart,
   chartView,
   chooseYear,
@@ -106,7 +107,9 @@ for (const width of [360, 1280]) {
       await submitAndWaitForChart(page);
       await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
+      await expect(affectedFields(page).first()).toBeHidden();
       await expectNoHorizontalOverflow(page, '完整命盤');
+      await expect(affectedFields(page).first()).toBeVisible();
       // 寬表格只在自身容器內捲動，容器本身可用（寬度不為 0）。
       for (const box of await page.locator('.table-scroll').all()) {
         const rect = await box.boundingBox();

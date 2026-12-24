@@ -19,7 +19,6 @@ import {
   loadFixture,
   mountChart,
   must,
-  section,
   squash,
   type BaziChartResponse,
 } from './us5-support';
@@ -149,7 +148,7 @@ describe('四柱不變時（T210；FR-073）', () => {
         corrected_local: '1988-04-25T06:34:44',
       });
     });
-    expectText(section(wrapper, 'birth-summary-title'), '1988-04-25T06:34:44');
+    expect(factOf(wrapper, '真太陽時').text()).toMatch(/^1988-04-25 06:34(?!:)/);
   });
 });
 

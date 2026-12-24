@@ -2,7 +2,7 @@
 /**
  * 邊界旗標與限制說明（tasks T133、T149、T219；FR-061、FR-073；data-model §2.26.2）。
  * 每個旗標以繁中名稱與說明呈現，受影響欄位只渲染後端 `bazi_affected_fields` 的清單
- * （依 41 項 pointer 標籤，不自行推算依賴、不回顯 pointer 原字串）。
+ * （依 41 項 pointer 標籤，不自行推算依賴、不回顯 pointer 原字串），收在預設收合的清單。
  * 哪些直接顯示、哪些放進階資料，以及標題，都由外層決定。
  */
 import { computed } from 'vue';
@@ -84,14 +84,17 @@ const notices = computed<FlagNotice[]>(() => {
       <li v-for="notice in notices" :key="notice.code" :data-flag="notice.code">
         <strong>{{ notice.title }}</strong>
         <p>{{ notice.description }}</p>
-        <template v-if="notice.pointers.length > 0">
-          <p class="boundary__fields-title">受影響的命盤欄位：</p>
+        <details v-if="notice.pointers.length > 0">
+          <!-- 各旗標的標題看起來相同，螢幕閱讀器另外念出是哪一個旗標、哪一張命盤。 -->
+          <summary>
+            哪些內容可能不同<span class="sr-only">：{{ scope.label(notice.title) }}</span>
+          </summary>
           <ul class="field-tags">
             <li v-for="(pointer, i) in notice.pointers" :key="i" data-testid="affected-field">
               {{ pointerLabel(pointer) }}
             </li>
           </ul>
-        </template>
+        </details>
       </li>
       <li
         v-for="limitation in limitations"
@@ -119,8 +122,7 @@ const notices = computed<FlagNotice[]>(() => {
   line-height: 1.75;
 }
 
-.boundary__fields-title {
-  font-size: 14px;
-  color: var(--muted);
+.boundary__list details {
+  margin-top: 4px;
 }
 </style>

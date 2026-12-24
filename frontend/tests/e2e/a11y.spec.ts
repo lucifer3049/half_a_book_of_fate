@@ -17,6 +17,7 @@ import {
   CHART_PATH,
   CHART_TIMEOUT,
   PRO_SETTINGS_SUMMARY,
+  affectedFields,
   appliedSetting,
   candidateChart,
   chartView,
@@ -85,7 +86,9 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
+    await expect(affectedFields(page).first()).toBeHidden();
     await expectAccessible(page);
+    await expect(affectedFields(page).first()).toBeVisible();
   });
 
   test('部分命盤（含有歸屬未定段的 2002 年）', async ({ page }) => {

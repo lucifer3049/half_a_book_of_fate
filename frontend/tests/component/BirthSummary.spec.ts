@@ -4,7 +4,7 @@
  * Test data provenance:
  * - bazi-18-1-default.json: BaZi material v2.4.6 §18.1 benchmark case (1990-05-15 10:30 Asia/Taipei male).
  * - bazi-late-zi-2024-02-10.json: synthetic late-zi benchmark case (2024-02-10 23:30 Asia/Taipei).
- * - Cloned true-solar-time / leap-month variants: synthetic modifications to verify verbatim display.
+ * - Cloned true-solar-time / leap-month variants: synthetic modifications to verify display.
  *
  * T146（FR-038、FR-058、FR-060；US5 #1～#3、#6）：可能時段改以出生地時間書寫，時辰、農曆、節氣區間
  * 無法判定時附原因。US5 合成 fixture（tasks T145）的可能時段就是輸入的當地整日或時辰（未時
@@ -13,6 +13,9 @@
  * CODE-001：「只知時辰」的終點用後端的 `window_end_utc_offset` 改寫（負責人 2026-12-23 核准）；
  * 當日時鐘有調整時，整日仍寫成當地的整個民用日（001 data-model §2.3：等級 C、D 的時段是
  * 整個民用日）。起訖 UTC 時刻由各地公布的時鐘規則手算，見各列註解。
+ *
+ * T221a（FR-058；contracts/ui-simplified-page.md §3）：時刻寫到分，捨去秒、不進位；偏移只在國曆時刻
+ * 下方寫一次。
  */
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,9 +59,8 @@ describe('BirthSummary (T114 / FR-058)', () => {
     expect(text).toContain('1990-05-15');
     expect(text).toContain('10:30');
     expect(text).toContain('+08:00');
-    // 國曆時刻只把 ISO 的 `T` 換成空格，值不變、不做時區計算。
-    expect(text).toContain('1990-05-15 10:30:00+08:00');
-    expect(text).not.toContain('1990-05-15T10:30:00+08:00');
+    // 國曆時刻寫到分，偏移只在下方寫一次（T221a）。
+    expect(squash(factOf(wrapper, '國曆時刻').text())).toBe(squash('1990-05-15 10:30 UTC+08:00'));
     expect(text).toContain('巳時');
     expect(text).toContain('當地標準時間');
     expect(text).toContain('庚午');
@@ -80,7 +82,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     expect(dl.findAll('dd').length).toBe(dl.findAll('dt').length);
   });
 
-  it('displays true solar time correction details verbatim when applied without computing', () => {
+  it('displays true solar time correction details to the minute when applied without computing', () => {
     const clonedCalendar: components['schemas']['CalendarResult'] = structuredClone(
       defaultFixture.calendar,
     );
@@ -106,9 +108,37 @@ describe('BirthSummary (T114 / FR-058)', () => {
     });
 
     const text = wrapper.text();
-    expect(text).toContain('1990-05-15T10:39:48');
+    expect(squash(factOf(wrapper, '真太陽時').text())).toMatch(/^1990-05-1510:39・/);
     expect(text).toContain('9.8');
     expect(text).toContain('121.5');
+  });
+
+  it.each([
+    { corrected: '1988-04-25T06:59:59', shown: '1988-04-25 06:59', shichen: 'mao', name: '卯時' },
+    { corrected: '1988-04-25T07:00:00', shown: '1988-04-25 07:00', shichen: 'chen', name: '辰時' },
+  ] as const)(
+    '校正後時刻 $corrected 寫成 $shown，不進位，與 $name 一致（T221a，合成）',
+    ({ corrected, shown, shichen, name }) => {
+      const { calendar } = loadFixture('bazi-us8-1-auxiliary-p1');
+      calendar.settings_applied.true_solar_time = 'on';
+      Object.assign(calendar.true_solar_time, {
+        applied: true,
+        not_applied_reason: null,
+        corrected_local: corrected,
+      });
+      calendar.shichen!.code = shichen;
+      const wrapper = mount(BirthSummary, { props: { calendar, windowEndUtcOffset: null } });
+      expect(factOf(wrapper, '真太陽時').text()).toMatch(new RegExp(`^${shown}(?!:)`));
+      expectText(factOf(wrapper, '時辰'), name);
+    },
+  );
+
+  it('夏令時間：時刻後不接偏移，下方的偏移與註記不變（T221a）', () => {
+    const { calendar } = loadFixture('bazi-us9-3-true-solar-summer-time');
+    const wrapper = mount(BirthSummary, { props: { calendar, windowEndUtcOffset: null } });
+    expect(squash(factOf(wrapper, '國曆時刻').text())).toBe(
+      squash('1979-09-20 07:56 UTC+09:00（夏令時間，標準 +08:00）'),
+    );
   });
 
   it('marks leap month and late-zi effective date difference from backend calendar result', () => {
