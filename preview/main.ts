@@ -167,7 +167,8 @@ const ReportPage = defineComponent({
     })
     watch(date,v=>{f.y=v?String(v.y):'';f.m=v?String(v.m):'';f.d=v?String(v.d):''})
     watch([clock,hour24],()=>{f.time=clock.value&&hour24.value!==null?String(hour24.value).padStart(2,'0')+':'+clock.value.min:''})
-    const lateZi=computed(()=>f.unsure?!f.shichen||f.shichen.startsWith('晚子'):!f.time||hour24.value===23)
+    // 夏令時間會讓手錶的 00:30 變成前一天 23:30，所以只有 03:00～21:59、寅時到戌時才確定無關。
+    const lateZi=computed(()=>f.unsure?!/^[寅卯辰巳午未申酉戌]/.test(f.shichen):!f.time||hour24.value!<3||hour24.value!>21)
     // 確定沒有影響的題目，直接說明原因，不再請使用者選。
     function noEffect(key:string){
       if(key==='lateZi'&&!f.solar&&!lateZi.value)return '你不是這個時段出生，這題不用選。'
