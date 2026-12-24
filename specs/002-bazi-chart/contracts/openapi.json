@@ -2421,7 +2421,8 @@
           "JIE_UNDETERMINED",
           "JIAOYUN_INSTANT_NOT_UNIQUE",
           "DAYUN_END_NOT_UNIQUE",
-          "LICHUN_YEAR_UNDETERMINED"
+          "LICHUN_YEAR_UNDETERMINED",
+          "ZHONGQI_WITHIN_WINDOW"
         ]
       },
       "PartialBasis": {
@@ -5754,6 +5755,211 @@
           }
         }
       },
+      "AuxiliaryPillarRule": {
+        "type": "string",
+        "description": "輔助干支規則代碼（data-model §2.30）",
+        "enum": [
+          "TAI_YUAN_MONTH_STEM1_BRANCH3",
+          "TAI_XI_DAY_COMBINATION",
+          "MING_GONG_ZHONGQI",
+          "SHEN_GONG_MODERN_ZHONGQI",
+          "SHEN_GONG_CLASSICAL_OPPOSITE"
+        ]
+      },
+      "AuxiliaryPillar": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "一組輔助干支（素材 §6.9；FR-070、FR-071）。不計入任何其他結果（FR-072）",
+        "required": [
+          "ganzhi",
+          "nayin",
+          "rule_code"
+        ],
+        "properties": {
+          "ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          },
+          "nayin": {
+            "$ref": "#/components/schemas/Nayin"
+          },
+          "rule_code": {
+            "$ref": "#/components/schemas/AuxiliaryPillarRule"
+          }
+        }
+      },
+      "ShenGong": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "身宮今法與古法並列，不標優先或準確程度（FR-071）",
+        "required": [
+          "modern",
+          "classical"
+        ],
+        "properties": {
+          "modern": {
+            "$ref": "#/components/schemas/AuxiliaryPillar"
+          },
+          "classical": {
+            "$ref": "#/components/schemas/AuxiliaryPillar"
+          }
+        }
+      },
+      "PalaceBasis": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "定宮依據（FR-044、FR-071、FR-073）",
+        "required": [
+          "palace_month_branch",
+          "is_after_zhongqi",
+          "zhongqi",
+          "zhongqi_distance_minutes",
+          "is_near_zhongqi",
+          "year_stem",
+          "hour_branch"
+        ],
+        "properties": {
+          "palace_month_branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "定宮月支 Q（子=0）；只用於定宮，不是月柱月支"
+          },
+          "is_after_zhongqi": {
+            "type": "boolean",
+            "description": "出生絕對時刻等於或晚於中氣交接時刻"
+          },
+          "zhongqi": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "zhongqi_distance_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "出生時刻與中氣交接相差的分鐘數；只在等級 A 有值，其他等級為 null"
+          },
+          "is_near_zhongqi": {
+            "type": "boolean",
+            "description": "等級 A 且相差在 001 `calendar.rule.sensitivity_window_minutes` 之內（含等號）；其他等級恆為 false"
+          },
+          "year_stem": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "description": "起宮干用的年干，一律取立春界定的年柱（甲=0）"
+          },
+          "hour_branch": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "description": "命盤實際採用的時支（子=0）"
+          }
+        }
+      },
+      "Palaces": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "命宮與身宮（FR-071）；兩者依賴相同輸入，同時可判定或同時不可判定",
+        "required": [
+          "ming_gong",
+          "shen_gong",
+          "basis"
+        ],
+        "properties": {
+          "ming_gong": {
+            "$ref": "#/components/schemas/AuxiliaryPillar"
+          },
+          "shen_gong": {
+            "$ref": "#/components/schemas/ShenGong"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/PalaceBasis"
+          }
+        }
+      },
+      "PalaceCandidates": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "等級 B 的可能時段內有中氣交接時，並列交接前後兩種結果，不預選（FR-073）",
+        "required": [
+          "transition",
+          "before_transition",
+          "after_transition"
+        ],
+        "properties": {
+          "transition": {
+            "$ref": "#/components/schemas/ChartCandidateTransition"
+          },
+          "before_transition": {
+            "$ref": "#/components/schemas/Palaces"
+          },
+          "after_transition": {
+            "$ref": "#/components/schemas/Palaces"
+          }
+        }
+      },
+      "AuxiliaryPillars": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "胎元、胎息、命宮、身宮（data-model §2.30）",
+        "required": [
+          "tai_yuan",
+          "tai_xi",
+          "palaces",
+          "palace_candidates"
+        ],
+        "properties": {
+          "tai_yuan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuxiliaryPillar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "月柱不可判定時為 null"
+          },
+          "tai_xi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuxiliaryPillar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "日柱不可判定時為 null"
+          },
+          "palaces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Palaces"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "時柱、月柱或立春年不可判定，或等級 B 時段內有中氣交接時為 null"
+          },
+          "palace_candidates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PalaceCandidates"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "只在 `undetermined_fields` 以 ZHONGQI_WITHIN_WINDOW 列出 `/auxiliary_pillars/palaces` 時有值"
+          }
+        }
+      },
       "BaziChart": {
         "type": "object",
         "additionalProperties": false,
@@ -5774,6 +5980,7 @@
           "geju",
           "dayun",
           "liunian",
+          "auxiliary_pillars",
           "boundary_flag_extensions",
           "undetermined_fields"
         ],
@@ -5887,6 +6094,9 @@
               }
             ]
           },
+          "auxiliary_pillars": {
+            "$ref": "#/components/schemas/AuxiliaryPillars"
+          },
           "boundary_flag_extensions": {
             "type": "array",
             "items": {
@@ -5980,7 +6190,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.4.6"
+            "description": "依據的八字素材版本，目前 2.5.0"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"
@@ -5997,6 +6207,23 @@
           }
         }
       },
+      "TrueSolarTimeComparison": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "真太陽時未校正與校正後的時辰對照（FR-073、US9 #3）。兩側都由 001 以同一輸入、只改 `true_solar_time` 算出",
+        "required": [
+          "uncorrected",
+          "corrected"
+        ],
+        "properties": {
+          "uncorrected": {
+            "$ref": "#/components/schemas/ShichenResult"
+          },
+          "corrected": {
+            "$ref": "#/components/schemas/ShichenResult"
+          }
+        }
+      },
       "BaziChartResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -6007,7 +6234,8 @@
           "meta",
           "chart",
           "candidates",
-          "window_end_utc_offset"
+          "window_end_utc_offset",
+          "true_solar_time_comparison"
         ],
         "properties": {
           "result_kind": {
@@ -6054,6 +6282,17 @@
               }
             ],
             "description": "可能時段最後一個真實分鐘生效的總偏移（含 DST），用來把 `calendar.moment.window_end_utc` 寫成當地鐘錶時刻；精確時刻（calendar.moment.kind=instant）為 null。不取終點當下的偏移，因為終點不含在時段內（專案負責人 2026-12-23 核准增補，CODE-001）"
+          },
+          "true_solar_time_comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrueSolarTimeComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "只在 `calendar.boundary_flags` 含 TRUE_SOLAR_TIME_SENSITIVE 時有值，否則為 null"
           }
         }
       },

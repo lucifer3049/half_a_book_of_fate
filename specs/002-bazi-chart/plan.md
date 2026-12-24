@@ -6,6 +6,8 @@
 
 **Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
 
+> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**待獨立設計審查與負責人核准。**
+
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
 > **決策關卡**　專案負責人於 2026-12-19 在對話中明確核准本版 OD-01～05、08。OD-06、07 不阻擋 tasks。核准條件列入下方驗收表，後續 tasks 必須追蹤。spec、plan、tasks 齊備後仍須獨立審查，設計核准不等同實作通過。
@@ -320,3 +322,72 @@ TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 
 | 螢幕閱讀器人工驗收無法自動化 | SC-017 一部分只能人工完成 | 驗收報告記錄工具、版本、步驟與結果，不偽造 |
 | E2E 需要後端與 DE440s 星曆 | CI 時間與快取 | 沿用 backend-ci 的星曆 cache 步驟 |
 | 交運的不確定區間跨年 | 可能把邊界年份誤標為整年歸屬 | 按 FR-034 分段並測試元旦界限與第十步終界。 |
+
+## 第十六輪增補（plan v1.2.0，2026-12-24）
+
+**狀態**　草案，待設計審查。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
+
+### 摘要
+
+- **後端**：命盤增加胎元、胎息、命宮、身宮（今法、古法並列）；有真太陽時旗標時，回應另附兩種時間的時辰對照。規則版本 1.0.0 → 1.1.0。
+- **前端**：表單只剩四組欄位，其餘收進專業設定；新增台灣 22 縣市出生地清單；命盤改為一張含大運、流年的表，專業細節收進「進階資料」。
+- **不變**：端點、錯誤碼、限流、既有欄位的值、001 的程式與契約、依賴清單、容器與 CI。
+
+設計決策見 research R-23～R-28；型別見 data-model §2.30～§2.32；頁面見 [contracts/ui-simplified-page.md](./contracts/ui-simplified-page.md)。
+
+### 規模
+
+- 9 個 User Story、100 個驗收情境、75 項 FR、24 項 SC（本輪新增 US8、US9、FR-070～075、SC-022～024；改寫 FR-005、056、058、061、062 的呈現與 SC-015～017）。
+- 前文與本輪不同處：Scale 的數字、「大運 8／10 切換」、「出生地選單本次不做」、素材版本 `2.4.6`、依賴詞彙 38 項，均以本節為準。
+
+### 檔案變動
+
+```text
+backend/src/hbof/bazi/domain/auxiliary.py            # 新增：純函式
+backend/src/hbof/bazi/domain/{chart,codes,models,rule_version}.py  backend/src/hbof/bazi/__init__.py
+backend/src/hbof/bazi/application/service.py         # 真太陽時對照
+backend/src/hbof/bazi/api/schemas.py
+backend/scripts/export_bazi_round15_baseline.py      # 新增；另改 export_bazi_ui_fixtures.py
+backend/tests/{unit/bazi,reference,contract,integration}/…
+frontend/src/data/places.ts                          # 新增
+frontend/src/components/bazi/{PlacePicker,AuxiliaryPillars,TrueSolarComparison,AdvancedData}.vue  # 新增
+frontend/src/components/bazi/{BirthForm,AdvancedSettings,ChartView,ChartSections,BirthSummary,PillarsTable,DayunTimeline,LiunianViewer,BoundaryNotices,TenGodCounts,ShenshaList,GejuPanel}.vue
+frontend/src/{stores/viewPrefs.ts,labels/*,api/schema.gen.ts,pages/BaziPage.vue}
+frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。只列受本輪影響的條款，其餘沿用前表。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動、素材提案須採納 | ✅ | ✅ | 只實作 spec 採納的 §6.9；三百日胎元、月亮定身宮不做；白話報告另立 003 |
+| II 確定性、前端不計算 | ✅ | ✅ | 四項與時辰對照都在後端算；前端只選顯示範圍，沒有的欄位顯示「—」。民國年加 1911 是輸入換算，不涉盤面 |
+| III 參數化流派與版本 | ✅ | ✅ | 今法與古法都輸出並各有規則代碼；規則版本升 1.1.0 並附回歸 |
+| IV 證據與不確定 | ✅ | ✅ | `PalaceBasis`；時段內有中氣時並列兩種，不預選；接近中氣附提示 |
+| V 測試先行 | ✅ | ✅ | 獨立來源、手推法、獨立中氣時刻 ±1 分鐘；回歸基準在實作前產生，只作回歸 |
+| VI 倫理紅線 | ✅ | ✅ | 固定說明不隨命盤改變，不推斷健康、懷孕、壽命或事件；內容掃描擴及新區塊 |
+| VII 隱私 | ✅ | ✅ | 地名不送出；清單為靜態資料，不連第三方；測試與手動驗證只用合成案例；隱私 E2E 加入地名 |
+| VIII 單一曆法基礎、簡單 | ✅ | ✅ | 中氣與真太陽時只取自 001；不新增依賴、不新增端點 |
+| 契約與版本 | ✅ | ✅ | OpenAPI 只增欄位與一個列舉值；前端同批更新。目前唯一的呼叫端是本專案前端 |
+| 無障礙 | ✅ | ✅ | 原生 `<details>`；axe 與寬度檢查涵蓋收合與展開 |
+| 素材升版列出受影響 spec 與測試 | ✅ | ✅ | 影響 002；001 不受影響。測試範圍見 tasks T192 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 建議 |
+|---|---|---|
+| OD-09 | 不可判定清單與旗標延伸清單增加新欄位的項目，不視為改變既有欄位（spec 第十六輪補充） | 核准 |
+| OD-10 | 出生地代表經度取自 GeoNames（CC BY 4.0），須在 `THIRD_PARTY_NOTICES.md` 標示出處；不新增程式依賴 | 核准 |
+
+兩項與設計定案一起核准（tasks T190）；未核准前不開始實作。
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 身宮古法、已過中氣的命宮沒有開源實作可比對 | 素材案例、古籍例、獨立手推法三方比對；驗收報告註明限制 |
+| 收合後使用者看不到重要提示 | 不得收合的項目由後端資料決定，元件測試逐一檢查 |
+| 縣市代表經度與實際出生地有差 | 畫面標「縣市代表值」，可修改；接近時辰交界有提示 |
+| 既有元件與 E2E 測試大量改寫，可能放寬驗收 | 每處改寫列出對應的第十六輪條文；不得刪除仍有效的斷言；合併前審查逐項核對 |

@@ -366,11 +366,11 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 **決策**：
 
 - **路由**：`/bazi` 為八字命盤頁，`/` 轉址到 `/bazi`；HTML5 history 模式。路由不帶任何出生資料參數（FR-069）。「接著看」的紫微斗數、元辰宮只是不可點的導覽位置，標「尚未開放」。
-- **狀態**：Pinia store `chart`（表單狀態、最後一次成功的回應、請求狀態、錯誤）與 `viewPrefs`（大運 8／10、選定流年）。不使用任何持久化外掛；不寫 localStorage、sessionStorage、IndexedDB、cookie。
+- **狀態**：Pinia store `chart`（表單狀態、最後一次成功的回應、請求狀態、錯誤）與 `viewPrefs`（選定大運與流年；第十六輪取消 8／10 切換，見 R-25）。不使用任何持久化外掛；不寫 localStorage、sessionStorage、IndexedDB、cookie。
 - **API 用戶端**：原生 `fetch`；每次送出建立新的 `AbortController` 並遞增序號，只接受序號等於最新者的回應，較早的回應丟棄（FR-063、Edge Cases）。請求期間舊命盤標「依舊設定」。不在前端記錄 log；錯誤只顯示錯誤碼對應文案，不回顯輸入（FR-066）。
 - **代碼對照**：`frontend/src/labels/` 以 `Record<代碼型別, string>` 寫繁體中文名稱與說明，型別由 openapi 產生，缺漏代碼時型別檢查失敗。錯誤碼對照涵蓋 17 碼；`API_*` 與未知代碼顯示通用說明。
 - **元件**（對應 FR-058）：`BirthForm`、`AdvancedSettings`、`ChartView`、`BirthSummary`、`PillarsTable`、`DayMasterRoots`、`TenGodCounts`、`FiveElementDistribution`、`RelationsList`、`ShenshaList`、`GejuPanel`（含 `CongEvaluation`、`HuaqiEvaluation`）、`DayunTimeline`、`LiunianViewer`、`PartialNotice`、`CandidateCharts`、`BoundaryNotices`、`YearBoundaryNote`、`VersionSummary`、`CulturalNotice`、`ErrorPanel`、`NextModulesNav`。元件只排版與對照代碼，不計算盤面（FR-055）；唯一的「計算」是顯示範圍選擇（前 8 或 10 步、選定年份）。
-- **表單**：時區為可搜尋的下拉選單，以繁體中文顯示「城市（國家或地區）」，可用中文或 IANA 名稱搜尋，送出的值仍是 IANA 名稱，不預選（FR-056；2026-12-23 負責人要求改為中文顯示）；出生地選單 `MAY` 留待後續，本次不做（YAGNI）。農曆可指定閏月。性別欄旁固定說明「只用來決定大運順逆」。
+- **表單**：時區為可搜尋的下拉選單，以繁體中文顯示「城市（國家或地區）」，可用中文或 IANA 名稱搜尋，送出的值仍是 IANA 名稱，不預選（FR-056；2026-12-23 負責人要求改為中文顯示）；出生地選單於第十六輪納入，見 R-26。農曆可指定閏月。性別欄旁固定說明「只用來決定大運順逆」。
 - **安全標頭**：靜態站 CSP `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`，加 `Referrer-Policy: no-referrer`。建置產物不含 inline script。
 
 **理由**：FR-055–FR-069；history 模式不需要片段即可導覽；序號＋Abort 是最簡單的「只採最後一次」做法。
@@ -455,7 +455,7 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 
 1. **語意採計算依賴**：`bazi_affected_fields` 列出計算上依賴旗標 `affected_fields` 所列曆法欄位（直接或間接）的八字欄位。上游欄位是否改變只以 001 為準；八字層不重建反事實命盤、不比對整盤差異、不判斷下游值是否恰好相同。經由大運方向的間接依賴一律列入，不以年干陰陽是否實際翻轉為條件（H-11）。
 2. **欄位驅動、不依旗標名稱**：`extension(flag) = canonical_order(prune(subsume(⋃ deps(field, ctx))))`；`ctx` 只含 001 的 `settings_applied.year_boundary` 與 `data_quality_grade`。相同欄位在相同 `ctx` 下的依賴恆相同。依賴以六個具名集合 Y、M、D、H、J、L 表達；`year_pillar_by_boundary.lichun` 與 `is_after_lichun` 同屬立春年事實，對應 L（`/liunian` 起年）（H-7）。
-3. **粒度**：38 項封閉 pointer 詞彙，區塊級加日主相依子欄位與旬空子欄位；不用裸 `/pillars`、`/dayun`；`/dayun/steps`、`/liunian` 只用陣列級；祖先吸收子路徑；依 openapi 欄位順序固定排列（H-4）。
+3. **粒度**：38 項封閉 pointer 詞彙（第十六輪加 3 項成 41 項，見 R-23），區塊級加日主相依子欄位與旬空子欄位；不用裸 `/pillars`、`/dayun`；`/dayun/steps`、`/liunian` 只用陣列級；祖先吸收子路徑；依 openapi 欄位順序固定排列（H-4）。
 4. **DST 等級 A**（`moment.local_standard`）：D ∪ H，農曆年界時再 ∪ Y（H-1）。001 data-model §1.4 明載下游欄位皆由 `local_standard` 推得；`li-fa-he-xin.md` §8.7（1979-08 鐘錶 07:30 → 標準 06:30，辰時改卯時）。不列 J：起運依絕對時刻（FR-029），交運以 `clock_local` 為錨（FR-030）。
 5. **DST 窗口**（`moment.window_start_utc`、`window_end_utc`）：J ∪ D，等級 B 時再 ∪ H，農曆年界時再 ∪ Y（H-2）。窗口界代表實際分鐘集合，FR-039 逐分鐘計算起運、交運與分段，所以有 J；窗口內日期與時辰以扣回夏令時間的標準時刻判定（001 data-model §2.3），所以與等級 A 同理有 D、H、Y；等級 C、D 時柱恆不可判定，不加 H。不依 DST 量、不由窗口起訖推算分鐘集合。
 6. **可解析規則**：祖先為 null 的 pointer 不列（只有 `/pillars/<pos>/…` 與 `/dayun/…` 兩類）；本身為 null 的照列。每個具名集合都含不可能被去除的頂層 pointer，所以不會把非空清單削成空清單（H-3）。
@@ -478,3 +478,87 @@ OD-05 已於 2026-12-19 核准，規格與計畫的驗收項目均以第十二�
 - 純結構、不看命盤實例（N0）：會出現指向 null 父層的 pointer，否決。
 - 只用區塊級 pointer：無法區分「干支不變但十神改變」；陣列索引 pointer：起年改變時會誤指，否決。
 - 未知欄位靜默忽略或保守列整盤：前者產生誤導性空清單，後者過度延伸，否決。
+
+---
+
+## R-23 胎元、胎息、命宮、身宮（FR-070～FR-073；2026-12-24）
+
+**決策**：
+
+- **位置**：新增純函式模組 `hbof.bazi.domain.auxiliary`，在 `_build_chart` 內、大運之後呼叫。輸入只有：可判定的四柱、立春界定的年柱、該張命盤的真實分鐘、`jie_interval_at`、資料品質等級與 001 的敏感區間分鐘數。輸出為 `BaziChart.auxiliary_pillars`（data-model §2.30）。
+- **定宮月支 Q**：以該張命盤第一個真實分鐘查 001 `jie_interval_at`，取 `month_branch` 與 `zhongqi.instant_utc`。同一張命盤的分鐘都在同一個節區間內（跨節時 001 已分成兩張候選），所以查一次即可。出生絕對時刻 ≥ 中氣交接時刻為已過。
+- **年干**：取 `lichun_year_pillar`（既有參數，流年起年也用它），不取採用年柱，所以不隨年界設定改變。
+- **時支**：取命盤實際採用的時柱，真太陽時與晚子時設定自動反映。
+- **命宮與身宮合為一個可判定單位** `palaces`：三者的輸入完全相同，必定同時可判定或同時不可判定，只列一筆 `/auxiliary_pillars/palaces`。
+- **等級 B 時段內有中氣**：`palaces` 為 null、原因 `ZHONGQI_WITHIN_WINDOW`，`palace_candidates` 並列前後兩種。當地鐘錶時刻沿用候選命盤既有的 `_clock_local` 取法，不另寫時區換算。
+- **等級 A 接近中氣**：不新增 001 旗標，提示放在 `palaces.basis.is_near_zhongqi`；敏感區間取 `calendar.rule.sensitivity_window_minutes`（目前 30，含等號），不另立常數。
+- **旗標延伸**（R-22）：新增 3 個 pointer，附加在詞彙最後（39～41），原編號不動。M 加 `tai_yuan`，D 加 `tai_xi`，H 與 L 加 `palaces`。**J 與 M 不加 `palaces`**：節交接前必已過上一個中氣，Q＝前一月支＋1；交接後未到下一個中氣，Q＝新的月支，兩者恆相等。這是恆等式，不是數值碰巧相同，不違反 R-22 第 1 點；若列入，頁面會錯誤地說接近節交接時命宮可能不同。立春例外由 L 涵蓋（年干改變）。
+- **版本**：`BAZI_RULE_VERSION` 1.0.0 → 1.1.0（只增加輸出，既有結果不變），`BAZI_MATERIAL_VERSION` → 2.5.0。版本摘要代碼隨之改變。`CALENDAR_RULE_VERSION` 與 001 程式都不動。
+
+**理由**：001 已提供全部所需資料（節區間含中氣、立春年柱、真實分鐘），不需擴充 001 介面，也不在八字層重算曆法（憲法 VIII）。
+
+**替代方案**：
+
+- 在 001 增加「接近中氣」旗標：中氣對曆法層的任何輸出都沒有影響，且會動到已合併的契約，否決。
+- 等級 B 拆成兩張候選命盤：四柱與大運完全相同，只有命宮、身宮不同，整張重複會讓頁面更複雜，否決。
+- 命宮、身宮各列一筆 pointer：內容必定相同，只增加畫面重複文字，否決。
+
+**驗證來源**：
+
+| 項目 | 來源 | 限制 |
+|---|---|---|
+| 胎元、胎息、命宮、身宮今法 | `lunar_python==1.5.0`，≥200 組未過中氣的合成輸入，寫成 `bazi_auxiliary_shouxing.csv` | 該套件以節換月，已過中氣的輸入不能比對 |
+| 公式本身 | 測試端另寫手推法（逐宮數），720 組全比對；手推法不得使用餘數公式，也不得 import `hbof` | — |
+| 中氣邊界 | `solar_terms.csv` 取樣年的 12 種中氣；1996 年穀雨不在取樣年，由同一來源工具另產生一列 | 身宮古法與已過中氣沒有開源實作可比對，只靠素材案例與手推法（SC-022，須寫入驗收報告） |
+
+## R-24 既有欄位不變的回歸基準（SC-023；2026-12-24）
+
+**決策**：
+
+- 實作任何第十六輪程式之前，先用目前 `main` 的程式對 SC-003 的 520 組輸入與 14 份頁面 fixture 的輸入各跑一次，把正規化 JSON 的 SHA-256 存成 `backend/tests/reference/fixtures/bazi_round15_baseline.json`，並記錄產生時的 commit。
+- 比對時先移除：`meta.bazi_rule_version`、`meta.material_version`、`meta.bazi_version_summary_code`、新欄位 `auxiliary_pillars` 與 `true_solar_time_comparison`，以及 `undetermined_fields`、`bazi_affected_fields` 中以 `/auxiliary_pillars` 開頭的項目。其餘內容與次序必須逐位元組相同。
+- `is_partial` 依定義是「`undetermined_fields` 有任何項目」。移除新項目後重新判斷，再與舊值比對；只有「新項目是唯一的不可判定項目」時，新舊值才可能不同。
+- 基準是系統自身輸出，只作回歸，不當作正確性的依據（憲法 V；比照 R-14）。
+
+**理由**：FR-072、SC-023 要求既有欄位不變，但 FR-005、FR-073 又要求旗標延伸與不可判定清單列出新欄位。兩份清單只會多出新欄位的項目，既有項目不變；spec 第十六輪補充已寫明。
+
+## R-25 命盤頁的新排版（FR-058、FR-062、FR-074；2026-12-24）
+
+**決策**：
+
+- **四柱表**：`PillarsTable` 增加兩個選用欄「當步大運」「流年」，資料取自後端 `DayunStep` 與 `LiunianEntry`（干支、天干十神、藏干與十神）。長生、納音、空亡、神煞後端沒有提供，儲存格顯示「—」，`MUST NOT` 由前端推算。
+- **預設選擇**（只選顯示範圍，FR-062 的 `MAY`）：以裝置日期的西元年找流年；該年只有一段時取其所屬大運，有多段時取包含裝置當地日期的那一段。童限顯示「童限」、歸屬未定顯示「歸屬未定」，都不代選大運。該年不在流年範圍時，選第一步大運與該步第一年。
+- **大運 10 步**直接列出，不提供步數切換；選一步即把流年清單限於該步年份，並改選該步的第一年（目前流年仍在範圍內時不變）。
+- **收合**：`<details>`「進階資料」預設收合，用原生元素，鍵盤與螢幕閱讀器不需額外處理。內含通根、十神透藏狀態、從格與化氣判定、神煞依據、採用設定、版本摘要。收合狀態不保存。
+- **哪些旗標不得收合**由後端資料決定：`bazi_affected_fields` 非空的旗標顯示在命盤上方，空清單的放進階資料。`TRUE_SOLAR_TIME_SENSITIVE` 一律由真太陽時對照區塊呈現，不重複列出。限制說明除 `HISTORICAL_TZ_DATA_BASIS` 外都直接顯示。
+- **「沒有出現」**：加權值與出現次數皆為 0 的十神顯示此文字。
+
+**理由**：後端已判定哪些旗標會影響八字欄位，前端不必另寫一份名單。
+
+## R-26 簡化表單與出生地清單（FR-056、FR-057、FR-073；2026-12-24）
+
+**決策**：
+
+- 新元件 `PlacePicker`，資料放在 `frontend/src/data/places.ts`：22 縣市的名稱、別名、`Asia/Taipei`、代表經度（小數 2 位）。別名含合併前的台北縣、桃園縣、台中縣、台南縣、高雄縣；比對前把「臺」換成「台」。
+- **代表經度**取各縣市政府所在地，來源為 GeoNames（CC BY 4.0），以另一個獨立來源核對，相差超過 0.05° 時查明再定。來源、查詢日期、授權寫在資料檔與 `THIRD_PARTY_NOTICES.md`；應用程式執行時不連外部服務。
+- 縣市內東西向差異多在 0.5° 以內，約 2 分鐘；接近時辰交界時由既有的 30 分鐘敏感區間提示，並說明經度是縣市代表值，可在專業設定修改。
+- 請求內容只含時區與經度，不含地名（FR-001、FR-069）。
+- **民國年**：國曆、年份 1～189 時提示對應西元年（＋1911，即 1912～2100），按一次才改填。這是記年換算，不是曆法計算，不違反 FR-057。
+- **重複當地時刻**的選擇只在後端回 `CAL_AMBIGUOUS_LOCAL_TIME` 後出現；改動日期、時間或出生地後清除。
+- **不新增依賴**，沿用時區選單的 combobox 作法。
+
+## R-27 真太陽時對照（FR-073，US9 #3；2026-12-24）
+
+**決策**：
+
+- 回應增加 `true_solar_time_comparison`。只在 001 回傳 `TRUE_SOLAR_TIME_SENSITIVE` 時，`BaziService` 以同一輸入、只把 `true_solar_time` 反轉，再呼叫一次 001 `resolve_birth_moment`，取兩次結果的 `shichen`。
+- 兩側都是 001 的 `ShichenResult`，八字層不計算經度差或均時差。
+- 頁面比較 `shichen` 與日期的差異組成固定句型；兩側時辰相同而日期不同時（跨午夜），改說日期不同。切換沿用既有的 `switchSettings`，整張重算。
+
+**理由**：001 的旗標只說「會不同」，沒有另一種設定的時辰；前端不得自行計算（FR-055）。只在有旗標時多算一次，其他請求不受影響。
+
+**替代方案**：擴充 001 旗標內容 — 改動已合併的契約，否決；前端送兩次請求再比較 — 多一次排盤與限流用量，且要在畫面藏一張命盤，否決。
+
+## R-28 第十六輪的實作與合併順序
+
+契約檔先更新，所以在實作完成前，契約測試與型別漂移檢查會失敗。這是預期的 Red；本分支在 SC-022～SC-024 全部通過前不合併到 `main`。
