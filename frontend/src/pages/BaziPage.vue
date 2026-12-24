@@ -15,6 +15,7 @@ import BirthForm, { type BirthFormField } from '../components/bazi/BirthForm.vue
 import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
 import { TRUE_SOLAR_SWITCH_ID } from '../components/bazi/trueSolarTime';
+import { usePressedControl } from '../components/bazi/usePressedControl';
 import { BIRTH_DATA_CHANGED_REMEDY, LONGITUDE_NOT_SENT_REMEDY, errorLabel } from '../labels';
 import { useChartStore } from '../stores/chart';
 import { useViewPrefsStore } from '../stores/viewPrefs';
@@ -37,6 +38,7 @@ const FORM_FIELDS: readonly BirthFormField[] = [
 
 const chart = useChartStore();
 const viewPrefs = useViewPrefsStore();
+usePressedControl();
 
 const birthForm = useTemplateRef<{
   readonly longitude: number | null;
@@ -74,6 +76,9 @@ const ambiguousCandidates = computed(() =>
     ? (chart.failure.details?.candidates ?? [])
     : [],
 );
+
+/** 只改設定時表單照常可用：那次請求可能就是點下一個欄位觸發的，停用會讓點擊落空。 */
+const isSubmitting = computed(() => chart.isLoading && !chart.isSwitchingSettings);
 
 /** 候選命盤左右並列，頁面要放寬；請求進行中沿用上一次的結果，寬度才不會縮回再放寬。 */
 const hasCandidates = computed(() => chart.response?.result_kind === 'candidates');
@@ -131,7 +136,7 @@ function onSubmit(request: BaziChartRequest): void {
         <aside class="mod-side">
           <BirthForm
             ref="birthForm"
-            :submitting="chart.isLoading"
+            :submitting="isSubmitting"
             :field-errors="fieldErrors"
             :ambiguous-candidates="ambiguousCandidates"
             @submit="onSubmit"

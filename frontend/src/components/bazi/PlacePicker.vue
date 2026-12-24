@@ -7,7 +7,6 @@ import { computed, ref } from 'vue';
 import { findPlace, recognizeBirthPlace, searchBirthPlaces, type Place } from '../../data/places';
 import type { TimezoneOption } from '../../labels';
 import SearchCombobox from './SearchCombobox.vue';
-import { useAfterPress } from './useAfterPress';
 
 const props = defineProps<{
   cities: readonly TimezoneOption[];
@@ -25,7 +24,6 @@ const emit = defineEmits<{
 }>();
 
 const query = defineModel<string>('query', { required: true });
-const afterPress = useAfterPress();
 const selected = ref<Place | null>(null);
 /** 上一次選定的地點；輸入的文字暫時不符合時仍記得，空著離開欄位才忘記。 */
 let lastSelected: Place | null = null;
@@ -114,7 +112,7 @@ defineExpose({ settle });
         :disabled="props.disabled"
         @update:model-value="onQuery"
         @select="onSelect"
-        @blur="afterPress(onLeave)"
+        @blur="onLeave"
       />
       <small v-if="selected" id="birth-place-summary" class="summary" data-testid="place-summary">
         <span aria-hidden="true">✓ </span>{{ selected.name }}｜時差已自動處理
