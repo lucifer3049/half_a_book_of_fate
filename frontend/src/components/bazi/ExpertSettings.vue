@@ -138,6 +138,7 @@ const SHORT_NAMES: Readonly<Record<string, string>> = {
   software: '軟體版',
   book: '書本版',
   exact_with_virtual_age: '實歲＋虛歲區間',
+  year_and_day: '年日兩支',
   exclude_with_flag: '排除基準柱',
   year_branch_xingxue: '年支版',
 };

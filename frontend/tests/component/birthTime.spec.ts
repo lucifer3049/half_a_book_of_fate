@@ -186,6 +186,18 @@ describe('幾點幾分沒填完（CODE17-012、QA-012）', () => {
     expect(must(wrapper, MENU).attributes('aria-invalid')).toBeUndefined();
   });
 
+  it('用鍵盤整欄清空，錯誤就消失；還剩一部分時留著（QA-016、CODE17-016）', async () => {
+    await choose(MAO);
+    setIncomplete(true);
+    await submitForm(wrapper);
+    await must(wrapper, EXACT).trigger('keyup', { key: 'Backspace' });
+    expect(describedText(EXACT)).toContain(INCOMPLETE);
+    setIncomplete(false);
+    await must(wrapper, EXACT).trigger('keyup', { key: 'Backspace' });
+    expect(must(wrapper, EXACT).attributes('aria-invalid')).toBeUndefined();
+    expect(await submittedTime()).toEqual({ precision: 'shichen', branch: 3, zi_part: null });
+  });
+
   it('填完整或改選時辰，錯誤就消失', async () => {
     for (const fix of [() => must(wrapper, EXACT).setValue('06:30'), () => choose('不知道')]) {
       setIncomplete(true);

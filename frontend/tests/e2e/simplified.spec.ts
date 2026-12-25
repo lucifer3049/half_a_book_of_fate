@@ -183,16 +183,12 @@ test('US9 #8：選時辰就能送出；填幾點幾分會改選時辰，改選�
   expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject(mao);
 });
 
+// 焦點進入欄位時在第一格。這個 Chromium 的 zh-TW 依序是時、分、上午／下午；各測試都以欄位的值
+// 確認改到的是哪一格，次序不同時會失敗，不會誤測別的格子（CODE17-017）。
 test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄位）', () => {
   test.use({ locale: 'zh-TW' });
 
   const INCOMPLETE = '幾點幾分還沒填完，請把上午或下午、時、分都填好，或清空。';
-
-  /** 焦點移到「時」那一格；中文介面的第一格是上午／下午。 */
-  async function focusHour(page: Page): Promise<void> {
-    await page.locator('#birth-time').focus();
-    await page.keyboard.press('ArrowRight');
-  }
 
   function isIncomplete(page: Page): Promise<boolean> {
     return page
@@ -208,18 +204,20 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
   test('打 0630 沒選上午或下午：不送出，展開並說明；選好就能送出', async ({ page }) => {
     const requests = watchChartRequests(page);
     await openComparisonOptions(page);
-    await focusHour(page);
+    const clock = page.locator('#birth-time');
+    await clock.focus();
     await page.keyboard.type('0630');
     expect(await isIncomplete(page)).toBe(true);
     await page.locator(PRO_SETTINGS_SUMMARY).click();
 
     await submitButton(page).click();
     await expect(page.locator('#birth-time-error')).toHaveText(INCOMPLETE);
-    await expect(page.locator('#birth-time')).toBeFocused();
+    await expect(clock).toBeFocused();
     await expect(page.locator('#birth-hour')).not.toHaveAttribute('aria-invalid');
     expect(requests.count()).toBe(0);
 
-    await page.locator('#birth-time').fill('06:30');
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(key);
+    await expect(clock).toHaveValue('06:30');
     await expect(page.locator('#birth-time-error')).toHaveCount(0);
     expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
       time: { precision: 'minute', hour: 6, minute: 30 },
@@ -229,8 +227,11 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
   test('刪掉完整時間的「時」：不送出；改選時辰會清掉剩下的部分', async ({ page }) => {
     const requests = watchChartRequests(page);
     await openComparisonOptions(page);
-    await page.locator('#birth-time').fill('18:30');
-    await focusHour(page);
+    const clock = page.locator('#birth-time');
+    await clock.fill('18:30');
+    await clock.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(clock).toHaveValue('19:30');
     await page.keyboard.press('Backspace');
     expect(await isIncomplete(page)).toBe(true);
     await submitButton(page).click();
@@ -240,6 +241,26 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
     await page.locator('#birth-hour').selectOption('mao');
     expect(await isIncomplete(page)).toBe(false);
     await expect(page.locator('#birth-time-error')).toHaveCount(0);
+    expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
+      time: { precision: 'shichen', branch: 3, zi_part: null },
+    });
+  });
+
+  test('用刪除鍵清空每一格：錯誤消失，照時辰送出（QA-016、CODE17-016）', async ({ page }) => {
+    await openComparisonOptions(page);
+    await page.locator('#birth-time').focus();
+    await page.keyboard.type('0630');
+    await submitButton(page).click();
+    const error = page.locator('#birth-time-error');
+    await expect(error).toHaveText(INCOMPLETE);
+
+    await page.keyboard.press('Backspace');
+    expect(await isIncomplete(page)).toBe(true);
+    await expect(error).toHaveText(INCOMPLETE);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Backspace');
+    expect(await isIncomplete(page)).toBe(false);
+    await expect(error).toHaveCount(0);
     expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
       time: { precision: 'shichen', branch: 3, zi_part: null },
     });

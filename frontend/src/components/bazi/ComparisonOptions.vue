@@ -85,6 +85,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 離開經度欄，內容不是有效的經度；空白不算。 */
   invalidLongitude: [];
+  /** 在幾點幾分按鍵後，欄位是空的或已填完整。 */
+  clockSettled: [];
 }>();
 
 const clockText = defineModel<string>('clockText', { required: true });
@@ -268,6 +270,11 @@ function isClockIncomplete(): boolean {
   return clockField.value?.validity.badInput ?? false;
 }
 
+/** 從沒填完改成全部清空時，值前後都是空字串，瀏覽器不發出 `input`，所以看按鍵。 */
+function onClockKeyup(): void {
+  if (!isClockIncomplete()) emit('clockSettled');
+}
+
 /** 清掉畫面上沒填完的部分；綁定的值本來就是空字串，不會自己更新。 */
 function clearClock(): void {
   if (clockField.value) clockField.value.value = '';
@@ -302,6 +309,7 @@ defineExpose({ reveal, isClockIncomplete, clearClock });
           :aria-describedby="
             props.errors.time ? 'birth-time-why birth-time-error' : 'birth-time-why'
           "
+          @keyup="onClockKeyup"
         />
         <small id="birth-time-why">{{ CLOCK_WHY }}</small>
         <p v-if="props.errors.time" id="birth-time-error" class="field-error" role="alert">

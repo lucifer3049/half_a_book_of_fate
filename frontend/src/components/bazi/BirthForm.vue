@@ -420,6 +420,7 @@ defineExpose({ longitude, isBirthDataChanged });
       :errors="optionsErrors"
       :submitting="props.submitting"
       @invalid-longitude="showLongitudeError"
+      @clock-settled="delete localErrors.time"
     />
 
     <p class="privacy">出生資料僅用於本次排盤計算，不會被保存、記錄或寫入網址。</p>

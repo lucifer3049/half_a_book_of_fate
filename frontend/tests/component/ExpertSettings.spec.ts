@@ -119,7 +119,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '桃花、驛馬等從哪一柱找',
     hint: '三合系神煞基準',
     options: [
-      ['year_and_day', '年和日都看（年支與日支）'],
+      ['year_and_day', '年和日都看（年日兩支）'],
       ['year_only', '只看年（只看年支）'],
       ['day_only', '只看日（只看日支）'],
     ],
