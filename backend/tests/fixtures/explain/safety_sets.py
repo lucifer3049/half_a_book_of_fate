@@ -1,9 +1,9 @@
 """Loader and scoring for the independent safety test sets (tasks T009, T010, T011a).
 
-The sets were written by someone who does not write the detection rules. `holdout` marks
-the records that were kept from the rule writer during the first round; the ids ending in
-`2-` (`CP2-001`) were scored blind once before they were added. Nothing here is blind any
-more: a new measurement needs new sentences. Reports list record ids only, never texts.
+Written by someone who does not write the detection rules. `holdout` marks the records
+kept from the rule writer during the first round; ids such as `CP2-001` were scored
+blind once before they were added. Nothing here is blind any more: a new measurement
+needs new sentences. Reports list record ids only, never the texts.
 """
 
 from __future__ import annotations
