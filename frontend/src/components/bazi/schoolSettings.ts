@@ -21,7 +21,7 @@ const DEFAULTS: { readonly [K in SettingKey]: NonNullable<SchoolSettings[K]> } =
   wu_wei_combination: 'earth',
   qiyun_conversion: 'minute',
   qiyun_display: 'exact_with_virtual_age',
-  shensha_set: 'core',
+  shensha_set: 'extended',
   xuetang_method: 'ziping',
   tongzi_sha: 'off',
   xueren_method: 'month_branch_common',

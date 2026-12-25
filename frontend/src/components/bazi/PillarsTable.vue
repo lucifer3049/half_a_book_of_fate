@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 四柱表（tasks T129、T149、T220、T276；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
- * FR-068、FR-074、FR-080；contracts/ui-content.md §3）。
+ * 四柱表（tasks T129、T149、T220、T276、T301；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
+ * FR-068、FR-074、FR-080、FR-085、FR-086；contracts/ui-content.md §3、§8）。
  * 僅做代碼對照與排版，具備欄列標頭（th scope）。無法判定的柱合併成一格留白並寫原因，
  * 不顯示假設的干支；容器窄時縮小欄寬與字，四柱不必捲動就能全部看到。
  * 一開始只列十神、天干、地支、藏干；其餘各列與表下說明由按鈕展開。神煞名稱列在最後一列；大運、流年兩欄可以關掉，後端沒有提供的格子寫「—」。
@@ -28,6 +28,7 @@ import {
 } from '../../labels';
 import { useChartScope } from './chartScope';
 import type { LuckColumn } from './luckSelection';
+import { uncountedSelfSeatFlags } from './shenshaSelfSeat';
 import Undetermined from './Undetermined.vue';
 
 type PillarPosition = components['schemas']['PillarPosition'];
@@ -68,16 +69,17 @@ const LUCK_HEADINGS: Readonly<Record<LuckColumn['column'], string>> = {
 };
 const SHENSHA_SETS: readonly ShenshaSet[] = ['core', 'extended'];
 
-/** 合併格涵蓋的資料列：十神、天干、地支、藏干、長生、自坐、納音、空亡，以及有給時的神煞；沒展開的列不占高度。 */
-const dataRowCount = computed(() => (props.shensha ? 9 : 8));
-
 const detailRows = computed(() => [
   'growth-stage',
   'own-growth-stage',
   'nayin',
   'void',
+  'own-void',
   ...(props.shensha ? ['shensha'] : []),
 ]);
+/** 合併格涵蓋的資料列：十神、天干、地支、藏干與各細項；沒展開的列不占高度。 */
+const dataRowCount = computed(() => 4 + detailRows.value.length);
+
 /** 按鈕展開的各列與表下說明。 */
 const detailsText = computed(() => (showDetails.value ? '收起細項' : '展開長生、納音、神煞等細項'));
 const detailIds = computed(() =>
@@ -100,7 +102,7 @@ const knownPillars = computed(() =>
 
 const missing = computed(() => missingPillars(props.partialBasis));
 
-/** 空亡格要寫出的旬：落空的，以及無法判定的。 */
+/** 落空亡格要寫出的旬：落空的，以及無法判定的。 */
 function notableXuns(pillar: PillarDetail): Xun[] {
   return XUN_ORDER.filter((xun) => pillar.in_void[xun] !== false);
 }
@@ -122,7 +124,7 @@ function shenshaLines(position: PillarPosition): ShenshaLine[] {
 }
 
 const selfSeatText = computed(() => {
-  const flags = props.shensha?.self_seat_flags ?? [];
+  const flags = props.shensha ? uncountedSelfSeatFlags(props.shensha) : [];
   const texts = flags.map(
     (flag) => `${SHENSHA_LABELS[flag.code]}（${PILLAR_POSITION_LABELS[flag.basis_position]}）`,
   );
@@ -192,9 +194,17 @@ function formatXunVoid(xun: XunVoid): string {
             </dd>
           </div>
           <div>
+            <dt>落空亡</dt>
+            <dd>這一柱的地支，是不是日旬或年旬的空亡地支。</dd>
+          </div>
+          <div>
+            <dt>柱空亡</dt>
+            <dd>改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。</dd>
+          </div>
+          <div>
             <dt>神煞</dt>
             <dd>
-              按干支組合查得的傳統名稱。「日上見」指在日干查到，「神煞自坐」指查到的位置就在作為依據的那一柱。
+              按干支組合查得的傳統名稱。「日上見」指在日干查到，「落在本柱」指查到的位置就在作為依據的那一柱。
             </dd>
           </div>
         </dl>
@@ -449,7 +459,7 @@ function formatXunVoid(xun: XunVoid): string {
           </tr>
 
           <tr v-show="showDetails" :id="scope.id('pillar-void')">
-            <th scope="row">空亡</th>
+            <th scope="row">落<wbr />空亡</th>
             <td
               v-for="{ pos, pillar } in knownPillars"
               :key="pos"
@@ -467,6 +477,25 @@ function formatXunVoid(xun: XunVoid): string {
                 />
               </template>
               <template v-if="notableXuns(pillar).length === 0">—</template>
+            </td>
+            <td
+              v-for="{ column } in ganzhiLuckColumns"
+              :key="column"
+              class="is-luck"
+              :data-luck="column"
+            >
+              <span role="img" aria-label="不列">—</span>
+            </td>
+          </tr>
+
+          <tr v-show="showDetails" :id="scope.id('pillar-own-void')">
+            <th scope="row">柱<wbr />空亡</th>
+            <td
+              v-for="{ pos, pillar } in knownPillars"
+              :key="pos"
+              :class="{ 'is-day': pos === 'day' }"
+            >
+              {{ pillar.pillar_void.void_branches.map(branchName).join('') }}
             </td>
             <td
               v-for="{ column } in ganzhiLuckColumns"
@@ -524,7 +553,7 @@ function formatXunVoid(xun: XunVoid): string {
         <template v-if="shensha">
           <p data-testid="shensha-neutral-note">神煞：{{ SHENSHA_NEUTRAL_NOTE }}。</p>
           <p v-if="selfSeatText" data-testid="self-seat-line">
-            神煞自坐（不算命中）：{{ selfSeatText }}
+            落在本柱（不算命中）：{{ selfSeatText }}
           </p>
         </template>
       </div>
@@ -833,9 +862,12 @@ td:has(.cell-note) > .void-separator {
     width: 42px;
   }
 
+  /* 三個字的列名放不下，只在「空亡」之前換行。 */
   .pillars-table tbody th {
     width: auto;
     font-size: 13px;
+    white-space: normal;
+    word-break: keep-all;
   }
 
   .cell-note,

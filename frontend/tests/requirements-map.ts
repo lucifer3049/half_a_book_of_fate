@@ -57,7 +57,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'pillars',
     sc015: '四柱表',
-    item: '四柱表：天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、空亡、神煞（FR-058、FR-074、FR-080；US4 #1；US10 #4）',
+    item: '四柱表：天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、落空亡、柱空亡、神煞（FR-058、FR-074、FR-080、FR-085、FR-086；US4 #1；US10 #4）',
     tests: ['tests/component/PillarsTable.spec.ts'],
     status: '已涵蓋',
   },
@@ -85,7 +85,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'shensha',
     sc015: '神煞與自坐旗標',
-    item: '神煞、來源組、日上見、口徑註記、自坐旗標、擴充集與童子煞（FR-058、FR-065；US4 #11）',
+    item: '神煞、來源組、日上見、口徑註記、落在本柱、擴充集（含第十九輪十項）與童子煞（FR-058、FR-065、FR-086、FR-087；US4 #11；US7 #3）',
     tests: ['tests/component/ShenshaList.spec.ts'],
     status: '已涵蓋',
   },

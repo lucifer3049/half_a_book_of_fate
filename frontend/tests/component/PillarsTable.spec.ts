@@ -11,6 +11,9 @@
  *
  * T272 (FR-074, FR-080; US10 #4; contracts/ui-content.md §3): collapsed detail rows and 自坐. The
  * 自坐 values of 1988-04-25 are copied from quickstart §5.7: 冠帶、冠帶、衰、病.
+ *
+ * T298 (FR-085, FR-086; US1 #1, US5 #1, US7 #3; contracts/ui-content.md §8): 落空亡 and 柱空亡 rows,
+ * term guide and 落在本柱. 柱空亡 values are copied from the spec or looked up by hand in the six xun.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -21,9 +24,11 @@ import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
 import {
   COMPLETE,
+  CORE_SET,
   DAY_UNDETERMINED,
   DIGEST_CASE,
   HOUR_UNKNOWN,
+  SELF_SEAT_INCLUDED,
   chooseYear,
   expectBefore,
   expectNoText,
@@ -63,7 +68,17 @@ describe('PillarsTable (T114 / FR-055, FR-058, FR-067)', () => {
     expect(colHeaders).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
 
     const rowHeaders = table.findAll('tbody th[scope="row"]').map((th) => th.text().trim());
-    expect(rowHeaders).toEqual(['十神', '天干', '地支', '藏干', '長生', '自坐', '納音', '空亡']);
+    expect(rowHeaders).toEqual([
+      '十神',
+      '天干',
+      '地支',
+      '藏干',
+      '長生',
+      '自坐',
+      '納音',
+      '落空亡',
+      '柱空亡',
+    ]);
   });
 
   it('displays all §18.1 literal pillar values: stems, branches, elements, ten gods, hidden stems, growth stages, nayin, and void', () => {
@@ -172,7 +187,7 @@ describe('PillarsTable (T114 / FR-055, FR-058, FR-067)', () => {
     });
 
     const rows = wrapper.findAll('tbody tr');
-    const voidRow = rows.find((r) => r.find('th[scope="row"]').text().trim() === '空亡')!;
+    const voidRow = rows.find((r) => r.find('th[scope="row"]').text().trim() === '落空亡')!;
     const voidCells = voidRow.findAll('td').map((td) => td.text().trim());
     // Month pillar hits both day_xun and year_xun void
     expect(voidCells[1]).toContain('日旬空亡');
@@ -227,7 +242,7 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
   }
 
   it('lists the core hits of each pillar once, marking day-stem hits', () => {
-    const { scope } = mountCase(COMPLETE, pinia);
+    const { scope } = mountCase(CORE_SET, pinia);
     const [year, month, day, hour] = shenshaCells(scope);
     expect(year).toBe('月德貴人');
     expect(month).toBe('劫煞亡神天德貴人');
@@ -238,13 +253,22 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
   it('puts extended hits on their own line labelled 擴充, each name once', () => {
     const wrapper = mountChart(loadFixture('bazi-18-1-extended-tongzi'), pinia);
     const [year, month, day, hour] = shenshaCells(wrapper);
-    expect(year).toBe('月德貴人');
-    expect(month).toBe('劫煞亡神天德貴人擴充學堂');
-    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客童子煞');
-    expect(hour).toBe('劫煞亡神天德貴人擴充學堂童子煞');
+    expect(year).toBe('月德貴人擴充福星貴人德秀貴人');
+    expect(month).toBe('劫煞亡神天德貴人擴充學堂德秀貴人');
+    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客童子煞德秀貴人');
+    expect(hour).toBe('劫煞亡神天德貴人擴充學堂童子煞德秀貴人');
     const lines = pillarCells(wrapper, '神煞')[2]!.findAll('[data-shensha-set]');
     expect(lines.map((line) => line.attributes('data-shensha-set'))).toEqual(['core', 'extended']);
     expect(lines[1]!.classes()).toEqual(lines[0]!.classes());
+  });
+
+  it('lists the extended set without 童子煞 by default (US2 #9)', () => {
+    expect(shenshaCells(mountCase(COMPLETE, pinia).scope)).toEqual([
+      '月德貴人擴充福星貴人德秀貴人',
+      '劫煞亡神天德貴人擴充學堂德秀貴人',
+      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客德秀貴人',
+      '劫煞亡神天德貴人擴充學堂德秀貴人',
+    ]);
   });
 
   it('keeps self-seat flags out of the row and lists them below the table', () => {
@@ -254,7 +278,7 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
       expectNoText(cell, '將星');
     }
     const line = must(pillars, '[data-testid="self-seat-line"]');
-    expect(squash(line.text())).toBe('神煞自坐（不算命中）：華蓋（日柱）、將星（年柱）');
+    expect(squash(line.text())).toBe('落在本柱（不算命中）：華蓋（日柱）、將星（年柱）');
     expectBefore(must(pillars, 'table'), line);
   });
 
@@ -306,7 +330,7 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
     const { scope } = mountCase(COMPLETE, pinia);
     await chooseYear(scope, 2025);
     const rows = section(scope, 'pillars-title').findAll('tbody tr');
-    for (const heading of ['長生', '自坐', '納音', '空亡', '神煞']) {
+    for (const heading of ['長生', '自坐', '納音', '落空亡', '柱空亡', '神煞']) {
       const row = rows.find((item) => item.find('th').text() === heading)!;
       const cells = row.findAll('[data-luck]');
       expect(cells, heading).toHaveLength(2);
@@ -326,7 +350,7 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
 
 describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', () => {
   const SHOWN_ROWS = ['十神', '天干', '地支', '藏干'];
-  const DETAIL_ROWS = ['長生', '自坐', '納音', '空亡', '神煞'];
+  const DETAIL_ROWS = ['長生', '自坐', '納音', '落空亡', '柱空亡', '神煞'];
 
   let pinia: Pinia;
 
@@ -351,7 +375,7 @@ describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', ()
       .map((row) => must(row, 'th').text());
   }
 
-  it('starts with four rows; the button shows and hides the other five', async () => {
+  it('starts with four rows; the button shows and hides the other six', async () => {
     const { scope } = mountCase(DIGEST_CASE, pinia);
     const button = detailsButton(scope);
     expect(button.text()).toBe('展開長生、納音、神煞等細項');
@@ -392,10 +416,11 @@ describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', ()
     expect(pillarCells(scope, '自坐').map((cell) => cell.text())).toEqual(['冠帶', '長生']);
   });
 
-  it('names 神煞自坐 in the term guide and leaves the 自坐 row to the note below the table', () => {
+  it('explains 落在本柱 in the term guide and leaves the 自坐 row to the note below the table', () => {
     const { scope } = mountCase(COMPLETE, pinia);
     const guide = squash(must(pillarsOf(scope), 'details').text());
-    expect(guide).toContain('「神煞自坐」指');
+    expect(guide).toContain('「落在本柱」指');
+    expect(guide).not.toContain('神煞自坐');
     expect(guide).not.toContain('「自坐」指');
     expect(guide).toContain('「自坐」列的說明在表下');
   });
@@ -414,7 +439,7 @@ describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', ()
     ).toEqual([
       '自坐：各柱天干對同柱地支的十二長生。名稱是古書用語，只供對照。',
       '神煞：傳統象徵說法，僅供文化參考。',
-      '神煞自坐（不算命中）：華蓋（日柱）、將星（年柱）',
+      '落在本柱（不算命中）：華蓋（日柱）、將星（年柱）',
     ]);
   });
 
@@ -427,5 +452,108 @@ describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', ()
     expect(shown()).toEqual(weights.map(() => false));
     await detailsButton(scope).trigger('click');
     expect(shown()).toEqual(weights.map(() => true));
+  });
+});
+
+describe('落空亡, 柱空亡 and the term guide (T298 / FR-085, FR-086; ui-content §8)', () => {
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function voidCells(scope: Scope): string[] {
+    return pillarCells(scope, '柱空亡').map((cell) => squash(cell.text()));
+  }
+
+  it('lists the two void branches of each pillar (US1 #1), whatever the shensha set', () => {
+    // 庚午 is in the 甲子 xun; 辛巳 and 庚辰 are in the 甲戌 xun.
+    for (const testCase of [COMPLETE, CORE_SET]) {
+      expect(voidCells(mountCase(testCase, pinia).scope)).toEqual(['戌亥', '申酉', '申酉', '申酉']);
+    }
+  });
+
+  it('shows the backend value verbatim and leaves 落空亡 alone', () => {
+    const { scope } = mountCase(COMPLETE, pinia, (chart) => {
+      chart.pillars.month!.pillar_void = { xun_head_index: 0, void_branches: [0, 5] };
+    });
+    expect(voidCells(scope)[1]).toBe('子巳');
+    expect(pillarCells(scope, '落空亡').map((cell) => cell.text())).toEqual(['—', '—', '—', '—']);
+  });
+
+  it('keeps the known pillars when the hour pillar or the day master is undetermined', () => {
+    // US5 #1: 丙子、甲午、丙戌.
+    expect(voidCells(mountCase(HOUR_UNKNOWN, pinia).scope)).toEqual(['申酉', '辰巳', '午未']);
+    // 己未 is in the 甲寅 xun, 壬申 in the 甲子 xun.
+    expect(voidCells(mountCase(DAY_UNDETERMINED, pinia).scope)).toEqual(['子丑', '戌亥']);
+  });
+
+  it('keeps the terms in order and explains 空亡, 落空亡 and 柱空亡 separately', () => {
+    const guide = must(section(mountCase(COMPLETE, pinia).scope, 'pillars-title'), 'details');
+    expect(guide.findAll('dt').map((term) => term.text())).toEqual([
+      '四柱',
+      '日主與月令',
+      '十神',
+      '藏干',
+      '十二長生',
+      '納音',
+      '空亡',
+      '落空亡',
+      '柱空亡',
+      '神煞',
+    ]);
+    const texts = guide.findAll('dd').map((text) => squash(text.text()));
+    expect(texts.slice(-4)).toEqual([
+      '每十組干支為一旬，這一旬沒排到的兩個地支稱為空亡。日旬以日柱為準，年旬以年柱為準。',
+      '這一柱的地支，是不是日旬或年旬的空亡地支。',
+      '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。',
+      '按干支組合查得的傳統名稱。「日上見」指在日干查到，「落在本柱」指查到的位置就在作為依據的那一柱。',
+    ]);
+  });
+});
+
+describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)', () => {
+  const NOT_COUNTED = '落在本柱（不算命中）：';
+
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function selfSeatLine(scope: Scope): string | null {
+    const line = section(scope, 'pillars-title').find('[data-testid="self-seat-line"]');
+    return line.exists() ? squash(line.text()) : null;
+  }
+
+  it('lists 將星 and 華蓋 as ordinary hits; nothing on the page calls them uncounted', () => {
+    const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia);
+    const [year, , day] = pillarCells(scope, '神煞').map((cell) => squash(cell.text()));
+    expect(year).toBe('將星月德貴人擴充福星貴人德秀貴人');
+    expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客德秀貴人');
+    expect(selfSeatLine(scope)).toBeNull();
+    for (const text of ['不算命中', '未計為命中', '神煞自坐']) expectNoText(scope, text);
+  });
+
+  it('still lists the flags that have no matching hit', () => {
+    const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia, (chart) => {
+      chart.shensha.hits = chart.shensha.hits.filter((hit) => hit.code !== 'huagai');
+    });
+    expect(selfSeatLine(scope)).toBe(`${NOT_COUNTED}華蓋（日柱）`);
+  });
+
+  it.each([
+    ['another pillar', { position: 'hour' as const }],
+    ['a hit that is not self-seated', { is_self_seat: false }],
+  ])('does not match a flag with %s', (_, change) => {
+    const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia, (chart) => {
+      Object.assign(
+        chart.shensha.hits.find((hit) => hit.code === 'jiangxing')!,
+        change,
+      );
+    });
+    expect(selfSeatLine(scope)).toBe(`${NOT_COUNTED}將星（年柱）`);
   });
 });

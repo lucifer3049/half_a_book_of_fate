@@ -304,11 +304,11 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
 
   it.each(PARTIAL_CASES)('$title：值為 null 的格子不留空白，也不只寫「—」', (testCase) => {
     const { scope } = mountCase(testCase, pinia);
-    // 空亡列、神煞列的「—」表示已判定而沒有（另在四柱表核對）；童限列的「—」是不適用；
+    // 落空亡列、神煞列的「—」表示已判定而沒有（另在四柱表核對）；童限列的「—」是不適用；
     // 大運、流年兩欄的「—」是後端不提供（契約 ui-simplified-page §3）。
     const pillarRows = section(scope, 'pillars-title')
       .findAll('tbody tr')
-      .filter((row) => !['空亡', '神煞'].includes(row.find('th').text()));
+      .filter((row) => !['落空亡', '神煞'].includes(row.find('th').text()));
     const cells = [
       ...pillarRows.flatMap((row) => row.findAll('td:not([data-luck])')),
       ...scope.findAll('tr[data-step] td'),
@@ -335,7 +335,7 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
 });
 
 describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', () => {
-  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '自坐', '納音', '空亡', '神煞'];
+  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '自坐', '納音', '落空亡', '柱空亡', '神煞'];
   const DATE = '無法判定（夏令時間使日期不唯一）';
   const HOUR = '無法判定（時辰不詳）';
 
@@ -395,7 +395,7 @@ describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', ()
     }
   });
 
-  it('只剩月柱：年、日、時三柱各自合併；空亡列與表下各寫日旬、年旬的原因', () => {
+  it('只剩月柱：年、日、時三柱各自合併；落空亡列與表下各寫日旬、年旬的原因', () => {
     const { scope } = mountCase(MONTH_PILLAR_ONLY, pinia);
     const first = pillarCells(scope, '十神');
     expect(first).toHaveLength(4);
@@ -404,7 +404,7 @@ describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', ()
     expectMerged(first[3], '/pillars/hour', HOUR);
     expect(pillarChars(scope, '天干')).toBe('丙');
     expect(pillarChars(scope, '地支')).toBe('寅');
-    const [month] = pillarCells(scope, '空亡');
+    const [month] = pillarCells(scope, '落空亡');
     expectText(month!, `日旬${DATE}`);
     expectText(month!, `年旬${DATE}`);
     const pillars = section(scope, 'pillars-title');
@@ -412,12 +412,12 @@ describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', ()
     expectText(pillars, `年旬空亡：${DATE}`);
   });
 
-  it('空亡列：日旬無法判定與已判定的年旬空亡並存', () => {
+  it('落空亡列：日旬無法判定與已判定的年旬空亡並存', () => {
     // 合成：把月柱改成落在年旬空亡；日旬仍因日柱不明而無法判定。
     const { scope } = mountCase(DAY_UNDETERMINED, pinia, (chart) => {
       chart.pillars.month!.in_void.year_xun = true;
     });
-    const [year, month] = pillarCells(scope, '空亡');
+    const [year, month] = pillarCells(scope, '落空亡');
     expect(squash(year!.text())).toBe(`日旬${DATE}`);
     expectText(month!, '年旬空亡');
     expectText(month!, `日旬${DATE}`);

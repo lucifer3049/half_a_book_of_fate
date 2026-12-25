@@ -10,6 +10,7 @@
  * - 候選命盤（交接日當天時鐘調整）：1993-04-04、時辰不詳、America/New_York、男（合成，CODE-001）。
  * - 只知時辰、時辰內時鐘調整：2024-11-03 丑時、America/New_York、男（合成，CODE-001）。
  * - 年界差異（立春前、春節後）：2025-01-30 12:00、Asia/Taipei、男（spec US7 #9）。
+ * - 神煞擴充集：1984-09-17 12:00、Asia/Taipei、男（合成，spec US2 #15）。
  * - 隱私金絲雀：privacy.spec.ts 自訂的可辨識合成資料。
  *
  * 各測試檔註解中的「約定 §N」指 US5 頁面約定（文案、測試錨點與版面）的章節：
@@ -42,7 +43,6 @@ export interface BirthInput {
   /** 自行修改的經度；填好後仍選「不換成太陽時間」。 */
   longitude?: string;
   gender?: 'male' | 'female';
-  extendedShensha?: boolean;
   tongziSha?: boolean;
 }
 
@@ -62,6 +62,16 @@ export const CASE_US10: BirthInput = {
   day: '25',
   shichen: 'mao',
   place: '台中市',
+  gender: 'male',
+};
+
+/** 甲子 癸酉 甲寅 庚午：第十九輪新增的神煞成立九項（spec US2 #15）。 */
+export const CASE_US2_15: BirthInput = {
+  year: '1984',
+  month: '9',
+  day: '17',
+  time: '12:00',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -156,15 +166,14 @@ export async function choosePlace(page: Page, name: string): Promise<void> {
 
 /** 填對照選項內的欄位後收回；沒有要填的欄位就不展開。 */
 async function fillOptions(page: Page, input: BirthInput): Promise<void> {
-  const { longitude, extendedShensha, tongziSha } = input;
-  if (longitude === undefined && !extendedShensha && !tongziSha) return;
+  const { longitude, tongziSha } = input;
+  if (longitude === undefined && !tongziSha) return;
   await openComparisonOptions(page);
   if (longitude !== undefined) {
     await chooseOption(page, 'true_solar_time', 'on');
     await page.locator('#birth-longitude').fill(longitude);
     await chooseOption(page, 'true_solar_time', 'off');
   }
-  if (extendedShensha) await chooseOption(page, 'shensha_set', 'extended');
   if (tongziSha) {
     await openExpertSettings(page);
     await page.locator('#bazi-tongzi-sha').selectOption('on');

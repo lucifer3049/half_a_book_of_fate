@@ -90,7 +90,7 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await expect(page.getByTestId('option-skip').first()).toBeVisible();
     expect(await blockingViolations(page), '只展開對照選項').toEqual([]);
     await chooseOption(page, 'true_solar_time', 'on');
-    await chooseOption(page, 'shensha_set', 'extended');
+    await expect(optionRadio(page, 'shensha_set', 'extended')).toBeChecked();
     await openExpertSettings(page);
     await expect(page.locator('[data-testid="expert-settings"] select')).toHaveCount(13);
     expect(await blockingViolations(page), '兩層都展開').toEqual([]);

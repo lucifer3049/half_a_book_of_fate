@@ -1,6 +1,6 @@
 /**
  * 畫面內容掃描（tasks T122、T147、T161；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
- * 在空白表單、表單錯誤、完整命盤（核心集；多個流年）、擴充集＋童子煞命盤、
+ * 在空白表單、表單錯誤、完整命盤（預設的擴充集；多個流年，全部展開）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
  * 中性說明，神煞區塊沒有警示或恐慌性用語。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
@@ -10,6 +10,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_US10,
+  CASE_US2_15,
   CASE_YEAR_BOUNDARY,
   candidateChart,
   chartView,
@@ -86,6 +87,15 @@ async function expectNoCodes(page: Page, state: string): Promise<void> {
   expect(text.match(/[A-Za-z]+_\w+|\/[a-z]\w*/g) ?? [], `${state}：代碼`).toEqual([]);
 }
 
+/** FR-086：「自坐」只指四柱表那一列、它的說明與「土的長生」的補充，不用來稱呼神煞。 */
+async function expectNoShenshaSelfSeat(page: Page): Promise<void> {
+  const text = await screenText(page);
+  expect(text).toContain('落在本柱（不算命中）');
+  expect(text).not.toContain('神煞自坐');
+  const shensha = await page.locator('section[aria-labelledby="shensha-title"]').textContent();
+  expect(shensha).not.toContain('自坐');
+}
+
 async function expectNeutralShensha(shensha: Locator): Promise<void> {
   const entries = shensha.locator('[data-shensha-item], [data-shensha-flag]');
   const count = await entries.count();
@@ -118,7 +128,7 @@ test('US4 #4：空白表單與表單錯誤沒有禁用字串', async ({ page }) 
   await expectNoForbidden(page, '表單錯誤');
 });
 
-test('US4 #4：完整命盤（核心集、多個流年）沒有禁用字串，神煞皆附中性說明', async ({ page }) => {
+test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串，神煞皆附中性說明', async ({ page }) => {
   await openBaziPage(page);
   await fillBirthForm(page, CASE_18_1);
   await submitAndWaitForChart(page);
@@ -128,14 +138,45 @@ test('US4 #4：完整命盤（核心集、多個流年）沒有禁用字串，�
     await expect(liunianDetail(page)).toContainText(`${year} 年`);
     await expectNoForbidden(page, `流年 ${year}`);
   }
+  await expandAll(page);
+  await expectNoForbidden(page, '完整命盤（全部展開）');
+  await expectNoCodes(page, '完整命盤（全部展開）');
+  await expectNoShenshaSelfSeat(page);
   await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
+});
+
+test('US2 #15、US4 #11：第十九輪新增的神煞沒有禁用字串與恐慌性用語（T299；SC-021）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_US2_15);
+  await submitAndWaitForChart(page);
+  await expandAll(page);
+  const shensha = page.locator('section[aria-labelledby="shensha-title"]');
+  for (const name of [
+    '福星貴人',
+    '德秀貴人',
+    '飛刃',
+    '太極貴人',
+    '六甲空亡',
+    '紅艷煞',
+    '八專日',
+    '勾絞煞',
+    '六厄',
+  ]) {
+    await expect(shensha.getByText(name, { exact: true }).first()).toBeVisible();
+  }
+  await expectNoForbidden(page, 'US2 #15 命盤');
+  await expectNoCodes(page, 'US2 #15 命盤');
+  await expectNoShenshaSelfSeat(page);
+  await expectNeutralShensha(shensha);
 });
 
 test('US4 #11：擴充集＋童子煞命盤沒有禁用字串與恐慌性用語，每項神煞附中性說明', async ({
   page,
 }) => {
   await openBaziPage(page);
-  await fillBirthForm(page, { ...CASE_18_1, extendedShensha: true, tongziSha: true });
+  await fillBirthForm(page, { ...CASE_18_1, tongziSha: true });
   await submitAndWaitForChart(page);
   await expectNoForbidden(page, '擴充集命盤');
   await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
@@ -180,10 +221,12 @@ test('US7 #9、US9 #9：兩層對照選項與年界說明沒有禁用字串與�
   await submitAndWaitForChart(page);
   // 掃描含收合的兩層選項；先確認設定與說明都在畫面上，才不會空掃。
   await expect(page.locator('fieldset[data-setting]')).toHaveCount(4);
-  // 中午 12 點出生：「時柱的天干怎麼推」不顯示。其餘 12 項在神煞選「多列一些」時都在。
+  // 中午 12 點出生：「時柱的天干怎麼推」不顯示。其餘 12 項在神煞選「多列一些」（預設）時都在。
   const selects = page.locator('[data-testid="expert-settings"] select');
-  await expect(selects).toHaveCount(9);
+  await expect(selects).toHaveCount(12);
   await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'core');
+  await expect(selects).toHaveCount(9);
   await chooseOption(page, 'shensha_set', 'extended');
   await expect(selects).toHaveCount(12);
   await expect(page.getByTestId('year-boundary')).toContainText('紫微斗數');

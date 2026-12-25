@@ -62,8 +62,8 @@ const SHENSHA_QUESTION = {
   title: '神煞要列多少？',
   why: '神煞是傳統的象徵標記，例如桃花、驛馬。只是多列或少列，不影響命盤其他部分。',
   options: [
-    { value: 'core', label: '列常用的', note: '20 種' },
-    { value: 'extended', label: '多列一些', note: '加上較少見的，例如學堂、流霞' },
+    { value: 'extended', label: '多列一些', note: '常用的，加上較少見的，例如學堂、德秀' },
+    { value: 'core', label: '只列常用的', note: '20 種' },
   ],
 } as const;
 

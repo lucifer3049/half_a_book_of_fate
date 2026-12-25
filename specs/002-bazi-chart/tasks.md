@@ -2905,11 +2905,11 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 **Goal**: 展開四柱表細項看得到柱空亡，名稱不混淆，預設多列神煞。
 **Independent Test**: T298、T299 全綠。
 
-- [ ] T297 以 `gen:api` 重新產生 `frontend/src/api/schema.gen.ts`，確認與契約沒有漂移（頁面 fixture 已於 T295a 更新）。〔R-18；SC-015〕
+- [x] T297 以 `gen:api` 重新產生 `frontend/src/api/schema.gen.ts`，確認與契約沒有漂移（頁面 fixture 已於 T295a 更新）。〔R-18；SC-015〕
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T298 [P] [US4] 元件測試（`frontend/tests/component/`）：
+- [x] T298 [P] [US4] 元件測試（`frontend/tests/component/`）：
   - `PillarsTable.spec.ts`：列的次序與名稱、細項預設收合、落空亡與柱空亡的值、大運與流年欄為「—」、缺柱合併格、日主不可判定時照常顯示、名詞說明的詞條次序與文字（自坐不另立詞條）、「落在本柱（不算命中）」。
   - `Undetermined.spec.ts`：列名「空亡」改為「落空亡」、列清單改為十列；「—」的例外只含落空亡與神煞，自坐與柱空亡不得為「—」。
   - **計入自坐**（§18.1，`PillarsTable.spec.ts`、`ShenshaList.spec.ts`）：將星、華蓋列為命中，表下那一行與旗標區都不渲染，全頁沒有「不算命中」「未計為命中」；命中列註「落在本柱」。另測只有部分旗標有對應命中的複本，其餘旗標照列（FR-086；US7 #3）。
@@ -2919,12 +2919,12 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - `ChartView.spec.ts`、`CandidateCharts.spec.ts`、`VersionSummary.spec.ts`、`requirements-map.spec.ts`：新列、版本與 FR-085～FR-087 的對照；`VersionSummary.spec.ts` 核對「神煞落在本柱：排除基準柱，另外標示」、「計入命中」與「神煞集合：擴充集」。
   - `TrueSolarComparison.spec.ts` 等以選 `extended` 代表「改了一項設定」的測試：改選 `core`，請求數與其餘斷言保留。
   - 〔FR-055、FR-058、FR-065、FR-074、FR-077、FR-086；US4 #1、#11、#12；SC-015、SC-021〕
-- [ ] T299 [P] [US4] E2E（`frontend/tests/e2e/`）：`responsive.spec.ts` 以 §18.1 開童子煞（單格最多：日柱 10 筆）與 US2 #15 兩張命盤展開細項後檢查 360 px 與 1280 px，既有的 320 px 檢查保留；`simplified.spec.ts`、`flows.spec.ts`、`a11y.spec.ts`、`content-scan.spec.ts` 更新預設與名稱，內容掃描在預設設定、全部展開後執行；`content.spec.ts`、`support.ts` 有用到神煞集合或「神煞自坐」處一併更新；`leave-by-click.spec.ts` 中以點選 `extended` 代表「改了後面的題目」的測試改點 `core`，勾選、送出內容與請求數的斷言保留。`MUST NOT` 只放寬斷言，因為 `extended` 成為預設後，點它不會送出請求。〔FR-086；SC-016～SC-018、SC-020、SC-021、SC-031〕
-- [ ] T300 確認 Red：執行 T298、T299，記錄失敗數與原因。⛔
+- [x] T299 [P] [US4] E2E（`frontend/tests/e2e/`）：`responsive.spec.ts` 以 §18.1 開童子煞（單格最多：日柱 10 筆）與 US2 #15 兩張命盤展開細項後檢查 360 px 與 1280 px，既有的 320 px 檢查保留；`simplified.spec.ts`、`flows.spec.ts`、`a11y.spec.ts`、`content-scan.spec.ts` 更新預設與名稱，內容掃描在預設設定、全部展開後執行；`content.spec.ts`、`support.ts` 有用到神煞集合或「神煞自坐」處一併更新；`leave-by-click.spec.ts` 中以點選 `extended` 代表「改了後面的題目」的測試改點 `core`，勾選、送出內容與請求數的斷言保留。`MUST NOT` 只放寬斷言，因為 `extended` 成為預設後，點它不會送出請求。〔FR-086；SC-016～SC-018、SC-020、SC-021、SC-031〕
+- [x] T300 確認 Red：執行 T298、T299，記錄失敗數與原因。⛔
 
 ### 實作
 
-- [ ] T301 [US4] 改 `PillarsTable.vue`、`ShenshaList.vue`、`ComparisonOptions.vue`、`ExpertSettings.vue`、`PartialNotice` 相關文案、`schoolSettings.ts`、`stores/chart.ts`、`labels/codes.ts`、`requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green 與既有斷言的修改。〔FR-055、FR-065、FR-077、FR-086〕
+- [x] T301 [US4] 改 `PillarsTable.vue`、`ShenshaList.vue`、`ComparisonOptions.vue`、`ExpertSettings.vue`、`PartialNotice` 相關文案、`schoolSettings.ts`、`stores/chart.ts`、`labels/codes.ts`、`requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green 與既有斷言的修改。〔FR-055、FR-065、FR-077、FR-086〕
 
 ## Phase 25：驗證與合併關卡（第十九輪）
 
@@ -3013,3 +3013,34 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - `test_settings_domain.py`、`test_settings_tables.py`、`test_codes.py` 不必修改：前兩個不測神煞集，後者直接和契約比對。
 - **T296 後端 Green（2026-12-25）**：`pytest`（不含 perf、exhaustive）7830 passed、1 skipped、7 deselected；`ruff check`、`ruff format --check`、`pyright` 皆通過。
   - SC-011：冷快取 p95 576 ms、熱快取 p95 416 ms（各 1,000 筆），`tests/perf` 5 passed。回應 182～456 KiB，未壓縮。
+- **T297（2026-12-25）**：`gen:api` 重新產生型別，差異只有第十九輪的欄位與代碼；實作後再產生一次，沒有漂移。
+- **T298～T300 Red（2026-12-25）**：產品程式只更新了產生的型別，其餘未改。
+  - 元件測試：1,346 項中 109 項失敗、1,237 項通過，15 檔有失敗。原因是新列、改名、十項標籤與新預設都還不存在；其中 2 項是找不到「落空亡」列而讀到 `undefined`。沒有匯入錯誤。
+  - E2E：144 項中 24 項失敗、120 項通過。原因是預設仍為核心集（`extended` 沒有勾選、點 `core` 不送出請求、少三個條件選項）與新列名、新文字不存在。
+- **T301 Green（2026-12-25）**：元件測試 1,346 passed（41 檔）；E2E 144 passed；`typecheck`、`build` 通過。`lint` 與 `format:check` 的結果見 `verification-report.md` 第 15 節。
+  - 落在本柱的篩選放在新檔 `components/bazi/shenshaSelfSeat.ts`，四柱表與神煞清單共用，不讀設定。`PartialNotice` 本身不必修改，文字由神煞清單提供。
+  - 第一次 E2E 有 5 項失敗，都已處理：
+    - 4 項是真的版面問題：「落空亡」「柱空亡」在 360 px 與並排候選命盤的列名格放不下，壓到年柱。改為只在「空亡」之前換行。測試沒有修改。
+    - 1 項是 Red 時漏改的斷言（`flows.spec.ts` US4 #1，列在下表）。它在 Red 時因較早的斷言先失敗，所以沒有露出。
+- **既有斷言修改（第十九輪頁面，全部）**：依據為 FR-020、FR-040～FR-042、FR-055、FR-085～FR-087、`contracts/ui-content.md` §8 與 T298、T299。
+
+  | 檔案 | 修改 |
+  |---|---|
+  | `component/PillarsTable` | 「空亡」列改「落空亡」，列清單加「柱空亡」；細項由五列改六列；§18.1 開童子煞的神煞格加福星、德秀；「神煞自坐…」改「落在本柱…」；只驗核心集的測試改讀核心集 fixture，斷言保留 |
+  | `component/Undetermined` | 列名與列清單同上，合併格 9 列改 10 列 |
+  | `component/PartialNotice` | 列名；「神煞自坐旗標」空清單文字改「落在本柱的神煞」；擴充集空清單改在複本移除擴充命中後斷言 |
+  | `component/ShenshaList` | 自坐文字改「落在本柱」；擴充命中 7 筆改 12 筆；核心集測試改讀核心集 fixture；同樣式測試由 1 份 fixture 擴為 3 份，斷言保留 |
+  | `component/VersionSummary` | 版本 `1.2.0`→`1.3.0`、`2.6.0`→`2.7.0`、預設設定摘要值、神煞集合「擴充集」、「神煞落在本柱：排除基準柱，另外標示」 |
+  | `component/labels` | `ShenshaCode` 30 項改 40 項 |
+  | `component/ChartView` | 名詞說明詞條加「落空亡」「柱空亡」 |
+  | `component/ComparisonOptions` | 第四題次序、文字與預設；代表「改了一項」的選項由 `extended` 改 `core`，項數與請求數不變 |
+  | `component/ExpertSettings` | 四個小字與「算（計入命中）」；預設即顯示 13 項，選 `core` 後 10 項 |
+  | `component/SettingsSwitch` | 改選 `core`；童子煞測試少一步（預設已是擴充集，點了不送請求），請求序號 2 改 1 |
+  | `component/BirthForm`、`stores`、`TrueSolarComparison` | 預設 `core` 改 `extended`；代表「改了一項」的選項改 `core` |
+  | `e2e/flows` | 列名；US4 #1 的神煞由「全部恰為核心 8 項」改為「核心組恰為 8 項、擴充組恰為 6 項」；US4 #11 加福星、德秀 |
+  | `e2e/content` | 列名；改選 `core`，摘要文字「擴充集」改「核心集」 |
+  | `e2e/content-scan` | 選單數 9 改為預設 12、選 `core` 後 9、改回後 12 |
+  | `e2e/simplified`、`leave-by-click` | 改選 `core`；勾選、送出內容與請求數的斷言保留 |
+  | `e2e/a11y`、`responsive` | 點選 `extended` 改為斷言它已勾選；檢查項目不變，`responsive` 另加兩張命盤 |
+  | `requirements-map.ts` | 兩個項目的說明加新列名與 FR-085～FR-087 |
+- **T302 走查部分（2026-12-25）**：quickstart §5.8 八步在 360 px 與 1280 px 各走一次，全部符合，並看過截圖，見 `verification-report.md` 第 15 節。**獨立審查尚未執行**，所以 T302 不勾選。

@@ -2,30 +2,34 @@
  * Component tests for ShenshaList (tasks T115; FR-058, FR-064, FR-065; SC-015, SC-021; US2 #1, #9-#10; US4 #11).
  *
  * Test data provenance:
- * - bazi-18-1-default.json: BaZi material v2.4.6 §18.1 core set (12 hit entries across 8 shensha + 2 self-seat flags).
- * - bazi-18-1-extended-tongzi.json: BaZi material v2.4.6 §18.1 extended set + tongzi_sha (12 core + 7 extended hits).
+ * - bazi-us2-1-core-shensha.json: BaZi material §18.1 core set (12 hit entries across 8 shensha + 2 self-seat flags).
+ * - bazi-18-1-extended-tongzi.json: BaZi material v2.7.0 §18.1 extended set + tongzi_sha (12 core + 12 extended
+ *   hits; US2 #9, #10).
+ * - bazi-us7-3-self-seat-include.json: the same chart with self-seated shensha counted as hits (US7 #3).
+ * - bazi-us2-15-extended-shensha.json, bazi-us2-16-tianguan.json: synthetic charts of US2 #15 and #16.
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import ShenshaList from '../../src/components/bazi/ShenshaList.vue';
-import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import extendedFixtureJson from '../fixtures/bazi-18-1-extended-tongzi.json';
+import coreFixtureJson from '../fixtures/bazi-us2-1-core-shensha.json';
+import { loadFixture, squash } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 
-const defaultFixture = defaultFixtureJson as unknown as BaziChartResponse;
-const defaultChart = defaultFixture.chart!;
+const coreFixture = coreFixtureJson as unknown as BaziChartResponse;
+const coreChart = coreFixture.chart!;
 const extendedFixture = extendedFixtureJson as unknown as BaziChartResponse;
 const extendedChart = extendedFixture.chart!;
 
 const NEUTRAL_NOTE = '傳統象徵說法，僅供文化參考';
 
 describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
-  it('renders core shensha hits with source groups, day-stem hit, neutral notes, and separate self-seat flags on §18.1 default fixture', () => {
+  it('renders core shensha hits with source groups, day-stem hit, neutral notes, and separate self-seat flags on the §18.1 core fixture', () => {
     const wrapper = mount(ShenshaList, {
       props: {
-        shensha: defaultChart.shensha,
+        shensha: coreChart.shensha,
       },
     });
 
@@ -74,8 +78,8 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     // Self-seat flags are clearly separated from hits and marked as non-hit flags
     const selfSeatSection = wrapper.find('[data-shensha-self-seat]');
     expect(selfSeatSection.exists()).toBe(true);
-    expect(selfSeatSection.text()).toContain('神煞自坐旗標');
-    expect(selfSeatSection.text()).toContain('非命中');
+    expect(selfSeatSection.text()).toContain('落在本柱');
+    expect(selfSeatSection.text()).toContain('不算命中');
 
     const flagItems = selfSeatSection.findAll('[data-shensha-flag]');
     expect(flagItems).toHaveLength(2);
@@ -109,10 +113,10 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     const coreItems = coreGroup.findAll('[data-shensha-item]');
     const extendedItems = extendedGroup.findAll('[data-shensha-item]');
     expect(coreItems).toHaveLength(12);
-    expect(extendedItems).toHaveLength(7);
+    expect(extendedItems).toHaveLength(12);
 
     const extendedText = extendedGroup.text();
-    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '童子煞']) {
+    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人', '童子煞']) {
       expect(extendedText).toContain(name);
     }
 
@@ -137,91 +141,96 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     expect(tongziDay.text()).toContain('以年柱納音查');
   });
 
-  it('renders extended items with identical classes, computed color, fontWeight, and no warning icons or alert colors (T115 / SC-021)', () => {
-    const wrapper = mount(ShenshaList, {
-      props: {
-        shensha: extendedChart.shensha,
-      },
-      attachTo: document.body,
-    });
+  it.each(['bazi-18-1-extended-tongzi', 'bazi-us2-15-extended-shensha', 'bazi-us2-16-tianguan'])(
+    'renders extended items of %s with identical classes, computed color, fontWeight, and no warning icons or alert colors (T115 / SC-021)',
+    (fixture) => {
+      const wrapper = mount(ShenshaList, {
+        props: {
+          shensha: loadFixture(fixture).chart!.shensha,
+        },
+        attachTo: document.body,
+      });
 
-    try {
-      const coreItems = wrapper.findAll('[data-shensha-group="core"] [data-shensha-item]');
-      const extendedItems = wrapper.findAll('[data-shensha-group="extended"] [data-shensha-item]');
-      expect(coreItems.length).toBeGreaterThan(0);
-      expect(extendedItems.length).toBeGreaterThan(0);
-
-      const coreRef = coreItems[0]!;
-      const coreRefClasses = [...coreRef.classes()].sort();
-      const coreRefStyle = window.getComputedStyle(coreRef.element);
-
-      const coreTitle = coreRef.find('[data-shensha-name]');
-      const coreNote = coreRef.find('[data-shensha-note]');
-      expect(coreTitle.exists()).toBe(true);
-      expect(coreNote.exists()).toBe(true);
-      const coreTitleClasses = [...coreTitle.classes()].sort();
-      const coreTitleStyle = window.getComputedStyle(coreTitle.element);
-      const coreNoteStyle = window.getComputedStyle(coreNote.element);
-
-      for (const extItem of extendedItems) {
-        // Identical class list
-        expect([...extItem.classes()].sort()).toEqual(coreRefClasses);
-
-        // Identical computed visual styles on card/row
-        const extStyle = window.getComputedStyle(extItem.element);
-        expect(extStyle.color).toBe(coreRefStyle.color);
-        expect(extStyle.backgroundColor).toBe(coreRefStyle.backgroundColor);
-        expect(extStyle.borderColor).toBe(coreRefStyle.borderColor);
-        expect(extStyle.fontWeight).toBe(coreRefStyle.fontWeight);
-
-        // Identical computed visual styles on name & neutral note
-        const extTitle = extItem.find('[data-shensha-name]');
-        const extNote = extItem.find('[data-shensha-note]');
-        expect([...extTitle.classes()].sort()).toEqual(coreTitleClasses);
-
-        const extTitleStyle = window.getComputedStyle(extTitle.element);
-        expect(extTitleStyle.color).toBe(coreTitleStyle.color);
-        expect(extTitleStyle.fontWeight).toBe(coreTitleStyle.fontWeight);
-
-        const extNoteStyle = window.getComputedStyle(extNote.element);
-        expect(extNoteStyle.color).toBe(coreNoteStyle.color);
-        expect(extNoteStyle.fontWeight).toBe(coreNoteStyle.fontWeight);
-
-        // Same icon count (zero icons)
-        expect(extItem.findAll('svg, img, [role="img"]').length).toBe(
-          coreRef.findAll('svg, img, [role="img"]').length,
+      try {
+        const coreItems = wrapper.findAll('[data-shensha-group="core"] [data-shensha-item]');
+        const extendedItems = wrapper.findAll(
+          '[data-shensha-group="extended"] [data-shensha-item]',
         );
-      }
+        expect(coreItems.length).toBeGreaterThan(0);
+        expect(extendedItems.length).toBeGreaterThan(0);
 
-      // No warning/alert icons, warning classes, or alarmist text anywhere in ShenshaList
-      expect(wrapper.findAll('svg, img, [role="img"]')).toHaveLength(0);
-      expect(
-        wrapper.findAll(
-          '[class*="warn"], [class*="danger"], [class*="alert"], [class*="error"], [data-warning]',
-        ),
-      ).toHaveLength(0);
+        const coreRef = coreItems[0]!;
+        const coreRefClasses = [...coreRef.classes()].sort();
+        const coreRefStyle = window.getComputedStyle(coreRef.element);
 
-      const fullText = wrapper.text();
-      for (const warningSymbol of ['⚠', '❗', '🚨', '❌']) {
-        expect(fullText).not.toContain(warningSymbol);
+        const coreTitle = coreRef.find('[data-shensha-name]');
+        const coreNote = coreRef.find('[data-shensha-note]');
+        expect(coreTitle.exists()).toBe(true);
+        expect(coreNote.exists()).toBe(true);
+        const coreTitleClasses = [...coreTitle.classes()].sort();
+        const coreTitleStyle = window.getComputedStyle(coreTitle.element);
+        const coreNoteStyle = window.getComputedStyle(coreNote.element);
+
+        for (const extItem of extendedItems) {
+          // Identical class list
+          expect([...extItem.classes()].sort()).toEqual(coreRefClasses);
+
+          // Identical computed visual styles on card/row
+          const extStyle = window.getComputedStyle(extItem.element);
+          expect(extStyle.color).toBe(coreRefStyle.color);
+          expect(extStyle.backgroundColor).toBe(coreRefStyle.backgroundColor);
+          expect(extStyle.borderColor).toBe(coreRefStyle.borderColor);
+          expect(extStyle.fontWeight).toBe(coreRefStyle.fontWeight);
+
+          // Identical computed visual styles on name & neutral note
+          const extTitle = extItem.find('[data-shensha-name]');
+          const extNote = extItem.find('[data-shensha-note]');
+          expect([...extTitle.classes()].sort()).toEqual(coreTitleClasses);
+
+          const extTitleStyle = window.getComputedStyle(extTitle.element);
+          expect(extTitleStyle.color).toBe(coreTitleStyle.color);
+          expect(extTitleStyle.fontWeight).toBe(coreTitleStyle.fontWeight);
+
+          const extNoteStyle = window.getComputedStyle(extNote.element);
+          expect(extNoteStyle.color).toBe(coreNoteStyle.color);
+          expect(extNoteStyle.fontWeight).toBe(coreNoteStyle.fontWeight);
+
+          // Same icon count (zero icons)
+          expect(extItem.findAll('svg, img, [role="img"]').length).toBe(
+            coreRef.findAll('svg, img, [role="img"]').length,
+          );
+        }
+
+        // No warning/alert icons, warning classes, or alarmist text anywhere in ShenshaList
+        expect(wrapper.findAll('svg, img, [role="img"]')).toHaveLength(0);
+        expect(
+          wrapper.findAll(
+            '[class*="warn"], [class*="danger"], [class*="alert"], [class*="error"], [data-warning]',
+          ),
+        ).toHaveLength(0);
+
+        const fullText = wrapper.text();
+        for (const warningSymbol of ['⚠', '❗', '🚨', '❌']) {
+          expect(fullText).not.toContain(warningSymbol);
+        }
+        for (const forbidden of [
+          '凶',
+          '災',
+          '血光',
+          '危險',
+          '小心',
+          '厄運',
+          '吉凶',
+          '用神',
+          '喜忌',
+        ]) {
+          expect(fullText).not.toContain(forbidden);
+        }
+      } finally {
+        wrapper.unmount();
       }
-      for (const forbidden of [
-        '凶',
-        '災',
-        '血光',
-        '危險',
-        '小心',
-        '厄運',
-        '吉凶',
-        '用神',
-        '喜忌',
-      ]) {
-        expect(fullText).not.toContain(forbidden);
-      }
-    } finally {
-      wrapper.unmount();
-    }
-  });
+    },
+  );
 
   it('displays year_day_both, is_self_seat, and version-difference note codes neutrally', () => {
     const syntheticShensha: components['schemas']['ShenshaResult'] = {
@@ -274,15 +283,111 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
 
     const text = wrapper.text();
     expect(text).toContain('年日同見');
-    expect(text).toContain('神煞自坐');
+    expect(text).toContain('落在本柱');
     expect(text).toContain('辛日採卯，四庫本作寅（版本差異）');
   });
 
-  it('writes 神煞自坐 everywhere, so it is not mistaken for the 自坐 row (T272; FR-080)', () => {
-    const wrapper = mount(ShenshaList, { props: { shensha: defaultFixture.chart!.shensha } });
-    const plain = wrapper.text().replaceAll('神煞自坐', '');
-    expect(wrapper.text()).toContain('神煞自坐旗標（非命中）');
-    expect(wrapper.text()).toContain('神煞自坐旗標（未計為命中）');
-    expect(plain).not.toContain('自坐');
+  it('writes 落在本柱 everywhere, so it is not mistaken for the 自坐 row (T272, T298; FR-080, FR-086)', () => {
+    const wrapper = mount(ShenshaList, { props: { shensha: coreChart.shensha } });
+    const section = wrapper.find('[data-shensha-self-seat]');
+    expect(section.find('h3').text()).toBe('落在本柱（不算命中）');
+    const flags = section.findAll('[data-shensha-flag]');
+    expect(flags).toHaveLength(2);
+    for (const flag of flags) expect(flag.text()).toContain('落在本柱（未計為命中）');
+    expect(wrapper.text()).not.toContain('自坐');
+  });
+});
+
+describe('落在本柱 (T298 / FR-086; US7 #3; ui-content §8)', () => {
+  type ShenshaResult = components['schemas']['ShenshaResult'];
+
+  function mountIncluded(edit?: (shensha: ShenshaResult) => void) {
+    const { shensha } = loadFixture('bazi-us7-3-self-seat-include').chart!;
+    edit?.(shensha);
+    return mount(ShenshaList, { props: { shensha } });
+  }
+
+  function flagTexts(wrapper: ReturnType<typeof mountIncluded>): string[] {
+    return wrapper.findAll('[data-shensha-flag] .shensha-head').map((head) => squash(head.text()));
+  }
+
+  it('marks counted hits and drops the flag section when every flag is counted', () => {
+    const wrapper = mountIncluded();
+    const marked = wrapper
+      .findAll('[data-shensha-item]')
+      .filter((item) => item.text().includes('落在本柱'));
+    expect(marked.map((item) => squash(item.find('.shensha-head').text()))).toEqual([
+      '華蓋日柱',
+      '將星年柱',
+    ]);
+    expect(wrapper.find('[data-shensha-self-seat]').exists()).toBe(false);
+    for (const text of ['不算命中', '未計為命中', '無落在本柱的神煞', '自坐']) {
+      expect(wrapper.text()).not.toContain(text);
+    }
+  });
+
+  it('lists only the flags that have no matching hit', () => {
+    const wrapper = mountIncluded((shensha) => {
+      shensha.hits = shensha.hits.filter((hit) => hit.code !== 'huagai');
+    });
+    expect(flagTexts(wrapper)).toEqual(['華蓋日柱']);
+  });
+
+  it('writes the empty text when the backend sent no flag', () => {
+    const wrapper = mountIncluded((shensha) => {
+      shensha.self_seat_flags = [];
+    });
+    expect(wrapper.find('[data-shensha-self-seat] .empty-note').text()).toBe('無落在本柱的神煞');
+  });
+});
+
+describe('the ten shensha of round 19 (T298 / FR-065, FR-087; US2 #15, #16)', () => {
+  /** Name, pillar and lookup details of the extended items called `name`. */
+  function itemsOf(fixture: string, name: string): string[] {
+    const { shensha } = loadFixture(fixture).chart!;
+    return mount(ShenshaList, { props: { shensha } })
+      .findAll('[data-shensha-group="extended"] [data-shensha-item]')
+      .filter((item) => item.find('[data-shensha-name]').text() === name)
+      .map((item) => squash(item.text()).replace('傳統象徵說法，僅供文化參考', ''));
+  }
+
+  const BOTH_STEMS = '以年干查、以日干查年日同見';
+
+  it.each([
+    ['福星貴人', [`福星貴人年柱${BOTH_STEMS}`, `福星貴人日柱${BOTH_STEMS}`]],
+    ['德秀貴人', ['德秀貴人時柱以月支查']],
+    ['飛刃', ['飛刃月柱以日干查']],
+    ['太極貴人', [`太極貴人年柱${BOTH_STEMS}`, `太極貴人時柱${BOTH_STEMS}`]],
+    ['六甲空亡', ['六甲空亡年柱看日柱']],
+    ['紅艷煞', ['紅艷煞時柱以日干查']],
+    ['八專日', ['八專日日柱看日柱']],
+    ['勾絞煞', ['勾絞煞月柱以年支查']],
+    ['六厄', ['六厄月柱以日支查日支組']],
+  ])('%s on 甲子 癸酉 甲寅 庚午', (name, expected) => {
+    expect(itemsOf('bazi-us2-15-extended-shensha', name)).toEqual(expected);
+  });
+
+  it('天官貴人 on 甲子 癸酉 甲寅 辛未 carries the note on its table', () => {
+    expect(itemsOf('bazi-us2-16-tianguan', '天官貴人')).toEqual([
+      `天官貴人時柱${BOTH_STEMS}依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。`,
+    ]);
+  });
+
+  it('names a single stem as its source group', () => {
+    // 1988-04-25: 戊 finds 辰、戌、丑、未; the day stem 庚 finds 寅、亥.
+    expect(itemsOf('bazi-us8-1-auxiliary-p1', '太極貴人')).toEqual([
+      '太極貴人年柱以年干查年干組',
+      '太極貴人月柱以年干查年干組',
+      '太極貴人日柱以年干查年干組',
+    ]);
+  });
+
+  it('names the day stem group', () => {
+    const { shensha } = loadFixture('bazi-us8-1-auxiliary-p1').chart!;
+    const hit = shensha.hits.find((item) => item.code === 'taiji_guiren')!;
+    Object.assign(hit, { basis: 'day_stem', basis_position: 'day', grounds: [] });
+    hit.source_groups = ['day_stem_group'];
+    const text = squash(mount(ShenshaList, { props: { shensha } }).text());
+    expect(text).toContain('太極貴人年柱以日干查日干組');
   });
 });
