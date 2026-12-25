@@ -4,7 +4,7 @@
 
 本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
 
-依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.5.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，其餘與 2.4.6 相同）。
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.7.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，其餘與 2.4.6 相同）。
 
 ## 0. 通用約定
 
@@ -174,13 +174,25 @@
 | `diaoke` | 弔客 | extended | `year_branch` | 同上 | 依表不可能 |
 | `pima` | 披麻 | extended | `year_branch` | 同上 | 依表不可能 |
 | `tongzi_sha` | 童子煞 | extended | `month_season`＋`year_nayin`（兩依據） | 日支、時支 | — |
+| `fuxing_guiren` | 福星貴人 | extended | `year_stem`＋`day_stem` | 四柱地支（含年支、日支） | — |
+| `dexiu_guiren` | 德秀貴人 | extended | `month_branch` | 四柱天干（含月干、日干） | — |
+| `feiren` | 飛刃 | extended | `day_stem` | 四柱地支；目標為 `yangren_method` 所得羊刃支的六沖支 | — |
+| `taiji_guiren` | 太極貴人 | extended | `year_stem`＋`day_stem` | 四柱地支（含年支、日支） | — |
+| `liujia_kongwang` | 六甲空亡 | extended | `day_pillar` | 取自 `VoidResult.day_xun.hit_positions` | 不可能（日支不在日柱旬空） |
+| `hongyan_sha` | 紅艷煞 | extended | `day_stem` | 四柱地支（含日支） | — |
+| `tianguan_guiren` | 天官貴人 | extended | `year_stem`＋`day_stem` | 四柱地支（含年支、日支） | — |
+| `bazhuan_ri` | 八專日 | extended | `day_pillar` | 只看日柱 | — |
+| `goujiao_sha` | 勾絞煞 | extended | `year_branch` | 年柱以外三柱地支 | 依表不可能 |
+| `liue` | 六厄 | extended | `year_branch`／`day_branch`（三合系） | 其餘三柱地支 | 依表不可能 |
 
-- 空亡（`void`，素材 §17.2）以 §2.11 `VoidResult` 輸出，不放入神煞命中清單。
+- 後十項為第十九輪新增（FR-087），附加在列舉最後，既有代碼的次序不動。查表值見 spec FR-087 與素材 §11.4。
+- 空亡（`void`，素材 §17.2）以 §2.11 `VoidResult` 輸出。第十九輪起，擴充集另以 `liujia_kongwang` 在日柱旬空落入的每一柱各列一筆命中；它由 `VoidResult` 轉出，不是另一套計算：`build_shensha` 以同一組四柱呼叫既有的 `build_void`，取 `day_xun`，函式簽章不變。年柱旬空不列入命中清單。
+- 勾絞煞不輸出「勾」「絞」之分：那取決於性別，而性別只能影響大運方向（FR-048）。
 - `ShenshaSet`：`core`、`extended`。
-- `ShenshaBasis`：`day_stem`、`year_branch`、`day_branch`、`month_branch`、`day_pillar`、`year_nayin`、`month_season`。
-- `SourceGroup`（三合系來源組）：`year_branch_group`、`day_branch_group`；同柱同神煞被兩組查到時合併一筆、`source_groups` 兩個都列且 `year_day_both = true`（「年日同見」）。
+- `ShenshaBasis`：`day_stem`、`year_branch`、`day_branch`、`month_branch`、`day_pillar`、`year_nayin`、`month_season`、`year_stem`（第十九輪）。
+- `SourceGroup`（來源組）：三合系 `year_branch_group`、`day_branch_group`；年干與日干並取的福星、太極、天官貴人用 `year_stem_group`、`day_stem_group`（第十九輪），固定兩組都查，不受 `sanhe_shensha_basis` 影響。同柱同神煞被兩組查到時合併一筆、`source_groups` 兩個都列且 `year_day_both = true`（「年日同見」）。
 - `ShenshaMethodVersion`（查法版本）：學堂與詞館 `ziping`、`whole_pillar`、`nayin`；血刃 `month_branch_common`、`year_branch_xingxue`。
-- `ShenshaNoteCode`（口徑註記）：`LIUXIA_XIN_SIKU_YIN`（辛採卯，四庫本作寅）、`XUEREN_QIANJIN_BLOOD_TABOO`（源《千金要方》血忌表）、`XUEREN_XINGXUE_DAQUAN_VOL3`（出《星學大成》卷三；查其餘三柱為實作口徑，原書論行限）、`PIMA_NO_CLASSICAL_SOURCE`（未見古籍出處）、`TONGZI_FOLK_NO_CLASSICAL_SOURCE`（民間說法、無古籍依據）。
+- `ShenshaNoteCode`（口徑註記）：`LIUXIA_XIN_SIKU_YIN`（辛採卯，四庫本作寅）、`XUEREN_QIANJIN_BLOOD_TABOO`（源《千金要方》血忌表）、`XUEREN_XINGXUE_DAQUAN_VOL3`（出《星學大成》卷三；查其餘三柱為實作口徑，原書論行限）、`PIMA_NO_CLASSICAL_SOURCE`（未見古籍出處）、`TONGZI_FOLK_NO_CLASSICAL_SOURCE`（民間說法、無古籍依據）；第十九輪新增 `FUXING_MAO_COMMON_TABLE`（乙、癸查得卯：歌訣只有丑，卯為通行表所加）、`HONGYAN_YI_ALT_SHEN`（乙日：另有一說為申）、`TIANGUAN_COMMON_TABLE`（通行表，丁以後查無古籍列表；庚另有丑的寫法）。
 - 神煞與自坐旗標 `MUST NOT` 帶吉凶、強弱、喜忌或吉煞／凶煞分類（FR-024、SC-021）。
 
 ### 1.9 格局名稱 `GejuName`（素材 §14.1、§14.2；FR-025、FR-026）
@@ -295,14 +307,14 @@
 | 名稱 | 允許值（預設在前） | 中文 | 作用條件 |
 |---|---|---|---|
 | `earth_growth` | `fire_earth`、`water_earth` | 土的長生：火土同宮／水土同宮 | 恆作用（只影響長生欄位） |
-| `yangren_method` | `lu_next`、`diwang`、`yang_stem_only` | 羊刃取法（神煞標籤）：祿前一位／帝旺說／僅陽干 | 恆作用；不影響月刃格與閘門 |
+| `yangren_method` | `lu_next`、`diwang`、`yang_stem_only` | 羊刃取法（神煞標籤）：祿前一位／帝旺說／僅陽干。擴充集的飛刃隨之取六沖支 | 恆作用；不影響月刃格與閘門 |
 | `hidden_stem_order` | `software`、`book` | 藏干順序：巳丙庚戊／巳丙戊庚 | 恆作用 |
 | `shensha_self_seat` | `exclude_with_flag`、`include` | 神煞自坐：排除基準柱＋自坐旗標／計入自坐 | 恆作用 |
-| `sanhe_shensha_basis` | `year_and_day`、`year_only`、`day_only` | 三合系神煞基準 | 恆作用 |
+| `sanhe_shensha_basis` | `year_and_day`、`year_only`、`day_only` | 三合系神煞基準；也適用擴充集的六厄 | 恆作用 |
 | `wu_wei_combination` | `earth`、`fire` | 午未合化：化土／化火（只影響化五行候選標籤） | 恆作用 |
 | `qiyun_conversion` | `minute`、`shichen` | 起運折算法：分鐘法／時辰法 | 恆作用 |
 | `qiyun_display` | `exact_with_virtual_age`、`with_whole_year_shorthand` | 起運顯示：精確實歲＋虛歲區間／另附整歲簡法標籤 | 恆作用（只影響標籤） |
-| `shensha_set` | `core`、`extended` | 神煞集合 | 恆作用 |
+| `shensha_set` | `extended`、`core` | 神煞集合（第十九輪起預設 `extended`，之前為 `core`） | 恆作用 |
 | `xuetang_method` | `ziping`、`whole_pillar`、`nayin` | 學堂查法（詞館配對：子平本→整柱本、整柱本→整柱本、納音本→納音本） | 只在 `extended` |
 | `tongzi_sha` | `off`、`on` | 童子煞開關 | 只在 `extended` |
 | `xueren_method` | `month_branch_common`、`year_branch_xingxue` | 血刃查法：月支通行版／年支版（《星學大成》卷三） | 只在 `extended` |
@@ -357,9 +369,9 @@
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
-| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`） | FR-042 |
+| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`） | FR-042 |
 | `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
-| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`） | FR-041 |
+| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
 | `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |
@@ -426,6 +438,9 @@
 | `own_growth_stage` | `GrowthStage` | 否 | 自坐：本柱天干對本柱地支的十二長生，依 `earth_growth`（第十八輪，FR-080）。不依賴日主。證據即本柱 `ganzhi` 與 `settings_applied.earth_growth`，不另附物件。與神煞的 `SelfSeatFlag` 無關 |
 | `nayin` | `{code: NayinCode, element: int}` | 否 | FR-011 |
 | `in_void` | `{day_xun: bool \| null, year_xun: bool \| null}` | 部分 | 本柱地支是否落入日柱旬空（日柱不可判定時 null）、年柱旬空（年柱不可判定時 null，原因 `YEAR_PILLAR_UNDETERMINED`）（FR-012） |
+| `pillar_void` | `{xun_head_index: int, void_branches: [int, int]}` | 否 | 柱空亡：本柱干支所屬旬的旬首與兩個空亡地支（第十九輪，FR-085）。沒有落空柱位；落空判定仍看 `in_void` |
+
+`pillar_void` 只依本柱干支，與 `own_growth_stage` 相同：柱存在就必有值；柱不可判定時整個柱為 null，由既有的 `/pillars/<柱位>` 一筆涵蓋，不另列 `undetermined_fields` 項目。頁面上的「自坐」只指 `own_growth_stage`；神煞的 `SelfSeatFlag` 在頁面稱「落在本柱」（FR-086）。
 
 ### 2.8 `HiddenStem`（藏干，FR-009）
 
@@ -521,15 +536,15 @@
 | `code` | `ShenshaCode` | 否 | |
 | `set` | `ShenshaSet` | 否 | |
 | `basis` | `ShenshaBasis` | 否 | 童子煞兩依據時以 `grounds` 列 |
-| `basis_position` | `PillarPosition` | 是 | 以日干、日柱、年支、日支、月支為基準者有值 |
-| `source_groups` | `[SourceGroup]` | 否（非三合系為空陣列） | |
-| `year_day_both` | `bool` | 否 | 年日同見 |
+| `basis_position` | `PillarPosition` | 是 | 以日干、日柱、年干、年支、日支、月支為基準者有值 |
+| `source_groups` | `[SourceGroup]` | 否（三合系與年干日干並取者有值，其餘為空陣列） | |
+| `year_day_both` | `bool` | 否 | 年日同見：年支組與日支組，或年干組與日干組，查到同一柱 |
 | `method_version` | `ShenshaMethodVersion` | 是 | 學堂、詞館、血刃必填 |
 | `target` | `{stems: [int], branches: [int], ganzhi_indices: [int]}` | 否 | 查得的目標（干、支或整柱） |
 | `position` | `PillarPosition` | 否 | 所在柱位（每柱一筆） |
-| `grounds` | `[{basis: ShenshaBasis, target: {...}}]` | 否 | 依據清單；童子煞同柱兩依據合併時兩筆 |
+| `grounds` | `[{basis: ShenshaBasis, target: {...}}]` | 否 | 依據清單；童子煞同柱兩依據合併、年日同見合併時兩筆 |
 | `is_self_seat` | `bool` | 否 | 設定 `include` 時基準柱命中標 `true` |
-| `is_day_stem_hit` | `bool` | 否 | 天德、月德命中日干（「日上見」） |
+| `is_day_stem_hit` | `bool` | 否 | 天德、月德命中日干（「日上見」）；德秀貴人命中日干仍為 `false` |
 | `note_codes` | `[ShenshaNoteCode]` | 否 | 口徑註記 |
 | `rule_code` | `str` | 否 | |
 
@@ -540,6 +555,9 @@
 - 年支組、日支組在同一柱都命中時，合併為一筆，`year_day_both = true`，`source_groups` 與 `grounds` 保留兩組。
 - 設定 `include` 時，某組在自己基準柱的自坐命中，若同柱也被另一組查到，合併為一筆，`year_day_both = true`、`is_self_seat = true`，保留兩組 `source_groups`、兩筆 `grounds`，`SelfSeatFlag` 照常輸出。
 - 預設排除自坐時，自坐組不計命中，另一組在該柱的正常命中仍須保留。
+- 年干組、日干組在同一柱都命中時（福星、太極、天官貴人），合併規則與三合系相同：一筆、`year_day_both = true`、兩筆 `grounds`，年干組在前。命中年支或日支是一般命中，`is_self_seat = false`，不產生 `SelfSeatFlag`（第十九輪）。
+- 合併時 `note_codes` 取各依據註記的聯集，依 §1.8 的列舉次序、不重複；`basis`、`basis_position` 與 `target` 取第一筆依據（第十九輪）。
+- `target` 列出查得的全部目標，例如勾絞煞的前三辰與後三辰、六甲空亡的兩個空亡地支、德秀貴人的全部天干；次序依素材表（第十九輪）。
 
 排序（FR-043，2026-12-20 裁決）：`hits` 依 §1.8 `ShenshaCode` 的文件列舉順序，再依柱位；`self_seat_flags` 依神煞代碼列舉順序、基準柱位、來源組（年支組在前）。柱位一律依年、月、日、時，不得改用英文字母排序。
 
@@ -852,7 +870,7 @@
 
 刻意不列入詞彙的路徑與理由：
 - 裸 `/pillars`、裸 `/dayun`：會吸收 `/dayun/direction` 等子路徑，讓「只換月柱」看起來像方向也可能改變。
-- `/pillars/year/in_void/year_xun`、`/pillars/day/{stem_ten_god,hidden_stems,growth_stage,…}`、各柱 `ganzhi`、`nayin`、五行、陰陽：只依本柱干支（日柱固定標 `day_master`），由柱 pointer 涵蓋。
+- `/pillars/year/in_void/year_xun`、`/pillars/day/{stem_ten_god,hidden_stems,growth_stage,…}`、各柱 `ganzhi`、`nayin`、五行、陰陽，以及 `own_growth_stage`、`pillar_void`：只依本柱干支（日柱固定標 `day_master`），由柱 pointer 涵蓋。
 - `/void/day_xun`、`/void/year_xun`：任一柱改變都同時影響兩者（旬本身或 `hit_positions`），只用 `/void`。
 - `/dayun/steps`、`/liunian` 只用陣列級：表示「清單中至少一筆的某些欄位可能受影響」，不指出哪幾筆（流年起年改變時索引會整體位移）；內部子面向見 §2.26.3 末表，只作文件說明。
 
@@ -1082,6 +1100,9 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | 學堂 | 子平本、整柱本、納音本 | `SHENSHA_XUETANG_ZIPING`、`SHENSHA_XUETANG_WHOLE_PILLAR`、`SHENSHA_XUETANG_NAYIN` |
 | 詞館 | 整柱本、納音本 | `SHENSHA_CIGUAN_WHOLE_PILLAR`、`SHENSHA_CIGUAN_NAYIN` |
 | 血刃 | 月支通行版、年支版（《星學大成》卷三） | `SHENSHA_XUEREN_MONTH_BRANCH_COMMON`、`SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE` |
+| 飛刃（第十九輪，待 plan OD-24 核准） | 祿前一位（預設）、帝旺說、僅陽干 | `SHENSHA_FEIREN_LU_NEXT`、`SHENSHA_FEIREN_DIWANG`、`SHENSHA_FEIREN_YANG_STEM_ONLY`（陰干不產生命中） |
+
+第十九輪其餘九項沒有變體，用 `SHENSHA_<CODE>`。
 
 神煞替代設定、格局與印比合化的規則代碼（2026-12-21 裁決）：
 
@@ -1317,6 +1338,9 @@ L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（U
 | FR-081 | §2.34 `MonthCommander` |
 | FR-082 | §2.35 `XiaoyunYear` |
 | FR-084 | §1.18；§2.35 共通 |
+| FR-085 | §2.7 `pillar_void` |
+| FR-086 | contracts/ui-content.md §3、§8；contracts/ui-easy-input.md §6 |
+| FR-087 | §1.8；§2.15；§2.27 |
 
 ## 6. 區間與驗證規則（2026-12-19 修訂）
 
