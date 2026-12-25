@@ -60,4 +60,9 @@ def fold(text: str) -> str:
 
 def compact(text: str) -> str:
     """`fold` without anything but letters and digits: 「自 * 殺」 becomes 「自殺」."""
-    return "".join(c for c in fold(text) if c.isalnum())
+    # Signs such as ㊙ would turn into letters. The radicals (⾃) share their category
+    # but stand for the character itself.
+    plain = "".join(
+        c for c in text if unicodedata.category(c) != "So" or "\u2e80" <= c <= "\u2fdf"
+    )
+    return "".join(c for c in fold(plain) if c.isalnum())

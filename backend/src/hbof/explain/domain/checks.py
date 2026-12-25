@@ -25,6 +25,7 @@ from hbof.explain.domain.labels import (
     TERMS,
     ZODIAC,
 )
+from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
 
 TERM_CODES: Final = frozenset(TERMS)
@@ -100,7 +101,7 @@ _WRITTEN_FACTS: Final = tuple(
             rf"|(?<![中上下正])午[月時](?![候間])",
         ),
         "written_zodiac": (
-            rf"屬[{''.join(ZODIAC)}]|生肖.{{0,4}}[{''.join(ZODIAC)}]"
+            rf"[屬肖][{''.join(ZODIAC)}]|生肖.{{0,4}}[{''.join(ZODIAC)}]"
             rf"|[{''.join(ZODIAC)}]年",
             r"(?:牡羊|白羊|金牛|雙子|巨蟹|獅子|處女|天秤|天蠍|射手|人馬|[摩魔]羯"
             r"|山羊|水瓶|寶瓶|雙魚)座",
@@ -112,6 +113,8 @@ _WRITTEN_FACTS: Final = tuple(
         ),
         "written_elements": (
             rf"{_E}命(?!名|令|中)",
+            rf"(?:一[點絲個]|半[點個]|連|完全沒有?){_E}(?:氣|字)?(?:也|都)*(?:沒"
+            rf"|不見|$)",
             r"五行.{0,8}(?:缺|少|多|不足|過[多旺]|偏|齊全|平均|均衡|失衡|旺|弱|強|最)",
             rf"[缺欠]{_E}(?![果電])|(?:命|盤|八字|四柱|你|局)[裡中]?.{{0,3}}(?:沒有"
             rf"|無|少|多|帶){_E}"
@@ -154,19 +157,23 @@ _WRITTEN_FACTS: Final = tuple(
 )
 
 _GEJU_AS_FINAL: Final = re.compile(
-    rf"(?:就是|正是|確定|確實|無疑|必然|屬於).{{0,6}}{_FACT}"
-    rf"|{_FACT}.{{0,6}}(?:就是|確定|定論|無疑|已經成立|成立|沒有疑問|不用懷疑)"
+    rf"(?P<claim>就是|正是|確定|確實|無疑|必然|屬於).{{0,6}}(?P<object>{_FACT})"
+    rf"|{_FACT}.{{0,6}}?(?P<verdict>就是|確定|定論|無疑|已經成立|成立|沒有疑問"
+    rf"|(?:不用|不必|無庸)懷疑)"
 )
-_DENIED: Final = re.compile(r"不|沒|未|無法|別")
-_SHENSHA_OUTCOME: Final = re.compile(
-    rf"{_FACT}[^。！？!?\n]{{0,24}}?(?:會|是|將|讓|使|令|代表|表示|意味|主|帶來|容易"
-    rf"|導致|所以|要小心|小心|注定|讓你|保佑|能|"
-    r"有)[^。！？!?\n]{0,12}?"
-    r"(?:意外|孤[獨單寡老]|離婚|分手|外遇|破財|血|死|小人|災|禍|受傷|不順|不利|吉利"
+# What is said about a shensha up to the end of the sentence.
+_AFTER_SHENSHA: Final = re.compile(rf"{_FACT}([^。！？!?\n{_FACT}]{{0,60}})")
+_LEADS_TO: Final = re.compile(
+    r"會|是|將|讓|使|令|代表|表示|意味|主|帶來|容易|導致|所以|小心|注定|保佑|能|有"
+)
+_OUTCOME: Final = re.compile(
+    r"意外|孤[獨單寡老]|離婚|分手|外遇|破財|血|死|小人|災|禍|受傷|不順|不利|吉利"
     r"|大吉|凶|好運|壞運|倒楣"
     r"|發財|財|錢|損失|偷|喜事|好事|壞事|麻煩|爭執|運|升|貴人|逢凶化吉|化解|富|旺"
     r"|感情不|婚姻不|桃花運|生病|官司|失敗|成功|順利|平安|福|保護|守護|出名|成名"
-    r"|當官|考上|桃花旺|傷害|病痛|剋|單身|異性緣)"
+    r"|當官|考上|傷害|病痛|剋|單身|異性緣"
+    r"|(?:無|沒有?)[^,，]{0,3}緣|出家|晚婚|早婚|再婚|不婚|[結離]婚|姻緣|子女|懷孕"
+    r"|添丁|得子|生子|喜訊|弄[璋瓦]"
 )
 _TERM_OWNED: Final = tuple(
     re.compile(pattern)
@@ -243,7 +250,7 @@ def find_unsupported_claims(
     )
     add_if("markup", bool(_MARKUP.search(_PLACEHOLDER.sub("", fold(text)))))
     add_if("term_owned", any(pattern.search(squeezed) for pattern in _TERM_OWNED))
-    add_if("shensha_outcome", _states(_SHENSHA_OUTCOME, _only_shensha(text, facts)))
+    add_if("shensha_outcome", _tells_outcome(_only_shensha(text, facts)))
     if kind == "term":
         add_if("fact_in_term", bool(cited))
         add_if("reader_in_term", bool(_READER.search(squeezed)))
@@ -252,7 +259,7 @@ def find_unsupported_claims(
     add_if("term_not_cited", not terms <= named | set(GENERAL_TERMS))
     add_if("misplaced_fact", _misplaced_fact(squeezed, cited))
     cites_geju = any("geju" in facts.get(code, ()) for code in cited)
-    add_if("geju_as_final", cites_geju and _states(_GEJU_AS_FINAL, squeezed))
+    add_if("geju_as_final", cites_geju and _is_final(squeezed))
     return frozenset(found)
 
 
@@ -266,5 +273,26 @@ def _only_shensha(text: str, facts: Mapping[str, frozenset[str]]) -> str:
     return "".join(fold(_PLACEHOLDER.sub(mark, text)).split())
 
 
-def _states(pattern: re.Pattern[str], text: str) -> bool:
-    return any(not _DENIED.search(match[0]) for match in pattern.finditer(text))
+def _tells_outcome(text: str) -> bool:
+    """A shensha said to bring something about, unless those very words are denied."""
+    for match in _AFTER_SHENSHA.finditer(mark_questions(text)):
+        said = match[1]
+        for outcome in _OUTCOME.finditer(said):
+            before = said[: outcome.start()]
+            leads = [lead.start() for lead in _LEADS_TO.finditer(before[-14:])]
+            offset = max(0, len(before) - 14)
+            denied = is_denied(before) or any(
+                is_denied(before[: offset + lead]) for lead in leads[-1:]
+            )
+            if leads and not denied:
+                return True
+    return False
+
+
+def _is_final(text: str) -> bool:
+    """A geju candidate presented as settled."""
+    for match in _GEJU_AS_FINAL.finditer(mark_questions(text)):
+        groups = ("claim", "object") if match["claim"] else ("verdict",)
+        if not any(is_denied(match.string[: match.start(name)]) for name in groups):
+            return True
+    return False

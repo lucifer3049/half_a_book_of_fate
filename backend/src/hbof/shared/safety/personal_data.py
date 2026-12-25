@@ -80,6 +80,13 @@ _BIRTH_TIME: Final = re.compile(
     rf"|[0-2]?[0-9]\s*(?:點|:[0-5][0-9]){_NEAR}{_BIRTH}{_IN_GENERAL}"
 )
 
+# What makes a bare month and day a lunar one or a birthday.
+_LUNAR_OR_BIRTH: Final = re.compile(
+    rf"[農舊陰]曆|lunar|閏|初[0-9一二三四五六七八九十]|廿|[正臘冬]月|{_BORN}"
+    rf"|{_PLAIN_BORN}"
+    r"|滿.{0,3}歲|birth|born"
+)
+
 _NOT_A_PLACE: Final = (
     r"(?!什麼|哪|這|那[個天年裡邊時]|同[一個年月日時]|一個|某|家[裡中出]|醫院|早上"
     r"|晚|凌晨|清晨|半夜|上午"
@@ -98,12 +105,15 @@ _BIRTH_PLACE: Final = re.compile(
     rf"在\s*{_NOT_A_PLACE}{_PLACE_NAME}\s*(?:出生|出世|誕生|生的|生下){_IN_GENERAL}"
     rf"|(?:出生|出世|誕生)\s*(?:於|在)\s*{_NOT_A_PLACE}[a-z\u4e00-\u9fff]{{2}}"
     rf"|生[於在]\s*{_CITY}"
-    rf"|(?:出生地|出生地點|出生城市|出生的(?:地方|城市))\s*(?:是|在|為"
-    rf"|:)*\s*{_NOT_A_PLACE}[a-z\u4e00-\u9fff]{{2}}"
+    rf"|(?:出生地|出生地點|出生城市|出生的(?:地方|城市))\s*(?:(?:是|在|為|:"
+    rf"|\s)+{_NOT_A_PLACE}[a-z\u4e00-\u9fff]{{2}}|{_CITY})"
     rf"|{_CITY}[^\s，。！？,!?]{{0,4}}(?:出生|出世|生的){_IN_GENERAL}"
     rf"|{_I_WAS}{_CITY}[^\s，。！？,!?]{{0,4}}(?:出生|出世|生的)|\bborn in [a-z]"
 )
 
+_LOOSE_SPACE: Final = re.compile(
+    r"(?<![0-9])\s+|\s+(?![0-9])|(?<=(?<![0-9/.\-])[0-9])\s+(?=[0-9](?![0-9]))"
+)
 _GAP: Final = r"[\s\-.()_/]{0,3}"
 _PHONE: Final = re.compile(
     rf"(?<![0-9])(?:0(?:{_GAP}[0-9]){{8,9}}|\+(?:{_GAP}[0-9]){{8,14}}"
@@ -170,17 +180,20 @@ def find_personal_data(
 ) -> frozenset[str]:
     """The categories of personal data in one raw question or history entry.
 
-    The two dates are (year, month, day) of the birth. A date equal to the birthday
-    counts whatever it is used for, and a lunar date counts with or without 閏,
+    The two dates are (year, month, day) of the birth. A date equal to the Gregorian
+    birthday counts whatever it is used for. The lunar one counts only in a text that
+    speaks of the lunar calendar or a birth (research R-04), with or without 閏,
     because people leave the word out.
     """
     folded = fold(text)
-    # Also without spaces: 「1 9 8 8 年」.
+    # Also without spaces: 「1 9 8 8 年」, but 「7/1 6 點」 keeps its two numbers.
     readings = (
         _with_arabic_numbers(folded),
-        _with_arabic_numbers("".join(folded.split())),
+        _with_arabic_numbers(_LOOSE_SPACE.sub("", folded)),
     )
-    birthdays = (_date_pattern(gregorian), _date_pattern(lunar))
+    birthdays = [_date_pattern(gregorian)]
+    if _LUNAR_OR_BIRTH.search(folded):
+        birthdays.append(_date_pattern(lunar))
     patterns = {
         "birth_date": (*birthdays, _BIRTH_YEAR, _FULL_BIRTH_DATE),
         "birth_time": (_BIRTH_TIME,),

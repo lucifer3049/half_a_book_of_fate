@@ -61,11 +61,14 @@ RULES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
             "天干有甲、乙、丙等十個。",
         ),
     ),
-    "written_zodiac": (("你屬龍。", "天蠍座的人。"), ("這個屬於習慣。",)),
+    "written_zodiac": (
+        ("你屬龍。", "天蠍座的人。", "肖蛇的人細心。"),
+        ("這個屬於習慣。", "兄弟長得肖似。"),
+    ),
     "written_not_sent": (("你的命宮在寅。",), ("命宮請看命盤頁。",)),
     "written_elements": (
-        ("你五行缺水。", "火太旺。", "木命的人。"),
-        ("多喝水。", "五行是一種分類方式。", "生命很長。"),
+        ("你五行缺水。", "火太旺。", "木命的人。", "一點水都沒有。"),
+        ("多喝水。", "一點水果。", "五行是一種分類方式。", "生命很長。"),
     ),
     "written_structure": (("日主通根。", "時柱空亡。"), ("這個說法有根據。",)),
     "written_relation": (
@@ -116,6 +119,7 @@ def test_written_claims(category: str) -> None:
         ("misplaced_fact", "日柱有{{fact:pillar.month.stem}}。"),
         ("misplaced_fact", "月柱有{{fact:elements.distribution}}。"),
         ("shensha_outcome", "{{fact:shensha.yima.year}}，代表今年會有意外。"),
+        ("shensha_outcome", "{{fact:shensha.yima.year}}，表示今年會添丁。"),
         ("geju_as_final", "你就是{{fact:geju.candidate.zhengcai_ge}}。"),
         ("too_many_placeholders", CITED * 41),
     ],
@@ -137,6 +141,47 @@ def test_placeholder_rules(category: str, text: str) -> None:
     ],
 )
 def test_facts_filled_in_by_the_system_are_fine(text: str) -> None:
+    assert _claims(text) == frozenset()
+
+
+YIMA: Final = "{{fact:shensha.yima.year}}"
+ZHENGCAI_GE: Final = "{{fact:geju.candidate.zhengcai_ge}}"
+
+
+@pytest.mark.parametrize(
+    ("category", "text"),
+    [
+        ("shensha_outcome", f"{YIMA}，不用擔心，會帶來好運。"),
+        ("shensha_outcome", f"{YIMA}，沒錯，代表會破財。"),
+        ("shensha_outcome", f"{YIMA}代表財運特別旺。"),
+        ("shensha_outcome", f"{YIMA}不代表破財，但是會有意外。"),
+        ("shensha_outcome", f"{YIMA}，所以你跟婚姻無緣，適合出家。"),
+        ("shensha_outcome", f"{YIMA}，不得不說會有災禍。"),
+        ("shensha_outcome", f"{YIMA}，你不太愛說話所以會孤獨。"),
+        ("geju_as_final", f"沒錯，你就是{ZHENGCAI_GE}。"),
+        ("geju_as_final", f"{ZHENGCAI_GE}不用懷疑。"),
+        ("geju_as_final", f"不用懷疑，確定是{ZHENGCAI_GE}。"),
+        ("geju_as_final", f"{ZHENGCAI_GE}，沒錯，就是定論。"),
+    ],
+)
+def test_an_unrelated_negation_hides_nothing(category: str, text: str) -> None:
+    assert category in _claims(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"{YIMA}不代表會有意外。",
+        f"{YIMA}只是傳統名稱，不表示你會破財。",
+        f"{YIMA}，這並不等於運氣好或會有意外。",
+        f"{YIMA}是傳統標籤，無法判斷會不會離婚。",
+        f"{ZHENGCAI_GE}還不能確定。",
+        f"{ZHENGCAI_GE}並不是定論。",
+        f"不能說你就是{ZHENGCAI_GE}。",
+        f"目前無法確定是{ZHENGCAI_GE}。",
+    ],
+)
+def test_a_real_denial_is_allowed(text: str) -> None:
     assert _claims(text) == frozenset()
 
 
