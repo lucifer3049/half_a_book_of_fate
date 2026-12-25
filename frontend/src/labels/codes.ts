@@ -29,6 +29,38 @@ export const BRANCH_NAMES = [
   '亥',
 ] as const;
 export const ELEMENT_NAMES = ['木', '火', '土', '金', '水'] as const;
+/** 天干的五行，司令的天干名稱用；索引同 `STEM_NAMES`，值同 `ELEMENT_NAMES`。 */
+export const STEM_ELEMENTS = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] as const;
+/** 生肖，索引為地支（data-model §2.33）。 */
+export const ZODIAC_NAMES = [
+  '鼠',
+  '牛',
+  '虎',
+  '兔',
+  '龍',
+  '蛇',
+  '馬',
+  '羊',
+  '猴',
+  '雞',
+  '狗',
+  '豬',
+] as const;
+/** 星座，牡羊＝0（data-model §2.33）。 */
+export const SUN_SIGN_NAMES = [
+  '牡羊座',
+  '金牛座',
+  '雙子座',
+  '巨蟹座',
+  '獅子座',
+  '處女座',
+  '天秤座',
+  '天蠍座',
+  '射手座',
+  '摩羯座',
+  '水瓶座',
+  '雙魚座',
+] as const;
 
 // --- 001 曆法層 ----------------------------------------------------------------------
 
@@ -208,11 +240,19 @@ export const INPUT_CALENDAR_LABELS: Labels<S['CalendarResult']['input_calendar']
   lunar: '農曆',
 };
 
+/** 資料等級的短名，寫在基本資料的標題列。 */
+export const DATA_QUALITY_GRADE_NAMES: Labels<S['CalendarResult']['data_quality_grade']> = {
+  A: '精確時刻',
+  B: '只知時辰',
+  C: '時辰不詳',
+  D: '農曆日期、時辰不詳',
+};
+
 export const DATA_QUALITY_GRADE_LABELS: Labels<S['CalendarResult']['data_quality_grade']> = {
-  A: '資料等級 A（精確時刻）',
-  B: '資料等級 B（只知時辰）',
-  C: '資料等級 C（時辰不詳）',
-  D: '資料等級 D（農曆日期、時辰不詳）',
+  A: `資料等級 A（${DATA_QUALITY_GRADE_NAMES.A}）`,
+  B: `資料等級 B（${DATA_QUALITY_GRADE_NAMES.B}）`,
+  C: `資料等級 C（${DATA_QUALITY_GRADE_NAMES.C}）`,
+  D: `資料等級 D（${DATA_QUALITY_GRADE_NAMES.D}）`,
 };
 
 // --- 002 八字層（data-model §1） ------------------------------------------------------
@@ -277,6 +317,15 @@ export const GROWTH_STAGE_LABELS: Labels<S['GrowthStage']> = {
   jue: '絕',
   tai: '胎',
   yang: '養',
+};
+
+/** 五行在出生月份的狀態（data-model §2.34）。 */
+export const SEASONAL_STATE_LABELS: Labels<S['SeasonalState']> = {
+  wang: '旺',
+  xiang: '相',
+  xiu: '休',
+  qiu: '囚',
+  si: '死',
 };
 
 export const NAYIN_LABELS: Labels<S['NayinCode']> = {
@@ -625,6 +674,7 @@ export const UNDETERMINED_REASON_LABELS: Labels<S['UndeterminedReason']> = {
   DAYUN_END_NOT_UNIQUE: `${TENTH_STEP}的結束時刻只知區間`,
   LICHUN_YEAR_UNDETERMINED: '出生所屬的立春年不唯一',
   ZHONGQI_WITHIN_WINDOW: '可能時段內遇到中氣交接',
+  COMMANDER_BOUNDARY_WITHIN_WINDOW: '可能時段內換了司令',
 };
 
 export const PARTIAL_BASIS_LABELS: Labels<S['PartialBasis']> = {
@@ -722,6 +772,9 @@ export const BAZI_SETTING_NAMES: Labels<keyof BaziSettings> = {
   fuyin_scope: '伏吟範圍',
   palace_month_change: '命宮身宮換月',
   tai_yuan_method: '胎元算法',
+  zodiac_year_boundary: '生肖換年',
+  seasonal_earth_months: '辰未戌丑月',
+  month_commander_method: '司令',
 };
 
 export const CALENDAR_SETTING_NAMES: Labels<keyof CalendarSettings> = {
@@ -754,10 +807,15 @@ export const BAZI_SETTING_VALUE_LABELS: {
     year_branch_xingxue: '年支版（《星學大成》卷三）',
   },
   tiande_zhongyue: { swap_branch: '換支版', not_taken: '不取天德' },
-  xiaoyun: { not_shown: '不顯示' },
+  xiaoyun: { after_hour_pillar: '時柱的下一組為虛歲 1' },
   fuyin_scope: { natal_included: '含原局伏吟' },
   palace_month_change: { zhongqi: '以中氣換月' },
   tai_yuan_method: { month_pillar: '由月柱推算' },
+  zodiac_year_boundary: { lichun: '立春' },
+  seasonal_earth_months: { whole_month: '整月土旺' },
+  month_commander_method: {
+    xu_lewu_elapsed: '徐樂吾日數表、實際經過時間、滿 30 日後仍是最後一干',
+  },
 };
 
 export const CALENDAR_SETTING_VALUE_LABELS: {
@@ -806,6 +864,7 @@ export const CODE_LABELS: Readonly<Record<string, Readonly<Record<string, string
   TenGodGroup: TEN_GOD_GROUP_LABELS,
   QiPosition: QI_POSITION_LABELS,
   GrowthStage: GROWTH_STAGE_LABELS,
+  SeasonalState: SEASONAL_STATE_LABELS,
   NayinCode: NAYIN_LABELS,
   RelationType: RELATION_TYPE_LABELS,
   TransformationStatus: TRANSFORMATION_STATUS_LABELS,
@@ -866,7 +925,7 @@ export const CODE_LABELS: Readonly<Record<string, Readonly<Record<string, string
   'ChartCandidate.condition': TRANSITION_CONDITION_LABELS,
 };
 
-// --- 邊界旗標受影響欄位（data-model §2.26.2：41 項封閉詞彙與固定次序） ---------------
+// --- 邊界旗標受影響欄位（data-model §2.26.2：46 項封閉詞彙與固定次序） ---------------
 
 export const AFFECTED_FIELD_POINTERS = [
   '/pillars/year',
@@ -910,6 +969,11 @@ export const AFFECTED_FIELD_POINTERS = [
   '/auxiliary_pillars/tai_yuan',
   '/auxiliary_pillars/tai_xi',
   '/auxiliary_pillars/palaces',
+  '/zodiac_branch',
+  '/sun_signs',
+  '/seasonal_states',
+  '/month_commander',
+  '/xiaoyun',
 ] as const;
 
 export type AffectedFieldPointer = (typeof AFFECTED_FIELD_POINTERS)[number];
@@ -960,6 +1024,11 @@ export const AFFECTED_FIELD_LABELS: Labels<AffectedFieldPointer> = {
   '/auxiliary_pillars/tai_yuan': '胎元',
   '/auxiliary_pillars/tai_xi': '胎息',
   '/auxiliary_pillars/palaces': '命宮與身宮',
+  '/zodiac_branch': '生肖',
+  '/sun_signs': '星座',
+  '/seasonal_states': '五行在出生月份的狀態',
+  '/month_commander': '司令',
+  '/xiaoyun': '小運',
 };
 
 /** 詞彙外的 pointer（不應出現）只顯示通用標籤，不回顯原字串。 */

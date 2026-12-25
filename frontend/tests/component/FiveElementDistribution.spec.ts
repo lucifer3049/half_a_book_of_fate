@@ -4,12 +4,27 @@
  * Test data provenance:
  * - bazi-18-1-default.json: BaZi material v2.4.6 §12.2 / §18.1 benchmark case
  *   (木 5 / 4.2%, 火 35 / 29.7%, 土 22.5 / 19.1%, 金 52.5 / 44.5%, 水 3 / 2.5%, total 118).
+ *
+ * T272 (FR-080; US10 #4; contracts/ui-content.md §5): the state of each element in the birth month.
+ * 1988-04-25 is copied from quickstart §5.7; 巳月 is 火旺、土相、木休、水囚、金死 (material §2.3).
  */
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import FiveElementDistribution from '../../src/components/bazi/FiveElementDistribution.vue';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
+import {
+  DIGEST_CASE,
+  expectBefore,
+  expectNoText,
+  expectText,
+  mountCase,
+  must,
+  section,
+  squash,
+  type BaziChart,
+} from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 
@@ -94,5 +109,57 @@ describe('FiveElementDistribution (T114 / FR-015, FR-055, FR-058, FR-067)', () =
     for (const forbidden of ['日主強弱', '旺衰', '用神', '喜神', '忌神', '喜忌', '吉凶']) {
       expect(text).not.toContain(forbidden);
     }
+  });
+});
+
+describe('state of the elements in the birth month (T272 / FR-080; US10 #4)', () => {
+  function elementsOf(testCase = DIGEST_CASE, edit?: (chart: BaziChart) => void) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    return section(mountCase(testCase, pinia, edit).scope, 'five-elements-title');
+  }
+
+  it.each([
+    { testCase: DIGEST_CASE, line: '辰月：土旺、金相、火休、木囚、水死' },
+    {
+      testCase: { title: '§18.1', fixture: 'bazi-18-1-default', condition: null },
+      line: '巳月：火旺、土相、木休、水囚、金死',
+    },
+  ])('$testCase.title: $line', ({ testCase, line }) => {
+    const elements = elementsOf(testCase);
+    const states = must(elements, '[data-testid="seasonal-states"]');
+    expect(squash(states.text())).toBe(line);
+    expectBefore(must(elements, 'ul.bars'), states);
+  });
+
+  it('explains the words in one fixed note', () => {
+    expectText(
+      elementsOf(),
+      '古書用這五個字排出五行在出生月份的次序，只看月份，不看整張命盤。辰、未、戌、丑月整月算土旺，是現代常見做法。',
+    );
+  });
+
+  it('shows the states as text only: no bar, score, colour class or strength word', () => {
+    const elements = elementsOf();
+    const states = must(elements, '[data-testid="seasonal-states"]');
+    expect(
+      states.findAll('.fill, .track, [style], .e0, .e1, .e2, .e3, .e4, meter, progress'),
+    ).toHaveLength(0);
+    expect(states.text()).not.toMatch(/\d/);
+    for (const word of ['強', '弱', '得令']) expectNoText(elements, word);
+  });
+
+  it('writes the reason when the month pillar is undetermined', () => {
+    const elements = elementsOf(DIGEST_CASE, (chart) => {
+      chart.pillars.month = null;
+      chart.seasonal_states = null;
+      chart.undetermined_fields.push({
+        path: '/seasonal_states',
+        reason: 'JIE_UNDETERMINED',
+        upstream_code: 'HOUR_UNKNOWN',
+      });
+    });
+    expectText(must(elements, '[data-undetermined="/seasonal_states"]'), '無法判定（時辰不詳）');
+    expectNoText(elements, '古書');
   });
 });

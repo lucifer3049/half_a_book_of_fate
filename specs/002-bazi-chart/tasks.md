@@ -2699,14 +2699,14 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 **Goal**: 第一眼只有摘要卡與四柱，其餘自己點開。
 **Independent Test**: T271～T274 全綠。
 
-- [ ] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`。
-- [ ] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項（年份不在清單時三項）與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
-- [ ] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語；1988-01-10 出生選童限時預選 1988 年，1987 年仍可選；沒有第十一年時不寫該句；司令不到一天寫「不滿 1 天」。〔FR-080～FR-083；US10 #1、#7、#11〕
-- [ ] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複；標題列的「有兩種可能」與「部分無法判定」只在該區塊有未定內容時出現；大運與流年只在大運無法判定、目前大運歸屬未定時出現，只知時辰的一般命盤不出現；只改設定時維持開合，重新送出表單後全部收合；共用的進階資料不受「全部展開」影響。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
-- [ ] T274 [P] [US10] 先寫 E2E（`frontend/tests/e2e/`）：US10 #5～#8、#10、#11；選大運、點流年、全部展開都不發新請求；無障礙、內容掃描、360 與 1280 px 各在收合與全部展開兩種狀態執行。〔SC-016～SC-020、SC-030〕
-- [ ] T275 確認 Red 並記錄。既有測試因收合而需要的展開步驟在這裡一併加入；斷言不得放寬，逐處記錄。
-- [ ] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`；`stores/viewPrefs.ts` 加展開狀態，`labels/codes.ts` 加新名稱。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
-- [ ] T277 前端 Green：`typecheck`、`lint`、`format:check`、`build`、元件測試與 E2E 皆 exit 0；`gen:api` 重跑無差異。
+- [x] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`。
+- [x] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項（年份不在清單時三項）與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
+- [x] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語；1988-01-10 出生選童限時預選 1988 年，1987 年仍可選；沒有第十一年時不寫該句；司令不到一天寫「不滿 1 天」。〔FR-080～FR-083；US10 #1、#7、#11〕
+- [x] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複；標題列的「有兩種可能」與「部分無法判定」只在該區塊有未定內容時出現；大運與流年只在大運無法判定、目前大運歸屬未定時出現，只知時辰的一般命盤不出現；只改設定時維持開合，重新送出表單後全部收合；共用的進階資料不受「全部展開」影響。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
+- [x] T274 [P] [US10] 先寫 E2E（`frontend/tests/e2e/`）：US10 #5～#8、#10、#11；選大運、點流年、全部展開都不發新請求；無障礙、內容掃描、360 與 1280 px 各在收合與全部展開兩種狀態執行。〔SC-016～SC-020、SC-030〕
+- [x] T275 確認 Red 並記錄。既有測試因收合而需要的展開步驟在這裡一併加入；斷言不得放寬，逐處記錄。
+- [x] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`；`stores/viewPrefs.ts` 加展開狀態，`labels/codes.ts` 加新名稱。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
+- [x] T277 前端 Green：`typecheck`、`lint`、`format:check`、`build`、元件測試與 E2E 皆 exit 0；`gen:api` 重跑無差異。
 
 ## Phase 21：驗證與合併關卡（第十八輪）
 
@@ -2794,3 +2794,43 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - `test_settings_effects.py` 的 5 項是實作後才失敗的，不在 Red 計數內；新值由素材 §9 寫出，不是抄程式輸出。
 - **T269 後端 Green（2026-12-25）**：`pytest`（不含 perf、exhaustive）分四組執行，合計 7574 passed、1 skipped、7 deselected，四組皆 exit 0：對照兩組 1333、334，整合 405，其餘 5502。略過的 1 項是只在 POSIX 檢查檔案權限的既有測試。`ruff check`、`ruff format --check`、`pyright` 皆 exit 0。
   - 執行期 OpenAPI 與 `contracts/openapi.json` 相同；小運 240 組全部一致；534 組基準雜湊在正規化後不變，基準檔沒有重產；`backend/src/hbof/calendar/` 沒有變更。
+- **T270（2026-12-25）**：`gen:api` 更新 `schema.gen.ts`（+83／−6）。更新後、改測試前的元件測試為 19 failed、1208 passed，都是新列舉、版本與設定項數尚未對應。
+- **T271～T275 Red（2026-12-25）**：四個新元件先放空樁再執行，沒有匯入錯誤。
+  - 元件測試 139 failed、1167 passed（共 1306）。其中 3 項是呼叫還沒有的函式或取不到「自坐」列而出現的 `TypeError`，其餘為斷言失敗。
+  - E2E 43 failed、90 passed（共 133）。多數是等不到 `details[data-section]` 而逾時。
+
+  | 檔案（`frontend/tests/component/`） | 失敗 | 檔案 | 失敗 |
+  |---|---|---|---|
+  | `ChartView` | 23 | `CandidateCharts` | 8 |
+  | `labels` | 17 | `MonthCommander` | 8 |
+  | `PartialNotice` | 14 | `FiveElementDistribution` | 5 |
+  | `Undetermined` | 14 | `stores` | 4 |
+  | `ChartDigest` | 13 | `ShenshaList` | 3 |
+  | `LuckYears` | 13 | `LiunianViewer`、`BoundaryNotices` | 各 2 |
+  | `PillarsTable` | 9 | `BirthForm`、`DayunTimeline`、`VersionSummary`、`YearBoundaryNote` | 各 1 |
+
+  - 實作後才失敗的既有斷言 3 項，不在 Red 計數內：`AuxiliaryPillars` 2 項、`Undetermined` 的原因代碼數。
+- **T276（2026-12-25）**：完成。另加 `foldNotes.ts`（標題列的未定提示）；`luckSelection.ts` 改童限的預選，並提供「裝置此刻的大運」。
+  - `BirthSummary.vue` 不必修改，由外層收合。
+  - 「大運與流年」內分三段排列，候選命盤並列時，兩張選的大運不同，流年明細仍同高。
+- **既有測試修改（第十八輪前端，全部）**：沒有刪除或略過測試。版本 `2.6.0`／`1.2.0`、設定 20 項（固定 7 項）、預設摘要雜湊（與後端 `test_rule_version.py` 相同）、送出的設定多三個 `null`、pointer 46 項、原因 10 項，都依後端本輪變更，下表不逐處重列。
+
+  | 檔案（`frontend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `component/us5-support.ts`、`ChartView.spec.ts` | 舊次序、只有進階資料收合 → ui-content §1 的次序，九個區塊收合；標題讀 `summary h2` | FR-074 |
+  | `component/CandidateCharts.spec.ts` | 基本資料在四柱之前 → 之後且在自己的收合區；「沒有選命盤的 `aria-pressed`」不計大運十年表的年份按鈕 | ui-content §1、§4 |
+  | `component/YearBoundaryNote.spec.ts` | 在四柱之前、不收合 → 在「基本資料」收合區內 | ui-content §1 |
+  | `component/AuxiliaryPillars.spec.ts`（2 處） | 不在任何 `<details>` 內 → 最近的 `<details>` 是該區塊本身，不是更裡面的說明 | ui-content §1 |
+  | `component/PillarsTable.spec.ts`、`Undetermined.spec.ts` | 多一列「自坐」，合併格 8 → 9 列；選童限後才讀小運的原因 | ui-content §3、§4 |
+  | `component/PillarsTable`、`ShenshaList`、`PartialNotice` | 「自坐…」→「神煞自坐…」 | ui-content §3 |
+  | `component/DayunTimeline.spec.ts`（3 處） | 選擇器由第一個 `tbody` 改指大運總表 | ui-content §4 |
+  | `component/BoundaryNotices.spec.ts` | 受影響欄位 12、25 項 → 13、26 項（多小運） | data-model §2.26 |
+  | `component/requirements-map.spec.ts`、`requirements-map.ts` | 另加四個展示區塊 | SC-015 |
+  | `e2e/support.ts` | `chooseYear`、`readDayunSteps` 先展開大運；`expandAll` 也展開四柱表細項 | FR-074 |
+  | `e2e/flows.spec.ts` | 加展開步驟；`[aria-expanded]` 為 0 不計四柱表細項按鈕；大運標題列改以標題編號選取 | ui-content §3 |
+  | `e2e/a11y.spec.ts` | 鍵盤路徑多走大運的標題列並按 Enter | FR-074 |
+  | `e2e/responsive.spec.ts` | 同高的區塊清單改新次序，多摘要與司令；加展開步驟；表格寬度改為逐張檢查；候選命盤另驗兩張大運選擇不同時仍同高 | ui-content §1 |
+
+- **T277 前端 Green（2026-12-25）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 41 個檔案、1306 passed；E2E 133 passed；`gen:api` 重跑無差異。E2E 以本工作樹的 build 與後端在 8100、4273 埠執行。
+  - 中途一次 E2E 有 5 項失敗，修正後全綠：固定列遮住標題列的焦點、摘要多一欄、候選命盤的流年不同高，以及一處選擇器。摘要欄數與焦點、同高三項是實作錯誤。
+- **與原型不同之處**：大運總表直接列在流年明細之後，不再多包一層收合，因為「全部展開」不展開更裡面的 `<details>`，而 SC-030 要求展開後全部可見；十年表不列干支關係，依 ui-content §4 的欄位。

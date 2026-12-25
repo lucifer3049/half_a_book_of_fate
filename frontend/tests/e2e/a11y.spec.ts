@@ -13,6 +13,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_US10,
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
@@ -127,6 +128,19 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await chooseYear(before, '2033');
     await expect(page.getByTestId('segment-option')).toHaveCount(4);
     await expectAccessible(page);
+  });
+
+  test('摘要、童限的小運與一步大運的十年（T274；US10 #7、#11）', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_US10);
+    await submitAndWaitForChart(page);
+    await expect(page.getByTestId('chart-digest')).toBeVisible();
+    await expectAccessible(page);
+    for (const luck of ['childhood', '4']) {
+      await page.locator(`input[name="dayun-choice"][value="${luck}"]`).check();
+      await expect(page.getByTestId('luck-years')).toBeVisible();
+      expect(await blockingViolations(page), luck).toEqual([]);
+    }
   });
 
   test('錯誤畫面', async ({ page }) => {
@@ -293,6 +307,9 @@ test('US4 #8：只用鍵盤完成填表、送出、選擇大運、檢視流年',
   await response;
   await expect(chartView(page)).toBeVisible({ timeout: CHART_TIMEOUT });
 
+  // 大運與流年收合在標題之下，用鍵盤展開（ui-content §1）。
+  steps.push(...(await tabTo(page, '[data-section="luck"] > summary')));
+  await page.keyboard.press('Enter');
   expect(await readDayunSteps(page)).toHaveLength(10);
   // 進入單選組時焦點在已選的一步；§18.1 第 2 步癸未在 2006 年前後（US4 #1、#3）。
   steps.push(...(await tabTo(page, 'input[name="dayun-choice"]')));
@@ -370,8 +387,10 @@ test('US7 #9、#10：只用鍵盤切換年界，焦點留在選項；舊命盤�
 const CANDIDATE_STOPS = [
   'a[href="#before-candidate-title"]',
   'a[href="#after-candidate-title"]',
+  '[data-condition="before_transition"] [data-section="luck"] > summary',
   'input[name="before-dayun-choice"]',
   '#before-liunian-year',
+  '[data-condition="after_transition"] [data-section="luck"] > summary',
   'input[name="after-dayun-choice"]',
   '#after-liunian-year',
 ];
@@ -388,6 +407,8 @@ for (const { width, layout } of [
       const forward: FocusInfo[] = [];
       for (const stop of CANDIDATE_STOPS) {
         forward.push(...(await tabTo(page, stop)));
+        // 大運與流年要先展開，才走得到裡面的選項（ui-content §1）。
+        if (stop.endsWith('> summary')) await page.keyboard.press('Enter');
       }
       // 兩張的「全部」都列出 2033 年；用鍵盤在後一張選年份，前一張跟著換。
       await page.keyboard.type('2033');

@@ -185,7 +185,15 @@ const QUESTIONS = [
 ] as const;
 
 const EXTENDED_ONLY = ['bazi-xuetang-method', 'bazi-xueren-method', 'bazi-tongzi-sha'];
-const FIXED_KEYS = ['xiaoyun', 'fuyin_scope', 'palace_month_change', 'tai_yuan_method'];
+const FIXED_KEYS = [
+  'xiaoyun',
+  'fuyin_scope',
+  'palace_month_change',
+  'tai_yuan_method',
+  'zodiac_year_boundary',
+  'seasonal_earth_months',
+  'month_commander_method',
+];
 
 function mountForm() {
   const wrapper = mount(BirthForm, { attachTo: document.body });
@@ -249,7 +257,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
     expect(EXPERT_SETTINGS.length + questions.length).toBe(16);
   });
 
-  it('設定清單與後端回報的採用設定一致：17 項扣掉 4 項固定設定', async () => {
+  it('設定清單與後端回報的採用設定一致：20 項扣掉 7 項固定設定', async () => {
     const { panel } = await mountAllSettings();
     const { meta } = loadFixture('bazi-18-1-default');
     const offered = idsIn(panel)
@@ -292,12 +300,20 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
     }
   });
 
-  it('不提供小運與伏吟範圍', async () => {
+  it('不提供小運、伏吟範圍與第十八輪的固定設定', async () => {
     const { panel } = await mountAllSettings();
     expect(panel.findAll('select').length).toBeGreaterThan(1);
     const names = panel.findAll('label').map((label) => label.text());
-    for (const name of ['小運', '伏吟範圍']) expect(names).not.toContain(name);
-    for (const value of ['not_shown', 'shown', 'natal_included']) {
+    for (const name of ['小運', '伏吟範圍', '生肖換年', '辰未戌丑月', '司令'])
+      expect(names).not.toContain(name);
+    for (const value of [
+      'not_shown',
+      'shown',
+      'after_hour_pillar',
+      'natal_included',
+      'whole_month',
+      'xu_lewu_elapsed',
+    ]) {
       expect(panel.find(`option[value="${value}"]`).exists()).toBe(false);
     }
   });

@@ -456,11 +456,11 @@ describe('缺柱時「沒有」不寫成確定沒有（FR-037；2026-12-22 裁�
       },
     },
     {
-      name: '自坐旗標（複本清空）',
+      name: '神煞自坐旗標（複本清空）',
       testCase: HOUR_UNKNOWN,
       selector: '[data-shensha-self-seat]',
-      text: '已知的柱沒有自坐旗標',
-      original: '無自坐旗標',
+      text: '已知的柱沒有神煞自坐旗標',
+      original: '無神煞自坐旗標',
       edit: (chart) => {
         chart.shensha.self_seat_flags = [];
       },

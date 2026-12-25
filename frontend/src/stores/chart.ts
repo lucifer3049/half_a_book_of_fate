@@ -29,7 +29,14 @@ type BaziRuleSettings = components['schemas']['BaziRuleSettings'];
 
 /** 後端固定、頁面不提供選擇的設定。 */
 type FixedCalendarSetting = 'lunar_table_basis';
-type FixedBaziSetting = 'xiaoyun' | 'fuyin_scope' | 'palace_month_change' | 'tai_yuan_method';
+type FixedBaziSetting =
+  | 'xiaoyun'
+  | 'fuyin_scope'
+  | 'palace_month_change'
+  | 'tai_yuan_method'
+  | 'zodiac_year_boundary'
+  | 'seasonal_earth_months'
+  | 'month_commander_method';
 
 /** 還沒改過的項目為 null，由後端採預設值（FR-040）。 */
 type Unset<T> = { readonly [K in keyof T]: T[K] | null };
@@ -87,6 +94,9 @@ export function toRequestSettings(
       fuyin_scope: null,
       palace_month_change: null,
       tai_yuan_method: null,
+      zodiac_year_boundary: null,
+      seasonal_earth_months: null,
+      month_commander_method: null,
     },
   };
 }

@@ -214,6 +214,9 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
         fuyin_scope: null,
         palace_month_change: null,
         tai_yuan_method: null,
+        zodiac_year_boundary: null,
+        seasonal_earth_months: null,
+        month_commander_method: null,
       },
     });
     expect(fetchSpy).not.toHaveBeenCalled();

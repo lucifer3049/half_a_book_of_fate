@@ -1,5 +1,5 @@
 /**
- * 選擇的大運與流年（tasks T211、T220；FR-062、FR-074；research R-25；data-model §2.29）。
+ * 選擇的大運與流年（tasks T211、T220、T276；FR-062、FR-074、FR-078；research R-25；data-model §2.29）。
  *
  * 流年由兩張候選命盤共用，大運每張各選各的。哪一年屬於哪一步，一律讀後端流年分段的歸屬，不自行
  * 推算；換運年與歸屬未定的年份同時列在每一種可能的大運之下。
@@ -46,15 +46,30 @@ function deviceLocalIso(now: Date): string {
   return `${date}T${[now.getHours(), now.getMinutes(), now.getSeconds()].map(pad).join(':')}`;
 }
 
+function segmentsNow(entry: LiunianEntry, now: Date): S['LiunianSegment'][] {
+  const instant = deviceLocalIso(now);
+  return entry.segments.filter(({ start, end }) => start <= instant && instant < end);
+}
+
+/** 裝置的當年與此刻所屬的大運，不受選擇影響；當年不在流年清單時為 null。 */
+export function currentLuck(
+  entries: readonly LiunianEntry[],
+): { readonly entry: LiunianEntry; readonly luck: LuckChoice | 'undetermined' } | null {
+  const now = new Date();
+  const entry = entries.find(({ year }) => year === now.getFullYear());
+  if (!entry) return null;
+  const [segment] = segmentsNow(entry, now);
+  if (segment?.status === 'undetermined') return { entry, luck: 'undetermined' };
+  const attribution = segment?.attributions[0]?.attribution;
+  return { entry, luck: attribution ? luckOf(attribution) : 'all' };
+}
+
 /** 目前的時刻所屬的大運；選定的不是當年時，看那一整年。沒有唯一答案就不限大運。 */
 function defaultLuck(entries: readonly LiunianEntry[], selected: LiunianEntry): LuckChoice {
   const now = new Date();
   if (!entries.some(({ year }) => year === now.getFullYear())) return 'all';
-  const instant = deviceLocalIso(now);
   const segments =
-    selected.year === now.getFullYear()
-      ? selected.segments.filter(({ start, end }) => start <= instant && instant < end)
-      : selected.segments;
+    selected.year === now.getFullYear() ? segmentsNow(selected, now) : selected.segments;
   const [only, ...others] = segments;
   if (!only || others.length > 0 || only.status === 'undetermined') return 'all';
   return only.attributions[0] ? luckOf(only.attributions[0].attribution) : 'all';
@@ -80,10 +95,18 @@ export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
     return year !== null && selectableYears.value.includes(year);
   }
 
+  /** 童限預選今年，今年不在內就選虛歲 1 的那一年；立春前出生的清單從虛歲 0 開始。 */
+  function childhoodYear(): number | undefined {
+    const thisYear = new Date().getFullYear();
+    if (selectableYears.value.includes(thisYear)) return thisYear;
+    return entries.value.find((entry) => entry.virtual_age === 1)?.year;
+  }
+
   function choose(choice: LuckChoice): void {
     prefs.selectLuck(key, choice);
-    const firstYear = selectableYears.value[0];
-    if (!isYearListed() && firstYear !== undefined) prefs.selectLiunianYear(firstYear);
+    if (isYearListed()) return;
+    const year = (choice === 'childhood' ? childhoodYear() : undefined) ?? selectableYears.value[0];
+    if (year !== undefined) prefs.selectLiunianYear(year);
   }
 
   /** 命盤剛顯示時：上一張（只差設定）選的大運仍列有這一年就沿用，否則依裝置的時刻選。 */

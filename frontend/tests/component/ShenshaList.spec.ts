@@ -74,7 +74,7 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     // Self-seat flags are clearly separated from hits and marked as non-hit flags
     const selfSeatSection = wrapper.find('[data-shensha-self-seat]');
     expect(selfSeatSection.exists()).toBe(true);
-    expect(selfSeatSection.text()).toContain('自坐旗標');
+    expect(selfSeatSection.text()).toContain('神煞自坐旗標');
     expect(selfSeatSection.text()).toContain('非命中');
 
     const flagItems = selfSeatSection.findAll('[data-shensha-flag]');
@@ -274,7 +274,15 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
 
     const text = wrapper.text();
     expect(text).toContain('年日同見');
-    expect(text).toContain('自坐');
+    expect(text).toContain('神煞自坐');
     expect(text).toContain('辛日採卯，四庫本作寅（版本差異）');
+  });
+
+  it('writes 神煞自坐 everywhere, so it is not mistaken for the 自坐 row (T272; FR-080)', () => {
+    const wrapper = mount(ShenshaList, { props: { shensha: defaultFixture.chart!.shensha } });
+    const plain = wrapper.text().replaceAll('神煞自坐', '');
+    expect(wrapper.text()).toContain('神煞自坐旗標（非命中）');
+    expect(wrapper.text()).toContain('神煞自坐旗標（未計為命中）');
+    expect(plain).not.toContain('自坐');
   });
 });
