@@ -3075,7 +3075,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 - [ ] T308 以 `sdd-review` 的 spec 角色獨立審查第二十輪的文件（素材 2.7.1、spec、plan、research、data-model、contracts、tasks）。重點：FR-014 與素材 §7.2；FR-089～FR-091 與 ui-content §10 的文字是否一致且沒有判斷層用語；名詞說明的沖、刑、害、破與素材 §10 相符；US4 #13、#14 與 US10 #12 的預期值以手推核對；第十六、十七、十八輪已核准的條文是否被無意改變。報告寫入 `reviews/<YYYYMMDD>-round20-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
 - [ ] T309 依 T308 修正並由同一角色複審，直到沒有阻擋項。
-- [ ] T310 🔒 專案負責人核准設計定案，連同素材 2.7.1 的文字與 plan OD-30～OD-33。核准後把素材更新紀錄的「待專案負責人核准」改為已核准。⛔ 未核准不得開始 Phase 27。
+- [ ] T310 🔒 專案負責人核准設計定案，連同素材 2.7.1 的文字與 plan OD-30～OD-33。送核准時寫明和半成品提案不同的三處，以及半成品的文件曾把「造別附生肖」記為已核准。核准後把素材更新紀錄的「待專案負責人核准」改為已核准。⛔ 未核准不得開始 Phase 27。
 
 ## Phase 27：US2、US7 - 後端（Priority: P2）
 
@@ -3088,7 +3088,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T312 [P] [US2] `backend/tests/reference/bazi_material_cases.py`：`DEMO_TEN_GODS` 的食神、偏財兩列最後一欄改為 `False`，註解引用素材 §7.2；`BAZI_MATERIAL_VERSION` 改為 `2.7.1`。〔FR-014、FR-041；US2 #3；SC-001〕
 - [ ] T313 [P] [US7] 版本：`test_rule_version.py`（手寫的正規化 JSON、預設摘要、golden snapshot 的兩個版本號）、`test_chart_meta.py`、`test_chart_invariants.py`、`test_public_interface.py`（皆在 `backend/tests/unit/bazi/`）與 `backend/tests/reference/test_bazi_fixture_provenance.py` 的說明文字：`1.4.0`、`2.7.1`；設定仍為 20 項，查表內容的雜湊都不變。〔FR-041、FR-042〕
 - [ ] T314 [P] [US2] 改寫 `backend/tests/integration/test_bazi_round15_baseline.py` 與 `backend/scripts/export_bazi_round15_baseline.py`（依 R-42）：
-  - 先檢查原始回應的每張命盤，每個十神的 `is_hidden_only` 等於「`count` 大於 0 而且 `is_transparent` 為假」；再由 `normalised_response` 只還原 `count` 為 0 的項目後比對雜湊。
+  - 先檢查原始回應的每張命盤，每個十神的 `is_hidden_only` 等於「`count` 大於 0 而且 `is_transparent` 為假」。日主有值的命盤 `MUST` 恰有十項可查，`ten_god_counts` 只有在日主無法判定時才能是 `null`；並斷言 534 組都做了這項檢查，避免略過 `null` 而空過。再由 `normalised_response` 只還原 `count` 為 0 的項目後比對雜湊。
   - 植入錯誤：把 `count` 為 0 的項目改成藏而不透、把 `count` 大於 0 的項目反過來、改 `count` 為 0 的項目的 `is_floating`、候選命盤中的同類錯誤，都 `MUST` 失敗。
   - 基準檔的內容雜湊 `bf71302a…`、534 組與請求本文不變；腳本拒絕重產的檢查不變。
   - 〔FR-042、FR-072；SC-006、SC-023、SC-029、SC-032〕
@@ -3099,7 +3099,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 - [ ] T317 [US2] 改 `backend/src/hbof/bazi/domain/structure.py` 的 `build_ten_god_counts`：`is_hidden_only` 依次數與透干判定。〔FR-014〕
 - [ ] T318 [US7] 改 `backend/src/hbof/bazi/domain/rule_version.py` 為 `1.4.0`、`2.7.1`，更新 golden snapshot。〔FR-041、FR-042〕
-- [ ] T319 [US4] 以 `backend/scripts/export_bazi_ui_fixtures.py` 重新匯出 28 份 `frontend/tests/fixtures/`，逐欄檢視差異：只能是 `count` 為 0 的十神的 `is_hidden_only`、兩個版本號與版本摘要代碼。〔R-18；SC-015〕
+- [ ] T319 [US4] 以 `backend/scripts/export_bazi_ui_fixtures.py` 重新匯出 28 份 `frontend/tests/fixtures/`，逐欄檢視差異：只能是 `count` 為 0 的十神的 `is_hidden_only`、兩個版本號與版本摘要代碼。同時更新 `frontend/tests/component/VersionSummary.spec.ts` 的兩個版本號與摘要；摘要以 T313 手寫的正規化 JSON 計算，`MUST NOT` 從 fixture 抄。〔R-18；SC-015〕
 - [ ] T320 執行後端四層測試、`ruff check`、`ruff format --check` 與 `pyright`，記錄 Green 與既有斷言的修改。
 
 ## Phase 28：US4、US9、US10 - 頁面（Priority: P4、P9、P10）
@@ -3111,22 +3111,24 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T322 [P] [US10] 事件（`frontend/tests/component/`）：
+T322～T324 共用 `LiunianViewer.spec.ts` 與 `ChartView.spec.ts`，由同一人依序修改；T325、T326 可平行。
+
+- [ ] T322 [US10] 事件（`frontend/tests/component/`）：
   - 新增 `eventText.spec.ts`：ui-content §10 表中五種情形；`EVENT_TYPE_LABELS` 的 20 種事件類型各至少一例，另加三支、整柱與流年對大運；拱合填實的升級；片段的切法（換行時不拆開位置與干支）。每一種都以手寫的事件物件與字面量預期值測試。
   - `DayunTimeline.spec.ts`：§18.1 選第 3 步列出恰八筆，標題、次序與回應相同；選 `童限`、`全部` 不列；`bazi-us8-1-auxiliary-p1.json`（戊辰 丙辰 庚戌 己卯）第 1、4 步寫「沒有與原局的事件。」；選擇時不呼叫 client。
-  - `LiunianViewer.spec.ts`：既有各例改為新寫法，筆數、次序與所屬保留；年份說明一句；流年對大運的事件寫「流年…、大運…」。
-  - `PartialNotice.spec.ts`、`CandidateCharts.spec.ts`：缺柱時大運事件的 `BasisNote` 與「已知的柱沒有與這一步大運的事件。」；候選命盤各自列出自己那一步，名稱不重複。
+  - `LiunianViewer.spec.ts`：既有各例改為新寫法，筆數、次序與所屬保留；年份說明一句；流年對大運的事件寫「流年…、大運…」，並以 §18.1 的 2025 年核對「地支六合：流年巳、大運申」（後端的成員次序是大運在前）。
+  - `DayunTimeline.spec.ts`、`CandidateCharts.spec.ts`：缺柱時大運事件的 `BasisNote` 與「已知的柱沒有與這一步大運的事件。」；候選命盤各自列出自己那一步，名稱不重複。
   - 〔FR-037、FR-060、FR-062、FR-089；US4 #2；US10 #12；SC-032〕
-- [ ] T323 [P] [US4] 四柱表與基本資料：
-  - `PillarsTable.spec.ts`：四柱與兩欄運年的大字帶 `e{五行}` 類別；§18.1 第 3 步與 2025 年的陽木、陽金、陰木、陰火；標頭 2017 起、2025；交運年不唯一（`bazi-us5-2-lichun-candidates.json` 交接後那張）寫「約」；只有說明文字的欄依 ui-content §10 的表不寫年份。
+- [ ] T323 [US4] 四柱表與基本資料：
+  - `PillarsTable.spec.ts`：四柱與兩欄運年的大字帶 `e{五行}` 類別；§18.1 第 3 步與 2025 年的陽木、陽金、陰木、陰火；標頭 2017 起、2025；交運年不唯一（`bazi-us5-2-lichun-candidates.json` 交接後那張）寫「約」；只有說明文字的欄依 ui-content §10 的表不寫年份。`LiunianViewer.spec.ts` 比對大運、流年欄整格文字的各例同步。
   - `labels.spec.ts`：天干五行與陰陽、地支五行與陰陽的字面量；與全部頁面 fixture 的四柱核對，並先斷言 10 個天干、12 個地支都有出現。
   - `BirthSummary.spec.ts`、`ChartView.spec.ts`：「陽男（乾造）」、陰年與女命各一例；年柱無法判定與候選命盤只寫「男（乾造）」；沒有生肖。
   - 〔FR-055、FR-067、FR-090；US4 #13；SC-032〕
-- [ ] T324 [P] [US4] 五行、十神、閘門與名詞：
+- [ ] T324 [US4] 五行、十神、閘門與名詞：
   - `FiveElementDistribution.spec.ts`：§18.1 只在「金」旁標「日主」；日主無法判定時不標；固定說明一句。
-  - `TenGodCounts.spec.ts`（含十神透藏狀態）：沒有出現的列帶淡化的類別，文字與數值不變；通根欄的「—」「無」與完整清單，§18.1 七殺為「年支丁（本氣）、月支丙（本氣）、時支丙（本氣）」；「無」以改過的複本測試。
+  - `TenGodCounts.spec.ts`（含十神透藏狀態）：沒有出現的列帶淡化的類別，文字與數值不變；通根欄的「—」「無」與完整清單，§18.1 七殺為「年支丁・本氣、月支丙・本氣、時支丙・本氣」；「無」以改過的複本測試。
   - `CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`：七道與八道閘門的「代號＋名稱＋狀態」逐字核對；無法判定時名稱仍在；名稱不含日主強弱的說法。
-  - `RelationsList.spec.ts`、`ChartView.spec.ts`：名詞說明改名，十則的次序與文字逐字核對；`RELATION_TYPE_LABELS` 的每一類都有對應的詞條。
+  - `RelationsList.spec.ts`、`ChartView.spec.ts`：名詞說明改名，十則的次序與文字逐字核對；`RELATION_TYPE_LABELS` 的每一類都有對應的詞條。「行運伏吟」與「神煞」兩則改用新文字。
   - `requirements-map.spec.ts`：FR-089～FR-091 有對照。
   - 〔FR-058、FR-059、FR-088、FR-091；US4 #14；SC-015〕
 - [ ] T325 [P] [US9] 表單：`birthTime.spec.ts`、`BirthForm.spec.ts`、`ComparisonOptions.spec.ts`、`PartialNotice.spec.ts`、`birth-form-support.ts`：
@@ -3138,21 +3140,21 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - 〔FR-056、FR-067、FR-076、FR-077；US9 #1、#8、#11〕
 - [ ] T326 [P] [US4] E2E（`frontend/tests/e2e/`）：
   - `support.ts` 的 `chooseTime` 改為展開 `exact-clock`；`simplified.spec.ts` 的幾點幾分各例改到新位置，並加「收起後送出」一例；`privacy.spec.ts`、`a11y.spec.ts`（只用鍵盤）同步。
-  - `content.spec.ts`：US10 #12；`flows.spec.ts`：US4 #13、#14 與流年事件的新寫法。
-  - `responsive.spec.ts`：360 px、1280 px 的四柱表含運年標示與「約」的年份，不需水平捲動、字不超出格子；大運事件不造成整頁捲動。
+  - `content.spec.ts`：US10 #12；`flows.spec.ts`：US4 #13、#14 與流年事件的新寫法。「同色」與「淡化」以 `getComputedStyle` 比較實際顏色：大字與旁邊的五行文字相同；沒有出現的列，十神名稱與各欄都是 `--muted` 的顏色。
+  - `responsive.spec.ts`：360 px、1280 px 的四柱表含運年標示與「約」的年份，不需水平捲動、字不超出格子；大運事件與三欄的透藏狀態不造成整頁捲動。
   - `a11y.spec.ts`、`content-scan.spec.ts`：掃描涵蓋展開的幾點幾分、大運事件與名詞說明。
   - 〔FR-067、FR-068、FR-089～FR-091；US4 #13、#14；US9 #1、#8、#11；US10 #12；SC-016～SC-018、SC-020、SC-032〕
 - [ ] T327 確認 Red：執行 T322～T326，記錄失敗數與原因。⛔
 
 ### 實作
 
-- [ ] T328 [US10] 新增 `frontend/src/components/bazi/eventText.ts`，`LiunianViewer.vue` 改用它並加年份說明；`DayunTimeline.vue` 在選擇之下列出該步的事件（`ChartSections.vue` 傳入 `partialBasis`）。〔FR-062、FR-089〕
-- [ ] T329 [US4] 標示：`labels/codes.ts` 與 `labels/index.ts`（固定對照與閘門名稱）、`PillarsTable.vue`、`luckSelection.ts`、`BirthSummary.vue`、`ChartView.vue`、`ChartSections.vue`、`FiveElementDistribution.vue`、`TenGodCounts.vue`、`TenGodStatusTable.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`、`RelationsList.vue`。〔FR-058、FR-088、FR-090、FR-091〕
+- [ ] T328 [US10] 新增 `frontend/src/components/bazi/eventText.ts`，`LiunianViewer.vue` 改用它、加年份說明，並改「行運伏吟」的說明；`DayunTimeline.vue` 在選擇之下列出該步的事件（`ChartSections.vue` 傳入 `partialBasis`）。〔FR-062、FR-089〕
+- [ ] T329 [US4] 標示：`labels/codes.ts` 與 `labels/index.ts`（固定對照與閘門名稱）、`PillarsTable.vue`、`luckSelection.ts`、`BirthSummary.vue`、`ChartView.vue`、`ChartSections.vue`、`FiveElementDistribution.vue`、`TenGodCounts.vue`、`TenGodStatusTable.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`、`RelationsList.vue`；`TenGodStatusTable.vue` 說「計數為 0 也會成立」的註解已過時，一併更新。〔FR-058、FR-088、FR-090、FR-091〕
 - [ ] T330 [US9] 新增 `frontend/src/components/bazi/ExactClock.vue`，放進 `TimeFields` 的插槽；`ComparisonOptions.vue` 移除幾點幾分，`BirthForm.vue`、`PartialNotice.vue` 同步；更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green 與既有斷言的修改。〔FR-056、FR-076、FR-077〕
 
 ## Phase 29：驗證與合併關卡（第二十輪）
 
-- [ ] T331 依 quickstart §5.9 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001、SC-006、SC-008、SC-015～SC-018、SC-020、SC-021、SC-023、SC-024、SC-026、SC-029、SC-030、SC-032）。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [ ] T331 依 quickstart §5.9 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001、SC-006、SC-008、SC-015～SC-021、SC-023～SC-026、SC-029、SC-030、SC-032）；螢幕閱讀器沒有實測時，SC-017 的這部分寫明未驗證。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
 - [x] T332 把 `95ea34b` 的兩份審查報告改名移入 `reviews/`，更新 plan 與 tasks 中指向該 commit 的說明，使刪除分支後仍查得到。〔專案負責人 2026-12-25 要求刪除分支〕
 - [ ] T333 🔒 合併第二十輪。專案負責人已於 2026-12-25 指示做完後合併（原文「先把這個分支需要做好的內容最好然後合併之後刪掉吧」）；T310、T331 完成且 CI 全部通過後才合併。⛔
 - [ ] T334 合併後刪除本機分支 `002-round18-pillar-shensha`（遠端沒有這個分支）。刪除前再確認 T332 的兩份報告已在 `main`。〔同上〕
@@ -3175,7 +3177,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 | FR-053～FR-055 | T315、T323 |
 | FR-058、FR-059、FR-067、FR-068（回歸） | T324、T326 |
 | SC-001、SC-006、SC-008 | T312、T314、T315、T320 |
-| SC-015～SC-018、SC-020、SC-021、SC-024、SC-026、SC-030 | T319、T321～T326、T330、T331 |
+| SC-015～SC-021、SC-024～SC-026、SC-030 | T319、T321～T326、T330、T331 |
 | SC-023、SC-029（改寫） | T314 |
 | SC-032 | T311、T314、T322、T323、T326 |
 | OD-30～OD-33 | T310 |

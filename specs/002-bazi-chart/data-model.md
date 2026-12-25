@@ -269,6 +269,8 @@
 
 涉及原局兩柱的三支事件（`ARCH_FILLED`、`COMPLETES_THREE_HARMONY`、`COMPLETES_THREE_MEETING`、`BRANCH_PUNISHMENT_FULL`）的 `target.position` 為 `null`；原局柱位依年、月、日、時順序列在 `members`，行運支（流年或大運）放最後。這類事件的柱位 `MUST` 從 `members` 讀取，不讀 `target.position`（2026-12-20 裁決，不改契約）。
 
+流年對當步大運的事件（`dayun_events`，`target.kind = dayun_step`）沒有原局柱位，`members` 的 `position` 都是 `null`，次序固定為大運、流年；整柱事件的四個成員依序是大運干、大運支、流年干、流年支。讀者只能由次序分辨哪一個是大運（既有行為，第二十輪補寫；不改契約）。
+
 ### 1.15 不可判定原因 `UndeterminedReason`（FR-037–FR-039）
 
 | code | 意義 |
