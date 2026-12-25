@@ -169,18 +169,25 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
 
 
 def _report(facts: list[_Fact]) -> dict[str, str]:
-    day = _find(facts, r"pillar\.day\.stem")
-    month = _find(facts, r"pillar\.month\.stem")
-    branch = _find(facts, r"pillar\.day\.branch")
-    if day is None or month is None or branch is None:
-        raise ValueError("a report is asked for a chart with a month and a day")
-    trait = _trait(day)
+    """All five sections; only the last one when the day pillar is undecided."""
     luck = [
         fact.cited
         for name in (r"dayun\.current.*", r"liunian\.current")
         if (fact := _find(facts, name))
     ]
-    return {
+    texts: dict[str, str] = {
+        ReportKey.CURRENT_LUCK: (
+            f"這段時間可以看{'與'.join(luck)}，把它當成練習的主題，而不是預告。\n\n"
+            f"{_ADVICE[NextQuestion.THIS_YEAR]}"
+        )
+    }
+    day = _find(facts, r"pillar\.day\.stem")
+    month = _find(facts, r"pillar\.month\.stem")
+    branch = _find(facts, r"pillar\.day\.branch")
+    if day is None or month is None or branch is None:
+        return texts
+    trait = _trait(day)
+    return texts | {
         ReportKey.SUMMARY: f"{day.cited}是這張盤的主角，傳統上說它{trait}。",
         ReportKey.PERSONALITY: (
             f"代表本人的是{day.cited}。傳統上，這樣的人{trait}。這是比喻，不是定論。\n\n"
@@ -193,10 +200,6 @@ def _report(facts: list[_Fact]) -> dict[str, str]:
         ReportKey.RELATIONSHIPS: (
             f"與親近的人相處，傳統上會看{branch.cited}，它比較像是私下的樣子。\n\n"
             f"{_ADVICE[NextQuestion.RELATIONSHIPS]}"
-        ),
-        ReportKey.CURRENT_LUCK: (
-            f"這段時間可以看{'與'.join(luck)}，把它當成練習的主題，而不是預告。\n\n"
-            f"{_ADVICE[NextQuestion.THIS_YEAR]}"
         ),
     }
 

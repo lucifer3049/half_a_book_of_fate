@@ -15,6 +15,8 @@ import { loadFixture, must } from './us5-support';
 export type Answer = components['schemas']['ExplainAnswer'];
 export type Part = components['schemas']['ExplainPart'];
 export type Fact = components['schemas']['ExplainFact'];
+export type Report = components['schemas']['ExplainReport'];
+export type ReportSection = components['schemas']['ExplainReportSection'];
 export type Status = components['schemas']['ExplainStatus'];
 export type AskRequest = components['schemas']['ExplainAnswerRequest'];
 
@@ -76,6 +78,44 @@ export function textAnswer(text: string, over: Partial<Answer> = {}): Answer {
   });
 }
 
+/** 報告的一段；預設是有依據的文字。 */
+export function section(
+  key: ReportSection['key'],
+  text: string,
+  over: Partial<ReportSection> = {},
+): ReportSection {
+  return { key, status: 'ok', parts: [{ type: 'text', text }], basis: [MONTH_STEM], ...over };
+}
+
+/** 沒有 AI 文字的一段。 */
+export function emptySection(
+  key: ReportSection['key'],
+  status: ReportSection['status'],
+): ReportSection {
+  return { key, status, parts: [], basis: [] };
+}
+
+export function report(over: Partial<Report> = {}): Report {
+  return {
+    kind: 'answer',
+    sections: [
+      section('summary', '', {
+        parts: [
+          { type: 'fact', id: MONTH_STEM.id },
+          { type: 'text', text: '，先想再做。' },
+        ],
+      }),
+      section('personality', '個性的第一段。\n\n個性的第二段。'),
+      section('work', '工作的一段。'),
+      section('relationships', '相處的一段。'),
+      section('current_luck', '大運的一段。'),
+    ],
+    reference_date: null,
+    year_note: null,
+    ...over,
+  };
+}
+
 /** 固定文案的回答：沒有 AI 文字。 */
 export function fixedAnswer(kind: Answer['kind']): Answer {
   return answer({ kind, sections: [], next_questions: [] });
@@ -97,7 +137,7 @@ interface FailExtra {
 
 let pinia: Pinia;
 let mounted: VueWrapper[] = [];
-/** 送往提問端點的請求。 */
+/** 送往提問與報告端點的請求。 */
 export let sent: SentQuestion[] = [];
 /** 下一次讀取狀態的回應；null 表示連線失敗。 */
 export let status: { next: Status | null };
@@ -167,7 +207,10 @@ export async function openPage(): Promise<VueWrapper> {
   return wrapper;
 }
 
-export async function chooseView(wrapper: VueWrapper, view: 'chart' | 'ask'): Promise<void> {
+export async function chooseView(
+  wrapper: VueWrapper,
+  view: 'chart' | 'report' | 'ask',
+): Promise<void> {
   await must(wrapper, `input[name="explain-view"][value="${view}"]`).setValue(true);
 }
 
@@ -193,6 +236,25 @@ export async function openConversation(): Promise<VueWrapper> {
   const wrapper = await openAsk();
   await clickButton(wrapper, '同意並開始');
   return wrapper;
+}
+
+/** 已同意、還沒產生報告的頁面。 */
+export async function openReport(): Promise<VueWrapper> {
+  const wrapper = await openPage();
+  await chooseView(wrapper, 'report');
+  await clickButton(wrapper, '同意並開始');
+  return wrapper;
+}
+
+/** 按下「產生白話報告」或「再試一次」；回傳這一次的請求。 */
+export async function writeReport(
+  wrapper: VueWrapper,
+  name = '產生白話報告',
+): Promise<SentQuestion> {
+  const before = sent.length;
+  await clickButton(wrapper, name);
+  expect(sent.length, '報告請求的次數').toBe(before + 1);
+  return sent[before]!;
 }
 
 export async function type(wrapper: VueWrapper, text: string): Promise<void> {

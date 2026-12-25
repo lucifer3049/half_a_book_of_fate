@@ -5,14 +5,15 @@
  */
 import { computed } from 'vue';
 import type { ExplainAnswer } from '../../api/explain';
-import { AI_NOTE, factText, fixedText, yearNoteText } from '../../labels/explain';
+import { AI_NOTE, fixedText, yearNoteText } from '../../labels/explain';
+import BasisList from './BasisList.vue';
 import { basisOf, paragraphsOf } from './answerText';
 
 const props = defineProps<{ answer: ExplainAnswer }>();
 
 const fixed = computed(() => fixedText(props.answer.kind));
-const paragraphs = computed(() => paragraphsOf(props.answer));
-const basis = computed(() => basisOf(props.answer).map((fact) => factText(fact).line));
+const paragraphs = computed(() => paragraphsOf(props.answer.sections));
+const basis = computed(() => basisOf(props.answer.sections));
 </script>
 
 <template>
@@ -24,9 +25,7 @@ const basis = computed(() => basisOf(props.answer).map((fact) => factText(fact).
     <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
     <div v-if="basis.length > 0" class="answer__basis" data-testid="basis">
       <h3>命盤依據</h3>
-      <ul>
-        <li v-for="(line, index) in basis" :key="index">{{ line }}</li>
-      </ul>
+      <BasisList :facts="basis" />
       <p v-if="answer.reference_date">以 {{ answer.reference_date }} 計。</p>
       <p v-if="answer.year_note">{{ yearNoteText(answer.year_note) }}</p>
     </div>
@@ -66,11 +65,6 @@ const basis = computed(() => basisOf(props.answer).map((fact) => factText(fact).
 
 .answer__basis h3 {
   font-size: 15px;
-}
-
-.answer__basis ul {
-  margin: 4px 0 0;
-  padding-left: 20px;
 }
 
 .answer__note {

@@ -1,10 +1,16 @@
 /**
- * AI 解說的固定文案與代碼名稱（003 tasks T027；FR-004～FR-006、FR-012、FR-021、FR-028、FR-030）。
+ * AI 解說的固定文案與代碼名稱（003 tasks T027、T030；FR-004～FR-006、FR-012、FR-021、FR-028、FR-030）。
  *
  * API 只回代碼與 AI 文字，其餘文字都在這裡。命盤的名稱沿用 `codes.ts`，不另寫一份。
  * 不認得的代碼一律有替代文字，不讓頁面中斷。
  */
-import type { ExplainAnswer, ExplainFact, ExplainFailure } from '../api/explain';
+import type {
+  ExplainAnswer,
+  ExplainFact,
+  ExplainFailure,
+  ExplainReport,
+  ExplainReportSection,
+} from '../api/explain';
 import {
   CONG_LABEL_LABELS,
   CONG_TYPE_LABELS,
@@ -152,23 +158,32 @@ function clockTime(date: Date): string {
   return [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-/** `now` 是收到錯誤的時刻，用來換算可以再試的時間。 */
-export function failureText(failure: ExplainFailure, now: Date): FixedText {
-  const { code, retryAfterSeconds: wait } = failure;
-  if (code === 'EXPLAIN_HOURLY_BUDGET_REACHED') {
+/** 等一段時間就能再試的錯誤；其他錯誤為 null。`now` 是收到錯誤的時刻，用來換算時間。 */
+function waitText(failure: ExplainFailure, now: Date): FixedText | null {
+  const { retryAfterSeconds: wait } = failure;
+  if (failure.code === 'EXPLAIN_HOURLY_BUDGET_REACHED') {
     // 進位到整分，顯示的時間才不會早於真正恢復的時間。
     const back = wait === null ? null : new Date(Math.ceil((+now + wait * 1000) / 60_000) * 60_000);
     return {
       title: '現在使用的人較多',
-      text: `問題還在，請在${back ? ` ${clockTime(back)} ` : '下一個整點'}以後再試。`,
+      text: `請在${back ? ` ${clockTime(back)} ` : '下一個整點'}以後再試。`,
     };
   }
   if (failure.status === 429) {
-    return {
-      title: '送得太快了',
-      text: `問題還在，請等${wait === null ? '一下' : ` ${wait} 秒`}再試。`,
-    };
+    return { title: '送得太快了', text: `請等${wait === null ? '一下' : ` ${wait} 秒`}再試。` };
   }
+  return null;
+}
+
+function isChartError(code: string | null): boolean {
+  return code !== null && /^(CAL|BAZI)_/.test(code);
+}
+
+/** `now` 是收到錯誤的時刻。 */
+export function failureText(failure: ExplainFailure, now: Date): FixedText {
+  const { code } = failure;
+  const wait = waitText(failure, now);
+  if (wait) return { ...wait, text: `問題還在，${wait.text}` };
   if (code === 'EXPLAIN_PERSONAL_DATA') {
     const found = failure.categories.map((c) => nameIn(PERSONAL_DATA_NAMES, c) ?? '個人資料');
     const names = [...new Set(found)].join('、') || '個人資料';
@@ -179,7 +194,7 @@ export function failureText(failure: ExplainFailure, now: Date): FixedText {
       ? { title: '前面的對話不能再用了', text: '請清除對話，再問一次。' }
       : { title: '問題太長或有特殊符號', text: '請改成 200 字以內再送出。' };
   }
-  if (code?.startsWith('CAL_') || code?.startsWith('BAZI_')) {
+  if (isChartError(code)) {
     return { title: '這張命盤無法重新計算', text: '請重新排盤後再問。' };
   }
   return code !== null && Object.hasOwn(FAILURE_TEXTS, code) ? FAILURE_TEXTS[code]! : NO_ANSWER;
@@ -193,6 +208,61 @@ export function isRetryable(failure: ExplainFailure, now: Date): boolean {
 /** 這兩種錯誤發生在危機檢查之前，所以固定附上求助管道（contracts「處理次序」）。 */
 export function needsHelpLines(failure: ExplainFailure): boolean {
   return failure.status === 429 || failure.status === 413;
+}
+
+// --- 白話報告 --------------------------------------------------------------------------
+
+export const REPORT_TITLES: Readonly<Record<ExplainReportSection['key'], string>> = {
+  summary: '一句話重點',
+  personality: '個性',
+  work: '做事與工作',
+  relationships: '與人相處',
+  current_luck: '現在的大運與今年',
+};
+
+/** 沒有 AI 文字的一段要說的話。 */
+export function emptySectionText(status: ExplainReportSection['status']): string {
+  return status === 'undetermined'
+    ? '命盤的資料不夠，這一段無法判定。'
+    : '這一段沒有通過檢查，所以不顯示。';
+}
+
+export interface ReportMessage extends FixedText {
+  /** 使用者可以做的事：再寫一次、改用提問，或沒有。 */
+  readonly action: 'write' | 'ask' | null;
+}
+
+export const REPORT_NOT_SUPPORTED: ReportMessage = {
+  title: '這張命盤不提供報告',
+  text: '你的出生時間有兩張可能的命盤，寫成一份容易混淆。可以改用提問。',
+  action: 'ask',
+};
+
+/** 整份報告都沒有內容時的說明；一般報告為 null。 */
+export function reportKindMessage(kind: ExplainReport['kind']): ReportMessage | null {
+  if (kind === 'answer') return null;
+  return kind === 'declined'
+    ? { title: 'AI 不寫這份報告', text: '可以改用提問，問你想知道的事。', action: 'ask' }
+    : {
+        title: '這次沒有寫成',
+        text: 'AI 寫的內容沒有通過檢查，所以不顯示。可以再試一次。',
+        action: 'write',
+      };
+}
+
+/** `now` 是收到錯誤的時刻。 */
+export function reportFailureMessage(failure: ExplainFailure, now: Date): ReportMessage {
+  const { code } = failure;
+  const wait = waitText(failure, now);
+  if (wait) return { ...wait, action: 'write' };
+  if (code === 'EXPLAIN_REPORT_NOT_SUPPORTED') return REPORT_NOT_SUPPORTED;
+  if (isChartError(code)) {
+    return { title: '這張命盤無法重新計算', text: '請重新排盤後再試。', action: null };
+  }
+  if (code === 'EXPLAIN_DISABLED' || code === 'EXPLAIN_BUDGET_REACHED') {
+    return { ...FAILURE_TEXTS[code]!, action: null };
+  }
+  return { title: NO_ANSWER.title, text: '可以再試一次。命盤不受影響。', action: 'write' };
 }
 
 // --- 名詞與命盤事實 --------------------------------------------------------------------

@@ -1,8 +1,10 @@
 /**
- * AI 提問的狀態（003 tasks T027；FR-001、FR-006、FR-007、FR-009、FR-012、FR-021；data-model §4）。
+ * AI 提問與白話報告的狀態（003 tasks T027、T030；FR-001、FR-006、FR-007、FR-009、FR-012、FR-021、
+ * FR-023；data-model §4）。
  *
  * - 只存在頁面記憶體，不寫瀏覽器儲存空間、網址或 log；重新整理即清空。
- * - 命盤換了（或排盤失敗），對話全部清空，並丟棄進行中的回答；同意不受影響。
+ * - 命盤換了（或排盤失敗），對話與報告全部清空，並丟棄進行中的回答；同意不受影響。
+ * - 對話與報告各自進行，取消或清除其中一個不影響另一個。
  * - 沒有回答成功時，問題放回輸入框；危機時整段對話與輸入都清空，由使用者確認後才能繼續。
  */
 import { defineStore } from 'pinia';
@@ -10,8 +12,10 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import {
   askQuestion,
   fetchStatus,
+  requestReport,
   type ExplainAnswer,
   type ExplainFailure,
+  type ExplainReport,
   type ExplainStatus,
 } from '../api/explain';
 import type { components } from '../api/explain.gen';
@@ -28,6 +32,8 @@ export interface FailedQuestion extends ExplainFailure {
   readonly question: string;
   readonly at: Date;
 }
+
+export type FailedReport = ExplainFailure & { readonly at: Date };
 
 /** 前文最多 6 則，即 3 組問答。 */
 const HISTORY_TURNS = 3;
@@ -68,6 +74,11 @@ export const useExplainStore = defineStore('explain', () => {
   const stopped = ref(false);
   let controller: AbortController | null = null;
 
+  const report = shallowRef<ExplainReport | null>(null);
+  const isReportPending = ref(false);
+  const reportFailure = shallowRef<FailedReport | null>(null);
+  let reportController: AbortController | null = null;
+
   const terms = computed(() => (status.value?.enabled ? status.value.terms : null));
   const isEnabled = computed(() => terms.value !== null);
   const isAgreed = computed(
@@ -95,6 +106,13 @@ export const useExplainStore = defineStore('explain', () => {
   function agree(): void {
     agreedTermsId.value = terms.value?.id ?? null;
     termsChanged.value = false;
+  }
+
+  /** 條款已經改變：收回同意，讀取新的條款。 */
+  async function askConsentAgain(): Promise<void> {
+    agreedTermsId.value = null;
+    termsChanged.value = true;
+    await loadStatus();
   }
 
   async function ask(text: string): Promise<void> {
@@ -130,9 +148,7 @@ export const useExplainStore = defineStore('explain', () => {
     }
     returnQuestion();
     if (outcome.failure.code === 'EXPLAIN_CONSENT_REQUIRED') {
-      agreedTermsId.value = null;
-      termsChanged.value = true;
-      await loadStatus();
+      await askConsentAgain();
       return;
     }
     failure.value = { ...outcome.failure, question, at: new Date() };
@@ -161,7 +177,46 @@ export const useExplainStore = defineStore('explain', () => {
     stopped.value = false;
   }
 
-  watch(() => chart.response, clear, { flush: 'sync' });
+  /** 只由使用者按下按鈕呼叫（FR-023）。 */
+  async function writeReport(): Promise<void> {
+    const chartRequest = chart.request;
+    if (!chartRequest || !isAgreed.value || isReportPending.value || stopped.value) return;
+    clearReport();
+    const current = new AbortController();
+    reportController = current;
+    isReportPending.value = true;
+
+    const outcome = await requestReport(
+      { chart_request: chartRequest, terms_id: agreedTermsId.value },
+      current.signal,
+    );
+    if (current.signal.aborted) return;
+    isReportPending.value = false;
+    if (outcome.kind === 'answer') {
+      report.value = outcome.answer;
+    } else if (outcome.failure.code === 'EXPLAIN_CONSENT_REQUIRED') {
+      await askConsentAgain();
+    } else {
+      reportFailure.value = { ...outcome.failure, at: new Date() };
+    }
+  }
+
+  /** 也用來取消進行中的報告。 */
+  function clearReport(): void {
+    reportController?.abort();
+    report.value = null;
+    isReportPending.value = false;
+    reportFailure.value = null;
+  }
+
+  watch(
+    () => chart.response,
+    () => {
+      clear();
+      clearReport();
+    },
+    { flush: 'sync' },
+  );
 
   return {
     status,
@@ -176,11 +231,16 @@ export const useExplainStore = defineStore('explain', () => {
     isEnabled,
     isAgreed,
     isHistoryCut,
+    report,
+    isReportPending,
+    reportFailure,
     loadStatus,
     agree,
     ask,
     cancel,
     clear,
     resume,
+    writeReport,
+    clearReport,
   };
 });

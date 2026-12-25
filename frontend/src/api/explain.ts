@@ -1,5 +1,5 @@
 /**
- * AI 解說 API 用戶端（003 tasks T027；FR-009；contracts/explain-api.md）。
+ * AI 解說 API 用戶端（003 tasks T027、T030；FR-009；contracts/explain-api.md）。
  *
  * 問題與命盤請求只放在 JSON 本文，不放網址或標頭；不寫 log，不保存。
  */
@@ -10,9 +10,12 @@ export type ExplainStatus = S['ExplainStatus'];
 export type ExplainTerms = S['ExplainTerms'];
 export type ExplainAnswer = S['ExplainAnswer'];
 export type ExplainFact = S['ExplainFact'];
+export type ExplainReport = S['ExplainReport'];
+export type ExplainReportSection = S['ExplainReportSection'];
 
 export const STATUS_ENDPOINT = '/api/v1/explain/status';
 export const ANSWERS_ENDPOINT = '/api/v1/explain/bazi/answers';
+export const REPORTS_ENDPOINT = '/api/v1/explain/bazi/reports';
 
 export interface ExplainFailure {
   /** HTTP 狀態碼；網路失敗時為 null。 */
@@ -26,8 +29,8 @@ export interface ExplainFailure {
   readonly retryAfterSeconds: number | null;
 }
 
-export type AskOutcome =
-  | { readonly kind: 'answer'; readonly answer: ExplainAnswer }
+export type Outcome<Answer> =
+  | { readonly kind: 'answer'; readonly answer: Answer }
   | { readonly kind: 'failure'; readonly failure: ExplainFailure };
 
 const PRIVATE_REQUEST = {
@@ -57,7 +60,7 @@ export async function fetchStatus(): Promise<ExplainStatus | null> {
   }
 }
 
-function isAnswer(body: unknown): body is ExplainAnswer {
+function hasSections(body: unknown): boolean {
   return (
     typeof body === 'object' && body !== null && 'sections' in body && Array.isArray(body.sections)
   );
@@ -87,13 +90,14 @@ const NO_RESPONSE: ExplainFailure = {
   retryAfterSeconds: null,
 };
 
-export async function askQuestion(
-  request: S['ExplainAnswerRequest'],
+async function post<Answer>(
+  endpoint: string,
+  request: object,
   signal: AbortSignal,
-): Promise<AskOutcome> {
+): Promise<Outcome<Answer>> {
   let response: Response;
   try {
-    response = await globalThis.fetch(ANSWERS_ENDPOINT, {
+    response = await globalThis.fetch(endpoint, {
       ...PRIVATE_REQUEST,
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -104,7 +108,21 @@ export async function askQuestion(
     return { kind: 'failure', failure: NO_RESPONSE };
   }
   const body = await readJson(response);
-  return response.ok && isAnswer(body)
-    ? { kind: 'answer', answer: body }
+  return response.ok && hasSections(body)
+    ? { kind: 'answer', answer: body as Answer }
     : { kind: 'failure', failure: failureOf(response, body) };
+}
+
+export function askQuestion(
+  request: S['ExplainAnswerRequest'],
+  signal: AbortSignal,
+): Promise<Outcome<ExplainAnswer>> {
+  return post(ANSWERS_ENDPOINT, request, signal);
+}
+
+export function requestReport(
+  request: S['ExplainReportRequest'],
+  signal: AbortSignal,
+): Promise<Outcome<ExplainReport>> {
+  return post(REPORTS_ENDPOINT, request, signal);
 }

@@ -486,3 +486,18 @@ def test_the_mock_writes_a_believable_report(
     ]
     assert len(set(texts)) == len(texts)
     assert min(map(len, texts)) > 25
+
+
+def test_the_mock_copes_with_an_undecided_day(
+    calendar_service: CalendarService,
+) -> None:
+    undecided = HOUR_UNKNOWN | {
+        "gregorian_date": {"year": 1979, "month": 7, "day": 3},
+        "calendar_settings": {"late_zi_day": "no_advance"},
+    }
+    body = ask_report(chart_request=undecided)
+    response = post(calendar_service, MockProvider(0), body=body)
+    assert response.status_code == 200
+    written = statuses(response)
+    assert written["summary"] == "undetermined"
+    assert written["current_luck"] == "ok"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 「問 AI」分頁（003 tasks T027；FR-001、FR-006、FR-012、FR-020、FR-021、FR-027）：
- * 同意、對話或危機文案三者之一。
+ * 「問 AI」分頁（003 tasks T027；FR-001、FR-006、FR-012、FR-020、FR-021、FR-027）。
+ * 同意與危機文案由 `ExplainGate` 顯示，通過後才是對話。
  *
  * 等待時輸入區收起，只留「取消」；沒有得到回答時，問題回到輸入框，同一個按鈕就能再送。
  * 送出後焦點移到這一題，回答接在它後面；原來的控制項消失而焦點遺失時，才再移動一次。
@@ -9,8 +9,6 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import {
   HELP_LINES,
-  MOCK_NOTE,
-  MOCK_TERMS_CODE,
   failureText,
   isRetryable,
   needsHelpLines,
@@ -18,8 +16,8 @@ import {
 } from '../../labels/explain';
 import { toOneLine, useExplainStore } from '../../stores/explain';
 import AnswerCard from './AnswerCard.vue';
-import ConsentPanel from './ConsentPanel.vue';
-import CrisisNotice from './CrisisNotice.vue';
+import ExplainGate from './ExplainGate.vue';
+import WaitingNote from './WaitingNote.vue';
 
 const MAX_LENGTH = 200;
 /** 到這個字數才顯示計數。 */
@@ -31,7 +29,6 @@ const explain = useExplainStore();
 
 const root = useTemplateRef<HTMLElement>('root');
 
-const isMock = computed(() => explain.terms?.retention_code === MOCK_TERMS_CODE);
 const entries = computed(() => [
   ...explain.turns,
   ...(explain.pending === null ? [] : [{ question: explain.pending, answer: null }]),
@@ -71,16 +68,6 @@ function onEnter(event: KeyboardEvent): void {
   send(explain.draft);
 }
 
-function agree(): void {
-  explain.agree();
-  void focusPrompt();
-}
-
-function resume(): void {
-  explain.resume();
-  void focusPrompt();
-}
-
 function clear(): void {
   explain.clear();
   void focusPrompt();
@@ -105,19 +92,7 @@ watch(
 <template>
   <section ref="root" class="ask" aria-labelledby="ask-title">
     <h2 id="ask-title" class="sr-only">問 AI</h2>
-    <p v-if="isMock && !explain.stopped" class="notice-box" data-testid="mock-note">
-      {{ MOCK_NOTE }}
-    </p>
-
-    <CrisisNotice v-if="explain.stopped" @resume="resume" />
-    <ConsentPanel
-      v-else-if="!explain.isAgreed && explain.terms"
-      :terms="explain.terms"
-      :changed="explain.termsChanged"
-      @agree="agree"
-    />
-
-    <template v-else>
+    <ExplainGate @passed="focusPrompt">
       <p v-if="entries.length === 0" class="ask__prompt" tabindex="-1">
         想從哪裡開始？可以選一題，也可以自己打。
       </p>
@@ -125,10 +100,9 @@ watch(
         <li v-for="(entry, index) in entries" :key="index" class="ask__turn" tabindex="-1">
           <p class="ask__question"><span class="sr-only">你問：</span>{{ entry.question }}</p>
           <AnswerCard v-if="entry.answer" :answer="entry.answer" />
-          <div v-else class="ask__waiting">
-            <p>正在看你的命盤，請稍等一下…</p>
-            <button type="button" class="text-button" @click="cancel">取消</button>
-          </div>
+          <WaitingNote v-else class="ask__waiting" @cancel="cancel">
+            正在看你的命盤，請稍等一下…
+          </WaitingNote>
         </li>
       </ol>
 
@@ -177,7 +151,7 @@ watch(
           AI 只會參考最近三題。
         </p>
       </div>
-    </template>
+    </ExplainGate>
   </section>
 </template>
 
@@ -225,24 +199,7 @@ watch(
   overflow-wrap: anywhere;
 }
 
-.ask__waiting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-.ask__waiting p {
-  animation: ask-wait 2.4s ease-in-out infinite;
-}
-
-@keyframes ask-wait {
-  50% {
-    opacity: 0.6;
-  }
-}
-
-.ask .text-button {
+.ask__foot .text-button {
   min-height: 44px;
   padding: 4px 16px;
 }

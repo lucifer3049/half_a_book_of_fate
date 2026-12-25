@@ -1,5 +1,5 @@
 /**
- * 問 AI（003 tasks T028；US1～US3；FR-009、FR-027）。
+ * 問 AI 與白話報告（003 tasks T028、T030；US1～US4；FR-009、FR-027）。
  *
  * 對真實後端執行，AI 是後端內建的模擬供應商（playwright.config.ts 的 `HBOF_AI_*`），不呼叫真實 AI。
  * 「模擬故障」「模擬違規」等問題由模擬供應商辨識，用來走到少見的畫面；額度與停用以改寫回應模擬。
@@ -21,6 +21,7 @@ import {
 } from './support';
 
 const ANSWERS_PATH = '/api/v1/explain/bazi/answers';
+const REPORTS_PATH = '/api/v1/explain/bazi/reports';
 const STATUS_PATH = '/api/v1/explain/status';
 const PROMPT = '想從哪裡開始？可以選一題，也可以自己打。';
 /** 一題含回答與複查，模擬供應商各等一下。 */
@@ -32,13 +33,13 @@ const answers = (page: Page) => page.getByTestId('answer');
 const error = (page: Page) => page.getByTestId('ask-error');
 const crisis = (page: Page) => page.getByTestId('crisis');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const tab = (page: Page, name: '命盤' | '問 AI') =>
+const tab = (page: Page, name: '命盤' | '白話報告' | '問 AI') =>
   page.getByRole('radiogroup', { name: '顯示方式' }).getByRole('radio', { name, exact: true });
 
-function watchQuestions(page: Page): Request[] {
+function watchRequests(page: Page, path: string): Request[] {
   const requests: Request[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === ANSWERS_PATH) requests.push(request);
+    if (new URL(request.url()).pathname === path) requests.push(request);
   });
   return requests;
 }
@@ -66,6 +67,21 @@ async function askAndWait(page: Page, question: string, count: number): Promise<
   await expect(answers(page)).toHaveCount(count, { timeout: ANSWER_TIMEOUT });
 }
 
+const reportSections = (page: Page) => page.getByTestId('report-section');
+const reportMessage = (page: Page) => page.getByTestId('report-message');
+
+/** 打開報告分頁並同意；不會自動產生。 */
+async function openReport(page: Page): Promise<void> {
+  await tab(page, '白話報告').check();
+  await button(page, '同意並開始').click();
+  await expect(button(page, '產生白話報告')).toBeVisible();
+}
+
+async function writeReport(page: Page): Promise<void> {
+  await button(page, '產生白話報告').click();
+  await expect(reportSections(page)).toHaveCount(5, { timeout: ANSWER_TIMEOUT });
+}
+
 /** 全頁底紋是偽元素，不計入才驗得到文字對比（與 a11y.spec.ts 相同）。 */
 const AXE_OPTIONS = {
   resultTypes: ['violations' as const],
@@ -86,7 +102,7 @@ async function expectNoOverflow(page: Page, state: string): Promise<void> {
 }
 
 test('US1：同意、提問、看依據、追問、切換與清空', async ({ page }) => {
-  const requests = watchQuestions(page);
+  const requests = watchRequests(page, ANSWERS_PATH);
   await showChart(page);
   const pillars = await readPillars(chartView(page));
   await tab(page, '問 AI').check();
@@ -143,7 +159,7 @@ test('US1 #6：時辰不詳與兩張候選命盤也能提問', async ({ page }) 
 });
 
 test('US2：危機文案、確認後繼續，限制與不合格的回答', async ({ page }) => {
-  const requests = watchQuestions(page);
+  const requests = watchRequests(page, ANSWERS_PATH);
   await showChart(page);
   await startAsking(page);
   await askAndWait(page, '這張盤的重點是什麼？', 1);
@@ -228,6 +244,122 @@ test('US3 #3：停用時沒有入口，命盤照常', async ({ page }) => {
   await expect(chartView(page)).toBeVisible();
 });
 
+test('US4 #1、#2：按下才產生，等待時可看命盤，五段都有依據，換命盤就清空', async ({ page }) => {
+  const requests = watchRequests(page, REPORTS_PATH);
+  await showChart(page);
+  const pillars = await readPillars(chartView(page));
+  await openReport(page);
+  expect(requests).toHaveLength(0);
+  await button(page, '產生白話報告').click();
+  await expect(page.locator('.report')).toContainText('最久約兩分鐘');
+  await tab(page, '命盤').check();
+  await expect(chartView(page)).toBeVisible();
+  await expect(page.getByTestId('explain-announcement')).toContainText('報告寫好了', {
+    timeout: ANSWER_TIMEOUT,
+  });
+  await tab(page, '白話報告').check();
+  await expect(reportSections(page).getByRole('heading')).toHaveText([
+    '一句話重點',
+    '個性',
+    '做事與工作',
+    '與人相處',
+    '現在的大運與今年',
+  ]);
+  await expect(reportSections(page).getByText('命盤依據')).toHaveCount(5);
+  await reportSections(page).first().getByText('命盤依據').click();
+  await expect(reportSections(page).first()).toContainText(`日主：${pillars[2]![0]}`);
+  const report = page.locator('.report');
+  await expect(report).toContainText(/以 \d{4}-\d{2}-\d{2} 計/);
+  await expect(report).toContainText('由 AI 產生，可能有錯');
+  await expect(report).not.toContainText('{{');
+  expect(requests).toHaveLength(1);
+
+  await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'extended');
+  await expect(button(page, '產生白話報告')).toBeVisible();
+  await expect(reportSections(page)).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+});
+
+test('US4 #4、#5：時辰不詳照常產生；兩張候選命盤說明原因並引導提問', async ({ page }) => {
+  const requests = watchRequests(page, REPORTS_PATH);
+  await showChart(page, CASE_HOUR_UNKNOWN);
+  await openReport(page);
+  await writeReport(page);
+
+  await showCandidateCharts(page);
+  await tab(page, '白話報告').check();
+  await expect(reportMessage(page)).toContainText('兩張可能的命盤');
+  await expect(button(page, '產生白話報告')).toHaveCount(0);
+  await button(page, '改用提問').click();
+  await expect(tab(page, '問 AI')).toBeFocused();
+  expect(requests).toHaveLength(1);
+});
+
+test('US4 #3、#4：沒有通過檢查與無法判定的段落有固定說明，其餘照常', async ({ page }) => {
+  const text = (key: string) => ({
+    key,
+    status: 'ok',
+    parts: [{ type: 'text', text: '合成的一段。' }],
+    basis: [],
+  });
+  const empty = (key: string, status: string) => ({ key, status, parts: [], basis: [] });
+  await page.route(`**${REPORTS_PATH}`, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'answer',
+        sections: [
+          text('summary'),
+          text('personality'),
+          text('work'),
+          empty('relationships', 'replaced'),
+          empty('current_luck', 'undetermined'),
+        ],
+        reference_date: null,
+        year_note: null,
+      },
+    }),
+  );
+  await showChart(page);
+  await openReport(page);
+  await writeReport(page);
+  await expect(reportSections(page).getByText('合成的一段。')).toHaveCount(3);
+  await expect(reportSections(page).nth(3)).toContainText('沒有通過檢查');
+  await expect(reportSections(page).nth(4)).toContainText('無法判定');
+});
+
+test('US4：故障時可以再試，取消後可以重來', async ({ page }) => {
+  await showChart(page);
+  await openReport(page);
+  await page.route(
+    `**${REPORTS_PATH}`,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: {
+          error: {
+            code: 'EXPLAIN_PROVIDER_UNAVAILABLE',
+            message: '',
+            details: {},
+            request_id: 'test',
+          },
+        },
+      }),
+    { times: 1 },
+  );
+  await button(page, '產生白話報告').click();
+  await expect(reportMessage(page)).toContainText('AI 現在沒有回應');
+  await page.keyboard.press('Tab');
+  await expect(button(page, '再試一次')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(button(page, '取消')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(button(page, '產生白話報告')).toBeFocused();
+  await writeReport(page);
+});
+
 test('FR-009：問題與回答不在網址、瀏覽器儲存空間與主控台', async ({ page, context }) => {
   const secret = '金絲雀問題要怎麼看';
   const urls: string[] = [];
@@ -258,6 +390,8 @@ test('FR-009：問題與回答不在網址、瀏覽器儲存空間與主控台',
 test('FR-027：只用鍵盤完成同意、提問、取消與危機確認', async ({ page }) => {
   await showChart(page);
   await tab(page, '命盤').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, '白話報告')).toBeChecked();
   await page.keyboard.press('ArrowRight');
   await expect(tab(page, '問 AI')).toBeChecked();
   await page.keyboard.press('Tab');
@@ -315,5 +449,14 @@ for (const width of [360, 1280]) {
     await send(page, CRISIS_QUESTION);
     await expect(crisis(page)).toBeVisible();
     await check('危機');
+
+    await button(page, '我看過了，想繼續問命盤').click();
+    await tab(page, '白話報告').check();
+    await check('報告開場');
+    await writeReport(page);
+    for (const summary of await reportSections(page).getByText('命盤依據').all()) {
+      await summary.click();
+    }
+    await check('報告');
   });
 }
