@@ -3154,7 +3154,7 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
 
 ## Phase 29：驗證與合併關卡（第二十輪）
 
-- [ ] T331 依 quickstart §5.9 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001、SC-006、SC-008、SC-015～SC-021、SC-023～SC-026、SC-029、SC-030、SC-032）；螢幕閱讀器沒有實測時，SC-017 的這部分寫明未驗證。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [x] T331 依 quickstart §5.9 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001、SC-006、SC-008、SC-015～SC-021、SC-023～SC-026、SC-029、SC-030、SC-032）；螢幕閱讀器沒有實測時，SC-017 的這部分寫明未驗證。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
 - [x] T335 [US4] 修正 QA20-001：只有一張命盤的年份寫「約」時，並列的兩張四柱表差一行高。先於 `responsive.spec.ts` 寫失敗測試，再改 `PillarsTable.vue` 的年份樣式；文字不變。〔FR-090；ui-partial-candidates §6〕
 - [x] T336 [US4] 修正 QA20-002：360 px 寬、只把文字放大到 200% 時，五行分數與十神透藏狀態表超出卡片。先於 `responsive.spec.ts` 寫失敗測試，再改 `ink.css`、`FiveElementDistribution.vue`、`TenGodStatusTable.vue`。〔FR-067、FR-068〕
 - [x] T337 整理，不改行為：ui-partial-candidates §3 寫明表格裡的「無」不另改寫（CODE20-001）；測試檔的說明改寫現況（CODE20-002）；刪除不可能失敗的檢查（CODE20-003）與沒有作用的樣式。
@@ -3236,5 +3236,9 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
   - Red（對 `e664aa1` 的建置）：T335 在三種寬度的標頭高度差為 16.8、16.8、17.5 px。T336 的五行分佈與十神透藏狀態，內容寬 336、344 px，超過區塊的 298 px；整頁寬 375 px，超過 360 px。元件測試找不到可捲動的容器。
   - T335 只縮短年份裡的空格，文字與欄寬不變。T336 讓分數與「日主」在放不下時換行，十神透藏狀態表比照十神計數，放進可水平捲動的容器。正常字級下，320～1700 px 都沒有因此換行，各列長條仍等長。
   - Green：元件測試 1,446 passed（42 檔），E2E 158 passed，lint、format、typecheck、build 通過。後端只改一行測試說明，`ruff` 與該檔的 30 項通過。沒有修改既有斷言。
-  - 主對話另以腳本量了兩張命盤並列的每一種頁面寬度（848～980、1235～1700 px）：Noto Sans TC、微軟正黑體、Arial 的列高差都是 0；數字特別寬的字型（以 Verdana 模擬）在部分寬度仍差一行，記入驗證報告 §16.4。
+  - 主對話另以腳本量了兩張命盤並列的每一種頁面寬度（848～980、1235～1700 px）：細項收合時，Noto Sans TC、微軟正黑體、Arial 的列高差都是 0；數字特別寬的字型（以 Verdana 模擬）在部分寬度仍差一行，記入驗證報告 §16.4。
   - 實作者另外發現一個更早的問題：手機只放大文字到 200% 時，「大運」的起運文字被切掉。那裡的樣式在第二十輪沒有改過，記入 §16.4，不在本輪處理。
+- **T331 複審（2026-12-26）**：由沒有參與第二十輪的另一個代理以 code、qa 兩個角色複審 `e664aa1..dd6ded2`，PASS，六項的修正或不改的理由都屬實（`reviews/20261226-round20-rereview.md`）。另有兩項 P3，都已處理；沒有改產品程式，所以不再複審：
+  - QA20-004：T336 的測試只量 360 px，兩條換行規則少一條也不會失敗。已在同一個測試加量 320 px，各還原一條規則都會失敗。
+  - QA20-005：「列高差是 0」只在細項收合時成立，紀錄漏寫條件。已更正本檔與驗證報告 §16.3、§16.4。
+- **CI（2026-12-26，PR #12，`dd6ded2`）**：全部通過（`exhaustive` 與 `frontend-ci` 的 `deps` 略過）。Linux 上 unit 5,254、contract 485、reference 1,678、integration 430、元件測試 1,446、E2E 158，沒有重試。

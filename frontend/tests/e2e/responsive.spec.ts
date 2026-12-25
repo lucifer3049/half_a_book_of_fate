@@ -10,7 +10,7 @@
  * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
  * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面；
  * 候選命盤並列時，兩張四柱表的標頭同高，每一列才對得齊。
- * 360 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）。
+ * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
  * 兩個合成日期。
  */
@@ -617,16 +617,20 @@ test.describe('360 px 完整命盤（T147）', () => {
     await submitAndWaitForChart(page);
     await expandAll(page);
     await doubleTextSize(page);
-    // 在自己的容器內捲動的表格，不算進區塊的內容寬度。
-    for (const id of ['five-elements-title', 'ten-god-status-title']) {
-      const { content, box } = await sectionOf(page, id).evaluate((el) => ({
-        content: el.scrollWidth,
-        box: el.clientWidth,
-      }));
-      expect.soft(content, `${id}：區塊的內容寬度`).toBeLessThanOrEqual(box);
+    // 360 px 時，分數與「日主」只要有一個換行就放得下；320 px 時兩個都要換行。
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      // 在自己的容器內捲動的表格，不算進區塊的內容寬度。
+      for (const id of ['five-elements-title', 'ten-god-status-title']) {
+        const { content, box } = await sectionOf(page, id).evaluate((el) => ({
+          content: el.scrollWidth,
+          box: el.clientWidth,
+        }));
+        expect.soft(content, `${width} px，${id}：區塊的內容寬度`).toBeLessThanOrEqual(box);
+      }
+      const { pageScrollWidth, viewportWidth } = await layoutReport(page);
+      expect.soft(pageScrollWidth, `${width} px：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
     }
-    const { pageScrollWidth, viewportWidth } = await layoutReport(page);
-    expect(pageScrollWidth, '整頁水平捲動').toBeLessThanOrEqual(viewportWidth);
   });
 });
 
