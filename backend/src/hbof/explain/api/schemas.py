@@ -14,6 +14,9 @@ from hbof.explain.application.models import (
     NextQuestion,
     Part,
     Question,
+    Report,
+    ReportKey,
+    ReportSection,
     Section,
     Status,
     Turn,
@@ -45,6 +48,12 @@ class QuestionFields(_Model):
     def to_question(self) -> Question:
         turns = tuple(Turn(turn.role, turn.text) for turn in self.history)
         return Question(self.question, turns, self.terms_id)
+
+
+class ReportFields(_Model):
+    """The request for a report without the chart."""
+
+    terms_id: str | None = None
 
 
 class ExplainTerms(_Model):
@@ -117,6 +126,26 @@ class ExplainAnswer(_Model):
     year_note: ExplainYearNote | None
 
 
+class ExplainReportSection(_Model):
+    key: Literal[
+        ReportKey.SUMMARY,
+        ReportKey.PERSONALITY,
+        ReportKey.WORK,
+        ReportKey.RELATIONSHIPS,
+        ReportKey.CURRENT_LUCK,
+    ]
+    status: Literal["ok", "replaced", "undetermined"]
+    parts: list[ExplainPart]
+    basis: list[ExplainFact]
+
+
+class ExplainReport(_Model):
+    kind: Literal[AnswerKind.ANSWER, AnswerKind.DECLINED, AnswerKind.SAFE_FALLBACK]
+    sections: list[ExplainReportSection]
+    reference_date: dt.date | None
+    year_note: ExplainYearNote | None
+
+
 def status_response(status: Status) -> ExplainStatus:
     ai, unavailable = status.ai, status.unavailable
     return ExplainStatus(
@@ -147,12 +176,36 @@ def answer_response(answer: Answer) -> ExplainAnswer:
     )
 
 
-def _section(section: Section) -> ExplainSection:
-    return ExplainSection(
-        key=section.key,
-        parts=[_part(part) for part in section.parts()],
-        basis=[_fact(fact) for fact in section.basis],
+def report_response(report: Report) -> ExplainReport:
+    note = report.year_note
+    return ExplainReport(
+        kind=report.kind,
+        sections=[_report_section(section) for section in report.sections],
+        reference_date=report.reference_date,
+        year_note=note and _year_note(note),
     )
+
+
+def _section(section: Section) -> ExplainSection:
+    return ExplainSection(key="body", parts=_parts(section), basis=_basis(section))
+
+
+def _report_section(section: ReportSection) -> ExplainReportSection:
+    content = section.content
+    return ExplainReportSection(
+        key=section.key,
+        status=section.status,
+        parts=_parts(content) if content else [],
+        basis=_basis(content) if content else [],
+    )
+
+
+def _parts(section: Section) -> list[ExplainPart]:
+    return [_part(part) for part in section.parts()]
+
+
+def _basis(section: Section) -> list[ExplainFact]:
+    return [_fact(fact) for fact in section.basis]
 
 
 def _part(part: Part) -> ExplainPart:

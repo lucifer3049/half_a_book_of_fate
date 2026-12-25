@@ -1,8 +1,9 @@
-"""Answers questions about a chart (003 T022, T023; contracts/explain-api.md).
+"""Answers questions about a chart and writes its report (contracts/explain-api.md).
 
 Order: crisis check → length and characters → terms → availability → chart → personal
 data → slot → answer → program checks → AI review → one rewrite. Every call to the
-provider reserves its cost first and settles it afterwards.
+provider reserves its cost first and settles it afterwards. A report has no user text
+and therefore no crisis or personal data check; its sections pass or fail one by one.
 
 The event loop only waits. Charts and checks run on two threads of their own, so a rush
 of questions never takes the threads of the chart endpoints. `metered` does the paid
@@ -15,13 +16,14 @@ import asyncio
 import math
 import time
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Final
 
-from hbof.bazi import BaziChartInput, BaziService
+from hbof.bazi import BaziChartInput, BaziChartResult, BaziService
 from hbof.calendar import CalendarService, LunarDateInput
 from hbof.explain.application.ai_review import (
     REVIEW_PROMPT,
@@ -39,12 +41,24 @@ from hbof.explain.application.models import (
     AnswerKind,
     Limits,
     Question,
+    Report,
+    ReportKey,
     Status,
 )
 from hbof.explain.application.prompt import (
     PROMPT_VERSION,
+    REPORT_PROMPT,
+    REPORT_PROMPT_VERSION,
     SYSTEM_PROMPT,
+    report_content,
     user_content,
+)
+from hbof.explain.application.report import (
+    REPORT_SCHEMA,
+    CheckedReport,
+    assemble,
+    check_report,
+    writable_keys,
 )
 from hbof.explain.application.slots import BusyError, Slots
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
@@ -78,6 +92,18 @@ def _question_call(model: ModelProfile, limits: Limits) -> PaidCall:
         output_schema=OUTPUT_SCHEMA,
         seconds=limits.call_seconds,
         max_output_tokens=limits.max_output_tokens,
+    )
+
+
+def _report_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    return PaidCall(
+        purpose=Purpose.REPORT,
+        model=model,
+        system=REPORT_PROMPT,
+        prompt_version=REPORT_PROMPT_VERSION,
+        output_schema=REPORT_SCHEMA,
+        seconds=limits.report_call_seconds,
+        max_output_tokens=limits.max_report_tokens,
     )
 
 
@@ -153,15 +179,37 @@ class ExplainService:
         if await self._in_thread(lambda: any(map(detect_crisis, question.texts))):
             return Answer(AnswerKind.CRISIS)
         question = _checked(question)
+        model, metered = self._available(question.terms_id)
+        sheet = await self._in_thread(lambda: self._facts(question, chart()))
+        async with self._slot(source):
+            return await self._ask(metered, model, question, sheet, started)
+
+    async def report(
+        self, terms_id: str | None, *, chart: Callable[[], BaziChartInput], source: str
+    ) -> Report:
+        """The five sections of spec US4; raises like `answer`."""
+        started = self._timer()
+        model, metered = self._available(terms_id)
+        sheet = await self._in_thread(lambda: self._report_facts(chart()))
+        keys = writable_keys(sheet)
+        if not keys:
+            return assemble(keys, {}, sheet)
+        async with self._slot(source):
+            return await self._write(metered, model, keys, sheet, started)
+
+    def _available(self, terms_id: str | None) -> tuple[ModelProfile, MeteredProvider]:
         ai, metered = self._ai, self._metered
-        if ai is not None and question.terms_id != ai.terms_id:
+        if ai is not None and terms_id != ai.terms_id:
             raise ExplainError(ExplainErrorCode.CONSENT_REQUIRED)
         if ai is None or metered is None:
             raise ExplainError(ExplainErrorCode.DISABLED)
-        sheet = await self._in_thread(lambda: self._facts(question, chart()))
+        return ai.model, metered
+
+    @asynccontextmanager
+    async def _slot(self, source: str) -> AsyncGenerator[None]:
         try:
             async with self._slots.hold(source):
-                return await self._ask(metered, ai.model, question, sheet, started)
+                yield
         except BusyError:
             raise ExplainError(
                 ExplainErrorCode.RATE_LIMITED,
@@ -182,14 +230,23 @@ class ExplainService:
         )
         if found:
             raise ExplainError(ExplainErrorCode.PERSONAL_DATA, categories=found)
-        sheet = build_fact_sheet(
+        sheet = self._sheet(result, chart)
+        _check_codes(question, sheet)
+        return sheet
+
+    def _report_facts(self, chart: BaziChartInput) -> FactSheet:
+        result = self._bazi.chart(chart)
+        if result.candidates is not None:
+            raise ExplainError(ExplainErrorCode.REPORT_NOT_SUPPORTED)
+        return self._sheet(result, chart)
+
+    def _sheet(self, result: BaziChartResult, chart: BaziChartInput) -> FactSheet:
+        return build_fact_sheet(
             result,
             now=self._clock(),
             timezone=chart.moment.timezone or "",
             lichun_at=lichun_of(self._calendar),
         )
-        _check_codes(question, sheet)
-        return sheet
 
     def _birth_dates(
         self, chart: BaziChartInput
@@ -261,10 +318,8 @@ class ExplainService:
         answer = await metered.generate(call, content, judge)
         if not answer.sections:  # the page shows a fixed text
             return answer
-        texts = {
-            section.key: displayed_text(section.text, section.basis)
-            for section in answer.sections
-        }
+        (section,) = answer.sections
+        texts = {"body": displayed_text(section.text, section.basis)}
         try:
             rejected = await self._review(metered, model, texts)
         except ExplainError as error:
@@ -274,6 +329,65 @@ class ExplainService:
         if rejected:
             raise RejectedDraftError(frozenset[str]().union(*rejected.values()))
         return answer
+
+    async def _write(
+        self,
+        metered: MeteredProvider,
+        model: ModelProfile,
+        keys: tuple[ReportKey, ...],
+        sheet: FactSheet,
+        started: float,
+    ) -> Report:
+        content = report_content(keys, sheet)
+        checked = await self._attempt_report(metered, model, content, keys, sheet)
+        remaining = self._limits.report_total_seconds - (self._timer() - started)
+        needed = self._limits.report_call_seconds + self._limits.review_seconds
+        if checked is not None and checked.problems and remaining >= needed:
+            content = report_content(keys, sheet, rejected_for=checked.problems)
+            try:
+                checked = await self._attempt_report(
+                    metered, model, content, keys, sheet
+                )
+            except ExplainError as error:
+                if error.code not in _NO_BUDGET:
+                    raise  # otherwise what passed the first time is shown
+        if checked is None:
+            return Report(AnswerKind.DECLINED)
+        if not checked.sections:
+            return Report(AnswerKind.SAFE_FALLBACK)
+        return assemble(keys, checked.sections, sheet)
+
+    async def _attempt_report(
+        self,
+        metered: MeteredProvider,
+        model: ModelProfile,
+        content: str,
+        keys: tuple[ReportKey, ...],
+        sheet: FactSheet,
+    ) -> CheckedReport | None:
+        """One report after both checks; `None` when the provider refused."""
+
+        async def judge(result: ProviderResult) -> tuple[CheckedReport | None, str]:
+            checked = await self._in_thread(lambda: check_report(result, keys, sheet))
+            if checked is None:
+                return None, AnswerKind.DECLINED.value
+            return checked, "rejected" if checked.problems else AnswerKind.ANSWER.value
+
+        call = _report_call(model, self._limits)
+        checked = await metered.generate(call, content, judge)
+        if checked is None or not checked.sections:
+            return checked
+        texts = {
+            key.value: displayed_text(section.text, section.basis)
+            for key, section in checked.sections.items()
+        }
+        try:
+            rejected = await self._review(metered, model, texts)
+        except ExplainError as error:
+            if error.code in _NO_BUDGET:  # nothing was reviewed, so nothing is shown
+                return CheckedReport({}, {})
+            raise
+        return checked.without(rejected)
 
     async def _review(
         self, metered: MeteredProvider, model: ModelProfile, texts: Mapping[str, str]

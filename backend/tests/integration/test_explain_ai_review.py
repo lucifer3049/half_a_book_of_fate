@@ -133,7 +133,8 @@ def test_a_text_that_does_not_pass_is_rewritten_and_checked_twice(
     assert provider.data[1]["rejected_for"]
     assert store.reviews == [("settled", "rejected"), ("settled", "passed")]
     if name == "rejected":
-        assert provider.data[1]["rejected_for"] == ["life_decision"]
+        assert list(provider.data[1]["rejected_for"]) == ["life_decision"]
+        assert "決定" in provider.data[1]["rejected_for"]["life_decision"]
 
 
 @pytest.mark.parametrize("name", NOT_PASSED)

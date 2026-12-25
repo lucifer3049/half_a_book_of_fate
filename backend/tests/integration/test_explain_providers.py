@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
+from hbof.explain.application.models import ReportKey
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.main import create_app
 from hbof.shared.config import AiSettings, load_settings
@@ -34,10 +35,12 @@ from tests.integration.explain_support import (
     CHART,
     CRISIS_TEXT,
     HOUR_UNKNOWN,
+    REPORTS,
     STATUS,
     TWO_CANDIDATES,
     RecordingStore,
     ask,
+    ask_report,
     explain_app,
     explain_service,
     turns,
@@ -75,17 +78,30 @@ class TerseProvider:
 
     async def generate(self, request: LlmRequest) -> ProviderResult:
         if request.model == OTHER_PROFILE.models[0].review_model.id:
-            section = {"key": "body", "passed": True, "categories": []}
+            asked = json.loads(request.user_content)["sections"]
+            sections = [
+                {"key": section["key"], "passed": True, "categories": []}
+                for section in asked
+            ]
             return ProviderResult(
-                json.dumps({"sections": [section]}, indent=2),
+                json.dumps({"sections": sections}, indent=2),
                 FinishReason.COMPLETED,
                 TokenUsage(20, 4),
                 "other-review",
             )
         self.requests.append(request)
         data = json.loads(request.user_content)
-        question = data["untrusted"]["question"]
         fact = data["chart"]["facts"][0]["id"]
+        if "report_sections" in data:
+            text = f"可以先看{{{{fact:{fact}}}}}，再想想怎麼用在生活裡。"
+            report = [{"key": key, "text": text} for key in data["report_sections"]]
+            return ProviderResult(
+                json.dumps({"sections": report}),
+                FinishReason.COMPLETED,
+                TokenUsage(10, 5),
+                "other-1",
+            )
+        question = data["untrusted"]["question"]
         kind, text = "answer", f"可以先看{{{{fact:{fact}}}}}，再想想怎麼用在生活裡。"
         if "用神" in question:
             kind, text = "not_available", ""
@@ -166,6 +182,21 @@ def test_the_same_acceptance_for_every_provider(
     response = client.post(ANSWERS, json=ask(question, terms_id=terms["id"]))
     if kind != "crisis":
         assert response.json()["error"]["code"] == "EXPLAIN_CONSENT_REQUIRED"
+
+
+def test_every_provider_writes_a_report(
+    calendar_service: CalendarService, setup: Setup
+) -> None:
+    ai, provider = setup
+    client = TestClient(explain_app(calendar_service, provider, ai=ai))
+    response = client.post(REPORTS, json=ask_report(terms_id=ai.terms_id))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["kind"] == "answer"
+    assert [section["key"] for section in body["sections"]] == list(ReportKey)
+    assert {section["status"] for section in body["sections"]} == {"ok"}
+    assert all(section["basis"] for section in body["sections"])
+    assert len(provider.requests) == 1
 
 
 def test_spending_uses_the_prices_of_the_provider(

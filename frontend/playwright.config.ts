@@ -45,6 +45,12 @@ export default defineConfig({
         // would answer 429 on a fast machine. The limit itself is covered in the backend tests.
         HBOF_RATE_LIMIT_PER_MINUTE: '10000',
         HBOF_RATE_LIMIT_BURST: '10000',
+        // The built-in mock AI (specs/003-ai-explain): no key, no network, no cost.
+        HBOF_AI_ENABLED: 'true',
+        HBOF_AI_PROVIDER: 'mock',
+        HBOF_AI_MODEL: 'mock-1',
+        HBOF_AI_RATE_PER_MINUTE: '10000',
+        HBOF_AI_RATE_BURST: '10000',
       },
     },
     {

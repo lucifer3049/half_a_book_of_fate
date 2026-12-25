@@ -51,9 +51,9 @@ from hbof.calendar import CALENDAR_RULE_VERSION, CalendarError, CalendarService
 from hbof.calendar.api.router import build_service
 from hbof.calendar.api.router import router as calendar_router
 from hbof.calendar.api.schemas import calendar_api_error
-from hbof.explain.api.router import AskedQuestion
+from hbof.explain.api.router import AskedQuestion, AskedReport
 from hbof.explain.api.router import build_router as build_explain_router
-from hbof.explain.api.schemas import QuestionFields
+from hbof.explain.api.schemas import QuestionFields, ReportFields
 from hbof.explain.application.service import ExplainService
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.explain.infrastructure.usage import open_usage_store
@@ -180,6 +180,14 @@ class ExplainAnswerRequest(QuestionFields):
 
 async def _read_question(body: ExplainAnswerRequest) -> AskedQuestion:
     return AskedQuestion(body.to_question(), body.chart_request.to_domain)
+
+
+class ExplainReportRequest(ReportFields):
+    chart_request: BaziChartRequest = Field(repr=False)
+
+
+async def _read_report(body: ExplainReportRequest) -> AskedReport:
+    return AskedReport(body.terms_id, body.chart_request.to_domain)
 
 
 def _ai_provider(ai: AiSettings | None) -> LlmProvider | None:
@@ -315,7 +323,7 @@ def create_app(
     )
     app.include_router(calendar_router)
     app.include_router(bazi_router)
-    app.include_router(build_explain_router(_read_question))
+    app.include_router(build_explain_router(_read_question, _read_report))
     _install_contract_openapi(app)
     return app
 

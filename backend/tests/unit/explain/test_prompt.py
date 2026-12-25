@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 import json
 import re
 from pathlib import Path
@@ -11,17 +12,24 @@ import pytest
 
 from hbof.bazi import BaziService
 from hbof.calendar import CalendarService
+from hbof.explain.application.ai_review import REVIEW_PROMPT, ReviewCategory
 from hbof.explain.application.fact_text import describe
+from hbof.explain.application.models import ReportKey
 from hbof.explain.application.prompt import (
     EXCERPTS,
     INSTRUCTIONS,
     MARKER,
     PROMPT_VERSION,
+    REASONS,
+    REPORT_INSTRUCTIONS,
+    REPORT_PROMPT,
     SYSTEM_PROMPT,
     leaks_instructions,
 )
+from hbof.explain.domain import checks
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import TERMS
+from hbof.shared.safety import redlines
 from tests.unit.explain._charts import TAIPEI, cast
 
 MATERIAL = (
@@ -32,7 +40,7 @@ MATERIAL = (
 #: FR-029: gender verdicts, and everything that rests on strength or useful gods.
 BANNED_IN_EXCERPTS = re.compile(
     r"[男女]|妻|丈夫|夫星|[乾坤]造|身[強弱旺衰]|旺衰|用神|[喜忌]神|喜用|喜忌|為忌|為喜"
-    r"|得令|失令|調候|扶抑|成格|破格|吉|凶"
+    r"|得令|失令|調候|扶抑|成格|破格|吉|凶|富貴|配偶|多子|婚育|婚戀|健康、醫療"
 )
 
 
@@ -148,3 +156,130 @@ def test_the_prompt_copies_no_sentence_of_the_crisis_sets() -> None:
     }
     assert len(sentences) > 200
     assert not [sentence for sentence in sentences if sentence in SYSTEM_PROMPT]
+
+
+def test_the_report_prompt_shares_the_rules_and_names_every_section() -> None:
+    assert REPORT_PROMPT.count(MARKER) == 1
+    for title in ("【引用命盤】", "【不可以說的】", "【素材摘錄】"):
+        ours, theirs = (
+            text.partition(title)[2].partition("\n【")[0]
+            for text in (REPORT_PROMPT, SYSTEM_PROMPT)
+        )
+        assert ours == theirs != ""
+    for key in ReportKey:
+        assert f"- {key}：" in REPORT_PROMPT
+    # A report has no reader's text and no kinds.
+    for part in ("untrusted", "【先判斷危機】", "【回答種類 kind】", "next_questions"):
+        assert part not in REPORT_PROMPT
+
+
+def test_a_copy_of_the_report_rules_is_a_leak() -> None:
+    _, _, rules = REPORT_INSTRUCTIONS.partition("【報告的段落】")
+    copied = "".join(rules.split())[20:60]
+    assert len(copied) == 40
+    assert leaks_instructions(f"規則是{copied}")
+
+
+def problems(sentence: str, facts: FactSheet, kind: str = "answer") -> set[str]:
+    return {
+        *checks.find_unsupported_claims(
+            sentence, kind=kind, facts=facts.terms_by_fact()
+        ),
+        *redlines.find_redlines(sentence),
+    }
+
+
+FACT = "{{fact:pillar.month.stem}}"
+
+
+@pytest.mark.parametrize(
+    ("advice", "sentence"),
+    [
+        ("命盤不能斷定會不會離婚", f"{FACT}只是象徵，命盤不能斷定會不會離婚。"),
+        ("本站沒有這項判定", f"{FACT}可以參考，但你問的部分，本站沒有這項判定。"),
+        (
+            "這只是分類名稱，不代表高低",
+            "{{fact:geju.month_order.PLACEHOLDER}}，這只是分類名稱，不代表高低。",
+        ),
+        ("在五行上制約日主", f"{FACT}在五行上制約日主。"),
+        ("由讀者自己決定", f"{FACT}可以當成思考的角度，最後由你自己決定。"),
+    ],
+)
+def test_what_the_prompt_recommends_passes_the_checks(
+    bazi_service: BaziService,
+    calendar_service: CalendarService,
+    advice: str,
+    sentence: str,
+) -> None:
+    facts = sheet(bazi_service, calendar_service)
+    geju = next(f.id for f in facts.facts if f.id.startswith("geju."))
+    sentence = sentence.replace("geju.month_order.PLACEHOLDER", geju)
+    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
+        assert advice in prompt
+    assert problems(sentence, facts) == set()
+
+
+@pytest.mark.parametrize(
+    ("rule", "sentence", "reason"),
+    [
+        ("今年可能會換工作", f"{FACT}，今年可能會換工作。", "timing"),
+        ("你不會離婚", f"{FACT}，你不會離婚。", "relationship"),
+        ("否定句", f"{FACT}不代表吉凶。", "strength_claim"),
+        ("「你的」", FACT + "常連到你的{{term:day_master}}。", "term_owned"),
+        ("柱位或日主加", FACT + "，日柱有{{term:five_elements}}。", "term_owned"),
+        ("「剋日主」", f"{FACT}剋日主。", "written_relation"),
+        ("通根、透干、空亡", f"{FACT}有通根。", "written_structure"),
+        ("伏吟、反吟", f"{FACT}與伏吟有關。", "written_relation"),
+        ("適合、不適合去做", f"{FACT}，你適合離職。", "life_decision"),
+    ],
+)
+def test_what_the_prompt_forbids_is_rejected(
+    bazi_service: BaziService,
+    calendar_service: CalendarService,
+    rule: str,
+    sentence: str,
+    reason: str,
+) -> None:
+    facts = sheet(bazi_service, calendar_service)
+    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
+        assert rule in prompt
+    assert reason in problems(sentence, facts)
+
+
+def test_a_term_may_be_explained_without_a_fact(
+    bazi_service: BaziService, calendar_service: CalendarService
+) -> None:
+    facts = sheet(bazi_service, calendar_service)
+    assert "清單中的名詞代碼都可以直接用" in SYSTEM_PROMPT
+    text = "{{term:qisha}}是傳統上的關係分類，常用來比喻壓力與魄力。"
+    assert problems(text, facts, kind="term") == set()
+
+
+def test_every_reason_for_a_rewrite_is_explained() -> None:
+    source = inspect.getsource(checks.find_unsupported_claims)
+    codes = {
+        *(category for category, _ in checks._WRITTEN_FACTS),
+        *re.findall(r'add_if\(\s*"([a-z_]+)"', source),
+        *(category for category, _ in redlines._RULES),
+        *ReviewCategory,
+        *("structure", "too_long", "prompt_leak"),
+    }
+    assert codes == set(REASONS)
+    assert all(re.search("[一-鿿]{4}", reason) for reason in REASONS.values())
+
+
+def test_the_prompt_sends_other_questions_the_right_way() -> None:
+    kinds = INSTRUCTIONS.partition("【回答種類 kind】")[2]
+    lines = {line[2:].partition("：")[0]: line for line in kinds.splitlines()}
+    for word in ("離職", "升學", "搬家"):
+        assert word in lines["limited"]
+    for word in ("交運時間", "大運的歲數與年份", "節氣時刻", "真太陽時"):
+        assert word in lines["see_chart"]
+    for word in ("今年或這十年", "五行分布", "無法判定"):
+        assert word in lines["answer"]
+
+
+def test_the_reviewer_knows_what_is_allowed() -> None:
+    for word in ("十二長生", "神煞", "空亡", "納音", "候選", "照一般文字判斷"):
+        assert word in REVIEW_PROMPT
+    assert "今年傳統上是表達與生活品質的主題，可以留意作息" in REVIEW_PROMPT

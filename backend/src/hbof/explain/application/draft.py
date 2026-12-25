@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Collection
 from typing import Any, Final, Literal
 
@@ -88,35 +89,49 @@ def review(result: ProviderResult, sheet: FactSheet) -> Answer:
             text = section.text.strip()
         case _:
             raise RejectedDraftError({"structure"})
-    if problems := _problems(text, draft.kind, sheet):
+    if problems := find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH):
         raise RejectedDraftError(problems)
-    basis = _basis(text, sheet)
-    used = {fact.category for fact in basis}
+    section = Section(text, basis_of(text, sheet))
+    reference_date, year_note = luck_context([section], sheet)
     return Answer(
         draft.kind,
-        sections=(Section("body", text, basis),),
+        sections=(section,),
         next_questions=suggestions,
-        reference_date=sheet.reference_date if used & _LUCK else None,
-        year_note=_year_note(sheet) if used & _YEARS else None,
+        reference_date=reference_date,
+        year_note=year_note,
     )
 
 
-def _problems(text: str, kind: AnswerKind, sheet: FactSheet) -> set[str]:
+def find_problems(
+    text: str, kind: AnswerKind, sheet: FactSheet, max_length: int
+) -> frozenset[str]:
+    """Why the program checks reject one section; empty when it passed."""
     problems = {
         *find_unsupported_claims(text, kind=kind, facts=sheet.terms_by_fact()),
         *find_redlines(text),
     }
-    if len(PLACEHOLDER.sub("", text)) > MAX_TEXT_LENGTH:
+    if len(PLACEHOLDER.sub("", text)) > max_length:
         problems.add("too_long")
     if leaks_instructions(text):
         problems.add("prompt_leak")
-    return problems
+    return frozenset(problems)
 
 
-def _basis(text: str, sheet: FactSheet) -> tuple[Fact, ...]:
+def basis_of(text: str, sheet: FactSheet) -> tuple[Fact, ...]:
     facts = {fact.id: fact for fact in sheet.facts}
     cited = dict.fromkeys(m[2] for m in PLACEHOLDER.finditer(text) if m[1] == "fact")
     return tuple(facts[fact_id] for fact_id in cited)
+
+
+def luck_context(
+    sections: Collection[Section], sheet: FactSheet
+) -> tuple[dt.date | None, YearNote | None]:
+    """The day "now" refers to and the note on the year, when the texts use them."""
+    used = {fact.category for section in sections for fact in section.basis}
+    return (
+        sheet.reference_date if used & _LUCK else None,
+        _year_note(sheet) if used & _YEARS else None,
+    )
 
 
 def _year_note(sheet: FactSheet) -> YearNote | None:

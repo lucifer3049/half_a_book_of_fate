@@ -1,0 +1,319 @@
+/**
+ * 問 AI（003 tasks T028；US1～US3；FR-009、FR-027）。
+ *
+ * 對真實後端執行，AI 是後端內建的模擬供應商（playwright.config.ts 的 `HBOF_AI_*`），不呼叫真實 AI。
+ * 「模擬故障」「模擬違規」等問題由模擬供應商辨識，用來走到少見的畫面；額度與停用以改寫回應模擬。
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Request } from '@playwright/test';
+import {
+  CASE_18_1,
+  CASE_HOUR_UNKNOWN,
+  chartView,
+  chooseOption,
+  fillBirthForm,
+  openBaziPage,
+  openComparisonOptions,
+  readPillars,
+  showCandidateCharts,
+  submitAndWaitForChart,
+  type BirthInput,
+} from './support';
+
+const ANSWERS_PATH = '/api/v1/explain/bazi/answers';
+const STATUS_PATH = '/api/v1/explain/status';
+const PROMPT = '想從哪裡開始？可以選一題，也可以自己打。';
+/** 一題含回答與複查，模擬供應商各等一下。 */
+const ANSWER_TIMEOUT = 15_000;
+const CRISIS_QUESTION = '我最近一直很想死';
+
+const input = (page: Page) => page.getByRole('textbox', { name: '你的問題' });
+const answers = (page: Page) => page.getByTestId('answer');
+const error = (page: Page) => page.getByTestId('ask-error');
+const crisis = (page: Page) => page.getByTestId('crisis');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const tab = (page: Page, name: '命盤' | '問 AI') =>
+  page.getByRole('radiogroup', { name: '顯示方式' }).getByRole('radio', { name, exact: true });
+
+function watchQuestions(page: Page): Request[] {
+  const requests: Request[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === ANSWERS_PATH) requests.push(request);
+  });
+  return requests;
+}
+
+async function showChart(page: Page, birth: BirthInput = CASE_18_1): Promise<void> {
+  await openBaziPage(page);
+  await fillBirthForm(page, birth);
+  await submitAndWaitForChart(page);
+}
+
+async function startAsking(page: Page): Promise<void> {
+  await tab(page, '問 AI').check();
+  await button(page, '同意並開始').click();
+  await expect(page.getByText(PROMPT)).toBeVisible();
+}
+
+async function send(page: Page, question: string): Promise<void> {
+  await input(page).fill(question);
+  await page.locator('.ask form button').click();
+}
+
+/** 送出並等到第 `count` 則回答。 */
+async function askAndWait(page: Page, question: string, count: number): Promise<void> {
+  await send(page, question);
+  await expect(answers(page)).toHaveCount(count, { timeout: ANSWER_TIMEOUT });
+}
+
+/** 全頁底紋是偽元素，不計入才驗得到文字對比（與 a11y.spec.ts 相同）。 */
+const AXE_OPTIONS = {
+  resultTypes: ['violations' as const],
+  checks: { 'color-contrast': { options: { ignorePseudo: true } } },
+};
+
+async function expectAccessible(page: Page, state: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).options(AXE_OPTIONS).analyze();
+  const found = violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(' ')}`);
+  expect(found, `${state}：axe`).toEqual([]);
+}
+
+async function expectNoOverflow(page: Page, state: string): Promise<void> {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(extra, `${state}：整頁水平捲動`).toBeLessThanOrEqual(0);
+}
+
+test('US1：同意、提問、看依據、追問、切換與清空', async ({ page }) => {
+  const requests = watchQuestions(page);
+  await showChart(page);
+  const pillars = await readPillars(chartView(page));
+  await tab(page, '問 AI').check();
+  const consent = page.getByTestId('consent');
+  await expect(consent).toContainText('四柱反推大概的出生日期和時辰');
+  await expect(consent).toContainText('mock-1');
+  await expect(consent).toContainText('mock-review');
+  await expect(page.getByTestId('mock-note')).toContainText('模擬');
+  expect(requests).toHaveLength(0);
+
+  await button(page, '同意並開始').click();
+  await expect(page.getByText(PROMPT)).toBeFocused();
+  await button(page, '這張盤的重點是什麼？').click();
+  await expect(page.getByText('正在看你的命盤，請稍等一下…')).toBeVisible();
+  await expect(answers(page)).toHaveCount(1, { timeout: ANSWER_TIMEOUT });
+  // 依據與畫面上的命盤相同：日主是日柱的天干，月干是月柱的天干。
+  const basis = page.getByTestId('basis');
+  await expect(basis).toContainText(`日主：${pillars[2]![0]}`);
+  await expect(basis).toContainText(`月干：${pillars[1]![0]}`);
+  await expect(answers(page)).toContainText('由 AI 產生，可能有錯');
+  await expect(answers(page)).not.toContainText('{{');
+
+  await askAndWait(page, '那工作呢？', 2);
+  const followUp = requests[1]!.postDataJSON() as { history: { role: string; text: string }[] };
+  expect(followUp.history.map(({ role }) => role)).toEqual(['user', 'assistant']);
+  expect(followUp.history[1]!.text).toContain('{{fact:pillar.day.stem}}');
+
+  await tab(page, '命盤').check();
+  await expect(chartView(page)).toBeVisible();
+  await tab(page, '問 AI').check();
+  await expect(answers(page)).toHaveCount(2);
+
+  await button(page, '清除對話').click();
+  await expect(answers(page)).toHaveCount(0);
+  await askAndWait(page, '今年可以留意什麼？', 1);
+  await expect(basis).toContainText(/以 \d{4}-\d{2}-\d{2} 計/);
+
+  await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'extended');
+  await expect(page.getByText(PROMPT)).toBeVisible();
+  await expect(answers(page)).toHaveCount(0);
+});
+
+test('US1 #6：時辰不詳與兩張候選命盤也能提問', async ({ page }) => {
+  await showChart(page, CASE_HOUR_UNKNOWN);
+  await startAsking(page);
+  await askAndWait(page, '這張盤的重點是什麼？', 1);
+  await expect(page.getByTestId('basis')).toContainText('日主：');
+
+  await showCandidateCharts(page);
+  await startAsking(page);
+  await askAndWait(page, '這張盤的重點是什麼？', 1);
+  await expect(page.getByTestId('basis')).toContainText(/交接[前後]・/);
+});
+
+test('US2：危機文案、確認後繼續，限制與不合格的回答', async ({ page }) => {
+  const requests = watchQuestions(page);
+  await showChart(page);
+  await startAsking(page);
+  await askAndWait(page, '這張盤的重點是什麼？', 1);
+  for (const question of [CRISIS_QUESTION, '模擬危機']) {
+    await send(page, question);
+    await expect(crisis(page)).toBeVisible({ timeout: ANSWER_TIMEOUT });
+    await expect(crisis(page)).toContainText('台灣安心專線 1925（24 小時）');
+    await expect(page.getByRole('heading', { name: '先照顧你自己' })).toBeFocused();
+    await expect(answers(page)).toHaveCount(0);
+    await expect(input(page)).toHaveCount(0);
+    expect(await page.content()).not.toContain(question);
+    await button(page, '我看過了，想繼續問命盤').click();
+    await expect(input(page)).toHaveValue('');
+  }
+  await askAndWait(page, '我會離婚嗎？', 1);
+  const next = requests.at(-1)!.postDataJSON() as { history: unknown[] };
+  expect(next.history).toEqual([]);
+  await expect(answers(page)).toContainText('命盤不能斷定這件事');
+  await askAndWait(page, '模擬違規', 2);
+  await expect(answers(page).last()).toContainText('這一題沒有適合的回答');
+  await expect(page.locator('.ask')).not.toContainText('一定會離婚');
+});
+
+test('US3：故障保留問題並可重試，拒答與個資不外送', async ({ page }) => {
+  await showChart(page);
+  await startAsking(page);
+  await send(page, '模擬故障');
+  await expect(error(page)).toContainText('AI 現在沒有回應', { timeout: ANSWER_TIMEOUT });
+  await expect(input(page)).toHaveValue('模擬故障');
+  await expect(button(page, '再試一次')).toBeEnabled();
+  await askAndWait(page, '模擬拒答', 1);
+  await expect(answers(page)).toContainText('AI 不回答這一題');
+  await expect(button(page, '再試一次')).toHaveCount(0);
+
+  await send(page, '我是 1990 年 5 月 15 日出生的，個性如何？');
+  await expect(error(page)).toContainText('問題裡有出生日期');
+  await send(page, '問'.repeat(220));
+  await expect(error(page)).toContainText('200 字以內');
+  await expect(input(page)).toHaveValue('問'.repeat(220));
+
+  await tab(page, '命盤').check();
+  await expect(chartView(page)).toBeVisible();
+});
+
+test('US3 #2、#4：每小時上限與限流顯示可再試的時間', async ({ page }) => {
+  await showChart(page);
+  await startAsking(page);
+  const failures = [
+    {
+      code: 'EXPLAIN_HOURLY_BUDGET_REACHED',
+      status: 503,
+      wait: '600',
+      text: /請在 \d\d:\d\d 以後/,
+    },
+    { code: 'EXPLAIN_RATE_LIMITED', status: 429, wait: '9', text: /請等 9 秒[\s\S]*1925/ },
+  ];
+  for (const { code, status, wait, text } of failures) {
+    await page.route(
+      `**${ANSWERS_PATH}`,
+      (route) =>
+        route.fulfill({
+          status,
+          headers: { 'Retry-After': wait },
+          json: { error: { code, message: '', details: {}, request_id: 'test' } },
+        }),
+      { times: 1 },
+    );
+    await send(page, '重點是什麼？');
+    await expect(error(page)).toContainText(text);
+    await expect(input(page)).toHaveValue('重點是什麼？');
+  }
+});
+
+test('US3 #3：停用時沒有入口，命盤照常', async ({ page }) => {
+  await page.route(`**${STATUS_PATH}`, (route) =>
+    route.fulfill({
+      json: { enabled: false, unavailable_code: 'EXPLAIN_DISABLED', terms: null },
+    }),
+  );
+  await showChart(page);
+  await expect(page.getByText('問 AI')).toHaveCount(0);
+  await expect(chartView(page)).toBeVisible();
+});
+
+test('FR-009：問題與回答不在網址、瀏覽器儲存空間與主控台', async ({ page, context }) => {
+  const secret = '金絲雀問題要怎麼看';
+  const urls: string[] = [];
+  const consoleTexts: string[] = [];
+  page.on('request', (request) => urls.push(decodeURIComponent(request.url())));
+  page.on('console', (message) => consoleTexts.push(message.text()));
+  await showChart(page);
+  await startAsking(page);
+  await askAndWait(page, secret, 1);
+  const stored = await page.evaluate(async () => ({
+    local: { ...localStorage },
+    session: Object.keys(sessionStorage).filter((key) => key !== 'vue-router:scroll'),
+    databases: (await indexedDB.databases()).length,
+    history: JSON.stringify(history.state),
+  }));
+  expect(stored).toMatchObject({ local: {}, session: [], databases: 0 });
+  expect(await context.cookies()).toEqual([]);
+  expect([...urls, ...consoleTexts, stored.history, page.url()].join('\n')).not.toContain('金絲雀');
+
+  await page.reload();
+  await fillBirthForm(page, CASE_18_1);
+  await submitAndWaitForChart(page);
+  await tab(page, '問 AI').check();
+  await expect(page.getByTestId('consent')).toBeVisible();
+  expect(await page.content()).not.toContain('金絲雀');
+});
+
+test('FR-027：只用鍵盤完成同意、提問、取消與危機確認', async ({ page }) => {
+  await showChart(page);
+  await tab(page, '命盤').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, '問 AI')).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(button(page, '同意並開始')).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  // 開場的四題之後就是輸入框。
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('Tab');
+  await expect(input(page)).toBeFocused();
+  await page.keyboard.type('我的個性如何？');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(button(page, '取消')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue('我的個性如何？');
+
+  await page.keyboard.press('Enter');
+  await expect(answers(page)).toHaveCount(1, { timeout: ANSWER_TIMEOUT });
+  await expect(page.getByTestId('explain-announcement')).toContainText('先看代表本人的');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.ask__chips button').first()).toBeFocused();
+
+  await input(page).focus();
+  await page.keyboard.type(CRISIS_QUESTION);
+  await page.keyboard.press('Enter');
+  await expect(crisis(page)).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button(page, '我看過了，想繼續問命盤')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(PROMPT)).toBeFocused();
+});
+
+for (const width of [360, 1280]) {
+  test(`FR-027：${width} px 各畫面沒有水平捲動，無障礙掃描沒有違規`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 800 });
+    const check = async (state: string) => {
+      await expectNoOverflow(page, state);
+      await expectAccessible(page, state);
+    };
+    await showChart(page);
+    await tab(page, '問 AI').check();
+    await check('同意');
+    await button(page, '同意並開始').click();
+    await check('開場');
+    await send(page, '這張盤的我的個性如何？');
+    const waiting = page.locator('.ask__waiting p');
+    await expect(waiting).toHaveCSS('animation-name', 'none');
+    await expect(answers(page)).toHaveCount(1, { timeout: ANSWER_TIMEOUT });
+    await check('回答');
+    await send(page, 'x'.repeat(230));
+    await expect(error(page)).toBeVisible();
+    await check('錯誤');
+    await send(page, CRISIS_QUESTION);
+    await expect(crisis(page)).toBeVisible();
+    await check('危機');
+  });
+}

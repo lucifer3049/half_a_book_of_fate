@@ -79,4 +79,4 @@
 
 ## 4. 前端狀態
 
-`explain` store：`status`、`agreed_terms_id`、`turns`、`pending`、`report`、`stopped`。只存在記憶體。命盤的回應改變時全部清空，並丟棄進行中的回答。
+`explain` store：`status`、`agreed_terms_id`、`turns`、`pending`、`report`、`stopped`。只存在記憶體。命盤的回應改變時全部清空，並丟棄進行中的回答。例外：危機文案不因換命盤而消失，須由使用者確認（FR-012）；同意不受換命盤影響。

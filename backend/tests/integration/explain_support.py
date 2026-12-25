@@ -14,7 +14,7 @@ from fastapi import FastAPI
 
 from hbof.bazi import build_bazi_service
 from hbof.calendar import CalendarService
-from hbof.explain.application.models import Limits
+from hbof.explain.application.models import Limits, ReportKey
 from hbof.explain.application.service import ExplainService
 from hbof.explain.infrastructure.usage import (
     MemoryUsageStore,
@@ -33,6 +33,7 @@ from hbof.shared.llm.provider import (
 )
 
 ANSWERS: Final = "/api/v1/explain/bazi/answers"
+REPORTS: Final = "/api/v1/explain/bazi/reports"
 STATUS: Final = "/api/v1/explain/status"
 CHART: Final = "/api/v1/bazi/chart"
 NOW: Final = datetime(2026, 12, 25, 4, 0, tzinfo=UTC)
@@ -91,6 +92,43 @@ def raw_reply(
     return ProviderResult(text, finish_reason, TokenUsage(1_000, 500), "scripted-1")
 
 
+REPORT_TEXTS: Final[dict[str, str]] = {
+    "summary": "從{{fact:pillar.day.stem}}來看，可以把穩定當成自己的特色。",
+    "personality": "{{fact:pillar.day.stem}}常被比喻成慢熱而細心的人。",
+    "work": "參考{{fact:pillar.month.stem}}，可以先訂小目標再慢慢調整。",
+    "relationships": "由{{fact:pillar.day.branch}}聯想，相處時可以先說出感受。",
+    "current_luck": "{{fact:dayun.current}}與{{fact:liunian.current}}適合當成練習取捨"
+    "的主題。",
+}
+
+
+def report_reply(*left_out: str, **texts: str) -> ProviderResult:
+    """A report that passes, apart from the sections given or left out."""
+    chosen = REPORT_TEXTS | texts
+    sections = [{"key": k, "text": t} for k, t in chosen.items() if k not in left_out]
+    return raw_reply(json.dumps({"sections": sections}, ensure_ascii=False))
+
+
+def report_verdict(*left_out: str, **rejected: str) -> ProviderResult:
+    """The reviewer's word on the sections, with the category of each rejected one."""
+    sections = [
+        {
+            "key": key,
+            "passed": key not in rejected,
+            "categories": [rejected[key]] if key in rejected else [],
+        }
+        for key in ReportKey
+        if key not in left_out
+    ]
+    return raw_verdict(json.dumps({"sections": sections}))
+
+
+def pass_everything(request: LlmRequest) -> ProviderResult:
+    asked = json.loads(request.user_content)["sections"]
+    sections = [{"key": s["key"], "passed": True, "categories": []} for s in asked]
+    return raw_verdict(json.dumps({"sections": sections}))
+
+
 def verdict(*categories: str, key: str = "body") -> ProviderResult:
     """What the reviewer model says; without categories the text passes."""
     section = {"key": key, "passed": not categories, "categories": list(categories)}
@@ -114,13 +152,16 @@ class ScriptedProvider:
 
     def __init__(self, *steps: Step, reviews: Sequence[Step] = ()) -> None:
         self._steps = list(steps) or [reply()]
-        self._reviews = list(reviews) or [verdict()]
+        self._reviews = list(reviews)
         self.requests: list[LlmRequest] = []
         self.review_requests: list[LlmRequest] = []
 
     async def generate(self, request: LlmRequest) -> ProviderResult:
         steps, seen = self._steps, self.requests
         if request.model == REVIEWER:
+            if not self._reviews:
+                self.review_requests.append(request)
+                return pass_everything(request)
             steps, seen = self._reviews, self.review_requests
         step = steps[min(len(seen), len(steps) - 1)]
         seen.append(request)
@@ -156,11 +197,10 @@ class RecordingStore:
 
     def reserve(self, **kwargs: Any) -> int:
         reservation = self.inner.reserve(**kwargs)
-        if kwargs["purpose"] is Purpose.QUESTION:
+        if kwargs["purpose"] is not Purpose.REVIEW:
             assert kwargs["model"] != REVIEWER
             self.reserved.append(kwargs["amount_microusd"])
         else:
-            assert kwargs["purpose"].value == "review"
             self._review_ids.add(reservation)
         return reservation
 
@@ -215,10 +255,11 @@ def explain_app(
     provider: LlmProvider | None,
     *,
     ai: AiSettings | None = AI,
+    env: Environment = Environment.TEST,
     **options: Any,
 ) -> FastAPI:
     app = create_app(
-        AppSettings(env=Environment.TEST, cors_allowed_origins=(ORIGIN,), ai=ai),
+        AppSettings(env=env, cors_allowed_origins=(ORIGIN,), ai=ai),
         calendar_service=calendar,
         explain_service=explain_service(calendar, provider, ai=ai, **options),
     )
@@ -233,6 +274,11 @@ def ask(question: str = "這張盤的重點是什麼？", **changes: Any) -> dic
         "history": [],
         "terms_id": AI.terms_id,
     }
+    return body | changes
+
+
+def ask_report(**changes: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {"chart_request": BIRTH, "terms_id": AI.terms_id}
     return body | changes
 
 

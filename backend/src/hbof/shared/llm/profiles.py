@@ -79,22 +79,24 @@ PROFILES: Final[tuple[ProviderProfile, ...]] = (
 )
 
 
+_MOCK_MODEL: Final = replace(
+    PROFILES[0].models[0],
+    id="mock-1",
+    retention_code="MOCK_NOTHING_SENT",
+    training_code="MOCK_NOTHING_SENT",
+    terms_version="1",
+    review_model=replace(PROFILES[0].models[0].review_model, id="mock-review"),
+)
+#: This one writes a report with a section that never passes the checks.
+MOCK_REPLACED_MODEL: Final = "mock-replaced"
+
 #: For trying the page locally; `hbof.shared.config` allows it in development only and
 #: it is not in `PROFILES`. Its terms code tells the page that no AI is behind it.
 MOCK_PROFILE: Final = ProviderProfile(
     code="mock",
     display_name="模擬 AI（本機試用）",
     api_key_env=None,
-    models=(
-        replace(
-            PROFILES[0].models[0],
-            id="mock-1",
-            retention_code="MOCK_NOTHING_SENT",
-            training_code="MOCK_NOTHING_SENT",
-            terms_version="1",
-            review_model=replace(PROFILES[0].models[0].review_model, id="mock-review"),
-        ),
-    ),
+    models=(_MOCK_MODEL, replace(_MOCK_MODEL, id=MOCK_REPLACED_MODEL)),
 )
 
 

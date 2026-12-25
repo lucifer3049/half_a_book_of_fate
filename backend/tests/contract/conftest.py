@@ -77,24 +77,6 @@ def load_explain_contract() -> dict[str, JSON]:
     return contract
 
 
-#: Specified but not implemented yet: T030 removes both constants.
-PENDING_EXPLAIN_PATHS = ("/api/v1/explain/bazi/reports",)
-PENDING_EXPLAIN_SCHEMAS = (
-    "ExplainReportRequest",
-    "ExplainReport",
-    "ExplainReportSection",
-)
-
-
-def load_implemented_explain_contract() -> dict[str, JSON]:
-    contract = load_explain_contract()
-    for path in PENDING_EXPLAIN_PATHS:
-        del contract["paths"][path]
-    for name in PENDING_EXPLAIN_SCHEMAS:
-        del contract["components"]["schemas"][name]
-    return contract
-
-
 SHARED_ERRORS = {"ErrorCode", "ErrorDetails"}
 BAZI_CODES = {
     "BAZI_GENDER_REQUIRED",
@@ -191,7 +173,7 @@ def merge_contracts(
 @pytest.fixture(scope="session")
 def site_contract(openapi_contract: dict[str, JSON]) -> dict[str, JSON]:
     charts = merge_contracts(openapi_contract, load_bazi_contract())
-    return merge_contracts(charts, load_implemented_explain_contract(), EXPLAIN_CODES)
+    return merge_contracts(charts, load_explain_contract(), EXPLAIN_CODES)
 
 
 def _operation_schemas(

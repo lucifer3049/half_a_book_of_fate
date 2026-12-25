@@ -42,6 +42,15 @@ def test_settings_built_by_hand_refuse_the_mock_too(env: Environment) -> None:
         AppSettings(env=env, ai=load_settings(TRIAL).ai)
 
 
+def test_the_variant_with_a_replaced_section_is_for_development_too() -> None:
+    variant = TRIAL | {"HBOF_AI_MODEL": "mock-replaced"}
+    ai = load_settings(variant).ai
+    assert ai is not None
+    assert ai.model.retention_code == "MOCK_NOTHING_SENT"
+    with pytest.raises(ConfigError, match="HBOF_AI_PROVIDER"):
+        load_settings(variant | {"HBOF_ENV": "production"})
+
+
 def test_the_mock_needs_explicit_settings() -> None:
     assert load_settings({"HBOF_ENV": "development"}).ai is None
     with pytest.raises(ConfigError, match="HBOF_AI_PROVIDER"):

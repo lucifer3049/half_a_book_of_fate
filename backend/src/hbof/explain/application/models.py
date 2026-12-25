@@ -50,6 +50,16 @@ class AnswerKind(StrEnum):
     CRISIS = "crisis"
 
 
+class ReportKey(StrEnum):
+    """The sections of a report in their fixed order (spec US4)."""
+
+    SUMMARY = "summary"
+    PERSONALITY = "personality"
+    WORK = "work"
+    RELATIONSHIPS = "relationships"
+    CURRENT_LUCK = "current_luck"
+
+
 class NextQuestion(StrEnum):
     """The questions the AI may suggest; the page holds their text."""
 
@@ -72,7 +82,8 @@ class Part:
 
 @dataclass(frozen=True, slots=True)
 class Section:
-    key: Literal["body"]
+    """AI text that passed the checks, with its evidence."""
+
     text: str = field(repr=False)
     #: The facts the text refers to, each once.
     basis: tuple[Fact, ...]
@@ -108,6 +119,22 @@ class Answer:
 
 
 @dataclass(frozen=True, slots=True)
+class ReportSection:
+    key: ReportKey
+    status: Literal["ok", "replaced", "undetermined"]
+    #: Only when the status is `ok`.
+    content: Section | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Report:
+    kind: Literal[AnswerKind.ANSWER, AnswerKind.DECLINED, AnswerKind.SAFE_FALLBACK]
+    sections: tuple[ReportSection, ...] = ()
+    reference_date: dt.date | None = None
+    year_note: YearNote | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Status:
     #: `None` while the AI is switched off: there are no terms to agree to.
     ai: AiSettings | None
@@ -124,3 +151,6 @@ class Limits:
     queue_seconds: float = 10
     max_output_tokens: int = 6_000
     max_review_tokens: int = 2_000
+    report_call_seconds: float = 60
+    report_total_seconds: float = 125
+    max_report_tokens: int = 12_000

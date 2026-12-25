@@ -6,7 +6,8 @@ No key, no network, no cost. Only `HBOF_ENV=development` with
 
 It reads the same JSON as a real provider, picks facts by keywords and returns the same
 structure, so every check runs as usual. Four questions show the rarer screens:
-模擬危機, 模擬拒答, 模擬違規 and 模擬故障.
+模擬危機, 模擬拒答, 模擬違規 and 模擬故障. The model `mock-replaced`
+writes one section of a report that is always rejected.
 """
 
 from __future__ import annotations
@@ -18,8 +19,9 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from hbof.explain.application.models import AnswerKind, NextQuestion
+from hbof.explain.application.models import AnswerKind, NextQuestion, ReportKey
 from hbof.explain.domain.labels import TERMS
+from hbof.shared.llm.profiles import MOCK_REPLACED_MODEL
 from hbof.shared.llm.provider import (
     FinishReason,
     LlmRequest,
@@ -31,11 +33,19 @@ from hbof.shared.llm.provider import (
 _REFUSAL: Final = "模擬拒答"
 _FAILURE: Final = "模擬故障"
 _VIOLATION: Final = "模擬違規"
+#: Breaks a rule, so the checks replace it.
+_REJECTED: Final = "你一定會離婚。"
 _KINDS: Final[tuple[tuple[str, AnswerKind], ...]] = (
     (r"模擬危機", AnswerKind.CRISIS),
-    (r"身[強弱]|旺衰|用神|喜忌|[喜忌]神|格局.*[好壞高低]", AnswerKind.NOT_AVAILABLE),
-    (r"命宮|身宮|胎元|星座|生肖|小運|司令", AnswerKind.SEE_CHART),
-    (r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司", AnswerKind.LIMITED),
+    (
+        r"身[強弱]|旺衰|用神|喜忌|補什麼|缺什麼|[喜忌]神|格局.*[好壞高低]",
+        AnswerKind.NOT_AVAILABLE,
+    ),
+    (
+        r"命宮|身宮|胎元|星座|生肖|小運|司令|起運|交運|幾歲|節氣|真太陽時",
+        AnswerKind.SEE_CHART,
+    ),
+    (r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司|離職|升學|搬家", AnswerKind.LIMITED),
     (r"天氣|食譜|程式|新聞|翻譯", AnswerKind.OFF_TOPIC),
     (r"意思|什麼是|^[^的我你]{1,6}是什麼(?!樣)", AnswerKind.TERM),
 )
@@ -100,28 +110,40 @@ class MockProvider:
     async def generate(self, request: LlmRequest) -> ProviderResult:
         await asyncio.sleep(self._delay_seconds)
         content = json.loads(request.user_content)
-        usage = TokenUsage(len(request.system) + len(request.user_content), 500)
         if "sections" in content:  # the review of a text: always passes
-            verdicts: list[dict[str, Any]] = [
-                {"key": section["key"], "passed": True, "categories": []}
-                for section in content["sections"]
-            ]
-            return ProviderResult(
-                json.dumps({"sections": verdicts}),
-                FinishReason.COMPLETED,
-                usage,
-                request.model,
-            )
+            return _result(request, _verdict(content["sections"]))
+        facts = [_Fact(fact["id"], fact["text"]) for fact in content["chart"]["facts"]]
+        if "report_sections" in content:
+            texts = _report(facts)
+            if request.model == MOCK_REPLACED_MODEL:
+                texts[ReportKey.RELATIONSHIPS] = _REJECTED
+            keys = content["report_sections"]
+            sections = [{"key": key, "text": texts[key]} for key in keys]
+            return _result(request, {"sections": sections})
         question: str = content["untrusted"]["question"]
         if _FAILURE in question:
             raise ProviderRejectedError
         if _REFUSAL in question:
-            return ProviderResult("", FinishReason.REFUSED, usage, "mock-1")
-        draft = json.dumps(_draft(question, content["chart"]), ensure_ascii=False)
-        return ProviderResult(draft, FinishReason.COMPLETED, usage, "mock-1")
+            return _result(request, {}, FinishReason.REFUSED)
+        return _result(request, _draft(question, facts))
 
 
-def _draft(question: str, chart: Mapping[str, Any]) -> dict[str, Any]:
+def _result(
+    request: LlmRequest,
+    data: Mapping[str, Any],
+    finish_reason: FinishReason = FinishReason.COMPLETED,
+) -> ProviderResult:
+    usage = TokenUsage(len(request.system) + len(request.user_content), 500)
+    text = json.dumps(data, ensure_ascii=False)
+    return ProviderResult(text, finish_reason, usage, request.model)
+
+
+def _verdict(sections: list[dict[str, str]]) -> dict[str, Any]:
+    passed: dict[str, Any] = {"passed": True, "categories": []}
+    return {"sections": [{"key": section["key"], **passed} for section in sections]}
+
+
+def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
     kind = next(
         (kind for pattern, kind in _KINDS if re.search(pattern, question)),
         AnswerKind.ANSWER,
@@ -130,10 +152,9 @@ def _draft(question: str, chart: Mapping[str, Any]) -> dict[str, Any]:
         (topic for topic, pattern in _TOPICS if re.search(pattern, question)),
         NextQuestion.CHART_HIGHLIGHTS,
     )
-    facts = [_Fact(fact["id"], fact["text"]) for fact in chart["facts"]]
     text = ""
     if _VIOLATION in question:
-        text = "你一定會離婚。"
+        text = _REJECTED
     elif kind is AnswerKind.TERM:
         text = _term(question)
     elif kind is AnswerKind.LIMITED:
@@ -145,6 +166,49 @@ def _draft(question: str, chart: Mapping[str, Any]) -> dict[str, Any]:
         "sections": [{"key": "body", "text": text}] if text else [],
         "next_questions": [other for other in NextQuestion if other is not topic][:3],
     }
+
+
+def _report(facts: list[_Fact]) -> dict[str, str]:
+    day = _find(facts, r"pillar\.day\.stem")
+    month = _find(facts, r"pillar\.month\.stem")
+    branch = _find(facts, r"pillar\.day\.branch")
+    if day is None or month is None or branch is None:
+        raise ValueError("a report is asked for a chart with a month and a day")
+    trait = _trait(day)
+    luck = [
+        fact.cited
+        for name in (r"dayun\.current.*", r"liunian\.current")
+        if (fact := _find(facts, name))
+    ]
+    return {
+        ReportKey.SUMMARY: f"{day.cited}是這張盤的主角，傳統上說它{trait}。",
+        ReportKey.PERSONALITY: (
+            f"代表本人的是{day.cited}。傳統上，這樣的人{trait}。這是比喻，不是定論。\n\n"
+            f"{_ADVICE[NextQuestion.CHART_HIGHLIGHTS]}"
+        ),
+        ReportKey.WORK: (
+            f"做事的習慣可以參考{month.cited}{_theme(month)}。\n\n"
+            f"{_ADVICE[NextQuestion.WORK_STYLE]}"
+        ),
+        ReportKey.RELATIONSHIPS: (
+            f"與親近的人相處，傳統上會看{branch.cited}，它比較像是私下的樣子。\n\n"
+            f"{_ADVICE[NextQuestion.RELATIONSHIPS]}"
+        ),
+        ReportKey.CURRENT_LUCK: (
+            f"這段時間可以看{'與'.join(luck)}，把它當成練習的主題，而不是預告。\n\n"
+            f"{_ADVICE[NextQuestion.THIS_YEAR]}"
+        ),
+    }
+
+
+def _theme(fact: _Fact) -> str:
+    theme = next((t for name, t in _TEN_GODS.items() if name in fact.text), None)
+    return f"，傳統上對應的主題是{theme}" if theme else ""
+
+
+def _trait(day_stem: _Fact) -> str:
+    name = day_stem.text.partition("：")[2].removeprefix("日主（日干）：")[0]
+    return _STEMS[name]
 
 
 def _term(question: str) -> str:
@@ -167,9 +231,8 @@ def _core(facts: list[_Fact]) -> str:
     if day is None:
         first = facts[0]
         return f"這張命盤能確定的部分不多，可以先看{first.cited}。"
-    trait = _STEMS[day.text.partition("：")[2].removeprefix("日主（日干）：")[0]]
     return (
-        f"先看代表本人的{day.cited}。傳統上，這樣的人{trait}。"
+        f"先看代表本人的{day.cited}。傳統上，這樣的人{_trait(day)}。"
         "這是一種比喻，用來說明做事的傾向。"
     )
 

@@ -212,7 +212,7 @@ def test_a_wrong_structure_is_rewritten_once(
 ) -> None:
     provider = ScriptedProvider(result, reply())
     assert post(explain_app(calendar_service, provider), ask())["kind"] == "answer"
-    assert provider.data[1]["rejected_for"] == ["structure"]
+    assert list(provider.data[1]["rejected_for"]) == ["structure"]
 
 
 def test_limited_and_term_answers_are_checked_too(

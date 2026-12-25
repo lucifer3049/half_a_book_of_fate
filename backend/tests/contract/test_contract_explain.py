@@ -12,17 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
-from hbof.explain.application.models import AnswerKind, NextQuestion
+from hbof.explain.application.models import AnswerKind, NextQuestion, ReportKey
 from hbof.explain.infrastructure.usage import MemoryUsageStore
 from hbof.shared.config import AiSettings
 from hbof.shared.llm.profiles import MOCK_PROFILE, PROFILES
 from hbof.shared.llm.provider import FinishReason
 from tests.contract.conftest import (
-    PENDING_EXPLAIN_PATHS,
-    PENDING_EXPLAIN_SCHEMAS,
     diff_module,
     load_explain_contract,
-    load_implemented_explain_contract,
 )
 from tests.integration.explain_support import (
     AI,
@@ -86,15 +83,7 @@ def answer(response: Any) -> dict[str, Any]:
 
 def test_the_application_matches_the_contract(client: TestClient) -> None:
     app: Any = client.app
-    assert diff_module(load_implemented_explain_contract(), app.openapi()) == []
-
-
-def test_pending_parts_are_really_missing(client: TestClient) -> None:
-    app: Any = client.app
-    assert not set(PENDING_EXPLAIN_PATHS) & set(app.openapi()["paths"])
-    assert not set(PENDING_EXPLAIN_SCHEMAS) & set(
-        app.openapi()["components"]["schemas"]
-    )
+    assert diff_module(load_explain_contract(), app.openapi()) == []
 
 
 def test_the_contract_lists_every_code_of_the_prose() -> None:
@@ -106,6 +95,8 @@ def test_the_contract_lists_every_code_of_the_prose() -> None:
         assert f"`{code}`" in prose, code
     assert schemas["AnswerKind"]["enum"] == list(AnswerKind)
     assert schemas["NextQuestion"]["enum"] == list(NextQuestion)
+    report_keys = schemas["ExplainReportSection"]["properties"]["key"]["enum"]
+    assert report_keys == list(ReportKey)
     models = [m for p in (*PROFILES, MOCK_PROFILE) for m in p.models]
     terms = schemas["ExplainTerms"]["properties"]
     assert set(terms["retention_code"]["x-codes"]) == {m.retention_code for m in models}
