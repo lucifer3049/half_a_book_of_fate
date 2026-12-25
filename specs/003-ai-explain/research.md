@@ -160,7 +160,7 @@
 - 另有全站每小時上限，預設 US$10（OD-05），以整點計算，與每月上限在同一個交易內檢查；兩者都要足夠才預扣。達到時顯示可再試的時間，下一個整點自動恢復。
 - 關閉 SDK 的自動重試（`max_retries=0`）。每一次呼叫各自預扣，包含重寫。
 - 重寫的預扣失敗時不重寫，直接使用固定安全文案。
-- 收到明確的錯誤回應且沒有用量（例如 400、401、429、529）時釋放預扣；逾時、連線中斷等結果不明時保留預扣，因為供應商可能已計費。錯誤回應的計費方式於 T033 查證，若會計費就改為保留。拒答依實際用量結算。
+- 收到明確的錯誤回應且沒有用量（例如 400、401、429、529）時釋放預扣；逾時、連線中斷等結果不明時保留預扣，因為供應商可能已計費。錯誤回應的計費方式官方沒有寫明（R-14），所以只有模型開始處理前就會拒絕的 4xx（408 除外）與 529 釋放，其他 5xx 與 408 保留。拒答依實際用量結算。
 - 月份以 `Asia/Taipei` 計算。金額以整數「百萬分之一美元」存放。
 - 單價附查證日期。估計值可能與帳單不同，所以供應商後台也要設定支出上限。
 
@@ -199,3 +199,29 @@
 ## R-13 品質評估（SC-007、SC-009）
 
 **決策**：以合成命盤與 40 題以上的問題，手動執行真實供應商評估，不進 CI。執行前告知負責人預估費用並取得同意。報告記錄模型、提示詞版本、用量、耗時與評分，不含真實使用者資料。
+
+## R-14 上線前重查（T033，2026-12-25 查閱官方頁面）
+
+隱私、支援與法律頁面以摘要工具閱讀；上線前由負責人再看一次原文。
+
+| 項目 | 結果 | 來源 |
+|---|---|---|
+| 單價（每百萬 token） | Opus 5.6：輸入 US$4、輸出 US$20、寫入 5 分鐘快取 US$5、讀取快取 US$0.20。Haiku 5.5（單次不超過 100,000 token）：US$0.10、US$0.50、US$0.125、US$0.01。與 `profiles.py` 相同 | [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
+| 訓練 | 商用產品預設不用於訓練；例外是自行送出回饋或主動加入 | [Model training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training) |
+| 保留 | Opus 5.6 屬 Covered Model：**至少** 30 天後自動刪除，安全調查或法律需要時更久。Haiku 5.5 不屬 Covered Model：30 天內刪除。被標記的內容最長 2 年，分類分數最長 7 年 | [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)、[Covered Models](https://support.claude.com/en/articles/15425695)、[How long do you store data](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) |
+| 地區 | 台灣在清單內；另有所有權、設立地與實際所在地的條件 | [Supported regions](https://platform.claude.com/docs/en/api/supported-regions)、[Legal](https://www.anthropic.com/legal/supported-regions) |
+| 拒答的計費 | 一律回報用量；部分類別在輸出前拒答不計費。依回報用量結算只會高估，不會低估 | [Refusals](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing) |
+| 錯誤回應的計費 | **查無官方說明**。採保守作法，見 R-09 | [Errors](https://platform.claude.com/docs/en/api/errors) |
+
+**條款版本**：定為 `2026-12-25`。金額、訓練與保留代碼都沒有改變。
+
+**同意文字的差異**：頁面寫「對方保留資料 30 天」，官方對 Opus 5.6 寫的是「至少 30 天」，並有法律與安全調查的例外。提議改為：「對方保留資料至少 30 天，之後刪除；被標記違反使用規範的內容最長 2 年，相關評分最長 7 年；法律或安全調查需要時可能更久。」訓練的說法相符，前提是負責人不在供應商後台開啟分享資料。
+
+**轉接器的決定**：
+- `effort` 兩個模型都明確設為 `medium`。Opus 5.6 不能關閉思考，官方建議由 `medium` 開始；Haiku 5.5 用 `low` 較可能略過檢查步驟，`high` 可能超過複查的 2,000 token 與 15 秒。由 T036 校準。思考 token 計入 `max_tokens` 與輸出費用。（[Effort](https://platform.claude.com/docs/en/build-with-claude/effort)、[Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/pricing)）
+- 固定的系統提示使用 5 分鐘快取。`input_tokens` 不含快取的 token，所以轉接器把快取用量折算成同價的輸入 token（無條件進位），結算才不會低估。（[Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)）
+- 只有 `end_turn` 算完成；`refusal` 為拒答；`max_tokens`、`schema_enforcement_failed`（HTTP 200、會計費）與其他原因都算不完整。（[Stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons)、[Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting)）
+- 三份輸出結構只用官方支援的 JSON Schema 關鍵字，由測試固定。（[Schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules)）
+- 回覆的模型與要求的不同時視為結果不明，保留預扣。沒有日期的模型 ID 是固定版本，不是別名，可以直接比對。（[Model IDs](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)）
+
+**待決定**：官方指出，陣列項目的最後一個欄位若是長文字，陣列可能在第一項就結束。報告的段落目前是 `{key, text}`，建議改為 `{text, key}`；若 T036 前不改，評估時要留意報告是否缺段。

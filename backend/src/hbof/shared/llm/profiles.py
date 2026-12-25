@@ -64,7 +64,7 @@ PROFILES: Final[tuple[ProviderProfile, ...]] = (
                 price_checked_on=date(2026, 12, 25),
                 retention_code="RETENTION_30_DAYS_WITH_EXCEPTIONS",
                 training_code="NOT_USED_FOR_TRAINING",
-                # Provisional until the terms are checked again before launch (T033).
+                # The day the official terms were last checked (research R-14).
                 terms_version="2026-12-25",
                 # This price holds for prompts of up to 100,000 tokens.
                 review_model=ReviewModel(

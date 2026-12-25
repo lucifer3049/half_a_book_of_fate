@@ -35,7 +35,11 @@ class LlmRequest:
 
 @dataclass(frozen=True, slots=True)
 class TokenUsage:
-    """Billed tokens; `output_tokens` includes thinking."""
+    """Billed tokens; `output_tokens` includes thinking.
+
+    Tokens with a price of their own, such as cached ones, are converted by the adapter
+    into the number of input tokens that costs the same.
+    """
 
     input_tokens: int
     output_tokens: int

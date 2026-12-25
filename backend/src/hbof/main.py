@@ -33,7 +33,6 @@ are read from the environment only then, never as an import side effect.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Final, Literal, cast
@@ -79,6 +78,7 @@ from hbof.shared.http.origin_guard import OriginGuardMiddleware
 from hbof.shared.http.rate_limit import RateLimitMiddleware, TokenBucketRateLimiter
 from hbof.shared.http.security_headers import SecurityHeadersMiddleware
 from hbof.shared.http.trusted_proxy import TrustedProxyMiddleware
+from hbof.shared.llm.claude import ClaudeProvider
 from hbof.shared.llm.profiles import MOCK_PROFILE
 from hbof.shared.llm.provider import LlmProvider
 from hbof.shared.logging import configure_logging
@@ -92,8 +92,6 @@ CORS_ALLOW_METHODS: Final = ("GET", "POST")
 CORS_ALLOW_HEADERS: Final = ("content-type",)
 CORS_EXPOSE_HEADERS: Final = ("X-Request-Id", "Retry-After")
 CORS_MAX_AGE_SECONDS: Final = 600
-
-_logger = logging.getLogger("hbof.main")
 
 
 #: JSON Schema keywords whose values are numbers; FastAPI's `Schema` model types them
@@ -195,8 +193,7 @@ def _ai_provider(ai: AiSettings | None) -> LlmProvider | None:
         return None
     if ai.provider is MOCK_PROFILE:
         return MockProvider()
-    _logger.error("AI is unavailable: the provider has no adapter")  # until T032
-    return None
+    return ClaudeProvider(ai.api_key) if ai.api_key else None
 
 
 class HealthResponse(BaseModel):
@@ -263,11 +260,13 @@ def create_app(
         if bazi_service is None:
             app.state.bazi_service = build_bazi_service(app.state.calendar_service)
         app.state.usage_store = open_usage_store(settings)
+        provider: LlmProvider | None = None
         if explain_service is None:
-            has_store = app.state.usage_store is not None
+            if app.state.usage_store is not None:
+                provider = _ai_provider(settings.ai)
             app.state.explain_service = ExplainService(
                 ai=settings.ai,
-                provider=_ai_provider(settings.ai) if has_store else None,
+                provider=provider,
                 store=app.state.usage_store,
                 bazi=app.state.bazi_service,
                 calendar=app.state.calendar_service,
@@ -278,6 +277,8 @@ def create_app(
         finally:
             app.state.ready = False
             app.state.explain_service.close()
+            if isinstance(provider, ClaudeProvider):
+                await provider.close()
 
     docs = not settings.is_production
     app = FastAPI(
