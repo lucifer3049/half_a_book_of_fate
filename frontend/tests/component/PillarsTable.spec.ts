@@ -131,6 +131,9 @@ describe('PillarsTable (T114 / FR-055, FR-058, FR-067)', () => {
     expect(rowCells('長生')).toEqual(['沐浴', '長生', '養', '長生']);
 
     const nayinCells = rowCells('納音');
+    expect(nayinCells[0]).not.toContain('土土');
+    expect(nayinCells[1]).not.toContain('金金');
+    expect(nayinCells[1]).toContain('五行');
     expect(nayinCells[0]).toContain('路旁土');
     expect(nayinCells[1]).toContain('白蠟金');
     expect(nayinCells[2]).toContain('白蠟金');
@@ -289,6 +292,7 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
     const { scope } = mountCase(COMPLETE, pinia);
     expect(headers(scope)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱', '大運', '流年']);
     const toggle = must(section(scope, 'pillars-title'), 'input[type="checkbox"]');
+    expectBefore(toggle, must(section(scope, 'pillars-title'), 'table'));
     expect((toggle.element as HTMLInputElement).checked).toBe(true);
     expectText(section(scope, 'pillars-title'), '顯示大運與流年');
     await toggle.setValue(false);
@@ -386,6 +390,14 @@ describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', ()
     // 己未: 冠帶 and 壬申: 長生 (material §9, fire and earth share the same growth cycle).
     const { scope } = mountCase(DAY_UNDETERMINED, pinia);
     expect(pillarCells(scope, '自坐').map((cell) => cell.text())).toEqual(['冠帶', '長生']);
+  });
+
+  it('names 神煞自坐 in the term guide and leaves the 自坐 row to the note below the table', () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const guide = squash(must(pillarsOf(scope), 'details').text());
+    expect(guide).toContain('「神煞自坐」指');
+    expect(guide).not.toContain('「自坐」指');
+    expect(guide).toContain('「自坐」列的說明在表下');
   });
 
   it('writes the three notes below the table in order, together with the detail rows', async () => {

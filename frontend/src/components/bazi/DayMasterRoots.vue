@@ -50,6 +50,9 @@ const scope = useChartScope();
     <Undetermined v-else :fields="undeterminedFields" path="/day_master" subject="日主" block />
 
     <template v-if="dayMasterRoots">
+      <p class="chart-note">
+        地支的藏干中有與日主相同的五行，就稱為通根。本氣根稱為強根，中氣根和餘氣根稱為弱根。
+      </p>
       <ul v-if="dayMasterRoots.roots.length > 0" class="roots-list">
         <li
           v-for="(root, idx) in dayMasterRoots.roots"

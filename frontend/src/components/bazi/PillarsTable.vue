@@ -151,6 +151,59 @@ function formatXunVoid(xun: XunVoid): string {
       </span>
     </div>
 
+    <div class="pillars-tools">
+      <details class="term-guide">
+        <summary>四柱名詞說明</summary>
+        <dl>
+          <div>
+            <dt>四柱</dt>
+            <dd>年、月、日、時各一柱。每柱上方是天干，下方是地支，合起來共八個字。</dd>
+          </div>
+          <div>
+            <dt>日主與月令</dt>
+            <dd>日柱的天干稱為日主，也叫日干。月柱的地支稱為月令，也叫月支。</dd>
+          </div>
+          <div>
+            <dt>十神</dt>
+            <dd>
+              以日主為準，按五行生剋和陰陽異同分成十種關係。第一列看天干，藏干的十神另列在「藏干」列。
+            </dd>
+          </div>
+          <div>
+            <dt>藏干</dt>
+            <dd>
+              地支中所含的天干。展開細項後會標出本氣、中氣、餘氣，這是藏干的層次，旁邊的數字是計算用的權重。
+            </dd>
+          </div>
+          <div>
+            <dt>十二長生</dt>
+            <dd>
+              「長生」列標示日主在各地支對應的階段。沐浴、帝旺、養等都是階段名稱。「自坐」列的說明在表下。
+            </dd>
+          </div>
+          <div>
+            <dt>納音</dt>
+            <dd>每組干支都有傳統的五行名稱，最後一字表示納音五行。</dd>
+          </div>
+          <div>
+            <dt>空亡</dt>
+            <dd>
+              每十組干支為一旬，這一旬沒排到的兩個地支稱為空亡。日旬以日柱為準，年旬以年柱為準。
+            </dd>
+          </div>
+          <div>
+            <dt>神煞</dt>
+            <dd>
+              按干支組合查得的傳統名稱。「日上見」指在日干查到，「神煞自坐」指查到的位置就在作為依據的那一柱。
+            </dd>
+          </div>
+        </dl>
+      </details>
+      <label v-if="luckColumns.length > 0" class="check luck-toggle">
+        <input v-model="showLuckColumns" type="checkbox" />
+        <span>顯示大運與流年</span>
+      </label>
+    </div>
     <div
       class="table-scroll pillars-scroll"
       tabindex="0"
@@ -380,9 +433,9 @@ function formatXunVoid(xun: XunVoid): string {
               :key="pos"
               :class="{ 'is-day': pos === 'day' }"
             >
-              <span>{{ NAYIN_LABELS[pillar.nayin.code] }}</span>
-              <span :class="['elem-badge', 'e' + pillar.nayin.element]">
-                {{ elementName(pillar.nayin.element) }}
+              <span :class="['nayin', 'e' + pillar.nayin.element]">
+                {{ NAYIN_LABELS[pillar.nayin.code] }}
+                <span class="sr-only">，五行屬{{ elementName(pillar.nayin.element) }}</span>
               </span>
             </td>
             <td
@@ -452,7 +505,7 @@ function formatXunVoid(xun: XunVoid): string {
       </table>
     </div>
 
-    <div class="pillars-tools">
+    <div class="pillars-more">
       <button
         type="button"
         class="text-button"
@@ -463,10 +516,6 @@ function formatXunVoid(xun: XunVoid): string {
       >
         {{ detailsText }}
       </button>
-      <label v-if="luckColumns.length > 0" class="check">
-        <input v-model="showLuckColumns" type="checkbox" />
-        <span>顯示大運與流年</span>
-      </label>
     </div>
 
     <div v-show="showDetails" :id="scope.id('pillar-notes')" data-testid="pillar-notes">
@@ -505,6 +554,27 @@ function formatXunVoid(xun: XunVoid): string {
 </template>
 
 <style scoped>
+.pillars-panel .panel-head {
+  margin-bottom: 4px;
+}
+
+.pillars-tools {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.pillars-tools details[open] {
+  flex-basis: 100%;
+}
+
+.luck-toggle {
+  margin-left: auto;
+  margin-bottom: 8px;
+}
+
 .pillars-scroll {
   container-type: inline-size;
 }
@@ -607,18 +677,19 @@ function formatXunVoid(xun: XunVoid): string {
   border-top: 1px dashed var(--line);
 }
 
-.pillars-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+.pillars-more {
   margin-top: 14px;
 }
 
-.pillars-tools .text-button {
+.pillars-more .text-button {
   min-height: 36px;
   text-align: left;
+}
+
+.nayin {
+  display: inline-block;
+  position: relative;
+  font-weight: 600;
 }
 
 .cell-note {
@@ -664,6 +735,12 @@ function formatXunVoid(xun: XunVoid): string {
   align-items: center;
   gap: 1px;
   font-size: 13px;
+  line-height: 1.45;
+}
+
+.hidden-item + .hidden-item {
+  padding-top: 5px;
+  border-top: 1px dotted var(--line);
 }
 
 .hidden-stem {
@@ -696,6 +773,29 @@ td:has(.cell-note) > .void-separator {
   margin-top: 4px;
 }
 
+/* 避免神煞名稱長短改變各柱欄寬。寬欄可把藏干與十神並排。 */
+@container (width >= 640px) {
+  .pillars-table {
+    table-layout: fixed;
+  }
+
+  .pillars-table thead .is-luck {
+    width: 12%;
+  }
+
+  .hidden-item {
+    flex-flow: row wrap;
+    justify-content: center;
+    column-gap: 6px;
+    font-size: 14px;
+  }
+
+  .hidden-qi {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+}
+
 /* 容器比表格原本的最小寬度還窄：欄寬固定、字縮小，四柱不必捲動（約定 §6）。 */
 @container (width < 480px) {
   .pillars-table {
@@ -717,6 +817,11 @@ td:has(.cell-note) > .void-separator {
   .seal-mini {
     padding-inline: 5px;
     white-space: nowrap;
+  }
+
+  /* 320 px 時日柱欄最窄，內距讓給印章。 */
+  .pillars-table td:has(.seal-mini) {
+    padding-inline: 0;
   }
 
   .pillars-table thead th:first-child {
@@ -751,6 +856,24 @@ td:has(.cell-note) > .void-separator {
 
   .pillars-table td:has(.hidden-list) {
     padding-inline: 2px;
+  }
+
+  .pillars-table td:has(.nayin) {
+    padding-inline: 1px;
+  }
+
+  .nayin {
+    font-size: 12.5px;
+  }
+
+  .shensha-line {
+    gap: 0;
+  }
+
+  .shensha-line span + span {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dotted var(--line);
   }
 
   /* 氣位名稱只在括號與空格處換行；全形括號外側的空白可以伸進格子的內距。 */

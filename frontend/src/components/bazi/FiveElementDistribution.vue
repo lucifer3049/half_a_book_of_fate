@@ -62,9 +62,11 @@ const seasonalText = computed(() => {
     </ul>
 
     <p class="foot wrap-by-clause">
-      總分 {{ distribution.total }}・月支藏干乘 {{ distribution.month_multiplier }}（{{
+      總分 {{ distribution.total }}（{{
         LABEL_CODE_LABELS[distribution.label_code]
-      }}，僅呈現結構比例）
+      }}，僅呈現結構比例）。<br />
+      天干每個計 10 分，包含日干。藏干的權重先乘 10，月支藏干的分數再乘
+      {{ distribution.month_multiplier }}。
     </p>
 
     <template v-if="seasonalStates && monthBranch !== undefined">

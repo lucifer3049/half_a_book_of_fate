@@ -98,6 +98,9 @@ function groundText(ground: ZaqiGround): string {
     </div>
 
     <template v-if="geju">
+      <p class="chart-note">
+        月令是月柱的地支。依月令等條件為命盤分類，稱為取格。分類時採用的藏干列在「取格藏干」。
+      </p>
       <div data-testid="month-order">
         <BasisNote :partial-basis="partialBasis" />
         <dl class="facts geju__month">

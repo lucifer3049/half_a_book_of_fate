@@ -135,6 +135,18 @@ for (const width of [360, 1280]) {
       await submitAndWaitForChart(page);
       await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
+      const guide = page.locator('.pillars-panel summary');
+      await guide.focus();
+      await guide.press('Enter');
+      await expect(page.locator('.pillars-panel dl')).toContainText('十二長生');
+      await guide.press('Space');
+      await expect(page.locator('.pillars-panel dl')).toBeHidden();
+      if (width === 360) {
+        const first = page.locator('.dayun__table tbody th').first();
+        const before = await edgesOf(first);
+        await page.locator('.dayun__scroll').evaluate((el) => (el.scrollLeft = el.scrollWidth));
+        expect(Math.abs((await edgesOf(first)).left - before.left)).toBeLessThanOrEqual(1);
+      }
       await expect(affectedFields(page).first()).toBeHidden();
       await expectNoHorizontalOverflow(page, '完整命盤');
       await expect(affectedFields(page).first()).toBeVisible();
@@ -473,6 +485,8 @@ test.describe('360 px 完整命盤（T147）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
+    await expectPillarsFit(page, 1);
+    await page.setViewportSize({ width: 320, height: 900 });
     await expectPillarsFit(page, 1);
   });
 });

@@ -229,6 +229,28 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     expectBefore(notice, section(wrapper, 'birth-summary-title'));
   });
 
+  it('欄位說明可按需查閱，與實際盤面和流年事件分開（FR-047、FR-058、FR-074）', () => {
+    const chart = mountChart(DEFAULT);
+    const terms = [
+      ['pillars-title', '日柱的天干', '月令', '藏干', '十二長生', '納音', '空亡', '日上見'],
+      ['ten-god-counts-title', '比劫', '食傷', '財星', '七殺（偏官）', '偏印（梟神）'],
+      ['liunian-title', '伏吟', '反吟', '歲運並臨', '天剋地沖'],
+      ['relations-title', '三合', '三會', '半合', '拱合', '虛拱'],
+    ] as const;
+    for (const [title, ...names] of terms) {
+      const guide = must(section(chart, title), 'details');
+      expect((guide.element as HTMLDetailsElement).open).toBe(false);
+      for (const term of names) expectText(guide, term);
+      expect(guide.find('table, [data-testid="liunian-detail"]').exists()).toBe(false);
+    }
+    expectText(section(chart, 'ten-god-counts-title'), '日干不計入');
+    expectText(section(chart, 'five-elements-title'), '包含日干');
+    expectText(section(chart, 'ten-god-status-title'), '透干而沒有通根');
+    expectText(section(chart, 'day-master-roots-title'), '與日主相同的五行');
+    expectText(section(chart, 'relations-title'), '地支相同、天干不同');
+    expectText(section(chart, 'geju-title'), '月柱的地支');
+  });
+
   it('基本資料含造別、國曆、農曆、節氣、起運與空亡', () => {
     const basics = section(mountChart(DEFAULT), 'birth-summary-title');
     expect(must(basics, 'h2').text()).toBe('基本資料');
