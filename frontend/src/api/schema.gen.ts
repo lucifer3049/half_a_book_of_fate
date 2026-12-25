@@ -1063,6 +1063,7 @@ export interface components {
             transparent_positions: components["schemas"]["PillarPosition"][];
             roots: components["schemas"]["RootItem"][];
             is_floating: boolean;
+            /** @description 藏而不透：有出現（count 大於 0）而沒有透干（2.7.1 §7.2；第二十輪） */
             is_hidden_only: boolean;
         };
         TenGodCounts: {
@@ -1648,7 +1649,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.7.0 */
+            /** @description 依據的八字素材版本，目前 2.7.1 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];
