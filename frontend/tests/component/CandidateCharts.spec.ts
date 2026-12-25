@@ -576,6 +576,31 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
     expect(duplicates(names)).toEqual([]);
   });
 
+  it('「全部展開」與四柱表細項按鈕的名稱說出是哪一張，含看得到的文字（QA18-003）', async () => {
+    const page = await mountCandidatePage();
+    const charts = [
+      { title: '交接前', chart: candidateChart(page, 'before_transition') },
+      { title: '交接後', chart: candidateChart(page, 'after_transition') },
+    ];
+    for (const { title, chart } of charts) {
+      const buttons = [
+        { selector: '[data-testid="chart-more"] button', texts: ['全部展開', '全部收起'] },
+        {
+          selector: '.pillars-panel button[aria-expanded]',
+          texts: ['展開長生、納音、神煞等細項', '收起細項'],
+        },
+      ];
+      for (const { selector, texts } of buttons) {
+        const button = must(chart, selector);
+        for (const text of texts) {
+          expect(button.text()).toBe(text);
+          expect(nameOf(page, button)).toBe(`${title} ${text}`);
+          await button.trigger('click');
+        }
+      }
+    }
+  });
+
   it.each([
     { name: '候選命盤', fixture: BEFORE_LICHUN.fixture, text: '已排出兩張候選命盤。' },
     { name: '單張部分命盤', fixture: HOUR_UNKNOWN.fixture, text: '命盤已更新。' },

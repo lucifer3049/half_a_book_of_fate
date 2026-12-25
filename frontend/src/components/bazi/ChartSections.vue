@@ -5,7 +5,7 @@
  * 一開始只見摘要卡、四柱與各區塊的標題，其餘內容各自收合。會改變命盤的旗標與限制說明直接顯示，
  * 其餘放進階資料。
  */
-import { computed } from 'vue';
+import { computed, nextTick } from 'vue';
 import type { components } from '../../api/schema.gen';
 import { DATA_QUALITY_GRADE_NAMES, LABEL_CODE_LABELS } from '../../labels';
 import { useViewPrefsStore } from '../../stores/viewPrefs';
@@ -26,7 +26,12 @@ import RelationsList from './RelationsList.vue';
 import TenGodCounts from './TenGodCounts.vue';
 import TrueSolarComparison from './TrueSolarComparison.vue';
 import Undetermined from './Undetermined.vue';
-import { candidateScope, provideChartScope, type TransitionCondition } from './chartScope';
+import {
+  candidateScope,
+  provideChartScope,
+  useChartScope,
+  type TransitionCondition,
+} from './chartScope';
 import { undeterminedNotes } from './foldNotes';
 import { placeLimitations } from './limitationPlacement';
 import { useLuckSelection } from './luckSelection';
@@ -56,13 +61,25 @@ defineSlots<{
   advanced?(): unknown;
 }>();
 
-if (props.condition) provideChartScope(candidateScope(props.condition));
+const scope = props.condition ? candidateScope(props.condition) : useChartScope();
+provideChartScope(scope);
 
 const prefs = useViewPrefsStore();
-const key = props.condition ?? 'single';
+const { key } = scope;
 const { luck, selectableYears, columns, choose } = useLuckSelection(() => props.chart, key);
 
 const isAllOpen = computed(() => prefs.isAllOpen(key));
+const toggleAllText = computed(() => (isAllOpen.value ? '全部收起' : '全部展開'));
+
+/** 上方的四柱表細項也會開合，按鈕跟著移動；移出畫面時捲回來。 */
+async function toggleAll(event: MouseEvent): Promise<void> {
+  const button = event.currentTarget as HTMLElement;
+  prefs.setAllOpen(key, !isAllOpen.value);
+  await nextTick();
+  // jsdom 沒有 scrollIntoView。
+  button.scrollIntoView?.({ block: 'nearest' });
+}
+
 const showPillarDetails = computed({
   get: () => prefs.isOpen(key, 'pillar-details'),
   set: (open) => prefs.setOpen(key, 'pillar-details', open),
@@ -134,8 +151,13 @@ const notices = computed(() => {
   />
   <div class="fold-bar" data-testid="chart-more">
     <h2 class="sec-title">想看更多</h2>
-    <button type="button" class="text-button" @click="prefs.setAllOpen(key, !isAllOpen)">
-      {{ isAllOpen ? '全部收起' : '全部展開' }}
+    <button
+      type="button"
+      class="text-button"
+      :aria-label="scope.label(toggleAllText)"
+      @click="toggleAll"
+    >
+      {{ toggleAllText }}
     </button>
   </div>
   <ChartFold section="luck" title="大運與流年" :notes="undeterminedNotes(chart, 'luck')">

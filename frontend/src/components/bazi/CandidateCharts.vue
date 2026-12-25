@@ -16,6 +16,7 @@ import {
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import BoundaryNotices from './BoundaryNotices.vue';
 import ChartFacts from './ChartFacts.vue';
+import ChartFold from './ChartFold.vue';
 import ChartSections from './ChartSections.vue';
 import VersionSummary from './VersionSummary.vue';
 import YearBoundaryNote from './YearBoundaryNote.vue';
@@ -157,19 +158,16 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
       :extensions="[]"
       :limitations="limitations.visible"
     />
-    <details class="panel fold advanced-data">
-      <summary><h2>進階資料（兩張命盤共用）</h2></summary>
-      <div class="fold__body">
-        <BoundaryNotices
-          title="其他限制說明"
-          title-id="candidate-other-limitations-title"
-          :flags="[]"
-          :extensions="[]"
-          :limitations="limitations.advanced"
-        />
-        <VersionSummary :meta="meta" :calendar-settings="calendar.settings_applied" />
-      </div>
-    </details>
+    <ChartFold class="advanced-data" section="advanced" title="進階資料（兩張命盤共用）">
+      <BoundaryNotices
+        title="其他限制說明"
+        title-id="candidate-other-limitations-title"
+        :flags="[]"
+        :extensions="[]"
+        :limitations="limitations.advanced"
+      />
+      <VersionSummary :meta="meta" :calendar-settings="calendar.settings_applied" />
+    </ChartFold>
   </section>
 </template>
 

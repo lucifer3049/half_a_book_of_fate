@@ -79,6 +79,7 @@ const detailRows = computed(() => [
   ...(props.shensha ? ['shensha'] : []),
 ]);
 /** 按鈕展開的各列與表下說明。 */
+const detailsText = computed(() => (showDetails.value ? '收起細項' : '展開長生、納音、神煞等細項'));
 const detailIds = computed(() =>
   [...detailRows.value, 'notes'].map((name) => scope.id(`pillar-${name}`)).join(' '),
 );
@@ -457,9 +458,10 @@ function formatXunVoid(xun: XunVoid): string {
         class="text-button"
         :aria-expanded="showDetails"
         :aria-controls="detailIds"
+        :aria-label="scope.label(detailsText)"
         @click="showDetails = !showDetails"
       >
-        {{ showDetails ? '收起細項' : '展開長生、納音、神煞等細項' }}
+        {{ detailsText }}
       </button>
       <label v-if="luckColumns.length > 0" class="check">
         <input v-model="showLuckColumns" type="checkbox" />
@@ -734,6 +736,13 @@ td:has(.cell-note) > .void-separator {
   .cell-note,
   .void-tag {
     font-size: 12.5px;
+  }
+
+  /* 欄寬放不下四個字，折成等長兩行。 */
+  .cell-note :deep(.undetermined__verdict) {
+    display: inline-block;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .blank-slip {

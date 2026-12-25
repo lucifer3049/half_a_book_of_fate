@@ -16,7 +16,6 @@ import {
 } from '../../labels';
 import { useChartScope } from './chartScope';
 import { currentLuck } from './luckSelection';
-import { bounds } from './rangeBounds';
 import Undetermined from './Undetermined.vue';
 
 const props = defineProps<{ chart: components['schemas']['BaziChart'] }>();
@@ -70,10 +69,13 @@ function luckItem(luck: CurrentLuck): Omit<DigestItem, 'term' | 'path'> {
   if (luck === 'childhood') return { value: ATTRIBUTION_KIND_LABELS.childhood };
   const step = props.chart.dayun?.steps.find((item) => item.step === luck);
   if (!step) return { value: ATTRIBUTION_KIND_LABELS.out_of_range };
-  const [start, end] = [step.year_range.start, step.year_range.end].map((range) =>
-    bounds(range, String).join('～'),
-  );
-  return { value: ganzhiName(step.ganzhi), note: `${start}–${end} 年` };
+  const { start, end } = step.year_range;
+  // 只知範圍時取最早的起訖；完整範圍列在大運區塊。
+  const about = start.is_unique && end.is_unique ? '' : '約 ';
+  return {
+    value: ganzhiName(step.ganzhi),
+    note: `${about}${start.earliest}–${end.earliest} 年`,
+  };
 }
 
 /** 裝置的年份不在流年清單時沒有這兩項。 */

@@ -85,7 +85,10 @@ async function visibleTexts(target: Locator): Promise<string[]> {
   return texts;
 }
 
-function moreButton(scope: Page | Locator, name: '全部展開' | '全部收起'): Locator {
+function moreButton(
+  scope: Page | Locator,
+  name: `${'' | '交接前 ' | '交接後 '}${'全部展開' | '全部收起'}`,
+): Locator {
   return scope.getByRole('button', { name, exact: true });
 }
 
@@ -260,7 +263,7 @@ test('US10 #8：立春當天時辰不詳，兩張各有摘要，全部展開只�
   expect((await digestItems(after))[1]).toBe('生肖龍以立春換年');
   await expect(page.locator('details [data-testid="candidate-chart"]')).toHaveCount(0);
 
-  await moreButton(before, '全部展開').click();
+  await moreButton(before, '交接前 全部展開').click();
   await expect(sectionOf(page, 'before-month-commander-title')).toBeVisible();
   await expect(sectionOf(page, 'after-month-commander-title')).toBeHidden();
   await expect(page.locator('#version-title')).toBeHidden();
@@ -308,6 +311,62 @@ test('只改設定時維持開合，重新送出表單才全部收合；會改�
   await expect(foldOf(page, 'elements')).not.toHaveAttribute('open');
   await expect(pillarDetailsButton(page)).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('候選命盤：共用的進階資料改設定時維持開合，重新送出才收合（CODE18-001）', async ({ page }) => {
+  await show(page, { ...CASE_US10, month: '2', day: '4', shichen: 'unknown' });
+  const shared = page.locator('details:has(#version-title)');
+  await shared.locator('> summary').click();
+  await expect(page.locator('#version-title')).toBeVisible();
+  await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'extended');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集');
+  await expect(shared).toHaveAttribute('open');
+  await submitAndWaitForChart(page);
+  await expect(shared).not.toHaveAttribute('open');
+});
+
+/** 按鈕整個在畫面內，四個角與中心都沒有被固定列蓋住。 */
+async function expectUncovered(button: Locator, state: string): Promise<void> {
+  const problems = await button.evaluate((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) return [`在畫面外：${top}～${bottom}`];
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    return [
+      [x, y],
+      [x, top + 1],
+      [x, bottom - 1],
+    ].flatMap(([px, py]) =>
+      el.contains(document.elementFromPoint(px!, py!)) ? [] : [`(${px}, ${py}) 被蓋住`],
+    );
+  });
+  expect(problems, state).toEqual([]);
+}
+
+for (const { width, height } of [
+  { width: 360, height: 740 },
+  { width: 1280, height: 900 },
+]) {
+  test.describe(`${width}×${height}（QA18-001）`, () => {
+    test.use({ viewport: { width, height } });
+
+    for (const { name, input } of [
+      { name: '單張命盤', input: CASE_US10 },
+      { name: '候選命盤', input: { ...CASE_US10, month: '2', day: '4', shichen: 'unknown' } },
+    ]) {
+      test(`${name}：按「全部展開」「全部收起」後，按鈕與焦點留在畫面上`, async ({ page }) => {
+        await show(page, input);
+        const button = page.getByTestId('chart-more').last().getByRole('button');
+        for (const next of ['全部收起', '全部展開'] as const) {
+          await button.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+          await button.press('Enter');
+          await expect(button).toHaveText(next);
+          await expect(button).toBeFocused();
+          await expectUncovered(button, next);
+        }
+      });
+    }
+  });
+}
 
 test('「全部展開」不展開更裡面的收合區', async ({ page }) => {
   await show(page, CASE_18_1);

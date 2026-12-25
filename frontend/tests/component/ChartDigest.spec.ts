@@ -115,13 +115,19 @@ describe('摘要卡（FR-078）', () => {
     expect(itemOf(scope, '今年流年')).toEqual(['甲辰', '2024年，立春起']);
   });
 
-  it('大運的起訖年份只知範圍時列出兩個可能', () => {
+  it('大運的起訖年份只知範圍時寫「約」，取最早的起訖（QA18-002）', () => {
     // 1979 年出生、逆行，首步 1981 或 1982 年交運。
     setToday(1985, 6, 1);
-    expect(itemOf(digestOf(DAY_UNDETERMINED), '目前大運')).toEqual([
-      '辛未',
-      '1981～1982–1991～1992年',
-    ]);
+    expect(itemOf(digestOf(DAY_UNDETERMINED), '目前大運')).toEqual(['辛未', '約1981–1991年']);
+  });
+
+  it.each(['start', 'end'] as const)('只有 %s 是範圍時也寫「約」（QA18-002）', (side) => {
+    const scope = digestOf(DIGEST_CASE, (chart) => {
+      const range = chart.dayun!.steps[3]!.year_range[side];
+      range.latest = range.earliest + 1;
+      range.is_unique = false;
+    });
+    expect(itemOf(scope, '目前大運')).toEqual(['庚申', '約2021–2031年']);
   });
 
   it('無法判定的項目寫明原因，不留空白', () => {

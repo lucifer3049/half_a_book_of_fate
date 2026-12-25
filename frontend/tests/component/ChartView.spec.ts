@@ -466,6 +466,20 @@ describe('展開與收起（T273；FR-074；US10 #10）', () => {
     expect(openParts(next)).toEqual(['pillar-details', 'luck']);
   });
 
+  it('候選命盤只改設定而重排時，共用的進階資料也維持展開（CODE18-001）', async () => {
+    const sharedOf = (scope: Scope) => section(scope, 'version-title').element.closest('details')!;
+    const wrapper = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    const shared = sharedOf(wrapper);
+    shared.open = true;
+    shared.dispatchEvent(new Event('toggle'));
+    wrapper.unmount();
+    const next = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    expect(sharedOf(next).open).toBe(true);
+    for (const condition of ['before_transition', 'after_transition'] as const) {
+      expect(openParts(candidateChart(next, condition))).toEqual([]);
+    }
+  });
+
   it('候選命盤各自展開，共用的進階資料不受影響', async () => {
     const wrapper = mountChart(loadFixture(BEFORE_LICHUN.fixture));
     const before = candidateChart(wrapper, 'before_transition');

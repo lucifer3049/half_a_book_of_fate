@@ -441,6 +441,34 @@ test.describe('360 px 完整命盤（T147）', () => {
     expect(cut, '放不下的選單').toEqual([]);
   });
 
+  test('日期不唯一時，四柱表的「無法判定」留在自己的格內（QA18-004）', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, {
+      year: '1975',
+      month: '9',
+      day: '30',
+      shichen: 'late_zi',
+      place: '台中市',
+      gender: 'male',
+    });
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    const notes = page.locator('table.pillars-table td .cell-note');
+    expect(await notes.count()).toBeGreaterThan(0);
+    // 每行文字與格線之間至少留 2 px，字型較寬時也放得下。
+    const cut = await notes.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const cell = el.closest('td')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Array.from(range.getClientRects())
+          .filter((line) => line.left < cell.left + 2 || line.right > cell.right - 2)
+          .map((line) => `${el.textContent.trim()}：${line.left}～${line.right}`);
+      }),
+    );
+    expect(cut, '超出格子的文字').toEqual([]);
+  });
+
   test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
