@@ -1,9 +1,10 @@
 /**
  * 無障礙（tasks T121、T147、T161；FR-067；SC-017；US4 #8、US5 #7、#8）。
  * - axe 掃描空白表單、表單錯誤、完整命盤、部分命盤、候選命盤、錯誤畫面六種狀態，
- *   收合區收起與展開時，critical／serious 違規都為 0（T214）。
+ *   收合區收起與展開時，critical／serious 違規都為 0（T214）；另掃描展開的幾點幾分、
+ *   一步大運的事件與干支關係名詞說明（T326）。
  * - 只用鍵盤完成「填表 → 送出 → 選擇大運 → 檢視流年」，焦點可見、依 DOM 順序前進，
- *   且不被固定列遮住；生日與時間都以按鍵輸入（T238）。
+ *   且不被固定列遮住；生日與時間都以按鍵輸入（T238），包括展開後填幾點幾分（T326）。
  * - 候選命盤的編號不重複，區塊名稱分得出是哪一張；左右並列與依序排列兩種版面，
  *   鍵盤往前、往回走都符合上一項的焦點要求。
  * - `prefers-reduced-motion: reduce` 時所有元素與偽元素沒有轉場或動畫。
@@ -17,6 +18,7 @@ import {
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
+  EXACT_CLOCK_SUMMARY,
   PRO_SETTINGS_SUMMARY,
   affectedFields,
   appliedSetting,
@@ -30,7 +32,9 @@ import {
   liunianDetail,
   openBaziPage,
   openComparisonOptions,
+  openExactClock,
   openExpertSettings,
+  openFolds,
   chooseOption,
   chooseTime,
   optionRadio,
@@ -96,6 +100,17 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     expect(await blockingViolations(page), '兩層都展開').toEqual([]);
   });
 
+  test('只展開幾點幾分，空白與沒填完時（T326；US9 #8、#11）', async ({ page }) => {
+    await openBaziPage(page);
+    await openExactClock(page);
+    expect(await blockingViolations(page), '空白').toEqual([]);
+    await page.locator('#birth-time').focus();
+    await page.keyboard.type('06');
+    await submitButton(page).click();
+    await expect(page.locator('#birth-time-error')).toBeVisible();
+    expect(await blockingViolations(page), '沒填完').toEqual([]);
+  });
+
   test('表單錯誤', async ({ page }) => {
     await openBaziPage(page);
     await submitButton(page).click();
@@ -111,6 +126,21 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await expect(affectedFields(page).first()).toBeHidden();
     await expectAccessible(page);
     await expect(affectedFields(page).first()).toBeVisible();
+  });
+
+  test('一步大運的事件與展開的名詞說明（T326；FR-088、FR-089）', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await openFolds(page, 'luck', 'relations');
+    await page.locator('input[name="dayun-choice"][value="3"]').check();
+    await expect(page.getByTestId('dayun-step-events').getByRole('listitem').first()).toBeVisible();
+    const guide = page.locator('[data-section="relations"] details', {
+      hasText: '干支關係名詞說明',
+    });
+    await guide.locator('> summary').click();
+    await expect(guide.getByText('六沖', { exact: true })).toBeVisible();
+    expect(await blockingViolations(page)).toEqual([]);
   });
 
   test('部分命盤（含有歸屬未定段的 2002 年）', async ({ page }) => {
@@ -289,6 +319,14 @@ test('US4 #8：只用鍵盤完成填表、送出、選擇大運、檢視流年',
   steps.push(...(await tabTo(page, '#birth-hour')));
   const hour = page.locator('#birth-hour');
   for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowDown');
+  await expect(hour).toHaveValue('si');
+  // 展開選單下方的幾點幾分：打完時、分，焦點在最後一格，以方向鍵選上午（US9 #8）。
+  steps.push(...(await tabTo(page, EXACT_CLOCK_SUMMARY)));
+  await page.keyboard.press('Enter');
+  steps.push(...(await tabTo(page, '#birth-time')));
+  await page.keyboard.type('1030');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#birth-time')).toHaveValue('10:30');
   await expect(hour).toHaveValue('si');
   steps.push(...(await tabTo(page, '#birth-place')));
   await page.keyboard.type('臺北市');

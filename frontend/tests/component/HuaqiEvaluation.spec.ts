@@ -10,11 +10,16 @@
  *   本 Feature 的 UI fixture 沒有化氣判定的命盤，依契約 `HuaqiEvaluation` 以上列 spec 字面值
  *   手寫最小結構。
  * - `bazi-18-1-default.json`：§18.1 沒有化氣判定（spec US6 #1：庚與辛不成五合）。
+ *
+ * T324（FR-091；US4 #14）：每道閘門在代號後寫出名稱，名稱抄自 contracts/ui-content.md §10。
+ * - `bazi-us5-2-lichun-candidates.json` 交接前：時辰不詳的癸卯 乙丑 戊戌，戊癸隔月柱相合，同一筆
+ *   有通過、未通過與無法判定。
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import HuaqiEvaluationView from '../../src/components/bazi/HuaqiEvaluation.vue';
+import { squash } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 type HuaqiEvaluation = components['schemas']['HuaqiEvaluation'];
@@ -133,5 +138,59 @@ describe('HuaqiEvaluation（T116）', () => {
         .find('meter, progress, svg, canvas, [role="meter"], [role="progressbar"], .track, .fill')
         .exists(),
     ).toBe(false);
+  });
+});
+
+describe('閘門名稱（T324；FR-091；US4 #14）', () => {
+  /** 第一筆判定各道閘門的文字，依畫面次序。 */
+  function gatesShown(wrapper: ReturnType<typeof mountHuaqi>): string[] {
+    return wrapper
+      .find('[data-testid="huaqi-evaluation"]')
+      .findAll('[data-gate]')
+      .map((gate) => squash(gate.text()));
+  }
+
+  it('孫岳例：八道閘門依序寫代號、名稱與狀態', () => {
+    expect(gatesShown(mountHuaqi([SUN_YUE]))).toEqual(
+      [
+        '(1) 緊貼五合：通過',
+        '(2) 化神得令或成局：通過',
+        '(3) 化神有引：通過',
+        '(4) 化神通根達門檻：通過',
+        '(5a) 日主在年、日、時支的根合計不超過門檻，也無祿刃根：通過',
+        '(5b) 化神五行分達門檻：通過',
+        '(6) 無剋化神之字：通過',
+        '(7) 無緊貼爭合妒合：通過',
+      ].map(squash),
+    );
+  });
+
+  it('時辰不詳：無法判定的閘門仍寫名稱，後接原因', () => {
+    const { geju, undetermined_fields: undeterminedFields } = CHARTS[
+      '../fixtures/bazi-us5-2-lichun-candidates.json'
+    ]!.candidates!.find(({ condition }) => condition === 'before_transition')!.chart;
+    const wrapper = mount(HuaqiEvaluationView, {
+      props: { evaluations: geju!.huaqi_evaluations, undeterminedFields },
+    });
+    expect(gatesShown(wrapper)).toEqual(
+      [
+        '(1) 緊貼五合：未通過',
+        '(2) 化神得令或成局：未通過',
+        '(3) 化神有引：通過',
+        '(4) 化神通根達門檻：無法判定（時辰不詳）',
+        '(5a) 日主在年、日、時支的根合計不超過門檻，也無祿刃根：無法判定（時辰不詳）',
+        '(5b) 化神五行分達門檻：無法判定（時辰不詳）',
+        '(6) 無剋化神之字：無法判定（時辰不詳）',
+        '(7) 無緊貼爭合妒合：通過',
+      ].map(squash),
+    );
+  });
+
+  it('未檢查的閘門也寫名稱', () => {
+    const notChecked: GateResult = { state: 'not_checked', values: {}, note_codes: [] };
+    const gates = { ...SUN_YUE.gates, '5a': notChecked };
+    expect(gatesShown(mountHuaqi([{ ...SUN_YUE, gates }]))[4]).toBe(
+      squash('(5a) 日主在年、日、時支的根合計不超過門檻，也無祿刃根：未檢查'),
+    );
   });
 });

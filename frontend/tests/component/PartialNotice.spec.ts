@@ -133,7 +133,7 @@ describe('PartialNotice', () => {
   });
 
   it('只有因夏令時間缺時柱時，說明填幾點幾分就能確定（QA-013）', () => {
-    const hint = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+    const hint = '知道幾點幾分的話，在「出生時間」填好，就能確定。';
     const mountHour = (upstream_code: UndeterminedField['upstream_code']) =>
       mount(PartialNotice, {
         props: {

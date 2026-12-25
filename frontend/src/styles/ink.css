@@ -827,7 +827,7 @@ button:disabled {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px 12px;
 }
 

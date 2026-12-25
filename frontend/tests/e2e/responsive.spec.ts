@@ -1,5 +1,5 @@
 /**
- * 響應式版面（tasks T121、T147、T149、T161；FR-068；SC-018；US4 #9、US5 #8）。
+ * 響應式版面（tasks T121、T147、T149、T161、T326；FR-068；SC-018、SC-032；US4 #9、#13，US5 #8）。
  * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
  * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
@@ -7,6 +7,7 @@
  * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
  * 分佈各列長條的滿格寬度相同；1920 px 的候選命盤每欄夠寬、標題不顯示第二次；固定列不蓋到卡片。
  * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
+ * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
  * 兩個合成日期。
  */
@@ -25,6 +26,7 @@ import {
   chooseYear,
   errorPanel,
   expandAll,
+  expectText,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
@@ -185,6 +187,23 @@ for (const width of [360, 1280]) {
       });
     }
 
+    test('選一步大運：四柱表標出運年，列出事件與通根欄（T326；FR-089～FR-091）', async ({
+      page,
+    }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, CASE_18_1);
+      await submitAndWaitForChart(page);
+      await openFolds(page, 'luck');
+      await page.locator('input[name="dayun-choice"][value="3"]').check();
+      await expect(page.getByTestId('dayun-step-events')).toBeVisible();
+      await expectText(dayunHeader(page), '大運 2017 起');
+      await expectPillarsFit(page, 1);
+      await expectNoHorizontalOverflow(page, '一步大運的事件');
+      const status = sectionOf(page, 'ten-god-status-title');
+      await expect(status.getByRole('columnheader', { name: '通根', exact: true })).toBeVisible();
+      await expectPillarsFit(page, 1);
+    });
+
     test('錯誤畫面', async ({ page }) => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_18_1, month: '2', day: '30' });
@@ -219,6 +238,11 @@ async function expectSideBySide(first: Locator, second: Locator): Promise<void> 
 async function expectStacked(first: Locator, second: Locator): Promise<void> {
   const [a, b] = [await edgesOf(first), await edgesOf(second)];
   expect(b.top, '依序排列：前一塊結束後才是下一塊').toBeGreaterThanOrEqual(a.bottom);
+}
+
+/** 四柱表「大運」欄的標頭，連同年份。 */
+function dayunHeader(scope: Page | Locator): Locator {
+  return scope.locator('table.pillars-table').getByRole('columnheader', { name: /^大運/ });
 }
 
 /** 四柱表不必水平捲動就能全部看到（約定 §6），格子裡的字也不超出格子、互相重疊。 */
@@ -375,6 +399,30 @@ for (const { width, expectArranged, expectOriented } of [
       await expectArranged(before, after);
       await expectOriented(page, before, after);
       await expectEqualTracks(page, 2);
+    });
+
+    test('候選命盤選一步大運：年份寫約；只有一張列出事件時仍對齊（T326；FR-089、FR-090）', async ({
+      page,
+    }) => {
+      await showCandidateCharts(page);
+      const before = candidateChart(page, 'before_transition');
+      const after = candidateChart(page, 'after_transition');
+      await openFolds(before, 'luck');
+      await openFolds(after, 'luck');
+      await before.locator('input[name="before-dayun-choice"][value="1"]').check();
+      await after.locator('input[name="after-dayun-choice"][value="1"]').check();
+      await expect(page.getByTestId('dayun-step-events')).toHaveCount(2);
+      // 首步交運：交接前只會在 2033 年；交接後可能在 2033 或 2034 年，取最早的一年。
+      await expectText(dayunHeader(before), '大運 2033 起');
+      await expectText(dayunHeader(after), '大運 約 2033 起');
+      await expectPillarsFit(page, 2);
+      await expectNoHorizontalOverflow(page, '候選命盤，兩張都列出事件');
+      await expectPillarsFit(page, 2);
+
+      await before.getByRole('radio', { name: '全部', exact: true }).check();
+      await expect(page.getByTestId('dayun-step-events')).toHaveCount(1);
+      await expectWithinViewport(page, '候選命盤，一張列出事件');
+      await expectOriented(page, before, after);
     });
   });
 }

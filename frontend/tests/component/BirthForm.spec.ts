@@ -12,8 +12,11 @@
  * T235 (FR-056, FR-057, FR-076; US9 #4, #8; contracts/ui-easy-input.md §1-§5): one text field for the
  * date, no timezone field. Texts are copied from the contract.
  *
- * T248 (FR-076; US9 #8; ui-easy-input §3): one shichen menu, with an optional exact time among the
- * comparison options. Every choice is in birthTime.spec.ts.
+ * T248 (FR-076; US9 #8; ui-easy-input §3): one shichen menu, with an optional exact time. Every
+ * choice is in birthTime.spec.ts.
+ *
+ * T325 (round 20; US9 #1): the exact time is a collapsed line inside the time group, no longer one of
+ * the comparison options.
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -33,7 +36,7 @@ import {
   submitForm,
   valueOf,
 } from './birth-form-support';
-import { must, squash } from './us5-support';
+import { expectBefore, must, squash } from './us5-support';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
@@ -488,6 +491,8 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     const secondRadio = wrapper.find('input[name="occurrence"][value="second"]');
     expect(firstRadio.exists()).toBe(true);
     expect(secondRadio.exists()).toBe(true);
+    // Below the line of the exact time (ui-easy-input §3).
+    expectBefore(must(wrapper, '[data-testid="exact-clock"]'), firstRadio);
 
     await secondRadio.setValue(true);
     await wrapper.find('form').trigger('submit');
@@ -526,6 +531,22 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
         ({ element }) => !element.closest('[data-field-group]') && !element.closest(PRO_SETTINGS),
       );
     expect(outside).toHaveLength(0);
+  });
+
+  it('hides the optional exact time in its collapsed line at first (T325; US9 #1)', () => {
+    const wrapper = mount(BirthForm);
+    must(wrapper, '[data-field-group="time"] [data-testid="exact-clock"] #birth-time');
+    const shown = wrapper
+      .findAll('input, select')
+      .filter(({ element }) => !element.closest('details:not([open])'))
+      .map(({ element }) => element.id || element.getAttribute('name'));
+    expect([...new Set(shown)]).toEqual([
+      'calendar',
+      'birth-date',
+      'birth-hour',
+      'birth-place',
+      'gender',
+    ]);
   });
 
   it('orders the form: four groups, submit button, comparison options, privacy (ui-easy-input §1)', () => {
@@ -735,6 +756,7 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
       await flushPromises();
       expect(isOpen(wrapper, 'pro-settings')).toBe(true);
       expect(isOpen(wrapper, 'expert-settings')).toBe(field === 'bazi_settings');
+      expect(isOpen(wrapper, 'exact-clock')).toBe(false);
       expect(document.activeElement).toBe(must(wrapper, selector).element);
       expect(must(wrapper, '[data-testid="pro-settings"] [role="alert"]').text()).toBe(
         '請重新填寫。',
@@ -754,6 +776,7 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
     expect(must(wrapper, '#birth-place').attributes('aria-invalid')).toBe('true');
     expect(wrapper.find(PRO_SETTINGS).exists()).toBe(true);
     expect(isOpen(wrapper, 'pro-settings')).toBe(false);
+    expect(isOpen(wrapper, 'exact-clock')).toBe(false);
   });
 });
 

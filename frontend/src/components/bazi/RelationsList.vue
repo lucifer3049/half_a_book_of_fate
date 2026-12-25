@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 干支關係與原局伏吟（tasks T130、T149；FR-037、FR-055、FR-058）。
+ * 干支關係與原局伏吟（tasks T130、T149、T329；FR-037、FR-055、FR-058、FR-088）。
  * 一般關係與原局伏吟分開呈現；僅做代碼對照，不含成化分級或吉凶標籤。
  */
 import type { components } from '../../api/schema.gen';
@@ -41,7 +41,7 @@ function formatMember(member: Member): string {
       <h2 :id="scope.id('relations-title')">干支關係與伏吟</h2>
     </div>
     <details class="term-guide">
-      <summary>合、會與虛拱的差別</summary>
+      <summary>干支關係名詞說明</summary>
       <dl>
         <div>
           <dt>五合與六合</dt>
@@ -62,6 +62,32 @@ function formatMember(member: Member): string {
           <dd>
             三合中缺了帝旺那一支。例如只有申和辰，就稱為拱合。缺少的子標為「虛拱」，不算入原局。
           </dd>
+        </div>
+        <div>
+          <dt>沖、刑、害、破</dt>
+          <dd>古書對幾種固定組合的名稱。這裡只列出，不表示好壞。</dd>
+        </div>
+        <div>
+          <dt>天干相沖</dt>
+          <dd>甲庚、乙辛、丙壬、丁癸四組。戊、己沒有相沖的天干。</dd>
+        </div>
+        <div>
+          <dt>六沖</dt>
+          <dd>十二地支排成一圈，正好相對的兩支：子午、丑未、寅申、卯酉、辰戌、巳亥。</dd>
+        </div>
+        <div>
+          <dt class="wrap-by-clause">三刑、子卯刑、自刑</dt>
+          <dd>
+            寅、巳、申是一組三刑，丑、戌、未是另一組：見到其中兩支寫「兩兩」，三支齊全再寫「整組」。子和卯是子卯刑。辰、午、酉、亥遇到相同的一支是自刑。
+          </dd>
+        </div>
+        <div>
+          <dt>六害</dt>
+          <dd>子未、丑午、寅巳、卯辰、申亥、酉戌六組。</dd>
+        </div>
+        <div>
+          <dt>六破</dt>
+          <dd>子酉、丑辰、寅亥、卯午、巳申、未戌六組。</dd>
         </div>
       </dl>
     </details>

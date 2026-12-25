@@ -3,6 +3,7 @@
  * 不展開「對照選項」與「進階資料」，對真實後端執行。
  * T238（第十七輪）：直接打字的生日與時間、國外城市、四題與流派細項、太陽時間何時送出（US9 #4、
  * #5、#8～#10；FR-076、FR-077；SC-025；contracts/ui-easy-input.md）。
+ * T326（第二十輪）：幾點幾分移到出生時間組內預設收合的一行（US9 #1、#8、#11；SC-032）。
  *
  * 合成案例 1988-04-25、台中市、男；預期值抄自素材 §19.0 的 P1（胎元丁未、胎息乙卯、命宮辛酉、
  * 身宮今法辛酉與古法乙卯）與 spec 的 US9 #3（06:58 是卯時，換成太陽時間是辰時）。
@@ -21,7 +22,9 @@ import {
   liunianDetail,
   chooseOption,
   chooseTime,
+  EXACT_CLOCK_SUMMARY,
   openComparisonOptions,
+  openExactClock,
   openExpertSettings,
   optionRadio,
   PRO_SETTINGS_SUMMARY,
@@ -53,12 +56,16 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('US9 #1：初始畫面只有四組欄位，對照選項收合', async ({ page }) => {
+    test('US9 #1：初始畫面只有四組欄位，幾點幾分與對照選項收合', async ({ page }) => {
       await openBaziPage(page);
       const groups = page.locator('[data-field-group]');
       expect(
         await groups.evaluateAll((all) => all.map((el) => el.getAttribute('data-field-group'))),
       ).toEqual(['birthday', 'time', 'place', 'gender']);
+      const clockLine = page.locator('[data-field-group="time"]').getByTestId('exact-clock');
+      await expect(clockLine).not.toHaveAttribute('open');
+      await expect(clockLine.getByText('知道幾點幾分？（選填）', { exact: true })).toBeVisible();
+      await expect(clockLine.locator('#birth-time')).toBeHidden();
       await expect(page.getByTestId('pro-settings')).not.toHaveAttribute('open');
       await expect(page.locator('#birth-timezone')).toHaveCount(0);
       await expect(page.locator('#birth-longitude')).toHaveCount(0);
@@ -183,6 +190,28 @@ test('US9 #8：選時辰就能送出；填幾點幾分會改選時辰，改選�
   expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject(mao);
 });
 
+test('US9 #8：填好幾點幾分再收起，值還在，照樣送出；展開與收起不送出請求（SC-032）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
+  await submitAndWaitForChart(page);
+  const requests = watchChartRequests(page);
+  const clock = page.locator('#birth-time');
+  await openExactClock(page);
+  await clock.fill('18:30');
+  await page.locator(EXACT_CLOCK_SUMMARY).click();
+  await expect(clock).toBeHidden();
+  await expect(clock).toHaveValue('18:30');
+  await expect(page.locator('#birth-hour')).toHaveValue('you');
+  expect(requests.count()).toBe(0);
+
+  expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
+    time: { precision: 'minute', hour: 18, minute: 30 },
+  });
+  await expect(page.getByTestId('exact-clock')).not.toHaveAttribute('open');
+});
+
 // 焦點進入欄位時在第一格。這個 Chromium 的 zh-TW 依序是時、分、上午／下午；各測試都以欄位的值
 // 確認改到的是哪一格，次序不同時會失敗，不會誤測別的格子（CODE17-017）。
 test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄位）', () => {
@@ -201,18 +230,23 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
     await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
   });
 
-  test('打 0630 沒選上午或下午：不送出，展開並說明；選好就能送出', async ({ page }) => {
+  test('US9 #11：打 0630 沒選上午或下午就收起：不送出，展開並說明；選好就能送出', async ({
+    page,
+  }) => {
     const requests = watchChartRequests(page);
-    await openComparisonOptions(page);
+    await openExactClock(page);
     const clock = page.locator('#birth-time');
     await clock.focus();
     await page.keyboard.type('0630');
     expect(await isIncomplete(page)).toBe(true);
-    await page.locator(PRO_SETTINGS_SUMMARY).click();
+    await page.locator(EXACT_CLOCK_SUMMARY).click();
+    await expect(clock).toBeHidden();
 
     await submitButton(page).click();
     await expect(page.locator('#birth-time-error')).toHaveText(INCOMPLETE);
     await expect(clock).toBeFocused();
+    await expect(page.getByTestId('exact-clock')).toHaveAttribute('open');
+    await expect(page.getByTestId('pro-settings')).not.toHaveAttribute('open');
     await expect(page.locator('#birth-hour')).not.toHaveAttribute('aria-invalid');
     expect(requests.count()).toBe(0);
 
@@ -226,7 +260,7 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
 
   test('刪掉完整時間的「時」：不送出；改選時辰會清掉剩下的部分', async ({ page }) => {
     const requests = watchChartRequests(page);
-    await openComparisonOptions(page);
+    await openExactClock(page);
     const clock = page.locator('#birth-time');
     await clock.fill('18:30');
     await clock.focus();
@@ -247,7 +281,7 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
   });
 
   test('用刪除鍵清空每一格：錯誤消失，照時辰送出（QA-016、CODE17-016）', async ({ page }) => {
-    await openComparisonOptions(page);
+    await openExactClock(page);
     await page.locator('#birth-time').focus();
     await page.keyboard.type('0630');
     await submitButton(page).click();
@@ -267,8 +301,48 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
   });
 });
 
+test('US9 #11：沒填幾點幾分，對照選項沒有時間欄位，並說明先到「出生時間」填；填了就能選', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
+  await openComparisonOptions(page);
+  const options = page.getByTestId('pro-settings');
+  await expect(options.locator('input[type="time"]')).toHaveCount(0);
+  const solarTime = options.locator('fieldset[data-setting="true_solar_time"]');
+  await expect(solarTime.getByTestId('option-skip')).toHaveText(
+    '要先在「出生時間」填好幾點幾分，才能換成太陽時間。',
+  );
+  await expect(solarTime.getByRole('radio')).toHaveCount(0);
+
+  await chooseTime(page, '06:30');
+  await expect(solarTime.getByRole('radio')).toHaveCount(2);
+});
+
+test('後端說沒有這個時刻：展開幾點幾分，焦點移到該欄並說明，不展開對照選項（FR-076）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  // America/New_York 2024-03-10 02:00 撥快到 03:00，當地沒有 02:30（tzdb 事實）。
+  await fillBirthForm(page, {
+    ...TAICHUNG_CASE,
+    year: '2024',
+    month: '3',
+    day: '10',
+    time: '02:30',
+    place: '紐約（美國）',
+  });
+  await expect(page.locator('#birth-time')).toBeHidden();
+  await submitAndWait(page);
+  await expect(page.locator('#birth-time')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#birth-time')).toBeFocused();
+  await expect(page.locator('#birth-time-error')).toBeVisible();
+  await expect(page.locator('#birth-hour')).not.toHaveAttribute('aria-invalid');
+  await expect(page.getByTestId('pro-settings')).not.toHaveAttribute('open');
+});
+
 test('夏令時間只選時辰：說明填幾點幾分就能確定，照做就有時柱（QA-013）', async ({ page }) => {
-  const hint = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+  const hint = '知道幾點幾分的話，在「出生時間」填好，就能確定。';
   await openBaziPage(page);
   await fillBirthForm(page, {
     ...TAICHUNG_CASE,

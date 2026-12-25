@@ -2,8 +2,8 @@
  * T117（DayunTimeline）：大運時間軸（FR-058、FR-062、FR-067、FR-068；SC-015；US4 #1、#2；US3 #1、#5）。
  *
  * - 顯示大運方向、起運標籤（精確實歲＋虛歲）、交運日期與童限列；童限列干支只標「童限」。
- * - US4 #2（第十六輪改寫）：10 步一次列出，沒有步數切換；另有「全部」「童限」。選擇只改流年清單、
- *   選定的流年與四柱表兩欄，不呼叫 client（以 fetch 與 chart store 的 spy 驗證）、不改其他內容。
+ * - US4 #2（第十六、二十輪改寫）：10 步一次列出，沒有步數切換；另有「全部」「童限」。選擇只改流年清單、
+ *   選定的流年、四柱表兩欄與該步的事件，不呼叫 client（以 fetch 與 chart store 的 spy 驗證）、不改其他內容。
  * - 大運表有欄列標頭，寬表格只在自身容器內捲動。
  *
  * 資料來源：`bazi-18-1-default.json`（素材 2.4.6 §18.1 示範命盤，1990-05-15 10:30 Asia/Taipei 男）。
@@ -14,6 +14,9 @@
  * 以 ChartView 掛載 US5 合成 fixture（tasks T145）。交運界限抄自 spec US5 #1、#6；起運歲數手算：
  * 小暑 1996-07-07 04:00 距出生窗口首尾（06-18 00:00、23:59）為 19 日 4 時、18 日 4 時 1 分，
  * 三日折一年，得 6 歲 4 個月 20 天與 6 歲 0 個月 20 天。
+ *
+ * T322（FR-037、FR-060、FR-062、FR-089；US4 #2、US10 #12；contracts/ui-content.md §10）：選定的一步與原局的事件。
+ * 18.1 第 3 步的八筆抄自 US10 #12；其餘依素材的合沖刑害破對照手算，見各測試。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -24,6 +27,7 @@ import { useChartStore } from '../../src/stores/chart';
 import {
   COMPLETE,
   DAY_UNDETERMINED,
+  DIGEST_CASE,
   HOUR_UNKNOWN,
   MONTH_PILLAR_ONLY,
   SHICHEN_ONLY,
@@ -49,6 +53,7 @@ const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
 const DAYUN = CHARTS['../fixtures/bazi-18-1-default.json']!.chart!.dayun!;
 
 const TEN_STEPS = ['壬午', '癸未', '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯'];
+const STEP_EVENTS = '[data-testid="dayun-step-events"]';
 
 let pinia: Pinia;
 let fetchSpy: MockInstance<typeof fetch>;
@@ -119,7 +124,7 @@ describe('DayunTimeline（T117）', () => {
     expect(rows[1]!.text()).toContain('2007-08-26 18:00');
   });
 
-  it('US4 #2：選擇一步只改流年與四柱表兩欄；大運內容不變，不呼叫 client', async () => {
+  it('US4 #2：選擇一步只改流年、四柱表兩欄與該步的事件；大運內容不變，不呼叫 client', async () => {
     const chart = useChartStore();
     const spies = [vi.spyOn(chart, 'submit'), vi.spyOn(chart, 'applySettings')];
     const { scope } = mountCase(COMPLETE, pinia);
@@ -134,6 +139,7 @@ describe('DayunTimeline（T117）', () => {
     expect(years.map((option) => option.attributes('value'))).toEqual(
       Array.from({ length: 11 }, (_, i) => String(2017 + i)),
     );
+    expectText(must(dayun, STEP_EVENTS), '第 3 步大運（甲申）與原局的事件');
     expect(must(dayun, '.dayun__table tbody').text()).toBe(table);
     expect(must(dayun, '[data-testid="dayun-qiyun"]').text()).toBe(qiyun);
     expect(section(scope, 'relations-title').html()).toBe(relations);
@@ -317,13 +323,14 @@ describe('整歲簡法只知範圍（T149；FR-031、FR-039；US5 #9）', () => 
 });
 
 describe('選擇、十年與流年明細的位置（T272；FR-083；ui-content §4）', () => {
-  it('選擇之下依序是十年的表、流年明細、大運總表', () => {
+  it('選擇之下依序是這一步的事件、十年的表、流年明細、大運總表', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 25, 12, 0, 0));
     const dayun = section(mountCase(COMPLETE, pinia).scope, 'dayun-title');
     const order = [
       must(dayun, '[data-testid="dayun-qiyun"]'),
       must(dayun, 'fieldset'),
+      must(dayun, STEP_EVENTS),
       must(dayun, '[data-testid="luck-years"]'),
       must(dayun, '[data-testid="liunian-detail"]'),
       must(dayun, '.dayun__table'),
@@ -332,6 +339,114 @@ describe('選擇、十年與流年明細的位置（T272；FR-083；ui-content �
     // 大運總表不再包一層收合：全部展開後就看得到（SC-030）。
     expect(must(dayun, '.dayun__table').element.closest('details')).toBe(
       dayun.element.closest('details'),
+    );
+  });
+});
+
+describe('選定的大運與原局的事件（T322；FR-060、FR-089；US10 #12）', () => {
+  const BASIS_NOTE = '[data-testid="basis-note"]';
+
+  /** 選一步，回傳那一步的事件區。 */
+  async function chooseStep(scope: Scope, step: number) {
+    await chooseLuck(scope, String(step));
+    return must(section(scope, 'dayun-title'), STEP_EVENTS);
+  }
+
+  function itemTexts(events: Scope): string[] {
+    return events.findAll('li').map((item) => squash(item.text()));
+  }
+
+  it('第 3 步甲申恰有八筆，不呼叫 client（US10 #12）', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const events = await chooseStep(scope, 3);
+    expect(squash(must(events, 'h3').text())).toBe(squash('第 3 步大運（甲申）與原局的事件'));
+    expect(itemTexts(events)).toEqual([
+      '天干相沖：大運甲、年干庚',
+      '天干相沖：大運甲、日干庚',
+      '地支六合：大運申、月支巳',
+      '地支六合：大運申、時支巳',
+      '三刑（兩兩）：大運申、月支巳',
+      '三刑（兩兩）：大運申、時支巳',
+      '六破：大運申、月支巳',
+      '六破：大運申、時支巳',
+    ]);
+    expect(events.findAll(BASIS_NOTE)).toHaveLength(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('次序照後端回應，不自行排序（合成，事件倒序的複本）', async () => {
+    const { scope } = mountCase(COMPLETE, pinia, ({ dayun }) => {
+      dayun!.steps[2]!.events.reverse();
+    });
+    const texts = itemTexts(await chooseStep(scope, 3));
+    expect(texts).toHaveLength(8);
+    expect(texts[0]).toBe('六破：大運申、時支巳');
+    expect(texts.at(-1)).toBe('天干相沖：大運甲、年干庚');
+  });
+
+  it('改選第 4 步乙酉，標題與事件一起更換', async () => {
+    // 乙庚五合、乙辛相沖、辰酉六合、巳酉生半合；原局庚午、辛巳、庚辰、辛巳。
+    const { scope } = mountCase(COMPLETE, pinia);
+    await chooseStep(scope, 3);
+    const events = await chooseStep(scope, 4);
+    expect(squash(must(events, 'h3').text())).toBe(squash('第 4 步大運（乙酉）與原局的事件'));
+    expect(itemTexts(events)).toEqual([
+      '天干五合：大運乙、年干庚',
+      '天干五合：大運乙、日干庚',
+      '天干相沖：大運乙、月干辛',
+      '天干相沖：大運乙、時干辛',
+      '地支六合：大運酉、日支辰',
+      '生半合：大運酉、月支巳',
+      '生半合：大運酉、時支巳',
+    ]);
+  });
+
+  it.each([
+    { name: '童限', luck: 'childhood' },
+    { name: '全部', luck: 'all' },
+  ])('改選「$name」就不列大運的事件', async ({ luck }) => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    await chooseStep(scope, 3);
+    await chooseLuck(scope, luck);
+    expect(scope.findAll(STEP_EVENTS)).toHaveLength(0);
+  });
+
+  it.each([
+    { step: 1, ganzhi: '丁巳' },
+    { step: 4, ganzhi: '庚申' },
+  ])('第 $step 步$ganzhi 與原局沒有事件時寫明沒有', async ({ step, ganzhi }) => {
+    // 原局戊辰、丙辰、庚戌、己卯。
+    const { scope } = mountCase(DIGEST_CASE, pinia);
+    const events = await chooseStep(scope, step);
+    expect(squash(events.text())).toBe(
+      squash(`第 ${step} 步大運（${ganzhi}）與原局的事件 沒有與原局的事件。`),
+    );
+  });
+
+  it('缺時柱：先寫只依已知的柱，再列事件', async () => {
+    // 原局丙子、甲午、丙戌；乙未的乙與丙、甲不成五合或相沖。
+    const { scope } = mountCase(HOUR_UNKNOWN, pinia);
+    const events = await chooseStep(scope, 1);
+    const note = must(events, BASIS_NOTE);
+    expect(squash(note.text())).toBe('僅依已知的柱判定，未含時柱。');
+    expect(itemTexts(events)).toEqual([
+      '地支六合：大運未、月支午',
+      '六害：大運未、年支子',
+      '三刑（兩兩）：大運未、日支戌',
+      '六破：大運未、日支戌',
+    ]);
+    expectBefore(must(events, 'h3'), note);
+    expectBefore(note, must(events, 'li'));
+  });
+
+  it('缺柱而已知的柱沒有事件：寫明只是已知的柱沒有', async () => {
+    // 只知己未、壬申；第 1 步辛未與兩柱都沒有合沖刑害破。
+    const { scope } = mountCase(DAY_UNDETERMINED, pinia);
+    const events = await chooseStep(scope, 1);
+    expect(squash(events.text())).toBe(
+      squash(`第 1 步大運（辛未）與原局的事件
+        僅依已知的柱判定，未含日柱、時柱。
+        已知的柱沒有與這一步大運的事件。`),
     );
   });
 });

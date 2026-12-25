@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 出生時間（tasks T249；FR-056、FR-076；contracts/ui-easy-input.md §3）：一個時辰選單，只有子時與
- * 「不知道」在下方說明。預設插槽放同一組的其他欄位（重複時刻的選擇）。
+ * 「不知道」在下方說明。預設插槽放同一組的其他欄位（選填的幾點幾分、重複時刻的選擇）。
  */
 import { SHICHEN_CHOICES, findChoice } from './birthTime';
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 基本資料（tasks T129、T149、T219；FR-055、FR-058、FR-060、FR-067、FR-073、FR-074）。
+ * 基本資料（tasks T129、T149、T219、T329；FR-055、FR-058、FR-060、FR-067、FR-073、FR-074、FR-090）。
  * 僅呈現後端回應的曆法層結果與造別，不做任何曆法或命盤推算。可能時段依後端給的偏移
  * 改寫成出生地時間；時刻寫到分，偏移只在國曆時刻下方寫一次；無法判定的欄位寫明原因。沒有開啟
  * 校正時不提太陽時間。`facts` 插槽接在同一組項目之後，預設插槽接在下方，放依命盤而異的內容。
@@ -18,6 +18,7 @@ import {
   SOLAR_TERM_LABELS,
   TRUE_SOLAR_TIME_LABELS,
   TST_NOT_APPLIED_REASON_LABELS,
+  YIN_YANG_LABELS,
   endOfCivilDay,
   ganzhiName,
   instantAtOffset,
@@ -29,6 +30,8 @@ export interface BirthSummaryProps {
   /** 可能時段最後一分鐘的偏移；精確時刻為 null。 */
   windowEndUtcOffset: components['schemas']['UtcOffset'] | null;
   gender?: components['schemas']['Gender'] | undefined;
+  /** 年柱天干的陰陽；年柱無法判定，或兩張候選命盤共用基本資料時不給，造別就不寫陰陽。 */
+  yearStemYinYang?: components['schemas']['YinYang'] | null | undefined;
 }
 
 const props = defineProps<BirthSummaryProps>();
@@ -198,7 +201,9 @@ const trueSolarTimeDisplay = computed(() => {
 
       <div v-if="gender">
         <dt>造別</dt>
-        <dd>{{ GENDER_LABELS[gender] }}</dd>
+        <dd>
+          {{ yearStemYinYang ? YIN_YANG_LABELS[yearStemYinYang] : '' }}{{ GENDER_LABELS[gender] }}
+        </dd>
       </div>
       <slot name="facts" />
     </dl>

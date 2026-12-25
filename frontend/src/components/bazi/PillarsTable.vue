@@ -1,30 +1,35 @@
 <script setup lang="ts">
 /**
- * 四柱表（tasks T129、T149、T220、T276、T301；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
- * FR-068、FR-074、FR-080、FR-085、FR-086；contracts/ui-content.md §3、§8）。
+ * 四柱表（tasks T129、T149、T220、T276、T301、T329；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
+ * FR-068、FR-074、FR-080、FR-085、FR-086、FR-090；contracts/ui-content.md §3、§8、§10）。
  * 僅做代碼對照與排版，具備欄列標頭（th scope）。無法判定的柱合併成一格留白並寫原因，
  * 不顯示假設的干支；容器窄時縮小欄寬與字，四柱不必捲動就能全部看到。
+ * 天干、地支依五行上色，下方都寫出陰陽與五行；大運、流年的標頭另寫年份。
  * 一開始只列十神、天干、地支、藏干；其餘各列與表下說明由按鈕展開。神煞名稱列在最後一列；大運、流年兩欄可以關掉，後端沒有提供的格子寫「—」。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
 import {
+  BRANCH_ELEMENTS,
   GROWTH_STAGE_LABELS,
   NAYIN_LABELS,
   PILLAR_POSITION_LABELS,
   QI_POSITION_LABELS,
   SHENSHA_LABELS,
   SHENSHA_NEUTRAL_NOTE,
+  STEM_ELEMENTS,
   STEM_TEN_GOD_LABELS,
   TEN_GOD_LABELS,
   XUN_LABELS,
   XUN_ORDER,
   YIN_YANG_LABELS,
   branchName,
+  branchTraits,
   elementName,
   isUndetermined,
   missingPillars,
   stemName,
+  stemTraits,
 } from '../../labels';
 import { useChartScope } from './chartScope';
 import type { LuckColumn } from './luckSelection';
@@ -204,7 +209,7 @@ function formatXunVoid(xun: XunVoid): string {
           <div>
             <dt>神煞</dt>
             <dd>
-              按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。
+              按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人屬擴充項目，多數命盤都會出現，不是稀有的標記。
             </dd>
           </div>
         </dl>
@@ -235,8 +240,9 @@ function formatXunVoid(xun: XunVoid): string {
             >
               {{ PILLAR_POSITION_LABELS[pos] }}
             </th>
-            <th v-for="{ column } in shownLuckColumns" :key="column" scope="col" class="is-luck">
-              {{ LUCK_HEADINGS[column] }}
+            <th v-for="luck in shownLuckColumns" :key="luck.column" scope="col" class="is-luck">
+              {{ LUCK_HEADINGS[luck.column] }}
+              <small v-if="luck.message === null">{{ luck.year }}</small>
             </th>
           </tr>
         </thead>
@@ -294,7 +300,9 @@ function formatXunVoid(xun: XunVoid): string {
               :key="pos"
               :class="{ 'is-day': pos === 'day' }"
             >
-              <span class="ganzhi-char">{{ stemName(pillar.ganzhi.stem) }}</span>
+              <span :class="['ganzhi-char', 'e' + pillar.stem_element]">
+                {{ stemName(pillar.ganzhi.stem) }}
+              </span>
               <span :class="['elem-badge', 'e' + pillar.stem_element]">
                 {{ YIN_YANG_LABELS[pillar.stem_yin_yang] }}{{ elementName(pillar.stem_element) }}
               </span>
@@ -305,7 +313,12 @@ function formatXunVoid(xun: XunVoid): string {
               class="is-luck"
               :data-luck="luck.column"
             >
-              <span class="ganzhi-char">{{ stemName(luck.ganzhi.stem) }}</span>
+              <span :class="['ganzhi-char', 'e' + STEM_ELEMENTS[luck.ganzhi.stem]]">
+                {{ stemName(luck.ganzhi.stem) }}
+              </span>
+              <span :class="['elem-badge', 'e' + STEM_ELEMENTS[luck.ganzhi.stem]]">
+                {{ stemTraits(luck.ganzhi.stem) }}
+              </span>
             </td>
           </tr>
 
@@ -316,7 +329,9 @@ function formatXunVoid(xun: XunVoid): string {
               :key="pos"
               :class="{ 'is-day': pos === 'day' }"
             >
-              <span class="ganzhi-char">{{ branchName(pillar.ganzhi.branch) }}</span>
+              <span :class="['ganzhi-char', 'e' + pillar.branch_element]">
+                {{ branchName(pillar.ganzhi.branch) }}
+              </span>
               <span :class="['elem-badge', 'e' + pillar.branch_element]">
                 {{ YIN_YANG_LABELS[pillar.branch_yin_yang]
                 }}{{ elementName(pillar.branch_element) }}
@@ -328,7 +343,12 @@ function formatXunVoid(xun: XunVoid): string {
               class="is-luck"
               :data-luck="luck.column"
             >
-              <span class="ganzhi-char">{{ branchName(luck.ganzhi.branch) }}</span>
+              <span :class="['ganzhi-char', 'e' + BRANCH_ELEMENTS[luck.ganzhi.branch]]">
+                {{ branchName(luck.ganzhi.branch) }}
+              </span>
+              <span :class="['elem-badge', 'e' + BRANCH_ELEMENTS[luck.ganzhi.branch]]">
+                {{ branchTraits(luck.ganzhi.branch) }}
+              </span>
             </td>
           </tr>
 
@@ -628,6 +648,16 @@ function formatXunVoid(xun: XunVoid): string {
   color: var(--heading);
 }
 
+/* 年份不撐寬這一欄：可以伸進格子的內距，離框線至少 2px，還放不下才換行。 */
+.pillars-table thead small {
+  display: block;
+  contain: inline-size;
+  margin-inline: -6px;
+  font: 400 12.5px / 1.4 var(--sans);
+  white-space: normal;
+  color: var(--muted);
+}
+
 .pillars-table tbody th {
   background: var(--pill);
   font: 600 14px var(--serif);
@@ -739,7 +769,6 @@ function formatXunVoid(xun: XunVoid): string {
 .ganzhi-char {
   display: block;
   font: 600 24px / 1.2 var(--serif);
-  color: var(--heading);
 }
 
 .elem-badge {
@@ -841,6 +870,12 @@ td:has(.cell-note) > .void-separator {
   .pillars-table thead th {
     font-size: 13.5px;
     white-space: nowrap;
+  }
+
+  /* 年份可以伸進格子的內距，「約 2033」才放得進一行。 */
+  .pillars-table thead small {
+    margin-inline: -3px;
+    font-size: 12px;
   }
 
   .seal-mini {

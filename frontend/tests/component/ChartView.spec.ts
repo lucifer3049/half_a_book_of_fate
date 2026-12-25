@@ -17,6 +17,9 @@
  *
  * T273（FR-061、FR-074；SC-015；US10 #8、#10；contracts/ui-content.md §1）：新的次序、九個收合區塊、
  * 全部展開、標題列的未定提示，以及改設定與重新送出時的開合。
+ *
+ * T323、T324（FR-079、FR-088、FR-090；US4 #13、#14；contracts/ui-content.md §10）：造別的年干陰陽，以及
+ * 「干支關係名詞說明」的十則與改寫的「神煞」「行運伏吟」。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -46,6 +49,7 @@ import {
   BEFORE_LICHUN,
   CHART_SECTIONS,
   COMMANDER_CHANGE,
+  COMPLETE,
   COMPLETE_TRUE_CONG,
   DAY_UNDETERMINED,
   DIGEST_CASE,
@@ -57,7 +61,9 @@ import {
   ZHONGQI_CHANGE,
   candidateChart,
   expectBefore,
+  expectNoText,
   expectText,
+  factOf,
   fold,
   foldNotes,
   isFoldOpen,
@@ -200,7 +206,7 @@ describe('ChartView（T118）', () => {
 const DIGEST = '[data-testid="chart-digest"]';
 const MORE = '[data-testid="chart-more"]';
 
-/** contracts/ui-content.md §8、§9 的全部文字。 */
+/** contracts/ui-content.md §8～§10 的全部文字。 */
 const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
   [
     '四柱名詞說明',
@@ -228,7 +234,7 @@ const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, strin
       ['柱空亡', '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。'],
       [
         '神煞',
-        '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。',
+        '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人屬擴充項目，多數命盤都會出現，不是稀有的標記。',
       ],
     ],
   ],
@@ -243,7 +249,7 @@ const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, strin
     ],
   ],
   [
-    '合、會與虛拱的差別',
+    '干支關係名詞說明',
     [
       ['五合與六合', '五合看兩個天干，六合看兩個地支。「化五行候選」只列出可能轉化的五行。'],
       [
@@ -255,13 +261,22 @@ const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, strin
         '拱合',
         '三合中缺了帝旺那一支。例如只有申和辰，就稱為拱合。缺少的子標為「虛拱」，不算入原局。',
       ],
+      ['沖、刑、害、破', '古書對幾種固定組合的名稱。這裡只列出，不表示好壞。'],
+      ['天干相沖', '甲庚、乙辛、丙壬、丁癸四組。戊、己沒有相沖的天干。'],
+      ['六沖', '十二地支排成一圈，正好相對的兩支：子午、丑未、寅申、卯酉、辰戌、巳亥。'],
+      [
+        '三刑、子卯刑、自刑',
+        '寅、巳、申是一組三刑，丑、戌、未是另一組：見到其中兩支寫「兩兩」，三支齊全再寫「整組」。子和卯是子卯刑。辰、午、酉、亥遇到相同的一支是自刑。',
+      ],
+      ['六害', '子未、丑午、寅巳、卯辰、申亥、酉戌六組。'],
+      ['六破', '子酉、丑辰、寅亥、卯午、巳申、未戌六組。'],
     ],
   ],
   [
     '流年與干支關係說明',
     [
       ['流年', '每年一組干支，分別和出生四柱（原局）、當步大運比對。'],
-      ['行運伏吟', '流年與原局某一柱的天干、地支都相同。'],
+      ['行運伏吟', '大運或流年與原局某一柱的天干、地支都相同。'],
       ['歲運並臨', '流年與大運的天干、地支都相同。'],
       ['反吟', '兩組干支的天干相沖，地支也相沖。'],
       [
@@ -344,7 +359,7 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     expectText(section(chart, 'geju-title'), '月柱的地支');
   });
 
-  it('名詞說明與固定說明逐字符合契約，名詞說明預設收合（T306；FR-088；ui-content §8、§9）', () => {
+  it('名詞說明與固定說明逐字符合契約，名詞說明預設收合（T306、T324；FR-088；ui-content §8～§10）', () => {
     const chart = mountChart(DEFAULT);
     const guides = chart.findAll('details.term-guide');
     const shown = guides.map((guide) => [
@@ -379,7 +394,7 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     expect(must(basics, 'h2').text()).toBe('基本資料');
     // §18.1：7 歲 3 個月 11 天起運；庚辰屬甲戌旬，申酉空。
     for (const text of [
-      '男（乾造）',
+      '陽男（乾造）',
       '1990-05-15',
       '4月21日',
       '立夏',
@@ -388,6 +403,26 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     ]) {
       expectText(basics, text);
     }
+  });
+
+  it.each([
+    { name: '庚午年男命', fixture: COMPLETE.fixture, shown: '陽男（乾造）' },
+    { name: '己未年男命', fixture: 'bazi-us9-3-true-solar-summer-time', shown: '陰男（乾造）' },
+    { name: '癸卯年女命', fixture: SHICHEN_ONLY.fixture, shown: '陰女（坤造）' },
+    { name: '年柱無法判定', fixture: MONTH_PILLAR_ONLY.fixture, shown: '男（乾造）' },
+    { name: '兩張候選命盤共用', fixture: BEFORE_LICHUN.fixture, shown: '男（乾造）' },
+  ])('$name：造別寫「$shown」（T323；FR-090；US4 #13）', ({ fixture, shown }) => {
+    const basics = section(mountChart(loadFixture(fixture)), 'birth-summary-title');
+    expect(factOf(basics, '造別').text()).toBe(shown);
+  });
+
+  it('基本資料不附生肖（FR-079、FR-090）', () => {
+    // 庚午年屬馬，只寫在摘要卡。
+    const wrapper = mountChart(DEFAULT);
+    expectText(must(wrapper, DIGEST), '馬');
+    const basics = fold(wrapper, 'basics');
+    expectText(basics, '造別');
+    for (const text of ['生肖', '馬']) expectNoText(basics, text);
   });
 
   it.each([COMPLETE_TRUE_CONG, ...PARTIAL_CASES])(

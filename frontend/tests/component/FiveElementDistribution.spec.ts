@@ -7,6 +7,9 @@
  *
  * T272 (FR-080; US10 #4; contracts/ui-content.md §5): the state of each element in the birth month.
  * 1988-04-25 is copied from quickstart §5.7; 巳月 is 火旺、土相、木休、水囚、金死 (material §2.3).
+ *
+ * T324 (FR-091; US4 #14; contracts/ui-content.md §10): the element of the day master is marked 日主
+ * (庚 is 金, 己 is 土), and one fixed sentence says that a share is neither good nor bad.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -15,6 +18,8 @@ import type { components } from '../../src/api/schema.gen';
 import FiveElementDistribution from '../../src/components/bazi/FiveElementDistribution.vue';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import {
+  COMPLETE,
+  DAY_UNDETERMINED,
   DIGEST_CASE,
   expectBefore,
   expectNoText,
@@ -24,6 +29,7 @@ import {
   section,
   squash,
   type BaziChart,
+  type ChartCase,
 } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
@@ -44,6 +50,13 @@ const EXPECTED_ELEMENTS: readonly {
   { name: '金', colorClass: 'e3', score: '52.5', percent: '44.5%' },
   { name: '水', colorClass: 'e4', score: '3', percent: '2.5%' },
 ];
+
+/** The section in a whole chart. */
+function elementsOf(testCase: ChartCase = DIGEST_CASE, edit?: (chart: BaziChart) => void) {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  return section(mountCase(testCase, pinia, edit).scope, 'five-elements-title');
+}
 
 describe('FiveElementDistribution (T114 / FR-015, FR-055, FR-058, FR-067)', () => {
   it('labels itself as 量化輔助 and renders all five element scores and percentages from §18.1 fixture', () => {
@@ -113,12 +126,6 @@ describe('FiveElementDistribution (T114 / FR-015, FR-055, FR-058, FR-067)', () =
 });
 
 describe('state of the elements in the birth month (T272 / FR-080; US10 #4)', () => {
-  function elementsOf(testCase = DIGEST_CASE, edit?: (chart: BaziChart) => void) {
-    const pinia = createPinia();
-    setActivePinia(pinia);
-    return section(mountCase(testCase, pinia, edit).scope, 'five-elements-title');
-  }
-
   it.each([
     { testCase: DIGEST_CASE, line: '辰月：土旺、金相、火休、木囚、水死' },
     {
@@ -161,5 +168,51 @@ describe('state of the elements in the birth month (T272 / FR-080; US10 #4)', ()
     });
     expectText(must(elements, '[data-undetermined="/seasonal_states"]'), '無法判定（時辰不詳）');
     expectNoText(elements, '古書');
+  });
+});
+
+describe('day master mark and the note on the shares (T324 / FR-091; US4 #14)', () => {
+  /** The text of each row: element, mark, score and share. */
+  function rowsOf(testCase: ChartCase): string[] {
+    return elementsOf(testCase)
+      .findAll('ul.bars li')
+      .map((row) => squash(row.text()));
+  }
+
+  it('marks 金 for the day master 庚, and no other element', () => {
+    expect(rowsOf(COMPLETE)).toEqual([
+      '木5（4.2%）',
+      '火35（29.7%）',
+      '土22.5（19.1%）',
+      '金日主52.5（44.5%）',
+      '水3（2.5%）',
+    ]);
+  });
+
+  it('marks 土 for the day master 己, and no other element', () => {
+    const rows = rowsOf({
+      title: '日主己土',
+      fixture: 'bazi-fr058-absent-ten-gods',
+      condition: null,
+    });
+    expect(rows).toHaveLength(5);
+    const marked = rows.filter((row) => row.includes('日主'));
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toMatch(/^土日主/);
+  });
+
+  it('marks nothing when the day master is undetermined', () => {
+    const rows = rowsOf(DAY_UNDETERMINED);
+    expect(rows).toHaveLength(5);
+    expect(rows.filter((row) => row.includes('日主'))).toEqual([]);
+  });
+
+  it('says once, right after the total, that a share is neither good nor bad', () => {
+    const parts = squash(elementsOf(COMPLETE).text()).split(
+      squash('這只是盤面組成的比例。某一行偏少或是 0，不代表好壞，也不表示需要補。'),
+    );
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toMatch(/總分118.*再乘1\.5。$/);
+    expect(parts[1]).toMatch(/^巳月：火旺/);
   });
 });

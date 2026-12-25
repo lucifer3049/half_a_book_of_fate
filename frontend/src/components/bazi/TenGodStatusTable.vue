@@ -1,10 +1,16 @@
 <script setup lang="ts">
 /**
- * 十神透藏狀態（tasks T219；FR-058、FR-060、FR-074）：透干柱位、虛浮、藏而不透，都由後端判定；
- * 沒有出現的十神寫「沒有出現」。放在進階資料。
+ * 十神透藏狀態（tasks T219、T329；FR-058、FR-060、FR-074、FR-091）：透干柱位、虛浮、藏而不透與通根，
+ * 都由後端判定；沒有出現的十神寫「沒有出現」，不列通根。放在進階資料。
  */
 import type { components } from '../../api/schema.gen';
-import { PILLAR_POSITION_LABELS, TEN_GOD_LABELS } from '../../labels';
+import {
+  BRANCH_POSITION_LABELS,
+  PILLAR_POSITION_LABELS,
+  QI_POSITION_LABELS,
+  TEN_GOD_LABELS,
+  stemName,
+} from '../../labels';
 import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
 import Undetermined from './Undetermined.vue';
@@ -23,7 +29,7 @@ withDefaults(defineProps<TenGodStatusTableProps>(), {
 });
 const scope = useChartScope();
 
-/** 後端的「藏而不透」只看有沒有透干，計數為 0 的十神也會成立，所以先看計數（FR-058）。 */
+/** 沒有出現的十神只寫「沒有出現」，其餘並列成立的狀態（FR-058）。 */
 function statusSummary(item: TenGodStatus): string {
   if (item.count === 0) return '沒有出現';
   const parts: string[] = [];
@@ -40,6 +46,15 @@ function statusSummary(item: TenGodStatus): string {
     parts.push('藏而不透');
   }
   return parts.length > 0 ? parts.join('・') : '—';
+}
+
+/** 每個根一段，例如「年支丁・本氣、」；頓號跟著前一個根，換行時不會落在行首。 */
+function rootTexts({ roots }: TenGodStatus): string[] {
+  const texts = roots.map(
+    ({ position, stem, qi_position }) =>
+      `${BRANCH_POSITION_LABELS[position]}${stemName(stem)}・${QI_POSITION_LABELS[qi_position]}`,
+  );
+  return texts.map((text, i) => (i < texts.length - 1 ? `${text}、` : text));
 }
 </script>
 
@@ -62,12 +77,20 @@ function statusSummary(item: TenGodStatus): string {
           <tr>
             <th scope="col">十神</th>
             <th scope="col">狀態</th>
+            <th scope="col">通根</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="item in tenGodCounts.items" :key="item.ten_god">
             <th scope="row">{{ TEN_GOD_LABELS[item.ten_god] }}</th>
             <td>{{ statusSummary(item) }}</td>
+            <td>
+              <span v-if="item.count === 0" role="img" aria-label="不列">—</span>
+              <template v-else-if="item.roots.length === 0">無</template>
+              <template v-else>
+                <span v-for="(text, i) in rootTexts(item)" :key="i" class="root">{{ text }}</span>
+              </template>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -112,5 +135,10 @@ function statusSummary(item: TenGodStatus): string {
 .tengod-table tbody td {
   background: var(--surface);
   word-break: keep-all;
+}
+
+/* 一個根盡量寫在同一行；欄寬放不下最長的「月支乙・專氣（本氣）」時，才在裡面換行。 */
+.root {
+  display: inline-block;
 }
 </style>

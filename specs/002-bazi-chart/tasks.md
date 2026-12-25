@@ -3113,44 +3113,44 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTable.spec.ts`，由同一人依序修改；T325、T326 可平行。
 
-- [ ] T322 [US10] 事件（`frontend/tests/component/`）：
+- [x] T322 [US10] 事件（`frontend/tests/component/`）：
   - 新增 `eventText.spec.ts`：ui-content §10 表中五種情形；`EVENT_TYPE_LABELS` 的 20 種事件類型各至少一例，另加三支、整柱與流年對大運；拱合填實的升級；片段的切法（換行時不拆開位置與干支）。每一種都以手寫的事件物件與字面量預期值測試。
   - `DayunTimeline.spec.ts`：§18.1 選第 3 步列出恰八筆，標題、次序與回應相同；選 `童限`、`全部` 不列；`bazi-us8-1-auxiliary-p1.json`（戊辰 丙辰 庚戌 己卯）第 1、4 步寫「沒有與原局的事件。」；選擇時不呼叫 client。
   - `LiunianViewer.spec.ts`：既有各例改為新寫法，筆數、次序與所屬保留；年份說明一句；流年對大運的事件寫「流年…、大運…」，並以 §18.1 的 2025 年核對「地支六合：流年巳、大運申」（後端的成員次序是大運在前）。
   - `DayunTimeline.spec.ts`、`CandidateCharts.spec.ts`：缺柱時大運事件的 `BasisNote` 與「已知的柱沒有與這一步大運的事件。」；候選命盤各自列出自己那一步，名稱不重複。
   - 〔FR-037、FR-060、FR-062、FR-089；US4 #2；US10 #12；SC-032〕
-- [ ] T323 [US4] 四柱表與基本資料：
+- [x] T323 [US4] 四柱表與基本資料：
   - `PillarsTable.spec.ts`：四柱與兩欄運年的大字帶 `e{五行}` 類別；§18.1 第 3 步與 2025 年的陽木、陽金、陰木、陰火；標頭 2017 起、2025；交運年不唯一（`bazi-us5-2-lichun-candidates.json` 交接後那張）寫「約」；只有說明文字的欄依 ui-content §10 的表不寫年份。`LiunianViewer.spec.ts` 比對大運、流年欄整格文字的各例同步。
   - `labels.spec.ts`：天干五行與陰陽、地支五行與陰陽的字面量；與全部頁面 fixture 的四柱核對，並先斷言 10 個天干、12 個地支都有出現。
   - `BirthSummary.spec.ts`、`ChartView.spec.ts`：「陽男（乾造）」、陰年與女命各一例；年柱無法判定與候選命盤只寫「男（乾造）」；沒有生肖。
   - 〔FR-055、FR-067、FR-090；US4 #13；SC-032〕
-- [ ] T324 [US4] 五行、十神、閘門與名詞：
+- [x] T324 [US4] 五行、十神、閘門與名詞：
   - `FiveElementDistribution.spec.ts`：§18.1 只在「金」旁標「日主」；日主無法判定時不標；固定說明一句。
   - `TenGodCounts.spec.ts`（含十神透藏狀態）：沒有出現的列帶淡化的類別，文字與數值不變；通根欄的「—」「無」與完整清單，§18.1 七殺為「年支丁・本氣、月支丙・本氣、時支丙・本氣」；「無」以改過的複本測試。
   - `CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`：七道與八道閘門的「代號＋名稱＋狀態」逐字核對；無法判定時名稱仍在；名稱不含日主強弱的說法。
   - `RelationsList.spec.ts`、`ChartView.spec.ts`：名詞說明改名，十則的次序與文字逐字核對；`RELATION_TYPE_LABELS` 的每一類都有對應的詞條。「行運伏吟」與「神煞」兩則改用新文字；「神煞」另在 `PillarsTable.spec.ts` 逐字核對，一併改寫。
   - `requirements-map.spec.ts`：FR-089～FR-091 有對照。
   - 〔FR-058、FR-059、FR-088、FR-091；US4 #14；SC-015〕
-- [ ] T325 [P] [US9] 表單：`birthTime.spec.ts`、`BirthForm.spec.ts`、`ComparisonOptions.spec.ts`、`PartialNotice.spec.ts`、`birth-form-support.ts`：
+- [x] T325 [P] [US9] 表單：`birthTime.spec.ts`、`BirthForm.spec.ts`、`ComparisonOptions.spec.ts`、`PartialNotice.spec.ts`、`birth-form-support.ts`：
   - 出生時間組內有預設收合的 `exact-clock`，標題、標籤與說明逐字核對；仍只有四個 `data-field-group`；對照選項裡沒有時間欄位，只有四題。
   - 填 18:30 → 選單改為酉時、送出分鐘；改選時辰 → 清掉；收起不清掉已填的值，照樣送出。
   - 只填一部分且已收起 → 不送出，展開、焦點在該欄並有說明；後端的時間錯誤有填時同樣展開，沒填時顯示在選單。兩種情形都 `MUST NOT` 展開對照選項。
   - 太陽時間那一題的新說明；部分判定的新提示。
   - 排盤途中停用；展開或收起不送出請求。
   - 〔FR-056、FR-067、FR-076、FR-077；US9 #1、#8、#11〕
-- [ ] T326 [P] [US4] E2E（`frontend/tests/e2e/`）：
+- [x] T326 [P] [US4] E2E（`frontend/tests/e2e/`）：
   - `support.ts` 的 `chooseTime` 改為展開 `exact-clock`；`simplified.spec.ts` 的幾點幾分各例改到新位置，並加「收起後送出」一例；`privacy.spec.ts`、`a11y.spec.ts`（只用鍵盤）同步。
   - `content.spec.ts`：US10 #12；`flows.spec.ts`：US4 #13、#14 與流年事件的新寫法。「同色」與「淡化」以 `getComputedStyle` 比較實際顏色：大字與旁邊的五行文字相同；沒有出現的列，十神名稱與各欄都是 `--muted` 的顏色。
   - `responsive.spec.ts`：360 px、1280 px 的四柱表含運年標示與「約」的年份，不需水平捲動、字不超出格子；大運事件與三欄的透藏狀態不造成整頁捲動。
   - `a11y.spec.ts`、`content-scan.spec.ts`：掃描涵蓋展開的幾點幾分、大運事件與名詞說明。
   - 〔FR-067、FR-068、FR-089～FR-091；US4 #13、#14；US9 #1、#8、#11；US10 #12；SC-016～SC-018、SC-020、SC-032〕
-- [ ] T327 確認 Red：執行 T322～T326，記錄失敗數與原因。⛔
+- [x] T327 確認 Red：執行 T322～T326，記錄失敗數與原因。⛔
 
 ### 實作
 
-- [ ] T328 [US10] 新增 `frontend/src/components/bazi/eventText.ts`，`LiunianViewer.vue` 改用它、加年份說明，並改「行運伏吟」的說明；`DayunTimeline.vue` 在選擇之下列出該步的事件（`ChartSections.vue` 傳入 `partialBasis`）。〔FR-062、FR-089〕
-- [ ] T329 [US4] 標示：`labels/codes.ts` 與 `labels/index.ts`（固定對照與閘門名稱）、`PillarsTable.vue`、`luckSelection.ts`、`BirthSummary.vue`、`ChartView.vue`、`ChartSections.vue`、`FiveElementDistribution.vue`、`TenGodCounts.vue`、`TenGodStatusTable.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`、`RelationsList.vue`；`TenGodStatusTable.vue` 說「計數為 0 也會成立」的註解已過時，一併更新。〔FR-058、FR-088、FR-090、FR-091〕
-- [ ] T330 [US9] 新增 `frontend/src/components/bazi/ExactClock.vue`，放進 `TimeFields` 的插槽；`ComparisonOptions.vue` 移除幾點幾分，`BirthForm.vue`、`PartialNotice.vue` 同步；更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green 與既有斷言的修改。〔FR-056、FR-076、FR-077〕
+- [x] T328 [US10] 新增 `frontend/src/components/bazi/eventText.ts` 與 `EventList.vue`（大運、流年共用的事件清單），`LiunianViewer.vue` 改用它們、加年份說明，並改「行運伏吟」的說明；`DayunTimeline.vue` 在選擇之下列出該步的事件（`ChartSections.vue` 傳入 `partialBasis`）。〔FR-062、FR-089〕
+- [x] T329 [US4] 標示：`labels/codes.ts` 與 `labels/index.ts`（固定對照與閘門名稱）、`PillarsTable.vue`、`luckSelection.ts`、`BirthSummary.vue`、`ChartView.vue`、`ChartSections.vue`、`FiveElementDistribution.vue`、`TenGodCounts.vue`、`TenGodStatusTable.vue`、`CongEvaluation.vue`、`HuaqiEvaluation.vue`、`RelationsList.vue`；`TenGodStatusTable.vue` 說「計數為 0 也會成立」的註解已過時，一併更新。〔FR-058、FR-088、FR-090、FR-091〕
+- [x] T330 [US9] 新增 `frontend/src/components/bazi/ExactClock.vue`，放進 `TimeFields` 的插槽；`ComparisonOptions.vue` 移除幾點幾分，`BirthForm.vue`、`PartialNotice.vue` 同步；更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green 與既有斷言的修改。〔FR-056、FR-076、FR-077〕
 
 ## Phase 29：驗證與合併關卡（第二十輪）
 
@@ -3210,3 +3210,16 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
   - 新測試會失敗：在記憶體中換上六種寫錯的規則，每一種都有 4～7 個測試失敗。只比對雜湊時，漏掉「沒有出現的十神被標成藏而不透」；只做原始回應比對時，漏掉 `is_floating` 的錯誤，所以兩步都需要。
   - 既有斷言的修改：`DEMO_TEN_GODS` 的食神、偏財最後一欄改為 `False`；版本與摘要代碼的字面量改為新值；基準比對多一道原始回應的檢查。其他斷言不變。
   - 順帶修正第十九輪的疏漏：`test_rule_version.py` 有三個「少一項設定」的 JSON 仍寫 `"shensha_set":"core"`，和預設不同，所以就算摘要真的漏掉那一項設定，測試也會通過。已改為 `extended`，並加一個測試核對這八個 JSON 與預設只差所列的設定。
+- **T322～T327（Red，2026-12-25）**：頁面程式未改時執行（`eventText.ts` 只有回傳空陣列的樁，讓測試能以斷言失敗）。主對話逐檔看過測試、手算核對預期值，並自行重跑。
+  - 元件測試：T322～T324 共 93 failed、459 passed（14 檔）；T325 共 25 failed、232 passed（4 檔）。都是比對不符或找不到新元素，沒有匯入或收集錯誤。
+  - E2E（T326）對另外建置的舊頁面執行：表單 13 failed、2 passed（通過的兩個沒有修改）；事件與標示 12 failed、3 passed（通過的沒有修改）。後者另用一份把 `chooseTime` 改回舊位置的暫時複本，否則會先停在找不到新欄位，看不到要測的行為。
+  - T324 的「淡化」只指十神計數（FR-091、ui-content §10）；十神透藏狀態只加通根欄。
+- **T328～T330（Green，2026-12-25）**：元件測試 1,445 passed（42 檔；第十九輪 1,349），E2E 156 passed（第十九輪 144），lint、format、typecheck、build 通過。lint 與 format 排除不進版控的 `frontend/tmp`。實作期間沒有修改測試。
+  - 任務沒列到的檔案：`EventList.vue`，不另立元件就要把同一段標記寫四次；`styles/ink.css`，五行長條的名稱欄改為依內容加寬，才放得下「日主」；`CandidateCharts.vue` 只改註解。
+  - 主對話看過 360、1280、1600 px 的截圖後修正兩處：1600 px 時候選命盤的「約 2033 起」換成兩行，使兩張四柱表差一行高；360 px 時名詞「子卯刑」被拆成兩行。
+  - 新測試會失敗：把表單的程式改錯 14 處，元件測試抓到 13 處。抓不到的是「改選時辰時清掉沒填完的時間」，因為 jsdom 存不住填到一半的時間欄；由 `simplified.spec.ts` 在真實瀏覽器驗證。
+  - 既有斷言的修改，都因規格改寫，筆數、次序與所屬不變：
+    - 事件由只比對名稱改為比對整句新寫法（`LiunianViewer.spec.ts`、`flows.spec.ts`）。
+    - 運年兩欄多了「陽木」等文字，標頭多了年份（`LiunianViewer.spec.ts`、`PillarsTable.spec.ts`）；帶 `e{n}` 的大字本身只有一個字，改為核對同一格裡有五行名稱。
+    - 透藏狀態多一欄通根（`TenGodCounts.spec.ts`）；造別改為「陽男（乾造）」，三則名詞說明換新文字（`ChartView.spec.ts`、`PillarsTable.spec.ts`）。
+    - 幾點幾分的位置、標題與展開的區塊，以及兩句提示（`birthTime.spec.ts`、`ComparisonOptions.spec.ts`、`PartialNotice.spec.ts`、`simplified.spec.ts`）。

@@ -7,6 +7,11 @@
  *   a stem of the chart nor hidden in 午(丁己)、卯(乙)、丑(己癸辛)、申(庚壬戊).
  *
  * T212 (FR-058, FR-074): the transparent and hidden status is a table of its own inside 進階資料.
+ *
+ * T324 (FR-091; US4 #14; contracts/ui-content.md §10): rows of absent ten gods carry the class
+ * `is-absent` (the real colour is checked in E2E), and the status table lists the roots. Roots of
+ * 庚午 辛巳 庚辰 辛巳, read by hand from the hidden stems 午(丁己)、巳(丙庚戊)、辰(戊乙癸): 金 is 庚 in
+ * both 巳, 水 is 癸 in 辰, 木 is 乙 in 辰, 火 is 丁 in 午 and 丙 in both 巳, 土 is in all four.
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -15,8 +20,10 @@ import TenGodCounts from '../../src/components/bazi/TenGodCounts.vue';
 import TenGodStatusTable from '../../src/components/bazi/TenGodStatusTable.vue';
 import absentFixtureJson from '../fixtures/bazi-fr058-absent-ten-gods.json';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
+import { HOUR_UNKNOWN, loadFixture, squash } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
+type TenGodCountsData = components['schemas']['TenGodCounts'];
 
 const defaultFixture = defaultFixtureJson as unknown as BaziChartResponse;
 const defaultChart = defaultFixture.chart!;
@@ -70,7 +77,7 @@ describe('TenGodCounts (T114 / FR-055, FR-058, FR-067)', () => {
       props: { tenGodCounts: defaultChart.ten_god_counts },
     });
     const colHeaders = wrapper.findAll('thead th[scope="col"]').map((th) => th.text().trim());
-    expect(colHeaders).toEqual(['十神', '狀態']);
+    expect(colHeaders).toEqual(['十神', '狀態', '通根']);
     const rows = wrapper.findAll('tbody tr');
     expect(rows).toHaveLength(10);
     EXPECTED_ROWS.forEach((expected, index) => {
@@ -126,5 +133,82 @@ describe('TenGodCounts (T114 / FR-055, FR-058, FR-067)', () => {
     for (const forbidden of ['日主強弱', '用神', '喜神', '忌神', '喜忌', '吉凶']) {
       expect(text).not.toContain(forbidden);
     }
+  });
+});
+
+describe('absent ten gods and the roots of the others (T324 / FR-091; US4 #14)', () => {
+  /** Name and roots of every ten god in the status table. */
+  function rootsShown(tenGodCounts: TenGodCountsData): string[][] {
+    return mount(TenGodStatusTable, { props: { tenGodCounts } })
+      .findAll('tbody tr')
+      .map((row) => [row.find('th').text(), squash(row.findAll('td')[1]?.text() ?? '')]);
+  }
+
+  it.each([
+    {
+      chart: defaultChart,
+      day: '庚辰',
+      absent: ['食神0.00沒有出現', '偏財0.00沒有出現'],
+    },
+    {
+      chart: absentChart,
+      day: '己丑',
+      absent: ['正官0.00沒有出現', '正印0.00沒有出現'],
+    },
+  ])('mutes only the rows of the absent ten gods, day pillar $day', ({ chart, absent }) => {
+    const rows = mount(TenGodCounts, {
+      props: { tenGodCounts: chart.ten_god_counts },
+    }).findAll('tbody tr');
+    expect(rows).toHaveLength(10);
+    const muted = rows.filter((row) => row.classes('is-absent'));
+    expect(muted.map((row) => squash(row.text()))).toEqual(absent);
+  });
+
+  it('lists every root with its pillar, hidden stem and qi, and none for an absent ten god', () => {
+    const counts = defaultChart.ten_god_counts!;
+    // The backend gives roots by element, so 食神 and 偏財 have some although they are absent.
+    for (const tenGod of ['shishen', 'piancai']) {
+      expect(counts.items.find((item) => item.ten_god === tenGod)?.roots).toHaveLength(1);
+    }
+    expect(rootsShown(counts)).toEqual([
+      ['比肩', '月支庚・中氣、時支庚・中氣'],
+      ['劫財', '月支庚・中氣、時支庚・中氣'],
+      ['食神', '—'],
+      ['傷官', '日支癸・餘氣'],
+      ['偏財', '—'],
+      ['正財', '日支乙・中氣'],
+      ['七殺', '年支丁・本氣、月支丙・本氣、時支丙・本氣'],
+      ['正官', '年支丁・本氣、月支丙・本氣、時支丙・本氣'],
+      ['偏印', '年支己・中氣、月支戊・餘氣、日支戊・本氣、時支戊・餘氣'],
+      ['正印', '年支己・中氣、月支戊・餘氣、日支戊・本氣、時支戊・餘氣'],
+    ]);
+  });
+
+  it('names the dash of an absent ten god 不列 for screen readers', () => {
+    const table = mount(TenGodStatusTable, {
+      props: { tenGodCounts: defaultChart.ten_god_counts },
+    });
+    const dashes = table.findAll('[aria-label="不列"]');
+    expect(dashes.map((dash) => dash.text())).toEqual(['—', '—']);
+  });
+
+  it('writes the only stem of 卯 as 專氣（本氣）', () => {
+    const roots = Object.fromEntries(rootsShown(absentChart.ten_god_counts!));
+    expect(roots['七殺']).toBe('月支乙・專氣（本氣）');
+  });
+
+  it('writes 無 for a ten god that appears without a root', () => {
+    const edited = structuredClone(defaultChart.ten_god_counts!);
+    edited.items[0]!.roots = [];
+    expect(rootsShown(edited)[0]).toEqual(['比肩', '無']);
+  });
+
+  it('writes 無 for the floating 偏印 and a dash for the absent 正印, both without a root', () => {
+    // 丙子 甲午 丙戌: 甲 is the month stem, and 子(癸)、午(丁己)、戌(戊辛丁) hold no 木.
+    const counts = loadFixture(HOUR_UNKNOWN.fixture).chart!.ten_god_counts!;
+    expect(rootsShown(counts).slice(-2)).toEqual([
+      ['偏印', '無'],
+      ['正印', '—'],
+    ]);
   });
 });

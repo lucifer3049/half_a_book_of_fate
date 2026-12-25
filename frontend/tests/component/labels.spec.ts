@@ -10,16 +10,22 @@
  *
  * 預期值來源：spec FR-050、FR-058、FR-064～FR-066、US4 #7、#11；data-model §1.1、
  * §1.3、§1.4、§1.6、§1.8、§1.9、§1.17、§2.26.2。字面量抄自上述文件，不由被測程式推算。
+ *
+ * T323（FR-090；SC-032；US4 #13）：天干、地支的五行與陰陽，供四柱表的大運、流年兩欄對照。字面量是
+ * 固定的對照（甲為陽木、巳為陰火），另與全部頁面 fixture 中後端給四柱的值核對。
  */
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import type { components } from '../../src/api/schema.gen';
 import schemaSource from '../../src/api/schema.gen.ts?raw';
 import {
   AFFECTED_FIELD_LABELS,
   AFFECTED_FIELD_POINTERS,
   BAZI_SETTING_NAMES,
   BAZI_SETTING_VALUE_LABELS,
+  BRANCH_ELEMENTS,
   BRANCH_NAMES,
+  BRANCH_YIN_YANG,
   CODE_LABELS,
   ELEMENT_NAMES,
   ERROR_LABELS,
@@ -29,7 +35,10 @@ import {
   NOTICE_LABELS,
   SHENSHA_NEUTRAL_NOTE,
   SHENSHA_NOTE_LABELS,
+  STEM_ELEMENTS,
   STEM_NAMES,
+  STEM_YIN_YANG,
+  YIN_YANG_LABELS,
   branchName,
   commanderName,
   elementName,
@@ -204,6 +213,10 @@ const ERROR_FIXTURES = import.meta.glob<{ error: { code: string } }>('../fixture
   eager: true,
   import: 'default',
 });
+const CHART_FIXTURES = import.meta.glob<components['schemas']['BaziChartResponse']>(
+  '../fixtures/bazi-*.json',
+  { eager: true, import: 'default' },
+);
 
 describe('schema.gen.ts 的代碼列舉都有繁中名稱', () => {
   it('解析出代碼列舉（自檢）', () => {
@@ -267,6 +280,51 @@ describe('素材代碼表（data-model §1）', () => {
     expect(branchName(5)).toBe('巳');
     expect(elementName(3)).toBe('金');
     expect(ganzhiName({ stem: 6, branch: 6 })).toBe('庚午');
+  });
+
+  it('每個天干、地支的陰陽與五行（T323；FR-090）', () => {
+    expect(STEM_YIN_YANG).toHaveLength(10);
+    expect(BRANCH_YIN_YANG).toHaveLength(12);
+    expect(BRANCH_ELEMENTS).toHaveLength(12);
+    const stems = STEM_NAMES.map(
+      (name, i) => name + YIN_YANG_LABELS[STEM_YIN_YANG[i]!] + elementName(STEM_ELEMENTS[i]!),
+    );
+    const branches = BRANCH_NAMES.map(
+      (name, i) => name + YIN_YANG_LABELS[BRANCH_YIN_YANG[i]!] + elementName(BRANCH_ELEMENTS[i]!),
+    );
+    expect(stems).toEqual(
+      '甲陽木 乙陰木 丙陽火 丁陰火 戊陽土 己陰土 庚陽金 辛陰金 壬陽水 癸陰水'.split(' '),
+    );
+    expect(branches).toEqual(
+      '子陽水 丑陰土 寅陽木 卯陰木 辰陽土 巳陰火 午陽火 未陰土 申陽金 酉陰金 戌陽土 亥陰水'.split(
+        ' ',
+      ),
+    );
+  });
+
+  it('陰陽與五行的對照和後端給四柱的值一致，每個天干、地支都有核對到（T323；SC-032）', () => {
+    const charts = Object.values(CHART_FIXTURES).flatMap(({ chart, candidates }) =>
+      chart ? [chart] : (candidates ?? []).map((candidate) => candidate.chart),
+    );
+    const pillars = charts.flatMap((chart) =>
+      Object.values(chart.pillars).filter((pillar) => pillar !== null),
+    );
+    expect(new Set(pillars.map(({ ganzhi }) => ganzhi.stem)).size).toBe(10);
+    expect(new Set(pillars.map(({ ganzhi }) => ganzhi.branch)).size).toBe(12);
+    for (const table of [STEM_YIN_YANG, BRANCH_YIN_YANG, BRANCH_ELEMENTS]) {
+      expect(table).toBeDefined();
+    }
+    for (const pillar of pillars) {
+      const { stem, branch } = pillar.ganzhi;
+      expect([STEM_YIN_YANG[stem], STEM_ELEMENTS[stem]], stemName(stem)).toEqual([
+        pillar.stem_yin_yang,
+        pillar.stem_element,
+      ]);
+      expect([BRANCH_YIN_YANG[branch], BRANCH_ELEMENTS[branch]], branchName(branch)).toEqual([
+        pillar.branch_yin_yang,
+        pillar.branch_element,
+      ]);
+    }
   });
 
   it('十神（§1.1）', () => {

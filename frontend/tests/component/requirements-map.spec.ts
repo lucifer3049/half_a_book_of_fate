@@ -87,6 +87,13 @@ describe('SC-015 需求對照表', () => {
     }
   });
 
+  it('第二十輪的需求都有對應列（T324）', () => {
+    for (const requirement of ['FR-089', 'FR-090', 'FR-091']) {
+      const rows = REQUIREMENTS_MAP.filter((row) => row.item.includes(requirement));
+      expect(rows, requirement).not.toHaveLength(0);
+    }
+  });
+
   it('沒有「待補」殘留（US7 結束時才全綠）', () => {
     const pending = REQUIREMENTS_MAP.filter((row) => row.status === '待補').map(
       (row) => `${row.id}（${row.pendingStory ?? '?'}）`,

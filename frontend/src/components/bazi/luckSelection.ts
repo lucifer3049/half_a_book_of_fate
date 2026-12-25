@@ -1,5 +1,6 @@
 /**
- * 選擇的大運與流年（tasks T211、T220、T276；FR-062、FR-074、FR-078；research R-25；data-model §2.29）。
+ * 選擇的大運與流年（tasks T211、T220、T276、T329；FR-062、FR-074、FR-078、FR-090；research R-25；
+ * data-model §2.29）。
  *
  * 流年由兩張候選命盤共用，大運每張各選各的。哪一年屬於哪一步，一律讀後端流年分段的歸屬，不自行
  * 推算；換運年與歸屬未定的年份同時列在每一種可能的大運之下。
@@ -18,6 +19,8 @@ export type LuckColumn = { readonly column: 'dayun' | 'liunian' } & (
   | { readonly message: string }
   | {
       readonly message: null;
+      /** 欄標頭的年份，例如「2017 起」「約 2033 起」「2025」。 */
+      readonly year: string;
       readonly ganzhi: S['GanZhi'];
       readonly stemTenGod: S['TenGod'] | null;
       readonly hiddenStems: readonly S['HiddenStem'][];
@@ -73,6 +76,11 @@ function defaultLuck(entries: readonly LiunianEntry[], selected: LiunianEntry): 
   const [only, ...others] = segments;
   if (!only || others.length > 0 || only.status === 'undetermined') return 'all';
   return only.attributions[0] ? luckOf(only.attributions[0].attribution) : 'all';
+}
+
+/** 這一步從哪一年開始；交運年只知範圍時取最早的一年，加「約」。 */
+function startYearText({ earliest, is_unique }: S['IntRange']): string {
+  return `${is_unique ? '' : '約 '}${earliest} 起`;
 }
 
 export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
@@ -133,6 +141,7 @@ export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
     return {
       column: 'dayun',
       message: null,
+      year: startYearText(item.year_range.start),
       ganzhi: item.ganzhi,
       stemTenGod: item.stem_ten_god,
       hiddenStems: item.hidden_stems,
@@ -166,6 +175,7 @@ export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
     return {
       column: 'liunian',
       message: null,
+      year: String(entry.year),
       ganzhi: entry.ganzhi,
       stemTenGod: entry.stem_ten_god,
       hiddenStems: entry.hidden_stem_ten_gods,
