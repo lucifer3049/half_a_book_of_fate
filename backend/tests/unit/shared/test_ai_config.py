@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from datetime import date
+from typing import Any
 
 import pytest
 
@@ -13,6 +14,7 @@ from hbof.shared.llm.profiles import (
     PROFILES,
     ModelProfile,
     ProviderProfile,
+    ReviewModel,
     check_terms_ids,
     terms_id,
 )
@@ -158,7 +160,10 @@ def test_a_bad_database_url_is_not_echoed() -> None:
 # --- terms_id -----------------------------------------------------------------------
 
 
-def model(**changes: str) -> ModelProfile:
+REVIEWER = ReviewModel("reviewer-a", 1, 1, date(2026, 12, 25))
+
+
+def model(**changes: Any) -> ModelProfile:
     base = ModelProfile(
         id="model-a",
         input_price=1,
@@ -167,6 +172,7 @@ def model(**changes: str) -> ModelProfile:
         retention_code="R",
         training_code="T",
         terms_version="1",
+        review_model=REVIEWER,
     )
     return dataclasses.replace(base, **changes)
 
@@ -184,10 +190,13 @@ def test_terms_id_changes_with_provider_model_terms_and_fields(
         terms_id(provider(model(), code="two"), model()),
         terms_id(first, model(id="model-b")),
         terms_id(first, model(terms_version="2")),
+        terms_id(
+            first, model(review_model=dataclasses.replace(REVIEWER, id="reviewer-b"))
+        ),
     }
     monkeypatch.setattr("hbof.shared.llm.profiles.OUTBOUND_FIELDS_VERSION", "changed")
     ids.add(terms_id(first, model()))
-    assert len(ids) == 5
+    assert len(ids) == 6
 
 
 def test_duplicate_terms_ids_are_rejected() -> None:
@@ -220,4 +229,11 @@ def test_first_provider_is_claude_at_the_documented_price() -> None:
         "claude-opus-5-6",
         4_000_000,
         20_000_000,
+    )
+    # research R-07a.
+    reviewer = opus.review_model
+    assert (reviewer.id, reviewer.input_price, reviewer.output_price) == (
+        "claude-haiku-5-5",
+        100_000,
+        500_000,
     )

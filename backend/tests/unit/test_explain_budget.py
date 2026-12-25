@@ -11,12 +11,14 @@ from hbof.explain.domain.budget import (
     max_cost_microusd,
     month_of,
 )
-from hbof.shared.llm.profiles import ModelProfile
+from hbof.shared.llm.profiles import ModelProfile, ReviewModel
 from hbof.shared.llm.provider import LlmRequest, TokenUsage
 
 
 def model(input_price: int, output_price: int) -> ModelProfile:
-    return ModelProfile("m", input_price, output_price, date(2026, 12, 25), "", "", "")
+    checked = date(2026, 12, 25)
+    reviewer = ReviewModel("r", input_price, output_price, checked)
+    return ModelProfile("m", input_price, output_price, checked, "", "", "", reviewer)
 
 
 OPUS = model(4_000_000, 20_000_000)
@@ -24,6 +26,7 @@ OPUS = model(4_000_000, 20_000_000)
 
 def request(text: str, max_output_tokens: int = 6_000) -> LlmRequest:
     return LlmRequest(
+        model=OPUS.id,
         system="rules",
         user_content=text,
         output_schema={"type": "object"},

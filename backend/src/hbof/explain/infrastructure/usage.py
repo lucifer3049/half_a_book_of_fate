@@ -16,7 +16,7 @@ from threading import Lock
 from typing import Final, Protocol
 
 from hbof.explain.domain.budget import check_budget, hour_start, month_of
-from hbof.shared.config import AppSettings, Environment
+from hbof.shared.config import AiSettings, AppSettings, Environment
 from hbof.shared.database.connection import DatabaseError, transaction
 from hbof.shared.database.migrations import SCHEMA_VERSION, current_version
 from hbof.shared.llm.provider import TokenUsage
@@ -32,6 +32,7 @@ type Clock = Callable[[], datetime]
 class Purpose(StrEnum):
     QUESTION = "question"
     REPORT = "report"
+    REVIEW = "review"
 
 
 class UsageStatus(StrEnum):
@@ -50,6 +51,10 @@ class UsageStore(Protocol):
 
     `outcome` is a code such as `answer` or `timeout`, never text.
     """
+
+    def month_spent(self) -> int:
+        """Micro-dollars spent or reserved this month."""
+        ...
 
     def reserve(
         self,
@@ -93,6 +98,19 @@ class PostgresUsageStore:
         self._monthly_cap = monthly_cap_microusd
         self._hourly_cap = hourly_cap_microusd
         self._clock = clock
+
+    def month_spent(self) -> int:
+        with transaction(self._url) as connection:
+            ((spent,),) = connection.execute(
+                """
+                SELECT coalesce(sum(CASE status WHEN 'settled' THEN actual_microusd
+                                                WHEN 'released' THEN 0
+                                                ELSE reserved_microusd END), 0)::bigint
+                FROM ai_usage WHERE month = %s
+                """,
+                [month_of(self._clock())],
+            ).fetchall()
+            return spent
 
     def reserve(
         self,
@@ -232,6 +250,17 @@ class MemoryUsageStore:
         self._lock = Lock()
         self._spending: dict[int, _Spending] = {}
 
+    def month_spent(self) -> int:
+        with self._lock:
+            return sum(entry.microusd for entry in self._month(self._clock()))
+
+    def _month(self, now: datetime) -> list[_Spending]:
+        return [
+            entry
+            for entry in self._spending.values()
+            if month_of(entry.created_at) == month_of(now)
+        ]
+
     def reserve(
         self,
         *,
@@ -243,11 +272,7 @@ class MemoryUsageStore:
     ) -> int:
         now = self._clock()
         with self._lock:
-            month = [
-                entry
-                for entry in self._spending.values()
-                if month_of(entry.created_at) == month_of(now)
-            ]
+            month = self._month(now)
             check_budget(
                 amount_microusd,
                 month_spent=sum(entry.microusd for entry in month),
@@ -294,6 +319,13 @@ class MemoryUsageStore:
                 entry.microusd = microusd
 
 
+def _memory_store(ai: AiSettings) -> MemoryUsageStore:
+    return MemoryUsageStore(
+        monthly_cap_microusd=ai.monthly_cap_microusd,
+        hourly_cap_microusd=ai.hourly_cap_microusd,
+    )
+
+
 def open_usage_store(settings: AppSettings) -> UsageStore | None:
     """The store for these settings; `None` means the AI explanation is unavailable.
 
@@ -302,6 +334,8 @@ def open_usage_store(settings: AppSettings) -> UsageStore | None:
     ai = settings.ai
     if ai is None:
         return None
+    if ai.provider.api_key_env is None:
+        return _memory_store(ai)
     if ai.api_key is None:
         _logger.error("AI is unavailable: no API key")
         return None
@@ -310,10 +344,7 @@ def open_usage_store(settings: AppSettings) -> UsageStore | None:
             _logger.error("AI is unavailable: HBOF_DATABASE_URL is not set")
             return None
         _logger.warning("AI spending is counted in memory: a restart resets it")
-        return MemoryUsageStore(
-            monthly_cap_microusd=ai.monthly_cap_microusd,
-            hourly_cap_microusd=ai.hourly_cap_microusd,
-        )
+        return _memory_store(ai)
     store = PostgresUsageStore(
         ai.database_url,
         monthly_cap_microusd=ai.monthly_cap_microusd,

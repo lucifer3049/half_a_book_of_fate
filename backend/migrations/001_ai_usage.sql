@@ -8,7 +8,7 @@ CREATE TABLE ai_usage (
     provider text NOT NULL,
     model text NOT NULL,
     prompt_version text NOT NULL,
-    purpose text NOT NULL CHECK (purpose IN ('question', 'report')),
+    purpose text NOT NULL CHECK (purpose IN ('question', 'report', 'review')),
     status text NOT NULL
         CHECK (status IN ('reserved', 'settled', 'uncertain', 'released')),
     -- Millionths of a US dollar.

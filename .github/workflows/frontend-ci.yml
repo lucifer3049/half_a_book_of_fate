@@ -23,6 +23,7 @@ on:
       - "backend/pyproject.toml"
       - "backend/uv.lock"
       - "specs/002-bazi-chart/contracts/**"
+      - "specs/003-ai-explain/contracts/**"
       - ".github/workflows/frontend-ci.yml"
   push:
     branches: [main]
@@ -33,6 +34,7 @@ on:
       - "backend/pyproject.toml"
       - "backend/uv.lock"
       - "specs/002-bazi-chart/contracts/**"
+      - "specs/003-ai-explain/contracts/**"
       - ".github/workflows/frontend-ci.yml"
   schedule:
     - cron: "53 3 * * 1" # Mondays 03:53 UTC: weekly dependency audit
@@ -85,7 +87,7 @@ jobs:
       - name: Generated API types match the contract
         run: |
           corepack pnpm gen:api
-          git diff --exit-code -- src/api/schema.gen.ts
+          git diff --exit-code -- src/api/schema.gen.ts src/api/explain.gen.ts
       - name: Vitest
         run: corepack pnpm test
       - name: vite build

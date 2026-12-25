@@ -26,6 +26,7 @@ class FinishReason(StrEnum):
 class LlmRequest:
     """One generation. The texts are left out of `repr` so they cannot reach a log."""
 
+    model: str
     system: str = field(repr=False)
     user_content: str = field(repr=False)
     output_schema: Mapping[str, object] = field(repr=False)

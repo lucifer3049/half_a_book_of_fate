@@ -18,6 +18,7 @@
   passed to `create_app` is used as is. `create_app` itself never reads the ephemeris.
   `app.state.usage_store` holds the AI usage records, or `None` while AI is unavailable
   (003 R-11); a database problem never stops the charts from starting.
+  `app.state.explain_service` answers questions about a chart (003).
 - Production (`HBOF_ENV=production`) serves no `/docs`, `/redoc` or `/openapi.json`.
 - `redirect_slashes=False`: a known path with a trailing slash is a 404
   `API_NOT_FOUND`, never a 307 redirect (T171 ruling R-003).
@@ -32,24 +33,37 @@ are read from the environment only then, never as an import side effect.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Final, Literal, cast
 
 from fastapi import FastAPI, Request
-from pydantic import BaseModel, ConfigDict, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
 from hbof.bazi import BaziError, BaziService, build_bazi_service
 from hbof.bazi.api.router import router as bazi_router
-from hbof.bazi.api.schemas import STANDALONE_CONTRACT_ENUMS
-from hbof.calendar import CALENDAR_RULE_VERSION, CalendarService
+from hbof.bazi.api.schemas import STANDALONE_CONTRACT_ENUMS, BaziChartRequest
+from hbof.calendar import CALENDAR_RULE_VERSION, CalendarError, CalendarService
 from hbof.calendar.api.router import build_service
 from hbof.calendar.api.router import router as calendar_router
+from hbof.calendar.api.schemas import calendar_api_error
+from hbof.explain.api.router import AskedQuestion
+from hbof.explain.api.router import build_router as build_explain_router
+from hbof.explain.api.schemas import QuestionFields
+from hbof.explain.application.service import ExplainService
+from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.explain.infrastructure.usage import open_usage_store
-from hbof.shared.config import AppSettings, load_settings
+from hbof.shared.config import (
+    DEFAULT_AI_RATE_BURST,
+    DEFAULT_AI_RATE_PER_MINUTE,
+    AiSettings,
+    AppSettings,
+    load_settings,
+)
 from hbof.shared.errors import (
     ApiError,
     ErrorCode,
@@ -65,6 +79,8 @@ from hbof.shared.http.origin_guard import OriginGuardMiddleware
 from hbof.shared.http.rate_limit import RateLimitMiddleware, TokenBucketRateLimiter
 from hbof.shared.http.security_headers import SecurityHeadersMiddleware
 from hbof.shared.http.trusted_proxy import TrustedProxyMiddleware
+from hbof.shared.llm.profiles import MOCK_PROFILE
+from hbof.shared.llm.provider import LlmProvider
 from hbof.shared.logging import configure_logging
 
 API_TITLE: Final = "Half a Book of Fate API"
@@ -76,6 +92,8 @@ CORS_ALLOW_METHODS: Final = ("GET", "POST")
 CORS_ALLOW_HEADERS: Final = ("content-type",)
 CORS_EXPOSE_HEADERS: Final = ("X-Request-Id", "Retry-After")
 CORS_MAX_AGE_SECONDS: Final = 600
+
+_logger = logging.getLogger("hbof.main")
 
 
 #: JSON Schema keywords whose values are numbers; FastAPI's `Schema` model types them
@@ -140,6 +158,39 @@ def _install_bazi_error_handler(app: FastAPI) -> None:
     app.add_exception_handler(BaziError, handle_bazi_error)
 
 
+def _install_calendar_error_handler(app: FastAPI) -> None:
+    """For the explain endpoints; the chart endpoints translate these themselves."""
+
+    async def handle_calendar_error(request: Request, exc: Exception) -> Response:
+        if not isinstance(exc, CalendarError):
+            raise exc
+        error = calendar_api_error(exc)
+        return error_response(
+            request.scope, error.code, details=error.details, headers=error.headers
+        )
+
+    app.add_exception_handler(CalendarError, handle_calendar_error)
+
+
+class ExplainAnswerRequest(QuestionFields):
+    """Joins the question of 003 with the chart request of 002."""
+
+    chart_request: BaziChartRequest = Field(repr=False)
+
+
+async def _read_question(body: ExplainAnswerRequest) -> AskedQuestion:
+    return AskedQuestion(body.to_question(), body.chart_request.to_domain)
+
+
+def _ai_provider(ai: AiSettings | None) -> LlmProvider | None:
+    if ai is None:
+        return None
+    if ai.provider is MOCK_PROFILE:
+        return MockProvider()
+    _logger.error("AI is unavailable: the provider has no adapter")  # until T032
+    return None
+
+
 class HealthResponse(BaseModel):
     """Contract `HealthResponse`: no personal data, rule version only."""
 
@@ -151,6 +202,7 @@ class HealthResponse(BaseModel):
 
 def _middleware(settings: AppSettings) -> list[Middleware]:
     """The onion, outer → inner (the order `app.user_middleware` reports)."""
+    ai = settings.ai
     return [
         Middleware(AccessLogMiddleware),
         Middleware(SecurityHeadersMiddleware),
@@ -174,6 +226,10 @@ def _middleware(settings: AppSettings) -> list[Middleware]:
                 per_minute=settings.rate_limit_per_minute,
                 burst=settings.rate_limit_burst,
             ),
+            explain_limiter=TokenBucketRateLimiter(
+                per_minute=ai.rate_per_minute if ai else DEFAULT_AI_RATE_PER_MINUTE,
+                burst=ai.rate_burst if ai else DEFAULT_AI_RATE_BURST,
+            ),
         ),
         Middleware(
             BodyLimitMiddleware,
@@ -188,6 +244,7 @@ def create_app(
     *,
     calendar_service: CalendarService | None = None,
     bazi_service: BaziService | None = None,
+    explain_service: ExplainService | None = None,
 ) -> FastAPI:
     """Build the application; services are built in the lifespan unless injected."""
 
@@ -198,11 +255,21 @@ def create_app(
         if bazi_service is None:
             app.state.bazi_service = build_bazi_service(app.state.calendar_service)
         app.state.usage_store = open_usage_store(settings)
+        if explain_service is None:
+            has_store = app.state.usage_store is not None
+            app.state.explain_service = ExplainService(
+                ai=settings.ai,
+                provider=_ai_provider(settings.ai) if has_store else None,
+                store=app.state.usage_store,
+                bazi=app.state.bazi_service,
+                calendar=app.state.calendar_service,
+            )
         app.state.ready = True
         try:
             yield
         finally:
             app.state.ready = False
+            app.state.explain_service.close()
 
     docs = not settings.is_production
     app = FastAPI(
@@ -224,8 +291,11 @@ def create_app(
         app.state.bazi_service = bazi_service
     elif calendar_service is not None:
         app.state.bazi_service = build_bazi_service(calendar_service)
+    if explain_service is not None:
+        app.state.explain_service = explain_service
     install_exception_handlers(app)
     _install_bazi_error_handler(app)
+    _install_calendar_error_handler(app)
 
     async def health() -> HealthResponse:
         # `async def`: answered on the event loop even when the threadpool is busy
@@ -245,6 +315,7 @@ def create_app(
     )
     app.include_router(calendar_router)
     app.include_router(bazi_router)
+    app.include_router(build_explain_router(_read_question))
     _install_contract_openapi(app)
     return app
 

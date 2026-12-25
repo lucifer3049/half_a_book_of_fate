@@ -6,7 +6,7 @@
     "node": "24.18.1"
   },
   "scripts": {
-    "generate": "openapi-typescript ../../../specs/002-bazi-chart/contracts/openapi.json -o ../../src/api/schema.gen.ts"
+    "generate": "openapi-typescript ../../../specs/002-bazi-chart/contracts/openapi.json -o ../../src/api/schema.gen.ts && openapi-typescript ../../../specs/003-ai-explain/contracts/openapi.json -o ../../src/api/explain.gen.ts"
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0",

@@ -11,12 +11,15 @@ from datetime import datetime, timedelta
 from typing import Final
 from zoneinfo import ZoneInfo
 
-from hbof.shared.llm.profiles import ModelProfile
+from hbof.shared.llm.profiles import ModelProfile, ReviewModel
 from hbof.shared.llm.provider import LlmRequest, TokenUsage
 
 ACCOUNTING_ZONE: Final = ZoneInfo("Asia/Taipei")
 #: Tokens a provider may add around the texts of a request.
 INPUT_MARGIN_TOKENS: Final = 2_000
+
+
+type PricedModel = ModelProfile | ReviewModel
 
 
 class MonthlyBudgetReachedError(Exception):
@@ -31,7 +34,7 @@ class HourlyBudgetReachedError(Exception):
         self.retry_after_seconds = retry_after_seconds
 
 
-def max_cost_microusd(model: ModelProfile, request: LlmRequest) -> int:
+def max_cost_microusd(model: PricedModel, request: LlmRequest) -> int:
     """The most a request can cost: a token never covers less than one UTF-8 byte."""
     schema = json.dumps(request.output_schema, ensure_ascii=False)
     texts = (request.system, request.user_content, schema)
@@ -42,7 +45,7 @@ def max_cost_microusd(model: ModelProfile, request: LlmRequest) -> int:
     )
 
 
-def actual_cost_microusd(model: ModelProfile, usage: TokenUsage) -> int:
+def actual_cost_microusd(model: PricedModel, usage: TokenUsage) -> int:
     """Rounded up to a whole micro-dollar."""
     millionths = (
         usage.input_tokens * model.input_price

@@ -251,6 +251,16 @@ def test_security_headers_are_on_every_response() -> None:
         assert not location.all("add_header"), location.words
 
 
+def test_explain_requests_may_take_as_long_as_the_backend_allows() -> None:
+    # 003 contract: 150 s, above the 125 s of a report. Nested, so that the forwarded
+    # headers and the hidden duplicates above still apply.
+    (explain,) = api_location().all("location")
+    assert explain.words == ["location", "^~", "/api/v1/explain/"]
+    assert explain.value("proxy_pass") == api_location().value("proxy_pass")
+    assert explain.value("proxy_read_timeout") == "150s"
+    assert len(explain.children) == 2
+
+
 def test_api_requests_overwrite_the_forwarded_headers() -> None:
     api = api_location()
     # No URI part: the original request path reaches the backend unchanged.

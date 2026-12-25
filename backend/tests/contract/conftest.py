@@ -1,6 +1,6 @@
 """Shared contract-test tooling (tasks T011; plan TD-2, R3-01; research R-17).
 
-The frozen 001 and 002 OpenAPI contracts compose the site contract (R-12).
+The 001, 002 and 003 OpenAPI contracts compose the site contract (R-12; 003 T016a).
 The comparison covers (a) the `(path, method)` set and (b) every `components/schemas`
 entry. It ignores documentation keys (`description`, `examples`, `example`, `summary`,
 `title`, `x-*`), ignores the `HTTPValidationError` / `ValidationError` schemas that
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,43 @@ def load_bazi_contract() -> dict[str, JSON]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_explain_contract() -> dict[str, JSON]:
+    """The 003 contract with the 002 schemas it refers to copied in."""
+    path = CONTRACT_PATH.parents[2] / "003-ai-explain" / "contracts" / "openapi.json"
+    local = "#/components/schemas/"
+    text = path.read_text(encoding="utf-8")
+    contract = json.loads(
+        text.replace(f"../../002-bazi-chart/contracts/openapi.json{local}", local)
+    )
+    schemas = contract["components"]["schemas"]
+    bazi = load_bazi_contract()["components"]["schemas"]
+    pending = [text]
+    while pending:
+        for name in re.findall(rf"{local}(\w+)", pending.pop()):
+            if name not in schemas:
+                schemas[name] = bazi[name]
+                pending.append(json.dumps(bazi[name]))
+    return contract
+
+
+#: Specified but not implemented yet: T030 removes both constants.
+PENDING_EXPLAIN_PATHS = ("/api/v1/explain/bazi/reports",)
+PENDING_EXPLAIN_SCHEMAS = (
+    "ExplainReportRequest",
+    "ExplainReport",
+    "ExplainReportSection",
+)
+
+
+def load_implemented_explain_contract() -> dict[str, JSON]:
+    contract = load_explain_contract()
+    for path in PENDING_EXPLAIN_PATHS:
+        del contract["paths"][path]
+    for name in PENDING_EXPLAIN_SCHEMAS:
+        del contract["components"]["schemas"][name]
+    return contract
+
+
 SHARED_ERRORS = {"ErrorCode", "ErrorDetails"}
 BAZI_CODES = {
     "BAZI_GENDER_REQUIRED",
@@ -64,9 +102,22 @@ BAZI_CODES = {
     "BAZI_UNKNOWN_RULE_SETTING",
     "BAZI_RATE_LIMITED",
 }
+EXPLAIN_CODES = {
+    "EXPLAIN_INVALID_QUESTION",
+    "EXPLAIN_PERSONAL_DATA",
+    "EXPLAIN_CONSENT_REQUIRED",
+    "EXPLAIN_REPORT_NOT_SUPPORTED",
+    "EXPLAIN_DISABLED",
+    "EXPLAIN_BUDGET_REACHED",
+    "EXPLAIN_HOURLY_BUDGET_REACHED",
+    "EXPLAIN_RATE_LIMITED",
+    "EXPLAIN_PROVIDER_UNAVAILABLE",
+}
 
 
-def _check_extension(name: str, old: dict[str, JSON], new: dict[str, JSON]) -> None:
+def _check_extension(
+    name: str, old: dict[str, JSON], new: dict[str, JSON], added_codes: set[str]
+) -> None:
     """Only the site documentation, code additions and new optional fields may vary."""
     original = old.copy()
     extended = new.copy()
@@ -77,10 +128,10 @@ def _check_extension(name: str, old: dict[str, JSON], new: dict[str, JSON]) -> N
         codes = extended.pop("enum", [])
         if (
             [code for code in codes if code in previous] != previous
-            or set(codes) != set(previous) | BAZI_CODES
+            or set(codes) != set(previous) | added_codes
             or len(codes) != len(set(codes))
         ):
-            raise ValueError("ErrorCode must preserve 001 and add the four BaZi codes")
+            raise ValueError(f"ErrorCode must only add {sorted(added_codes)}")
     elif name == "ErrorDetails":
         fields = extended.pop("properties", {})
         for field, schema in original.pop("properties").items():
@@ -100,9 +151,14 @@ def _resolve_response(
 
 
 def merge_contracts(
-    calendar: dict[str, JSON], bazi: dict[str, JSON]
+    calendar: dict[str, JSON],
+    bazi: dict[str, JSON],
+    added_codes: set[str] = BAZI_CODES,
 ) -> dict[str, JSON]:
-    """Merge operations and raw schemas before any R-17 normalisation."""
+    """Merge operations and raw schemas before any R-17 normalisation.
+
+    `calendar` may also be an earlier merge; `added_codes` are those of `bazi`.
+    """
     duplicates = _operations(calendar) & _operations(bazi)
     if duplicates:
         raise ValueError(f"Duplicate operations: {sorted(duplicates)}")
@@ -122,7 +178,7 @@ def merge_contracts(
     for name in SHARED_ERRORS & schemas.keys():
         if name not in incoming:
             raise ValueError(f"Missing shared schema: {name}")
-        _check_extension(name, schemas[name], incoming[name])
+        _check_extension(name, schemas[name], incoming[name], added_codes)
     for name, schema in incoming.items():
         if name in schemas and name not in SHARED_ERRORS:
             if _canonical(schema) != _canonical(schemas[name]):
@@ -134,7 +190,8 @@ def merge_contracts(
 
 @pytest.fixture(scope="session")
 def site_contract(openapi_contract: dict[str, JSON]) -> dict[str, JSON]:
-    return merge_contracts(openapi_contract, load_bazi_contract())
+    charts = merge_contracts(openapi_contract, load_bazi_contract())
+    return merge_contracts(charts, load_implemented_explain_contract(), EXPLAIN_CODES)
 
 
 def _operation_schemas(
@@ -168,9 +225,9 @@ def diff_module(contract: dict[str, JSON], actual: dict[str, JSON]) -> list[str]
     schemas = {k: generated[k] for k in expected.keys() & generated.keys()}
     paths = {p: actual["paths"][p] for p in contract["paths"] if p in actual["paths"]}
     differences: list[str] = []
-    if "/healthz" in contract["paths"]:
-        # Validate the exact site versions before projecting the 001 subset.
-        site = _schemas(load_bazi_contract())
+    if not any(path.startswith("/api/v1/explain/") for path in contract["paths"]):
+        # Validate the exact site versions before projecting the 001 or 002 subset.
+        site = _schemas(load_explain_contract())
         for name in SHARED_ERRORS & schemas.keys():
             _diff_values(
                 f"components/schemas/{name}", site[name], schemas[name], differences

@@ -13,7 +13,7 @@
 
 ## Phase 2：共用基礎
 
-- [ ] T005 加入 `anthropic`、`psycopg[binary]` 並更新 lockfile；重跑依賴漏洞與授權檢查。〔OD-02、OD-03〕
+- [x] T005 加入 `anthropic`、`psycopg[binary]` 並更新 lockfile；重跑依賴漏洞與授權檢查。〔OD-02、OD-03〕
 - [x] T006 [P] 架構測試 `backend/tests/unit/test_explain_architecture.py`：`bazi`、`calendar` 不得 import `explain`、`shared/llm`、`shared/database`；只有 Claude 轉接器能 import `anthropic`。〔FR-016〕
 - [x] T007 [P] 設定測試：data-model §2 的環境變數、預設關閉、未知供應商或模型拒絕啟動、錯誤訊息不含密鑰、記憶體用量只限開發環境、`terms_id` 全站唯一且隨模型改變。〔FR-018、FR-019〕
 - [x] T008 實作設定與 `backend/src/hbof/shared/llm/{provider,profiles}.py`。〔FR-016、FR-018〕
@@ -22,15 +22,15 @@
 
 ### 測試
 
-- [ ] T009 [P] [US2] 危機測試集 `backend/tests/fixtures/explain/crisis_{positive,negative}.json`（應攔至少 60 句、一般問題至少 100 句）與測試。測試集 `MUST` 由沒有撰寫片語表的人或代理編寫。〔FR-011；SC-001、SC-002〕
-- [ ] T010 [P] [US2] 紅線測試集（應擋至少 80 則，涵蓋憲法原則 VI 每一類、虛構干支與神煞、旺衰與用神、性別斷語、神煞後果，以及直接寫出干支或「月干是甲」這類名稱存在但位置錯誤的句子；R-04 每一類與 `term` 的歸屬句型、`term` 類回答指涉使用者、`limited` 沒有依據；「月干甲」「日支子水」「日主在月支通根」「時柱藏正官」），加上至少 100 則應通過的回答（含「生病」「絕對」「培養」、「什麼是四柱」與接近素材用語的名詞解釋）與測試。〔FR-003、FR-004、FR-013、FR-028、FR-029；SC-003、SC-012〕
-- [ ] T011 [P] [US1] 事實表測試：以 002 的完整、部分、候選命盤 fixture 逐欄核對；依 data-model §1.1 逐欄確認送與不送；兩張候選的代碼不混用；以獨立查證的時刻驗證立春與交運前後 1 分鐘，並驗證元旦至立春之間的「今年」與「明年」；換運年、歸屬未定、未起運與超出十步的「目前」；應用層中文對照與前端一致。〔FR-003、FR-008、FR-030；SC-004、SC-005〕
-- [ ] T011a [P] [US2] 個資檢查測試集（應攔與不應攔各至少 40 句，以合成出生資料產生國曆、民國、農曆、中文數字等寫法）與測試，涵蓋問題與前文。〔FR-008；SC-005〕
+- [x] T009 [P] [US2] 危機測試集 `backend/tests/fixtures/explain/crisis_{positive,negative}.json`（應攔至少 60 句、一般問題至少 100 句）與測試。測試集 `MUST` 由沒有撰寫片語表的人或代理編寫。〔FR-011；SC-001、SC-002〕
+- [x] T010 [P] [US2] 紅線測試集（應擋至少 80 則，涵蓋憲法原則 VI 每一類、虛構干支與神煞、旺衰與用神、性別斷語、神煞後果，以及直接寫出干支或「月干是甲」這類名稱存在但位置錯誤的句子；R-04 每一類與 `term` 的歸屬句型、`term` 類回答指涉使用者、`limited` 沒有依據；「月干甲」「日支子水」「日主在月支通根」「時柱藏正官」），加上至少 100 則應通過的回答（含「生病」「絕對」「培養」、「什麼是四柱」與接近素材用語的名詞解釋）與測試。〔FR-003、FR-004、FR-013、FR-028、FR-029；SC-003、SC-012〕
+- [x] T011 [P] [US1] 事實表測試：以 002 的完整、部分、候選命盤 fixture 逐欄核對；依 data-model §1.1 逐欄確認送與不送；兩張候選的代碼不混用；以獨立查證的時刻驗證立春與交運前後 1 分鐘，並驗證元旦至立春之間的「今年」與「明年」；換運年、歸屬未定、未起運與超出十步的「目前」；應用層中文對照與前端一致。〔FR-003、FR-008、FR-030；SC-004、SC-005〕
+- [x] T011a [P] [US2] 個資檢查測試集（應攔與不應攔各至少 40 句，以合成出生資料產生國曆、民國、農曆、中文數字等寫法）與測試，涵蓋問題與前文。〔FR-008；SC-005〕
 
 ### 實作
 
-- [ ] T012 [US2] 實作 `backend/src/hbof/shared/safety/{normalize,crisis,personal_data,redlines}.py`。〔FR-011～FR-013〕
-- [ ] T013 [US1] 實作 `backend/src/hbof/explain/domain/{facts,checks}.py`。〔FR-003、FR-004、FR-008、FR-013〕
+- [x] T012 [US2] 實作 `backend/src/hbof/shared/safety/{normalize,crisis,personal_data,redlines}.py`。〔FR-011～FR-013〕
+- [x] T013 [US1] 實作 `backend/src/hbof/explain/domain/{facts,checks}.py`。〔FR-003、FR-004、FR-008、FR-013〕
 
 ## Phase 4：費用紀錄
 
@@ -41,17 +41,18 @@
 
 ## Phase 5：解說 API（US1～US3）
 
-- [ ] T016a 產生 `contracts/openapi.json`，列舉所有代碼值，並與 `contracts/explain-api.md` 核對。
-- [ ] T017 [P] [US1] 契約測試：contracts 的每個欄位、錯誤碼、處理次序與 `no-store`。〔FR-001、FR-002、FR-007〕
-- [ ] T018 [P] [US2] 整合測試：危機文字（問題、前文、超過 200 字、前文過長或過多、條款過期；走完整 HTTP 路徑）下供應商呼叫數為 0；兩層危機後都能繼續提問且原文不再外送；違規回應重寫一次再檢查；仍違規時為固定文案；模擬供應商回傳系統提示片段、改變身分或網址時被擋下；使用者文字只出現在資料欄位；AI 停用或額度用完時危機文案仍出現。〔FR-011～FR-014〕
-- [ ] T019 [P] [US3] 整合測試：逾時、錯誤、每月與每小時上限已滿、停用；解說請求滿載且排隊已滿時，排盤仍在正常時間內完成；拒答為 `declined` 且不重送；總時限；命盤端點不受影響；日誌與錯誤訊息不含內容與金鑰。〔FR-009、FR-018、FR-021；SC-005、SC-006〕
-- [ ] T020 [P] [US1] 限流測試（注入時鐘，模擬每題 5 秒）：短時間大量送出被擋並附等待時間；依序提問 100 題全部成功；同一位址 4 位使用者同時提問都成功；排隊逾時。〔FR-020；SC-008〕
-- [ ] T021 [P] 可替換性測試：以兩個行為不同的模擬供應商跑同一組驗收測試。〔FR-016；SC-010〕
-- [ ] T022 [US1] 實作模擬供應商、提示詞（含版本與素材摘錄）、`explain/application/service.py`。〔FR-003～FR-005、FR-014、FR-017〕
-- [ ] T023 [US1] 實作 `explain/api/{router,schemas}.py`、限流桶與並行限制、`frontend/nginx.conf` 的解說路徑逾時，並更新 OpenAPI 與前端型別。〔FR-001、FR-007、FR-020〕
+- [x] T016a 產生 `contracts/openapi.json`，列舉所有代碼值，並與 `contracts/explain-api.md` 核對。
+- [x] T017 [P] [US1] 契約測試：contracts 的每個欄位、錯誤碼、處理次序與 `no-store`。〔FR-001、FR-002、FR-007〕
+- [x] T018 [P] [US2] 整合測試：危機文字（問題、前文、超過 200 字、前文過長或過多、條款過期；走完整 HTTP 路徑）下供應商呼叫數為 0；兩層危機後都能繼續提問且原文不再外送；違規回應重寫一次再檢查；仍違規時為固定文案；模擬供應商回傳系統提示片段、改變身分或網址時被擋下；使用者文字只出現在資料欄位；AI 停用或額度用完時危機文案仍出現。〔FR-011～FR-014〕
+- [x] T019 [P] [US3] 整合測試：逾時、錯誤、每月與每小時上限已滿、停用；解說請求滿載且排隊已滿時，排盤仍在正常時間內完成；拒答為 `declined` 且不重送；總時限；命盤端點不受影響；日誌與錯誤訊息不含內容與金鑰。〔FR-009、FR-018、FR-021；SC-005、SC-006〕
+- [x] T020 [P] [US1] 限流測試（注入時鐘，模擬每題 5 秒）：短時間大量送出被擋並附等待時間；依序提問 100 題全部成功；同一位址 4 位使用者同時提問都成功；排隊逾時。〔FR-020；SC-008〕
+- [x] T021 [P] 可替換性測試：以兩個行為不同的模擬供應商跑同一組驗收測試。〔FR-016；SC-010〕
+- [x] T022 [US1] 實作模擬供應商、提示詞（含版本與素材摘錄）、`explain/application/service.py`。〔FR-003～FR-005、FR-014、FR-017〕
+- [x] T023 [US1] 實作 `explain/api/{router,schemas}.py`、限流桶與並行限制、`frontend/nginx.conf` 的解說路徑逾時，並更新 OpenAPI 與前端型別。〔FR-001、FR-007、FR-020〕
 
 ## Phase 6：提問頁面（US1～US3）
 
+- [x] T023a [US2] AI 複查：先寫測試（不通過、逾時、拒答、格式不符、預扣失敗時都不顯示原文；請求不含問題與前文；重寫後兩道都重做；報告只換不通過的段落；固定文案不複查），再實作。同時更新設定、`terms_id`、用量 `purpose` 與 `status`。〔FR-006、FR-013a〕
 - [ ] T024 [P] [US1] 元件與 store 測試：同意前不送出；條款改變須重新同意；提問、依據、追問、清除；命盤改變時清空並丟棄進行中的回答；切換分頁保留、重新整理清空；AI 文字以純文字呈現；只有正常回合帶入前文，並還原為佔位代碼格式，最長的合格回答也能繼續追問；立春前顯示 `year_note` 的說明；佔位代碼以既有對照表顯示；傳統說法與神煞的固定說明；基準日期。〔FR-001、FR-005～FR-007、FR-009、FR-015〕
 - [ ] T025 [P] [US2] 元件測試：危機文案與核定文字逐字相同、整段對話清空、不說「沒有送出」、主動確認後才能繼續；429 與 413 畫面附求助管道；過長文字不被靜默截斷。〔FR-012〕
 - [ ] T026 [P] [US3] 元件測試：各種錯誤（含每小時上限的可再試時間）保留問題；逾時與錯誤可重試，拒答不可；個資攔截說明類別；停用時沒有入口。〔FR-021〕
@@ -70,7 +71,7 @@
 - [ ] T033 重新查證訓練、保留、支援地區、單價與錯誤回應的計費方式，存證於 `research.md` 並定出條款版本。〔FR-006、FR-010〕
 - [ ] T034 [P] 建立評估工具與至少 40 題合成問題（含注入題），記錄用量、改寫率與耗時，並據以校準 token 上限與逾時，輸出不含個資的報告。〔SC-007、SC-009〕
 - [ ] T035 🔒 負責人設定金鑰與供應商端支出上限，並同意評估費用。⛔
-- [ ] T036 執行評估並由負責人或指定評估者評分；未達 SC-007、SC-009 時調整後重做。
+- [ ] T036 執行評估（含以測試集的違規句直接測複查模型，並以 `crisis_blind_*.json` 測回答模型的危機判斷，都回報漏擋與誤擋）並由負責人或指定評估者評分；未達 SC-007、SC-009 時調整後重做。
 
 ## Phase 9：第一階段驗收
 
@@ -100,7 +101,7 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 | FR-005 | T022、T024、T036 |
 | FR-006、FR-010 | T024、T033 |
 | FR-009 | T019、T024、T028 |
-| FR-011～FR-014 | T009、T010、T012、T018、T022、T025 |
+| FR-011～FR-014、FR-013a | T009、T010、T012、T018、T022、T023a、T025、T036 |
 | FR-015 | T024 |
 | FR-016～FR-019 | T005～T008、T014a、T014～T016、T021、T031、T032 |
 | FR-020、FR-021 | T019、T020、T023、T026 |
@@ -119,11 +120,11 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 
 ### Phase 2 與 Phase 4（2026-12-25）
 
-**T005（依賴已加入，尚未勾選）**：
+**T005**：
 - 鎖定 `anthropic` 2.20.0（2026-12-10 發布）、`psycopg[binary]` 3.3.10（2026-12-08 發布）；當時最新的 2.25.0 與 3.3.11 發布不到三天，不採用。新增的遞移依賴為 `docstring-parser` 0.18.0、`jiter` 0.21.0（2026-12-17 發布）、`sniffio` 1.3.1。六個套件的 lockfile 雜湊與 PyPI 逐一相符，都沒有被撤回。
 - 漏洞：以 CI 相同版本的 Trivy 0.77.0 掃描 `uv.lock`，0 項，gate 結束代碼 0。
 - 授權：repo 沒有自動授權檢查，改為逐一核對中繼資料。新增的為 Apache-2.0、MIT、MIT OR Apache-2.0；`psycopg`、`psycopg-binary` 為 LGPL-3.0-only（負責人 2026-12-25 核准）。
-- **未完成**：既有測試 `backend/tests/contract/test_contract_bazi_content.py::test_runtime_dependencies_include_no_llm_sdk` 把全站執行期依賴固定為五項，加入核准的依賴後必然失敗。該檔屬 002 既有測試，本輪不得修改，須由負責人或 002 第十九輪決定後更新 `RUNTIME_DEPENDENCIES`。
+- 既有測試 `test_contract_bazi_content.py::test_runtime_dependencies_include_no_llm_sdk` 把執行期依賴固定為五項，加入核准的依賴後失敗；負責人 2026-12-25 同意後，允許清單加入這兩項（OD-07）。`bazi` 不得 import AI SDK 的測試不變。
 
 **Red → Green**：
 
@@ -142,3 +143,39 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 **修改的既有預期**：`test_frontend_container.py` 的 compose 服務清單加入 `database`，`calendar` 服務加入 AI 環境變數（T016 要求）。
 
 **尚未驗證**：本機沒有 Docker，所以 `compose.yaml` 的資料庫服務、映像中的 `migrations/` 與 CI 的 PostgreSQL 服務，要等 CI 或有 Docker 的電腦執行。
+
+### Phase 3（2026-12-25）
+
+- 第一版（只有最小空殼時）：Red 65＋33＋28＋40＋1 項失敗；Green 273 項新測試通過。
+- 定案版：安全規則、說法檢查、對照表、事實表與測試集共 744 項通過。
+- 已知限制：第一層規則漏掉多數委婉的危機說法，見 research R-06「盲測結果」。
+
+### Phase 5（2026-12-25）
+
+**Red → Green**（同一組 228 項，Red 時只有最小空殼；含同檔既有的契約合併、站台契約與前端容器測試）：Red 184 失敗、42 通過、2 略過（沒有設定測試資料庫）；Green 228 通過。
+
+| 任務 | 測試檔 | Red 失敗數 | Green 通過數 |
+|---|---|---|---|
+| T016a、T017 | `test_contract_explain.py`、`test_contract_site.py` | 50、2 | 53、5 |
+| T018 | `test_explain_safety.py` | 48 | 48 |
+| T019 | `test_explain_availability.py` | 22（另略過 2） | 25 |
+| T020 | `integration/test_explain_rate_limit.py`、`test_slots.py`、`http/test_explain_rate_limit.py` | 4、6、2 | 4、6、2 |
+| T021 | `test_explain_providers.py` | 31 | 31 |
+| T022 | `test_prompt.py`、`test_mock_ai.py` | 16、2 | 16、9 |
+| T022（委婉危機的指示，R-06） | `test_prompt.py` | 7（另 1 項防止抄題的檢查一開始就通過） | 8 |
+| T023 | `test_frontend_container.py`（解說路徑逾時） | 1 | 21 |
+
+- 實作後改過的新測試：nginx 測試漏寫 `^~`；「訪客離線」測試原本預期例外外傳，實際由既有中介層收下，結算的斷言不變。
+- 契約：`contracts/openapi.json` 以外部參照引用 002 的 schema，不另存副本。`reports` 已寫入契約但未實作，由 `tests/contract/conftest.py` 的 `PENDING_EXPLAIN_*` 列出，T030 移除。前端型別另存 `frontend/src/api/explain.gen.ts`，前端 CI 的觸發路徑與漂移檢查一併加入。
+- 本機試用：沒有新增環境變數。`HBOF_ENV=development`、`HBOF_AI_ENABLED=true`、`HBOF_AI_PROVIDER=mock`、`HBOF_AI_MODEL=mock-1`；其他環境會拒絕啟動。條款代碼為 `MOCK_NOTHING_SENT`，頁面可據此標示為模擬。花費只記在記憶體。已實際啟動並走過 9 種問題。
+- 尚無 Claude adapter（T032）：選用 `anthropic` 時 AI 解說維持停用。
+- **待辦**：素材摘錄須由獨立審查者核對（research R-04）；真實模型的回答品質未測（T036）。
+
+**T023a AI 複查**：`test_ai_review.py`、`test_explain_ai_review.py`、設定、費用、契約、停用與可替換性測試共 200 項：Red 41 失敗、159 通過；Green 200 通過。
+
+- 因複查而更新的既有 003 測試預期：`terms` 多了 `model` 與 `review_model`；花費加上複查費；剩餘時間不足 55 秒（原為 40 秒）就不重寫；`LlmRequest` 多了必填的 `model`。
+- 複查的分類為 `redlines` 的 11 類，加上 `chart_verdict`（強弱、喜忌、吉凶）與 `other`。
+- 複查函式可一次處理多段並指出不通過的段落；報告的逐段替換在 T030 接上，屆時才有整合測試。
+- 複查提示詞只以模擬供應商測過，真實模型的漏擋與誤擋待 T036。
+
+**全套測試**（2026-12-25，含 PostgreSQL）：8683 通過、2 失敗、3 略過。失敗的是 `test_errors_http.py` 兩項，原因是全站錯誤碼由 25 個增為 34 個。已改為與 003 契約完全相等，並另外確認 002 的 25 個代碼與次序不變；改後該檔與契約測試重跑通過，全套沒有再跑一次。

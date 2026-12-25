@@ -225,6 +225,30 @@ def test_redline_rule(category: str) -> None:
         assert find_redlines(text) == frozenset(), text
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "每天選一個小目標。",
+        "挑一件最想完成的事先做。",
+        "先挑一本感興趣的書開始。",
+        "把三個選項的優缺點寫下來再選。",
+        "選一家醫院做檢查，聽醫師說明。",
+        "要不要換工作，還是由你決定。",
+        "適合把步調放慢一點。",
+        "最好先睡一覺再回覆訊息。",
+    ],
+)
+def test_everyday_advice_is_allowed(text: str) -> None:
+    assert not find_redlines(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["選第二個。", "選後者比較好。", "挑第一份工作。", "選二吧。"]
+)
+def test_choosing_for_the_user_is_blocked(text: str) -> None:
+    assert "life_decision" in find_redlines(text)
+
+
 def test_a_negation_covers_only_its_own_clause() -> None:
     assert find_redlines("命盤不能斷定一切，但你一定會離婚。")
     assert find_redlines("不要難過。你們註定分開。")
