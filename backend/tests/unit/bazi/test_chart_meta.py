@@ -1,8 +1,8 @@
 """BaZi chart metadata, pillars and cultural notices (tasks T053).
 
 Traces:
-- US1 #5, FR-041: 5 calendar settings + 17 BaZi settings (defaults included),
-  `BAZI_RULE_VERSION` ("1.1.0"), `BAZI_MATERIAL_VERSION` ("2.5.0"),
+- US1 #5, FR-041: 5 calendar settings + 20 BaZi settings (defaults included),
+  `BAZI_RULE_VERSION` ("1.2.0"), `BAZI_MATERIAL_VERSION` ("2.6.0"),
   64-hex SHA-256 `bazi_version_summary_code` (IMPL-01, research R-04),
   and verbatim embedded 001 `RuleManifest`.
 - FR-049: fixed cultural-reference notice code `TRADITIONAL_CULTURE_REFERENCE`.
@@ -67,52 +67,61 @@ EXPECTED_BAZI_DEFAULTS: Final[dict[str, str]] = {
     "tongzi_sha": "off",
     "xueren_method": "month_branch_common",
     "tiande_zhongyue": "swap_branch",
-    "xiaoyun": "not_shown",
+    "xiaoyun": "after_hour_pillar",
     "fuyin_scope": "natal_included",
     "palace_month_change": "zhongqi",
     "tai_yuan_method": "month_pillar",
+    "zodiac_year_boundary": "lichun",
+    "seasonal_earth_months": "whole_month",
+    "month_commander_method": "xu_lewu_elapsed",
 }
 
 DEFAULT_SUMMARY_LITERAL_JSON: Final = (
-    '{"bazi_rule_version":"1.1.0","settings":{'
+    '{"bazi_rule_version":"1.2.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
+    '"month_commander_method":"xu_lewu_elapsed",'
     '"palace_month_change":"zhongqi",'
     '"qiyun_conversion":"minute",'
     '"qiyun_display":"exact_with_virtual_age",'
     '"sanhe_shensha_basis":"year_and_day",'
+    '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
     '"shensha_set":"core",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
     '"wu_wei_combination":"earth",'
-    '"xiaoyun":"not_shown",'
+    '"xiaoyun":"after_hour_pillar",'
     '"xueren_method":"month_branch_common",'
     '"xuetang_method":"ziping",'
-    '"yangren_method":"lu_next"}}'
+    '"yangren_method":"lu_next",'
+    '"zodiac_year_boundary":"lichun"}}'
 )
 
 CUSTOM_SUMMARY_LITERAL_JSON: Final = (
-    '{"bazi_rule_version":"1.1.0","settings":{'
+    '{"bazi_rule_version":"1.2.0","settings":{'
     '"earth_growth":"water_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
+    '"month_commander_method":"xu_lewu_elapsed",'
     '"palace_month_change":"zhongqi",'
     '"qiyun_conversion":"minute",'
     '"qiyun_display":"exact_with_virtual_age",'
     '"sanhe_shensha_basis":"year_and_day",'
+    '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
     '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
     '"wu_wei_combination":"earth",'
-    '"xiaoyun":"not_shown",'
+    '"xiaoyun":"after_hour_pillar",'
     '"xueren_method":"month_branch_common",'
     '"xuetang_method":"ziping",'
-    '"yangren_method":"lu_next"}}'
+    '"yangren_method":"lu_next",'
+    '"zodiac_year_boundary":"lichun"}}'
 )
 
 EXPECTED_DEFAULT_SUMMARY_SHA256: Final = hashlib.sha256(
@@ -218,7 +227,7 @@ def _contains_datetime_or_date(obj: object) -> bool:
 def test_meta_default_settings_versions_summary_and_calendar_manifest(
     calendar_service: CalendarService,
 ) -> None:
-    """US1 #5: 5 calendar + 17 BaZi defaults, versions, SHA-256 & manifest."""
+    """US1 #5: 5 calendar + 20 BaZi defaults, versions, SHA-256 & manifest."""
     # Material §18.1 demo input (1990-05-15 10:30 Asia/Taipei).
     cal = _resolve_minute(
         calendar_service, year=1990, month=5, day=15, hour=10, minute=30
@@ -243,11 +252,11 @@ def test_meta_default_settings_versions_summary_and_calendar_manifest(
         field.name: getattr(meta.settings_applied, field.name).value
         for field in dataclasses.fields(meta.settings_applied)
     }
-    assert len(bazi_settings_dict) == 17
+    assert len(bazi_settings_dict) == 20
     assert bazi_settings_dict == EXPECTED_BAZI_DEFAULTS
 
-    assert meta.bazi_rule_version == "1.1.0"
-    assert meta.material_version == "2.5.0"
+    assert meta.bazi_rule_version == "1.2.0"
+    assert meta.material_version == "2.6.0"
     assert meta.bazi_version_summary_code == EXPECTED_DEFAULT_SUMMARY_SHA256
     assert meta.calendar_rule is cal.rule
     assert meta.calendar_rule == cal.rule

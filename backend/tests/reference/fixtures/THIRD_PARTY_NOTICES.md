@@ -9,7 +9,7 @@
 | source_id | 來源 | 使用的 fixture | 授權 |
 |---|---|---|---|
 | `dotnet` | dotnet/runtime `ChineseLunisolarCalendar.s_yinfo`（釘選 commit，見 provenance） | `lunar_month_starts_dotnet.csv` | MIT |
-| `shouxing` | 寿星万年历（许剑伟）經 `lunar_python`（6tail） | `solar_terms.csv`、`lunar_month_starts_shouxing.csv`、`sexagenary_cases.csv`、`bazi_cases_shouxing.csv`、`bazi_auxiliary_shouxing.csv`、`zhongqi_1996_guyu_shouxing.csv` | `lunar_python`：MIT；上游寿星無明確授權 |
+| `shouxing` | 寿星万年历（许剑伟）經 `lunar_python`（6tail） | `solar_terms.csv`、`lunar_month_starts_shouxing.csv`、`sexagenary_cases.csv`、`bazi_cases_shouxing.csv`、`bazi_auxiliary_shouxing.csv`、`zhongqi_1996_guyu_shouxing.csv`、`zhongqi_1988_guyu_shouxing.csv`、`bazi_xiaoyun_lunar_python.csv` | `lunar_python`：MIT；上游寿星無明確授權 |
 | `pyephem` | PyEphem（`ephem`；libastro） | `solar_terms_pyephem.csv`、`equation_of_time.csv` | MIT |
 | `usno` | U.S. Naval Observatory Astronomical Applications API `/api/seasons` | `solar_terms_usno.csv` | 美國聯邦政府網站，無授權聲明（見下） |
 | `cwa` | 交通部中央氣象署「日曆資料」（data.gov.tw 資料集 157677） | `cwa_solar_terms_2026_2028.csv`、`cwa_lunar_2022_2050.csv` | 政府資料開放授權條款第 1 版（顯名） |
@@ -55,6 +55,7 @@ SOFTWARE.
 - Sexagenary pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 - BaZi pillars, derived fields and Dayun sequences computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 - BaZi auxiliary pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
+- BaZi yearly 小運 pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.
 
 ```text
 MIT License

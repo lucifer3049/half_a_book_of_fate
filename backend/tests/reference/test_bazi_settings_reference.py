@@ -387,6 +387,7 @@ def test_us7_9_only_year_derived_sections_change(service: BaziService) -> None:
         "five_element_distribution",
         "dayun",
         "liunian",
+        "xiaoyun",
     }
     assert not chart_keys & {
         "data_quality_grade",
@@ -394,6 +395,11 @@ def test_us7_9_only_year_derived_sections_change(service: BaziService) -> None:
         "partial_basis",
         "day_master",
         "undetermined_fields",
+        # 生肖一律以立春換年，不隨採用的年界改變（FR-079）。
+        "zodiac_branch",
+        "sun_signs",
+        "seasonal_states",
+        "month_commander",
     }
     for position in ("month", "day", "hour"):
         before = default["chart"]["pillars"][position]

@@ -2,7 +2,7 @@
 
 FR-040, FR-041, FR-050; SC-008; US7 #8; research R-05; data-model §1.18.
 
-- Values this feature does not support (Xiaoyun shown, Liunian-only Fuyin scope, the
+- Values this feature does not support (Xiaoyun hidden, Liunian-only Fuyin scope, the
   branch-only Xuetang variant, the "day stem's Linguan branch" Ciguan derivation)
   answer 422 `BAZI_UNKNOWN_RULE_SETTING`: no fallback to the default, no chart.
 - `calendar_settings` errors keep the 001 code and details (FR-004).
@@ -33,7 +33,7 @@ from tests.contract.conftest import validate_response_body
 CHART_PATH: Final = "/api/v1/bazi/chart"
 INPUT_ECHOES: Final = ("1990-05-15", "10:30", "Asia/Taipei")
 
-# data-model §1.18: 13 switchable settings (default first) and 4 fixed ones.
+# data-model §1.18: 13 switchable settings (default first) and 7 fixed ones.
 ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "earth_growth": ["fire_earth", "water_earth"],
     "yangren_method": ["lu_next", "diwang", "yang_stem_only"],
@@ -48,10 +48,13 @@ ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "tongzi_sha": ["off", "on"],
     "xueren_method": ["month_branch_common", "year_branch_xingxue"],
     "tiande_zhongyue": ["swap_branch", "not_taken"],
-    "xiaoyun": ["not_shown"],
+    "xiaoyun": ["after_hour_pillar"],
     "fuyin_scope": ["natal_included"],
     "palace_month_change": ["zhongqi"],
     "tai_yuan_method": ["month_pillar"],
+    "zodiac_year_boundary": ["lichun"],
+    "seasonal_earth_months": ["whole_month"],
+    "month_commander_method": ["xu_lewu_elapsed"],
 }
 DEFAULTS: Final = {name: values[0] for name, values in ALLOWED_VALUES.items()}
 UNKNOWN_DETAILS: Final = {
@@ -116,6 +119,28 @@ def _assert_error(
     ("name", "value", "details"),
     [
         pytest.param("xiaoyun", "shown", _details("xiaoyun"), id="xiaoyun-shown"),
+        # The only value before round 18 (python-interface §9).
+        pytest.param(
+            "xiaoyun", "not_shown", _details("xiaoyun"), id="xiaoyun-not-shown"
+        ),
+        pytest.param(
+            "zodiac_year_boundary",
+            "lunar_new_year",
+            _details("zodiac_year_boundary"),
+            id="zodiac-by-lunar-new-year",
+        ),
+        pytest.param(
+            "seasonal_earth_months",
+            "last_18_days",
+            _details("seasonal_earth_months"),
+            id="earth-in-the-last-18-days",
+        ),
+        pytest.param(
+            "month_commander_method",
+            "sanming",
+            _details("month_commander_method"),
+            id="commander-by-sanming",
+        ),
         pytest.param(
             "fuyin_scope",
             "xingyun_only",

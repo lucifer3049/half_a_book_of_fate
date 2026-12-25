@@ -35,7 +35,7 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.5.0"
+BAZI_MATERIAL_VERSION: Final = "2.6.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 
@@ -1491,6 +1491,7 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
         provenance=_spec(
             "User Story 5 Acceptance Scenario #1（素材 li-fa-he-xin.md §8.1 阿哲）"
         ),
+        expected_null_sections=("xiaoyun",),
     ),
     # 年月柱抄自 spec，以立春 08:27Z（csv:1650）為界。日柱：相隔 12,318 天，餘 18，
     # 16＋18＝34，戊戌。
@@ -1506,6 +1507,7 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
         ),
         expected_partial_basis=("WITHOUT_HOUR_PILLAR",),
         provenance=_spec("User Story 5 Acceptance Scenario #2"),
+        expected_null_sections=("xiaoyun",),
     ),
     # 清明 18:37Z（csv:1243）是紐約夏令時間 14:37，在當日之內。年柱：1993－4＝1,989，
     # 餘 9，癸酉。月柱：癸年寅月起甲寅，卯月乙卯、辰月丙辰。日柱：距 1949-10-01（甲子）
@@ -1527,6 +1529,7 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
             section="合成輸入（CODE-001）；User Story 5 Acceptance Scenario #2",
             version=BAZI_SPEC_VERSION,
         ),
+        expected_null_sections=("xiaoyun",),
     ),
     # 年柱：1979－4＝1,975，餘 55，己未（立春已過，csv:1049）。月柱：立秋與白露之間
     # （csv:1055、1056）為申月，己年寅月起丙寅，申月壬申。日柱：臺灣夏令時間 +09:00，
@@ -1551,6 +1554,7 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
             "day_master_roots",
             "ten_god_counts",
             "geju",
+            "xiaoyun",
         ),
         calendar_settings=(("late_zi_day", "no_advance"),),
     ),
@@ -1587,6 +1591,7 @@ BAZI_UI_INCOMPLETE_CASES: Final[tuple[BaziUiIncompleteCase, ...]] = (
             "geju",
             "dayun",
             "liunian",
+            "xiaoyun",
         ),
         calendar_settings=(
             ("late_zi_day", "no_advance"),

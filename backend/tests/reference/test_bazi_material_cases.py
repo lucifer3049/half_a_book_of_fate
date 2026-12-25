@@ -892,7 +892,17 @@ QIYUN: Final = (
 TAI_YUAN: Final = "/auxiliary_pillars/tai_yuan"
 TAI_XI: Final = "/auxiliary_pillars/tai_xi"
 PALACES: Final = "/auxiliary_pillars/palaces"
-E1: Final = ("/pillars/month", *STRUCTURE, *QIYUN, "/liunian", TAI_YUAN)
+# 第十八輪（§2.26.4）：排在既有 pointer 之後。
+SEASONAL: Final = ("/seasonal_states", "/month_commander", "/xiaoyun")
+IN_WINDOW: Final = ("/sun_signs", "/month_commander", "/xiaoyun")
+E1: Final = (
+    "/pillars/month",
+    *STRUCTURE,
+    *QIYUN,
+    "/liunian",
+    TAI_YUAN,
+    *SEASONAL,
+)
 E2: Final = (
     "/pillars/year",
     "/pillars/month",
@@ -904,8 +914,10 @@ E2: Final = (
     "/liunian",
     TAI_YUAN,
     PALACES,
+    "/zodiac_branch",
+    *SEASONAL,
 )
-E3: Final = (*E1, PALACES)
+E3: Final = (*E1[: -len(SEASONAL)], PALACES, "/zodiac_branch", *SEASONAL)
 # 時柱為 null：等級 C、D 不列時柱；等級 B 的窗口可能改變時柱，所以照列 `/pillars/hour`。
 E16: Final = (
     *by_day("year"),
@@ -916,6 +928,7 @@ E16: Final = (
     *QIYUN,
     "/liunian",
     TAI_XI,
+    *IN_WINDOW,
 )
 E17: Final = (
     *by_day("year"),
@@ -928,6 +941,7 @@ E17: Final = (
     "/liunian",
     TAI_XI,
     PALACES,
+    *IN_WINDOW,
 )
 E21: Final = (
     "/pillars/year",
@@ -937,6 +951,7 @@ E21: Final = (
     *DIRECTION,
     *QIYUN,
     "/liunian",
+    "/xiaoyun",
 )
 # BF-29：E16 改為農曆年界，再加年柱的依賴；`/pillars/year` 涵蓋該柱的子路徑。
 NO_YEAR_PILLARS: Final = (
@@ -947,8 +962,15 @@ NO_YEAR_PILLARS: Final = (
     "/day_master",
     *STRUCTURE,
 )
-BF29_NO_DAYUN: Final = (*NO_YEAR_PILLARS, "/liunian", TAI_XI)
-BF29_WITH_DAYUN: Final = (*NO_YEAR_PILLARS, *DIRECTION, *QIYUN, "/liunian", TAI_XI)
+BF29_NO_DAYUN: Final = (*NO_YEAR_PILLARS, "/liunian", TAI_XI, *IN_WINDOW)
+BF29_WITH_DAYUN: Final = (
+    *NO_YEAR_PILLARS,
+    *DIRECTION,
+    *QIYUN,
+    "/liunian",
+    TAI_XI,
+    *IN_WINDOW,
+)
 
 DST: Final = "DST_IN_EFFECT"
 NEAR_JIE: Final = "NEAR_JIE_TRANSITION"
@@ -972,7 +994,7 @@ BF27: Final = {
 
 def test_extension_literals_have_the_documented_counts() -> None:
     """自檢：人工清單的項數與 data-model §2.26.9 的 n 欄、tasks T138 相同。"""
-    assert [len(e) for e in (E1, E2, E3, E16, E17, E21)] == [15, 21, 16, 26, 28, 18]
+    assert [len(e) for e in (E1, E2, E3, E16, E17, E21)] == [18, 25, 20, 29, 31, 19]
 
 
 @pytest.mark.parametrize(

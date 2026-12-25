@@ -1,6 +1,6 @@
 """Export the BaZi UI fixtures for the frontend component tests (R-18).
 
-Tasks T110, T145, T159 and T206.
+Tasks T110, T145, T159, T206 and T268.
 
 Each scenario is charted by the real `BaziService` (the same `BaziChartRequest`
 conversion and `serialize_bazi_chart_result` serializer as the HTTP endpoint) and
@@ -10,7 +10,8 @@ the committed files to match byte for byte.
 
 Inputs are material or synthetic cases only (FR-052, constitution VII); each scenario
 names the literal case it copies (in `backend/tests/reference/bazi_material_cases.py`,
-or in the drift test for T206), and the drift test checks the copy field by field.
+or in the drift test for T206 and T268), and the drift test checks the copy field by
+field.
 
 Output format is deterministic and matches what Prettier (frontend `.prettierrc`:
 `printWidth` 100, two-space indent) leaves unchanged, so `pnpm format:check` passes
@@ -305,6 +306,18 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
         "bazi-fr058-absent-ten-gods.json",
         "fr-058-absent-ten-gods",
         _taichung_body((2002, 3, 22), _minute(15, 30)),
+    ),
+    # Spec US10 #6: 穀雨 falls inside the hour branch 寅, so there are two sun signs.
+    Scenario(
+        "bazi-us10-6-zhongqi-in-window.json",
+        "spec-us10-6-zhongqi-in-window",
+        _taichung_body((1988, 4, 20), {"precision": "shichen", "branch": 2}),
+    ),
+    # Spec US10 #6: the month commander changes inside the hour branch 亥.
+    Scenario(
+        "bazi-us10-6-commander-in-window.json",
+        "spec-us10-6-commander-in-window",
+        _taichung_body((1988, 4, 13), {"precision": "shichen", "branch": 11}),
     ),
 )
 

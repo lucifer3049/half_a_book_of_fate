@@ -31,7 +31,7 @@ from hbof.calendar import (
     MinuteTime,
 )
 
-# FR-040 literal defaults (13 switchable + 4 fixed = 17 keys).
+# FR-040 literal defaults (13 switchable + 7 fixed = 20 keys).
 FR040_DEFAULTS: dict[str, str] = {
     "earth_growth": "fire_earth",
     "yangren_method": "lu_next",
@@ -46,10 +46,13 @@ FR040_DEFAULTS: dict[str, str] = {
     "tongzi_sha": "off",
     "xueren_method": "month_branch_common",
     "tiande_zhongyue": "swap_branch",
-    "xiaoyun": "not_shown",
+    "xiaoyun": "after_hour_pillar",
     "fuyin_scope": "natal_included",
     "palace_month_change": "zhongqi",
     "tai_yuan_method": "month_pillar",
+    "zodiac_year_boundary": "lichun",
+    "seasonal_earth_months": "whole_month",
+    "month_commander_method": "xu_lewu_elapsed",
 }
 
 EXPECTED_ALLOWED_NAMES = tuple(sorted(FR040_DEFAULTS))
@@ -65,19 +68,19 @@ FR003_CALENDAR_DEFAULTS: dict[str, str] = {
 CANARY_KEY = "zz_canary_setting_9f1e"
 
 
-# --- 17 settings & defaults ----------------------------------------------------------
+# --- 20 settings & defaults ----------------------------------------------------------
 
 
-def test_default_settings_has_exact_seventeen_fr040_values() -> None:
+def test_default_settings_has_exact_twenty_fr040_values() -> None:
     defaults = default_bazi_settings()
     assert isinstance(defaults, BaziRuleSettings)
     fields = dataclasses.fields(defaults)
-    assert len(fields) == 17
+    assert len(fields) == 20
     as_dict = {field.name: getattr(defaults, field.name).value for field in fields}
     assert as_dict == FR040_DEFAULTS
 
 
-def test_resolve_none_and_empty_and_nulls_return_complete_seventeen_defaults() -> None:
+def test_resolve_none_and_empty_and_nulls_return_complete_twenty_defaults() -> None:
     expected = default_bazi_settings()
     assert resolve_bazi_settings(None) == expected
     assert resolve_bazi_settings({}) == expected
@@ -90,7 +93,7 @@ def test_resolve_partial_override_keeps_other_defaults() -> None:
             "earth_growth": "water_earth",
             "shensha_set": "extended",
             "tongzi_sha": "on",
-            "xiaoyun": "not_shown",
+            "xiaoyun": "after_hour_pillar",
             "fuyin_scope": "natal_included",
         }
     )
@@ -98,11 +101,11 @@ def test_resolve_partial_override_keeps_other_defaults() -> None:
         field.name: getattr(resolved, field.name).value
         for field in dataclasses.fields(resolved)
     }
-    assert len(as_dict) == 17
+    assert len(as_dict) == 20
     assert as_dict["earth_growth"] == "water_earth"
     assert as_dict["shensha_set"] == "extended"
     assert as_dict["tongzi_sha"] == "on"
-    assert as_dict["xiaoyun"] == "not_shown"
+    assert as_dict["xiaoyun"] == "after_hour_pillar"
     assert as_dict["fuyin_scope"] == "natal_included"
     assert as_dict["yangren_method"] == "lu_next"
 
@@ -174,7 +177,11 @@ def test_validate_gender_invalid_string_raises_invalid(raw: str) -> None:
 @pytest.mark.parametrize(
     ("key", "bad_value", "allowed"),
     [
-        ("xiaoyun", "show", ("not_shown",)),
+        ("xiaoyun", "show", ("after_hour_pillar",)),
+        ("xiaoyun", "not_shown", ("after_hour_pillar",)),
+        ("zodiac_year_boundary", "lunar_new_year", ("lichun",)),
+        ("seasonal_earth_months", "last_18_days", ("whole_month",)),
+        ("month_commander_method", "sanming", ("xu_lewu_elapsed",)),
         ("fuyin_scope", "yun_only", ("natal_included",)),
         ("palace_month_change", "jie", ("zhongqi",)),
         ("tai_yuan_method", "days_before_birth", ("month_pillar",)),

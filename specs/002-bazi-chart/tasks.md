@@ -2654,8 +2654,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 準備
 
-- [ ] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 20 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{content,errors,settings}.py`、`backend/tests/integration/test_bazi_ui_fixtures_drift.py`（`EXPECTED_SCENARIOS` 與兩份新 fixture 的手寫案例）、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts`、`DayunTimeline.spec.ts`（斷言不含「小運」）與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
-- [ ] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
+- [x] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 20 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{content,errors,settings}.py`、`backend/tests/integration/test_bazi_ui_fixtures_drift.py`（`EXPECTED_SCENARIOS` 與兩份新 fixture 的手寫案例）、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts`、`DayunTimeline.spec.ts`（斷言不含「小運」）與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
+- [x] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
   - 工具不得 import `hbof`；固定種子；兩個性別、順逆行、跨癸亥與甲子都要有；排除晚子時；選例規則在比對前寫定，剔除數寫入 provenance。
   - 另以 `build_bazi_auxiliary_shouxing.py` 比照 1996 年的做法，加上 1988 年穀雨的交接時刻與 provenance（案例 Q7 用；`solar_terms.csv` 沒有這一筆）。修改工具會使它既有 fixture 的腳本雜湊過期，所以要重跑工具並更新 provenance；既有 CSV 內容不得改變。
   - 〔SC-027；R-35〕
@@ -2664,33 +2664,33 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 先建立不做事的型別與欄位樁，Red 必須是斷言失敗，不得是 `ImportError`。
 
-- [ ] T258 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_seasonal.py`：
+- [x] T258 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_seasonal.py`：
   - 旺相休囚死 12 × 5、司令 12 個月的天干與日數：由素材 §2.3、§14.2 人工抄成字面量，不由程式推出；日數各合計 30；申月第一段為戊、己。
   - 司令界線：經過時間為累計日數減一秒、恰好、加一秒；滿 30 日與 31 日仍為最後一段；`elapsed_days` 向下取整。
   - 自坐：六十甲子 × 兩種土的長生，由素材 §9 人工抄成字面量；日柱的自坐等於日柱的長生。
   - 〔FR-080、FR-081；SC-027〕
-- [ ] T259 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_xiaoyun.py`：醉醒子甲子時例；順、逆行各一；跨癸亥與甲子各一；虛歲由 1 起連續；1988-01-10 不列 1987 年；交運只知範圍時列到最晚一年，並找一個範圍跨西元年的合成案例；恰在元旦交運不列該年。〔FR-082；US10 #1、#2、#9〕
-- [ ] T260 [P] [US10] 撰寫 `backend/tests/reference/test_bazi_content_reference.py`，時刻取自 `solar_terms.csv`，前後各一分鐘（捨入模糊者用 `T_low`、`T_high` 外側）：
+- [x] T259 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_xiaoyun.py`：醉醒子甲子時例；順、逆行各一；跨癸亥與甲子各一；虛歲由 1 起連續；1988-01-10 不列 1987 年；交運只知範圍時列到最晚一年，並找一個範圍跨西元年的合成案例；恰在元旦交運不列該年。〔FR-082；US10 #1、#2、#9〕
+- [x] T260 [P] [US10] 撰寫 `backend/tests/reference/test_bazi_content_reference.py`，時刻取自 `solar_terms.csv`，前後各一分鐘（捨入模糊者用 `T_low`、`T_high` 外側）：
   - 立春 ≥10 年：生肖改變；早於、晚於正月初一各至少一例；兩種年界結果相同。
   - 12 個中氣：星座改變；同一月日在不同年份得到不同星座至少一例。
   - 12 個月的每一段司令界線（節時刻加整日數）；界線到下一個「節」之間已滿 30 日至少 3 例。
   - 素材案例 Q1～Q8，字面量；T257 的 ≥200 組小運 100% 一致。
   - 〔SC-027、SC-028；US10 #1～#4〕
-- [ ] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因、`upstream_code`（等級 B 與 C、D 不同）與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
-- [ ] T262 [P] [US10] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 46 項與次序；E1～E21 依 data-model §2.26.9 的新項數；以字面量寫出。〔FR-005〕
-- [ ] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與三項新固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
-- [ ] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 20 項，`xiaoyun`（含 `not_shown`）與三項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位。掃描規則只允許下列調整，其餘不得放寬，每一項都加植入錯誤，證明同一個字出現在別處仍會失敗：
+- [x] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因、`upstream_code`（等級 B 與 C、D 不同）與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
+- [x] T262 [P] [US10] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 46 項與次序；E1～E21 依 data-model §2.26.9 的新項數；以字面量寫出。〔FR-005〕
+- [x] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與三項新固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
+- [x] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 20 項，`xiaoyun`（含 `not_shown`）與三項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位。掃描規則只允許下列調整，其餘不得放寬，每一項都加植入錯誤，證明同一個字出現在別處仍會失敗：
   - `seasonal_states/states` 只放行 `wang`；`own_growth_stage` 只放行 `shuai`。
   - 規則代碼只加 `SEASONAL_STATES_MONTH_BRANCH`、`MONTH_COMMANDER_XU_LEWU` 兩個完整名稱。
   - 〔FR-040～FR-048〕
-- [ ] T265 確認 Red：執行 T258～T264，記錄失敗數與原因。T263 的既有欄位比對在實作前應為綠，記為回歸而非 Red。
+- [x] T265 確認 Red：執行 T258～T264，記錄失敗數與原因。T263 的既有欄位比對在實作前應為綠，記為回歸而非 Red。
 
 ### 實作
 
-- [ ] T266 [US10] 新增 `backend/src/hbof/bazi/domain/{seasonal,xiaoyun}.py` 與 `domain/tables/seasonal.py`，並在 `codes.py`、`models.py`、`__init__.py` 加型別與匯出。自坐沿用 `tables/growth.py`；節氣時刻只讀 001 的結果；不用浮點數比較時間。〔FR-079～FR-082〕
-- [ ] T267 [US10] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-084〕
-- [ ] T268 [US10] 更新 `domain/rule_version.py`、`domain/settings.py`、`api/schemas.py`，並依 T256 更新版本字串；重新匯出頁面 fixture，差異只能是新欄位、新項目、設定與版本；另加寅時穀雨、亥時換司令兩份 fixture。〔FR-040～FR-042〕
-- [ ] T269 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`backend/src/hbof/calendar/` 沒有變更。
+- [x] T266 [US10] 新增 `backend/src/hbof/bazi/domain/{seasonal,xiaoyun}.py` 與 `domain/tables/seasonal.py`，並在 `codes.py`、`models.py` 加型別；`__all__` 以 `contracts/python-interface.md` §1 為準，不新增匯出。自坐沿用 `tables/growth.py`；節氣時刻只讀 001 的結果；不用浮點數比較時間。〔FR-079～FR-082〕
+- [x] T267 [US10] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-084〕
+- [x] T268 [US10] 更新 `domain/rule_version.py`、`domain/settings.py`、`api/schemas.py`，並依 T256 更新版本字串；重新匯出頁面 fixture，差異只能是新欄位、新項目、設定與版本；另加寅時穀雨、亥時換司令兩份 fixture。〔FR-040～FR-042〕
+- [x] T269 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`backend/src/hbof/calendar/` 沒有變更。
 
 **Checkpoint**：SC-027～SC-029 通過，才進入 Phase 20。
 
@@ -2748,3 +2748,49 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - T252 第一次審查（`reviews/20261225-round18-spec-review.md`）結論為 FAIL：2 項 P1、6 項 P2、7 項 P3。15 項都已修改文件或原型。
 - T253 同一角色於 2026-12-25 複審 `379b2f5`（同一份報告第 7 節），結論為 PASS WITH WARNINGS，沒有阻擋項。另列四項 P3（SPEC-016～019），文件已修正，這四項的修正沒有再送複審。
 - T254、T255：專案負責人 2026-12-25 在對話中核准摘要卡五項、其他內容預設收合、列出小運、更新素材四件事，原文「可以，四件事都同意，開始寫程式」。素材已升 2.6.0。
+- **T256（2026-12-25）**：受影響的測試與 fixture 如下。前四列是既有斷言的修改，逐項列在後面的表。
+  - 契約：`test_contract_bazi_{chart,content,errors,partial,settings}.py`。
+  - 單元：`test_{auxiliary_partial,boundary_flag_extensions,chart_assembly_guard,chart_invariants,chart_meta,codes,pillars,public_interface,rule_version,settings,settings_effects}.py`。
+  - 對照：`bazi_material_cases.py`、`test_bazi_{material_cases,settings_reference,fixture_provenance}.py`。
+  - 整合：`test_bazi_{round15_baseline,ui_fixtures_drift}.py`；頁面 fixture 22 份重新匯出，另加 2 份。
+  - 前端（本階段不改，留給 Phase 20；沒有執行）：`VersionSummary.spec.ts`（`2.5.0`、`1.1.0`、17 項、小運「不顯示」）、`ExpertSettings.spec.ts`（17 扣 4）、`DayunTimeline.spec.ts`（不含「小運」），以及 `src/labels/codes.ts` 的 `xiaoyun: { not_shown }` 與 `UndeterminedReason` 對照表。
+  - T256 已知清單沒有、實作時才找到的：`test_contract_bazi_{chart,partial}.py`、`test_{auxiliary_partial,chart_assembly_guard,pillars,settings_effects}.py`、`tests/reference/` 四個檔案、`VersionSummary.spec.ts`。
+  - 其他測試的說明文字引用「素材 2.5.0 §…」，引用的規則沒有變，未改。
+- **T257（2026-12-25）**：`bazi_xiaoyun_lunar_python.csv` 240 組，種子 20261225，順行、逆行各 120；順行跨癸亥→甲子 10 組，逆行跨甲子→癸亥 6 組。抽樣時重抽：年干陰陽不合 284 次、交運在元旦前後三日內 2 次、距「節」10 分鐘內 0 次。比對後剔除 0 組。
+  - 1988 年穀雨為 1988-04-19T20:44:47Z。重跑 `build_bazi_auxiliary_shouxing.py` 後，既有兩份 CSV 內容不變，只更新 provenance。
+- **T258～T265 Red（2026-12-25）**：以不做事的型別與欄位樁執行，共 424 項失敗，沒有 `ImportError` 或 collection 錯誤。其中 7 項是回應沒有新欄位而出現的 `KeyError`，4 項是新設定值被拒絕而丟出的 `BaziError`，1 項是應拒絕 `not_shown` 而沒有拒絕，其餘為斷言失敗。
+
+  | 任務 | 失敗 | 說明 |
+  |---|---|---|
+  | T258 | 87 | `test_seasonal.py` 81；`test_pillars.py` 6（自坐） |
+  | T259 | 17 | `test_xiaoyun.py` |
+  | T260 | 87 | `test_bazi_content_reference.py`；另 2 項通過，只檢查對照資料 |
+  | T261 | 14 | `test_content_partial.py` |
+  | T262 | 73 | `test_boundary_flag_extensions.py` 詞彙、依賴集合與項數 |
+  | T263 | 0 | 17 passed；既有欄位比對與植入錯誤，屬回歸，不是 Red |
+  | T264 | 146 | 契約 60、單元 59、對照 15、頁面 fixture 12 |
+
+  - 契約測試中有 18 項在修改測試之前就失敗，因為凍結設計時 `contracts/openapi.json` 已先更新。
+  - Red 期間修正測試本身的錯誤一次：T260 的正月初一原取自一份沒有 1900 年的表，改用 `lunar_month_starts_shouxing.csv`。
+- **T266～T268（2026-12-25）**：完成。旗標依賴另拆出 `_DEPS_TIMELINE`，因為 Y 不含 `/month_commander` 而 J 含有。
+  - `__init__.py` 沒有匯出新型別：T266 要求匯出，但 `contracts/python-interface.md` §1 的 `__all__` 沒有列出新名稱，而 `test_public_interface.py` 要求兩者完全相同。依權威次序以合約為準；主要工作階段審查後同意，T266 的文字與合約第 3 節的版本註解已改正。
+  - 重新匯出的 22 份 fixture 逐欄比對：只多出新欄位、清單最後的新項目、旗標延伸的新 pointer 與三項新設定；改值的只有 `bazi_rule_version`、`material_version`、`bazi_version_summary_code` 與 `settings_applied.xiaoyun`。沒有其他差異。
+  - 新 fixture：`bazi-us10-6-zhongqi-in-window.json`（寅時穀雨）、`bazi-us10-6-commander-in-window.json`（亥時換司令）。
+- **既有斷言修改（第十八輪後端，全部）**：版本 `1.1.0`→`1.2.0`、`2.5.0`→`2.6.0`，設定 17→20 項，`xiaoyun` `not_shown`→`after_hour_pillar`，三項新固定設定，都依 FR-040～FR-042，下表不逐處重列。
+
+  | 檔案（`backend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `unit/bazi/test_rule_version.py`、`test_chart_meta.py` | 手寫的設定 JSON 加三項設定；預設摘要的雜湊由手寫 JSON 重算；新表與規則代碼以字面量列入快照 | FR-041、FR-042 |
+  | `unit/bazi/test_chart_invariants.py`、`contract/test_contract_bazi_content.py` | 性別只影響大運與流年 → 另含小運 | FR-082 |
+  | `contract/test_contract_bazi_content.py` | 掃描只放行 T264 列出的項目，每一項都有植入錯誤 | FR-080、FR-081；T264 |
+  | `contract/test_contract_bazi_partial.py` | 清單最後一項為 `/auxiliary_pillars/palaces` → 最後兩項為它與 `/sun_signs` | FR-084 |
+  | `unit/bazi/test_auxiliary_partial.py` | 輔助干支的項目在清單最後 → 其後只能是第十八輪的項目 | data-model §2.35 |
+  | `unit/bazi/test_chart_assembly_guard.py`、`reference/bazi_material_cases.py` | 沒有時柱的命盤另列 `/xiaoyun`，欄位為 null | FR-084 |
+  | `unit/bazi/test_boundary_flag_extensions.py`、`reference/test_bazi_material_cases.py` | 41 項 → 46 項；E1、E2、E3、E16、E17、E21 為 18、25、20、29、31、19 項 | data-model §2.26.9 |
+  | `unit/bazi/test_pillars.py`、`test_settings_effects.py` | 柱明細多自坐；水土同宮時戊、己柱的自坐也會變 | FR-080 |
+  | `reference/test_bazi_settings_reference.py` | 改年界時會變的欄位另含小運；生肖、星座、五行狀態、司令不得變 | FR-079、FR-082 |
+  | `integration/test_bazi_ui_fixtures_drift.py` | 多兩份 fixture；手寫案例的類別與函式改名 | T268 |
+
+  - `test_settings_effects.py` 的 5 項是實作後才失敗的，不在 Red 計數內；新值由素材 §9 寫出，不是抄程式輸出。
+- **T269 後端 Green（2026-12-25）**：`pytest`（不含 perf、exhaustive）分四組執行，合計 7574 passed、1 skipped、7 deselected，四組皆 exit 0：對照兩組 1333、334，整合 405，其餘 5502。略過的 1 項是只在 POSIX 檢查檔案權限的既有測試。`ruff check`、`ruff format --check`、`pyright` 皆 exit 0。
+  - 執行期 OpenAPI 與 `contracts/openapi.json` 相同；小運 240 組全部一致；534 組基準雜湊在正規化後不變，基準檔沒有重產；`backend/src/hbof/calendar/` 沒有變更。

@@ -59,7 +59,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.1.0"（第十六輪前為 "1.0.0"）
+    def rule_version(self) -> str: ...                    # "1.2.0"（第十六輪 "1.1.0"、更早 "1.0.0"）
     def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
