@@ -2639,3 +2639,106 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - Red：`birthTime.spec.ts` 52 項中 1 failed；E2E 新增的清空一項對修正前的 `dist` 執行，1 failed，皆在錯誤應消失的斷言。改寫的兩項 E2E 對同一個 `dist` 通過，因為只改測試步驟。
   - Green：元件測試 38 檔 1221 passed；`typecheck`、`lint`、`format:check` 皆 exit 0；重建 `dist` 後 E2E 119 passed（8100、4273 埠，暫時的設定檔已刪除）。
   - 沒有改動既有的預期值；CODE17-017 只改兩項 E2E 的操作步驟，並各加一個格子的檢查。
+
+## Phase 18：設計定案關卡（第十八輪）
+
+- [ ] T252 以 `sdd-review` 的 spec 角色獨立審查第十八輪的素材草稿、spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round18-spec-review.md`。審查員不得是撰寫者。
+- [ ] T253 依 T252 修正文件並由同一角色複審，直到沒有阻擋項。
+- [ ] T254 🔒 專案負責人核定素材 2.6.0 的文字（OD-16）。核定後寫入 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md`，附錄 B 記錄裁決。⛔ 未核定不得修改素材。
+- [ ] T255 🔒 專案負責人核准設計定案，連同 OD-17～OD-19。⛔ 未核准不得開始 Phase 19。
+
+## Phase 19：US10 後端 - 新內容（Priority: P10）
+
+**Goal**: API 回傳生肖、星座、旺相休囚死、自坐、司令、小運；既有欄位不變。
+**Independent Test**: T258～T264 全綠；不需要前端。
+
+### 準備
+
+- [ ] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 22 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{errors,settings}.py`、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts` 與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
+- [ ] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
+  - 工具不得 import `hbof`；固定種子；兩個性別、順逆行、跨癸亥與甲子都要有；排除晚子時；選例規則在比對前寫定，剔除數寫入 provenance。
+  - 〔SC-027；R-35〕
+
+### 測試（先寫，確認 Red）⚠️
+
+先建立不做事的型別與欄位樁，Red 必須是斷言失敗，不得是 `ImportError`。
+
+- [ ] T258 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_seasonal.py`：
+  - 旺相休囚死 12 × 5、司令 12 個月的天干與日數：由素材 §2.3、§14.2 人工抄成字面量，不由程式推出；日數各合計 30；申月第一段為戊、己。
+  - 司令界線：經過時間為累計日數減一秒、恰好、加一秒；滿 30 日與 31 日仍為最後一段；`elapsed_days` 向下取整。
+  - 自坐：六十甲子 × 兩種土的長生，由素材 §9 人工抄成字面量；日柱的自坐等於日柱的長生。
+  - 〔FR-080、FR-081；SC-027〕
+- [ ] T259 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_xiaoyun.py`：醉醒子甲子時例；順、逆行各一；跨癸亥與甲子各一；虛歲由 1 起連續；1988-01-10 不列 1987 年；交運只知範圍時列到最晚一年，並找一個範圍跨西元年的合成案例；恰在元旦交運不列該年。〔FR-082；US10 #1、#2、#9〕
+- [ ] T260 [P] [US10] 撰寫 `backend/tests/reference/test_bazi_content_reference.py`，時刻取自 `solar_terms.csv`，前後各一分鐘（捨入模糊者用 `T_low`、`T_high` 外側）：
+  - 立春 ≥10 年：生肖改變；早於、晚於正月初一各至少一例；兩種年界結果相同。
+  - 12 個中氣：星座改變；同一月日在不同年份得到不同星座至少一例。
+  - 12 個月的每一段司令界線（節時刻加整日數）；界線到下一個「節」之間已滿 30 日至少 3 例。
+  - 素材案例 Q1～Q8，字面量；T257 的 ≥200 組小運 100% 一致。
+  - 〔SC-027、SC-028；US10 #1～#4〕
+- [ ] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
+- [ ] T262 [P] [US10] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 46 項與次序；E1～E21 依 data-model §2.26.9 的新項數；以字面量寫出。〔FR-005〕
+- [ ] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與五項固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
+- [ ] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 22 項，六項的其他值（含 `not_shown`）回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位，掃描規則不得放寬。〔FR-040～FR-048〕
+- [ ] T265 確認 Red：執行 T258～T264，記錄失敗數與原因。T263 的既有欄位比對在實作前應為綠，記為回歸而非 Red。
+
+### 實作
+
+- [ ] T266 [US10] 新增 `backend/src/hbof/bazi/domain/{seasonal,xiaoyun}.py` 與 `domain/tables/seasonal.py`，並在 `codes.py`、`models.py`、`__init__.py` 加型別與匯出。自坐沿用 `tables/growth.py`；節氣時刻只讀 001 的結果；不用浮點數比較時間。〔FR-079～FR-082〕
+- [ ] T267 [US10] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-084〕
+- [ ] T268 [US10] 更新 `domain/rule_version.py`、`domain/settings.py`、`api/schemas.py`，並依 T256 更新版本字串；重新匯出頁面 fixture，差異只能是新欄位、新項目、設定與版本；另加寅時穀雨、亥時換司令兩份 fixture。〔FR-040～FR-042〕
+- [ ] T269 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`backend/src/hbof/calendar/` 沒有變更。
+
+**Checkpoint**：SC-027～SC-029 通過，才進入 Phase 20。
+
+## Phase 20：US10 頁面 - 摘要卡與收合（Priority: P10）
+
+**Goal**: 第一眼只有摘要卡與四柱，其餘自己點開。
+**Independent Test**: T271～T274 全綠。
+
+- [ ] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`；`labels/codes.ts` 加新名稱。
+- [ ] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
+- [ ] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語。〔FR-080～FR-083；US10 #1、#7、#11〕
+- [ ] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
+- [ ] T274 [P] [US10] 先寫 E2E（`frontend/tests/e2e/`）：US10 #5～#8、#10、#11；選大運、點流年、全部展開都不發新請求；無障礙、內容掃描、360 與 1280 px 各在收合與全部展開兩種狀態執行。〔SC-016～SC-020、SC-030〕
+- [ ] T275 確認 Red 並記錄。既有測試因收合而需要的展開步驟在這裡一併加入；斷言不得放寬，逐處記錄。
+- [ ] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
+- [ ] T277 前端 Green：`typecheck`、`lint`、`format:check`、`build`、元件測試與 E2E 皆 exit 0；`gen:api` 重跑無差異。
+
+## Phase 21：驗證與合併關卡（第十八輪）
+
+- [ ] T278 依 quickstart §5.7 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024、SC-027～SC-030）。
+- [ ] T279 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [ ] T280 🔒 專案負責人看過正式頁面並核准合併。⛔ 未核准不得合併到 `main`。
+
+依賴：T252 → T253 → T254 → T255 → T256、T257 → T258～T264 → T265 → T266 → T267 → T268 → T269 → T270 → T271～T274 → T275 → T276 → T277 → T278 → T279 → T280。
+
+## 第十八輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-005（擴充） | T262、T267 |
+| FR-032、FR-036、FR-045（改寫） | T259、T264 |
+| FR-040～FR-042（改寫） | T256、T264、T268 |
+| FR-058、FR-061、FR-074（改寫） | T273、T274、T276 |
+| FR-062、FR-083 | T272、T274、T276 |
+| FR-078 | T271、T273、T276 |
+| FR-079 | T260、T261、T266、T271 |
+| FR-080 | T258、T266、T272 |
+| FR-081 | T258、T260、T261、T266、T272 |
+| FR-082 | T257、T259、T260、T266、T272 |
+| FR-084 | T261、T263、T267 |
+| SC-027 | T257～T260 |
+| SC-028 | T260 |
+| SC-029 | T263 |
+| SC-030 | T273、T274 |
+| US10 #1～#4 | T258～T260 |
+| US10 #5～#8 | T261、T271、T272、T274 |
+| US10 #9 | T259 |
+| US10 #10、#11 | T272～T274 |
+| Edge Cases（第十八輪四項） | T259、T261、T271、T272 |
+| OD-16 | T254 |
+| OD-17～OD-19 | T255 |
+
+## 第十八輪紀錄（實作時填寫；不得捏造）
+
+- 尚未開始。

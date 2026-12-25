@@ -1,6 +1,6 @@
-// 內容補充版八字命盤（#/bazi-full）。版面取自正式頁 frontend/src/components/bazi，另加七項新內容。
-// 資料固定：合成案例 1988-04-25 06:00 臺中，男。既有值取自正式頁後端的回應，新值離線算好，
-// 算法與手算過程見 specs/002-bazi-chart/research-content.md。這裡只排版，不排盤。
+// 內容補充版八字命盤（#/bazi-full）。版面取自正式頁 frontend/src/components/bazi，另加第十八輪的新內容。
+// 資料固定：合成案例 1988-04-25 卯時（上午 5–7 點）臺中，男。既有值取自正式頁後端的回應，新值離線算好，
+// 算法與手算過程見 specs/002-bazi-chart/research.md R-32～R-37，畫面文字以 contracts/ui-content.md 為準。這裡只排版，不排盤。
 import { defineComponent, ref, computed } from 'vue'
 import template from './bazi-full.html'
 import raw from './bazi-full.data.json'
@@ -20,18 +20,14 @@ const data = raw as unknown as {
 
 const NOW = 2026
 const shensha: Record<string, string[]> = { 年柱:['國印貴人'], 月柱:['國印貴人','華蓋'], 日柱:['金輿','魁罡'], 時柱:['桃花（咸池）','天醫'] }
-// 旺相休囚死：辰月以土為旺（素材 §2.3、§12.1）
-const seasonal: Record<string, [state: string, why: string]> = {
-  木:['囚','木剋土，剋當令者為囚'], 火:['休','火生土，生當令者為休'], 土:['旺','辰月由土當令'],
-  金:['相','土生金，當令者所生為相'], 水:['死','土剋水，當令者所剋為死'],
-}
 // 人元司令：徐樂吾表辰月（素材 §14.2）
 const command = [
-  { stem:'乙木', e:0, days:9, range:'4/4 21:39 起' },
-  { stem:'癸水', e:4, days:3, range:'4/13 21:39 起' },
-  { stem:'戊土', e:2, days:18, range:'4/16 21:39 起' },
+  { stem:'乙木', e:0, days:9, on:false }, { stem:'癸水', e:4, days:3, on:false }, { stem:'戊土', e:2, days:18, on:true },
 ]
-const commandDay = 20.35
+// 出生時間選單與正式頁相同（contracts/ui-easy-input.md §3）
+const hours = ['半夜 12–1 點（早子時）','凌晨 1–3 點（丑時）','凌晨 3–5 點（寅時）','上午 5–7 點（卯時）','上午 7–9 點（辰時）','上午 9–11 點（巳時）','中午 11–1 點（午時）',
+  '下午 1–3 點（未時）','下午 3–5 點（申時）','下午 5–7 點（酉時）','晚上 7–9 點（戌時）','晚上 9–11 點（亥時）','晚上 11–12 點（晚子時）','不知道']
+const HOUR_NOTES: Record<string, string> = { [hours[0]!]:'這是生日當天剛開始的時候。', [hours[12]!]:'這是生日當天快結束的時候。', [hours[13]!]:'時柱等內容會標示「無法判定」。' }
 const auxiliary = [
   ['胎元', [['', '丁未', '天河水']], '推算的受胎月份。傳統用來象徵出生前的根基，不是實際的受孕日期。'],
   ['胎息', [['', '乙卯', '大溪水']], '和日柱相合的一組干支。傳統當作胎元的補充，後來較少使用。'],
@@ -47,6 +43,10 @@ export const BaziFull = defineComponent({
     const showLuck = ref(true)
     const showMore = ref(false)
     const submitted = ref('')
+    const hour = ref(hours[3])
+    const hourNote = computed(()=>HOUR_NOTES[hour.value!])
+    const shown = computed(()=>{ const y = yearOf(yearShown.value); return {...y, luckEvents:y.luck.find(l=>l.step===stepIndex.value)?.ev ?? []} })
+    const yearChoices = computed(()=>{ const from = step.value?.from ?? 1988, to = step.value?.to ?? 1991; return Array.from({length:to-from+1},(_,i)=>from+i) })
     const step = computed(()=>data.steps.find(s=>s.step===stepIndex.value))
     const yearOf = (y:number)=>data.years.find(x=>x.y===y)!
     /** 一步大運列十個西元年；末年交運前的幾個月由註腳說明。 */
@@ -77,7 +77,7 @@ export const BaziFull = defineComponent({
       showMore.value = allOpen.value
     }
     function submit(){ submitted.value = '原型不會排盤，右側固定顯示這筆合成資料的命盤。' }
-    return {...data, NOW, shensha, seasonal, command, commandDay, auxiliary, stepIndex, step, rows, yearShown, showLuck, showMore,
+    return {...data, NOW, shensha, command, auxiliary, hours, hour, hourNote, shown, yearChoices, stepIndex, step, rows, yearShown, showLuck, showMore,
       luckColumns, choose, page, allOpen, toggleAll, submit, submitted}
   }
 })

@@ -224,6 +224,17 @@ docker compose -f compose.yaml down
 5. 選「多列一些」→ 命盤重排，旁註「已改 1 項」，流派細項多出學堂、血刃、童子煞三項。按「全部改回預設」→ 只送出一次請求，命盤恢復。
 6. 沒填幾點幾分 → 太陽時間那一題只說明要先填。填了再選「換成太陽時間」→ 出現經度欄，已帶入台中市的代表值。360 px 寬度全部展開時，沒有整頁水平捲動。
 
+### 5.7 第十八輪的手動驗證
+
+1. 生日 `19880425`、上午 5–7 點（卯時）、台中、男 → 一開始只看到摘要卡（庚金、龍、金牛座、目前大運、今年流年）、四柱表四列與收合的標題，沒有提示卡。
+2. 按「全部展開」→ 五行有「辰月：土旺、金相、火休、木囚、水死」；司令是戊土；自坐為冠帶、冠帶、衰、病；沒有新請求。
+3. 大運選「庚申」→ 列出 2021～2030 十年；點 2025 → 四柱表的流年欄與明細跟著換。選「童限」→ 1988～1991 四年，小運為庚辰、辛巳、壬午、癸未。
+4. 時間改「不知道」→ 小運寫無法判定與原因；生肖、星座、五態、司令不變。
+5. 生日 `19880420`、凌晨 3–5 點（寅時）→ 星座寫「牡羊座或金牛座」。生日 `19880413`、晚上 9–11 點（亥時）→ 司令寫「乙木或癸水」。
+6. 生日 `19880210`、中午 → 生肖龍；年界改成農曆正月初一 → 仍是龍，年柱改為丁卯。
+7. 生日 `19880204`、時間不知道 → 兩張命盤，生肖分別為兔、龍。
+8. 360 px 與 1280 px、只用鍵盤各走一次 1～3。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -232,9 +243,10 @@ docker compose -f compose.yaml down
 | 前端元件 fixture | `uv run python scripts/export_bazi_ui_fixtures.py`（在 `backend/`） | 只用合成輸入；漂移測試會要求重新匯出並審查差異 |
 | 前端 API 型別 | `corepack pnpm run gen:api`（在 `frontend/`，呼叫隔離的 `frontend/tools/openapi/`：`openapi-typescript@7.13.0`＋`typescript@5.9.3`） | 契約變更後重新產生並提交；CI 檢查漂移 |
 | 輔助干支交叉 fixture `bazi_auxiliary_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_auxiliary_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；只收未過中氣的合成輸入（research R-23） |
+| 小運交叉 fixture `bazi_xiaoyun_lunar_python.csv` | `uv run --group tools python tests/reference/tools/build_bazi_xiaoyun.py`（在 `backend/`） | 工具不得 import `hbof`；兩個性別、順逆各半；兩邊起運算法不同，只比對虛歲與干支，不比對列到哪一年（R-35） |
 | 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24） |
 | 規則常數 golden snapshot | 測試失敗訊息指示 | 只在升 `BAZI_RULE_VERSION` 時更新，並附回歸測試（FR-042） |
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-026 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-030 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
