@@ -86,6 +86,18 @@ describe('TenGodCounts (T114 / FR-055, FR-058, FR-067)', () => {
     });
   });
 
+  it('puts the status table in a scroll region that the keyboard can reach (QA20-002 / FR-067)', () => {
+    const region = mount(TenGodStatusTable, {
+      props: { tenGodCounts: defaultChart.ten_god_counts },
+    }).get('.table-scroll');
+    expect(region.find('table').exists()).toBe(true);
+    expect(region.attributes()).toMatchObject({
+      role: 'region',
+      tabindex: '0',
+      'aria-label': '十神透藏狀態表（可水平捲動）',
+    });
+  });
+
   it('writes 沒有出現, never 藏而不透, when a ten god is absent (T212 / FR-058)', () => {
     const wrapper = mount(TenGodStatusTable, {
       props: { tenGodCounts: absentChart.ten_god_counts },

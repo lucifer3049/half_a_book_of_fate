@@ -107,8 +107,10 @@ const seasonalText = computed(() => {
   color: var(--ink);
 }
 
+/* 只放大文字時，「日主」排到下一行，分數才不超出卡片。 */
 .name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }

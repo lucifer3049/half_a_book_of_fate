@@ -15,8 +15,7 @@
  * T248 (FR-076; US9 #8; ui-easy-input §3): one shichen menu, with an optional exact time. Every
  * choice is in birthTime.spec.ts.
  *
- * T325 (round 20; US9 #1): the exact time is a collapsed line inside the time group, no longer one of
- * the comparison options.
+ * T325 (round 20; US9 #1): the exact time is a line inside the time group, collapsed by default.
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';

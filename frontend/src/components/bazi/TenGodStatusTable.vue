@@ -69,31 +69,38 @@ function rootTexts({ roots }: TenGodStatus): string[] {
       <p class="chart-note">
         十神出現在年干、月干或時干，稱為透干。地支藏干中有相同五行，稱為通根。透干而沒有通根稱為虛浮，只出現在藏干則稱為藏而不透。
       </p>
-      <table class="tengod-table">
-        <caption class="sr-only">
-          十神透干與藏干狀態
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">十神</th>
-            <th scope="col">狀態</th>
-            <th scope="col">通根</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in tenGodCounts.items" :key="item.ten_god">
-            <th scope="row">{{ TEN_GOD_LABELS[item.ten_god] }}</th>
-            <td>{{ statusSummary(item) }}</td>
-            <td>
-              <span v-if="item.count === 0" role="img" aria-label="不列">—</span>
-              <template v-else-if="item.roots.length === 0">無</template>
-              <template v-else>
-                <span v-for="(text, i) in rootTexts(item)" :key="i" class="root">{{ text }}</span>
-              </template>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div
+        class="table-scroll"
+        tabindex="0"
+        role="region"
+        :aria-label="scope.label('十神透藏狀態表（可水平捲動）')"
+      >
+        <table class="tengod-table">
+          <caption class="sr-only">
+            十神透干與藏干狀態
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">十神</th>
+              <th scope="col">狀態</th>
+              <th scope="col">通根</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in tenGodCounts.items" :key="item.ten_god">
+              <th scope="row">{{ TEN_GOD_LABELS[item.ten_god] }}</th>
+              <td>{{ statusSummary(item) }}</td>
+              <td>
+                <span v-if="item.count === 0" role="img" aria-label="不列">—</span>
+                <template v-else-if="item.roots.length === 0">無</template>
+                <template v-else>
+                  <span v-for="(text, i) in rootTexts(item)" :key="i" class="root">{{ text }}</span>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
     <Undetermined
       v-else

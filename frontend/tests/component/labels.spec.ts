@@ -311,9 +311,6 @@ describe('素材代碼表（data-model §1）', () => {
     );
     expect(new Set(pillars.map(({ ganzhi }) => ganzhi.stem)).size).toBe(10);
     expect(new Set(pillars.map(({ ganzhi }) => ganzhi.branch)).size).toBe(12);
-    for (const table of [STEM_YIN_YANG, BRANCH_YIN_YANG, BRANCH_ELEMENTS]) {
-      expect(table).toBeDefined();
-    }
     for (const pillar of pillars) {
       const { stem, branch } = pillar.ganzhi;
       expect([STEM_YIN_YANG[stem], STEM_ELEMENTS[stem]], stemName(stem)).toEqual([

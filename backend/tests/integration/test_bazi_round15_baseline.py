@@ -1,4 +1,4 @@
-"""T198, T263, T289, T314: later rounds change no existing field, value or order.
+"""T198, T263, T289, T314: responses differ from the baseline only as listed here.
 
 SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42.
 

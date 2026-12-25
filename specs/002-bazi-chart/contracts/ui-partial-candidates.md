@@ -61,7 +61,7 @@ export interface PartialNoticeProps {
 
 - `partial_basis` 為空時不渲染；否則顯示「僅依已知的柱判定，未含{缺少的柱}。」，`data-testid="basis-note"`。
 - 位置（該區塊整個為 null 時不出現，改用 §1 的 `block` 寫法）：
-  - 日主與通根、十神計數、五行分佈、神煞：標題下各一則。
+  - 日主與通根、十神計數、十神透藏狀態、五行分佈、神煞：標題下各一則。
   - 干支關係與伏吟：`[data-relations-general]`、`[data-relations-fuyin]` 各一則。
   - 格局：月令格局（`data-testid="month-order"`）一則；有雜氣格候選時該區塊（`data-testid="zaqi"`）一則；從格判定標題下一則。
   - 流年：與原局的事件（`liunian-natal-events`）一則。
@@ -78,6 +78,8 @@ export interface PartialNoticeProps {
   | 沒有與原局的事件。（流年） | 已知的柱沒有與這一年的事件。 |
   | 沒有與原局的事件。（大運，第二十輪） | 已知的柱沒有與這一步大運的事件。 |
   | 沒有化氣判定。 | 已知的天干沒有化氣判定。（另見 §4.3） |
+
+- 「十神計數」「十神透藏狀態」兩張表裡的「沒有出現」「虛浮」「藏而不透」「無」不改寫：整張表都只依已知的柱，由標題下的註記說明（第二十輪，CODE20-001）。
 
 ## 4. 各區塊
 

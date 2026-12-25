@@ -840,7 +840,6 @@ button:disabled {
 
 .bars .tag {
   font: 600 16px var(--serif);
-  text-align: center;
 }
 
 .track {
@@ -860,7 +859,6 @@ button:disabled {
 .bars b {
   font: 600 15px var(--serif);
   text-align: right;
-  white-space: nowrap;
 }
 
 /* Dayun timeline strip */

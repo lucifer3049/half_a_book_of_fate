@@ -654,6 +654,8 @@ function formatXunVoid(xun: XunVoid): string {
   contain: inline-size;
   margin-inline: -6px;
   font: 400 12.5px / 1.4 var(--sans);
+  /* 空格縮到幾乎沒有，「約 2043 起」才留在一行：並列的候選命盤只有一張寫「約」，多一行就和另一張錯開。 */
+  word-spacing: -0.22em;
   white-space: normal;
   color: var(--muted);
 }

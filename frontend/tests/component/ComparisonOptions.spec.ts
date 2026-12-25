@@ -1,7 +1,7 @@
 /**
  * T237（ComparisonOptions）：「想和其他網站對照？」（FR-063、FR-073、FR-077；US7 #9；US9 #9、#10；
  * SC-026；contracts/ui-easy-input.md §6）。與 ExpertSettings.spec.ts 一起取代 AdvancedSettings.spec.ts。
- * T325（第二十輪；US9 #11；SC-032）：幾點幾分移到出生時間組，這裡只剩四題。
+ * T325（第二十輪；US9 #11；SC-032）：這裡只有四題，幾點幾分在出生時間組。
  *
  * 文案逐字抄自契約 §6.1、§6.2。以 BaziPage 掛載，後端是只記錄請求的替身：回應固定用 §18.1 的
  * fixture，與送出的出生資料無關，這裡只看何時送出、送出什麼。合成案例 1988-04-25、台中市
