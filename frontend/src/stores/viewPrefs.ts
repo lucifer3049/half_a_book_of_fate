@@ -1,6 +1,6 @@
 /**
- * 顯示偏好（tasks T126、T216a；FR-062、FR-074；data-model §2.29；research R-25）：選擇的大運、
- * 選定流年與是否顯示大運、流年兩欄。只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
+ * 顯示偏好（tasks T126、T216a、T276；FR-062、FR-074；data-model §2.29；research R-25）：選擇的大運、
+ * 選定流年、是否顯示大運與流年兩欄，以及展開了哪些區塊。只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
  */
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
@@ -12,6 +12,38 @@ export type LuckChoice = 'all' | 'childhood' | components['schemas']['DayunStep'
 /** 單張命盤，或候選命盤的其中一張。 */
 export type ChartKey = 'single' | components['schemas']['ChartCandidate']['condition'];
 
+/** 可展開的區塊，依閱讀次序（contracts/ui-content.md §1 第 5～13 列）。 */
+export type FoldName =
+  | 'luck'
+  | 'elements'
+  | 'commander'
+  | 'ten-gods'
+  | 'relations'
+  | 'geju'
+  | 'auxiliary'
+  | 'basics'
+  | 'advanced';
+
+/** 「全部展開」管的項目：各區塊與四柱表的細項。 */
+export type OpenPart = FoldName | 'pillar-details';
+
+const OPEN_PARTS: readonly OpenPart[] = [
+  'pillar-details',
+  'luck',
+  'elements',
+  'commander',
+  'ten-gods',
+  'relations',
+  'geju',
+  'auxiliary',
+  'basics',
+  'advanced',
+];
+
+type OpenParts = Readonly<Record<ChartKey, readonly OpenPart[]>>;
+
+const NONE_OPEN: OpenParts = { single: [], before_transition: [], after_transition: [] };
+
 type SelectedLuck = Readonly<Record<ChartKey, LuckChoice | null>>;
 
 const NO_LUCK: SelectedLuck = { single: null, before_transition: null, after_transition: null };
@@ -22,6 +54,8 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
   /** 候選命盤共用。 */
   const selectedLiunianYear = ref<number | null>(null);
   const showLuckColumns = ref(true);
+  /** 每張命盤一份；只改設定而重排時維持，重新送出表單才清空。 */
+  const openParts = ref<OpenParts>(NONE_OPEN);
 
   function selectLuck(chart: ChartKey, luck: LuckChoice): void {
     selectedLuck.value = { ...selectedLuck.value, [chart]: luck };
@@ -42,10 +76,28 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
     selectedLiunianYear.value = years.includes(thisYear) ? thisYear : (years[0] ?? null);
   }
 
+  function isOpen(chart: ChartKey, part: OpenPart): boolean {
+    return openParts.value[chart].includes(part);
+  }
+
+  function setOpen(chart: ChartKey, part: OpenPart, open: boolean): void {
+    const others = openParts.value[chart].filter((item) => item !== part);
+    openParts.value = { ...openParts.value, [chart]: open ? [...others, part] : others };
+  }
+
+  function isAllOpen(chart: ChartKey): boolean {
+    return OPEN_PARTS.every((part) => isOpen(chart, part));
+  }
+
+  function setAllOpen(chart: ChartKey, open: boolean): void {
+    openParts.value = { ...openParts.value, [chart]: open ? OPEN_PARTS : [] };
+  }
+
   function reset(): void {
     selectedLuck.value = NO_LUCK;
     selectedLiunianYear.value = null;
     showLuckColumns.value = true;
+    openParts.value = NONE_OPEN;
   }
 
   return {
@@ -55,6 +107,10 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
     selectLuck,
     selectLiunianYear,
     preselectLiunianYear,
+    isOpen,
+    setOpen,
+    isAllOpen,
+    setAllOpen,
     reset,
   };
 });

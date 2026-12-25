@@ -177,7 +177,7 @@ def test_bazi_unknown_rule_setting_unknown_key_and_fixed_value(
         forbidden_substrings=(CANARY_KEY, "1990-05-15", "Asia/Taipei"),
     )
     assert err_unknown["details"]["field"] == "<unknown>"
-    assert len(err_unknown["details"]["allowed_values"]) == 17
+    assert len(err_unknown["details"]["allowed_values"]) == 20
 
     fixed = client.post(CHART_PATH, json=_body(bazi_settings={"xiaoyun": "show"}))
     err_fixed = _assert_contract_error(
@@ -188,7 +188,7 @@ def test_bazi_unknown_rule_setting_unknown_key_and_fixed_value(
     )
     assert err_fixed["details"] == {
         "field": "xiaoyun",
-        "allowed_values": ["not_shown"],
+        "allowed_values": ["after_hour_pillar"],
     }
 
     fixed_fuyin = client.post(

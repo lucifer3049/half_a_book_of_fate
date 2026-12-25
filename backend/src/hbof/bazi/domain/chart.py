@@ -6,10 +6,13 @@ Chart assembly for every grade, partial and candidate charts included (tasks T10
 T143): FR-037–FR-039, FR-053, FR-054; data-model §0.2, §2.4, §2.5, §2.24, §2.25, §3.1.
 Auxiliary pillars and both true-solar-time shichen (tasks T201, T202): FR-070–FR-073;
 data-model §2.30, §2.31.
+Zodiac, sun signs, seasonal states, month commander and Xiaoyun (task T267):
+FR-079–FR-082, FR-084; data-model §2.33–§2.35.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime, timedelta, timezone
@@ -45,6 +48,7 @@ from hbof.bazi.domain.models import (
     TransitionInstant,
     TrueSolarTimeComparison,
     UndeterminedField,
+    XiaoyunYear,
 )
 from hbof.bazi.domain.pillars import build_day_master, build_pillars, build_void
 from hbof.bazi.domain.relations import build_natal_fuyin, build_natal_relations
@@ -52,6 +56,12 @@ from hbof.bazi.domain.rule_version import (
     BAZI_MATERIAL_VERSION,
     BAZI_RULE_VERSION,
     bazi_version_summary_code,
+)
+from hbof.bazi.domain.seasonal import (
+    build_month_commander,
+    build_seasonal_states,
+    build_sun_signs,
+    build_zodiac_branch,
 )
 from hbof.bazi.domain.shensha import build_shensha
 from hbof.bazi.domain.structure import (
@@ -65,6 +75,7 @@ from hbof.bazi.domain.undetermined import (
     partial_basis,
     undetermined_fields,
 )
+from hbof.bazi.domain.xiaoyun import build_xiaoyun
 from hbof.calendar import (
     BirthMomentInput,
     BoundaryFlag,
@@ -83,7 +94,7 @@ DEFAULT_NOTICE_CODES: Final[tuple[NoticeCode, ...]] = (
     NoticeCode.TRADITIONAL_CULTURE_REFERENCE,
 )
 
-# Closed 41-item RFC 6901 pointer vocabulary & canonical order (data-model §2.26.2).
+# Closed 46-item RFC 6901 pointer vocabulary & canonical order (data-model §2.26.2).
 _POINTER_VOCABULARY: Final[tuple[str, ...]] = (
     "/pillars/year",
     "/pillars/year/stem_ten_god",
@@ -126,6 +137,11 @@ _POINTER_VOCABULARY: Final[tuple[str, ...]] = (
     "/auxiliary_pillars/tai_yuan",
     "/auxiliary_pillars/tai_xi",
     "/auxiliary_pillars/palaces",
+    "/zodiac_branch",
+    "/sun_signs",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
 )
 
 # Shared whole-chart structure pointers affected by any pillar change (§2.26.3).
@@ -144,16 +160,21 @@ _WHOLE_CHART_DEPS: Final[frozenset[str]] = frozenset(
 
 # Named dependency sets Y, M, D, H, J, L (data-model §2.26.4).
 _DEPS_NONE: Final[frozenset[str]] = frozenset()
-_DEPS_L: Final[frozenset[str]] = frozenset({"/liunian", "/auxiliary_pillars/palaces"})
-_DEPS_J: Final[frozenset[str]] = frozenset(
+_DEPS_L: Final[frozenset[str]] = frozenset(
+    {"/liunian", "/auxiliary_pillars/palaces", "/zodiac_branch"}
+)
+# What the direction and the Qiyun decide; J adds what only the jie decides.
+_DEPS_TIMELINE: Final[frozenset[str]] = frozenset(
     {
         "/dayun/qiyun",
         "/dayun/childhood",
         "/dayun/steps",
         "/dayun/end_boundary",
         "/liunian",
+        "/xiaoyun",
     }
 )
+_DEPS_J: Final[frozenset[str]] = _DEPS_TIMELINE | {"/month_commander"}
 _DEPS_Y: Final[frozenset[str]] = (
     frozenset(
         {
@@ -166,7 +187,7 @@ _DEPS_Y: Final[frozenset[str]] = (
         }
     )
     | _WHOLE_CHART_DEPS
-    | _DEPS_J
+    | _DEPS_TIMELINE
 )
 _DEPS_M: Final[frozenset[str]] = (
     frozenset(
@@ -175,6 +196,8 @@ _DEPS_M: Final[frozenset[str]] = (
             "/dayun/steps",
             "/liunian",
             "/auxiliary_pillars/tai_yuan",
+            "/seasonal_states",
+            "/month_commander",
         }
     )
     | _WHOLE_CHART_DEPS
@@ -186,6 +209,7 @@ _DEPS_H: Final[frozenset[str]] = (
             "/dayun/steps",
             "/liunian",
             "/auxiliary_pillars/palaces",
+            "/xiaoyun",
         }
     )
     | _WHOLE_CHART_DEPS
@@ -209,6 +233,7 @@ _DEPS_D: Final[frozenset[str]] = (
             "/dayun/steps",
             "/liunian",
             "/auxiliary_pillars/tai_xi",
+            "/xiaoyun",
         }
     )
     | _WHOLE_CHART_DEPS
@@ -266,7 +291,7 @@ def _deps(
         return deps
 
     if field in _DST_WINDOW_FIELDS:
-        deps = _DEPS_J | _DEPS_D
+        deps = _DEPS_J | _DEPS_D | {"/sun_signs"}
         if grade is DataQualityGrade.B:
             deps |= _DEPS_H
         if year_boundary is YearBoundary.LUNAR_NEW_YEAR:
@@ -284,7 +309,7 @@ def _subsume(pointers: frozenset[str]) -> frozenset[str]:
 
 
 def _canonical_order(pointers: frozenset[str]) -> tuple[str, ...]:
-    """Order pointers by the closed 41-item §2.26.2 vocabulary."""
+    """Order pointers by the closed 46-item §2.26.2 vocabulary."""
     return tuple(p for p in _POINTER_VOCABULARY if p in pointers)
 
 
@@ -513,6 +538,23 @@ def _build_chart(
         jie_interval_at=jie_interval_at,
         clock_local_at=functools.partial(_clock_local, minutes=instants),
     )
+    grade = calendar_result.data_quality_grade
+    limitation = _WINDOW_LIMITATION.get(grade)
+    # The whole window lies in this one interval: candidates split it at a jie.
+    interval = jie_interval_at(instants[0].instant_utc)
+    zodiac_branch, zodiac_fields = build_zodiac_branch(lichun_year_pillar)
+    sun_signs, sun_sign_fields = build_sun_signs(interval, instants, limitation)
+    seasonal_states, seasonal_fields = build_seasonal_states(month)
+    month_commander, commander_fields = build_month_commander(
+        month=month,
+        interval=interval,
+        instants=instants,
+        grade=grade,
+        window_limitation=limitation,
+    )
+    xiaoyun, xiaoyun_fields = _xiaoyun_or_reason(
+        basis=basis, dayun=dayun, liunian=liunian, timeline_fields=timeline_fields
+    )
     fields = (
         *undetermined_fields(
             basis,
@@ -523,6 +565,11 @@ def _build_chart(
         ),
         *timeline_fields,
         *auxiliary_fields,
+        *zodiac_fields,
+        *sun_sign_fields,
+        *seasonal_fields,
+        *commander_fields,
+        *xiaoyun_fields,
     )
     null_paths = {f"/pillars/{p.value}" for p in basis.undetermined_positions}
     if dayun is None:
@@ -548,6 +595,11 @@ def _build_chart(
         dayun=dayun,
         liunian=liunian,
         auxiliary_pillars=auxiliary_pillars,
+        zodiac_branch=zodiac_branch,
+        sun_signs=sun_signs,
+        seasonal_states=seasonal_states,
+        month_commander=month_commander,
+        xiaoyun=xiaoyun,
         boundary_flag_extensions=extend_boundary_flags(
             calendar_result, null_paths=frozenset(null_paths)
         ),
@@ -564,6 +616,38 @@ _WINDOW_LIMITATION: Final[Mapping[DataQualityGrade, LimitationCode]] = MappingPr
         DataQualityGrade.D: LimitationCode.HOUR_UNKNOWN,
     }
 )
+
+
+def _xiaoyun_or_reason(
+    *,
+    basis: DeterminablePillars,
+    dayun: DayunTimeline | None,
+    liunian: tuple[LiunianEntry, ...] | None,
+    timeline_fields: tuple[UndeterminedField, ...],
+) -> tuple[tuple[XiaoyunYear, ...] | None, tuple[UndeterminedField, ...]]:
+    """The Xiaoyun, or null with the first thing it lacks (data-model §2.35)."""
+    # An hour pillar takes its stem from the day, so it never stands without one.
+    if basis.hour is None or basis.day is None:
+        return None, (
+            UndeterminedField(
+                "/xiaoyun",
+                UndeterminedReason.HOUR_PILLAR_UNDETERMINED,
+                basis.upstream_codes.get(PillarPosition.HOUR),
+            ),
+        )
+    if dayun is None or liunian is None:
+        # Without a Dayun the Liunian is null for the same reason.
+        cause = next(field for field in timeline_fields if field.path == "/liunian")
+        return None, (dataclasses.replace(cause, path="/xiaoyun"),)
+    return (
+        build_xiaoyun(
+            hour=basis.hour,
+            day_stem=basis.day.stem,
+            direction=dayun.direction,
+            liunian=liunian,
+        ),
+        (),
+    )
 
 
 def build_timeline(

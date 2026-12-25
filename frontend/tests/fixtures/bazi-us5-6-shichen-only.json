@@ -176,14 +176,17 @@
       "tongzi_sha": "off",
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
-      "xiaoyun": "not_shown",
+      "xiaoyun": "after_hour_pillar",
       "fuyin_scope": "natal_included",
       "palace_month_change": "zhongqi",
-      "tai_yuan_method": "month_pillar"
+      "tai_yuan_method": "month_pillar",
+      "zodiac_year_boundary": "lichun",
+      "seasonal_earth_months": "whole_month",
+      "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.1.0",
-    "bazi_version_summary_code": "5ee1283adbfffaa53d70b4d062a4a3b8c88914cfcf89f1df281fd9fd4899e521",
-    "material_version": "2.5.0",
+    "bazi_rule_version": "1.2.0",
+    "bazi_version_summary_code": "4ef6e8a4ddc8e0866d0ce10594e08b411286d08465bf57bc695b8329ca48c8e0",
+    "material_version": "2.6.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -238,6 +241,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "changsheng",
         "nayin": {
           "code": "jin_bo_jin",
           "element": 3
@@ -296,6 +300,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "shuai",
         "nayin": {
           "code": "hai_zhong_jin",
           "element": 3
@@ -354,6 +359,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "mu",
         "nayin": {
           "code": "ping_di_mu",
           "element": 0
@@ -412,6 +418,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "guandai",
         "nayin": {
           "code": "tian_shang_huo",
           "element": 1
@@ -18376,6 +18383,50 @@
       },
       "palace_candidates": null
     },
+    "zodiac_branch": 3,
+    "sun_signs": [10],
+    "seasonal_states": {
+      "month_element": 2,
+      "states": ["qiu", "xiu", "wang", "xiang", "si"],
+      "rule_code": "SEASONAL_STATES_MONTH_BRANCH"
+    },
+    "month_commander": {
+      "jie": {
+        "code": "xiaohan",
+        "kind": "jie",
+        "longitude_deg": 285,
+        "instant_utc": "2024-01-05T20:49:00Z"
+      },
+      "segments": [
+        {
+          "stems": [9],
+          "days": 9
+        },
+        {
+          "stems": [7],
+          "days": 3
+        },
+        {
+          "stems": [5],
+          "days": 18
+        }
+      ],
+      "current": [2],
+      "elapsed_days": null,
+      "rule_code": "MONTH_COMMANDER_XU_LEWU"
+    },
+    "xiaoyun": [
+      {
+        "year": 2024,
+        "virtual_age": 1,
+        "ganzhi": {
+          "stem": 6,
+          "branch": 8,
+          "index": 56
+        },
+        "stem_ten_god": "shishen"
+      }
+    ],
     "boundary_flag_extensions": [],
     "undetermined_fields": [
       {

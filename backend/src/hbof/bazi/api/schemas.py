@@ -51,6 +51,7 @@ from hbof.bazi.domain.codes import (
     RelationType,
     ResultKind,
     RootStrength,
+    SeasonalState,
     SegmentCondition,
     SegmentStatus,
     ShenshaBasis,
@@ -99,9 +100,9 @@ _REQUEST = ConfigDict(strict=True, extra="forbid")
 _RESPONSE = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 # Single-value enums written as `enum` in the contract (Pydantic would emit `const`).
-_NotShown = Annotated[
-    Literal["not_shown"],
-    WithJsonSchema({"type": "string", "enum": ["not_shown"]}),
+_AfterHourPillar = Annotated[
+    Literal["after_hour_pillar"],
+    WithJsonSchema({"type": "string", "enum": ["after_hour_pillar"]}),
 ]
 _NatalIncluded = Annotated[
     Literal["natal_included"],
@@ -114,6 +115,18 @@ _ZhongqiMonthChange = Annotated[
 _MonthPillarMethod = Annotated[
     Literal["month_pillar"],
     WithJsonSchema({"type": "string", "enum": ["month_pillar"]}),
+]
+_LichunBoundary = Annotated[
+    Literal["lichun"],
+    WithJsonSchema({"type": "string", "enum": ["lichun"]}),
+]
+_WholeMonth = Annotated[
+    Literal["whole_month"],
+    WithJsonSchema({"type": "string", "enum": ["whole_month"]}),
+]
+_XuLewuElapsed = Annotated[
+    Literal["xu_lewu_elapsed"],
+    WithJsonSchema({"type": "string", "enum": ["xu_lewu_elapsed"]}),
 ]
 _BranchThreeHarmonyEnum = Annotated[
     Literal["BRANCH_THREE_HARMONY"],
@@ -153,10 +166,13 @@ class BaziRuleSettingsInput(BaseModel):
     fuyin_scope: str | None = None
     palace_month_change: str | None = None
     tai_yuan_method: str | None = None
+    zodiac_year_boundary: str | None = None
+    seasonal_earth_months: str | None = None
+    month_commander_method: str | None = None
 
 
 class BaziRuleSettings(BaseModel):
-    """Resolved 17-field BaZi settings returned in `BaziMeta`."""
+    """Resolved 20-field BaZi settings returned in `BaziMeta`."""
 
     model_config = _RESPONSE
 
@@ -173,10 +189,13 @@ class BaziRuleSettings(BaseModel):
     tongzi_sha: Literal["off", "on"]
     xueren_method: Literal["month_branch_common", "year_branch_xingxue"]
     tiande_zhongyue: Literal["swap_branch", "not_taken"]
-    xiaoyun: _NotShown
+    xiaoyun: _AfterHourPillar
     fuyin_scope: _NatalIncluded
     palace_month_change: _ZhongqiMonthChange
     tai_yuan_method: _MonthPillarMethod
+    zodiac_year_boundary: _LichunBoundary
+    seasonal_earth_months: _WholeMonth
+    month_commander_method: _XuLewuElapsed
 
     @classmethod
     def from_domain(cls, value: domain.BaziRuleSettings) -> Self:
@@ -199,6 +218,9 @@ class BaziRuleSettings(BaseModel):
                 "fuyin_scope": value.fuyin_scope.value,
                 "palace_month_change": value.palace_month_change.value,
                 "tai_yuan_method": value.tai_yuan_method.value,
+                "zodiac_year_boundary": value.zodiac_year_boundary.value,
+                "seasonal_earth_months": value.seasonal_earth_months.value,
+                "month_commander_method": value.month_commander_method.value,
             }
         )
 
@@ -612,6 +634,7 @@ class PillarDetail(BaseModel):
     hidden_stems: list[HiddenStem]
     growth_stage: GrowthStage | None
     growth_stage_evidence: BaziEvidence | None
+    own_growth_stage: GrowthStage
     nayin: Nayin
     in_void: InVoid
 
@@ -632,6 +655,7 @@ class PillarDetail(BaseModel):
                 if value.growth_stage_evidence is None
                 else BaziEvidence.from_domain(value.growth_stage_evidence)
             ),
+            own_growth_stage=value.own_growth_stage,
             nayin=Nayin.from_domain(value.nayin),
             in_void=InVoid.from_domain(value.in_void),
         )
@@ -1954,6 +1978,73 @@ class AuxiliaryPillars(BaseModel):
         )
 
 
+class SeasonalStates(BaseModel):
+    model_config = _RESPONSE
+
+    month_element: _ElementInt
+    states: Annotated[list[SeasonalState], Field(min_length=5, max_length=5)]
+    rule_code: str
+
+    @classmethod
+    def from_domain(cls, value: domain.SeasonalStates) -> Self:
+        return cls(
+            month_element=value.month_element,
+            states=list(value.states),
+            rule_code=value.rule_code,
+        )
+
+
+class CommanderSegment(BaseModel):
+    model_config = _RESPONSE
+
+    stems: Annotated[list[_StemInt], Field(min_length=1, max_length=2)]
+    days: Annotated[int, Field(ge=1, le=30)]
+
+    @classmethod
+    def from_domain(cls, value: domain.CommanderSegment) -> Self:
+        return cls(stems=list(value.stems), days=value.days)
+
+
+class MonthCommander(BaseModel):
+    model_config = _RESPONSE
+
+    jie: SolarTerm
+    segments: Annotated[list[CommanderSegment], Field(min_length=2, max_length=3)]
+    current: Annotated[
+        list[Annotated[int, Field(ge=0, le=2)]], Field(min_length=1, max_length=2)
+    ]
+    elapsed_days: Annotated[int, Field(ge=0)] | None
+    rule_code: str
+
+    @classmethod
+    def from_domain(cls, value: domain.MonthCommander) -> Self:
+        return cls(
+            jie=SolarTerm.from_domain(value.jie),
+            segments=[CommanderSegment.from_domain(s) for s in value.segments],
+            current=list(value.current),
+            elapsed_days=value.elapsed_days,
+            rule_code=value.rule_code,
+        )
+
+
+class XiaoyunYear(BaseModel):
+    model_config = _RESPONSE
+
+    year: int
+    virtual_age: Annotated[int, Field(ge=1)]
+    ganzhi: GanZhi
+    stem_ten_god: TenGod
+
+    @classmethod
+    def from_domain(cls, value: domain.XiaoyunYear) -> Self:
+        return cls(
+            year=value.year,
+            virtual_age=value.virtual_age,
+            ganzhi=GanZhi.from_domain(value.ganzhi),
+            stem_ten_god=value.stem_ten_god,
+        )
+
+
 class BaziChart(BaseModel):
     model_config = _RESPONSE
 
@@ -1973,6 +2064,13 @@ class BaziChart(BaseModel):
     dayun: DayunTimeline | None
     liunian: list[LiunianEntry] | None
     auxiliary_pillars: AuxiliaryPillars
+    zodiac_branch: _BranchInt | None
+    sun_signs: Annotated[
+        list[Annotated[int, Field(ge=0, le=11)]], Field(min_length=1, max_length=2)
+    ]
+    seasonal_states: SeasonalStates | None
+    month_commander: MonthCommander | None
+    xiaoyun: Annotated[list[XiaoyunYear], Field(min_length=1)] | None
     boundary_flag_extensions: list[BoundaryFlagExtension]
     undetermined_fields: list[UndeterminedField]
 
@@ -2023,6 +2121,23 @@ class BaziChart(BaseModel):
                 ),
                 "auxiliary_pillars": AuxiliaryPillars.from_domain(
                     value.auxiliary_pillars
+                ),
+                "zodiac_branch": value.zodiac_branch,
+                "sun_signs": list(value.sun_signs),
+                "seasonal_states": (
+                    None
+                    if value.seasonal_states is None
+                    else SeasonalStates.from_domain(value.seasonal_states)
+                ),
+                "month_commander": (
+                    None
+                    if value.month_commander is None
+                    else MonthCommander.from_domain(value.month_commander)
+                ),
+                "xiaoyun": (
+                    None
+                    if value.xiaoyun is None
+                    else [XiaoyunYear.from_domain(x) for x in value.xiaoyun]
                 ),
                 "boundary_flag_extensions": [
                     BoundaryFlagExtension.from_domain(b)

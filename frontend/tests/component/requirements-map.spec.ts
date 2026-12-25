@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { REQUIREMENTS_MAP } from '../requirements-map';
 
-// spec SC-015 原文列舉的項目（依原文順序），後四項是第十六輪的新區塊（tasks T213）。
+// spec SC-015 原文列舉的項目（依原文順序），其後四項是第十六輪的新區塊（tasks T213），最後四項是第十八輪的（T273）。
 const SC015_ITEMS = [
   '表單',
   '四柱表',
@@ -32,6 +32,10 @@ const SC015_ITEMS = [
   '出生地',
   '真太陽時對照',
   '進階資料',
+  '摘要卡',
+  '收合與全部展開',
+  '旺相休囚死與司令',
+  '大運的十個流年與小運',
 ] as const;
 
 const EXISTING_TESTS = new Set(

@@ -158,6 +158,7 @@ RULE_CODE: Final = re.compile(
     r"HIDDEN_STEMS_(SOFTWARE|BOOK)_"
     r"(ZI|CHOU|YIN|MAO|CHEN|SI|WU|WEI|SHEN|YOU|XU|HAI)|"
     r"GEJU_(JIANLU|YUEREN|YUEJIE|ZAQI|MONTH_BENQI|TRANSPARENT_STEM)|"
+    r"SEASONAL_STATES_MONTH_BRANCH|MONTH_COMMANDER_XU_LEWU|"
     r"QIYUN_(MINUTE|SHICHEN)|(?P<family>REL|EVENT|SHENSHA)_(?P<member>[A-Z_]+)"
 )
 SHENSHA_VARIANTS: Final = (
@@ -275,6 +276,8 @@ ALLOWED_KEYS: Final = frozenset(
 ALLOWED_VERDICT_VALUES: Final = {
     ("roots", "strength"): {"strong", "weak"},
     ("zaqi_candidates", "confidence"): {"normal", "low"},
+    # 旺, the state of the element of the month (data-model §2.34).
+    ("seasonal_states", "states"): {"wang"},
 }
 #: `shuai` (衰) is also one of the twelve growth stages (data-model §1.3).
 GROWTH_STAGE_VERDICT_WORD: Final = "shuai"
@@ -286,7 +289,7 @@ def verdict_words(name: str) -> set[str]:
 
 
 def _is_allowed_verdict_value(path: tuple[str, ...], value: str) -> bool:
-    if path[-1] == "growth_stage":
+    if path[-1] in ("growth_stage", "own_growth_stage"):
         return value == GROWTH_STAGE_VERDICT_WORD
     return value in ALLOWED_VERDICT_VALUES.get(path[-2:], ())
 
@@ -323,6 +326,17 @@ def value_violations(node: Any) -> list[Leaf]:
         {"growth_stage_evidence": {"rule_code": "shuai"}},
         {"growth_stage": {"level": "shuai"}},
         {"pillars": {"day": {"growth_stage": "strong"}}},
+        {"seasonal_states": {"states": ["strong"]}},
+        {"seasonal_states": {"states": ["shuai"]}},
+        {"seasonal_states": {"level": "wang"}},
+        {"day_master": {"states": ["wang"]}},
+        {"pillars": {"day": {"own_growth_stage": "wang"}}},
+        {"pillars": {"day": {"own_growth_stage": "strong"}}},
+        {"own_growth_stage": {"level": "shuai"}},
+        {"rule_code": "SEASONAL_STATES"},
+        {"rule_code": "SEASONAL_STATES_MONTH_BRANCH_STRONG"},
+        {"rule_code": "MONTH_COMMANDER"},
+        {"rule_code": "MONTH_COMMANDER_SANMING"},
     ],
 )
 def test_value_scanner_flags_text_and_labels(node: dict[str, Any]) -> None:
@@ -375,8 +389,12 @@ def test_scanned_results_are_the_intended_kinds(
     compared = results["true-solar-comparison", "male"]
     assert compared["true_solar_time_comparison"]["corrected"]["code"] == "chen"
     assert compared["chart"]["auxiliary_pillars"]["palaces"]["shen_gong"]["classical"]
-    pillars = results["growth-stage-shuai", "male"]["chart"]["pillars"]
-    assert pillars["day"]["growth_stage"] == "shuai"
+    chart = results["growth-stage-shuai", "male"]["chart"]
+    assert chart["pillars"]["day"]["growth_stage"] == "shuai"
+    assert chart["pillars"]["day"]["own_growth_stage"] == "shuai"
+    assert chart["seasonal_states"]["states"].count("wang") == 1
+    assert chart["month_commander"]["rule_code"] == "MONTH_COMMANDER_XU_LEWU"
+    assert len(chart["xiaoyun"]) == 4
     shensha = results["extended", "male"]["chart"]["shensha"]
     assert shensha["set"] == "extended"
     assert "extended" in {hit["set"] for hit in shensha["hits"]}
@@ -399,6 +417,23 @@ def test_shuai_outside_a_growth_stage_is_flagged(
     body["chart"]["pillars"]["day"]["stem_ten_god"] = "shuai"
     planted = ("chart", "pillars", "day", "stem_ten_god")
     assert value_violations(body) == [(planted, "shuai")]
+
+
+@pytest.mark.parametrize(
+    ("section", "field", "word"),
+    [
+        ("seasonal_states", "states", "shuai"),
+        ("seasonal_states", "rule_code", "wang"),
+        ("month_commander", "rule_code", "wang"),
+        ("day_master", "yin_yang", "wang"),
+    ],
+)
+def test_a_seasonal_word_elsewhere_is_flagged(
+    section: str, field: str, word: str, results: dict[tuple[str, str], Any]
+) -> None:
+    body = copy.deepcopy(results["growth-stage-shuai", "male"])
+    body["chart"][section][field] = word
+    assert value_violations(body) == [(("chart", section, field), word)]
 
 
 @pytest.mark.parametrize("gender", GENDERS)
@@ -431,8 +466,10 @@ def test_contract_result_schemas_name_no_verdict() -> None:
 
 # --- Gender only decides the Dayun direction (FR-048) ---------------------------------
 
-#: Sections that follow from the Dayun direction (FR-028–FR-035).
-DIRECTION_SECTIONS: Final = frozenset({"dayun", "liunian", "undetermined_fields"})
+#: Sections that follow from the Dayun direction (FR-028–FR-035, FR-082).
+DIRECTION_SECTIONS: Final = frozenset(
+    {"dayun", "liunian", "undetermined_fields", "xiaoyun"}
+)
 
 
 def _charts(body: Any) -> list[Any]:

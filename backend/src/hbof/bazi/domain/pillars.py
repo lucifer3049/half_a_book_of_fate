@@ -174,6 +174,7 @@ def _pillar_detail(
             if day_stem is None
             else _growth_evidence(position, ganzhi.branch, day_stem, earth_growth)
         ),
+        own_growth_stage=growth_stage(ganzhi.stem, ganzhi.branch, earth_growth),
         nayin=nayin(ganzhi),
         in_void=InVoid(
             day_xun=_in_xun_void(ganzhi.branch, day_xun),

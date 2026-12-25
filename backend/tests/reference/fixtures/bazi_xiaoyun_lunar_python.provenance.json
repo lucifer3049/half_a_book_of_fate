@@ -1,0 +1,56 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "bazi_xiaoyun_lunar_python.csv",
+    "rows": 240,
+    "content_sha256_lf": "9ca04983adb400bb034cf3ef283988e611543bda712cce6cb5c1bf1f8e61034f"
+  },
+  "source": "寿星万年历 via lunar_python EightChar (Yun, DaYun, XiaoYun)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "api": "Solar.fromYmdHms(...).getLunar().getEightChar(); get{Year,Time}; getYun(1 | 0, 2).getDaYun(2)[0 | 1].getXiaoYun(); get{Year,Age,GanZhi}",
+    "input": "UTC+8 civil time (Etc/GMT-8), seconds = 0"
+  },
+  "retrieved_at": "2026-12-25T06:36:21Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_bazi_xiaoyun.py",
+    "version": "1.0.0",
+    "sha256": "d89c4afe9eb141284894920aa88e1a1ba7a29ddd7e3dfef277ca7d9f6d3d30ed",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "UTC+8 civil input; solar terms per lunar_python's own UT",
+  "rounding": "none; solar terms compared at exact seconds by lunar_python",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) has no explicit license (R-13 licensing risk). Only derived facts are committed.",
+  "attribution": "BaZi yearly 小運 pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-25T06:36:21Z",
+  "input_selection": {
+    "seed": 20261225,
+    "cases": 240,
+    "rule": "slot i: gender x year stem polarity i % 4, hour branch i // 4 % 12, two-year band moving evenly over 1900-2100; month, day 1-28, clock hour and minute drawn from SHA-256(seed, counter)",
+    "min_minutes_from_jie": 10,
+    "min_days_from_new_year": 3,
+    "redraws": {
+      "year_stem_polarity": 284,
+      "within_10_minutes_of_jie": 0,
+      "first_dayun_starts_within_3_days_of_new_year": 2
+    },
+    "excluded_after_comparison": 0
+  },
+  "coverage": {
+    "forward": 120,
+    "backward": 120,
+    "forward_across_gui_hai_and_jia_zi": 10,
+    "backward_across_jia_zi_and_gui_hai": 6
+  },
+  "aligned_conventions": {
+    "late_zi": "23:00-23:59 is never drawn; 子 is 00:00-00:59",
+    "qiyun": "getYun(gender, 2): one year per 4320 minutes"
+  }
+}

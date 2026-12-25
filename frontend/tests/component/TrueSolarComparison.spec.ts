@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import { useChartStore } from '../../src/stores/chart';
+import { chooseOption, fillBirth, isChecked, option, submitForm } from './birth-form-support';
 import {
   expectNoText,
   expectText,
@@ -162,7 +163,7 @@ describe('「接近時辰交界」的說明依後端有沒有套用太陽時間�
   const WITHOUT_SOLAR_TIME =
     '排盤用的時間靠近兩個時辰的交界。如果確定出生時間沒有記錯，就不用理會；如果只記得大概，時柱可能不同，午夜前後出生的話，日柱也可能不同。';
   const WITH_SOLAR_TIME =
-    '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可以在專業設定改成出生地的經度。';
+    '換算後的太陽時間靠近兩個時辰的交界。出生時間或出生地經度差一點，時柱就可能不同；換算後在午夜前後的話，日柱也可能不同。從縣市帶入的經度只是代表值，可在「想和其他網站對照？」的第一題改成出生地的經度。';
 
   function setApplied(applied: boolean) {
     return ({ calendar }: BaziChartResponse) => {
@@ -223,17 +224,15 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
   });
 
   function solarSwitch(): boolean {
-    return (must(wrapper, '#birth-true-solar-time').element as HTMLInputElement).checked;
+    return isChecked(wrapper, option('true_solar_time', 'on'));
   }
 
-  async function submitBirth(): Promise<void> {
-    await must(wrapper, '#birth-year').setValue('1988');
-    await must(wrapper, '#birth-month').setValue('4');
-    await must(wrapper, '#birth-day').setValue('25');
-    await must(wrapper, '#birth-time').setValue('06:58');
-    await must(wrapper, '#birth-place').setValue('台中市');
-    await must(wrapper, 'input[name="gender"][value="male"]').setValue(true);
-    await must(wrapper, 'form').trigger('submit');
+  /** 一月、晚上 11 點半：年界與晚子時兩題都照常顯示（ui-easy-input §6.2）。 */
+  const JANUARY_NIGHT = { date: '19880125', time: '2330' };
+
+  async function submitBirth(birth = { date: '19880425', time: '0658' }): Promise<void> {
+    await fillBirth(wrapper, { ...birth, place: '台中市' });
+    await submitForm(wrapper);
     await flushPromises();
   }
 
@@ -249,10 +248,10 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
   }
 
   it('切換前改過的曆法與八字設定都保留（QA16-003）', async () => {
-    await submitBirth();
-    await must(wrapper, '#calendar-late-zi-day').setValue('no_advance');
+    await submitBirth(JANUARY_NIGHT);
+    await chooseOption(wrapper, 'late_zi_day', 'no_advance');
     await must(wrapper, '#bazi-hidden-stem-order').setValue('book');
-    await must(wrapper, '#bazi-shensha-set').setValue('extended');
+    await chooseOption(wrapper, 'shensha_set', 'extended');
     await flushPromises();
     expect(bodies).toHaveLength(4);
 
@@ -337,10 +336,10 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
   });
 
   it('改年界 → 按切換 → 再改藏干順序：三項都保留，表單開關同步', async () => {
-    await submitBirth();
+    await submitBirth(JANUARY_NIGHT);
     expect(bodies).toHaveLength(1);
 
-    await must(wrapper, '#calendar-year-boundary').setValue('lunar_new_year');
+    await chooseOption(wrapper, 'year_boundary', 'lunar_new_year');
     await flushPromises();
     expect(bodies).toHaveLength(2);
     expect(bodies[1]!.calendar_settings).toMatchObject({
@@ -375,7 +374,7 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
 
   it('從表單開關切換也只送一次，且送出內容沒有地名', async () => {
     await submitBirth();
-    await must(wrapper, '#birth-true-solar-time').setValue(true);
+    await chooseOption(wrapper, 'true_solar_time', 'on');
     await flushPromises();
     expect(bodies).toHaveLength(2);
     expect(JSON.stringify(bodies)).not.toContain('台中');

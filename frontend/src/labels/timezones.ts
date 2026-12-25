@@ -632,13 +632,20 @@ export function timezoneOptions(zones: readonly string[]): readonly TimezoneOpti
   return [...options.values()];
 }
 
-/** 以城市、國家或地區、IANA 名稱搜尋；不分大小寫，「臺」與「台」視為相同。 */
+/** IANA 名稱以底線代替空格，使用者可能打空格，也可能連著打。 */
+function withoutSeparators(text: string): string {
+  return normalize(text).replace(/[\s_]+/g, '');
+}
+
+/** 以城市、國家或地區、IANA 名稱搜尋；不分大小寫、空格與底線，「臺」與「台」視為相同。 */
 export function searchTimezones(
   options: readonly TimezoneOption[],
   query: string,
 ): readonly TimezoneOption[] {
-  const text = normalize(query);
-  return options.filter((option) => option.exactTexts.some((exact) => exact.includes(text)));
+  const text = withoutSeparators(query);
+  return options.filter((option) =>
+    option.exactTexts.some((exact) => withoutSeparators(exact).includes(text)),
+  );
 }
 
 /** 輸入完整的中文標籤或 IANA 名稱時，回傳對應的選項。 */

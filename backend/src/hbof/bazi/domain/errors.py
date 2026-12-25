@@ -18,10 +18,12 @@ from hbof.bazi.domain.codes import (
     FuyinScope,
     Gender,
     HiddenStemOrder,
+    MonthCommanderMethod,
     PalaceMonthChange,
     QiyunConversion,
     QiyunDisplay,
     SanheShenshaBasis,
+    SeasonalEarthMonths,
     ShenshaSelfSeat,
     ShenshaSet,
     TaiYuanMethod,
@@ -32,6 +34,7 @@ from hbof.bazi.domain.codes import (
     XuerenMethod,
     XuetangMethod,
     YangrenMethod,
+    ZodiacYearBoundary,
 )
 from hbof.bazi.domain.models import BaziRuleSettings
 
@@ -85,6 +88,9 @@ _ALLOWED_VALUE_VOCABULARY: Final = _SETTING_FIELDS | frozenset(
         FuyinScope,
         PalaceMonthChange,
         TaiYuanMethod,
+        ZodiacYearBoundary,
+        SeasonalEarthMonths,
+        MonthCommanderMethod,
     )
     for member in enum_type
 )

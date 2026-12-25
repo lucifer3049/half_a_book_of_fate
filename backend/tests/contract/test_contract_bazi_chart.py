@@ -139,7 +139,7 @@ def test_demo_chart_is_200_and_matches_the_contract(
     assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
-    assert body["meta"]["material_version"] == "2.5.0"
+    assert body["meta"]["material_version"] == "2.6.0"
     assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
 
 
@@ -199,6 +199,67 @@ def test_auxiliary_pillars_match_the_contract(
     applied = body["meta"]["settings_applied"]
     assert applied["palace_month_change"] == "zhongqi"
     assert applied["tai_yuan_method"] == "month_pillar"
+
+
+def test_content_of_round_18_matches_the_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    """FR-079 to FR-082; material §19.0.1 Q1 (1988-04-25 06:00, 清明 at 21:39)."""
+    moment = {
+        **DEMO_MOMENT,
+        "gregorian_date": {"year": 1988, "month": 4, "day": 25},
+        "time": {"precision": "minute", "hour": 6, "minute": 0},
+    }
+    response = client.post(CHART_PATH, json=_bazi_body(moment))
+    assert response.status_code == 200, response.text
+    response_validator(BaziChartResponse, response.content)
+    body = response.json()
+    chart = body["chart"]
+    assert chart["zodiac_branch"] == 4
+    assert chart["sun_signs"] == [1]
+    assert chart["seasonal_states"] == {
+        "month_element": 2,
+        "states": ["qiu", "xiu", "wang", "xiang", "si"],
+        "rule_code": "SEASONAL_STATES_MONTH_BRANCH",
+    }
+    commander = chart["month_commander"]
+    jie = commander.pop("jie")
+    assert (jie["code"], jie["instant_utc"]) == ("qingming", "1988-04-04T13:39:00Z")
+    assert commander == {
+        "segments": [
+            {"stems": [1], "days": 9},
+            {"stems": [9], "days": 3},
+            {"stems": [4], "days": 18},
+        ],
+        "current": [2],
+        "elapsed_days": 20,
+        "rule_code": "MONTH_COMMANDER_XU_LEWU",
+    }
+    assert chart["xiaoyun"] == [
+        {
+            "year": 1988 + index,
+            "virtual_age": 1 + index,
+            "ganzhi": {"stem": stem, "branch": branch, "index": 16 + index},
+            "stem_ten_god": ten_god,
+        }
+        for index, (stem, branch, ten_god) in enumerate(
+            (
+                (6, 4, "bijian"),  # 庚辰
+                (7, 5, "jiecai"),  # 辛巳
+                (8, 6, "shishen"),  # 壬午
+                (9, 7, "shangguan"),  # 癸未
+            )
+        )
+    ]
+    assert {
+        position: pillar["own_growth_stage"]
+        for position, pillar in chart["pillars"].items()
+    } == {"year": "guandai", "month": "guandai", "day": "shuai", "hour": "bing"}
+    applied = body["meta"]["settings_applied"]
+    assert applied["xiaoyun"] == "after_hour_pillar"
+    assert applied["zodiac_year_boundary"] == "lichun"
+    assert applied["seasonal_earth_months"] == "whole_month"
+    assert applied["month_commander_method"] == "xu_lewu_elapsed"
 
 
 @pytest.mark.parametrize(

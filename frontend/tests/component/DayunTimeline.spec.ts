@@ -124,7 +124,7 @@ describe('DayunTimeline（T117）', () => {
     const spies = [vi.spyOn(chart, 'submit'), vi.spyOn(chart, 'applySettings')];
     const { scope } = mountCase(COMPLETE, pinia);
     const dayun = section(scope, 'dayun-title');
-    const table = must(dayun, 'tbody').text();
+    const table = must(dayun, '.dayun__table tbody').text();
     const qiyun = must(dayun, '[data-testid="dayun-qiyun"]').text();
     const relations = section(scope, 'relations-title').html();
 
@@ -134,7 +134,7 @@ describe('DayunTimeline（T117）', () => {
     expect(years.map((option) => option.attributes('value'))).toEqual(
       Array.from({ length: 11 }, (_, i) => String(2017 + i)),
     );
-    expect(must(dayun, 'tbody').text()).toBe(table);
+    expect(must(dayun, '.dayun__table tbody').text()).toBe(table);
     expect(must(dayun, '[data-testid="dayun-qiyun"]').text()).toBe(qiyun);
     expect(section(scope, 'relations-title').html()).toBe(relations);
 
@@ -183,7 +183,7 @@ describe('起運與交運只知範圍（T146；FR-039；US5 #1、#6）', () => {
 
   /** 大運表某列在 `column` 欄的格子；第一欄是列標頭，不計入 td。 */
   function cellOf(dayun: Scope, row: string, column: string) {
-    const headers = dayun.findAll('thead th').map((header) => header.text());
+    const headers = dayun.findAll('.dayun__table thead th').map((header) => header.text());
     expect(headers).toContain(column);
     return must(dayun, row).findAll('td')[headers.indexOf(column) - 1]!;
   }
@@ -313,5 +313,25 @@ describe('整歲簡法只知範圍（T149；FR-031、FR-039；US5 #9）', () => 
     const dayun = dayunWithShorthand(null);
     expectText(factOf(dayun, '起運'), '6 歲 0 個月 20 天～6 歲 4 個月 20 天起運');
     expectNoText(dayun, '整歲簡法');
+  });
+});
+
+describe('選擇、十年與流年明細的位置（T272；FR-083；ui-content §4）', () => {
+  it('選擇之下依序是十年的表、流年明細、大運總表', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 25, 12, 0, 0));
+    const dayun = section(mountCase(COMPLETE, pinia).scope, 'dayun-title');
+    const order = [
+      must(dayun, '[data-testid="dayun-qiyun"]'),
+      must(dayun, 'fieldset'),
+      must(dayun, '[data-testid="luck-years"]'),
+      must(dayun, '[data-testid="liunian-detail"]'),
+      must(dayun, '.dayun__table'),
+    ];
+    order.slice(1).forEach((current, index) => expectBefore(order[index]!, current));
+    // 大運總表不再包一層收合：全部展開後就看得到（SC-030）。
+    expect(must(dayun, '.dayun__table').element.closest('details')).toBe(
+      dayun.element.closest('details'),
+    );
   });
 });

@@ -2266,7 +2266,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [x] T227a 修正 CODE16-001～007 與 QA16-001～008（專案負責人 2026-12-24 指示審查後直接修、修完複審）：可重現的缺陷先寫失敗的回歸測試；QA16-008 的農曆民國年提示不在規格內，不做。
 - [x] T227b 修正複審的 CODE16-008、009 與 QA16-009～012（QA16-012 與 CODE16-008 同一件，依 FR-056 以新輸入的地點為準；QA16-011 與 CODE16-009 同一件）。
 - [x] T227c 修正最終確認的 CODE16-010／QA16-014（清空出生地後離開欄位即忘記上次地點）、CODE16-011（合約補列）與 QA16-013（選項已收起時的錯誤訊息）。
-- [ ] T228 🔒（延到第十七輪完成後，與 T246 一起做）專案負責人核准合併。⛔ 未核准不得合併到 `main`。
+- [x] T228 🔒（延到第十七輪完成後，與 T246 一起做）專案負責人核准合併。⛔ 未核准不得合併到 `main`。
 
 ## 第十六輪依賴
 
@@ -2488,48 +2488,364 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，先看到 Red）
 
-- [ ] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 及寅時、戌時實際排盤；界限讀自 `contracts/option-relevance.json`；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
-- [ ] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、12 時與 0 時；§3 操作次序表逐列測試，並以真實逐鍵輸入檢查選下午後的 `0100`～`0959` 全部維持下午；6、7 碼延後顯示。〔FR-076；SC-025〕
-- [ ] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：界限讀自 `contracts/option-relevance.json`，檢查兩側；另含表單與已送出資料不同、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
-- [ ] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
-- [ ] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；「台灣」「Taipei」列出 22 縣市、「馬祖」；城市只認完整名稱；再選同一縣市的兩種情形；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
-- [ ] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；§6.1 太陽時間的四種送出情形、取消等待、Enter 與直接按「排出八字」都只送一次；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
-- [ ] T237a [P] [US9] 改寫 `stores.spec.ts`：`applySettings` 併入經度；從對照選項選太陽時間而出生資料與上次送出的不同時，不送出、不混用兩地資料（其他設定與命盤上方的「改用太陽時間」照常以上次資料重送）；等待期間改其他設定仍以「不換」送出。〔FR-063、FR-077〕
-- [ ] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
+- [x] T232 [P] [US9] 新增 `backend/tests/integration/test_bazi_option_relevance.py`：年界逐年檢查國曆 3-1、12-31 與農曆二月初一、十月最後一日；晚子時以 001 的解析結果檢查所有時區的夏令時間偏移，再以偏移最大與最小的時區及台北，在 03:00、21:59 及寅時、戌時實際排盤；界限讀自 `contracts/option-relevance.json`；另含範圍外必有差異的反例（台北 1975-07-10 00:30、國曆 2-12）。這是既有後端行為的驗證，預期直接通過；以改壞範圍常數確認測試會失敗。〔FR-077；SC-026〕
+- [x] T233 [P] [US9] 新增 `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`：合約 §2、§3 的每一列與每一條規則，含全形、邊界、12 時與 0 時；§3 操作次序表逐列測試，並以真實逐鍵輸入檢查選下午後的 `0100`～`0959` 全部維持下午；6、7 碼延後顯示。〔FR-076；SC-025〕
+- [x] T234 [P] [US9] 新增 `optionRelevance.spec.ts`：界限讀自 `contracts/option-relevance.json`，檢查兩側；另含表單與已送出資料不同、太陽時間、時辰、農曆、已改離預設。〔FR-077；SC-026〕
+- [x] T235 [P] [US9] 改寫 `BirthForm.spec.ts`、`SettingsSwitch.spec.ts`、`ErrorPanel.spec.ts`：讀取結果與送出值相同；延後朗讀；重複時刻以讀出的值判斷是否改過；欄位次序；錯誤文案與焦點。〔FR-056、FR-057、FR-076〕
+- [x] T236 [P] [US9] 改寫 `PlacePicker.spec.ts`、`places.spec.ts`：縣市優先、城市搜尋、台北不重複；22 縣市與別名加入城市後仍唯一命中；「台灣」「Taipei」列出 22 縣市、「馬祖」；城市只認完整名稱；再選同一縣市的兩種情形；城市的經度為空；找不到的文案。〔FR-056；SC-024〕
+- [x] T237 [P] [US9] 以 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代 `AdvancedSettings.spec.ts`：四題、不用選、條件顯示、改動項數、一次改回預設只送出一次請求、經度欄的顯示條件；§6.1 太陽時間的四種送出情形、取消等待、Enter 與直接按「排出八字」都只送一次；16 項設定與真太陽時都找得到、預設值與後端一致（原斷言保留）。〔FR-077；US7 #9〕
+- [x] T237a [P] [US9] 改寫 `stores.spec.ts`：`applySettings` 併入經度；從對照選項選太陽時間而出生資料與上次送出的不同時，不送出、不混用兩地資料（其他設定與命盤上方的「改用太陽時間」照常以上次資料重送）；等待期間改其他設定仍以「不換」送出。〔FR-063、FR-077〕
+- [x] T238 [P] [US9] 改寫 E2E `simplified`、`flows`、`a11y`、`responsive`、`privacy`、`content-scan`：US9 #4、#5、#8～#10；收合與兩層展開各掃描；城市名不送出；禁用字串含新文案。〔SC-016～SC-021、SC-024、SC-025〕
 
 ### 實作
 
-- [ ] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
-- [ ] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
-- [ ] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `stores/chart.ts`（併入經度、等待經度）、`BaziPage.vue`（錯誤欄位加入 `place`）、 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
-- [ ] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
+- [x] T239 [US9] 實作 `birthDate.ts`、`birthTime.ts`、`optionRelevance.ts`。
+- [x] T240 [US9] 改寫 `TimeFields.vue`、`PlacePicker.vue`、`BirthForm.vue`。
+- [x] T241 [US9] 新增 `ComparisonOptions.vue`、`ExpertSettings.vue`，移除 `AdvancedSettings.vue`；更新 `stores/chart.ts`（併入經度、等待經度）、`BaziPage.vue`（錯誤欄位加入 `place`）、 `labels/errors.ts`、`labels/codes.ts` 與 `requirements-map.ts`。
+- [x] T242 執行全部前端檢查與 `gen:api` 比對，記錄 Red／Green 與既有斷言的修改。
 
 ## Phase 17：驗證與合併關卡（第十七輪）
 
-- [ ] T243 依 quickstart §5.6 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024～SC-026）。
-- [ ] T244 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
-- [ ] T245 🔒 專案負責人以 NVDA 確認（含 T225 的項目）：讀取結果的朗讀、上午／下午、四題與流派細項、出生地清單。〔SC-017〕
-- [ ] T246 🔒 專案負責人核准合併第十六、十七輪（含 T228）。⛔ 未核准不得合併到 `main`。
+- [x] T243 依 quickstart §5.6 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024～SC-026）。
+- [x] T244 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [ ] T245 🔒 專案負責人以 NVDA 確認（含 T225 的項目）：讀取結果的朗讀、時辰選單與選填的幾點幾分、四題與流派細項、出生地清單。〔SC-017〕
+- [x] T246 🔒 專案負責人核准合併第十六、十七輪（含 T228）。⛔ 未核准不得合併到 `main`。（2026-12-25 核准，原話：「時辰可以了 這部分可以合併了」。T225、T245 的 NVDA 確認沒有做，留待日後。）
 
-依賴：T229 → T230 → T231 → T232～T238 → T239 → T240、T241 → T242 → T243 → T244 → T245、T246。
+### 出生時間改為選單（專案負責人 2026-12-25 要求）
+
+- [x] T247 [US9] 更新 `spec.md`（Clarifications、US4 #5、US9 #8、FR-056、FR-076、FR-077、SC-025）、`contracts/ui-easy-input.md` §3、§4、§6、`quickstart.md`、`data-model.md`、`research.md` R-29。〔FR-056、FR-076〕
+- [x] T248 [US9] 先寫測試並看到 Red：改寫 `birthTime.spec.ts`（14 個選項、24 個整點的對應、幾點幾分、錯誤），更新 `BirthForm.spec.ts`、`ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 與 E2E。〔FR-076；SC-017、SC-018、SC-025〕
+- [x] T249 [US9] 改寫 `birthTime.ts`、`TimeFields.vue`、`BirthForm.vue`、`ComparisonOptions.vue`，刪除時間的文字解析與上午／下午；「只知時辰」沒有其他說明時移到進階資料。〔FR-056、FR-061、FR-076、FR-077〕
+- [x] T250 執行全部前端檢查與 E2E，記錄 Red／Green 與既有斷言的修改。
+- [x] T251 以 `sdd-review` 的 code、qa 角色獨立審查 T247～T250；修正後複審，直到沒有阻擋項。
+
+依賴：T229 → T230 → T231 → T232～T238 → T239 → T240、T241 → T242 → T243 → T244 → T247 → T248 → T249 → T250 → T251 → T245、T246。
 
 ## 第十七輪需求追溯
 
 | 需求 | 任務 |
 |---|---|
-| FR-056、FR-057（改寫） | T235、T236、T240 |
+| FR-056、FR-057（改寫） | T235、T236、T240、T247～T249 |
 | FR-073（改寫） | T236、T237、T241 |
 | FR-063（改寫） | T237、T237a、T241 |
-| FR-076 | T233、T235、T239、T240 |
+| FR-076 | T233、T235、T239、T240、T247～T249 |
 | FR-077 | T232、T234、T237、T237a、T239、T241 |
-| SC-016～SC-021 | T238、T242、T245 |
+| SC-016～SC-021 | T238、T242、T245、T248、T250 |
 | SC-024（改寫） | T236、T238 |
-| SC-025 | T233、T235、T238 |
+| SC-025 | T233、T235、T238、T248 |
 | SC-026 | T232、T234 |
 | OD-13～OD-15 | T231 |
 | US9 #1、#2 | T235、T236、T238 |
-| US9 #4、#8 | T233、T235、T238 |
+| US9 #4、#8 | T233、T235、T238、T248 |
 | US9 #5 | T236、T238 |
 | US9 #9、#10 | T234、T237、T238 |
 
 ## 第十七輪紀錄（實作時填寫；不得捏造）
+
+- **T232（2026-12-25）**：既有後端行為的驗證，8 passed，直接通過。暫時改壞 `option-relevance.json` 的界限再還原（逐位元組相同），測試都會失敗：國曆起月 3→2，1 failed；農曆迄月 10→12，1 failed；`clock_from` 03:00→00:30，2 failed；`clock_to` 21:59→23:30，2 failed。
+  - 年初的邊界在 01:00 檢查，不用 00:00：台北 1952-03-01 的 00:00～01:00 因夏令時間不存在。
+- **T233～T237a Red（2026-12-25）**：以不做事的樁執行全部元件測試，1181 項中 437 項失敗、744 項通過，失敗全部是 `AssertionError`，沒有 import 或 collection 錯誤。在此之前，`BirthForm.spec.ts` 有 1 項是找不到標籤而丟出的 `Error`，已改成先斷言再取值。
+- **T238 Red（2026-12-25）**：以改版前的 `dist`、每項 8 秒逾時執行，84 項中 82 項失敗、2 項通過。其中 77 項是等不到新欄位而逾時（`fill`），不是斷言失敗；其餘 5 項為斷言不符或等不到狀態。
+- **Red 之後修正的測試**：
+  - `labels.spec.ts` 的兩項時區錯誤欄位，實作後才發現要改（見下表）。
+  - `ComparisonOptions.spec.ts`：「改選不換」先把焦點移到單選，與瀏覽器相同；另拆出「填好經度後直接改選不換」。新增「請填經度」會消失一項，先看到失敗才修正 `BirthForm.vue`。
+  - `stores.spec.ts`：出生資料改為逐欄列出，只改寫法。
+  - E2E 第一次 Green 執行為 80 passed、4 failed，原因都在測試：兩項以 `getByRole('status')` 取命盤宣告，表單新增朗讀區後不唯一，改以命盤區為範圍；一項的版本摘要名稱應為「羊刃取法（神煞標籤）」；一項斷言送出失敗後焦點在生日欄，合約沒有規定，已移除（本輪新寫的斷言）。
+- **T239～T241（2026-12-25）**：完成。tasks 未列的新檔：`DateFields.vue`、`FieldReading.vue`、`OptionQuestion.vue`、`halfWidth.ts`、`longitude.ts`、`schoolSettings.ts`、`useTypingPause.ts`、`useFocusedSetting.ts`。`optionRelevance.ts` 的界限是抄寫的，因為部署時只有 `frontend/`；測試檢查它與 `option-relevance.json` 相同。
+- **T242 Green（2026-12-25）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 38 檔 1183 passed；E2E 84 passed；`gen:api` 重跑後 `schema.gen.ts` 雜湊不變；T232 重跑 8 passed，`ruff` 通過。後端程式碼、API 契約與相依套件沒有變更。
+  - E2E 以暫時的設定檔在 8100、4273 埠執行，因為設定檔固定的 8000、4173 正由負責人使用。與正式設定只差埠號、代理目標與 `uv run --no-sync`；執行後已刪除。
+- **既有斷言修改（第十七輪，全部）**：填寫步驟改為新欄位的不逐項列出（`fillBirth`、`fillBirthForm`；FR-056、FR-076）。
+  | 檔案（`frontend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `component/BirthForm.spec.ts` | 時區選單的搜尋、鍵盤、完整文字與部分文字 → 出生地欄的同一組檢查（台北改用東京）；沒有獨立時區欄 | FR-056；合約 §5 |
+  | 同上 | 年、月、日三欄的標籤與錯誤 → `#birth-date`；日期錯誤文字改為「請填寫生日，例如 19880425 或 77/4/25。」 | FR-076；合約 §2 |
+  | 同上 | 民國年提示與「改成」按鈕（含農曆不提示、按後焦點）→ 欄位下方直接顯示換算結果，國曆、農曆相同；送出值與顯示相同。190、1900 仍不當民國年，0 年由 `birthDate.spec.ts` 檢查 | FR-076；US9 #4 |
+  | 同上 | 真太陽時開關與必填經度 → 第一題單選與「請填經度。」；神煞集合改單選、童子煞改下拉選單 | FR-077；合約 §6.1、§6.3 |
+  | 同上 | 專業設定的標題與 19 個控制項次序 → 新標題與「四組、送出、對照選項、隱私」次序；設定本身由 `ComparisonOptions`、`ExpertSettings` 檢查 | FR-077；合約 §1、§6 |
+  | 同上 | 時辰選單文字改為時間在前 | FR-076；合約 §3 |
+  | 同上 | 錯誤展開與焦點：時區 → 留在出生地欄、不展開；年界 → 單選；八字設定另展開流派細項 | FR-077；合約 §6.4 |
+  | 同上 | 出生地錯誤文字 → 「請選擇出生地。」 | FR-056；合約 §5 |
+  | `component/PlacePicker.spec.ts` | 摘要的時區與經度 → 「時差已自動處理」；時區與經度改由送出值與經度欄檢查。只針對「另外手改時區」的三項移除，該欄已不存在 | FR-056；合約 §5 |
+  | 同上 | 找不到地點的文字；按鈕移除；例子由東京改大阪；「有 n 個符合的縣市」→「地點」；「市」9 → 12（加三個外國城市） | FR-056；US9 #5 |
+  | 同上 | GeoNames 出處由經度欄移到對照選項最下方 | 合約 §6.1 |
+  | `component/AdvancedSettings.spec.ts` | 由 `ComparisonOptions.spec.ts`、`ExpertSettings.spec.ts` 取代：設定齊全、預設與後端一致、只改一項、固定設定不提供、標籤與鍵盤的斷言保留；名稱與選項文字改為白話；童子煞改下拉選單 | FR-077；合約 §6.3 |
+  | `component/SettingsSwitch.spec.ts` | 選太陽時間：「只用上次送出的經度」→ 出生資料相同時併入表單的經度 | FR-063、FR-077；合約 §6.1 |
+  | 同上 | 改過地點而沒送出時選太陽時間：送出後由錯誤指引 → 不送出，直接附註；送出後的斷言不變。原本的錯誤指引改由 store 直接觸發，仍有檢查 | FR-063、FR-077 |
+  | `component/ErrorPanel.spec.ts` | 三項補救文字：專業設定 → 對照選項；時區缺漏改為「請選擇出生地。」 | 合約 §6.4 |
+  | `component/labels.spec.ts` | 兩項時區錯誤的欄位 `timezone` → `place` | FR-056；合約 §5 |
+  | `component/TrueSolarComparison.spec.ts` | 「接近時辰交界」的末句；兩項年界測試的合成生日改為 1988-01-25 23:30，否則題目不顯示 | 合約 §6.2、§7 |
+  | `requirements-map.ts` | 設定切換一列的說明與檔名 | FR-077 |
+  | `e2e/flows.spec.ts` | 設定改以白話名稱選取；命盤宣告以命盤區為範圍；預期結果不變 | FR-077；合約 §4、§6.3 |
+  | `e2e/a11y.spec.ts` | 對照選項改在送出按鈕之後，走訪由 Shift+Tab 改為 Tab；年界改單選；時間改為真的逐鍵輸入，不再有例外 | FR-076、FR-077；合約 §1 |
+  | `e2e/content-scan.spec.ts` | 15 個選單 → 四題，加流派細項 9 個（列常用的）與 12 個（多列一些） | 合約 §6.3 |
+  | `e2e/privacy.spec.ts` | 重新整理後檢查生日、時間、出生地三欄；經度欄先確認不存在，選太陽時間後確認是空的 | FR-076；合約 §6.1 |
+  | `e2e/simplified.spec.ts` | US9 #4、#5 依新的驗收情境改寫；出生地摘要與錯誤文字；時區欄與經度欄由「看不到」改為「不存在」；QA16-001 改為不送出並附註；年界測試的生日改為一月 | FR-056、FR-063、FR-076、FR-077 |
+- **待負責人知悉（2026-12-25）**：
+  - `CAL_TIMEZONE_INVALID` 的補救原為「請從時區清單重新選擇。」，頁面已沒有時區清單，已改為「請重新選擇出生地。」（主審檢查時修正，合約 §6.4 同步）。
+  - 三碼而分鐘不成立、但再打一碼就成立的時間（例如 `183`），輸入中視為還沒打完，離開欄位才說讀不懂；合約 §3 沒有寫明。
+  - 流派細項保留一行「農曆曆表固定採用東八區農曆曆表」，因為原斷言要求保留；合約 §6.3 沒有提到。
+  - 等待經度時改選有代表經度的地點，不立即換算，附註改為按「排出八字」；合約 §6.1 沒有寫明。
+- **T244 第一次 code 審查的修正（2026-12-25，已複審）**：CODE17-001～007 全部處理，報告見 `reviews/20261225-round17-code-review.md`。
+  - Red：三個測試檔 200 項中 21 項失敗、179 項通過，失敗都是 `AssertionError`。新增而一開始就通過的有四項：`new_york` 搜尋、經度 180 與 −180，以及「重排失敗期間已填好經度，之後命盤回來」，用來防止修正時改壞。
+  - Green：元件測試 38 檔 1204 passed；`typecheck`、`lint`、`format:check` 皆 exit 0。
+  - 001 標出「預設」；002 切換視窗不換算；003 改經度後附註要按「排出八字」；004 超出 −180～180 視為無效，離開欄位就說明；005 沒有命盤時不承諾換算、不攔 Enter；006 重打全名保留手動改過的經度；007 城市搜尋不分空格與底線。合約 §5、§6.1 同步。
+  - 沒有重建 `dist`，沒有執行 E2E。E2E 以設定值選取選項，沒有讀取選項文字，原始碼不必修改。
+  - 既有斷言修改：`ComparisonOptions.spec.ts` 四題的選項文字，預設選項多了「預設」（FR-077；合約 §6.1）。操作步驟修改：`SettingsSwitch.spec.ts`「換成太陽時間也會重新排盤」由只觸發 `blur` 事件改為真的離開欄位，因為焦點仍在欄位時的 `blur` 就是切換視窗（FR-077；CODE17-002）；斷言不變。
+- **T244 第一次 QA 審查的修正（2026-12-25，已複審）**：QA-001～007 與建議 S-5 已處理，報告見 `reviews/20261225-round17-qa-review.md`；其餘建議不處理。
+  - QA-001、QA-004、QA-005：上一次修正已涵蓋，以新的建置照 QA 步驟重做，都符合。補上原本沒有的測試：`Ho Chi Minh`、經度 `abc`、改生日再改回來。
+  - 元件測試 Red：第一批五個檔案 333 項中 12 項失敗（QA-003 六項、S-5 一項、QA-006 兩項、QA-007 三項）；QA-007 再加兩個選項後，`ExpertSettings.spec.ts` 44 項中 5 項失敗；清單按滑鼠一項另外失敗。都是 `AssertionError`。
+  - E2E Red：QA-002 兩項、QA-007 一項、滑鼠點擊三項，修正前都失敗。QA-007 的測試檢查每個選項，另外找出 `late_zi_hour_stem_basis`、`qiyun_display`、`xueren_method` 也放不下。
+  - QA-003 窮舉（暫時的測試，已刪除）：以 `0`、`1`、`2`、`3`、`6`、`9`、`:` 在五個字以內任意位置增刪，加上隨時改選，走遍所有狀態；另以兩個時間逐鍵輸入的所有組合檢查。同一份檢查在舊程式分別找到 31,560 與 27,072 次「變成另一半」，新程式都是 0。固定種子的隨機版本留在 `birthTime.spec.ts`。
+  - 修正時發現並一併處理：(a) 清單只加 `tabindex="-1"` 會讓拖曳捲軸時清單收起，所以清單另外攔下 `mousedown`；(b) 離開欄位時出現的說明會讓版面下移，按下滑鼠點性別或下一題時點擊落空，出生地的「✓」說明與經度錯誤原本就有這個問題，改為放開滑鼠後才更新（`useAfterPress.ts`）。
+  - 既有斷言修改：`ExpertSettings.spec.ts` 六個選項文字改為短名（SC-018；合約 §6.3）。
+  - Green：元件測試 38 檔 1230 passed；`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；以最後的原始碼重建 `dist` 後，E2E 90 passed（暫時的設定檔，8100、4273 埠，執行後已刪除）。
+- **T244 第二次 code 審查的修正（2026-12-25，已複審）**：CODE17-008～010，報告見 `reviews/20261225-round17-code-review-2.md`。
+  - 作法：移除 `useAfterPress.ts`，離開欄位的結果立刻生效（009），也不再有「滑鼠還按著」的狀態（010）。頁面層的 `usePressedControl.ts` 記下按下的控制項與位置；版面移動使點擊落在外層時，改點按下的那一個（008）。沒有採用預留高度，因為會移動版面的不只一行說明：年界題收成一行、經度說明在 360 px 折成兩行，也會讓點擊落空。
+  - 另外發現並修正：換算進行中，整個表單會停用，所以從經度欄點「女」會落空。只改設定的重排期間，表單改為照常可用。
+  - E2E Red：新增 `leave-by-click.spec.ts`，360 與 1280 px 各 11 項。以修正前的程式執行，22 項中 8 項失敗（008、009、010，以及年界題收起，兩種寬度各四項）；「填 139.7 後點「女」」加上延遲回應後，兩種寬度也都失敗。其餘 12 項修正前就通過，用來防止退步。
+  - `simplified.spec.ts` 的「用滑鼠離開欄位」三項移到新檔，檢查更多；沒有放寬既有斷言。
+  - Green：元件測試 38 檔 1230 passed；`typecheck`、`lint`、`format:check` 皆 exit 0；E2E 109 passed（建置在專案外的暫存資料夾，8100、4273 埠，暫時的設定檔已刪除）。沒有重建 `dist`，審查者正在使用。
+- **T244 第三次審查的修正（2026-12-25，由主 session 核對，沒有再送獨立審查）**：CODE17-011、QA-011，報告見 `reviews/20261225-round17-code-review-3.md`、`20261225-round17-qa-review-3.md`。QA-010 不修正，已在合約 §1 寫明限制。
+  - CODE17-011：換算還在進行，而且出生資料與經度都沒改時，經度欄再按 Enter 不送出表單。QA-011：單選鈕的點擊範圍蓋滿整個選項，含邊框。
+  - Red：`ComparisonOptions.spec.ts` 新增一項，1 failed；`leave-by-click.spec.ts` 新增上緣與下緣兩項，360 與 1280 px 共 4 failed，都是整題收起而找不到選項。
+  - Green：元件測試 38 檔 1231 passed；`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；以最後的原始碼重建 `dist` 後，E2E 113 passed（8100、4273 埠，暫時的設定檔已刪除）。
+- **T247～T250 出生時間改為一個時辰選單（2026-12-25）**：先做了「幾點」「幾分」兩個選單，專案負責人看過後要求簡化，改為本版；兩個選單的版本沒有提交。
+  - Red（元件）：表單 1205 項中 224 failed，找不到新欄位或選項；其中一項是找不到標籤而丟出的 `Error`，其餘為 `AssertionError`。「只知時辰」的卡片 1213 項中 2 failed，皆為斷言失敗。
+  - Red（E2E）：以兩個選單的版本執行相關的 17 項，每項 15 秒逾時，11 failed，其中 8 項是等不到新欄位而逾時。
+  - Green：元件測試 38 檔 1213 passed；`typecheck`、`lint`、`format:check` 皆 exit 0；以最後的原始碼重建 `dist` 後，E2E 115 passed（8100、4273 埠，暫時的設定檔已刪除）。
+  - 後端行為（合成輸入實測）：只有時辰而選太陽時間時回 200，不套用並附 `TRUE_SOLAR_TIME_NOT_APPLIED`；台北 1975-07-10 卯時（夏令時間）附 `HOUR_AMBIGUOUS_UNDER_DST`，時柱無法判定。
+  - 修改的既有斷言：
+
+    | 檔案 | 修改 | 依據 |
+    |---|---|---|
+    | `birthTime.spec.ts` | 全部改寫：14 個選項、24 個整點的對應、幾點幾分、錯誤位置 | FR-076、SC-025 |
+    | `BirthForm.spec.ts` | 刪除「1830 自動選下午」「先選下午再打 0630」「14 個時辰選項」三項，由 `birthTime.spec.ts` 取代；刪除時間的 ✓ 文字、提示與延後朗讀（已沒有這些文字）；重複時刻改為「改時辰、改幾點幾分」；欄位名單與錯誤文字 | FR-056、FR-076 |
+    | `ComparisonOptions`、`ExpertSettings`、`PlacePicker` | 選太陽時間之前先填幾點幾分；其餘斷言不變。`ComparisonOptions` 新增沒有幾點幾分的兩項 | FR-077 |
+    | `ChartView.spec.ts` | 單獨的 `MINUTE_UNKNOWN` 改為在進階資料；新增與其他說明並存時仍直接顯示 | FR-061 |
+    | E2E `simplified` | US9 #8 改寫；US9 #2 改用時辰，不展開對照選項 | US9 #2、#8 |
+    | E2E `a11y`、`flows`、`privacy`、`responsive`、`content-scan`、`support.ts` | 輸入步驟與欄位 id；鍵盤流程改選巳時；「2575」改為掃描三種說明；四題的說明先填幾點幾分再掃描；`responsive` 新增選單寬度檢查 | FR-076、SC-017～SC-020 |
+- **T251 首輪審查的修正（2026-12-25，複審 code 與 qa 皆 PASS）**：code 與 qa 皆 PASS WITH WARNINGS，報告見 `reviews/20261225-birth-time-menu-code-review.md`、`20261225-birth-time-menu-qa-review.md`。
+  - CODE17-012、QA-012：幾點幾分只填一部分時不送出，展開對照選項、移動焦點並說明；改選時辰時一併清掉畫面上剩下的部分。〔FR-076〕
+  - QA-013：只知時辰、因夏令時間沒有時柱時，部分判定說明加一句，指引填幾點幾分。〔FR-060〕
+  - QA-014：排盤途中停用幾點幾分。QA-015：判斷「只知時辰」是否單獨出現時，一併計入八字層延伸的旗標。〔FR-061〕
+  - CODE17-013：有幾點幾分時才要求經度。〔FR-077〕 CODE17-014：說明加「填好後按「排出八字」。」〔FR-076〕
+  - CODE17-015：改正 `spec.md` 範圍說明與 FR-074、`plan.md` 第十七輪摘要、T245 的舊文字。
+  - Red：四個元件測試檔 251 項中 8 failed，皆為斷言失敗。其中 CODE17-013 那項的測試步驟有誤（選了同一個時辰，等於沒有改選），改正後只還原該項修正再跑，仍在同一個斷言失敗。E2E 新增 3 項對修正前的 `dist` 執行，3 failed；「改選時辰清掉剩下的部分」另以拿掉該行的建置執行，在該斷言失敗。
+  - Green：元件測試 38 檔 1220 passed；`typecheck`、`lint`、`format:check` 皆 exit 0；重建 `dist` 後 E2E 118 passed（8100、4273 埠，暫時的設定檔已刪除）。
+  - 修改的既有斷言只有一項：`birthTime.spec.ts` 的幾點幾分說明文字（FR-076、CODE17-014）。其餘為新增。
+- **T251 複審的最後兩項（2026-12-25，交由主 session 核對，沒有再送獨立審查）**：
+  - QA-016、CODE17-016：用鍵盤把幾點幾分整欄清空後，「還沒填完」的錯誤就消失。審查建議用 `input` 事件，但實測 Chromium 在這個情形不發出 `input`，所以改看 `keyup`；還剩一部分時錯誤留著。〔FR-076〕
+  - CODE17-017：E2E 不再假設第一格是上午／下午。改以欄位的值確認改到的格子：打 0630 後選上午得到 06:30；刪除前先按上鍵，18:30 變成 19:30，確認是「時」。
+  - Red：`birthTime.spec.ts` 52 項中 1 failed；E2E 新增的清空一項對修正前的 `dist` 執行，1 failed，皆在錯誤應消失的斷言。改寫的兩項 E2E 對同一個 `dist` 通過，因為只改測試步驟。
+  - Green：元件測試 38 檔 1221 passed；`typecheck`、`lint`、`format:check` 皆 exit 0；重建 `dist` 後 E2E 119 passed（8100、4273 埠，暫時的設定檔已刪除）。
+  - 沒有改動既有的預期值；CODE17-017 只改兩項 E2E 的操作步驟，並各加一個格子的檢查。
+
+## Phase 18：設計定案關卡（第十八輪）
+
+- [x] T252 以 `sdd-review` 的 spec 角色獨立審查第十八輪的素材草稿、spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round18-spec-review.md`。審查員不得是撰寫者。
+- [x] T253 依 T252 修正文件並由同一角色複審，直到沒有阻擋項。
+- [x] T254 🔒 專案負責人核定素材 2.6.0 的文字（OD-16）。核定後寫入 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md`，附錄 B 記錄裁決。⛔ 未核定不得修改素材。
+- [x] T255 🔒 專案負責人核准設計定案，連同 OD-17～OD-19。⛔ 未核准不得開始 Phase 19。
+
+## Phase 19：US10 後端 - 新內容（Priority: P10）
+
+**Goal**: API 回傳生肖、星座、旺相休囚死、自坐、司令、小運；既有欄位不變。
+**Independent Test**: T258～T264 全綠；不需要前端。
+
+### 準備
+
+- [x] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 20 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{content,errors,settings}.py`、`backend/tests/integration/test_bazi_ui_fixtures_drift.py`（`EXPECTED_SCENARIOS` 與兩份新 fixture 的手寫案例）、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts`、`DayunTimeline.spec.ts`（斷言不含「小運」）與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
+- [x] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
+  - 工具不得 import `hbof`；固定種子；兩個性別、順逆行、跨癸亥與甲子都要有；排除晚子時；選例規則在比對前寫定，剔除數寫入 provenance。
+  - 另以 `build_bazi_auxiliary_shouxing.py` 比照 1996 年的做法，加上 1988 年穀雨的交接時刻與 provenance（案例 Q7 用；`solar_terms.csv` 沒有這一筆）。修改工具會使它既有 fixture 的腳本雜湊過期，所以要重跑工具並更新 provenance；既有 CSV 內容不得改變。
+  - 〔SC-027；R-35〕
+
+### 測試（先寫，確認 Red）⚠️
+
+先建立不做事的型別與欄位樁，Red 必須是斷言失敗，不得是 `ImportError`。
+
+- [x] T258 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_seasonal.py`：
+  - 旺相休囚死 12 × 5、司令 12 個月的天干與日數：由素材 §2.3、§14.2 人工抄成字面量，不由程式推出；日數各合計 30；申月第一段為戊、己。
+  - 司令界線：經過時間為累計日數減一秒、恰好、加一秒；滿 30 日與 31 日仍為最後一段；`elapsed_days` 向下取整。
+  - 自坐：六十甲子 × 兩種土的長生，由素材 §9 人工抄成字面量；日柱的自坐等於日柱的長生。
+  - 〔FR-080、FR-081；SC-027〕
+- [x] T259 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_xiaoyun.py`：醉醒子甲子時例；順、逆行各一；跨癸亥與甲子各一；虛歲由 1 起連續；1988-01-10 不列 1987 年；交運只知範圍時列到最晚一年，並找一個範圍跨西元年的合成案例；恰在元旦交運不列該年。〔FR-082；US10 #1、#2、#9〕
+- [x] T260 [P] [US10] 撰寫 `backend/tests/reference/test_bazi_content_reference.py`，時刻取自 `solar_terms.csv`，前後各一分鐘（捨入模糊者用 `T_low`、`T_high` 外側）：
+  - 立春 ≥10 年：生肖改變；早於、晚於正月初一各至少一例；兩種年界結果相同。
+  - 12 個中氣：星座改變；同一月日在不同年份得到不同星座至少一例。
+  - 12 個月的每一段司令界線（節時刻加整日數）；界線到下一個「節」之間已滿 30 日至少 3 例。
+  - 素材案例 Q1～Q8，字面量；T257 的 ≥200 組小運 100% 一致。
+  - 〔SC-027、SC-028；US10 #1～#4〕
+- [x] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因、`upstream_code`（等級 B 與 C、D 不同）與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
+- [x] T262 [P] [US10] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 46 項與次序；E1～E21 依 data-model §2.26.9 的新項數；以字面量寫出。〔FR-005〕
+- [x] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與三項新固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
+- [x] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 20 項，`xiaoyun`（含 `not_shown`）與三項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位。掃描規則只允許下列調整，其餘不得放寬，每一項都加植入錯誤，證明同一個字出現在別處仍會失敗：
+  - `seasonal_states/states` 只放行 `wang`；`own_growth_stage` 只放行 `shuai`。
+  - 規則代碼只加 `SEASONAL_STATES_MONTH_BRANCH`、`MONTH_COMMANDER_XU_LEWU` 兩個完整名稱。
+  - 〔FR-040～FR-048〕
+- [x] T265 確認 Red：執行 T258～T264，記錄失敗數與原因。T263 的既有欄位比對在實作前應為綠，記為回歸而非 Red。
+
+### 實作
+
+- [x] T266 [US10] 新增 `backend/src/hbof/bazi/domain/{seasonal,xiaoyun}.py` 與 `domain/tables/seasonal.py`，並在 `codes.py`、`models.py` 加型別；`__all__` 以 `contracts/python-interface.md` §1 為準，不新增匯出。自坐沿用 `tables/growth.py`；節氣時刻只讀 001 的結果；不用浮點數比較時間。〔FR-079～FR-082〕
+- [x] T267 [US10] 在 `domain/chart.py` 組裝新欄位、不可判定項目與旗標依賴集合。〔FR-005、FR-084〕
+- [x] T268 [US10] 更新 `domain/rule_version.py`、`domain/settings.py`、`api/schemas.py`，並依 T256 更新版本字串；重新匯出頁面 fixture，差異只能是新欄位、新項目、設定與版本；另加寅時穀雨、亥時換司令兩份 fixture。〔FR-040～FR-042〕
+- [x] T269 後端 Green：`uv run pytest`（不含 perf、exhaustive）、`ruff check`、`ruff format --check`、型別檢查皆 exit 0；`backend/src/hbof/calendar/` 沒有變更。
+
+**Checkpoint**：SC-027～SC-029 通過，才進入 Phase 20。
+
+## Phase 20：US10 頁面 - 摘要卡與收合（Priority: P10）
+
+**Goal**: 第一眼只有摘要卡與四柱，其餘自己點開。
+**Independent Test**: T271～T274 全綠。
+
+- [x] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`。
+- [x] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項（年份不在清單時三項）與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
+- [x] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語；1988-01-10 出生選童限時預選 1988 年，1987 年仍可選；沒有第十一年時不寫該句；司令不到一天寫「不滿 1 天」。〔FR-080～FR-083；US10 #1、#7、#11〕
+- [x] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複；標題列的「有兩種可能」與「部分無法判定」只在該區塊有未定內容時出現；大運與流年只在大運無法判定、目前大運歸屬未定時出現，只知時辰的一般命盤不出現；只改設定時維持開合，重新送出表單後全部收合；共用的進階資料不受「全部展開」影響。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
+- [x] T274 [P] [US10] 先寫 E2E（`frontend/tests/e2e/`）：US10 #5～#8、#10、#11；選大運、點流年、全部展開都不發新請求；無障礙、內容掃描、360 與 1280 px 各在收合與全部展開兩種狀態執行。〔SC-016～SC-020、SC-030〕
+- [x] T275 確認 Red 並記錄。既有測試因收合而需要的展開步驟在這裡一併加入；斷言不得放寬，逐處記錄。
+- [x] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`；`stores/viewPrefs.ts` 加展開狀態，`labels/codes.ts` 加新名稱。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
+- [x] T277 前端 Green：`typecheck`、`lint`、`format:check`、`build`、元件測試與 E2E 皆 exit 0；`gen:api` 重跑無差異。
+
+## Phase 21：驗證與合併關卡（第十八輪）
+
+- [x] T278 依 quickstart §5.7 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024、SC-027～SC-030）。
+- [x] T279 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [x] T280 🔒 專案負責人看過正式頁面並核准合併。⛔ 未核准不得合併到 `main`。
+
+依賴：T252 → T253 → T254 → T255 → T256、T257 → T258～T264 → T265 → T266 → T267 → T268 → T269 → T270 → T271～T274 → T275 → T276 → T277 → T278 → T279 → T280。
+
+## 第十八輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-005（擴充） | T262、T267 |
+| FR-032、FR-036、FR-045（改寫） | T259、T264 |
+| FR-040～FR-042（改寫） | T256、T264、T268 |
+| FR-058、FR-061、FR-074（改寫） | T273、T274、T276 |
+| FR-062、FR-083 | T272、T274、T276 |
+| FR-078 | T271、T273、T276 |
+| FR-079 | T260、T261、T266、T271 |
+| FR-080 | T258、T266、T272 |
+| FR-081 | T258、T260、T261、T266、T272 |
+| FR-082 | T257、T259、T260、T266、T272 |
+| FR-084 | T261、T263、T267 |
+| SC-027 | T257～T260 |
+| SC-028 | T260 |
+| SC-029 | T263 |
+| SC-030 | T273、T274 |
+| US10 #1～#4 | T258～T260 |
+| US10 #5～#8 | T261、T271、T272、T274 |
+| US10 #9 | T259 |
+| US10 #10、#11 | T272～T274 |
+| Edge Cases（第十八輪四項） | T259、T261、T271、T272 |
+| OD-16 | T254 |
+| OD-17～OD-19 | T255 |
+
+## 第十八輪紀錄（實作時填寫；不得捏造）
+
+- T252 第一次審查（`reviews/20261225-round18-spec-review.md`）結論為 FAIL：2 項 P1、6 項 P2、7 項 P3。15 項都已修改文件或原型。
+- T253 同一角色於 2026-12-25 複審 `379b2f5`（同一份報告第 7 節），結論為 PASS WITH WARNINGS，沒有阻擋項。另列四項 P3（SPEC-016～019），文件已修正，這四項的修正沒有再送複審。
+- T254、T255：專案負責人 2026-12-25 在對話中核准摘要卡五項、其他內容預設收合、列出小運、更新素材四件事，原文「可以，四件事都同意，開始寫程式」。素材已升 2.6.0。
+- **T256（2026-12-25）**：受影響的測試與 fixture 如下。前四列是既有斷言的修改，逐項列在後面的表。
+  - 契約：`test_contract_bazi_{chart,content,errors,partial,settings}.py`。
+  - 單元：`test_{auxiliary_partial,boundary_flag_extensions,chart_assembly_guard,chart_invariants,chart_meta,codes,pillars,public_interface,rule_version,settings,settings_effects}.py`。
+  - 對照：`bazi_material_cases.py`、`test_bazi_{material_cases,settings_reference,fixture_provenance}.py`。
+  - 整合：`test_bazi_{round15_baseline,ui_fixtures_drift}.py`；頁面 fixture 22 份重新匯出，另加 2 份。
+  - 前端（本階段不改，留給 Phase 20；沒有執行）：`VersionSummary.spec.ts`（`2.5.0`、`1.1.0`、17 項、小運「不顯示」）、`ExpertSettings.spec.ts`（17 扣 4）、`DayunTimeline.spec.ts`（不含「小運」），以及 `src/labels/codes.ts` 的 `xiaoyun: { not_shown }` 與 `UndeterminedReason` 對照表。
+  - T256 已知清單沒有、實作時才找到的：`test_contract_bazi_{chart,partial}.py`、`test_{auxiliary_partial,chart_assembly_guard,pillars,settings_effects}.py`、`tests/reference/` 四個檔案、`VersionSummary.spec.ts`。
+  - 其他測試的說明文字引用「素材 2.5.0 §…」，引用的規則沒有變，未改。
+- **T257（2026-12-25）**：`bazi_xiaoyun_lunar_python.csv` 240 組，種子 20261225，順行、逆行各 120；順行跨癸亥→甲子 10 組，逆行跨甲子→癸亥 6 組。抽樣時重抽：年干陰陽不合 284 次、交運在元旦前後三日內 2 次、距「節」10 分鐘內 0 次。比對後剔除 0 組。
+  - 1988 年穀雨為 1988-04-19T20:44:47Z。重跑 `build_bazi_auxiliary_shouxing.py` 後，既有兩份 CSV 內容不變，只更新 provenance。
+- **T258～T265 Red（2026-12-25）**：以不做事的型別與欄位樁執行，共 424 項失敗，沒有 `ImportError` 或 collection 錯誤。其中 7 項是回應沒有新欄位而出現的 `KeyError`，4 項是新設定值被拒絕而丟出的 `BaziError`，1 項是應拒絕 `not_shown` 而沒有拒絕，其餘為斷言失敗。
+
+  | 任務 | 失敗 | 說明 |
+  |---|---|---|
+  | T258 | 87 | `test_seasonal.py` 81；`test_pillars.py` 6（自坐） |
+  | T259 | 17 | `test_xiaoyun.py` |
+  | T260 | 87 | `test_bazi_content_reference.py`；另 2 項通過，只檢查對照資料 |
+  | T261 | 14 | `test_content_partial.py` |
+  | T262 | 73 | `test_boundary_flag_extensions.py` 詞彙、依賴集合與項數 |
+  | T263 | 0 | 17 passed；既有欄位比對與植入錯誤，屬回歸，不是 Red |
+  | T264 | 146 | 契約 60、單元 59、對照 15、頁面 fixture 12 |
+
+  - 契約測試中有 18 項在修改測試之前就失敗，因為凍結設計時 `contracts/openapi.json` 已先更新。
+  - Red 期間修正測試本身的錯誤一次：T260 的正月初一原取自一份沒有 1900 年的表，改用 `lunar_month_starts_shouxing.csv`。
+- **T266～T268（2026-12-25）**：完成。旗標依賴另拆出 `_DEPS_TIMELINE`，因為 Y 不含 `/month_commander` 而 J 含有。
+  - `__init__.py` 沒有匯出新型別：T266 要求匯出，但 `contracts/python-interface.md` §1 的 `__all__` 沒有列出新名稱，而 `test_public_interface.py` 要求兩者完全相同。依權威次序以合約為準；主要工作階段審查後同意，T266 的文字與合約第 3 節的版本註解已改正。
+  - 重新匯出的 22 份 fixture 逐欄比對：只多出新欄位、清單最後的新項目、旗標延伸的新 pointer 與三項新設定；改值的只有 `bazi_rule_version`、`material_version`、`bazi_version_summary_code` 與 `settings_applied.xiaoyun`。沒有其他差異。
+  - 新 fixture：`bazi-us10-6-zhongqi-in-window.json`（寅時穀雨）、`bazi-us10-6-commander-in-window.json`（亥時換司令）。
+- **既有斷言修改（第十八輪後端，全部）**：版本 `1.1.0`→`1.2.0`、`2.5.0`→`2.6.0`，設定 17→20 項，`xiaoyun` `not_shown`→`after_hour_pillar`，三項新固定設定，都依 FR-040～FR-042，下表不逐處重列。
+
+  | 檔案（`backend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `unit/bazi/test_rule_version.py`、`test_chart_meta.py` | 手寫的設定 JSON 加三項設定；預設摘要的雜湊由手寫 JSON 重算；新表與規則代碼以字面量列入快照 | FR-041、FR-042 |
+  | `unit/bazi/test_chart_invariants.py`、`contract/test_contract_bazi_content.py` | 性別只影響大運與流年 → 另含小運 | FR-082 |
+  | `contract/test_contract_bazi_content.py` | 掃描只放行 T264 列出的項目，每一項都有植入錯誤 | FR-080、FR-081；T264 |
+  | `contract/test_contract_bazi_partial.py` | 清單最後一項為 `/auxiliary_pillars/palaces` → 最後兩項為它與 `/sun_signs` | FR-084 |
+  | `unit/bazi/test_auxiliary_partial.py` | 輔助干支的項目在清單最後 → 其後只能是第十八輪的項目 | data-model §2.35 |
+  | `unit/bazi/test_chart_assembly_guard.py`、`reference/bazi_material_cases.py` | 沒有時柱的命盤另列 `/xiaoyun`，欄位為 null | FR-084 |
+  | `unit/bazi/test_boundary_flag_extensions.py`、`reference/test_bazi_material_cases.py` | 41 項 → 46 項；E1、E2、E3、E16、E17、E21 為 18、25、20、29、31、19 項 | data-model §2.26.9 |
+  | `unit/bazi/test_pillars.py`、`test_settings_effects.py` | 柱明細多自坐；水土同宮時戊、己柱的自坐也會變 | FR-080 |
+  | `reference/test_bazi_settings_reference.py` | 改年界時會變的欄位另含小運；生肖、星座、五行狀態、司令不得變 | FR-079、FR-082 |
+  | `integration/test_bazi_ui_fixtures_drift.py` | 多兩份 fixture；手寫案例的類別與函式改名 | T268 |
+
+  - `test_settings_effects.py` 的 5 項是實作後才失敗的，不在 Red 計數內；新值由素材 §9 寫出，不是抄程式輸出。
+- **T269 後端 Green（2026-12-25）**：`pytest`（不含 perf、exhaustive）分四組執行，合計 7574 passed、1 skipped、7 deselected，四組皆 exit 0：對照兩組 1333、334，整合 405，其餘 5502。略過的 1 項是只在 POSIX 檢查檔案權限的既有測試。`ruff check`、`ruff format --check`、`pyright` 皆 exit 0。
+  - 執行期 OpenAPI 與 `contracts/openapi.json` 相同；小運 240 組全部一致；534 組基準雜湊在正規化後不變，基準檔沒有重產；`backend/src/hbof/calendar/` 沒有變更。
+- **T270（2026-12-25）**：`gen:api` 更新 `schema.gen.ts`（+83／−6）。更新後、改測試前的元件測試為 19 failed、1208 passed，都是新列舉、版本與設定項數尚未對應。
+- **T271～T275 Red（2026-12-25）**：四個新元件先放空樁再執行，沒有匯入錯誤。
+  - 元件測試 139 failed、1167 passed（共 1306）。其中 3 項是呼叫還沒有的函式或取不到「自坐」列而出現的 `TypeError`，其餘為斷言失敗。
+  - E2E 43 failed、90 passed（共 133）。多數是等不到 `details[data-section]` 而逾時。
+
+  | 檔案（`frontend/tests/component/`） | 失敗 | 檔案 | 失敗 |
+  |---|---|---|---|
+  | `ChartView` | 23 | `CandidateCharts` | 8 |
+  | `labels` | 17 | `MonthCommander` | 8 |
+  | `PartialNotice` | 14 | `FiveElementDistribution` | 5 |
+  | `Undetermined` | 14 | `stores` | 4 |
+  | `ChartDigest` | 13 | `ShenshaList` | 3 |
+  | `LuckYears` | 13 | `LiunianViewer`、`BoundaryNotices` | 各 2 |
+  | `PillarsTable` | 9 | `BirthForm`、`DayunTimeline`、`VersionSummary`、`YearBoundaryNote` | 各 1 |
+
+  - 實作後才失敗的既有斷言 3 項，不在 Red 計數內：`AuxiliaryPillars` 2 項、`Undetermined` 的原因代碼數。
+- **T276（2026-12-25）**：完成。另加 `foldNotes.ts`（標題列的未定提示）；`luckSelection.ts` 改童限的預選，並提供「裝置此刻的大運」。
+  - `BirthSummary.vue` 不必修改，由外層收合。
+  - 「大運與流年」內分三段排列，候選命盤並列時，兩張選的大運不同，流年明細仍同高。
+- **既有測試修改（第十八輪前端，全部）**：沒有刪除或略過測試。版本 `2.6.0`／`1.2.0`、設定 20 項（固定 7 項）、預設摘要雜湊（與後端 `test_rule_version.py` 相同）、送出的設定多三個 `null`、pointer 46 項、原因 10 項，都依後端本輪變更，下表不逐處重列。
+
+  | 檔案（`frontend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `component/us5-support.ts`、`ChartView.spec.ts` | 舊次序、只有進階資料收合 → ui-content §1 的次序，九個區塊收合；標題讀 `summary h2` | FR-074 |
+  | `component/CandidateCharts.spec.ts` | 基本資料在四柱之前 → 之後且在自己的收合區；「沒有選命盤的 `aria-pressed`」不計大運十年表的年份按鈕 | ui-content §1、§4 |
+  | `component/YearBoundaryNote.spec.ts` | 在四柱之前、不收合 → 在「基本資料」收合區內 | ui-content §1 |
+  | `component/AuxiliaryPillars.spec.ts`（2 處） | 不在任何 `<details>` 內 → 最近的 `<details>` 是該區塊本身，不是更裡面的說明 | ui-content §1 |
+  | `component/PillarsTable.spec.ts`、`Undetermined.spec.ts` | 多一列「自坐」，合併格 8 → 9 列；選童限後才讀小運的原因 | ui-content §3、§4 |
+  | `component/PillarsTable`、`ShenshaList`、`PartialNotice` | 「自坐…」→「神煞自坐…」 | ui-content §3 |
+  | `component/DayunTimeline.spec.ts`（3 處） | 選擇器由第一個 `tbody` 改指大運總表 | ui-content §4 |
+  | `component/BoundaryNotices.spec.ts` | 受影響欄位 12、25 項 → 13、26 項（多小運） | data-model §2.26 |
+  | `component/requirements-map.spec.ts`、`requirements-map.ts` | 另加四個展示區塊 | SC-015 |
+  | `e2e/support.ts` | `chooseYear`、`readDayunSteps` 先展開大運；`expandAll` 也展開四柱表細項 | FR-074 |
+  | `e2e/flows.spec.ts` | 加展開步驟；`[aria-expanded]` 為 0 不計四柱表細項按鈕；大運標題列改以標題編號選取 | ui-content §3 |
+  | `e2e/a11y.spec.ts` | 鍵盤路徑多走大運的標題列並按 Enter | FR-074 |
+  | `e2e/responsive.spec.ts` | 同高的區塊清單改新次序，多摘要與司令；加展開步驟；表格寬度改為逐張檢查；候選命盤另驗兩張大運選擇不同時仍同高 | ui-content §1 |
+
+- **T277 前端 Green（2026-12-25）**：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 41 個檔案、1306 passed；E2E 133 passed；`gen:api` 重跑無差異。E2E 以本工作樹的 build 與後端在 8100、4273 埠執行。
+  - 中途一次 E2E 有 5 項失敗，修正後全綠：固定列遮住標題列的焦點、摘要多一欄、候選命盤的流年不同高，以及一處選擇器。摘要欄數與焦點、同高三項是實作錯誤。
+- **與原型不同之處**：大運總表直接列在流年明細之後，不再多包一層收合，因為「全部展開」不展開更裡面的 `<details>`，而 SC-030 要求展開後全部可見；十年表不列干支關係，依 ui-content §4 的欄位。
+- **審查修正（2026-12-25）：CODE18-001、QA18-001～004**。先寫測試再修正，沒有新增依賴或選項。
+  - Red：元件測試 5 failed、1305 passed（共 1310）；只跑新增的 E2E，6 failed、0 passed。都是斷言失敗，內容與審查報告的重現相同。
+
+  | 編號 | 修正前 | 修正後 |
+  |---|---|---|
+  | CODE18-001 | 候選命盤改設定後，共用的進階資料收起 | 改用 `ChartFold`，維持展開；重新送出才收合，不受「全部展開」影響 |
+  | QA18-001 | 按「全部展開」後按鈕在 y=859～895（360×740），已在畫面外 | 更新後以 `scrollIntoView({ block: 'nearest' })` 捲回，避開固定列；沒有捲動動畫 |
+  | QA18-002 | 「2017～2018–2027～2028 年」 | 「約 2017–2027 年」；`contracts/ui-content.md` §2 的目前大運同步更新 |
+  | QA18-003 | 兩張的按鈕名稱相同 | 「交接前 全部展開」「交接後 收起細項」等；單張命盤的名稱不變 |
+  | QA18-004 | 360 px 時「無法判定」一行 50 px，超出 44 px 的格子 | 在格內折成兩行 |
+
+  - 既有斷言修改 2 處：`component/ChartDigest.spec.ts` 只知範圍時的年份由「1981～1982–1991～1992年」改為「約1981–1991年」（QA18-002）；`e2e/content.spec.ts` 候選命盤的按鈕名稱由「全部展開」改為「交接前 全部展開」（QA18-003）。
+  - Green：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 41 個檔案、1310 passed；E2E 139 passed。
+- **T278、T279（2026-12-25）**：走查八項全部符合；code 與 qa 審查皆 PASS，五項 P3 修正後 qa 複審 PASS。CODE18-002 保留現況。結果見 `verification-report.md` 第 14 節。
+- **T280（2026-12-25）**：專案負責人看過正式頁面後核准合併，原文「可以 合併吧 目前應該可以」。

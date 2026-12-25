@@ -180,14 +180,17 @@
       "tongzi_sha": "off",
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
-      "xiaoyun": "not_shown",
+      "xiaoyun": "after_hour_pillar",
       "fuyin_scope": "natal_included",
       "palace_month_change": "zhongqi",
-      "tai_yuan_method": "month_pillar"
+      "tai_yuan_method": "month_pillar",
+      "zodiac_year_boundary": "lichun",
+      "seasonal_earth_months": "whole_month",
+      "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.1.0",
-    "bazi_version_summary_code": "012a8307baa2432ad3bc1f6c65ca9216b68e14fc15e217294134a01668b5a57b",
-    "material_version": "2.5.0",
+    "bazi_rule_version": "1.2.0",
+    "bazi_version_summary_code": "a9fbc5b47064ccd44cd36bf673ef9030acc91038bfca68149419b830929740af",
+    "material_version": "2.6.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -250,6 +253,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "muyu",
         "nayin": {
           "code": "lu_pang_tu",
           "element": 2
@@ -308,6 +312,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "si",
         "nayin": {
           "code": "bai_la_jin",
           "element": 3
@@ -366,6 +371,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "yang",
         "nayin": {
           "code": "bai_la_jin",
           "element": 3
@@ -424,6 +430,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "si",
         "nayin": {
           "code": "bai_la_jin",
           "element": 3
@@ -19064,6 +19071,120 @@
       },
       "palace_candidates": null
     },
+    "zodiac_branch": 6,
+    "sun_signs": [1],
+    "seasonal_states": {
+      "month_element": 1,
+      "states": ["xiu", "wang", "xiang", "si", "qiu"],
+      "rule_code": "SEASONAL_STATES_MONTH_BRANCH"
+    },
+    "month_commander": {
+      "jie": {
+        "code": "lixia",
+        "kind": "jie",
+        "longitude_deg": 45,
+        "instant_utc": "1990-05-05T18:35:00Z"
+      },
+      "segments": [
+        {
+          "stems": [4],
+          "days": 5
+        },
+        {
+          "stems": [6],
+          "days": 9
+        },
+        {
+          "stems": [2],
+          "days": 16
+        }
+      ],
+      "current": [1],
+      "elapsed_days": 9,
+      "rule_code": "MONTH_COMMANDER_XU_LEWU"
+    },
+    "xiaoyun": [
+      {
+        "year": 1990,
+        "virtual_age": 1,
+        "ganzhi": {
+          "stem": 8,
+          "branch": 6,
+          "index": 18
+        },
+        "stem_ten_god": "shishen"
+      },
+      {
+        "year": 1991,
+        "virtual_age": 2,
+        "ganzhi": {
+          "stem": 9,
+          "branch": 7,
+          "index": 19
+        },
+        "stem_ten_god": "shangguan"
+      },
+      {
+        "year": 1992,
+        "virtual_age": 3,
+        "ganzhi": {
+          "stem": 0,
+          "branch": 8,
+          "index": 20
+        },
+        "stem_ten_god": "piancai"
+      },
+      {
+        "year": 1993,
+        "virtual_age": 4,
+        "ganzhi": {
+          "stem": 1,
+          "branch": 9,
+          "index": 21
+        },
+        "stem_ten_god": "zhengcai"
+      },
+      {
+        "year": 1994,
+        "virtual_age": 5,
+        "ganzhi": {
+          "stem": 2,
+          "branch": 10,
+          "index": 22
+        },
+        "stem_ten_god": "qisha"
+      },
+      {
+        "year": 1995,
+        "virtual_age": 6,
+        "ganzhi": {
+          "stem": 3,
+          "branch": 11,
+          "index": 23
+        },
+        "stem_ten_god": "zhengguan"
+      },
+      {
+        "year": 1996,
+        "virtual_age": 7,
+        "ganzhi": {
+          "stem": 4,
+          "branch": 0,
+          "index": 24
+        },
+        "stem_ten_god": "pianyin"
+      },
+      {
+        "year": 1997,
+        "virtual_age": 8,
+        "ganzhi": {
+          "stem": 5,
+          "branch": 1,
+          "index": 25
+        },
+        "stem_ten_god": "zhengyin"
+      }
+    ],
     "boundary_flag_extensions": [
       {
         "code": "NEAR_SHICHEN_BOUNDARY",
@@ -19079,7 +19200,8 @@
           "/geju",
           "/dayun/steps",
           "/liunian",
-          "/auxiliary_pillars/palaces"
+          "/auxiliary_pillars/palaces",
+          "/xiaoyun"
         ]
       }
     ],

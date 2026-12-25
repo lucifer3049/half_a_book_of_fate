@@ -83,10 +83,10 @@ def test_bazi_service_signatures_and_metadata_methods(
     ds_sig = inspect.signature(BaziService.default_settings)
     assert list(ds_sig.parameters) == ["self"]
 
-    assert service.rule_version() == "1.1.0"
+    assert service.rule_version() == "1.2.0"
     defaults = service.default_settings()
     assert isinstance(defaults, BaziRuleSettings)
-    assert len(dataclasses.fields(defaults)) == 17
+    assert len(dataclasses.fields(defaults)) == 20
 
 
 def test_bazi_chart_input_shape_and_immutability() -> None:

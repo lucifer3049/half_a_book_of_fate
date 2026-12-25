@@ -30,6 +30,7 @@ import {
   MONTH_PILLAR_ONLY,
   PARTIAL_CASES,
   SHICHEN_ONLY,
+  chooseLuck,
   chooseYear,
   expectBefore,
   expectNoText,
@@ -166,7 +167,7 @@ describe('Undetermined：以路徑查原因', () => {
     // 鍵取自對照表（labels.spec.ts 已驗與契約列舉一致）；只比對文字的形式。
     const reasons = Object.keys(UNDETERMINED_REASON_LABELS) as Reason[];
     const upstreams = Object.keys(LIMITATION_LABELS) as NonNullable<Upstream>[];
-    expect(reasons).toHaveLength(9);
+    expect(reasons).toHaveLength(10);
     expect(upstreams).toHaveLength(8);
     const zh = '[\\p{Script=Han}\\d，「」]+';
     const inline = new RegExp(`^大運無法判定（${zh}）$`, 'u');
@@ -200,6 +201,8 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     auxiliary_pillars: 'auxiliary-title',
     dayun: 'dayun-title',
     liunian: 'liunian-title',
+    month_commander: 'month-commander-title',
+    xiaoyun: 'dayun-title',
   };
   const UPSTREAM_TEXT = new Map<Upstream, string>([
     ['HOUR_UNKNOWN', '時辰不詳'],
@@ -246,8 +249,10 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
     return fields.filter((item) => !isExplained(item)).map((item) => item.path);
   }
 
-  it.each(PARTIAL_CASES)('$title：流年以外的每一筆', (testCase) => {
+  it.each(PARTIAL_CASES)('$title：流年以外的每一筆', async (testCase) => {
     const { scope, chart } = mountCase(testCase, pinia);
+    // 小運列在童限的各年之下（ui-content §4）；大運無法判定時沒有選擇，直接寫原因。
+    if (chart.dayun) await chooseLuck(scope, 'childhood');
     const fields = chart.undetermined_fields.filter(
       ({ path }) =>
         !/^\/liunian\/\d+\//.test(path) &&
@@ -330,7 +335,7 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
 });
 
 describe('四柱表：缺柱與缺日主（FR-037、FR-038；US5 #1、#3）', () => {
-  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '納音', '空亡', '神煞'];
+  const ROWS = ['十神', '天干', '地支', '藏干', '長生', '自坐', '納音', '空亡', '神煞'];
   const DATE = '無法判定（夏令時間使日期不唯一）';
   const HOUR = '無法判定（時辰不詳）';
 

@@ -70,7 +70,7 @@ describe('BirthSummary (T114 / FR-058)', () => {
     expect(text).toContain('立夏');
     expect(text).toContain('芒種');
     expect(text).toContain('小滿');
-    // FR-073：沒有開啟校正時，專業設定與進階資料以外不提真太陽時。
+    // FR-073：沒有開啟校正時，對照選項與進階資料以外不提真太陽時。
     expect(text).not.toContain('真太陽時');
     expect(text).not.toContain('太陽時間');
     expect(text).toContain('男（乾造）');

@@ -46,6 +46,13 @@ from tests.unit.bazi import _palace_hand_count as hand
 
 STEMS: Final = "甲乙丙丁戊己庚辛壬癸"
 BRANCHES: Final = "子丑寅卯辰巳午未申酉戌亥"
+ROUND_18_PATHS: Final = (
+    "/zodiac_branch",
+    "/sun_signs",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
+)
 PALACES_HOUR_UNKNOWN: Final = UndeterminedField(
     "/auxiliary_pillars/palaces",
     UndeterminedReason.HOUR_PILLAR_UNDETERMINED,
@@ -110,14 +117,19 @@ def _palace_labels(palaces: Palaces | None) -> tuple[str | None, ...]:
 def _assert_auxiliary_fields_are_last(
     chart: BaziChart, expected: tuple[UndeterminedField, ...]
 ) -> None:
+    """Last but for the items of round 18, which follow them (data-model §2.35)."""
     auxiliary = tuple(
         field
         for field in chart.undetermined_fields
         if field.path.startswith("/auxiliary_pillars")
     )
     assert auxiliary == expected
-    split = len(chart.undetermined_fields) - len(expected)
-    assert chart.undetermined_fields[split:] == expected
+    before_round_18 = tuple(
+        field for field in chart.undetermined_fields if field.path not in ROUND_18_PATHS
+    )
+    assert before_round_18[len(before_round_18) - len(expected) :] == expected
+    added = chart.undetermined_fields[len(before_round_18) :]
+    assert all(field.path in ROUND_18_PATHS for field in added)
 
 
 @pytest.mark.parametrize("grade", [DataQualityGrade.C, DataQualityGrade.D])

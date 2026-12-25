@@ -2,7 +2,7 @@
 /**
  * 神煞清單（tasks T130、T149；FR-037、FR-058、FR-064、FR-065；SC-021）。
  * 核心集與擴充集分組呈現，視覺樣式完全一致、無警示色與警告圖示；
- * 自坐旗標與命中分區呈現；每項固定附「傳統象徵說法，僅供文化參考」。
+ * 神煞自坐旗標與命中分區呈現；每項固定附「傳統象徵說法，僅供文化參考」。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -123,7 +123,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
               {{ SHENSHA_METHOD_VERSION_LABELS[hit.method_version] }}
             </span>
             <span v-if="hit.is_day_stem_hit">日上見</span>
-            <span v-if="hit.is_self_seat">自坐</span>
+            <span v-if="hit.is_self_seat">神煞自坐</span>
             <span v-for="noteCode in hit.note_codes" :key="noteCode">
               {{ SHENSHA_NOTE_LABELS[noteCode] }}
             </span>
@@ -135,7 +135,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
     </div>
 
     <div class="shensha-section" data-shensha-self-seat>
-      <h3 class="shensha-subtitle">自坐旗標（非命中）</h3>
+      <h3 class="shensha-subtitle">神煞自坐旗標（非命中）</h3>
       <ul v-if="shensha.self_seat_flags.length > 0" class="shensha-list">
         <li
           v-for="(flag, idx) in shensha.self_seat_flags"
@@ -148,7 +148,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
             <span class="shensha-pos">{{ PILLAR_POSITION_LABELS[flag.basis_position] }}</span>
           </div>
           <div class="shensha-meta">
-            <span>自坐旗標（未計為命中）</span>
+            <span>神煞自坐旗標（未計為命中）</span>
             <span v-if="flag.source_group">{{ SOURCE_GROUP_LABELS[flag.source_group] }}</span>
             <span v-if="flag.method_version">
               {{ SHENSHA_METHOD_VERSION_LABELS[flag.method_version] }}
@@ -157,7 +157,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
           <p class="shensha-note">{{ SHENSHA_NEUTRAL_NOTE }}</p>
         </li>
       </ul>
-      <p v-else class="empty-note">{{ emptyListText('自坐旗標', partialBasis) }}</p>
+      <p v-else class="empty-note">{{ emptyListText('神煞自坐旗標', partialBasis) }}</p>
     </div>
   </section>
 </template>

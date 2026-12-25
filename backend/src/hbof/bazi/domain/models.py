@@ -40,6 +40,7 @@ from hbof.bazi.domain.codes import (
     HuaqiLabel,
     LabelCode,
     MainStatus,
+    MonthCommanderMethod,
     NayinCode,
     NoticeCode,
     PairingGrade,
@@ -52,6 +53,8 @@ from hbof.bazi.domain.codes import (
     RelationType,
     RootStrength,
     SanheShenshaBasis,
+    SeasonalEarthMonths,
+    SeasonalState,
     SegmentCondition,
     SegmentStatus,
     ShenshaBasis,
@@ -77,6 +80,7 @@ from hbof.bazi.domain.codes import (
     YinbiCondition,
     YinbiRootSource,
     YinYang,
+    ZodiacYearBoundary,
 )
 from hbof.calendar import (
     BirthMomentInput,
@@ -106,7 +110,7 @@ class BaziChartInput:
 
 @dataclass(frozen=True, slots=True)
 class BaziRuleSettings:
-    """Resolved 17-field BaZi school settings (13 switchable + 4 fixed; FR-040)."""
+    """Resolved 20-field BaZi school settings (13 switchable + 7 fixed; FR-040)."""
 
     earth_growth: EarthGrowth
     yangren_method: YangrenMethod
@@ -125,6 +129,9 @@ class BaziRuleSettings:
     fuyin_scope: FuyinScope
     palace_month_change: PalaceMonthChange
     tai_yuan_method: TaiYuanMethod
+    zodiac_year_boundary: ZodiacYearBoundary
+    seasonal_earth_months: SeasonalEarthMonths
+    month_commander_method: MonthCommanderMethod
 
 
 # --- Shared value types (data-model §0, §2.21, §2.25–§2.27) --------------------------
@@ -297,6 +304,7 @@ class PillarDetail:
     hidden_stems: tuple[HiddenStem, ...]
     growth_stage: GrowthStage | None
     growth_stage_evidence: BaziEvidence | None
+    own_growth_stage: GrowthStage
     nayin: Nayin
     in_void: InVoid
 
@@ -890,6 +898,47 @@ class AuxiliaryPillars:
     palace_candidates: PalaceCandidates | None
 
 
+# --- Seasonal states, month commander, Xiaoyun (data-model §2.34, §2.35) -------------
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonalStates:
+    """States of wood, fire, earth, metal and water, in that order (FR-080)."""
+
+    month_element: int
+    states: tuple[SeasonalState, ...]
+    rule_code: str
+
+
+@dataclass(frozen=True, slots=True)
+class CommanderSegment:
+    stems: tuple[int, ...]
+    days: int
+
+
+@dataclass(frozen=True, slots=True)
+class MonthCommander:
+    """The hidden stem in command; `current` indexes `segments` (FR-081).
+
+    Two indices when the birth window crosses a boundary. The whole days since `jie`
+    are known only for an exact birth time.
+    """
+
+    jie: SolarTerm
+    segments: tuple[CommanderSegment, ...]
+    current: tuple[int, ...]
+    elapsed_days: int | None
+    rule_code: str
+
+
+@dataclass(frozen=True, slots=True)
+class XiaoyunYear:
+    year: int
+    virtual_age: int
+    ganzhi: GanZhi
+    stem_ten_god: TenGod
+
+
 # --- Top-level chart, candidate, meta & response (data-model §2.3–§2.5, §2.24) -------
 
 
@@ -922,6 +971,12 @@ class BaziChart:
     dayun: DayunTimeline | None
     liunian: tuple[LiunianEntry, ...] | None
     auxiliary_pillars: AuxiliaryPillars
+    # Round 18: outputs only, no other field may be derived from them (FR-084).
+    zodiac_branch: int | None
+    sun_signs: tuple[int, ...]
+    seasonal_states: SeasonalStates | None
+    month_commander: MonthCommander | None
+    xiaoyun: tuple[XiaoyunYear, ...] | None
     boundary_flag_extensions: tuple[BoundaryFlagExtension, ...]
     undetermined_fields: tuple[UndeterminedField, ...]
 

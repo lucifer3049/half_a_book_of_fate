@@ -50,8 +50,23 @@ DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 BASELINE_COMMIT: Final = "c364dec"
 BASELINE_SCHEMA: Final = "bazi-round15-baseline@1"
 
-_AUXILIARY_POINTER: Final = "/auxiliary_pillars"
-_NEW_SETTINGS: Final = ("palace_month_change", "tai_yuan_method")
+# What rounds 16 and 18 add to a chart, with everything below each field.
+_NEW_CHART_FIELDS: Final = (
+    "auxiliary_pillars",
+    "zodiac_branch",
+    "sun_signs",
+    "seasonal_states",
+    "month_commander",
+    "xiaoyun",
+)
+_NEW_PILLAR_FIELD: Final = "own_growth_stage"
+_NEW_SETTINGS: Final = (
+    "palace_month_change",
+    "tai_yuan_method",
+    "zodiac_year_boundary",
+    "seasonal_earth_months",
+    "month_commander_method",
+)
 _VERSION_FIELDS: Final = (
     "bazi_rule_version",
     "material_version",
@@ -62,14 +77,18 @@ _VERSION_FIELDS: Final = (
 # --- Normalisation (R-24) -------------------------------------------------------------
 
 
-def _is_auxiliary(pointer: str) -> bool:
-    return pointer == _AUXILIARY_POINTER or pointer.startswith(f"{_AUXILIARY_POINTER}/")
+def _is_new(pointer: str) -> bool:
+    return pointer.split("/")[1] in _NEW_CHART_FIELDS
 
 
 def _normalise_chart(chart: dict[str, Any]) -> None:
-    chart.pop("auxiliary_pillars", None)
+    for name in _NEW_CHART_FIELDS:
+        chart.pop(name, None)
+    for pillar in chart["pillars"].values():
+        if pillar is not None:
+            pillar.pop(_NEW_PILLAR_FIELD, None)
     chart["undetermined_fields"] = [
-        item for item in chart["undetermined_fields"] if not _is_auxiliary(item["path"])
+        item for item in chart["undetermined_fields"] if not _is_new(item["path"])
     ]
     # By definition "any undetermined field", so it follows the filtered list.
     chart["is_partial"] = bool(chart["undetermined_fields"])
@@ -77,12 +96,12 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
         extension["bazi_affected_fields"] = [
             pointer
             for pointer in extension["bazi_affected_fields"]
-            if not _is_auxiliary(pointer)
+            if not _is_new(pointer)
         ]
 
 
 def normalised_response(payload: bytes) -> str:
-    """The response without anything round 16 adds or re-versions, as compact JSON.
+    """The response without what rounds 16 and 18 add or re-version, as compact JSON.
 
     Key and list order are kept, so a reordered field or entry changes the text.
     """
@@ -93,6 +112,9 @@ def normalised_response(payload: bytes) -> str:
         del meta[name]
     for name in _NEW_SETTINGS:
         meta["settings_applied"].pop(name, None)
+    # Round 18 changed the only value of this fixed setting; any other value stays.
+    if meta["settings_applied"]["xiaoyun"] == "after_hour_pillar":
+        meta["settings_applied"]["xiaoyun"] = "not_shown"
     if body["chart"] is not None:
         _normalise_chart(body["chart"])
     for candidate in body["candidates"] or ():

@@ -495,6 +495,7 @@ class UndeterminedReason(StrEnum):
     DAYUN_END_NOT_UNIQUE = "DAYUN_END_NOT_UNIQUE"
     LICHUN_YEAR_UNDETERMINED = "LICHUN_YEAR_UNDETERMINED"
     ZHONGQI_WITHIN_WINDOW = "ZHONGQI_WITHIN_WINDOW"
+    COMMANDER_BOUNDARY_WITHIN_WINDOW = "COMMANDER_BOUNDARY_WITHIN_WINDOW"
 
 
 class AuxiliaryPillarRule(StrEnum):
@@ -505,6 +506,16 @@ class AuxiliaryPillarRule(StrEnum):
     MING_GONG_ZHONGQI = "MING_GONG_ZHONGQI"
     SHEN_GONG_MODERN_ZHONGQI = "SHEN_GONG_MODERN_ZHONGQI"
     SHEN_GONG_CLASSICAL_OPPOSITE = "SHEN_GONG_CLASSICAL_OPPOSITE"
+
+
+class SeasonalState(StrEnum):
+    """State of an element in the birth month, not its strength (data-model §2.34)."""
+
+    WANG = "wang"
+    XIANG = "xiang"
+    XIU = "xiu"
+    QIU = "qiu"
+    SI = "si"
 
 
 class PartialBasis(StrEnum):
@@ -619,7 +630,7 @@ class TiandeZhongyue(StrEnum):
 
 
 class Xiaoyun(StrEnum):
-    NOT_SHOWN = "not_shown"
+    AFTER_HOUR_PILLAR = "after_hour_pillar"
 
 
 class FuyinScope(StrEnum):
@@ -632,3 +643,15 @@ class PalaceMonthChange(StrEnum):
 
 class TaiYuanMethod(StrEnum):
     MONTH_PILLAR = "month_pillar"
+
+
+class ZodiacYearBoundary(StrEnum):
+    LICHUN = "lichun"
+
+
+class SeasonalEarthMonths(StrEnum):
+    WHOLE_MONTH = "whole_month"
+
+
+class MonthCommanderMethod(StrEnum):
+    XU_LEWU_ELAPSED = "xu_lewu_elapsed"

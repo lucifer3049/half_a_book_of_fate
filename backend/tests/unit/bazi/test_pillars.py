@@ -142,6 +142,7 @@ EXPECTED_YEAR: Final = PillarDetail(
     hidden_stems=WU_HIDDEN,
     growth_stage=GrowthStage.MUYU,
     growth_stage_evidence=_growth_evidence(YEAR, 6),
+    own_growth_stage=GrowthStage.MUYU,
     nayin=Nayin(code=NayinCode.LU_PANG_TU, element=2),
     in_void=NO_VOID,
 )
@@ -156,6 +157,7 @@ EXPECTED_MONTH: Final = PillarDetail(
     hidden_stems=SI_HIDDEN,
     growth_stage=GrowthStage.CHANGSHENG,
     growth_stage_evidence=_growth_evidence(MONTH, 5),
+    own_growth_stage=GrowthStage.SI,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
 )
@@ -170,6 +172,7 @@ EXPECTED_DAY: Final = PillarDetail(
     hidden_stems=CHEN_HIDDEN,
     growth_stage=GrowthStage.YANG,
     growth_stage_evidence=_growth_evidence(DAY, 4),
+    own_growth_stage=GrowthStage.YANG,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
 )
@@ -184,6 +187,7 @@ EXPECTED_HOUR: Final = PillarDetail(
     hidden_stems=SI_HIDDEN,
     growth_stage=GrowthStage.CHANGSHENG,
     growth_stage_evidence=_growth_evidence(HOUR, 5),
+    own_growth_stage=GrowthStage.SI,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
 )
@@ -359,6 +363,7 @@ def test_missing_day_pillar_nulls_day_master_dependent_fields() -> None:
         ),
         growth_stage=None,
         growth_stage_evidence=None,
+        own_growth_stage=GrowthStage.MUYU,
         nayin=Nayin(code=NayinCode.LU_PANG_TU, element=2),
         in_void=InVoid(day_xun=None, year_xun=False),
     )

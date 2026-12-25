@@ -294,6 +294,32 @@ def test_partial_grade_b_dst_ambiguous_hour_matches_contract(
         and u["upstream_code"] == "HOUR_AMBIGUOUS_UNDER_DST"
         for u in chart["undetermined_fields"]
     )
+    assert chart["xiaoyun"] is None
+    assert chart["undetermined_fields"][-1] == {
+        "path": "/xiaoyun",
+        "reason": "HOUR_PILLAR_UNDETERMINED",
+        "upstream_code": "HOUR_AMBIGUOUS_UNDER_DST",
+    }
+
+
+def test_commander_boundary_within_the_window_matches_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    """US10 #6: 1988-04-13 亥時, nine days after 清明 at 21:39 (material §19.0.1 Q8)."""
+    moment = {
+        "calendar": "gregorian",
+        "gregorian_date": {"year": 1988, "month": 4, "day": 13},
+        "time": {"precision": "shichen", "branch": 11},
+        "timezone": "Asia/Taipei",
+    }
+    chart = _assert_200_contract(client, response_validator, moment)["chart"]
+    assert chart["month_commander"]["current"] == [0, 1]
+    assert chart["month_commander"]["elapsed_days"] is None
+    assert chart["undetermined_fields"][-1] == {
+        "path": "/month_commander",
+        "reason": "COMMANDER_BOUNDARY_WITHIN_WINDOW",
+        "upstream_code": "MINUTE_UNKNOWN",
+    }
 
 
 def test_zhongqi_within_the_window_matches_contract(
@@ -308,11 +334,16 @@ def test_zhongqi_within_the_window_matches_contract(
     }
     chart = _assert_200_contract(client, response_validator, moment)["chart"]
     assert chart["is_partial"] is True
-    assert chart["undetermined_fields"][-1] == {
-        "path": "/auxiliary_pillars/palaces",
-        "reason": "ZHONGQI_WITHIN_WINDOW",
-        "upstream_code": "MINUTE_UNKNOWN",
-    }
+    # The sun signs change at the same 中氣 (FR-079); round 18 comes last.
+    assert chart["undetermined_fields"][-2:] == [
+        {
+            "path": path,
+            "reason": "ZHONGQI_WITHIN_WINDOW",
+            "upstream_code": "MINUTE_UNKNOWN",
+        }
+        for path in ("/auxiliary_pillars/palaces", "/sun_signs")
+    ]
+    assert chart["sun_signs"] == [0, 1]
     auxiliary = chart["auxiliary_pillars"]
     assert auxiliary["palaces"] is None
     candidates = auxiliary["palace_candidates"]

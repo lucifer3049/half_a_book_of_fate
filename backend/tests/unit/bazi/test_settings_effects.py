@@ -275,8 +275,11 @@ BOOK_CHANGES: Final[Changes] = {
 # --- 土的長生：水土同宮（US7 #5；素材 §9） --------------------------------------------
 
 
-def _water_earth(stages: str) -> Changes:
-    """各柱長生證據改標水土同宮；`stages` 為年月日時的「前>後」，`=` 表示不變。"""
+def _water_earth(stages: str, own: str = "= = = =") -> Changes:
+    """各柱長生證據改標水土同宮；`stages` 為年月日時的「前>後」，`=` 表示不變。
+
+    `own` 是自坐（FR-080），寫法相同：只有天干為戊、己的柱會變，值照素材 §9。
+    """
     changes: Changes = {}
     for position, stage in zip(PILLARS, stages.split(), strict=True):
         pillar = f"/chart/pillars/{position}"
@@ -289,6 +292,10 @@ def _water_earth(stages: str) -> Changes:
         if stage != "=":
             before, after = stage.split(">")
             changes[f"{pillar}/growth_stage"] = (before, after)
+    for position, stage in zip(PILLARS, own.split(), strict=True):
+        if stage != "=":
+            before, after = stage.split(">")
+            changes[f"/chart/pillars/{position}/own_growth_stage"] = (before, after)
     return changes
 
 
@@ -618,7 +625,10 @@ CASES: Final = (
         "earth_growth",
         "fire_earth",
         "water_earth",
-        _water_earth("diwang>tai linguan>jue changsheng>bing bing>changsheng"),
+        _water_earth(
+            "diwang>tai linguan>jue changsheng>bing bing>changsheng",
+            own="= = changsheng>bing =",
+        ),
     ),
     # 戊日午月仍為月刃格。
     Case(
@@ -627,7 +637,10 @@ CASES: Final = (
         "earth_growth",
         "fire_earth",
         "water_earth",
-        _water_earth("diwang>tai diwang>tai bing>changsheng linguan>jue"),
+        _water_earth(
+            "diwang>tai diwang>tai bing>changsheng linguan>jue",
+            own="= = bing>changsheng =",
+        ),
     ),
     # 己：午臨官→絕、酉長生→病、巳帝旺→胎。己日午月仍為建祿格。
     Case(
@@ -636,7 +649,10 @@ CASES: Final = (
         "earth_growth",
         "fire_earth",
         "water_earth",
-        _water_earth("linguan>jue linguan>jue changsheng>bing diwang>tai"),
+        _water_earth(
+            "linguan>jue linguan>jue changsheng>bing diwang>tai",
+            own="= = changsheng>bing diwang>tai",
+        ),
     ),
     # 反向：水土同宮下戊的臨官在亥、帝旺在子，亥月、子月仍不成建祿、月刃。
     Case(
@@ -645,7 +661,10 @@ CASES: Final = (
         "earth_growth",
         "fire_earth",
         "water_earth",
-        _water_earth("diwang>tai jue>linguan tai>diwang linguan>jue"),
+        _water_earth(
+            "diwang>tai jue>linguan tai>diwang linguan>jue",
+            own="= = tai>diwang =",
+        ),
     ),
     Case(
         "water-earth-wu-zi-month",
@@ -653,7 +672,10 @@ CASES: Final = (
         "earth_growth",
         "fire_earth",
         "water_earth",
-        _water_earth("diwang>tai tai>diwang diwang>tai linguan>jue"),
+        _water_earth(
+            "diwang>tai tai>diwang diwang>tai linguan>jue",
+            own="= tai>diwang diwang>tai =",
+        ),
     ),
     # US7 #6。
     Case(

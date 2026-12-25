@@ -3,12 +3,14 @@
  * 部分判定說明（tasks T149；FR-060；US5 #7）：每張命盤的第一個區塊，說明缺了哪一柱、原因與
  * 連帶影響。只看 `partial_basis`：等級 B 四柱齊全時 `is_partial` 為真，但沒有缺柱，不顯示。
  */
+import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
 import {
   PARTIAL_BASIS_DESCRIPTIONS,
   PARTIAL_BASIS_LABELS,
   PARTIAL_BASIS_PILLARS,
   PILLAR_POSITION_LABELS,
+  findUndetermined,
 } from '../../labels';
 import { useChartScope } from './chartScope';
 import Undetermined from './Undetermined.vue';
@@ -21,8 +23,17 @@ export interface PartialNoticeProps {
   undeterminedFields: readonly UndeterminedField[];
 }
 
-defineProps<PartialNoticeProps>();
+const CLOCK_HINT = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+
+const props = defineProps<PartialNoticeProps>();
 const scope = useChartScope();
+
+/** 只知時辰，因夏令時間而沒有時柱；填幾點幾分就能確定。 */
+const isClockNeeded = computed(
+  () =>
+    findUndetermined(props.undeterminedFields, '/pillars/hour')?.upstream_code ===
+    'HOUR_AMBIGUOUS_UNDER_DST',
+);
 </script>
 
 <template>
@@ -43,6 +54,7 @@ const scope = useChartScope();
             :path="`/pillars/${PARTIAL_BASIS_PILLARS[code]}`"
             :subject="PILLAR_POSITION_LABELS[PARTIAL_BASIS_PILLARS[code]]"
           />。{{ PARTIAL_BASIS_DESCRIPTIONS[code] }}
+          <span v-if="code === 'WITHOUT_HOUR_PILLAR' && isClockNeeded">{{ CLOCK_HINT }}</span>
         </p>
       </li>
     </ul>

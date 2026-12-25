@@ -1,11 +1,11 @@
 """T100: whole-chart invariants of US1 #4, #5 (FR-041, FR-048).
 
 - US1 #4: changing only the gender changes only the Dayun direction (and its
-  direction evidence), the Dayun sequence, Qiyun and Jiaoyun, and the Liunian
-  attribution (segments, change-year flag); every other field of the chart — pillars,
-  per-pillar fields, whole-chart structure, Geju, boundary-flag extensions — and the
-  calendar result are field-for-field identical. Gender takes part in nothing else:
-  `meta` differs only in `gender`.
+  direction evidence), the Dayun sequence, Qiyun and Jiaoyun, the Xiaoyun, and the
+  Liunian attribution (segments, change-year flag); every other field of the chart —
+  pillars, per-pillar fields, whole-chart structure, Geju, boundary-flag extensions —
+  and the calendar result are field-for-field identical. Gender takes part in nothing
+  else: `meta` differs only in `gender`.
 - Liunian (FR-028, FR-029, FR-034, FR-048): each chart lists every year from the
   Lichun year of birth through the end year of its own 10th Dayun step, ascending,
   without gaps or duplicates. The end year follows Qiyun, so the two genders may list
@@ -15,8 +15,8 @@
 - The Liunian checks are themselves mutation-tested: dropping, duplicating, swapping
   or editing a year must make them fail.
 - US1 #5: the result lists the complete applied settings (five calendar settings and
-  all 17 BaZi settings, defaults included, never null), the BaZi and calendar rule
-  versions, the version summary code, material version `2.5.0` and the fixed
+  all 20 BaZi settings, defaults included, never null), the BaZi and calendar rule
+  versions, the version summary code, material version `2.6.0` and the fixed
   `TRADITIONAL_CULTURE_REFERENCE` notice.
 
 Synthetic inputs only; charts go through `BaziService.chart()`.
@@ -73,7 +73,7 @@ LICHUN_YEAR: Final = {"demo": 1990, "yin-year": 2023}
 DEMO_LIUNIAN: Final = {"male": (1990, 2097, 108), "female": (1990, 2093, 104)}
 BAZI_SETTINGS: Final = {
     "default": None,
-    "extended": {"shensha_set": "extended", "xiaoyun": "not_shown"},
+    "extended": {"shensha_set": "extended", "xiaoyun": "after_hour_pillar"},
 }
 
 
@@ -107,17 +107,25 @@ def test_gender_changes_only_dayun_and_liunian_attribution(
     female = _chart(service, moment, "female", settings)
     assert male.chart is not None and female.chart is not None
 
-    # Calendar result and every non-Dayun/Liunian section are identical.
+    # Calendar result and every section outside the direction are identical.
     assert male.calendar == female.calendar
     assert (
         dataclasses.replace(
-            female.chart, dayun=male.chart.dayun, liunian=male.chart.liunian
+            female.chart,
+            dayun=male.chart.dayun,
+            liunian=male.chart.liunian,
+            xiaoyun=male.chart.xiaoyun,
         )
         == male.chart
     )
     # Meta differs only in the gender.
     assert dataclasses.replace(female.meta, gender=Gender.MALE) == male.meta
     assert female.meta.gender is Gender.FEMALE
+
+    # Xiaoyun (FR-082): both start one step from the hour pillar, in opposite order.
+    if male.chart.xiaoyun is not None and female.chart.xiaoyun is not None:
+        first = {male.chart.xiaoyun[0].ganzhi, female.chart.xiaoyun[0].ganzhi}
+        assert len(first) == 2
 
     # Dayun: direction flips; the evidence keeps every non-gender input.
     male_dayun, female_dayun = male.chart.dayun, female.chart.dayun
@@ -285,13 +293,13 @@ def test_settings_applied_versions_and_notice_are_complete(
     result = _chart(service, MOMENTS["demo"], "female", BAZI_SETTINGS[settings_name])
     applied = result.meta.settings_applied
     names = {field.name for field in dataclasses.fields(BaziRuleSettings)}
-    assert len(names) == 17
+    assert len(names) == 20
     assert all(getattr(applied, name) is not None for name in names)
     for name, value in (BAZI_SETTINGS[settings_name] or {}).items():
         assert getattr(applied, name).value == value
-    assert result.meta.bazi_rule_version == "1.1.0"
+    assert result.meta.bazi_rule_version == "1.2.0"
     assert len(result.meta.bazi_version_summary_code) == 64
-    assert result.meta.material_version == "2.5.0"
+    assert result.meta.material_version == "2.6.0"
     assert [code.value for code in result.meta.notice_codes] == [
         "TRADITIONAL_CULTURE_REFERENCE"
     ]

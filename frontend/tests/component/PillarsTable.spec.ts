@@ -8,6 +8,9 @@
  * T211 (FR-058, FR-065, FR-074; US9 #6; contracts/ui-simplified-page.md §3): shensha row and the
  * dayun and liunian columns, mounted through ChartView. Shensha expectations are the §18.1 lists of
  * the material (core, extended and tongzi_sha).
+ *
+ * T272 (FR-074, FR-080; US10 #4; contracts/ui-content.md §3): collapsed detail rows and 自坐. The
+ * 自坐 values of 1988-04-25 are copied from quickstart §5.7: 冠帶、冠帶、衰、病.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -18,6 +21,8 @@ import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
 import {
   COMPLETE,
+  DAY_UNDETERMINED,
+  DIGEST_CASE,
   HOUR_UNKNOWN,
   chooseYear,
   expectBefore,
@@ -58,7 +63,7 @@ describe('PillarsTable (T114 / FR-055, FR-058, FR-067)', () => {
     expect(colHeaders).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
 
     const rowHeaders = table.findAll('tbody th[scope="row"]').map((th) => th.text().trim());
-    expect(rowHeaders).toEqual(['十神', '天干', '地支', '藏干', '長生', '納音', '空亡']);
+    expect(rowHeaders).toEqual(['十神', '天干', '地支', '藏干', '長生', '自坐', '納音', '空亡']);
   });
 
   it('displays all §18.1 literal pillar values: stems, branches, elements, ten gods, hidden stems, growth stages, nayin, and void', () => {
@@ -246,7 +251,7 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
       expectNoText(cell, '將星');
     }
     const line = must(pillars, '[data-testid="self-seat-line"]');
-    expect(squash(line.text())).toBe('自坐（不算命中）：華蓋（日柱）、將星（年柱）');
+    expect(squash(line.text())).toBe('神煞自坐（不算命中）：華蓋（日柱）、將星（年柱）');
     expectBefore(must(pillars, 'table'), line);
   });
 
@@ -297,7 +302,7 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
     const { scope } = mountCase(COMPLETE, pinia);
     await chooseYear(scope, 2025);
     const rows = section(scope, 'pillars-title').findAll('tbody tr');
-    for (const heading of ['長生', '納音', '空亡', '神煞']) {
+    for (const heading of ['長生', '自坐', '納音', '空亡', '神煞']) {
       const row = rows.find((item) => item.find('th').text() === heading)!;
       const cells = row.findAll('[data-luck]');
       expect(cells, heading).toHaveLength(2);
@@ -312,5 +317,103 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
     const wrapper = mountChart(loadFixture('bazi-us5-3-month-pillar-only'), pinia);
     expect(headers(wrapper)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
     expect(section(wrapper, 'pillars-title').findAll('input')).toHaveLength(0);
+  });
+});
+
+describe('collapsed detail rows and 自坐 (T272 / FR-074, FR-080; US10 #4)', () => {
+  const SHOWN_ROWS = ['十神', '天干', '地支', '藏干'];
+  const DETAIL_ROWS = ['長生', '自坐', '納音', '空亡', '神煞'];
+
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function pillarsOf(scope: Scope) {
+    return section(scope, 'pillars-title');
+  }
+
+  function detailsButton(scope: Scope) {
+    return must(pillarsOf(scope), 'button[aria-expanded]');
+  }
+
+  /** Row headings that are not hidden with `display: none`. */
+  function shownRows(scope: Scope): string[] {
+    return pillarsOf(scope)
+      .findAll('tbody tr')
+      .filter((row) => (row.element as HTMLElement).style.display !== 'none')
+      .map((row) => must(row, 'th').text());
+  }
+
+  it('starts with four rows; the button shows and hides the other five', async () => {
+    const { scope } = mountCase(DIGEST_CASE, pinia);
+    const button = detailsButton(scope);
+    expect(button.text()).toBe('展開長生、納音、神煞等細項');
+    expect(button.attributes('aria-expanded')).toBe('false');
+    expect(shownRows(scope)).toEqual(SHOWN_ROWS);
+    await button.trigger('click');
+    expect(button.attributes('aria-expanded')).toBe('true');
+    expect(button.text()).toBe('收起細項');
+    expect(shownRows(scope)).toEqual([...SHOWN_ROWS, ...DETAIL_ROWS]);
+    await button.trigger('click');
+    expect(shownRows(scope)).toEqual(SHOWN_ROWS);
+  });
+
+  it('points aria-controls at the rows and notes it shows', async () => {
+    const { scope } = mountCase(DIGEST_CASE, pinia);
+    const ids = detailsButton(scope).attributes('aria-controls')!.split(' ');
+    const isHidden = (id: string): boolean =>
+      (must(pillarsOf(scope), `[id="${id}"]`).element as HTMLElement).style.display === 'none';
+    expect(ids).toHaveLength(DETAIL_ROWS.length + 1);
+    expect(ids.map(isHidden)).toEqual(ids.map(() => true));
+    await detailsButton(scope).trigger('click');
+    expect(ids.map(isHidden)).toEqual(ids.map(() => false));
+  });
+
+  it('lists 自坐 of each pillar right after 長生', () => {
+    const { scope } = mountCase(DIGEST_CASE, pinia);
+    expect(pillarCells(scope, '自坐').map((cell) => cell.text())).toEqual([
+      '冠帶',
+      '冠帶',
+      '衰',
+      '病',
+    ]);
+  });
+
+  it('keeps 自坐 when the day master is undetermined, and merges missing pillars as before', () => {
+    // 己未: 冠帶 and 壬申: 長生 (material §9, fire and earth share the same growth cycle).
+    const { scope } = mountCase(DAY_UNDETERMINED, pinia);
+    expect(pillarCells(scope, '自坐').map((cell) => cell.text())).toEqual(['冠帶', '長生']);
+  });
+
+  it('writes the three notes below the table in order, together with the detail rows', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const notes = must(pillarsOf(scope), '[data-testid="pillar-notes"]');
+    expect((notes.element as HTMLElement).style.display).toBe('none');
+    await detailsButton(scope).trigger('click');
+    expect((notes.element as HTMLElement).style.display).toBe('');
+    expect(
+      notes
+        .findAll('p')
+        .slice(0, 3)
+        .map((note) => squash(note.text())),
+    ).toEqual([
+      '自坐：各柱天干對同柱地支的十二長生。名稱是古書用語，只供對照。',
+      '神煞：傳統象徵說法，僅供文化參考。',
+      '神煞自坐（不算命中）：華蓋（日柱）、將星（年柱）',
+    ]);
+  });
+
+  it('shows the qi position and weight of hidden stems only with the details', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const weights = pillarCells(scope, '藏干').flatMap((cell) => cell.findAll('.hidden-qi'));
+    expect(weights.length).toBeGreaterThan(0);
+    const shown = (): boolean[] =>
+      weights.map((weight) => (weight.element as HTMLElement).style.display !== 'none');
+    expect(shown()).toEqual(weights.map(() => false));
+    await detailsButton(scope).trigger('click');
+    expect(shown()).toEqual(weights.map(() => true));
   });
 });

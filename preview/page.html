@@ -1,5 +1,5 @@
 <a class="skip-link" href="#main" @click.prevent="skipToMain">跳到主要內容</a>
-<div class="site" :class="[['ink','night','pop'][s.route==='home'?s.variant:0],{inner:s.route!=='home'}]" :data-motion="playing?'running':'paused'">
+<div class="site" :class="[['ink','night','pop'][s.route==='home'?s.variant:0],{inner:s.route!=='home',plain:s.route==='bazi-full'}]" :data-motion="playing?'running':'paused'">
   <header :inert="cinema">
     <div class="brand">
       <svg v-if="s.variant===0||s.route!=='home'" class="flower" viewBox="-32 -32 64 64" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
@@ -26,6 +26,7 @@
 
   <report-page v-if="s.route==='bazi'"/>
   <bazi-page v-else-if="s.route==='bazi-old'"/>
+  <bazi-full v-else-if="s.route==='bazi-full'"/>
   <ziwei-page v-else-if="s.route==='ziwei'"/>
   <yuanchen-page v-else-if="s.route==='yuanchen'"/>
   <main v-else-if="s.variant===0" class="scroll" id="main">

@@ -200,14 +200,17 @@
       "tongzi_sha": "off",
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
-      "xiaoyun": "not_shown",
+      "xiaoyun": "after_hour_pillar",
       "fuyin_scope": "natal_included",
       "palace_month_change": "zhongqi",
-      "tai_yuan_method": "month_pillar"
+      "tai_yuan_method": "month_pillar",
+      "zodiac_year_boundary": "lichun",
+      "seasonal_earth_months": "whole_month",
+      "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.1.0",
-    "bazi_version_summary_code": "fccb5bcea0f11831346c03c3733f624fbc6526d9ee200e49ff157877acf1aaf6",
-    "material_version": "2.5.0",
+    "bazi_rule_version": "1.2.0",
+    "bazi_version_summary_code": "642879958b3f78111062858a0301e140a0a825d7d2c0b7b73b022f36f35cb379",
+    "material_version": "2.6.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -270,6 +273,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "muyu",
         "nayin": {
           "code": "lu_pang_tu",
           "element": 2
@@ -328,6 +332,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "mu",
         "nayin": {
           "code": "wu_shang_tu",
           "element": 2
@@ -386,6 +391,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "changsheng",
         "nayin": {
           "code": "jian_feng_jin",
           "element": 3
@@ -436,6 +442,7 @@
             "earth_growth": "fire_earth"
           }
         },
+        "own_growth_stage": "muyu",
         "nayin": {
           "code": "chai_chuan_jin",
           "element": 3
@@ -18363,6 +18370,70 @@
       },
       "palace_candidates": null
     },
+    "zodiac_branch": 6,
+    "sun_signs": [7],
+    "seasonal_states": {
+      "month_element": 2,
+      "states": ["qiu", "xiu", "wang", "xiang", "si"],
+      "rule_code": "SEASONAL_STATES_MONTH_BRANCH"
+    },
+    "month_commander": {
+      "jie": {
+        "code": "hanlu",
+        "kind": "jie",
+        "longitude_deg": 195,
+        "instant_utc": "1990-10-08T13:14:00Z"
+      },
+      "segments": [
+        {
+          "stems": [7],
+          "days": 9
+        },
+        {
+          "stems": [3],
+          "days": 3
+        },
+        {
+          "stems": [4],
+          "days": 18
+        }
+      ],
+      "current": [2],
+      "elapsed_days": 26,
+      "rule_code": "MONTH_COMMANDER_XU_LEWU"
+    },
+    "xiaoyun": [
+      {
+        "year": 1990,
+        "virtual_age": 1,
+        "ganzhi": {
+          "stem": 8,
+          "branch": 0,
+          "index": 48
+        },
+        "stem_ten_god": "bijian"
+      },
+      {
+        "year": 1991,
+        "virtual_age": 2,
+        "ganzhi": {
+          "stem": 9,
+          "branch": 1,
+          "index": 49
+        },
+        "stem_ten_god": "jiecai"
+      },
+      {
+        "year": 1992,
+        "virtual_age": 3,
+        "ganzhi": {
+          "stem": 0,
+          "branch": 2,
+          "index": 50
+        },
+        "stem_ten_god": "shishen"
+      }
+    ],
     "boundary_flag_extensions": [
       {
         "code": "NEAR_SHICHEN_BOUNDARY",
@@ -18391,7 +18462,8 @@
           "/dayun/steps",
           "/liunian",
           "/auxiliary_pillars/tai_xi",
-          "/auxiliary_pillars/palaces"
+          "/auxiliary_pillars/palaces",
+          "/xiaoyun"
         ]
       },
       {
@@ -18421,7 +18493,8 @@
           "/dayun/steps",
           "/liunian",
           "/auxiliary_pillars/tai_xi",
-          "/auxiliary_pillars/palaces"
+          "/auxiliary_pillars/palaces",
+          "/xiaoyun"
         ]
       }
     ],

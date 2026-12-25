@@ -19,6 +19,8 @@
  * 測試五種情形；候選命盤共用流年、大運各選各的。每步十年，首步交運年抄自上列各命盤：
  * 18.1 是 1997 年、US5 #6 是 2024 年；`bazi-us5-2-clock-change-candidates`（1993 年紐約）交接前首步
  * 2003 年、交接後首步 1993 年，所以 2025 年各是第 3 步與第 4 步。
+ *
+ * T272（FR-062；US10 #1）：選童限時的預選。18.1 在 1990 年 5 月出生，虛歲 1 是 1990 年。
  */
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -41,6 +43,7 @@ import {
   mountChart,
   must,
   section,
+  setToday,
   squash,
   type ChartCase,
   type Scope,
@@ -374,11 +377,6 @@ function luckColumn(scope: Scope, column: 'dayun' | 'liunian'): string {
   return cells.map((cell) => squash(cell.text())).join('|');
 }
 
-function setToday(year: number, month: number, day: number): void {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(year, month - 1, day, 12, 0, 0));
-}
-
 describe('預設選擇（T211；R-25；US9 #6）', () => {
   it.each([
     // 2025 乙巳年整年屬第 3 步甲申（2017-08-26 至 2027-08-26）。
@@ -503,5 +501,28 @@ describe('候選命盤：流年共用、大運各自選擇（T211；R-25）', ()
     expect(chosenLuck(after)).toBe('all');
     expect(luckColumn(after, 'liunian')).toBe('這張命盤沒有這一年');
     expectNoText(section(after, 'pillars-title'), '此年換運');
+  });
+});
+
+describe('選童限時的預選（T272；FR-062；US10 #1）', () => {
+  it.each([
+    { name: '已選的年份在童限內就沿用', today: 2025, selected: 1994, expected: '1994' },
+    { name: '否則選今年', today: 1995, selected: 2006, expected: '1995' },
+    { name: '今年也不在童限內：選虛歲 1 的那一年', today: 2025, selected: 2006, expected: '1990' },
+  ])('$name', async ({ today, selected, expected }) => {
+    setToday(today, 6, 1);
+    const wrapper = mountViewer();
+    await chooseYear(wrapper, selected);
+    await chooseLuck(wrapper, 'childhood');
+    expect(chosenYear(wrapper)).toBe(expected);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('年份選單與十年的表選的是同一年', async () => {
+    setToday(2025, 6, 1);
+    const wrapper = mountViewer();
+    await must(wrapper, 'select#liunian-year').setValue('2019');
+    const pressed = wrapper.findAll('[data-testid="luck-years"] [aria-pressed="true"]');
+    expect(pressed.map((button) => squash(button.text()))).toEqual(['2019己亥']);
   });
 });

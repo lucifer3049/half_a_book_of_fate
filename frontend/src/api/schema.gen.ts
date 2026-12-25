@@ -592,7 +592,7 @@ export interface components {
          * @description 不可判定原因（data-model §1.15）
          * @enum {string}
          */
-        UndeterminedReason: "HOUR_PILLAR_UNDETERMINED" | "DAY_PILLAR_UNDETERMINED" | "YEAR_PILLAR_UNDETERMINED" | "DIRECTION_UNDETERMINED" | "JIE_UNDETERMINED" | "JIAOYUN_INSTANT_NOT_UNIQUE" | "DAYUN_END_NOT_UNIQUE" | "LICHUN_YEAR_UNDETERMINED" | "ZHONGQI_WITHIN_WINDOW";
+        UndeterminedReason: "HOUR_PILLAR_UNDETERMINED" | "DAY_PILLAR_UNDETERMINED" | "YEAR_PILLAR_UNDETERMINED" | "DIRECTION_UNDETERMINED" | "JIE_UNDETERMINED" | "JIAOYUN_INSTANT_NOT_UNIQUE" | "DAYUN_END_NOT_UNIQUE" | "LICHUN_YEAR_UNDETERMINED" | "ZHONGQI_WITHIN_WINDOW" | "COMMANDER_BOUNDARY_WITHIN_WINDOW";
         /**
          * @description 部分判定基礎
          * @enum {string}
@@ -696,7 +696,7 @@ export interface components {
              */
             tiande_zhongyue: string | null;
             /**
-             * @description 固定設定：小運不顯示；允許值 ['not_shown']，預設 `not_shown`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @description 固定設定：小運以時柱的下一組為虛歲 1（第十八輪）；允許值 ['after_hour_pillar']，預設 `after_hour_pillar`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
              * @default null
              */
             xiaoyun: string | null;
@@ -715,6 +715,21 @@ export interface components {
              * @default null
              */
             tai_yuan_method: string | null;
+            /**
+             * @description 固定設定：生肖以立春換年（第十八輪）；允許值 ['lichun']，預設 `lichun`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @default null
+             */
+            zodiac_year_boundary: string | null;
+            /**
+             * @description 固定設定：辰未戌丑整月土旺（第十八輪）；允許值 ['whole_month']，預設 `whole_month`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @default null
+             */
+            seasonal_earth_months: string | null;
+            /**
+             * @description 固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）；允許值 ['xu_lewu_elapsed']，預設 `xu_lewu_elapsed`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @default null
+             */
+            month_commander_method: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -786,10 +801,10 @@ export interface components {
              */
             tiande_zhongyue: "swap_branch" | "not_taken";
             /**
-             * @description 固定設定：小運不顯示
+             * @description 固定設定：小運以時柱的下一組為虛歲 1（第十八輪）
              * @enum {string}
              */
-            xiaoyun: "not_shown";
+            xiaoyun: "after_hour_pillar";
             /**
              * @description 固定設定：伏吟範圍含原局伏吟
              * @enum {string}
@@ -805,6 +820,21 @@ export interface components {
              * @enum {string}
              */
             tai_yuan_method: "month_pillar";
+            /**
+             * @description 固定設定：生肖以立春換年（第十八輪）
+             * @enum {string}
+             */
+            zodiac_year_boundary: "lichun";
+            /**
+             * @description 固定設定：辰未戌丑整月土旺（第十八輪）
+             * @enum {string}
+             */
+            seasonal_earth_months: "whole_month";
+            /**
+             * @description 固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）
+             * @enum {string}
+             */
+            month_commander_method: "xu_lewu_elapsed";
         };
         /**
          * @description 敏感個資：不保存、不記錄（FR-051）。出生時刻欄位與 001 `BirthMomentRequest` 相同並原樣交給曆法層驗證；另加 `gender`、`calendar_settings`、`bazi_settings`。不收緯度、姓名或出生地名稱（FR-001）。
@@ -979,7 +1009,7 @@ export interface components {
             day_xun: boolean | null;
             year_xun: boolean | null;
         };
-        /** @description 柱明細（FR-007） */
+        /** @description 柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080） */
         PillarDetail: {
             position: components["schemas"]["PillarPosition"];
             ganzhi: components["schemas"]["GanZhi"];
@@ -993,6 +1023,7 @@ export interface components {
             hidden_stems: components["schemas"]["HiddenStem"][];
             growth_stage: components["schemas"]["GrowthStage"] | null;
             growth_stage_evidence: components["schemas"]["BaziEvidence"] | null;
+            own_growth_stage: components["schemas"]["GrowthStage"];
             nayin: components["schemas"]["Nayin"];
             in_void: components["schemas"]["InVoid"];
         };
@@ -1520,6 +1551,42 @@ export interface components {
             /** @description 只在 `undetermined_fields` 以 ZHONGQI_WITHIN_WINDOW 列出 `/auxiliary_pillars/palaces` 時有值 */
             palace_candidates: components["schemas"]["PalaceCandidates"] | null;
         };
+        /**
+         * @description 旺相休囚死（data-model §2.34）；只是月份狀態，不是強弱分數
+         * @enum {string}
+         */
+        SeasonalState: "wang" | "xiang" | "xiu" | "qiu" | "si";
+        /** @description 月令五行狀態（FR-080） */
+        SeasonalStates: {
+            /** @description 當令五行（木=0、火=1、土=2、金=3、水=4） */
+            month_element: number;
+            /** @description 依木、火、土、金、水的次序 */
+            states: components["schemas"]["SeasonalState"][];
+            rule_code: string;
+        };
+        /** @description 司令的一段 */
+        CommanderSegment: {
+            stems: number[];
+            days: number;
+        };
+        /** @description 司令（FR-081）；不用於任何其他欄位 */
+        MonthCommander: {
+            jie: components["schemas"]["SolarTerm"];
+            segments: components["schemas"]["CommanderSegment"][];
+            /** @description 可能時段內換司令時列兩個，並在 `undetermined_fields` 列出 */
+            current: number[];
+            /** @description 距「節」交接的整日數；只在等級 A 有值 */
+            elapsed_days: number | null;
+            rule_code: string;
+        };
+        /** @description 小運的一年（FR-082）；不含喜忌 */
+        XiaoyunYear: {
+            /** @description 西元年 */
+            year: number;
+            virtual_age: number;
+            ganzhi: components["schemas"]["GanZhi"];
+            stem_ten_god: components["schemas"]["TenGod"];
+        };
         /** @description 命盤（data-model §2.5）。不含旺衰、用神、喜忌、成敗、清濁、吉凶或任何解讀字串（FR-045–FR-048） */
         BaziChart: {
             /** @enum {string} */
@@ -1539,6 +1606,16 @@ export interface components {
             dayun: components["schemas"]["DayunTimeline"] | null;
             liunian: components["schemas"]["LiunianEntry"][] | null;
             auxiliary_pillars: components["schemas"]["AuxiliaryPillars"];
+            /** @description 生肖：立春界定的年柱地支（子=0；FR-079）。立春年不可判定時為 null */
+            zodiac_branch: number | null;
+            /** @description 可能時段內有中氣時依時間先後列兩個，並在 `undetermined_fields` 列出（FR-079） */
+            sun_signs: number[];
+            /** @description 月柱不可判定時為 null */
+            seasonal_states: components["schemas"]["SeasonalStates"] | null;
+            /** @description 月柱不可判定時為 null */
+            month_commander: components["schemas"]["MonthCommander"] | null;
+            /** @description 時柱、大運方向或流年不可判定時為 null */
+            xiaoyun: components["schemas"]["XiaoyunYear"][] | null;
             boundary_flag_extensions: components["schemas"]["BoundaryFlagExtension"][];
             undetermined_fields: components["schemas"]["UndeterminedField"][];
         };
@@ -1565,7 +1642,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.5.0 */
+            /** @description 依據的八字素材版本，目前 2.6.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];

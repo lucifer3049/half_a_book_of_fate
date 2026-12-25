@@ -1,7 +1,9 @@
-"""T198: round 16 changes no existing field, value or order (SC-023; FR-072; R-24).
+"""T198, T263: rounds 16 and 18 change no existing field, value or order.
+
+SC-023, SC-029; FR-072, FR-084; R-24.
 
 `bazi_round15_baseline.json` holds 534 requests and the SHA-256 of the response that
-the backend of commit `c364dec` gave, without what round 16 adds or re-versions. The
+the backend of commit `c364dec` gave, without what those rounds add or re-version. The
 same request must give the same digest today. The baseline is the system's own output,
 so this is a regression check only, never evidence of correctness (constitution V).
 
@@ -119,6 +121,27 @@ def _add_an_unknown_field(body: dict[str, Any]) -> None:
     body["chart"]["surprise"] = None
 
 
+def _add_an_unknown_pillar_field(body: dict[str, Any]) -> None:
+    body["chart"]["pillars"]["day"]["surprise"] = None
+
+
+def _change_a_growth_stage(body: dict[str, Any]) -> None:
+    body["chart"]["pillars"]["day"]["growth_stage"] = "changsheng"
+
+
+def _add_a_pointer_like_a_new_one(body: dict[str, Any]) -> None:
+    body["chart"]["undetermined_fields"].append({"path": "/dayun/xiaoyun"})
+    body["chart"]["is_partial"] = True
+
+
+def _add_an_unknown_setting(body: dict[str, Any]) -> None:
+    body["meta"]["settings_applied"]["surprise"] = "lichun"
+
+
+def _change_the_xiaoyun_setting(body: dict[str, Any]) -> None:
+    body["meta"]["settings_applied"]["xiaoyun"] = "after_month_pillar"
+
+
 @pytest.fixture(scope="module")
 def planted_case(
     script: ModuleType, baseline: dict[str, Any], service: BaziService
@@ -137,6 +160,11 @@ def planted_case(
         _reorder_fields,
         _drop_an_entry,
         _add_an_unknown_field,
+        _add_an_unknown_pillar_field,
+        _change_a_growth_stage,
+        _add_a_pointer_like_a_new_one,
+        _add_an_unknown_setting,
+        _change_the_xiaoyun_setting,
         _flip_is_partial,
     ],
 )
@@ -185,6 +213,39 @@ def test_only_round_16_additions_are_removed(
     body["meta"]["bazi_rule_version"] = "9.9.9"
     body["meta"]["material_version"] = "9.9.9"
     body["meta"]["bazi_version_summary_code"] = "0" * 64
+    assert script.response_digest(json.dumps(body).encode()) == digest
+
+    chart["undetermined_fields"].append({"path": "/geju"})
+    assert script.response_digest(json.dumps(body).encode()) != digest
+
+
+def test_only_round_18_additions_are_removed(
+    script: ModuleType, planted_case: tuple[bytes, str]
+) -> None:
+    """The additions of FR-079 to FR-082, written by hand, leave the digest as is."""
+    payload, digest = planted_case
+    body = json.loads(payload)
+    chart = body["chart"]
+    additions = {
+        "zodiac_branch": 4,
+        "sun_signs": [0, 1],
+        "seasonal_states": {"month_element": 2},
+        "month_commander": {"current": [0, 1]},
+        "xiaoyun": [{"year": 1988}],
+    }
+    chart |= additions
+    for pillar in chart["pillars"].values():
+        pillar["own_growth_stage"] = "guandai"
+    chart["undetermined_fields"] += [{"path": f"/{name}"} for name in additions]
+    chart["is_partial"] = True
+    for extension in chart["boundary_flag_extensions"]:
+        extension["bazi_affected_fields"] += [f"/{name}" for name in additions]
+    body["meta"]["settings_applied"] |= {
+        "xiaoyun": "after_hour_pillar",
+        "zodiac_year_boundary": "lichun",
+        "seasonal_earth_months": "whole_month",
+        "month_commander_method": "xu_lewu_elapsed",
+    }
     assert script.response_digest(json.dumps(body).encode()) == digest
 
     chart["undetermined_fields"].append({"path": "/geju"})

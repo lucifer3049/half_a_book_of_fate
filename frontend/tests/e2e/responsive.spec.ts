@@ -20,14 +20,16 @@ import {
   affectedFields,
   candidateChart,
   chartView,
+  chooseTime,
   chooseYear,
   errorPanel,
   expandAll,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
-  openAdvancedSettings,
+  openComparisonOptions,
   openBaziPage,
+  openFolds,
   partialNotice,
   previousSettingsNote,
   rewriteChartRequest,
@@ -93,12 +95,38 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px（T121）`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('空白表單與表單錯誤', async ({ page }) => {
+    test('空白表單、讀取結果與表單錯誤', async ({ page }) => {
       await openBaziPage(page);
       await expectNoHorizontalOverflow(page, '空白表單');
+      // 欄位下方最長的文字，以及兩層選項全部顯示時（T238；FR-076、FR-077）。
+      await page.locator('input[name="calendar"][value="lunar"]').check();
+      await page.locator('#birth-leap-month').check();
+      await page.locator('#birth-date').fill('1987年12月30日');
+      await chooseTime(page, '23:30');
+      await page.locator('#birth-place').fill('大阪');
+      await page.locator('input[name="shensha_set"][value="extended"]').check();
+      await page.locator('input[name="true_solar_time"][value="on"]').check();
+      await expect(page.locator('#birth-longitude')).toBeVisible();
+      await expect(page.locator('#bazi-tongzi-sha')).toBeVisible();
+      await expectWithinViewport(page, '讀取結果與兩層選項');
+      await page.reload();
       await submitButton(page).click();
       await expect(page.locator('.birth .field-error').first()).toBeVisible();
       await expectNoHorizontalOverflow(page, '表單錯誤');
+    });
+
+    test('出生時間：每個選項的完整文字都放得下（T248；FR-076）', async ({ page }) => {
+      await openBaziPage(page);
+      // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+      const [needed, actual] = await page.locator('#birth-hour').evaluate((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const width = natural.getBoundingClientRect().width;
+        natural.remove();
+        return [width, el.getBoundingClientRect().width];
+      });
+      expect(needed).toBeLessThanOrEqual(actual!);
     });
 
     test('完整命盤（大運與流年明細）', async ({ page }) => {
@@ -179,12 +207,15 @@ async function expectTablesFit(page: Page, width: number): Promise<void> {
 }
 
 async function expectFitsWithoutScrolling(page: Page, titleId: string): Promise<void> {
-  const scroller = sectionOf(page, titleId).locator('.table-scroll');
-  const { content, box } = await scroller.evaluate((el) => ({
-    content: el.scrollWidth,
-    box: el.clientWidth,
-  }));
-  expect(content, `${titleId}：表格的內容寬度`).toBeLessThanOrEqual(box);
+  const scrollers = await sectionOf(page, titleId).locator('.table-scroll').all();
+  expect(scrollers.length).toBeGreaterThan(0);
+  for (const scroller of scrollers) {
+    const { content, box } = await scroller.evaluate((el) => ({
+      content: el.scrollWidth,
+      box: el.clientWidth,
+    }));
+    expect(content, `${titleId}：表格的內容寬度`).toBeLessThanOrEqual(box);
+  }
 }
 
 /** 五行分佈各列長條的滿格寬度相同，長短才能互相比較（約定 §6）。 */
@@ -221,15 +252,17 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
 
 /** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
 const SECTION_TITLE_IDS = [
-  'chart-basics-title',
+  'digest-title',
   'pillars-title',
-  'auxiliary-title',
   'dayun-title',
   'liunian-title',
   'five-elements-title',
+  'month-commander-title',
   'ten-god-counts-title',
   'relations-title',
   'geju-title',
+  'auxiliary-title',
+  'chart-basics-title',
 ];
 
 /** 1280 px：同名區塊上緣對齊；捲動時兩個頁內連結留在頂端，各在自己那一欄的上方。 */
@@ -294,6 +327,9 @@ for (const { width, expectArranged, expectOriented } of [
       await showCandidateCharts(page);
       const before = candidateChart(page, 'before_transition');
       const after = candidateChart(page, 'after_transition');
+      // 流年共用、大運各自選擇：後一張沒選「全部」，多一張各年的表，流年仍要同高。
+      await openFolds(after, 'luck');
+      await expect(after.getByTestId('luck-years')).toBeVisible();
       await chooseYear(before, '2033');
       await expect(page.getByTestId('segment-option')).toHaveCount(4);
       await expectNoHorizontalOverflow(page, '候選命盤');
@@ -329,6 +365,7 @@ test.describe('1280 px 最寬的大運表（T149）', () => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_HOUR_UNKNOWN, ...date, gender: 'female' });
       await submitAndWaitForChart(page);
+      await openFolds(page, 'luck');
       await expectFitsWithoutScrolling(page, 'dayun-title');
     });
   }
@@ -382,6 +419,56 @@ test.describe('1920 px 候選命盤（T149）', () => {
 test.describe('360 px 完整命盤（T147）', () => {
   test.use({ viewport: { width: 360, height: 900 } });
 
+  test('QA-007：流派細項的選單放得下每個選項的完整文字', async ({ page }) => {
+    await openBaziPage(page);
+    await openComparisonOptions(page);
+    await page.locator('input[name="shensha_set"][value="extended"]').check();
+    await page.getByTestId('expert-settings').locator('summary').click();
+    const selects = page.getByTestId('expert-settings').locator('select');
+    await expect(selects).toHaveCount(13);
+    // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+    const cut = await selects.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const needed = natural.getBoundingClientRect().width;
+        natural.remove();
+        const actual = el.getBoundingClientRect().width;
+        return needed > actual ? [`${el.id}：需要 ${needed}，只有 ${actual}`] : [];
+      }),
+    );
+    expect(cut, '放不下的選單').toEqual([]);
+  });
+
+  test('日期不唯一時，四柱表的「無法判定」留在自己的格內（QA18-004）', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, {
+      year: '1975',
+      month: '9',
+      day: '30',
+      shichen: 'late_zi',
+      place: '台中市',
+      gender: 'male',
+    });
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    const notes = page.locator('table.pillars-table td .cell-note');
+    expect(await notes.count()).toBeGreaterThan(0);
+    // 每行文字與格線之間至少留 2 px，字型較寬時也放得下。
+    const cut = await notes.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const cell = el.closest('td')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Array.from(range.getClientRects())
+          .filter((line) => line.left < cell.left + 2 || line.right > cell.right - 2)
+          .map((line) => `${el.textContent.trim()}：${line.left}～${line.right}`);
+      }),
+    );
+    expect(cut, '超出格子的文字').toEqual([]);
+  });
+
   test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
@@ -400,7 +487,8 @@ for (const width of [360, 1280]) {
       await openBaziPage(page);
       await fillBirthForm(page, CASE_YEAR_BOUNDARY);
       await submitAndWaitForChart(page);
-      await openAdvancedSettings(page);
+      await openComparisonOptions(page);
+      await openFolds(page, 'basics');
       await expect(page.getByTestId('year-boundary')).toBeVisible();
       await expectNoHorizontalOverflow(page, '展開流派設定');
 

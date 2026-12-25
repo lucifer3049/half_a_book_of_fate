@@ -9,14 +9,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_US10,
   CASE_YEAR_BOUNDARY,
   candidateChart,
   chartView,
+  chooseOption,
+  chooseTime,
   chooseYear,
   errorPanel,
+  expandAll,
   fillBirthForm,
   liunianDetail,
   openBaziPage,
+  openComparisonOptions,
   sectionOf,
   showCandidateCharts,
   showPartialChart,
@@ -94,7 +99,20 @@ async function expectNeutralShensha(shensha: Locator): Promise<void> {
 
 test('US4 #4：空白表單與表單錯誤沒有禁用字串', async ({ page }) => {
   await openBaziPage(page);
+  // 只填幾點幾分：四題的說明都照常顯示，連同流派細項一起掃描。
+  await chooseTime(page, '00:30');
+  await expect(page.locator('fieldset[data-setting] input[type="radio"]')).toHaveCount(8);
+  await expect(page.locator('#calendar-late-zi-hour-stem-basis')).toHaveCount(1);
   await expectNoForbidden(page, '空白表單');
+  await page.locator('#birth-date').fill('19881340');
+  await page.locator('#birth-place').fill('大阪');
+  await expect(page.getByTestId('birth-date-read')).toContainText('讀不懂');
+  await expectNoForbidden(page, '讀不懂的輸入');
+  for (const choice of ['early_zi', 'late_zi', 'unknown']) {
+    await page.locator('#birth-hour').selectOption(choice);
+    await expect(page.locator('#birth-hour-note')).not.toBeEmpty();
+    await expectNoForbidden(page, `出生時間 ${choice}`);
+  }
   await submitButton(page).click();
   await expect(page.locator('.birth .field-error').first()).toBeVisible();
   await expectNoForbidden(page, '表單錯誤');
@@ -156,15 +174,50 @@ test('US5 #8：候選命盤（多個流年）沒有禁用字串與代碼，兩�
   await expectNeutralShensha(sectionOf(page, 'after-shensha-title'));
 });
 
-test('US7 #9：進階設定與年界說明沒有禁用字串與代碼', async ({ page }) => {
+test('US7 #9、US9 #9：兩層對照選項與年界說明沒有禁用字串與代碼', async ({ page }) => {
   await openBaziPage(page);
   await fillBirthForm(page, CASE_YEAR_BOUNDARY);
   await submitAndWaitForChart(page);
-  // 掃描含收合的進階設定；先確認設定與說明都在畫面上，才不會空掃。
-  await expect(page.locator('.adv-settings select')).toHaveCount(15);
+  // 掃描含收合的兩層選項；先確認設定與說明都在畫面上，才不會空掃。
+  await expect(page.locator('fieldset[data-setting]')).toHaveCount(4);
+  // 中午 12 點出生：「時柱的天干怎麼推」不顯示。其餘 12 項在神煞選「多列一些」時都在。
+  const selects = page.locator('[data-testid="expert-settings"] select');
+  await expect(selects).toHaveCount(9);
+  await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'extended');
+  await expect(selects).toHaveCount(12);
   await expect(page.getByTestId('year-boundary')).toContainText('紫微斗數');
   await expectNoForbidden(page, '年界差異命盤');
   await expectNoCodes(page, '年界差異命盤');
+});
+
+test('US10 #10：收合與全部展開時，各種命盤都沒有禁用字串與代碼（T274；SC-020）', async ({
+  page,
+}) => {
+  for (const [state, show] of [
+    [
+      '1988-04-25 卯時',
+      async () => {
+        await openBaziPage(page);
+        await fillBirthForm(page, CASE_US10);
+        await submitAndWaitForChart(page);
+      },
+    ],
+    ['部分命盤', () => showPartialChart(page)],
+    ['候選命盤', () => showCandidateCharts(page)],
+  ] as const) {
+    await show();
+    await expectNoForbidden(page, `${state}（收合）`);
+    await expandAll(page);
+    await expect(page.getByTestId('seasonal-states').first()).toBeVisible();
+    await expect(page.getByTestId('commander-current').first()).toBeVisible();
+    for (const luck of ['childhood', '1']) {
+      await page.locator(`input[name$="dayun-choice"][value="${luck}"]`).first().check();
+      await expect(page.getByTestId('luck-years').first()).toBeVisible();
+      await expectNoForbidden(page, `${state}（全部展開，${luck}）`);
+      await expectNoCodes(page, `${state}（全部展開，${luck}）`);
+    }
+  }
 });
 
 test('錯誤畫面沒有禁用字串', async ({ page }) => {
