@@ -4,7 +4,7 @@
 
 ## `GET /api/v1/explain/status`
 
-`enabled`、`unavailable_code`（`null`、`EXPLAIN_DISABLED`、`EXPLAIN_BUDGET_REACHED`）、`terms{id, provider_name, retention_code, training_code}`。不含花費、上限或金鑰狀態。
+`enabled`、`unavailable_code`（`null`、`EXPLAIN_DISABLED`、`EXPLAIN_BUDGET_REACHED`）、`terms{id, provider_name, model, review_model, retention_code, training_code}`。不含花費、上限或金鑰狀態。
 
 ## `POST /api/v1/explain/bazi/answers`
 
@@ -58,7 +58,7 @@
 3. 長度與控制字元 → 條款識別碼 → 啟用狀態。
 4. 重新排盤 → **個資檢查**（research R-05），命中時不外送。
 5. 解說專用的並行限制 → 事實表 → 預扣費用 → 呼叫供應商 → 結算。
-6. 輸出檢查；必要時重寫一次（另行預扣）並全部重檢 → 回應。
+6. 程式檢查 → AI 複查（research R-07a，另行預扣）；任一不合格時重寫一次（另行預扣）並全部重檢 → 回應。
 
 問題長度、前文則數與每則長度由應用層檢查，`MUST NOT` 寫入請求結構的驗證，否則過長的危機文字會先得到 400。
 
@@ -68,10 +68,10 @@
 
 | 項目 | 數值 |
 |---|---|
-| 供應商單次逾時 | 提問 40 秒、報告 60 秒 |
-| 含重寫的總時限 | 提問 85 秒、報告 125 秒；剩餘時間不足一次呼叫時不重寫 |
+| 供應商單次逾時 | 提問 40 秒、報告 60 秒、複查 15 秒 |
+| 含重寫的總時限 | 提問 85 秒、報告 125 秒；剩餘時間不足一次呼叫加複查時不重寫 |
 | 前端代理逾時 | 解說路徑 150 秒 |
-| 輸出 token 上限（含思考） | 提問 6,000、報告 12,000 |
+| 輸出 token 上限（含思考） | 提問 6,000、報告 12,000、複查 2,000 |
 | 顯示長度 | 提問全文 1,000 字；報告每段 500 字 |
 | 佔位代碼 | 每則最多 40 個；代碼長度不超過 60 字元 |
 

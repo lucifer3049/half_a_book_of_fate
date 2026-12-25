@@ -40,9 +40,9 @@
 
 ## 2. 設定
 
-`ProviderProfile`（程式內，隨版本控制）：`code`、`display_name`、`api_key_env`、`models[{id, input_price, output_price, price_checked_on, retention_code, training_code, terms_version}]`。
+`ProviderProfile`（程式內，隨版本控制）：`code`、`display_name`、`api_key_env`、`models[{id, input_price, output_price, price_checked_on, retention_code, training_code, terms_version, review_model{id, input_price, output_price, price_checked_on}}]`。
 
-條款識別碼 `terms_id` 由供應商、模型、`terms_version` 與外送欄位版本組成；啟動時驗證全站唯一。任何一項改變，識別碼就改變並須重新同意。
+條款識別碼 `terms_id` 由供應商、模型、複查模型、`terms_version` 與外送欄位版本組成；啟動時驗證全站唯一。任何一項改變，識別碼就改變並須重新同意。
 
 環境變數：
 
@@ -66,7 +66,7 @@
 | `id` | 主鍵 |
 | `created_at`、`month` | `month` 為 `Asia/Taipei` 的 `YYYY-MM`，有索引 |
 | `provider`、`model`、`prompt_version` | 非空 |
-| `purpose` | `question`、`report` |
+| `purpose` | `question`、`report`、`review` |
 | `status` | `reserved`、`settled`、`uncertain`、`released` |
 | `reserved_microusd`、`actual_microusd` | 整數，不小於 0 |
 | `input_tokens`、`output_tokens`、`duration_ms`、`outcome` | 可為空 |
