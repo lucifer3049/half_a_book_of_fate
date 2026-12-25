@@ -2710,8 +2710,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 21：驗證與合併關卡（第十八輪）
 
-- [ ] T278 依 quickstart §5.7 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024、SC-027～SC-030）。
-- [ ] T279 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [x] T278 依 quickstart §5.7 以真實後端走查；重跑後端四層測試；更新 `verification-report.md`（SC-015～SC-021、SC-024、SC-027～SC-030）。
+- [x] T279 以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
 - [ ] T280 🔒 專案負責人看過正式頁面並核准合併。⛔ 未核准不得合併到 `main`。
 
 依賴：T252 → T253 → T254 → T255 → T256、T257 → T258～T264 → T265 → T266 → T267 → T268 → T269 → T270 → T271～T274 → T275 → T276 → T277 → T278 → T279 → T280。
@@ -2847,3 +2847,4 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
   - 既有斷言修改 2 處：`component/ChartDigest.spec.ts` 只知範圍時的年份由「1981～1982–1991～1992年」改為「約1981–1991年」（QA18-002）；`e2e/content.spec.ts` 候選命盤的按鈕名稱由「全部展開」改為「交接前 全部展開」（QA18-003）。
   - Green：`typecheck`、`lint`、`format:check`、`build` 皆 exit 0；元件測試 41 個檔案、1310 passed；E2E 139 passed。
+- **T278、T279（2026-12-25）**：走查八項全部符合；code 與 qa 審查皆 PASS，五項 P3 修正後 qa 複審 PASS。CODE18-002 保留現況。結果見 `verification-report.md` 第 14 節。

@@ -279,3 +279,52 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 - 複審：code（P3 兩項）與 qa（P3 一項）皆 PASS。這些 P3（QA-016 與 CODE17-016 是同一項，另有 CODE17-017）已修正，只由主 session 核對，沒有再送獨立審查。
 - 幾點幾分沒填完的情形以中文介面的 Chromium 實際打字與刪除檢查。
 - **沒有測試**：NVDA（T245）、Firefox、Safari、實體手機。這些瀏覽器的時間欄分格方式可能不同。
+
+## 14. 第十八輪：內容補充（T256～T279，2026-12-25）
+
+分支 `002-content-spec`。後端 `dd241c9`，頁面 `b736006`，審查修正 `460211c`。尚未推送，還沒有 CI 結果。以下由主 session 重跑。
+
+### 14.1 檢查
+
+| 指令 | 結果 |
+|---|---|
+| `pytest`（不含 perf、exhaustive），分三組 | 7,574 passed、1 skipped；在 `dd241c9` 執行，之後 `backend/` 沒有變更 |
+| `pytest -m perf tests/perf`（單獨執行） | 5 passed |
+| `ruff check`、`ruff format --check`、`pyright` | exit 0 |
+| `corepack pnpm typecheck`、`lint`、`format:check`、`vite build` | exit 0 |
+| 元件測試（`vitest run`） | 1,310 passed（41 檔） |
+| E2E（Chromium，對最後的 `dist`） | 139 passed；以暫時設定檔在 8100、4273 埠執行，執行後刪除 |
+
+- 略過的 1 項是只在 POSIX 執行的檔案權限測試。
+- 第一次 E2E 因工作目錄沒有星曆檔，後端沒有啟動；放入同一份星曆檔後通過。
+- 沒有新增或更新依賴，所以沒有重跑依賴稽核。`exhaustive` 也沒有重跑。
+
+### 14.2 成功標準
+
+| SC | 證據 | 結果 |
+|---|---|---|
+| SC-011 | `perf/test_bazi_latency.py`，p95：冷快取 811.82 ms、熱快取 364.28 ms，上限 1 秒 | 通過；比第十六輪的 633.33 ms、288.49 ms 慢，沒有分辨是新增內容還是機器負載造成 |
+| SC-015、SC-016 | 元件測試與 `e2e/flows.spec.ts`、`e2e/content.spec.ts` | 通過 |
+| SC-017 | `e2e/a11y.spec.ts`，收合與展開各掃描；QA 另以 axe 掃描 63 次，0 項違規 | 自動化部分通過；**NVDA 沒有測試** |
+| SC-018～SC-021 | `e2e/responsive`、`privacy`、`content-scan` | 通過 |
+| SC-024 | `e2e/simplified.spec.ts` | 通過 |
+| SC-027 | `unit/bazi/test_seasonal.py`、`test_xiaoyun.py`、`reference/test_bazi_content_reference.py`：Q1～Q8、手抄對照表；小運 240 組與 `lunar_python` 一致 | 通過 |
+| SC-028 | `reference/test_bazi_content_reference.py`：立春、中氣、司令界線前後各一分鐘 | 通過 |
+| SC-029 | `integration/test_bazi_round15_baseline.py`：534 組不變，基準檔沒有重產 | 通過 |
+| SC-030 | `e2e/content.spec.ts`、`component/ChartView.spec.ts` | 通過 |
+
+### 14.3 走查（T278）
+
+由獨立 QA 依 quickstart §5.7 以真實後端操作八項，1280 與 360 px 各一次，全部符合。
+
+### 14.4 獨立審查（T279）
+
+- **code**：後端 PASS，沒有問題；另以自寫程式核對 700 筆隨機出生時刻，沒有不符。頁面 PASS，P3 兩項。
+- **qa**：PASS，P3 四項；另以自寫程式核對 597 筆，沒有不符。
+- CODE18-001 與 QA18-001～004 已修正。CODE18-002（兩張命盤的流年對齊寫法可以更簡單）功能正確，保留現況。
+- **複審**（`460211c`）：qa PASS，五項都已修正，沒有新問題。CODE18-001 也由 qa 複審，code 審查者沒有再看一次。320 px 寬時四柱表有兩處文字超出格子 3～5 px，低於驗收寬度，未處理。
+
+### 14.5 已知限制
+
+- 沒有在 NVDA、Firefox、Safari、實體手機測試；Linux 字型較寬，要看 CI。
+- 不支援 `::details-content` 的瀏覽器，兩張命盤的流年明細不會對齊，內容不受影響。
