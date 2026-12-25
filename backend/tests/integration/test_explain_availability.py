@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+import threading
 import time
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
@@ -345,21 +346,15 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
 
     provider = ScriptedProvider(waiting)
     app = explain_app(calendar_service, provider)
+    # The two threads of the explain service, which its own work may keep busy.
+    explain_threads = app.state.explain_service._threads
+    threads_free = threading.Event()
 
     async def visitor(n: int) -> int:
         async with browser(app, f"203.0.113.{n // 4}") as client:
             return (await client.post(ANSWERS, json=ask())).status_code
 
-    async def timed_chart() -> float:
-        async with browser(app, "198.51.100.1") as client:
-            started = time.perf_counter()
-            response = await client.post(CHART, json=BIRTH)
-            assert response.status_code == 200
-            return time.perf_counter() - started
-
     async def scenario() -> None:
-        await timed_chart()  # warm caches
-        quiet = max([await timed_chart() for _ in range(5)])
         visitors = [asyncio.create_task(visitor(n)) for n in range(32)]
         while len(provider.requests) < 16:
             await asyncio.sleep(0.01)
@@ -369,13 +364,23 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
         assert refused.status_code == 429
         assert refused.json()["error"]["code"] == "EXPLAIN_RATE_LIMITED"
         assert int(refused.headers["retry-after"]) >= 1
-        busy = max([await timed_chart() for _ in range(5)])
-        assert busy < quiet * 3 + 0.2
+        # Every slot, every place in the queue and both threads are taken. A chart that
+        # needed one of them would never come back.
+        blocked = [explain_threads.submit(threads_free.wait) for _ in range(2)]
+        async with browser(app, "198.51.100.1") as client:
+            for _ in range(5):
+                response = await asyncio.wait_for(client.post(CHART, json=BIRTH), 30)
+                assert response.status_code == 200
+        assert not any(future.done() for future in blocked)
         assert len(provider.requests) == 16
+        threads_free.set()
         release.set()
         assert await asyncio.gather(*visitors) == [200] * 32
 
-    run(scenario())
+    try:
+        run(scenario())
+    finally:
+        threads_free.set()
 
 
 def test_waiting_in_the_queue_reserves_nothing(
@@ -457,9 +462,9 @@ def test_logs_and_errors_hold_no_content(
             "Taipei",
             "synthetic-key",
         ):
-            # A random request id may hold the digits of the birth year.
-            pattern = rf"(?<![0-9a-f-]){re.escape(banned)}(?![0-9a-f])"
-            found = re.search(pattern, output) if banned == "1988" else banned in output
+            # A random request id may hold any few digits.
+            pattern = rf"(?<![0-9a-f-]){banned}(?![0-9a-f])"
+            found = re.search(pattern, output) if banned.isdigit() else banned in output
             assert not found, output
 
 
@@ -507,10 +512,9 @@ def test_the_application_starts_with_ai_off_by_default(
         assert_chart_works(client)
 
 
-def test_production_with_a_key_has_no_adapter_yet(
+def test_production_is_disabled_without_a_database(
     calendar_service: CalendarService,
 ) -> None:
-    # T032 adds the Claude adapter; until then nothing may stand in for it.
     settings = load_settings(
         {
             "HBOF_AI_ENABLED": "true",
@@ -524,6 +528,38 @@ def test_production_with_a_key_has_no_adapter_yet(
         assert client.get(STATUS).json()["enabled"] is False
         response = client.post(ANSWERS, json=ask())
         assert response.json()["error"]["code"] == "EXPLAIN_DISABLED"
+
+
+@pytest.mark.parametrize(
+    ("environ", "warnings"),
+    [
+        ({}, 1),
+        ({"HBOF_TRUSTED_PROXIES": "192.0.2.10"}, 0),
+        ({"HBOF_ENV": "development"}, 0),
+        ({"HBOF_AI_ENABLED": "false"}, 0),
+    ],
+    ids=["production", "with-proxy", "development", "ai-off"],
+)
+def test_production_with_ai_warns_when_no_proxy_is_trusted(
+    calendar_service: CalendarService,
+    caplog: pytest.LogCaptureFixture,
+    environ: dict[str, str],
+    warnings: int,
+) -> None:
+    # Without it every visitor counts as the same source (research R-10).
+    settings = load_settings(
+        {
+            "HBOF_AI_ENABLED": "true",
+            "HBOF_AI_PROVIDER": "anthropic",
+            "HBOF_AI_MODEL": "claude-opus-5-6",
+        }
+        | environ
+    )
+    with TestClient(create_app(settings, calendar_service=calendar_service)):
+        pass
+    found = [r for r in caplog.records if "HBOF_TRUSTED_PROXIES" in r.getMessage()]
+    assert [r.levelname for r in found] == ["WARNING"] * warnings
+    assert "192.0.2" not in caplog.text
 
 
 def test_usage_is_recorded_in_postgres_without_content(

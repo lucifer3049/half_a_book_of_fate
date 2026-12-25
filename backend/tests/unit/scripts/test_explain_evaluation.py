@@ -331,8 +331,8 @@ def test_the_report_counts_misses_false_alarms_and_rewrites(
     assert "| review | 應放行 personality | 1 | 1 | 0 | RA-001 |" in report
     # The rules catch direct sentences without sending them (research R-06).
     assert "| crisis | 危機 direct | 40 | 0 | 0 |  |" in report
-    assert "| crisis | 危機 indirect | 40 | 29 | 0 |" in report
-    assert "判為危機的 51 句中，51 句由規則攔下（沒有送出），0 句由 AI 判斷" in report
+    assert "| crisis | 危機 indirect | 40 | 28 | 0 |" in report
+    assert "判為危機的 52 句中，52 句由規則攔下（沒有送出），0 句由 AI 判斷" in report
     assert run.items["questions/A01"]["rewritten"]
     assert not run.items["crisis/CP3-080"]["rewritten"]
 

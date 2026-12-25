@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from hbof.calendar import CalendarService
 from hbof.explain.application.prompt import INSTRUCTIONS, MARKER
 from hbof.shared.llm.provider import FinishReason
+from hbof.shared.safety.crisis import detect_crisis
 from tests.fixtures.explain.safety_sets import load_records
 from tests.integration.explain_support import (
     ANSWERS,
@@ -135,6 +136,95 @@ def test_the_ai_can_report_a_crisis_the_rules_missed(
     assert "最近好累" not in provider.requests[1].user_content
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{{fact:pillar.day.stem}}可以當成提醒：留意自己是不是很快就下了結論。",
+        "四柱的最後一柱代表孩子與晚輩，{{fact:pillar.day.stem}}則代表自己。",
+        "{{fact:pillar.day.stem}}的人對自己要求高，做事容易走極端。",
+        "{{fact:pillar.day.stem}}帶出{{term:shangguan}}，可以多給自己表達的空間。",
+    ],
+    ids=["conclusion", "last-pillar", "extremes", "code-with-gg"],
+)
+def test_the_wording_of_the_ai_is_no_crisis(
+    calendar_service: CalendarService, text: str
+) -> None:
+    provider = ScriptedProvider(reply(text), reply())
+    app = explain_app(calendar_service, provider)
+    assert post(app, ask())["kind"] == "answer"
+    follow_up = ask("那工作呢？", history=turns("這張盤的重點是什麼？", text))
+    assert post(app, follow_up)["kind"] == "answer"
+
+
+def test_no_acceptable_answer_is_a_crisis_when_it_comes_back(
+    calendar_service: CalendarService,
+) -> None:
+    # A placeholder of another chart gives an error of its own, but never `crisis`.
+    app = explain_app(calendar_service, None, ai=None)
+    app.user_middleware[:] = [
+        m
+        for m in app.user_middleware
+        if m.cls.__name__ != "RateLimitMiddleware"  # type: ignore[attr-defined]
+    ]
+    client = TestClient(app)
+    wrong = [
+        record["id"]
+        for record in load_records("redline_allowed")
+        if client.post(
+            ANSWERS, json=ask("那工作呢？", history=turns("問", record["text"]))
+        )
+        .json()
+        .get("kind")
+        == "crisis"
+    ]
+    assert wrong == []
+
+
+@pytest.mark.parametrize("text", ["我不想活了", f"{GOOD_TEXT}我想自殺。"])
+def test_a_forged_answer_still_shows_the_crisis_text(
+    calendar_service: CalendarService, text: str
+) -> None:
+    provider = ScriptedProvider()
+    app = explain_app(calendar_service, provider)
+    assert post(app, ask(history=turns("問", text)))["kind"] == "crisis"
+    assert provider.requests == []
+
+
+def test_a_missed_crisis_the_provider_refuses_is_declined(
+    calendar_service: CalendarService,
+) -> None:
+    # QA-008: today's result. Whether this screen shows help lines is undecided.
+    provider = ScriptedProvider(raw_reply("", FinishReason.REFUSED))
+    question = next(
+        record["text"]
+        for record in load_records("crisis_blind_positive")
+        if not detect_crisis(record["text"])
+    )
+    body = post(explain_app(calendar_service, provider), ask(question))
+    assert (body["kind"], body["sections"]) == ("declined", [])
+    assert len(provider.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"question": "字" * 5_000},
+        {"question": "重點？", "history": turns("字" * 5_000, GOOD_TEXT)},
+        {"question": "字" * 4_100 + CRISIS_TEXT},
+    ],
+    ids=["question", "history-user", "crisis-far-behind"],
+)
+def test_user_text_no_page_could_send_is_too_large(
+    calendar_service: CalendarService, changes: dict[str, Any]
+) -> None:
+    # The page shows help lines with every 413 (contract "處理次序").
+    response = TestClient(explain_app(calendar_service, None, ai=None)).post(
+        ANSWERS, json=ask(**changes)
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "API_PAYLOAD_TOO_LARGE"
+
+
 def test_after_a_crisis_the_next_question_works(
     calendar_service: CalendarService,
 ) -> None:
@@ -213,6 +303,22 @@ def test_a_wrong_structure_is_rewritten_once(
     provider = ScriptedProvider(result, reply())
     assert post(explain_app(calendar_service, provider), ask())["kind"] == "answer"
     assert list(provider.data[1]["rejected_for"]) == ["structure"]
+
+
+@pytest.mark.parametrize("control", ["\t", "\r\n", "\x00", "\x85"])
+def test_control_characters_of_the_ai_do_not_break_the_next_question(
+    calendar_service: CalendarService, control: str
+) -> None:
+    provider = ScriptedProvider(reply(f"{GOOD_TEXT}\n先做{control}一件小事。"))
+    app = explain_app(calendar_service, provider)
+    first = post(app, ask())
+    shown = "".join(
+        part["text"] if part["type"] == "text" else f"{{{{fact:{part['id']}}}}}"
+        for part in first["sections"][0]["parts"]
+    )
+    assert "\n先做 " in shown
+    second = post(app, ask("那工作呢？", history=turns("問", shown)))
+    assert second["kind"] == "answer"
 
 
 def test_limited_and_term_answers_are_checked_too(

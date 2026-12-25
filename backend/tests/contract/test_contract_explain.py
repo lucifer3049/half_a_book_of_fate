@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -29,6 +30,7 @@ from tests.integration.explain_support import (
     GOOD_TEXT,
     HOUR_UNKNOWN,
     ORIGIN,
+    REPORTS,
     STATUS,
     TWO_CANDIDATES,
     ScriptedProvider,
@@ -449,9 +451,36 @@ def test_the_browser_page_of_an_allowed_origin_may_ask(client: TestClient) -> No
     error(bad, 403, "API_ORIGIN_NOT_ALLOWED")
 
 
-def test_a_body_over_64_kib_is_refused(client: TestClient) -> None:
-    response = client.post(ANSWERS, json=ask("字" * 30_000))
-    error(response, 413, "API_PAYLOAD_TOO_LARGE")
+@pytest.mark.parametrize("path", [ANSWERS, REPORTS])
+def test_a_body_over_40_kib_is_refused_unread(client: TestClient, path: str) -> None:
+    def send(size: int) -> httpx2.Response:
+        # Not JSON: a body that is read gives another error.
+        return client.post(
+            path, content=b"x" * size, headers={"content-type": "application/json"}
+        )
+
+    error(send(40 * 1024 + 1), 413, "API_PAYLOAD_TOO_LARGE")
+    error(send(40 * 1024), 400, "API_REQUEST_MALFORMED")
+
+
+def test_the_longest_dialogue_of_the_page_fits(client: TestClient) -> None:
+    # An answer has at most 1,000 characters and 40 placeholders; none has more than
+    # 69 characters and no character needs more than four bytes.
+    placeholder = "{{fact:pillar.day.stem}}"
+    question = "𠮷" * 200
+    history = turns(*[question, placeholder * 40 + "𠮷" * 1_000] * 3)
+    longest = ask(question, history=history)
+    size = len(json.dumps(longest, ensure_ascii=False).encode())
+    assert size + 3 * 40 * (69 - len(placeholder)) < 40 * 1024
+    assert client.post(ANSWERS, json=longest).json()["kind"] == "answer"
+
+
+def test_the_longest_history_of_the_contract_fits(client: TestClient) -> None:
+    text = GOOD_TEXT + "說" * (4_000 - len(GOOD_TEXT))
+    longest = ask("說" * 200, history=turns("說" * 200, text) * 3)
+    size = len(json.dumps(longest, ensure_ascii=False).encode())
+    assert 36 * 1024 < size < 40 * 1024
+    answer(client.post(ANSWERS, json=longest))
 
 
 def test_no_get_and_no_trailing_slash(client: TestClient) -> None:

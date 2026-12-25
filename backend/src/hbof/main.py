@@ -5,7 +5,7 @@
 - Middleware onion, outer → inner (SPEC-004, plan R3-04): `access_log` →
   `security_headers` → `trusted_proxy` → `https_guard` → `origin_guard` →
   `CORSMiddleware` → `rate_limit` → `body_limit` (`/api/v1/calendar/` locked at 4 KiB,
-  SPEC-013) → routes.
+  SPEC-013; `/api/v1/explain/` at 40 KiB, 003) → routes.
 - The contract error handlers (`ErrorResponse`, nothing echoed).
 - `/healthz`: 200 `{status, calendar_rule_version}` only while `app.state.ready` is
   `True`; otherwise — lifespan not finished, or shutting down — 503
@@ -33,6 +33,7 @@ are read from the environment only then, never as an import side effect.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import Any, Final, Literal, cast
@@ -59,6 +60,7 @@ from hbof.explain.infrastructure.usage import open_usage_store
 from hbof.shared.config import (
     DEFAULT_AI_RATE_BURST,
     DEFAULT_AI_RATE_PER_MINUTE,
+    EXPLAIN_API_PREFIX,
     AiSettings,
     AppSettings,
     load_settings,
@@ -86,12 +88,16 @@ from hbof.shared.logging import configure_logging
 API_TITLE: Final = "Half a Book of Fate API"
 API_VERSION: Final = "1.0.0"
 HEALTH_PATH: Final = "/healthz"
+#: Fits the longest history in Chinese the contract of 003 allows ("處理次序").
+EXPLAIN_MAX_BODY_BYTES: Final = 40 * 1024
 # Browsers may send these cross-origin (allow-listed origins only); the guard and the
 # limiter answer with JSON whose request id and retry delay scripts may read.
 CORS_ALLOW_METHODS: Final = ("GET", "POST")
 CORS_ALLOW_HEADERS: Final = ("content-type",)
 CORS_EXPOSE_HEADERS: Final = ("X-Request-Id", "Retry-After")
 CORS_MAX_AGE_SECONDS: Final = 600
+
+_logger = logging.getLogger("hbof.main")
 
 
 #: JSON Schema keywords whose values are numbers; FastAPI's `Schema` model types them
@@ -239,7 +245,10 @@ def _middleware(settings: AppSettings) -> list[Middleware]:
         Middleware(
             BodyLimitMiddleware,
             default_max_bytes=settings.max_body_bytes,
-            path_overrides=settings.body_limit_overrides,
+            path_overrides=(
+                *settings.body_limit_overrides,
+                (EXPLAIN_API_PREFIX, EXPLAIN_MAX_BODY_BYTES),
+            ),
         ),
     ]
 
@@ -259,6 +268,8 @@ def create_app(
             app.state.calendar_service = build_service(settings)
         if bazi_service is None:
             app.state.bazi_service = build_bazi_service(app.state.calendar_service)
+        if settings.is_production and settings.ai and not settings.trusted_proxies:
+            _logger.warning("HBOF_TRUSTED_PROXIES is empty: all visitors share a limit")
         app.state.usage_store = open_usage_store(settings)
         provider: LlmProvider | None = None
         if explain_service is None:

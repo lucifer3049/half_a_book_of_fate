@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import unicodedata
 from collections.abc import Collection
 from typing import Any, Final, Literal
 
@@ -87,7 +88,7 @@ def review(result: ProviderResult, sheet: FactSheet) -> Answer:
         case AnswerKind.LIMITED, []:
             return Answer(draft.kind, next_questions=suggestions)
         case _, [section] if section.text.strip():
-            text = section.text.strip()
+            text = _without_control(section.text).strip()
         case _:
             raise RejectedDraftError({"structure"})
     if problems := find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH):
@@ -100,6 +101,13 @@ def review(result: ProviderResult, sheet: FactSheet) -> Answer:
         next_questions=suggestions,
         reference_date=reference_date,
         year_note=year_note,
+    )
+
+
+def _without_control(text: str) -> str:
+    """The text comes back as history, where line breaks only are accepted."""
+    return "".join(
+        " " if unicodedata.category(c) == "Cc" and c != "\n" else c for c in text
     )
 
 

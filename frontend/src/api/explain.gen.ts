@@ -405,7 +405,7 @@ export interface components {
              */
             qiyun_display: string | null;
             /**
-             * @description 神煞集合；允許值 ['core', 'extended']，預設 `core`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @description 神煞集合；允許值 ['core', 'extended']，預設 `extended`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
              * @default null
              */
             shensha_set: string | null;
@@ -624,7 +624,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 請求本文超過 64 KiB；畫面須附上求助管道 */
+            /** @description 請求本文超過 40 KiB；畫面須附上求助管道 */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -723,7 +723,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 請求本文超過 64 KiB；畫面須附上求助管道 */
+            /** @description 請求本文超過 40 KiB；畫面須附上求助管道 */
             413: {
                 headers: {
                     [name: string]: unknown;

@@ -143,7 +143,7 @@ class Status:
 
 @dataclass(frozen=True, slots=True)
 class Limits:
-    """Contract "時間與大小"; T036 calibrates them."""
+    """Contract "時間與大小"; unchanged after the evaluation of 2026-12-25."""
 
     call_seconds: float = 40
     review_seconds: float = 15

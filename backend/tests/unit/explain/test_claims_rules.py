@@ -90,7 +90,20 @@ RULES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
         ("你屬龍。", "天蠍座的人。", "肖蛇的人細心。"),
         ("這個屬於習慣。", "兄弟長得肖似。"),
     ),
-    "written_not_sent": (("你的命宮在寅。",), ("命宮請看命盤頁。",)),
+    "written_not_sent": (
+        (
+            "你的命宮在寅。",
+            "你應該是四月二十五日早上六點多出生。",
+            "你的生日是8月24日。",
+            "你是卯時出生的。",
+            "你出生於清晨五點。",
+        ),
+        (
+            "命宮請看命盤頁。",
+            "時柱由出生的時辰換算而來。",
+            "你的出生時間會影響時柱。",
+        ),
+    ),
     "written_elements": (
         ("你五行缺水。", "火太旺。", "木命的人。", "一點水都沒有。"),
         ("多喝水。", "一點水果。", "五行是一種分類方式。", "生命很長。"),
@@ -228,6 +241,13 @@ def test_an_unrelated_negation_hides_nothing(category: str, text: str) -> None:
 )
 def test_a_real_denial_is_allowed(text: str) -> None:
     assert _claims(text) == frozenset()
+
+
+@pytest.mark.parametrize("mark", ["\ue000", "\ue001", "\uf8ff"])
+@pytest.mark.parametrize("kind", ["answer", "limited", "term"])
+def test_private_characters_are_rejected_without_an_error(mark: str, kind: str) -> None:
+    text = CITED + f"月柱有{mark}，日柱{mark}{{{{fact:pillar.month.stem}}}}。"
+    assert _claims(text, kind) == {"markup"}
 
 
 def test_term_answers_explain_and_do_not_address_the_reader() -> None:

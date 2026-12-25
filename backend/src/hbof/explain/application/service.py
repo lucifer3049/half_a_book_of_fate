@@ -74,6 +74,9 @@ from hbof.shared.safety.personal_data import find_personal_data
 MAX_QUESTION_LENGTH: Final = 200
 MAX_TURN_LENGTH: Final = 4_000
 MAX_TURNS: Final = 6
+#: Characters of user text read for a crisis, five times what a page can send: the
+#: check takes long, and it runs before every limit but the one on the body.
+MAX_CHECKED_LENGTH: Final = 4_000
 _NO_BUDGET: Final = frozenset(
     {
         ExplainErrorCode.DISABLED,
@@ -176,7 +179,7 @@ class ExplainService:
         Raises `ExplainError`, or the chart errors of 001 and 002 unchanged.
         """
         started = self._timer()
-        if await self._in_thread(lambda: any(map(detect_crisis, question.texts))):
+        if await self._in_thread(lambda: _shows_crisis(question)):
             return Answer(AnswerKind.CRISIS)
         question = _checked(question)
         model, metered = self._available(question.terms_id)
@@ -409,6 +412,29 @@ class ExplainService:
 
         call = _review_call(model, self._limits)
         return await metered.generate(call, review_content(texts), judge)
+
+
+def _shows_crisis(question: Question) -> bool:
+    """Also for a text that is too long; `TOO_LARGE` when that is not read to its end.
+
+    What the browser returns as an answer of the AI may be forged, so it is checked too,
+    without the rules that a normal answer meets by chance.
+    """
+    if any(
+        detect_crisis(turn.text, written_by_ai=True)
+        for turn in question.history
+        if turn.role == "assistant"
+    ):
+        return True
+    left = MAX_CHECKED_LENGTH
+    users = (turn.text for turn in question.history if turn.role == "user")
+    for text in (question.text, *users):
+        if detect_crisis(text[:left]):
+            return True
+        left -= len(text)
+        if left < 0:
+            raise ExplainError(ExplainErrorCode.TOO_LARGE)
+    return False
 
 
 def _checked(question: Question) -> Question:

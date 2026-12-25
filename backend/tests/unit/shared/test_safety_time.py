@@ -1,0 +1,175 @@
+"""No text may keep a safety rule busy (003 QA-001, QA-005; FR-021, SC-006).
+
+`re` holds the interpreter while it searches, so one slow text stops the whole site.
+The hostile texts are derived from the rules themselves: what a pattern repeats is
+repeated, after words that lead the search there. They run in a child process, because
+a frozen search can only be ended from outside.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Iterator
+from re import _constants as op  # pyright: ignore[reportAttributeAccessIssue]
+from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
+from types import ModuleType
+from typing import Any, Final
+
+from hbof.explain.domain import checks
+from hbof.shared.safety import crisis, denial, normalize, personal_data, redlines
+
+LENGTHS: Final = (200, 900)
+LIMIT_SECONDS: Final = 0.5
+CHILD_LIMIT_SECONDS: Final = 90
+
+
+def _claims(text: str) -> object:
+    facts = {"shensha.yima.year": frozenset({"yima", "shensha"})}
+    # The patterns of `checks` read marks where the AI writes placeholders.
+    written = text.replace("\ue000", "{{fact:shensha.yima.year}}")
+    written = written.replace("\ue001", "{{term:yima}}")
+    cited = "{{fact:shensha.yima.year}}" + written
+    return checks.find_unsupported_claims(cited, kind="answer", facts=facts)
+
+
+def _personal(text: str) -> object:
+    return personal_data.find_personal_data(
+        text, gregorian=(1991, 8, 24), lunar=(1991, 7, 15)
+    )
+
+
+CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
+    crisis: crisis.detect_crisis,
+    redlines: redlines.find_redlines,
+    denial: lambda text: denial.is_denied(denial.mark_questions(text)),
+    personal_data: _personal,
+    checks: _claims,
+    normalize: normalize.compact,
+}
+
+
+def _patterns(value: object) -> Iterator[re.Pattern[str]]:
+    if isinstance(value, re.Pattern):
+        yield value
+    elif isinstance(value, tuple | list):
+        for item in value:  # pyright: ignore[reportUnknownVariableType]
+            yield from _patterns(item)  # pyright: ignore[reportUnknownArgumentType]
+    elif isinstance(value, dict):
+        yield from _patterns(tuple(value.values()))  # pyright: ignore[reportUnknownArgumentType]
+
+
+class _Writer:
+    """Writes text a pattern would read, and notes what the pattern repeats."""
+
+    def __init__(self, seed: int) -> None:
+        self.pick = random.Random(seed)  # noqa: S311 - a fixed choice
+        self.last = "一"
+        self.repeated: list[tuple[str, str]] = []
+
+    def write(self, nodes: Any, before: str = "") -> str:
+        text = ""
+        for node in nodes:
+            text += self._node(node, (before + text)[-40:])
+        return text
+
+    def _node(self, node: tuple[Any, Any], before: str) -> str:
+        kind, value = node
+        if kind is op.LITERAL:
+            self.last = chr(value)
+            return self.last
+        if kind is op.IN:
+            return self._node(self.pick.choice(value), before)
+        if kind is op.RANGE:
+            return chr(self.pick.randint(*value))
+        if kind is op.CATEGORY:
+            return "7"
+        if kind in {op.ANY, op.NOT_LITERAL, op.NEGATE}:
+            return self.last
+        if kind is op.BRANCH:
+            # All of them are walked, so that every repeat is noted.
+            return self.pick.choice([self.write(way, before) for way in value[1]])
+        if kind is op.SUBPATTERN:
+            return self.write(value[-1], before)
+        if kind in {op.MAX_REPEAT, op.MIN_REPEAT, op.POSSESSIVE_REPEAT}:
+            least, most, body = value
+            once = self.write(body, before)
+            if most > 2:
+                # Every way to write one round: a single one may be the slow one.
+                rounds = [once, *(self.write(way, before) for way in _ways(body))]
+                self.repeated.extend((before, each) for each in rounds)
+            return once * max(least, self.pick.randint(0, 1))
+        return ""
+
+
+def _ways(nodes: Any) -> list[Any]:
+    """The alternatives of a repeated group."""
+    if len(nodes) == 1:
+        ((kind, value),) = nodes
+        if kind is op.SUBPATTERN:
+            return _ways(value[-1])
+        if kind is op.BRANCH:
+            return list(value[1])
+    return []
+
+
+def _hostile_texts(pattern: re.Pattern[str]) -> set[str]:
+    texts: set[str] = set()
+    for seed in range(2):
+        writer = _Writer(seed)
+        whole = writer.write(parser.parse(pattern.pattern, pattern.flags))
+        for before, once in [*writer.repeated, ("", whole)]:
+            for length in LENGTHS:
+                if once:
+                    texts.add((before + once * length)[:length])
+    return texts
+
+
+def _slowest() -> float:
+    slowest = 0.0
+    for module, check in CHECKS.items():
+        texts = {
+            text
+            for pattern in _patterns(tuple(vars(module).values()))
+            for text in _hostile_texts(pattern)
+        }
+        for text in sorted(texts):
+            # Seen by the parent when the search never comes back.
+            print(f"{module.__name__} {text[:40]!a}", flush=True)
+            started = time.perf_counter()
+            check(text)
+            taken = time.perf_counter() - started
+            slowest = max(slowest, taken)
+            if taken > LIMIT_SECONDS:
+                sys.exit(f"{taken:.2f} s: {module.__name__} {text[:40]!a}")
+    return slowest
+
+
+def test_no_rule_can_be_kept_busy() -> None:
+    try:
+        child = subprocess.run(  # noqa: S603 - this very file
+            [sys.executable, "-m", __name__],
+            capture_output=True,
+            text=True,
+            timeout=CHILD_LIMIT_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as frozen:
+        # The last line names the text that froze.
+        raise AssertionError(f"frozen at {str(frozen.stdout)[-160:]}") from None
+    assert child.returncode == 0, child.stderr[-500:]
+
+
+def test_a_long_forged_answer_costs_little() -> None:
+    """Answers are checked in full, up to the size of a request (QA-005)."""
+    for text in ("a," * 31_500, "死，" * 21_000, "人生，" * 21_000, "我走" * 31_500):
+        started = time.perf_counter()
+        crisis.detect_crisis(text, written_by_ai=True)
+        assert time.perf_counter() - started < 2, text[:4]
+
+
+if __name__ == "__main__":
+    print(f"slowest {_slowest():.3f}")

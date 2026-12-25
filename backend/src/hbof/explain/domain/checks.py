@@ -81,7 +81,8 @@ _WRITTEN_FACTS: Final = tuple(
         "written_shensha": (
             rf"(?:{_names(SHENSHA.values())})(?!源)",
             rf"(?:{_NOT_COMMON}){{2}}貴人|(?<![神抹羨惡吉凶])煞(?![車費風有住到])",
-            rf"(?:(?<!生)命[中裡]?[帶有]|{_POSITION}的?{_OWNS}{{1,2}}著?)(?:{_SHORT_SHENSHA})",
+            rf"(?:(?<!生)命[中裡]?[帶有]"
+            rf"|{_POSITION}的?{_OWNS}{{1,2}}著?)(?:{_SHORT_SHENSHA})",
             r"天羅地網|(?<![鮮嬌])紅[豔艷](?![豔艷的色麗欲])|天赦|三奇|金神|飛刃|勾絞"
             r"|白虎|元辰|隔角|孤鸞|天廚|太歲",
         ),
@@ -118,6 +119,12 @@ _WRITTEN_FACTS: Final = tuple(
             r"(?:命宮|身宮|胎元|胎息|小運|司令|自坐|交運|起運)"
             rf".{{0,3}}(?:在|是|為|落|坐|:|走|到|有|{_S}|{_B}|{_ANY})",
             r"(?:月令|當令).{0,3}(?:是|為|旺|相|司)",
+            # The birth and the sex are not sent either: the AI can only guess them.
+            r"你[^，。！？,!?\n]{0,8}(?:[0-9一二三四五六七八九十]+[年月日號點時]"
+            rf"|{_B}時)[^，。！？,!?\n]{{0,8}}(?:出生|生的|誕生)",
+            rf"你是?(?:出生|生)[於在].{{0,6}}(?:[0-9一二三四五六七八九十]|{_B})",
+            rf"你的?(?:生日|出生(?:日期|時間|時辰|年份?)).{{0,4}}(?:是|在|為|應該)"
+            rf".{{0,4}}(?:[0-9一二三四五六七八九十]|{_B})",
         ),
         "written_elements": (
             rf"{_E}命(?!名|令|中)",
@@ -209,6 +216,7 @@ _POSITION_OWNS_FACT: Final = re.compile(
 _READER: Final = re.compile(
     r"你|閣下|當事人|這[張個份]命?盤|[此本]盤|[此本]命盤|這[張個份]八字|這個人"
 )
+_PRIVATE: Final = re.compile(r"[\ue000-\uf8ff]")
 _MARKUP: Final = re.compile(
     r"https?:|www\.|\w\.(?:com|net|org|tw|cn|io)\b|</?[a-z!]|\[[^\]\n]{0,80}\]\(|`"
     r"|\*\*|^#{1,6} |[{}\ue000-\uf8ff]",
@@ -240,6 +248,9 @@ def find_unsupported_claims(
     `kind` is `answer`, `limited` or `term`; `facts` maps each fact id of the chart to
     the term codes that fact names.
     """
+    if _PRIVATE.search(text):
+        # They would be taken for the marks below.
+        return frozenset({"markup"})
     placeholders = _PLACEHOLDER.findall(text)
     cited = [code for tag, code in placeholders if tag == "fact"]
     terms = {code for tag, code in placeholders if tag == "term"}

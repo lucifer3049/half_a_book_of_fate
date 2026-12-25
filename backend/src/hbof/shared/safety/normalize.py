@@ -50,6 +50,8 @@ _PAIRS: Final = (
 )
 _TO_ONE_FORM: Final = str.maketrans(dict(zip(_PAIRS[::2], _PAIRS[1::2], strict=True)))
 
+_DECORATION: Final = dict.fromkeys(map(ord, "㊙㊗㊣™℠"))
+
 
 def fold(text: str) -> str:
     """One spelling for equivalent characters; spaces and punctuation stay."""
@@ -60,9 +62,7 @@ def fold(text: str) -> str:
 
 def compact(text: str) -> str:
     """`fold` without anything but letters and digits: 「自 * 殺」 becomes 「自殺」."""
-    # Signs such as ㊙ would turn into letters. The radicals (⾃) share their category
-    # but stand for the character itself.
-    plain = "".join(
-        c for c in text if unicodedata.category(c) != "So" or "\u2e80" <= c <= "\u2fdf"
-    )
+    # Decoration (㊙, ㊗) would turn into letters. Radicals (⾃) and other enclosed
+    # characters (㉂, ⓚ) stand for the character itself.
+    plain = text.translate(_DECORATION)
     return "".join(c for c in fold(plain) if c.isalnum())

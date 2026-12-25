@@ -16,6 +16,8 @@ class ExplainErrorCode(StrEnum):
     HOURLY_BUDGET_REACHED = "EXPLAIN_HOURLY_BUDGET_REACHED"
     RATE_LIMITED = "EXPLAIN_RATE_LIMITED"
     PROVIDER_UNAVAILABLE = "EXPLAIN_PROVIDER_UNAVAILABLE"
+    #: Same code as the body limit: the page shows help lines with it.
+    TOO_LARGE = "API_PAYLOAD_TOO_LARGE"
 
 
 class ExplainError(Exception):
