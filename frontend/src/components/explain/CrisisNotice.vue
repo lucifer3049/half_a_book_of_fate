@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * 定案危機文案（003 tasks T027；FR-012）：全文照列，使用者主動確認後才能繼續。
+ * 定案的危機文案或保護文案（003 tasks T027；FR-012、FR-012a）：全文照列，使用者主動確認後才能繼續。
  * 原來的輸入框已經不在，焦點移到標題。
  */
 import { onMounted, useTemplateRef } from 'vue';
-import { CRISIS_PARAGRAPHS, CRISIS_TITLE } from '../../labels/explain';
+import { STOP_NOTICES, type StopKind } from '../../labels/explain';
 
+defineProps<{ kind: StopKind }>();
 defineEmits<{ resume: [] }>();
 
 const heading = useTemplateRef<HTMLElement>('heading');
@@ -14,9 +15,9 @@ onMounted(() => heading.value?.focus());
 
 <template>
   <section class="crisis" aria-labelledby="crisis-title" data-testid="crisis">
-    <h3 id="crisis-title" ref="heading" tabindex="-1">{{ CRISIS_TITLE }}</h3>
+    <h3 id="crisis-title" ref="heading" tabindex="-1">{{ STOP_NOTICES[kind].title }}</h3>
     <div data-testid="crisis-text">
-      <p v-for="paragraph in CRISIS_PARAGRAPHS" :key="paragraph">{{ paragraph }}</p>
+      <p v-for="paragraph in STOP_NOTICES[kind].paragraphs" :key="paragraph">{{ paragraph }}</p>
     </div>
     <button type="button" class="text-button crisis__resume" @click="$emit('resume')">
       我看過了，想繼續問命盤

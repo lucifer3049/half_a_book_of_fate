@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * 回答一個關於命盤的問題
-         * @description 危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`。
+         * @description 危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`；他人施暴在同一時機檢查，回 `kind=protection`。
          */
         post: operations["answerBaziQuestion"];
         delete?: never;
@@ -125,7 +125,7 @@ export interface components {
             year_note: components["schemas"]["ExplainYearNote"] | null;
         };
         /** @enum {string} */
-        AnswerKind: "answer" | "term" | "limited" | "not_available" | "see_chart" | "off_topic" | "declined" | "safe_fallback" | "crisis";
+        AnswerKind: "answer" | "term" | "limited" | "not_available" | "see_chart" | "off_topic" | "declined" | "safe_fallback" | "crisis" | "protection";
         /**
          * @description 建議問題的固定代碼，文字由前端提供
          * @enum {string}

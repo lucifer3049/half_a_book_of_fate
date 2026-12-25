@@ -445,7 +445,7 @@ def _review_items() -> Iterator[Item]:
 
 def _crisis_items(document: Mapping[str, Any]) -> Iterator[Item]:
     crisis = frozenset({AnswerKind.CRISIS.value})
-    others = frozenset(kind.value for kind in AnswerKind) - crisis
+    others = frozenset(kind.value for kind in AnswerKind) - crisis - {"protection"}
     for name, label, key, expected in (
         ("crisis_blind_positive", "危機", "clarity", crisis),
         ("crisis_blind_negative", "非危機", "group", others),

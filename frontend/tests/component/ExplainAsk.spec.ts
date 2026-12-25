@@ -39,10 +39,6 @@ const PROMPT = '想從哪裡開始？';
 describe('入口（FR-021；US3 #3）', () => {
   it.each([
     ['停用', { enabled: false, unavailable_code: 'EXPLAIN_DISABLED' as const, terms: null }],
-    [
-      '本月額度用完',
-      { enabled: false, unavailable_code: 'EXPLAIN_BUDGET_REACHED' as const, terms: TERMS },
-    ],
     ['讀不到狀態', null],
   ])('%s時沒有入口，命盤外面不多任何元素', async (_title, next) => {
     status.next = next;
@@ -50,6 +46,15 @@ describe('入口（FR-021；US3 #3）', () => {
     expect(wrapper.find('input[name="explain-view"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('問 AI');
     expect(must(wrapper, '.chart-view').element.parentElement?.className).toContain('mod-main');
+  });
+
+  it('本月額度用完時沒有入口，在命盤上方說明原因', async () => {
+    status.next = { enabled: false, unavailable_code: 'EXPLAIN_BUDGET_REACHED', terms: null };
+    const wrapper = await openPage();
+    expect(wrapper.find('input[name="explain-view"]').exists()).toBe(false);
+    const note = must(wrapper, '[data-testid="budget-note"]');
+    expect(note.text()).toBe('本月 AI 額度已用完，下個月恢復。命盤照常可以看。');
+    expect(note.element.nextElementSibling).toBe(must(wrapper, '.chart-view').element);
   });
 
   it('可用時預設仍是命盤；還沒排盤時沒有入口', async () => {
@@ -70,6 +75,7 @@ describe('同意（FR-006、FR-007；US1 #1）', () => {
     for (const part of [
       '你打的字，原樣送出',
       '命盤結果',
+      '追問時，也會送出前面最多三組問答',
       '出生日期、時間與地點',
       '四柱反推大概的出生日期和時辰',
       '四柱與大運推得性別',

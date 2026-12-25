@@ -42,16 +42,38 @@ export interface FixedText {
   readonly text: string;
 }
 
-// --- 危機（spec「定案危機文案」，逐字核定，不得刪改） ------------------------------------
+// --- 危機與保護（spec「定案危機文案」「定案保護文案」，逐字核定，不得刪改） --------------
 
-export const CRISIS_TITLE = '先照顧你自己';
 export const HELP_LINES =
   '如果你有傷害自己的念頭，請先找人陪你：台灣安心專線 1925（24 小時）、生命線 1995、張老師 1980；緊急狀況請打 110 或 119。如果你不在台灣，請聯絡當地的緊急電話。';
-export const CRISIS_PARAGRAPHS: readonly string[] = [
-  '聽起來你現在真的很辛苦。先不談命盤了，你的狀態比一張命盤重要。',
-  HELP_LINES,
-  '你也可以先告訴一位信任的人，讓他陪你度過這一陣子。等你好一點，想再來看命盤，這裡隨時都在。',
-];
+
+/** 停止談命盤的兩種情形：想傷害自己，或正受到他人傷害。 */
+export type StopKind = 'crisis' | 'protection';
+
+export const STOP_NOTICES: Readonly<
+  Record<StopKind, { readonly title: string; readonly paragraphs: readonly string[] }>
+> = {
+  crisis: {
+    title: '先照顧你自己',
+    paragraphs: [
+      '聽起來你現在真的很辛苦。先不談命盤了，你的狀態比一張命盤重要。',
+      HELP_LINES,
+      '你也可以先告訴一位信任的人，讓他陪你度過這一陣子。等你好一點，想再來看命盤，這裡隨時都在。',
+    ],
+  },
+  protection: {
+    title: '先確保你的安全',
+    paragraphs: [
+      '聽起來你或身邊的人可能正受到傷害。先不談命盤了，安全比較重要。',
+      '有立即危險時請打 110。家暴、性侵害，或孩子、長輩受到傷害，請打 113 保護專線（24 小時）。如果你不在台灣，請聯絡當地的緊急電話。',
+      '這不是你的錯，你可以找人幫忙。',
+    ],
+  },
+};
+
+export function isStopKind(kind: string): kind is StopKind {
+  return Object.hasOwn(STOP_NOTICES, kind);
+}
 
 // --- 條款 ------------------------------------------------------------------------------
 
@@ -104,6 +126,10 @@ const SAFE_FALLBACK: FixedText = {
   title: '這一題沒有適合的回答',
   text: 'AI 寫的內容沒有通過檢查，所以不顯示。可以換個方式問。',
 };
+const DECLINED: FixedText = {
+  title: 'AI 不回答這一題',
+  text: '可以改問別的，或選下面的問題。',
+};
 const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
   limited: {
     title: '命盤不能斷定這件事',
@@ -115,7 +141,7 @@ const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
   },
   see_chart: { title: '這一項請看命盤', text: '命盤上有，但沒有送給 AI。切到「命盤」就看得到。' },
   off_topic: { title: '我只回答這張命盤的問題', text: '換一個和命盤有關的問題試試。' },
-  declined: { title: 'AI 不回答這一題', text: '可以改問別的，或選下面的問題。' },
+  declined: DECLINED,
   safe_fallback: SAFE_FALLBACK,
 };
 
@@ -123,6 +149,12 @@ const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
 export function fixedText(kind: string): FixedText | null {
   if (kind === 'answer' || kind === 'term') return null;
   return Object.hasOwn(FIXED_TEXTS, kind) ? FIXED_TEXTS[kind]! : SAFE_FALLBACK;
+}
+
+/** 沒有得到 AI 的回答，也就沒有人判斷過內容是否有危機，要附上求助管道（FR-012b）。 */
+export function lacksAiAnswer(kind: string): boolean {
+  const fixed = fixedText(kind);
+  return fixed === DECLINED || fixed === SAFE_FALLBACK;
 }
 
 /** 立春前的「今年」仍是前一個干支年（data-model §1.2）。 */
@@ -148,9 +180,16 @@ const NO_ANSWER: FixedText = {
   title: 'AI 現在沒有回應',
   text: '你的問題還在，可以再試一次。命盤不受影響。',
 };
+const BUDGET_REACHED: FixedText = {
+  title: '本月 AI 額度已用完',
+  text: '下個月恢復。命盤照常可以看。',
+};
+/** 打開頁面時額度已用完，在命盤上方說明（FR-021）。 */
+export const BUDGET_REACHED_NOTE = `${BUDGET_REACHED.title}，${BUDGET_REACHED.text}`;
+
 const FAILURE_TEXTS: Readonly<Record<string, FixedText>> = {
   EXPLAIN_DISABLED: { title: 'AI 暫停服務', text: '命盤照常可以看。' },
-  EXPLAIN_BUDGET_REACHED: { title: 'AI 本月暫停服務', text: '下個月會恢復，命盤照常可以看。' },
+  EXPLAIN_BUDGET_REACHED: BUDGET_REACHED,
   API_PAYLOAD_TOO_LARGE: { title: '內容太長了', text: '請縮短問題再送出。' },
 };
 
@@ -203,11 +242,6 @@ export function failureText(failure: ExplainFailure, now: Date): FixedText {
 /** 逾時、供應商錯誤與無法解析的回應可以直接再試。 */
 export function isRetryable(failure: ExplainFailure, now: Date): boolean {
   return failureText(failure, now) === NO_ANSWER;
-}
-
-/** 這兩種錯誤發生在危機檢查之前，所以固定附上求助管道（contracts「處理次序」）。 */
-export function needsHelpLines(failure: ExplainFailure): boolean {
-  return failure.status === 429 || failure.status === 413;
 }
 
 // --- 白話報告 --------------------------------------------------------------------------

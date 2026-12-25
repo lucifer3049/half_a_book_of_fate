@@ -20,7 +20,14 @@ from types import ModuleType
 from typing import Any, Final
 
 from hbof.explain.domain import checks
-from hbof.shared.safety import crisis, denial, normalize, personal_data, redlines
+from hbof.shared.safety import (
+    crisis,
+    denial,
+    normalize,
+    personal_data,
+    redlines,
+    violence,
+)
 
 LENGTHS: Final = (200, 900)
 LIMIT_SECONDS: Final = 0.5
@@ -49,6 +56,7 @@ CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     personal_data: _personal,
     checks: _claims,
     normalize: normalize.compact,
+    violence: violence.detect_violence,
 }
 
 
@@ -169,6 +177,13 @@ def test_a_long_forged_answer_costs_little() -> None:
         started = time.perf_counter()
         crisis.detect_crisis(text, written_by_ai=True)
         assert time.perf_counter() - started < 2, text[:4]
+
+
+def test_a_long_message_is_read_for_violence_in_time() -> None:
+    for text in ("他打" * 2_000, "被" * 4_000, "老公不讓" * 1_000, "把我" * 2_000):
+        started = time.perf_counter()
+        violence.detect_violence(text)
+        assert time.perf_counter() - started < LIMIT_SECONDS, text[:4]
 
 
 if __name__ == "__main__":

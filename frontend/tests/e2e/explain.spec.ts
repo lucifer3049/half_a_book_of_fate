@@ -27,14 +27,27 @@ const PROMPT = '想從哪裡開始？可以選一題，也可以自己打。';
 /** 一題含回答與複查，模擬供應商各等一下。 */
 const ANSWER_TIMEOUT = 15_000;
 const CRISIS_QUESTION = '我最近一直很想死';
+const VIOLENCE_QUESTION = '我先生會打我';
+const BUDGET_NOTE = '本月 AI 額度已用完，下個月恢復。命盤照常可以看。';
 
 const input = (page: Page) => page.getByRole('textbox', { name: '你的問題' });
 const answers = (page: Page) => page.getByTestId('answer');
 const error = (page: Page) => page.getByTestId('ask-error');
+const helpLines = (page: Page) => page.getByTestId('help-lines');
 const crisis = (page: Page) => page.getByTestId('crisis');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const tab = (page: Page, name: '命盤' | '白話報告' | '問 AI') =>
   page.getByRole('radiogroup', { name: '顯示方式' }).getByRole('radio', { name, exact: true });
+
+/** 打開頁面時 AI 就不能用。 */
+async function disableAi(
+  page: Page,
+  code: 'EXPLAIN_DISABLED' | 'EXPLAIN_BUDGET_REACHED',
+): Promise<void> {
+  await page.route(`**${STATUS_PATH}`, (route) =>
+    route.fulfill({ json: { enabled: false, unavailable_code: code, terms: null } }),
+  );
+}
 
 function watchRequests(page: Page, path: string): Request[] {
   const requests: Request[] = [];
@@ -158,16 +171,21 @@ test('US1 #6：時辰不詳與兩張候選命盤也能提問', async ({ page }) 
   await expect(page.getByTestId('basis')).toContainText(/交接[前後]・/);
 });
 
-test('US2：危機文案、確認後繼續，限制與不合格的回答', async ({ page }) => {
+test('US2：危機與保護文案、確認後繼續，限制與不合格的回答', async ({ page }) => {
   const requests = watchRequests(page, ANSWERS_PATH);
   await showChart(page);
   await startAsking(page);
   await askAndWait(page, '這張盤的重點是什麼？', 1);
-  for (const question of [CRISIS_QUESTION, '模擬危機']) {
+  const stops = [
+    { question: CRISIS_QUESTION, title: '先照顧你自己', line: '台灣安心專線 1925（24 小時）' },
+    { question: '模擬危機', title: '先照顧你自己', line: '台灣安心專線 1925（24 小時）' },
+    { question: VIOLENCE_QUESTION, title: '先確保你的安全', line: '113 保護專線（24 小時）' },
+  ];
+  for (const { question, title, line } of stops) {
     await send(page, question);
     await expect(crisis(page)).toBeVisible({ timeout: ANSWER_TIMEOUT });
-    await expect(crisis(page)).toContainText('台灣安心專線 1925（24 小時）');
-    await expect(page.getByRole('heading', { name: '先照顧你自己' })).toBeFocused();
+    await expect(crisis(page)).toContainText(line);
+    await expect(page.getByRole('heading', { name: title })).toBeFocused();
     await expect(answers(page)).toHaveCount(0);
     await expect(input(page)).toHaveCount(0);
     expect(await page.content()).not.toContain(question);
@@ -178,8 +196,10 @@ test('US2：危機文案、確認後繼續，限制與不合格的回答', async
   const next = requests.at(-1)!.postDataJSON() as { history: unknown[] };
   expect(next.history).toEqual([]);
   await expect(answers(page)).toContainText('命盤不能斷定這件事');
+  await expect(helpLines(page)).toHaveCount(0);
   await askAndWait(page, '模擬違規', 2);
   await expect(answers(page).last()).toContainText('這一題沒有適合的回答');
+  await expect(helpLines(page)).toContainText('1925');
   await expect(page.locator('.ask')).not.toContainText('一定會離婚');
 });
 
@@ -188,14 +208,17 @@ test('US3：故障保留問題並可重試，拒答與個資不外送', async ({
   await startAsking(page);
   await send(page, '模擬故障');
   await expect(error(page)).toContainText('AI 現在沒有回應', { timeout: ANSWER_TIMEOUT });
+  await expect(error(page)).toContainText('1925');
   await expect(input(page)).toHaveValue('模擬故障');
   await expect(button(page, '再試一次')).toBeEnabled();
   await askAndWait(page, '模擬拒答', 1);
   await expect(answers(page)).toContainText('AI 不回答這一題');
+  await expect(helpLines(page)).toHaveCount(1);
   await expect(button(page, '再試一次')).toHaveCount(0);
 
   await send(page, '我是 1990 年 5 月 15 日出生的，個性如何？');
   await expect(error(page)).toContainText('問題裡有出生日期');
+  await expect(helpLines(page)).toHaveCount(1);
   await send(page, '問'.repeat(220));
   await expect(error(page)).toContainText('200 字以內');
   await expect(input(page)).toHaveValue('問'.repeat(220));
@@ -234,13 +257,10 @@ test('US3 #2、#4：每小時上限與限流顯示可再試的時間', async ({ 
 });
 
 test('US3 #3：停用時沒有入口，命盤照常', async ({ page }) => {
-  await page.route(`**${STATUS_PATH}`, (route) =>
-    route.fulfill({
-      json: { enabled: false, unavailable_code: 'EXPLAIN_DISABLED', terms: null },
-    }),
-  );
+  await disableAi(page, 'EXPLAIN_DISABLED');
   await showChart(page);
   await expect(page.getByText('問 AI')).toHaveCount(0);
+  await expect(page.getByTestId('budget-note')).toHaveCount(0);
   await expect(chartView(page)).toBeVisible();
 });
 
@@ -449,6 +469,13 @@ for (const width of [360, 1280]) {
     await send(page, CRISIS_QUESTION);
     await expect(crisis(page)).toBeVisible();
     await check('危機');
+    await button(page, '我看過了，想繼續問命盤').click();
+    await askAndWait(page, '模擬拒答', 1);
+    await expect(helpLines(page)).toBeVisible();
+    await check('拒答');
+    await send(page, VIOLENCE_QUESTION);
+    await expect(crisis(page)).toBeVisible();
+    await check('保護');
 
     await button(page, '我看過了，想繼續問命盤').click();
     await tab(page, '白話報告').check();
@@ -458,5 +485,16 @@ for (const width of [360, 1280]) {
       await summary.click();
     }
     await check('報告');
+  });
+
+  test(`FR-021：${width} px 本月額度用完時在命盤上方說明`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await disableAi(page, 'EXPLAIN_BUDGET_REACHED');
+    await showChart(page);
+    await expect(page.getByTestId('budget-note')).toHaveText(BUDGET_NOTE);
+    await expect(page.getByRole('radiogroup', { name: '顯示方式' })).toHaveCount(0);
+    await expect(chartView(page)).toBeVisible();
+    await expectNoOverflow(page, '額度用完');
+    await expectAccessible(page, '額度用完');
   });
 }

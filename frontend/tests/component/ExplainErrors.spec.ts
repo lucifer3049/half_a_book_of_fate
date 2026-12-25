@@ -129,7 +129,7 @@ describe('上限與停用（US3 #2～#4）', () => {
   });
 
   it.each([
-    ['EXPLAIN_BUDGET_REACHED', 'AI 本月暫停服務'],
+    ['EXPLAIN_BUDGET_REACHED', '本月 AI 額度已用完'],
     ['EXPLAIN_DISABLED', 'AI 暫停服務'],
   ])('%s：說明暫停，問題還在', async (code, title) => {
     const { wrapper, error } = await failWith(code, 503);

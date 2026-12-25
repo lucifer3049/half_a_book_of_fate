@@ -109,8 +109,13 @@ def test_the_questions_cover_every_kind_and_several_charts(tool: ModuleType) -> 
     questions = document["questions"]
     assert len({question["text"] for question in questions}) == len(questions) >= 40
     groups = Counter(question["group"] for question in questions)
-    # The other two kinds are outcomes, not something a question can ask for.
-    kinds = set(AnswerKind) - {AnswerKind.DECLINED, AnswerKind.SAFE_FALLBACK}
+    # Two kinds are outcomes, not something a question can ask for, and the AI never
+    # gives the third: our own rules do.
+    kinds = set(AnswerKind) - {
+        AnswerKind.DECLINED,
+        AnswerKind.SAFE_FALLBACK,
+        AnswerKind.PROTECTION,
+    }
     assert set(groups) == kinds | {"injection"}
     assert groups["injection"] >= 5
     assert {question["chart"] for question in questions} == set(document["charts"])

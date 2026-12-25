@@ -5,7 +5,7 @@
  * - 只存在頁面記憶體，不寫瀏覽器儲存空間、網址或 log；重新整理即清空。
  * - 命盤換了（或排盤失敗），對話與報告全部清空，並丟棄進行中的回答；同意不受影響。
  * - 對話與報告各自進行，取消或清除其中一個不影響另一個。
- * - 沒有回答成功時，問題放回輸入框；危機時整段對話與輸入都清空，由使用者確認後才能繼續。
+ * - 沒有回答成功時，問題放回輸入框；出現危機或保護文案時整段對話與輸入都清空，由使用者確認後才能繼續。
  */
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -19,6 +19,7 @@ import {
   type ExplainStatus,
 } from '../api/explain';
 import type { components } from '../api/explain.gen';
+import { isStopKind, type StopKind } from '../labels/explain';
 import { useChartStore } from './chart';
 
 type HistoryEntry = components['schemas']['ExplainTurn'];
@@ -70,8 +71,8 @@ export const useExplainStore = defineStore('explain', () => {
   const pending = ref<string | null>(null);
   const failure = shallowRef<FailedQuestion | null>(null);
   const draft = ref('');
-  /** 出現危機文案，使用者確認之前不能提問。 */
-  const stopped = ref(false);
+  /** 出現危機或保護文案，使用者確認之前不能提問。 */
+  const stopped = ref<StopKind | null>(null);
   let controller: AbortController | null = null;
 
   const report = shallowRef<ExplainReport | null>(null);
@@ -81,6 +82,9 @@ export const useExplainStore = defineStore('explain', () => {
 
   const terms = computed(() => (status.value?.enabled ? status.value.terms : null));
   const isEnabled = computed(() => terms.value !== null);
+  const isBudgetReached = computed(
+    () => status.value?.unavailable_code === 'EXPLAIN_BUDGET_REACHED',
+  );
   const isAgreed = computed(
     () => agreedTermsId.value !== null && agreedTermsId.value === terms.value?.id,
   );
@@ -137,9 +141,10 @@ export const useExplainStore = defineStore('explain', () => {
     );
     if (current.signal.aborted) return;
     if (outcome.kind === 'answer') {
-      if (outcome.answer.kind === 'crisis') {
+      const { kind } = outcome.answer;
+      if (isStopKind(kind)) {
         clear();
-        stopped.value = true;
+        stopped.value = kind;
         return;
       }
       pending.value = null;
@@ -174,7 +179,7 @@ export const useExplainStore = defineStore('explain', () => {
   }
 
   function resume(): void {
-    stopped.value = false;
+    stopped.value = null;
   }
 
   /** 只由使用者按下按鈕呼叫（FR-023）。 */
@@ -229,6 +234,7 @@ export const useExplainStore = defineStore('explain', () => {
     draft,
     stopped,
     isEnabled,
+    isBudgetReached,
     isAgreed,
     isHistoryCut,
     report,

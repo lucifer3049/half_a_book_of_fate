@@ -88,7 +88,7 @@
         ],
         "operationId": "answerBaziQuestion",
         "summary": "回答一個關於命盤的問題",
-        "description": "危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`。",
+        "description": "危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`；他人施暴在同一時機檢查，回 `kind=protection`。",
         "requestBody": {
           "required": true,
           "content": {
@@ -621,7 +621,8 @@
           "off_topic",
           "declined",
           "safe_fallback",
-          "crisis"
+          "crisis",
+          "protection"
         ]
       },
       "NextQuestion": {

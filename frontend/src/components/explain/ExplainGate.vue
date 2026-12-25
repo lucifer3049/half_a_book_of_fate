@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 提問與報告共用的前提（003 tasks T030；FR-006、FR-012）：先看危機文案，再取得同意，之後才是內容。
+ * 提問與報告共用的前提（003 tasks T030；FR-006、FR-012、FR-012a）：先看危機或保護文案，再取得同意，之後才是內容。
  * `open` 表示目前的內容不需要同意，例如已經寫好的報告。
  */
 import { computed } from 'vue';
@@ -27,7 +27,7 @@ function resume(): void {
 </script>
 
 <template>
-  <CrisisNotice v-if="explain.stopped" @resume="resume" />
+  <CrisisNotice v-if="explain.stopped" :kind="explain.stopped" @resume="resume" />
   <template v-else>
     <p v-if="isMock" class="notice-box" data-testid="mock-note">{{ MOCK_NOTE }}</p>
     <ConsentPanel

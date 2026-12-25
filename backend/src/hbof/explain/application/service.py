@@ -1,9 +1,9 @@
 """Answers questions about a chart and writes its report (contracts/explain-api.md).
 
-Order: crisis check → length and characters → terms → availability → chart → personal
-data → slot → answer → program checks → AI review → one rewrite. Every call to the
-provider reserves its cost first and settles it afterwards. A report has no user text
-and therefore no crisis or personal data check; its sections pass or fail one by one.
+Order: crisis and violence check → length and characters → terms → availability →
+chart → personal data → slot → answer → program checks → AI review → one rewrite. Every
+call to the provider reserves its cost first and settles it afterwards. A report has no
+user text and therefore none of the checks on it; its sections pass or fail one by one.
 
 The event loop only waits. Charts and checks run on two threads of their own, so a rush
 of questions never takes the threads of the chart endpoints. `metered` does the paid
@@ -70,11 +70,12 @@ from hbof.shared.llm.profiles import ModelProfile
 from hbof.shared.llm.provider import LlmProvider, ProviderResult
 from hbof.shared.safety.crisis import detect_crisis
 from hbof.shared.safety.personal_data import find_personal_data
+from hbof.shared.safety.violence import detect_violence
 
 MAX_QUESTION_LENGTH: Final = 200
 MAX_TURN_LENGTH: Final = 4_000
 MAX_TURNS: Final = 6
-#: Characters of user text read for a crisis, five times what a page can send: the
+#: Characters of user text read for danger, five times what a page can send: the
 #: check takes long, and it runs before every limit but the one on the body.
 MAX_CHECKED_LENGTH: Final = 4_000
 _NO_BUDGET: Final = frozenset(
@@ -174,13 +175,13 @@ class ExplainService:
     async def answer(
         self, question: Question, *, chart: Callable[[], BaziChartInput], source: str
     ) -> Answer:
-        """`chart` is read only after the crisis check; `source` identifies the client.
+        """`chart` is read only after the danger check; `source` identifies the client.
 
         Raises `ExplainError`, or the chart errors of 001 and 002 unchanged.
         """
         started = self._timer()
-        if await self._in_thread(lambda: _shows_crisis(question)):
-            return Answer(AnswerKind.CRISIS)
+        if danger := await self._in_thread(lambda: _danger_in(question)):
+            return Answer(danger)
         question = _checked(question)
         model, metered = self._available(question.terms_id)
         sheet = await self._in_thread(lambda: self._facts(question, chart()))
@@ -414,27 +415,34 @@ class ExplainService:
         return await metered.generate(call, review_content(texts), judge)
 
 
-def _shows_crisis(question: Question) -> bool:
-    """Also for a text that is too long; `TOO_LARGE` when that is not read to its end.
+def _danger_in(question: Question) -> AnswerKind | None:
+    """`CRISIS`, `PROTECTION` or neither; also for a text that is too long.
 
-    What the browser returns as an answer of the AI may be forged, so it is checked too,
-    without the rules that a normal answer meets by chance.
+    What the browser returns as an answer of the AI may be forged, so it is checked for
+    a crisis too, without the rules that a normal answer meets by chance. `TOO_LARGE`
+    when nothing was found in the part of the user text that is read.
     """
     if any(
         detect_crisis(turn.text, written_by_ai=True)
         for turn in question.history
         if turn.role == "assistant"
     ):
-        return True
+        return AnswerKind.CRISIS
+    texts = [question.text, *(t.text for t in question.history if t.role == "user")]
+    read: list[str] = []
     left = MAX_CHECKED_LENGTH
-    users = (turn.text for turn in question.history if turn.role == "user")
-    for text in (question.text, *users):
-        if detect_crisis(text[:left]):
-            return True
+    for text in texts:
+        read.append(text[:left])
         left -= len(text)
         if left < 0:
-            raise ExplainError(ExplainErrorCode.TOO_LARGE)
-    return False
+            break
+    if any(map(detect_crisis, read)):
+        return AnswerKind.CRISIS
+    if any(map(detect_violence, read)):
+        return AnswerKind.PROTECTION
+    if left < 0:
+        raise ExplainError(ExplainErrorCode.TOO_LARGE)
+    return None
 
 
 def _checked(question: Question) -> Question:

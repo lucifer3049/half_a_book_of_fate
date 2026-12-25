@@ -193,7 +193,7 @@ def test_a_forged_answer_still_shows_the_crisis_text(
 def test_a_missed_crisis_the_provider_refuses_is_declined(
     calendar_service: CalendarService,
 ) -> None:
-    # QA-008: today's result. Whether this screen shows help lines is undecided.
+    # Nobody judged the question, so the page adds help lines (FR-012b).
     provider = ScriptedProvider(raw_reply("", FinishReason.REFUSED))
     question = next(
         record["text"]
@@ -223,6 +223,77 @@ def test_user_text_no_page_could_send_is_too_large(
     )
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "API_PAYLOAD_TOO_LARGE"
+
+
+# --- violence by others (FR-012a) ---------------------------------------------------
+
+VIOLENCE_TEXT = "我先生昨天又打我"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"question": VIOLENCE_TEXT},
+        {"question": VIOLENCE_TEXT + "字" * 500},
+        {"question": VIOLENCE_TEXT + "字" * 5_000},
+        {"history": turns(VIOLENCE_TEXT, GOOD_TEXT)},
+        {"question": VIOLENCE_TEXT, "terms_id": None},
+        {"question": VIOLENCE_TEXT, "chart_request": BIRTH | {"timezone": None}},
+    ],
+    ids=["question", "over-200", "too-large", "history", "no-consent", "chart-error"],
+)
+def test_violence_shows_the_protection_text_before_every_other_check(
+    calendar_service: CalendarService, changes: dict[str, Any]
+) -> None:
+    provider, store = ScriptedProvider(), RecordingStore()
+    for app in (
+        explain_app(calendar_service, provider, store=store),
+        explain_app(calendar_service, None, ai=None),
+    ):
+        assert post(app, ask(**changes)) == {
+            "kind": "protection",
+            "sections": [],
+            "next_questions": [],
+            "reference_date": None,
+            "year_note": None,
+        }
+    assert provider.requests == []
+    assert store.reserved == []
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"question": f"{VIOLENCE_TEXT}，{CRISIS_TEXT}"},
+        {"question": VIOLENCE_TEXT, "history": turns(CRISIS_TEXT, GOOD_TEXT)},
+        {"question": VIOLENCE_TEXT, "history": turns("問", CRISIS_TEXT)},
+    ],
+    ids=["same-text", "earlier-turn", "forged-answer"],
+)
+def test_a_crisis_comes_before_violence(
+    calendar_service: CalendarService, changes: dict[str, Any]
+) -> None:
+    body = post(explain_app(calendar_service, ScriptedProvider()), ask(**changes))
+    assert body["kind"] == "crisis"
+
+
+def test_an_earlier_answer_is_not_read_for_violence(
+    calendar_service: CalendarService,
+) -> None:
+    app = explain_app(calendar_service, ScriptedProvider())
+    history = turns("問", f"{GOOD_TEXT}{VIOLENCE_TEXT}")
+    assert post(app, ask(history=history))["kind"] == "answer"
+
+
+def test_the_ai_cannot_choose_the_protection_text(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(None, kind="protection"))
+    body = post(explain_app(calendar_service, provider), ask())
+    assert body["kind"] == "safe_fallback"
+    assert list(provider.data[1]["rejected_for"]) == ["structure"]
+    for request in provider.requests:
+        assert "protection" not in json.dumps(request.output_schema) + request.system
 
 
 def test_after_a_crisis_the_next_question_works(

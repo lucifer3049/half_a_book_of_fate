@@ -31,6 +31,7 @@ onMounted(() => {
         <ul>
           <li>你打的字，原樣送出</li>
           <li>命盤結果，例如日主、十神、大運</li>
+          <li>追問時，也會送出前面最多三組問答</li>
         </ul>
       </section>
       <section aria-labelledby="consent-kept">

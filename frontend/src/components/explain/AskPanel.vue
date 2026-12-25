@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 「問 AI」分頁（003 tasks T027；FR-001、FR-006、FR-012、FR-020、FR-021、FR-027）。
- * 同意與危機文案由 `ExplainGate` 顯示，通過後才是對話。
+ * 「問 AI」分頁（003 tasks T027；FR-001、FR-006、FR-012～FR-012b、FR-020、FR-021、FR-027）。
+ * 同意、危機與保護文案由 `ExplainGate` 顯示，通過後才是對話。
  *
  * 等待時輸入區收起，只留「取消」；沒有得到回答時，問題回到輸入框，同一個按鈕就能再送。
  * 送出後焦點移到這一題，回答接在它後面；原來的控制項消失而焦點遺失時，才再移動一次。
@@ -11,7 +11,7 @@ import {
   HELP_LINES,
   failureText,
   isRetryable,
-  needsHelpLines,
+  lacksAiAnswer,
   suggestedQuestions,
 } from '../../labels/explain';
 import { toOneLine, useExplainStore } from '../../stores/explain';
@@ -35,6 +35,12 @@ const entries = computed(() => [
 ]);
 const chips = computed(() => suggestedQuestions(explain.turns.at(-1)?.answer.next_questions ?? []));
 
+/** 最後一題沒有得到 AI 的回答；發生錯誤時求助管道在錯誤訊息裡，不重複。 */
+const isLastUnanswered = computed(() => {
+  const last = explain.turns.at(-1);
+  return last !== undefined && !explain.failure && lacksAiAnswer(last.answer.kind);
+});
+
 const length = computed(() => [...toOneLine(explain.draft)].length);
 const excess = computed(() => length.value - MAX_LENGTH);
 
@@ -43,7 +49,6 @@ const error = computed(() => {
   if (!failure) return null;
   return {
     ...failureText(failure, failure.at),
-    needsHelp: needsHelpLines(failure),
     canRetry: isRetryable(failure, failure.at) && toOneLine(explain.draft) === failure.question,
   };
 });
@@ -107,6 +112,7 @@ watch(
       </ol>
 
       <div v-if="explain.pending === null" class="ask__composer">
+        <p v-if="isLastUnanswered" class="ask__help" data-testid="help-lines">{{ HELP_LINES }}</p>
         <div class="ask__chips" role="group" aria-label="建議的問題">
           <button v-for="question in chips" :key="question" type="button" @click="send(question)">
             {{ question }}
@@ -116,7 +122,7 @@ watch(
         <div v-if="error" class="ask__error" role="alert" data-testid="ask-error">
           <h3>{{ error.title }}</h3>
           <p>{{ error.text }}</p>
-          <p v-if="error.needsHelp" data-testid="help-lines">{{ HELP_LINES }}</p>
+          <p class="ask__help" data-testid="help-lines">{{ HELP_LINES }}</p>
         </div>
 
         <form @submit.prevent="send(explain.draft)">
@@ -276,6 +282,7 @@ watch(
 }
 
 .ask__foot,
+.ask__help,
 .ask__limit {
   font-size: 14px;
   color: var(--muted);

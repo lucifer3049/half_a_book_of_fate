@@ -368,18 +368,18 @@ describe('錯誤（FR-021；contracts「錯誤碼」）', () => {
     expect(hasButton(wrapper, RETRY)).toBe(true);
   });
 
-  it('送得太快顯示秒數，並附求助管道', async () => {
+  it('送得太快顯示秒數；報告沒有使用者的文字，不附求助管道', async () => {
     const wrapper = await failWith('EXPLAIN_RATE_LIMITED', 429, {
       headers: { 'Retry-After': '9' },
     });
     expect(message(wrapper).text()).toContain('請等 9 秒再試');
     expect(message(wrapper).text()).not.toContain('問題還在');
-    expect(message(wrapper).text()).toContain('1925');
+    expect(message(wrapper).text()).not.toContain('1925');
     expect(hasButton(wrapper, RETRY)).toBe(true);
   });
 
   it.each([
-    ['EXPLAIN_BUDGET_REACHED', 503, '下個月會恢復'],
+    ['EXPLAIN_BUDGET_REACHED', 503, '下個月恢復'],
     ['EXPLAIN_DISABLED', 503, 'AI 暫停服務'],
     ['CAL_INVALID_DATE', 422, '請重新排盤'],
     ['BAZI_INVALID_SETTING', 422, '請重新排盤'],

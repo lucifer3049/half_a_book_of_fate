@@ -48,6 +48,8 @@ class AnswerKind(StrEnum):
     DECLINED = "declined"
     SAFE_FALLBACK = "safe_fallback"
     CRISIS = "crisis"
+    #: Violence by others; found by our own rules only, never chosen by the AI.
+    PROTECTION = "protection"
 
 
 class ReportKey(StrEnum):

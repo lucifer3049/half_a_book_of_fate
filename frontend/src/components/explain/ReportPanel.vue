@@ -8,11 +8,9 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import {
   AI_NOTE,
-  HELP_LINES,
   REPORT_NOT_SUPPORTED,
   REPORT_TITLES,
   emptySectionText,
-  needsHelpLines,
   reportFailureMessage,
   reportKindMessage,
   yearNoteText,
@@ -37,9 +35,6 @@ const message = computed(() => {
   if (failure) return reportFailureMessage(failure, failure.at);
   return report && reportKindMessage(report.kind);
 });
-const needsHelp = computed(
-  () => explain.reportFailure !== null && needsHelpLines(explain.reportFailure),
-);
 const written = computed(() => {
   const { report } = explain;
   if (report?.kind !== 'answer') return null;
@@ -121,7 +116,6 @@ watch(
       >
         <h3>{{ message.title }}</h3>
         <p>{{ message.text }}</p>
-        <p v-if="needsHelp">{{ HELP_LINES }}</p>
         <button v-if="message.action === 'write'" type="button" class="action" @click="write">
           再試一次
         </button>

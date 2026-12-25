@@ -1,6 +1,13 @@
 /** 把回答與報告的片段組成純文字（003 tasks T027、T030；FR-003、FR-015）。 */
 import type { ExplainAnswer, ExplainFact, ExplainReportSection } from '../../api/explain';
-import { UNKNOWN_FACT, factText, fixedText, termName } from '../../labels/explain';
+import {
+  HELP_LINES,
+  UNKNOWN_FACT,
+  factText,
+  fixedText,
+  lacksAiAnswer,
+  termName,
+} from '../../labels/explain';
 
 type Sections = readonly Pick<ExplainReportSection, 'parts' | 'basis'>[];
 
@@ -29,5 +36,9 @@ export function paragraphsOf(sections: Sections): readonly string[] {
 export function spokenAnswer(answer: ExplainAnswer): string {
   const fixed = fixedText(answer.kind);
   const paragraphs = paragraphsOf(answer.sections);
-  return [...(fixed ? [`${fixed.title}。`, fixed.text] : []), ...paragraphs].join(' ');
+  return [
+    ...(fixed ? [`${fixed.title}。`, fixed.text] : []),
+    ...paragraphs,
+    ...(lacksAiAnswer(answer.kind) ? [HELP_LINES] : []),
+  ].join(' ');
 }
