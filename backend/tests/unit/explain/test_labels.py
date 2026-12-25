@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -24,9 +25,10 @@ from hbof.bazi import (
 )
 from hbof.explain.domain import labels
 
-CODES_TS: Final = (
+CODES_TS_PATH: Final = (
     Path(__file__).resolve().parents[4] / "frontend" / "src" / "labels" / "codes.ts"
-).read_text(encoding="utf-8")
+)
+CODES_TS: Final = CODES_TS_PATH.read_text(encoding="utf-8")
 STRING: Final = r"'([^'\n]*)'"
 
 
@@ -130,3 +132,8 @@ def test_no_code_means_two_things() -> None:
     ]
     codes = [code for table in tables for code in table]
     assert len(set(codes)) == len(codes) == len(labels.TERMS)
+
+
+def test_the_fixture_of_the_page_holds_every_term() -> None:
+    path = CODES_TS_PATH.parents[2] / "tests" / "fixtures" / "explain" / "facts.json"
+    assert json.loads(path.read_text("utf-8"))["terms"] == labels.TERMS

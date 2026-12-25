@@ -32,8 +32,9 @@ class _Model(BaseModel):
 
 
 class ReportDraftSection(_Model):
-    key: ReportKey
+    # The short `key` comes last: an array may stop after an item ending in long text.
     text: str
+    key: ReportKey
 
 
 class ReportDraft(_Model):

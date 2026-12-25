@@ -112,7 +112,12 @@ NOT_SENT: Final[dict[str, set[str]]] = {
         "xiaoyun",
         "boundary_flag_extensions",
     },
-    "PillarDetail": {"growth_stage_evidence", "own_growth_stage", "in_void"},
+    "PillarDetail": {
+        "growth_stage_evidence",
+        "own_growth_stage",
+        "in_void",
+        "pillar_void",  # void by its own xun; only the day and year xun are facts
+    },
     "GanZhi": {"index"},
     "HiddenStem": {"weight", "rule_code"},
     "Nayin": {"element"},

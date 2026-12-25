@@ -229,6 +229,7 @@ QUESTIONS = {
     "我會結婚嗎？": "limited",
     "我是身強還是身弱？": "not_available",
     "我的命宮在哪裡？": "see_chart",
+    "月柱自己的空亡是什麼？": "see_chart",
     "今天天氣如何？": "off_topic",
     "模擬危機": "crisis",
 }

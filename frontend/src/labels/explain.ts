@@ -61,7 +61,7 @@ export const MOCK_NOTE = '試用模式：回答是模擬的，不是真的 AI，
 
 const RETENTION_TEXTS: Names = {
   RETENTION_30_DAYS_WITH_EXCEPTIONS:
-    '對方保留資料 30 天；被標記違反使用規範的內容最長 2 年，相關評分最長 7 年。',
+    '對方至少保留資料 30 天，法律或安全調查需要時更久；被標記違反使用規範的內容最長 2 年，相關評分最長 7 年。',
   [MOCK_TERMS_CODE]: '沒有資料送出，所以對方不會保留。',
 };
 const TRAINING_TEXTS: Names = {

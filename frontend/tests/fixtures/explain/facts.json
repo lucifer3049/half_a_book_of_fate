@@ -121,6 +121,16 @@
     "diaoke": "弔客",
     "pima": "披麻",
     "tongzi_sha": "童子煞",
+    "fuxing_guiren": "福星貴人",
+    "dexiu_guiren": "德秀貴人",
+    "feiren": "飛刃",
+    "taiji_guiren": "太極貴人",
+    "liujia_kongwang": "六甲空亡",
+    "hongyan_sha": "紅艷煞",
+    "tianguan_guiren": "天官貴人",
+    "bazhuan_ri": "八專日",
+    "goujiao_sha": "勾絞煞",
+    "liue": "六厄",
     "jianlu_ge": "建祿格",
     "yueren_ge": "月刃格",
     "yuejie_ge": "月劫格",
@@ -268,6 +278,96 @@
         "pillar": "day"
       },
       "backend_text": "日柱的神煞：國印貴人"
+    },
+    {
+      "id": "shensha.fuxing_guiren.year",
+      "candidate": null,
+      "params": {
+        "shensha": "fuxing_guiren",
+        "pillar": "year"
+      },
+      "backend_text": "年柱的神煞：福星貴人"
+    },
+    {
+      "id": "shensha.dexiu_guiren.year",
+      "candidate": null,
+      "params": {
+        "shensha": "dexiu_guiren",
+        "pillar": "year"
+      },
+      "backend_text": "年柱的神煞：德秀貴人"
+    },
+    {
+      "id": "shensha.feiren.hour",
+      "candidate": null,
+      "params": {
+        "shensha": "feiren",
+        "pillar": "hour"
+      },
+      "backend_text": "時柱的神煞：飛刃"
+    },
+    {
+      "id": "shensha.taiji_guiren.year",
+      "candidate": null,
+      "params": {
+        "shensha": "taiji_guiren",
+        "pillar": "year"
+      },
+      "backend_text": "年柱的神煞：太極貴人"
+    },
+    {
+      "id": "shensha.liujia_kongwang.hour",
+      "candidate": null,
+      "params": {
+        "shensha": "liujia_kongwang",
+        "pillar": "hour"
+      },
+      "backend_text": "時柱的神煞：六甲空亡"
+    },
+    {
+      "id": "shensha.hongyan_sha.day",
+      "candidate": null,
+      "params": {
+        "shensha": "hongyan_sha",
+        "pillar": "day"
+      },
+      "backend_text": "日柱的神煞：紅艷煞"
+    },
+    {
+      "id": "shensha.tianguan_guiren.day",
+      "candidate": null,
+      "params": {
+        "shensha": "tianguan_guiren",
+        "pillar": "day"
+      },
+      "backend_text": "日柱的神煞：天官貴人"
+    },
+    {
+      "id": "shensha.bazhuan_ri.day",
+      "candidate": null,
+      "params": {
+        "shensha": "bazhuan_ri",
+        "pillar": "day"
+      },
+      "backend_text": "日柱的神煞：八專日"
+    },
+    {
+      "id": "shensha.goujiao_sha.month",
+      "candidate": null,
+      "params": {
+        "shensha": "goujiao_sha",
+        "pillar": "month"
+      },
+      "backend_text": "月柱的神煞：勾絞煞"
+    },
+    {
+      "id": "shensha.liue.hour",
+      "candidate": null,
+      "params": {
+        "shensha": "liue",
+        "pillar": "hour"
+      },
+      "backend_text": "時柱的神煞：六厄"
     },
     {
       "id": "geju.month_order.qisha_ge",

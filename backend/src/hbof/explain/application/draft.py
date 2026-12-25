@@ -43,8 +43,9 @@ class _Model(BaseModel):
 
 
 class DraftSection(_Model):
-    key: Literal["body"]
+    # The short `key` comes last: an array may stop after an item ending in long text.
     text: str
+    key: Literal["body"]
 
 
 class Draft(_Model):

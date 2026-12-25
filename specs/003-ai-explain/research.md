@@ -215,7 +215,7 @@
 
 **條款版本**：定為 `2026-12-25`。金額、訓練與保留代碼都沒有改變。
 
-**同意文字的差異**：頁面寫「對方保留資料 30 天」，官方對 Opus 5.6 寫的是「至少 30 天」，並有法律與安全調查的例外。提議改為：「對方保留資料至少 30 天，之後刪除；被標記違反使用規範的內容最長 2 年，相關評分最長 7 年；法律或安全調查需要時可能更久。」訓練的說法相符，前提是負責人不在供應商後台開啟分享資料。
+**同意文字**：頁面原本寫「對方保留資料 30 天」，與官方對 Opus 5.6 的「至少 30 天」不符，已改為：「對方至少保留資料 30 天，法律或安全調查需要時更久；被標記違反使用規範的內容最長 2 年，相關評分最長 7 年。」功能還沒有上線，沒有人同意過舊文字，所以條款版本不變。訓練的說法相符，前提是負責人不在供應商後台開啟分享資料。
 
 **轉接器的決定**：
 - `effort` 兩個模型都明確設為 `medium`。Opus 5.6 不能關閉思考，官方建議由 `medium` 開始；Haiku 5.5 用 `low` 較可能略過檢查步驟，`high` 可能超過複查的 2,000 token 與 15 秒。由 T036 校準。思考 token 計入 `max_tokens` 與輸出費用。（[Effort](https://platform.claude.com/docs/en/build-with-claude/effort)、[Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking/pricing)）
@@ -224,4 +224,4 @@
 - 三份輸出結構只用官方支援的 JSON Schema 關鍵字，由測試固定。（[Schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules)）
 - 回覆的模型與要求的不同時視為結果不明，保留預扣。沒有日期的模型 ID 是固定版本，不是別名，可以直接比對。（[Model IDs](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)）
 
-**待決定**：官方指出，陣列項目的最後一個欄位若是長文字，陣列可能在第一項就結束。報告的段落目前是 `{key, text}`，建議改為 `{text, key}`；若 T036 前不改，評估時要留意報告是否缺段。
+**輸出欄位順序**：官方指出，陣列項目的最後一個欄位若是長文字，陣列可能在第一項就結束。段落因此一律為 `{text, key}`，由測試固定。

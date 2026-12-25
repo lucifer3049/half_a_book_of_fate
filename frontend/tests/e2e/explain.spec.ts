@@ -141,7 +141,7 @@ test('US1：同意、提問、看依據、追問、切換與清空', async ({ pa
   await expect(basis).toContainText(/以 \d{4}-\d{2}-\d{2} 計/);
 
   await openComparisonOptions(page);
-  await chooseOption(page, 'shensha_set', 'extended');
+  await chooseOption(page, 'shensha_set', 'core');
   await expect(page.getByText(PROMPT)).toBeVisible();
   await expect(answers(page)).toHaveCount(0);
 });
@@ -275,7 +275,7 @@ test('US4 #1、#2：按下才產生，等待時可看命盤，五段都有依據
   expect(requests).toHaveLength(1);
 
   await openComparisonOptions(page);
-  await chooseOption(page, 'shensha_set', 'extended');
+  await chooseOption(page, 'shensha_set', 'core');
   await expect(button(page, '產生白話報告')).toBeVisible();
   await expect(reportSections(page)).toHaveCount(0);
   expect(requests).toHaveLength(1);

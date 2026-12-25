@@ -7,12 +7,18 @@ import inspect
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from hbof.bazi import BaziService
+from hbof.bazi import BaziService, ShenshaCode
 from hbof.calendar import CalendarService
-from hbof.explain.application.ai_review import REVIEW_PROMPT, ReviewCategory
+from hbof.explain.application.ai_review import (
+    REVIEW_PROMPT,
+    REVIEW_SCHEMA,
+    ReviewCategory,
+)
+from hbof.explain.application.draft import OUTPUT_SCHEMA
 from hbof.explain.application.fact_text import describe
 from hbof.explain.application.models import ReportKey
 from hbof.explain.application.prompt import (
@@ -25,10 +31,12 @@ from hbof.explain.application.prompt import (
     REPORT_PROMPT,
     SYSTEM_PROMPT,
     leaks_instructions,
+    report_content,
 )
+from hbof.explain.application.report import REPORT_SCHEMA
 from hbof.explain.domain import checks
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
-from hbof.explain.domain.labels import TERMS
+from hbof.explain.domain.labels import SHENSHA, TERMS
 from hbof.shared.safety import redlines
 from tests.unit.explain._charts import TAIPEI, cast
 
@@ -74,6 +82,17 @@ def test_excerpts_name_an_existing_section_and_hold_no_removed_content() -> None
     for excerpt in EXCERPTS:
         assert set(excerpt.sections) <= set(headings), excerpt.sections
         assert not BANNED_IN_EXCERPTS.search(excerpt.text), excerpt.sections
+
+
+def test_only_shensha_with_a_meaning_in_the_material_are_explained() -> None:
+    # Section 11.4 gives the ten names of rule version 1.3.0 a lookup and a source but
+    # no meaning; 六甲空亡 is the old name of the void by the day's xun (11.3).
+    text = next(e.text for e in EXCERPTS if e.sections[0] == "11.1")
+    meanings, _, names_only = text.partition("其他神煞")
+    assert "不解釋意象，也不要從字面猜" in names_only
+    assert "六甲空亡是日旬空亡的古稱，不是另一個神煞" in names_only
+    for code in list(ShenshaCode)[-10:]:
+        assert SHENSHA[code] not in meanings
 
 
 def test_leak_check_finds_the_marker_and_long_copies() -> None:
@@ -273,10 +292,47 @@ def test_the_prompt_sends_other_questions_the_right_way() -> None:
     lines = {line[2:].partition("：")[0]: line for line in kinds.splitlines()}
     for word in ("離職", "升學", "搬家"):
         assert word in lines["limited"]
-    for word in ("交運時間", "大運的歲數與年份", "節氣時刻", "真太陽時"):
+    for word in (
+        "自坐",
+        "各柱自己的空亡",
+        "交運時間",
+        "大運的歲數與年份",
+        "節氣時刻",
+        "真太陽時",
+    ):
         assert word in lines["see_chart"]
     for word in ("今年或這十年", "五行分布", "無法判定"):
         assert word in lines["answer"]
+
+
+@pytest.mark.parametrize("schema", [OUTPUT_SCHEMA, REPORT_SCHEMA, REVIEW_SCHEMA])
+def test_an_item_of_an_array_never_ends_with_long_text(schema: dict[str, Any]) -> None:
+    # The provider may stop an array after an item that ends with a long text.
+    items = [
+        schema["$defs"][field["items"]["$ref"].rpartition("/")[2]]
+        for field in schema["properties"].values()
+        if "$ref" in field.get("items", {})
+    ]
+    objects = [item for item in items if item["type"] == "object"]
+    assert objects
+    for item in objects:
+        name, last = list(item["properties"].items())[-1]
+        assert last.get("type") != "string" or last.keys() & {"const", "enum"}, name
+        assert name in item["required"]
+
+
+def test_the_largest_chart_stays_small(
+    bazi_service: BaziService, calendar_service: CalendarService
+) -> None:
+    # Two candidate charts with all 40 shensha: the bytes are what a call reserves.
+    facts = build_fact_sheet(
+        cast(bazi_service, (1988, 5, 5), None),
+        now=dt.datetime(2026, 12, 25, tzinfo=dt.UTC),
+        timezone=TAIPEI,
+        lichun_at=lichun_of(calendar_service),
+    )
+    content = report_content(list(ReportKey), facts)
+    assert 10_000 < len(content.encode()) < 20_000
 
 
 def test_the_reviewer_knows_what_is_allowed() -> None:

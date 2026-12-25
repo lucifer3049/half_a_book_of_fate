@@ -42,6 +42,8 @@ _B: Final = f"[{''.join(BRANCHES)}]"
 _E: Final = f"[{''.join(ELEMENTS)}]"
 _POSITION: Final = r"(?:[年月日時][柱干支]|日主|日元|月令)"
 _OWNS: Final = r"(?:有|是|為|藏|坐|見|帶|在|透|落|含|逢|屬|臨)"
+# 「月柱自己的…」, such as a pillar's own void, which the AI is never given.
+_ITSELF: Final = "(?:自己|各自|本身)的?"
 _PILLAR_OF: Final[Mapping[str, str]] = {
     "年": "year",
     "月": "month",
@@ -62,6 +64,10 @@ _NOT_COMMON: Final = (
     r"[^\W\d的是有到些位多個遇見找當為成作了會你他我們出現得"
     r"和與及跟或把被靠讓中裡命帶逢場人生]"
 )
+# 福星, 太極 and 天官 are ordinary words: a short name counts only as part of a chart.
+_SHORT_SHENSHA: Final = _names(
+    re.sub(r"(?:貴人|煞|日)$", "", name) for name in SHENSHA.values()
+)
 _STAGE: Final = "".join(name for name in GROWTH_STAGES.values() if len(name) == 1)
 
 _WRITTEN_FACTS: Final = tuple(
@@ -75,7 +81,9 @@ _WRITTEN_FACTS: Final = tuple(
         "written_shensha": (
             rf"(?:{_names(SHENSHA.values())})(?!源)",
             rf"(?:{_NOT_COMMON}){{2}}貴人|(?<![神抹羨惡吉凶])煞(?![車費風有住到])",
-            r"天羅地網|紅[豔艷]|天赦|三奇|金神|飛刃|勾絞|白虎|元辰|隔角|孤鸞|天廚|太歲",
+            rf"(?:(?<!生)命[中裡]?[帶有]|{_POSITION}的?{_OWNS}{{1,2}}著?)(?:{_SHORT_SHENSHA})",
+            r"天羅地網|(?<![鮮嬌])紅[豔艷](?![豔艷的色麗欲])|天赦|三奇|金神|飛刃|勾絞"
+            r"|白虎|元辰|隔角|孤鸞|天廚|太歲",
         ),
         "written_growth_stage": (
             r"(?<!十二)長生(?!不老)|沐浴(?!在|後|露|乳|更衣|時)|冠帶|臨官|帝旺",
@@ -123,7 +131,10 @@ _WRITTEN_FACTS: Final = tuple(
             r"(?:很|太|偏|過|最|較|比較|特別|略|稍微?)?(?:多|少|旺|弱|強|重|不足|缺"
             r"|過量)",
         ),
-        "written_structure": (r"通根|透干|透出|空亡|旬空|無根|有根(?!據)|虛浮|落空亡",),
+        "written_structure": (
+            r"通根|透干|透出|空亡|旬空|無根|有根(?!據)|虛浮|落空亡",
+            rf"{_POSITION}[^，。！？；,!?;\n]{{0,2}}(?:落空|逢空|坐空)",
+        ),
         "written_relation": (
             rf"(?:{_POSITION}|{_ANY}|天干|地支|兩柱|柱).{{0,8}}"
             r"(?:相[合沖刑害破剋生]|六[合沖害破](?!彩)|三[合會刑](?!院)|半合|拱合"
@@ -173,7 +184,7 @@ _OUTCOME: Final = re.compile(
     r"|感情不|婚姻不|桃花運|生病|官司|失敗|成功|順利|平安|福|保護|守護|出名|成名"
     r"|當官|考上|傷害|病痛|剋|單身|異性緣"
     r"|(?:無|沒有?)[^,，]{0,3}緣|出家|晚婚|早婚|再婚|不婚|[結離]婚|姻緣|子女|懷孕"
-    r"|添丁|得子|生子|喜訊|弄[璋瓦]"
+    r"|添丁|得子|生子|喜訊|弄[璋瓦]|厄難|困厄|口舌|是非|風流|[豔艷]遇|刀傷|外傷"
 )
 _TERM_OWNED: Final = tuple(
     re.compile(pattern)
@@ -184,15 +195,15 @@ _TERM_OWNED: Final = tuple(
         rf"(?:這張|這個|你的|此|本)命?盤[^，。！？；,!?;\n]{{0,4}}(?:有|是|帶|坐|見"
         rf"|出現|屬於)(?:一?[個顆]|著|了)?{_TERM}",
         # A position owning or touching the term, in either order.
-        rf"{_POSITION}[上中裡的]?(?:{_OWNS}|剛好|正好|也|就|都|出現|著|了|到|於"
-        rf"|一個){{0,4}}{_TERM}",
+        rf"(?:{_POSITION}[上中裡的]?|(?:{_POSITION}|[每各]一?柱){_ITSELF})"
+        rf"(?:{_OWNS}|剛好|正好|也|就|都|出現|著|了|到|於|一個){{0,4}}{_TERM}",
         rf"{_TERM}(?:剛好|正好|就|也|都)?(?:坐|落|出現|位於"
         rf"|在)[^，。！？,!?\n]{{0,3}}{_POSITION}",
     )
 )
 _POSITION_OWNS_FACT: Final = re.compile(
-    rf"([年月日時])[柱干支主元][上中裡的]?(?:{_OWNS}|剛好|也|就|出現|著|了|到|於"
-    rf"|一個){{0,4}}"
+    rf"([年月日時])[柱干支主元](?:[上中裡的]|{_ITSELF})?"
+    rf"(?:{_OWNS}|剛好|也|就|出現|著|了|到|於|一個){{0,4}}"
     rf"({_FACT})"
 )
 _READER: Final = re.compile(

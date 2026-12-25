@@ -15,6 +15,7 @@ import {
   termName,
   yearNoteText,
 } from '../../src/labels/explain';
+import { SHENSHA_LABELS } from '../../src/labels';
 import facts from '../fixtures/explain/facts.json';
 import type { Fact } from './explain-support';
 
@@ -52,6 +53,8 @@ describe('命盤事實的文字', () => {
       '日柱、時柱：地支六合',
     ],
     ['shensha.guoyin_guiren.day', '日柱的國印貴人', '日柱神煞：國印貴人'],
+    ['shensha.liujia_kongwang.hour', '時柱的六甲空亡', '時柱神煞：六甲空亡'],
+    ['shensha.bazhuan_ri.day', '日柱的八專日', '日柱神煞：八專日'],
     ['geju.month_order.qisha_ge', '七殺格', '格局名稱：七殺格'],
     ['geju.candidate.shangguan_ge', '傷官格（候選）', '格局候選：傷官格（候選）'],
     ['geju.candidate.cong_shishang', '從食傷（假從候選）', '格局候選：從食傷（假從候選）'],
@@ -110,6 +113,10 @@ describe('命盤事實的文字', () => {
 });
 
 describe('名詞與建議問題', () => {
+  it('每個神煞都在後端的名詞代碼裡', () => {
+    expect(Object.keys(facts.terms)).toEqual(expect.arrayContaining(Object.keys(SHENSHA_LABELS)));
+  });
+
   it('每個名詞代碼的名稱都與後端相同', () => {
     for (const [code, name] of Object.entries(facts.terms)) expect(termName(code), code).toBe(name);
   });
@@ -153,7 +160,7 @@ describe('固定說明', () => {
       retention_code: 'RETENTION_30_DAYS_WITH_EXCEPTIONS',
       training_code: 'NOT_USED_FOR_TRAINING',
     };
-    for (const part of ['30 天', '2 年', '7 年', '不會用來訓練']) {
+    for (const part of ['至少保留資料 30 天', '更久', '2 年', '7 年', '不會用來訓練']) {
       expect(dataUseText(known)).toContain(part);
     }
     expect(dataUseText({ ...known, retention_code: 'NEW' })).toBeNull();

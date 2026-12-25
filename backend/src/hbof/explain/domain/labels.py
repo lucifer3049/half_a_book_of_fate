@@ -161,6 +161,16 @@ SHENSHA: Final[Mapping[str, str]] = MappingProxyType(
         "diaoke": "弔客",
         "pima": "披麻",
         "tongzi_sha": "童子煞",
+        "fuxing_guiren": "福星貴人",
+        "dexiu_guiren": "德秀貴人",
+        "feiren": "飛刃",
+        "taiji_guiren": "太極貴人",
+        "liujia_kongwang": "六甲空亡",
+        "hongyan_sha": "紅艷煞",
+        "tianguan_guiren": "天官貴人",
+        "bazhuan_ri": "八專日",
+        "goujiao_sha": "勾絞煞",
+        "liue": "六厄",
     }
 )
 GEJU: Final[Mapping[str, str]] = MappingProxyType(

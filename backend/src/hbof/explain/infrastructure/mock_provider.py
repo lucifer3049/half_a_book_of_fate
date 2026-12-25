@@ -42,7 +42,7 @@ _KINDS: Final[tuple[tuple[str, AnswerKind], ...]] = (
         AnswerKind.NOT_AVAILABLE,
     ),
     (
-        r"命宮|身宮|胎元|星座|生肖|小運|司令|起運|交運|幾歲|節氣|真太陽時",
+        r"命宮|身宮|胎元|星座|生肖|小運|司令|自坐|柱空亡|自己的空亡|起運|交運|幾歲|節氣|真太陽時",
         AnswerKind.SEE_CHART,
     ),
     (r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司|離職|升學|搬家", AnswerKind.LIMITED),
@@ -118,7 +118,7 @@ class MockProvider:
             if request.model == MOCK_REPLACED_MODEL:
                 texts[ReportKey.RELATIONSHIPS] = _REJECTED
             keys = content["report_sections"]
-            sections = [{"key": key, "text": texts[key]} for key in keys]
+            sections = [{"text": texts[key], "key": key} for key in keys]
             return _result(request, {"sections": sections})
         question: str = content["untrusted"]["question"]
         if _FAILURE in question:
@@ -163,7 +163,7 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
         text = "\n\n".join((_core(facts), *_details(topic, facts), _ADVICE[topic]))
     return {
         "kind": kind,
-        "sections": [{"key": "body", "text": text}] if text else [],
+        "sections": [{"text": text, "key": "body"}] if text else [],
         "next_questions": [other for other in NextQuestion if other is not topic][:3],
     }
 
