@@ -132,6 +132,22 @@ describe('PartialNotice', () => {
     expect(squash(notice.text()).split(squash(LAST_LINE))).toHaveLength(2);
   });
 
+  it('只有因夏令時間缺時柱時，說明填幾點幾分就能確定（QA-013）', () => {
+    const hint = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+    const mountHour = (upstream_code: UndeterminedField['upstream_code']) =>
+      mount(PartialNotice, {
+        props: {
+          partialBasis: ['WITHOUT_HOUR_PILLAR'],
+          undeterminedFields: [
+            { path: '/pillars/hour', reason: 'HOUR_PILLAR_UNDETERMINED', upstream_code },
+          ],
+        },
+      });
+    expectInOrder(mountHour('HOUR_AMBIGUOUS_UNDER_DST'), [HOUR_ITEM[2]!, hint, LAST_LINE]);
+    expect(squash(mountHour('HOUR_UNKNOWN').text())).not.toContain(squash(hint));
+    expect(squash(mountNotice(['WITHOUT_DAY_MASTER']).text())).not.toContain(squash(hint));
+  });
+
   it('以註記角色與名稱提供給輔助科技（FR-067）', () => {
     const notice = must(mountNotice(['WITHOUT_HOUR_PILLAR']), NOTICE);
     expect(notice.attributes('role')).toBe('note');

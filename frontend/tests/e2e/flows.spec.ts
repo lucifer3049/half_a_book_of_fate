@@ -243,8 +243,8 @@ test.describe('八字命盤頁流程（T120）', () => {
     }));
     await submitAndWait(page);
     await expect(errorPanel(page)).toContainText('子時需要指明午夜前後');
-    await expect(page.locator('#birth-shichen')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#birth-shichen-error')).toContainText(
+    await expect(page.locator('#birth-hour')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#birth-hour-error')).toContainText(
       '請選擇出生在午夜前，還是午夜後。',
     );
   });

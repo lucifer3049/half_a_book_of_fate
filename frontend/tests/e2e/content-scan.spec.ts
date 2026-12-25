@@ -13,6 +13,7 @@ import {
   candidateChart,
   chartView,
   chooseOption,
+  chooseTime,
   chooseYear,
   errorPanel,
   fillBirthForm,
@@ -96,15 +97,20 @@ async function expectNeutralShensha(shensha: Locator): Promise<void> {
 
 test('US4 #4：空白表單與表單錯誤沒有禁用字串', async ({ page }) => {
   await openBaziPage(page);
-  // 還沒填出生資料：四題的說明都照常顯示，連同流派細項一起掃描。
+  // 只填幾點幾分：四題的說明都照常顯示，連同流派細項一起掃描。
+  await chooseTime(page, '00:30');
   await expect(page.locator('fieldset[data-setting] input[type="radio"]')).toHaveCount(8);
   await expect(page.locator('#calendar-late-zi-hour-stem-basis')).toHaveCount(1);
   await expectNoForbidden(page, '空白表單');
   await page.locator('#birth-date').fill('19881340');
-  await page.locator('#birth-time').fill('2575');
   await page.locator('#birth-place').fill('大阪');
   await expect(page.getByTestId('birth-date-read')).toContainText('讀不懂');
   await expectNoForbidden(page, '讀不懂的輸入');
+  for (const choice of ['early_zi', 'late_zi', 'unknown']) {
+    await page.locator('#birth-hour').selectOption(choice);
+    await expect(page.locator('#birth-hour-note')).not.toBeEmpty();
+    await expectNoForbidden(page, `出生時間 ${choice}`);
+  }
   await submitButton(page).click();
   await expect(page.locator('.birth .field-error').first()).toBeVisible();
   await expectNoForbidden(page, '表單錯誤');

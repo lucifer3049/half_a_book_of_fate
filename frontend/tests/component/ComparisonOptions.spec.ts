@@ -13,6 +13,7 @@ import type { components } from '../../src/api/schema.gen';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import {
   chooseOption,
+  chooseTime,
   fillBirth,
   isChecked,
   isOpen,
@@ -163,7 +164,8 @@ describe('四題（契約 §6、§6.1）', () => {
         ['extended', '多列一些加上較少見的，例如學堂、流霞'],
       ],
     },
-  ])('$title', ({ setting, title, why, options }) => {
+  ])('$title', async ({ setting, title, why, options }) => {
+    await chooseTime(wrapper, '0030');
     const fieldset = question(setting);
     expect(squash(must(fieldset, 'legend').text())).toBe(title);
     expect(squash(fieldset.text())).toContain(why);
@@ -201,6 +203,47 @@ describe('四題（契約 §6、§6.1）', () => {
   });
 });
 
+describe('太陽時間需要幾點幾分（契約 §6.1）', () => {
+  const NEEDS_TIME = '要先填上面的幾點幾分，才能換成太陽時間。';
+
+  it('只有時辰時只說明；填了幾點幾分才能選', async () => {
+    expect(skipText('true_solar_time')).toBe(NEEDS_TIME);
+    await fillBirth(wrapper, { ...TAICHUNG, time: null });
+    await must(wrapper, '#birth-hour').setValue('mao');
+    expect(skipText('true_solar_time')).toBe(NEEDS_TIME);
+    expect(question('true_solar_time').findAll('input')).toHaveLength(0);
+    await chooseTime(wrapper, '0630');
+    expect(skipText('true_solar_time')).toBeNull();
+    expect(question('true_solar_time').findAll('input[type="radio"]')).toHaveLength(2);
+  });
+
+  it('換算之後改選時辰：選項還在，並說明要先填', async () => {
+    await submitBirth(TAICHUNG);
+    await choose('true_solar_time', 'on');
+    expect(note()).toBe('');
+    await must(wrapper, '#birth-hour').setValue('chen');
+    expect(skipText('true_solar_time')).toBeNull();
+    expect(note()).toBe(NEEDS_TIME);
+    await choose('true_solar_time', 'off');
+    expect(note()).toBe('');
+  });
+
+  it('改選時辰後用不到經度：空白也照常送出，無效的仍要改正（CODE17-013）', async () => {
+    await fillBirth(wrapper, TOKYO);
+    await choose('true_solar_time', 'on');
+    await must(wrapper, '#birth-hour').setValue('chen');
+    await must(wrapper, LONGITUDE).setValue('abc');
+    await submitForm(wrapper);
+    expect(must(wrapper, '#birth-longitude-error').text()).toBe('請輸入有效的數值經度。');
+    await must(wrapper, LONGITUDE).setValue('');
+    await submitForm(wrapper);
+    await flushPromises();
+    expect(wrapper.find('#birth-longitude-error').exists()).toBe(false);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ time: { precision: 'shichen', branch: 4 }, longitude: null });
+  });
+});
+
 describe('「這題不用選」（契約 §6.2）', () => {
   const LATE_ZI_SKIP = '你不是這個時段出生，這題不用選。';
 
@@ -227,17 +270,16 @@ describe('「這題不用選」（契約 §6.2）', () => {
   it('半夜 0:30：晚上 11 點那題恢復選項', async () => {
     await fillBirth(wrapper, TAICHUNG);
     expect(skipText('late_zi_day')).toBe(LATE_ZI_SKIP);
-    await must(wrapper, '#birth-time').setValue('0030');
+    await chooseTime(wrapper, '0030');
     expect(skipText('late_zi_day')).toBeNull();
   });
 
   it('改選時辰：寅時不用選，丑時照常顯示', async () => {
-    await fillBirth(wrapper, TAICHUNG);
-    await must(wrapper, '#birth-time-unsure').setValue(true);
+    await fillBirth(wrapper, { ...TAICHUNG, time: null });
     expect(skipText('late_zi_day')).toBeNull();
-    await must(wrapper, '#birth-shichen').setValue('yin');
+    await must(wrapper, '#birth-hour').setValue('yin');
     expect(skipText('late_zi_day')).toBe(LATE_ZI_SKIP);
-    await must(wrapper, '#birth-shichen').setValue('chou');
+    await must(wrapper, '#birth-hour').setValue('chou');
     expect(skipText('late_zi_day')).toBeNull();
   });
 
@@ -660,7 +702,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
   it('只改寫法而值相同，不算資料不同', async () => {
     await submitBirth(TAICHUNG);
     await must(wrapper, '#birth-date').setValue('77/4/25');
-    await must(wrapper, '#birth-time').setValue('6:30');
+    for (const time of ['0730', '0630']) await chooseTime(wrapper, time);
     await choose('true_solar_time', 'on');
     expect(bodies).toHaveLength(2);
     expect(solarTimes()).toEqual(['off', 'on']);

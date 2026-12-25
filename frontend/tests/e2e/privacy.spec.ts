@@ -13,6 +13,7 @@ import {
   type BirthInput,
   chartView,
   chooseOption,
+  chooseTime,
   chooseYear,
   fillBirthForm,
   liunianDetail,
@@ -170,11 +171,13 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: '八字命盤' })).toBeVisible();
   await expect(page.locator('#birth-date')).toHaveValue('');
+  await expect(page.locator('#birth-hour')).toHaveValue('');
   await expect(page.locator('#birth-time')).toHaveValue('');
   await expect(page.locator('#birth-place')).toHaveValue('');
   // 沒有經度就不顯示經度欄；選了太陽時間再看，也是空的。
   await expect(page.locator('#birth-longitude')).toHaveCount(0);
   await openComparisonOptions(page);
+  await chooseTime(page, '12:00');
   await chooseOption(page, 'true_solar_time', 'on');
   await expect(page.locator('#birth-longitude')).toHaveValue('');
   await expect(page.getByRole('radio', { name: '女', exact: true })).not.toBeChecked();

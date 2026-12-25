@@ -299,13 +299,63 @@ describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
     'HISTORICAL_TZ_DATA_BASIS',
   ];
 
-  it.each(LIMITATION_CODES)('限制說明 %s：只有歷史時區資料依據放進階資料', (code) => {
+  it.each(LIMITATION_CODES)('單獨的限制說明 %s：只知時辰與歷史時區資料依據放進階資料', (code) => {
     const response = loadFixture('bazi-us6-17-undetermined-main');
     response.calendar.limitations = [{ code, affected_fields: [] }];
     const wrapper = mountChart(response);
     const selector = `[data-limitation="${code}"]`;
     expect(wrapper.findAll(selector)).toHaveLength(1);
-    expect(isCollapsed(wrapper, selector)).toBe(code === 'HISTORICAL_TZ_DATA_BASIS');
+    expect(isCollapsed(wrapper, selector)).toBe(
+      ['MINUTE_UNKNOWN', 'HISTORICAL_TZ_DATA_BASIS'].includes(code),
+    );
+  });
+
+  describe('只知時辰（T249；FR-061）', () => {
+    const MINUTE_UNKNOWN = '[data-limitation="MINUTE_UNKNOWN"]';
+
+    it('沒有其他說明：不顯示卡片，基本資料寫出資料等級', () => {
+      const wrapper = mountChart(loadFixture(SHICHEN_ONLY.fixture));
+      const card = wrapper.findAll('h2').filter((title) => title.text() === '邊界與限制說明');
+      expect(card).toHaveLength(0);
+      expect(must(wrapper, MINUTE_UNKNOWN).element.closest(ADVANCED)).not.toBeNull();
+      expectText(wrapper.findComponent(BirthSummary), '只知時辰');
+    });
+
+    it.each(LIMITATION_CODES.slice(1, -1))('同時有 %s：兩項都直接顯示', (code) => {
+      const response = loadFixture(SHICHEN_ONLY.fixture);
+      response.calendar.limitations.push({ code, affected_fields: [] });
+      const wrapper = mountChart(response);
+      expect(isCollapsed(wrapper, MINUTE_UNKNOWN)).toBe(false);
+      expect(isCollapsed(wrapper, `[data-limitation="${code}"]`)).toBe(false);
+    });
+
+    it('同時有會改變命盤的旗標：直接顯示', () => {
+      const response = loadFixture(SHICHEN_ONLY.fixture);
+      const code = 'DST_IN_EFFECT';
+      response.calendar.boundary_flags = [
+        {
+          code,
+          affected_fields: [],
+          distance_minutes: null,
+          reference_instant_utc: null,
+          related_setting: null,
+          note_code: null,
+        },
+      ];
+      response.chart!.boundary_flag_extensions = [
+        { code, bazi_affected_fields: ['/pillars/hour'] },
+      ];
+      expect(isCollapsed(mountChart(response), MINUTE_UNKNOWN)).toBe(false);
+    });
+
+    it('只有八字層延伸的旗標要顯示：也直接顯示（QA-015）', () => {
+      const response = loadFixture(SHICHEN_ONLY.fixture);
+      response.calendar.boundary_flags = [];
+      response.chart!.boundary_flag_extensions = [
+        { code: 'DST_IN_EFFECT', bazi_affected_fields: ['/pillars/hour'] },
+      ];
+      expect(isCollapsed(mountChart(response), MINUTE_UNKNOWN)).toBe(false);
+    });
   });
 });
 
