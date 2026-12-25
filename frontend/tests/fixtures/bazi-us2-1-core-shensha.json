@@ -188,9 +188,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.3.0",
-    "bazi_version_summary_code": "fc41d68d3e2aa670c906565ddb0b29737065c460ed76144a936b522b6981deaf",
-    "material_version": "2.7.0",
+    "bazi_rule_version": "1.4.0",
+    "bazi_version_summary_code": "4d7c2b08b6f4de53ee998e64595e7cbc3107f396faf9fc51fc5be60b71a8fafb",
+    "material_version": "2.7.1",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -568,7 +568,7 @@
             }
           ],
           "is_floating": false,
-          "is_hidden_only": true
+          "is_hidden_only": false
         },
         {
           "ten_god": "shangguan",
@@ -604,7 +604,7 @@
             }
           ],
           "is_floating": false,
-          "is_hidden_only": true
+          "is_hidden_only": false
         },
         {
           "ten_god": "zhengcai",

@@ -1,7 +1,8 @@
-"""T060，FR-013～015、FR-044。素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.5.0。
+"""T060、T311，FR-013～015、FR-044。素材 ba-zi-kai-fa-zi-liao-gui-ge-shu.md v2.7.1。
 
 四柱和手算依 §4.1、§5.1、§7.1–7.2、§12.2、§18.1 及 spec US2 #3、#4。
 驚蟄案例 A 取 tasks.md 末尾與 research R-22 的獨立手算值。
+藏而不透依 §7.2 與 research R-42：十神沒有出現就不算，即使同五行的藏干使它有根。
 """
 
 import datetime as dt
@@ -199,6 +200,94 @@ def test_transparent_without_root_and_absent(three_wu: Pillars) -> None:
     zhengguan = items[TenGod.ZHENGGUAN]
     assert not zhengguan.is_transparent and zhengguan.roots == ()
     assert not zhengguan.is_floating and not zhengguan.is_hidden_only
+
+
+def test_absent_ten_gods_with_roots_are_not_hidden_only(example: Pillars) -> None:
+    # US2 #3。透出的只有庚（比肩）、辛（劫財）。壬（食神）、甲（偏財）不在盤中，
+    # 只因日辰藏同五行的癸、乙而有根。
+    result = build_ten_god_counts(example)
+    assert result is not None
+    assert [item.ten_god for item in result.items if item.is_hidden_only] == [
+        TenGod.SHANGGUAN,
+        TenGod.ZHENGCAI,
+        TenGod.QISHA,
+        TenGod.ZHENGGUAN,
+        TenGod.PIANYIN,
+        TenGod.ZHENGYIN,
+    ]
+    items = {item.ten_god: item for item in result.items}
+    shishen, piancai = items[TenGod.SHISHEN], items[TenGod.PIANCAI]
+    assert shishen.roots == (
+        RootItem(DAY, 9, QiPosition.YUQI, Decimal("0.3"), RootStrength.WEAK),
+    )
+    assert piancai.roots == (
+        RootItem(DAY, 1, QiPosition.ZHONGQI, Decimal("0.5"), RootStrength.WEAK),
+    )
+    for absent in (shishen, piancai):
+        assert absent.count == 0
+        assert not absent.is_floating and not absent.is_hidden_only
+
+
+@pytest.mark.parametrize(
+    ("pillars", "hidden_only"),
+    [
+        # 癸酉 丁巳 庚申 丁丑。透癸（傷官）、丁（正官）；全盤無木，財星無根。
+        pytest.param(
+            (GanZhi(9, 9, 9), GanZhi(3, 5, 53), GanZhi(6, 8, 56), GanZhi(3, 1, 13)),
+            {
+                TenGod.BIJIAN,  # 巳庚、申庚
+                TenGod.JIECAI,  # 酉辛、丑辛
+                TenGod.SHISHEN,  # 申壬
+                TenGod.QISHA,  # 巳丙
+                TenGod.PIANYIN,  # 巳戊、申戊
+                TenGod.ZHENGYIN,  # 丑己
+            },
+            id="geng-day",
+        ),
+        # 甲午 丙寅 甲午 庚午。透甲（比肩）、丙（食神）、庚（七殺）。
+        # 乙（劫財）沒有出現，寅甲使它有根。
+        pytest.param(
+            (GanZhi(0, 6, 30), GanZhi(2, 2, 2), GanZhi(0, 6, 30), GanZhi(6, 6, 6)),
+            {
+                TenGod.SHANGGUAN,  # 三午丁
+                TenGod.PIANCAI,  # 寅戊
+                TenGod.ZHENGCAI,  # 三午己
+            },
+            id="jia-day",
+        ),
+        # 甲辰 丁卯 戊辰 丁巳。透甲（七殺）、丁（正印）。己（劫財）、辛（傷官）、
+        # 壬（偏財）沒有出現，辰巳戊、巳庚、辰癸使它們有根。
+        pytest.param(
+            (GanZhi(0, 4, 40), GanZhi(3, 3, 3), GanZhi(4, 4, 4), GanZhi(3, 5, 53)),
+            {
+                TenGod.BIJIAN,  # 兩辰戊、巳戊
+                TenGod.SHISHEN,  # 巳庚
+                TenGod.ZHENGCAI,  # 兩辰癸
+                TenGod.ZHENGGUAN,  # 兩辰乙、卯乙
+                TenGod.PIANYIN,  # 巳丙
+            },
+            id="wu-day",
+        ),
+    ],
+)
+def test_hidden_only_means_present_but_not_transparent(
+    pillars: tuple[GanZhi, GanZhi, GanZhi, GanZhi], hidden_only: set[TenGod]
+) -> None:
+    year, month, day, hour = pillars
+    result = build_ten_god_counts(
+        build_pillars(
+            year=year,
+            month=month,
+            day=day,
+            hour=hour,
+            settings=DEFAULT_BAZI_SETTINGS,
+        )
+    )
+    assert result is not None
+    assert {i.ten_god for i in result.items if i.is_hidden_only} == hidden_only
+    for item in result.items:
+        assert item.is_hidden_only is (item.count > 0 and not item.is_transparent)
+        assert not (item.is_floating and item.is_hidden_only)
 
 
 def test_without_hour_uses_only_known_pillars() -> None:

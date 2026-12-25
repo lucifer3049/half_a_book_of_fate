@@ -1,14 +1,18 @@
-"""T198, T263, T289: rounds 16, 18 and 19 change no existing field, value or order.
+"""T198, T263, T289, T314: later rounds change no existing field, value or order.
 
-SC-006, SC-023, SC-029; FR-042, FR-072, FR-084; R-24, R-41.
+SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42.
 
 `bazi_round15_baseline.json` holds 534 requests and the SHA-256 of the response that
-the backend of commit `c364dec` gave, without what those rounds add or re-version. The
+the backend of commit `c364dec` gave, without what later rounds add or re-version. The
 same request must give the same digest today. The baseline is the system's own output,
 so this is a regression check only, never evidence of correctness (constitution V).
 
 Round 19 made `extended` the default Shensha set, so a request that names no set is sent
 with `core`, the default when the baseline was made.
+
+Round 20 changed one value: a ten god that does not occur is no longer hidden only. Each
+raw response is checked against that rule first; then `normalised_response` puts the old
+value back, for those ten gods only, and the digest is compared.
 
 `normalised_response` lives in the script that made the baseline, so both sides are
 normalised alike; its own behaviour is checked here with planted errors.
@@ -20,6 +24,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+from collections import Counter
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
@@ -74,21 +79,50 @@ def _round15_request(request: Mapping[str, Any]) -> dict[str, Any]:
     return body
 
 
+def _charts(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """The single chart of a response, or its candidate charts."""
+    charts = [body["chart"]] if body["chart"] is not None else []
+    return charts + [candidate["chart"] for candidate in body["candidates"] or ()]
+
+
+def _ten_gods(chart: dict[str, Any]) -> list[dict[str, Any]]:
+    counts = chart["ten_god_counts"]
+    return [] if counts is None else counts["items"]
+
+
 def _is_partial_is_right(payload: bytes) -> bool:
     """Whether each chart's own `is_partial` says if it has undetermined fields.
 
     The digest cannot tell: normalisation replaces `is_partial` with a computed value.
     """
-    body = json.loads(payload)
-    charts = [body["chart"]] if body["chart"] is not None else []
-    charts += [candidate["chart"] for candidate in body["candidates"] or ()]
     return all(
-        chart["is_partial"] is bool(chart["undetermined_fields"]) for chart in charts
+        chart["is_partial"] is bool(chart["undetermined_fields"])
+        for chart in _charts(json.loads(payload))
+    )
+
+
+def _hidden_only_is_right(payload: bytes) -> bool:
+    """Whether a ten god is hidden only just when it occurs without being transparent.
+
+    The digest cannot tell for a ten god that does not occur: normalisation puts its old
+    value back (R-42). A chart with a day master must have all ten to check.
+    """
+    return all(
+        len(_ten_gods(chart)) == (0 if chart["day_master"] is None else 10)
+        and all(
+            item["is_hidden_only"] is (item["count"] > 0 and not item["is_transparent"])
+            for item in _ten_gods(chart)
+        )
+        for chart in _charts(json.loads(payload))
     )
 
 
 def _equals_baseline(script: ModuleType, payload: bytes, digest: str) -> bool:
-    return _is_partial_is_right(payload) and script.response_digest(payload) == digest
+    return (
+        _is_partial_is_right(payload)
+        and _hidden_only_is_right(payload)
+        and script.response_digest(payload) == digest
+    )
 
 
 def test_baseline_is_the_frozen_one(
@@ -106,16 +140,18 @@ def test_baseline_is_the_frozen_one(
 def test_existing_fields_equal_the_baseline(
     script: ModuleType, baseline: dict[str, Any], service: BaziService
 ) -> None:
-    changed = [
-        case["id"]
-        for case in baseline["cases"]
-        if not _equals_baseline(
-            script,
-            script.chart_payload(service, _round15_request(case["request"])),
-            case["sha256"],
-        )
-    ]
+    changed: list[str] = []
+    ten_gods_checked: Counter[int] = Counter()
+    for case in baseline["cases"]:
+        payload = script.chart_payload(service, _round15_request(case["request"]))
+        if not _equals_baseline(script, payload, case["sha256"]):
+            changed.append(case["id"])
+        charts = _charts(json.loads(payload))
+        ten_gods_checked[sum(len(_ten_gods(chart)) for chart in charts)] += 1
     assert changed == []
+    # All 534 responses. Two hold two candidate charts (spec US5 #2); two have no day
+    # pillar, so no ten gods (spec US5 #3).
+    assert ten_gods_checked == Counter({10: 530, 20: 2, 0: 2})
 
 
 # --- The comparison can fail ----------------------------------------------------------
@@ -170,14 +206,21 @@ def _change_the_xiaoyun_setting(body: dict[str, Any]) -> None:
     body["meta"]["settings_applied"]["xiaoyun"] = "after_month_pillar"
 
 
+def _unchanged_case(
+    script: ModuleType, baseline: dict[str, Any], service: BaziService, case_id: str
+) -> tuple[bytes, str]:
+    """A response that equals the baseline, to plant an error in, and its digest."""
+    case = next(case for case in baseline["cases"] if case["id"] == case_id)
+    payload = script.chart_payload(service, _round15_request(case["request"]))
+    assert _equals_baseline(script, payload, case["sha256"])
+    return payload, case["sha256"]
+
+
 @pytest.fixture(scope="module")
 def planted_case(
     script: ModuleType, baseline: dict[str, Any], service: BaziService
 ) -> tuple[bytes, str]:
-    case = next(case for case in baseline["cases"] if case["id"] == PLANTED_IN)
-    payload = script.chart_payload(service, _round15_request(case["request"]))
-    assert _equals_baseline(script, payload, case["sha256"])
-    return payload, case["sha256"]
+    return _unchanged_case(script, baseline, service, PLANTED_IN)
 
 
 @pytest.mark.parametrize(
@@ -215,13 +258,61 @@ def test_a_wrong_is_partial_in_a_candidate_is_found(
     service: BaziService,
     candidate: int,
 ) -> None:
-    case = next(case for case in baseline["cases"] if case["id"] == CANDIDATES_IN)
-    payload = script.chart_payload(service, _round15_request(case["request"]))
-    assert _equals_baseline(script, payload, case["sha256"])
+    payload, digest = _unchanged_case(script, baseline, service, CANDIDATES_IN)
     body = json.loads(payload)
     assert body["candidates"][candidate]["chart"]["is_partial"] is True
     body["candidates"][candidate]["chart"]["is_partial"] = False
-    assert not _equals_baseline(script, json.dumps(body).encode(), case["sha256"])
+    assert not _equals_baseline(script, json.dumps(body).encode(), digest)
+
+
+def _call_an_absent_ten_god_hidden_only(chart: dict[str, Any]) -> None:
+    absent = next(item for item in _ten_gods(chart) if item["count"] == 0)
+    absent["is_hidden_only"] = True
+
+
+def _flip_hidden_only_of_a_present_ten_god(chart: dict[str, Any]) -> None:
+    present = next(item for item in _ten_gods(chart) if item["count"] > 0)
+    present["is_hidden_only"] = not present["is_hidden_only"]
+
+
+def _call_an_absent_ten_god_floating(chart: dict[str, Any]) -> None:
+    absent = next(item for item in _ten_gods(chart) if item["count"] == 0)
+    absent["is_floating"] = True
+
+
+@pytest.mark.parametrize(
+    "plant",
+    [
+        _call_an_absent_ten_god_hidden_only,
+        _flip_hidden_only_of_a_present_ten_god,
+        _call_an_absent_ten_god_floating,
+    ],
+)
+@pytest.mark.parametrize(
+    ("case_id", "chart_index"),
+    [(PLANTED_IN, 0), (CANDIDATES_IN, 0), (CANDIDATES_IN, 1)],
+)
+def test_a_wrong_ten_god_is_found(
+    script: ModuleType,
+    baseline: dict[str, Any],
+    service: BaziService,
+    case_id: str,
+    chart_index: int,
+    plant: Callable[[dict[str, Any]], None],
+) -> None:
+    payload, digest = _unchanged_case(script, baseline, service, case_id)
+    body = json.loads(payload)
+    plant(_charts(body)[chart_index])
+    assert not _equals_baseline(script, json.dumps(body).encode(), digest)
+
+
+def test_missing_ten_gods_do_not_pass_as_right(planted_case: tuple[bytes, str]) -> None:
+    """The day master is known, so nothing to check is wrong, not right (R-42)."""
+    body = json.loads(planted_case[0])
+    del _ten_gods(body["chart"])[0]
+    assert not _hidden_only_is_right(json.dumps(body).encode())
+    body["chart"]["ten_god_counts"] = None
+    assert not _hidden_only_is_right(json.dumps(body).encode())
 
 
 def test_only_round_16_additions_are_removed(
@@ -300,4 +391,19 @@ def test_only_round_19_additions_are_removed(
     assert script.response_digest(json.dumps(body).encode()) == digest
 
     chart["shensha"]["hits"].append({"code": "diaoke", "position": "year"})
+    assert script.response_digest(json.dumps(body).encode()) != digest
+
+
+def test_only_the_round_20_value_is_put_back(
+    script: ModuleType, planted_case: tuple[bytes, str]
+) -> None:
+    """R-42: `is_hidden_only` of 食神 and 偏財, absent in §18.1, and no other."""
+    payload, digest = planted_case
+    body = json.loads(payload)
+    ten_gods = {item["ten_god"]: item for item in _ten_gods(body["chart"])}
+    ten_gods["shishen"]["is_hidden_only"] = True
+    ten_gods["piancai"]["is_hidden_only"] = True
+    assert script.response_digest(json.dumps(body).encode()) == digest
+
+    ten_gods["qisha"]["is_hidden_only"] = False
     assert script.response_digest(json.dumps(body).encode()) != digest

@@ -87,7 +87,7 @@ FIXED_SETTINGS: Final = (
 )
 
 DEFAULT_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -116,7 +116,7 @@ SINGLE_CHANGE_CASES: Final = [
         "earth_growth",
         "water_earth",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"water_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -144,7 +144,7 @@ SINGLE_CHANGE_CASES: Final = [
         "hidden_stem_order",
         "book",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"book",'
@@ -172,7 +172,7 @@ SINGLE_CHANGE_CASES: Final = [
         "qiyun_conversion",
         "shichen",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -200,7 +200,7 @@ SINGLE_CHANGE_CASES: Final = [
         "qiyun_display",
         "with_whole_year_shorthand",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -228,7 +228,7 @@ SINGLE_CHANGE_CASES: Final = [
         "sanhe_shensha_basis",
         "year_only",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -256,7 +256,7 @@ SINGLE_CHANGE_CASES: Final = [
         "sanhe_shensha_basis",
         "day_only",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -284,7 +284,7 @@ SINGLE_CHANGE_CASES: Final = [
         "shensha_self_seat",
         "include",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -312,7 +312,7 @@ SINGLE_CHANGE_CASES: Final = [
         "shensha_set",
         "core",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -340,7 +340,7 @@ SINGLE_CHANGE_CASES: Final = [
         "tiande_zhongyue",
         "not_taken",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -368,7 +368,7 @@ SINGLE_CHANGE_CASES: Final = [
         "tongzi_sha",
         "on",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -396,7 +396,7 @@ SINGLE_CHANGE_CASES: Final = [
         "wu_wei_combination",
         "fire",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -424,7 +424,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xueren_method",
         "year_branch_xingxue",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -452,7 +452,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xuetang_method",
         "whole_pillar",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -480,7 +480,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xuetang_method",
         "nayin",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -508,7 +508,7 @@ SINGLE_CHANGE_CASES: Final = [
         "yangren_method",
         "diwang",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -536,7 +536,7 @@ SINGLE_CHANGE_CASES: Final = [
         "yangren_method",
         "yang_stem_only",
         (
-            '{"bazi_rule_version":"1.3.0","settings":{'
+            '{"bazi_rule_version":"1.4.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -564,7 +564,7 @@ SINGLE_CHANGE_CASES: Final = [
 
 # Default JSON without the fixed settings: the summary must not equal these digests.
 WITHOUT_XIAOYUN_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -586,7 +586,7 @@ WITHOUT_XIAOYUN_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_FUYIN_SCOPE_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"hidden_stem_order":"software",'
     '"month_commander_method":"xu_lewu_elapsed",'
@@ -608,7 +608,7 @@ WITHOUT_FUYIN_SCOPE_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_PALACE_MONTH_CHANGE_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -630,7 +630,7 @@ WITHOUT_PALACE_MONTH_CHANGE_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_TAI_YUAN_METHOD_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -652,7 +652,7 @@ WITHOUT_TAI_YUAN_METHOD_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -663,7 +663,7 @@ WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -674,7 +674,7 @@ WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON: Final = (
     '"yangren_method":"lu_next"}}'
 )
 WITHOUT_SEASONAL_EARTH_MONTHS_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -684,7 +684,7 @@ WITHOUT_SEASONAL_EARTH_MONTHS_JSON: Final = (
     '"qiyun_display":"exact_with_virtual_age",'
     '"sanhe_shensha_basis":"year_and_day",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -696,7 +696,7 @@ WITHOUT_SEASONAL_EARTH_MONTHS_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_MONTH_COMMANDER_METHOD_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -706,7 +706,7 @@ WITHOUT_MONTH_COMMANDER_METHOD_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -718,7 +718,7 @@ WITHOUT_MONTH_COMMANDER_METHOD_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_FIXED_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"hidden_stem_order":"software",'
     '"qiyun_conversion":"minute",'
@@ -741,7 +741,7 @@ MULTI_CHANGE_OVERRIDES: Final = (
     ("tongzi_sha", "on"),
 )
 MULTI_CHANGE_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"water_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -765,7 +765,7 @@ MULTI_CHANGE_JSON: Final = (
 )
 # Same content as DEFAULT_JSON but with settings keys NOT sorted (declaration order).
 UNSORTED_DEFAULT_JSON: Final = (
-    '{"bazi_rule_version":"1.3.0","settings":{'
+    '{"bazi_rule_version":"1.4.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"yangren_method":"lu_next",'
     '"hidden_stem_order":"software",'
@@ -854,13 +854,13 @@ def with_setting(field: str, value: str) -> BaziRuleSettings:
     return dataclasses.replace(defaults, **{field: enum_type(value)})
 
 
-def test_bazi_rule_version_is_1_3_0_semver() -> None:
-    assert BAZI_RULE_VERSION == "1.3.0"
+def test_bazi_rule_version_is_1_4_0_semver() -> None:
+    assert BAZI_RULE_VERSION == "1.4.0"
     assert SEMVER.fullmatch(BAZI_RULE_VERSION)
 
 
-def test_bazi_material_version_is_2_7_0() -> None:
-    assert BAZI_MATERIAL_VERSION == "2.7.0"
+def test_bazi_material_version_is_2_7_1() -> None:
+    assert BAZI_MATERIAL_VERSION == "2.7.1"
     assert SEMVER.fullmatch(BAZI_MATERIAL_VERSION)
 
 
@@ -925,6 +925,24 @@ def test_fixed_settings_are_part_of_the_summary_json() -> None:
     assert summary != sha256_hex(WITHOUT_FIXED_JSON)
 
 
+def test_literals_without_a_setting_match_the_default_otherwise() -> None:
+    """Any other difference, even a space, would let the `!=` above pass anyway."""
+    for left_out, literal_json in (
+        (["xiaoyun"], WITHOUT_XIAOYUN_JSON),
+        (["fuyin_scope"], WITHOUT_FUYIN_SCOPE_JSON),
+        (["palace_month_change"], WITHOUT_PALACE_MONTH_CHANGE_JSON),
+        (["tai_yuan_method"], WITHOUT_TAI_YUAN_METHOD_JSON),
+        (["zodiac_year_boundary"], WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON),
+        (["seasonal_earth_months"], WITHOUT_SEASONAL_EARTH_MONTHS_JSON),
+        (["month_commander_method"], WITHOUT_MONTH_COMMANDER_METHOD_JSON),
+        (FIXED_SETTINGS, WITHOUT_FIXED_JSON),
+    ):
+        document = json.loads(DEFAULT_JSON)
+        for name in left_out:
+            del document["settings"][name]
+        assert literal_json == json.dumps(document, separators=(",", ":")), left_out
+
+
 def test_input_key_order_does_not_affect_summary() -> None:
     forward = dict(MULTI_CHANGE_OVERRIDES)
     backward = dict(reversed(MULTI_CHANGE_OVERRIDES))
@@ -978,14 +996,14 @@ def test_summary_is_64_lowercase_hex() -> None:
         assert LOWER_HEX_64.fullmatch(summary), summary
 
 
-# --- T165: `1.3.0` golden snapshot (FR-042; research R-04) ----------------------------
+# --- T165: `1.4.0` golden snapshot (FR-042; research R-04) ----------------------------
 
 #: The snapshot below belongs to this rule version and domain-document edition.
-SNAPSHOT_RULE_VERSION: Final = "1.3.0"
-SNAPSHOT_MATERIAL_VERSION: Final = "2.7.0"
+SNAPSHOT_RULE_VERSION: Final = "1.4.0"
+SNAPSHOT_MATERIAL_VERSION: Final = "2.7.1"
 #: `sha256sum` of DEFAULT_JSON above (FR-040 defaults, all 20 settings).
 GOLDEN_DEFAULT_DIGEST: Final = (
-    "466e5f9fcc75460debd5e982763ff3308aaa7149af4634ee5a10caece6bb55da"
+    "a43e0fe3af05d1de068f5cfdbeb45a62b280aeecbb519d01ef3123e6e0a44997"
 )
 
 _NON_RELATION_EVENTS: Final = (

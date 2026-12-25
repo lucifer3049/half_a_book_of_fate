@@ -3084,23 +3084,23 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T311 [P] [US2] 擴充 `backend/tests/unit/bazi/test_structure.py`：§18.1 藏而不透恰為七殺、正官、偏印、正印、正財、傷官；食神、偏財 `count` 為 0、`roots` 不是空的、`is_floating` 與 `is_hidden_only` 都為假；另以既有合成四柱核對每個十神都符合「`count` 大於 0 而且沒有透干」，且虛浮與藏而不透不同時為真。〔FR-014；US2 #3；R-42〕
-- [ ] T312 [P] [US2] `backend/tests/reference/bazi_material_cases.py`：`DEMO_TEN_GODS` 的食神、偏財兩列最後一欄改為 `False`，註解引用素材 §7.2；`BAZI_MATERIAL_VERSION` 改為 `2.7.1`。〔FR-014、FR-041；US2 #3；SC-001〕
-- [ ] T313 [P] [US7] 版本：`test_rule_version.py`（手寫的正規化 JSON、預設摘要、golden snapshot 的兩個版本號）、`test_chart_meta.py`、`test_chart_invariants.py`、`test_public_interface.py`（皆在 `backend/tests/unit/bazi/`）與 `backend/tests/reference/test_bazi_fixture_provenance.py` 的說明文字：`1.4.0`、`2.7.1`；設定仍為 20 項，查表內容的雜湊都不變。〔FR-041、FR-042〕
-- [ ] T314 [P] [US2] 改寫 `backend/tests/integration/test_bazi_round15_baseline.py` 與 `backend/scripts/export_bazi_round15_baseline.py`（依 R-42）：
+- [x] T311 [P] [US2] 擴充 `backend/tests/unit/bazi/test_structure.py`：§18.1 藏而不透恰為七殺、正官、偏印、正印、正財、傷官；食神、偏財 `count` 為 0、`roots` 不是空的、`is_floating` 與 `is_hidden_only` 都為假；另以既有合成四柱核對每個十神都符合「`count` 大於 0 而且沒有透干」，且虛浮與藏而不透不同時為真。〔FR-014；US2 #3；R-42〕
+- [x] T312 [P] [US2] `backend/tests/reference/bazi_material_cases.py`：`DEMO_TEN_GODS` 的食神、偏財兩列最後一欄改為 `False`，註解引用素材 §7.2；`BAZI_MATERIAL_VERSION` 改為 `2.7.1`。〔FR-014、FR-041；US2 #3；SC-001〕
+- [x] T313 [P] [US7] 版本：`test_rule_version.py`（手寫的正規化 JSON、預設摘要、golden snapshot 的兩個版本號）、`test_chart_meta.py`、`test_chart_invariants.py`、`test_public_interface.py`（皆在 `backend/tests/unit/bazi/`）與 `backend/tests/reference/test_bazi_fixture_provenance.py` 的說明文字：`1.4.0`、`2.7.1`；設定仍為 20 項，查表內容的雜湊都不變。〔FR-041、FR-042〕
+- [x] T314 [P] [US2] 改寫 `backend/tests/integration/test_bazi_round15_baseline.py` 與 `backend/scripts/export_bazi_round15_baseline.py`（依 R-42）：
   - 先檢查原始回應的每張命盤，每個十神的 `is_hidden_only` 等於「`count` 大於 0 而且 `is_transparent` 為假」。日主有值的命盤 `MUST` 恰有十項可查，`ten_god_counts` 只有在日主無法判定時才能是 `null`；並斷言 534 組都做了這項檢查，避免略過 `null` 而空過。再由 `normalised_response` 只還原 `count` 為 0 的項目後比對雜湊。
   - 植入錯誤：把 `count` 為 0 的項目改成藏而不透、把 `count` 大於 0 的項目反過來、改 `count` 為 0 的項目的 `is_floating`、候選命盤中的同類錯誤，都 `MUST` 失敗。
   - 基準檔的內容雜湊 `bf71302a…`、534 組與請求本文不變；腳本拒絕重產的檢查不變。
   - 〔FR-042、FR-072；SC-006、SC-023、SC-029、SC-032〕
-- [ ] T315 [P] [US2] 契約測試 `backend/tests/contract/test_contract_bazi_chart.py`：素材與規則版本；回應與 `contracts/openapi.json` 仍嚴格一致。〔FR-053、FR-054；SC-008〕
-- [ ] T316 確認 Red：執行 T311～T315，記錄失敗數與原因，確認是缺少功能而非測試寫錯。T314 的還原步驟單獨執行時，534 組雜湊應維持相同，記為回歸而非 Red。⛔
+- [x] T315 [P] [US2] 契約測試 `backend/tests/contract/test_contract_bazi_chart.py`：素材與規則版本；回應與 `contracts/openapi.json` 仍嚴格一致。〔FR-053、FR-054；SC-008〕
+- [x] T316 確認 Red：執行 T311～T315，記錄失敗數與原因，確認是缺少功能而非測試寫錯。T314 的還原步驟單獨執行時，534 組雜湊應維持相同，記為回歸而非 Red。⛔
 
 ### 實作
 
-- [ ] T317 [US2] 改 `backend/src/hbof/bazi/domain/structure.py` 的 `build_ten_god_counts`：`is_hidden_only` 依次數與透干判定。〔FR-014〕
-- [ ] T318 [US7] 改 `backend/src/hbof/bazi/domain/rule_version.py` 為 `1.4.0`、`2.7.1`，更新 golden snapshot。〔FR-041、FR-042〕
-- [ ] T319 [US4] 以 `backend/scripts/export_bazi_ui_fixtures.py` 重新匯出 28 份 `frontend/tests/fixtures/`，逐欄檢視差異：只能是 `count` 為 0 的十神的 `is_hidden_only`、兩個版本號與版本摘要代碼。同時更新 `frontend/tests/component/VersionSummary.spec.ts` 的兩個版本號與摘要；摘要以 T313 手寫的正規化 JSON 計算，`MUST NOT` 從 fixture 抄。〔R-18；SC-015〕
-- [ ] T320 執行後端四層測試、`ruff check`、`ruff format --check` 與 `pyright`，記錄 Green 與既有斷言的修改。
+- [x] T317 [US2] 改 `backend/src/hbof/bazi/domain/structure.py` 的 `build_ten_god_counts`：`is_hidden_only` 依次數與透干判定。〔FR-014〕
+- [x] T318 [US7] 改 `backend/src/hbof/bazi/domain/rule_version.py` 為 `1.4.0`、`2.7.1`，更新 golden snapshot。〔FR-041、FR-042〕
+- [x] T319 [US4] 以 `backend/scripts/export_bazi_ui_fixtures.py` 重新匯出 28 份 `frontend/tests/fixtures/`，逐欄檢視差異：只能是 `count` 為 0 的十神的 `is_hidden_only`、兩個版本號與版本摘要代碼。同時更新 `frontend/tests/component/VersionSummary.spec.ts` 的兩個版本號與摘要；摘要以 T313 手寫的正規化 JSON 計算，`MUST NOT` 從 fixture 抄。〔R-18；SC-015〕
+- [x] T320 執行後端四層測試、`ruff check`、`ruff format --check` 與 `pyright`，記錄 Green 與既有斷言的修改。
 
 ## Phase 28：US4、US9、US10 - 頁面（Priority: P4、P9、P10）
 
@@ -3200,3 +3200,13 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
   - 送核准時寫明造別不附生肖和舊分支的提案不同，以及舊分支的文件與第十九輪紀錄對「是否已核准」說法不一。另外兩個選項是「核准，但造別附生肖」與「只做藏而不透和幾點幾分」。
   - 螢幕閱讀器沿用第十九輪的決定不測，驗證報告寫明未驗證；送核准時已告知。
 - **T321（2026-12-25）**：差異只有兩處說明文字（`is_hidden_only`、`material_version`）。為了讓頁面的測試能與後端同時撰寫，提前到 Phase 27 之前執行；它只依賴已凍結的契約。
+- **契約補充（2026-12-25，撰寫 T325 時）**：ui-easy-input 有三處沒寫明，依既有行為補上，沒有新的行為：後端的時間錯誤也移動焦點（§3）；重複時刻的選擇排在幾點幾分之下（§3）；幾點幾分與對照選項同時有錯時兩處都展開，焦點在幾點幾分（§6.4，原本兩欄在同一區，展開一次就都看得到）。
+- **T311～T316（Red，2026-12-25）**：產品碼未改時執行。
+  - T311、T312、T313、T315：36 failed、474 passed，都是值不同，沒有匯入、型別或查找錯誤。原因是盤中沒有而同五行有根的十神仍算藏而不透（§18.1 的食神、偏財；甲日例的劫財；戊日例的劫財、傷官、偏財），以及版本仍是 `1.3.0`、`2.7.0`。庚日那一例沒有這種十神，改前就通過，記為回歸。
+  - T314：新加的原始回應比對判定 534 筆中 494 筆不合（12 failed、17 errors、1 passed）。單獨執行還原步驟時 534 筆雜湊都與基準相同，記為回歸，不是 Red。
+  - `VersionSummary.spec.ts`：2 failed、3 passed，原因是 fixture 的版本與摘要代碼仍是舊值。
+- **T317～T319（2026-12-25）**：`structure.py` 只改一個判斷式，`rule_version.py` 只改兩個版本。28 份頁面 fixture 重新匯出，差異 150 處：`is_hidden_only` 由真改假 66 處（都是次數為 0 而有根的十神），規則版本、素材版本、摘要代碼各 28 處；沒有其他差異。新的預設摘要代碼 `a43e0fe3…` 由手寫的正規化 JSON 以 `sha256sum` 算出；同一方法可重現 `1.3.0` 的舊值。
+- **T320（Green，2026-12-25）**：`ruff format --check`、`ruff check`、`pyright` 通過；unit 5,253 passed、1 skipped（只適用 POSIX 的權限測試），contract 485 passed，reference 1,678 passed、2 deselected（`exhaustive`），integration 430 passed。unit 的數字含下面新增的一例，由實作者跑完全部後另跑該檔。主對話另外重跑 `tests/unit/bazi`、相關的 contract 與 reference、fixture 漂移及基準比對：3,867 passed。
+  - 新測試會失敗：在記憶體中換上六種寫錯的規則，每一種都有 4～7 個測試失敗。只比對雜湊時，漏掉「沒有出現的十神被標成藏而不透」；只做原始回應比對時，漏掉 `is_floating` 的錯誤，所以兩步都需要。
+  - 既有斷言的修改：`DEMO_TEN_GODS` 的食神、偏財最後一欄改為 `False`；版本與摘要代碼的字面量改為新值；基準比對多一道原始回應的檢查。其他斷言不變。
+  - 順帶修正第十九輪的疏漏：`test_rule_version.py` 有三個「少一項設定」的 JSON 仍寫 `"shensha_set":"core"`，和預設不同，所以就算摘要真的漏掉那一項設定，測試也會通過。已改為 `extended`，並加一個測試核對這八個 JSON 與預設只差所列的設定。

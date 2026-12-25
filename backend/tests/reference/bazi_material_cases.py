@@ -38,7 +38,7 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.7.0"
+BAZI_MATERIAL_VERSION: Final = "2.7.1"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 BAZI_SPEC_ROUND_19: Final = "第十九輪（2026-12-25 核准）"
@@ -289,7 +289,8 @@ _EARTH: Final = (
 
 # US2 #3：比肩年庚 1＋月時庚各 0.5，劫財月時辛各 1，日庚不計。
 # 七殺月時丙各 1，偏印月時戊各 0.3＋日戊 1。年丁 1、己 0.5，
-# 日乙 0.5、癸 0.3 各一次。食神、偏財各零次，仍各有水、木根。
+# 日乙 0.5、癸 0.3 各一次。食神、偏財各零次，仍各有水、木根，
+# 但沒有出現就不算藏而不透（素材 2.7.1 §7.2）。
 # 十神、加權、次數、透干、透干柱位、根、虛浮、藏而不透（§2.10）。
 DEMO_TEN_GODS: Final = (
     ("bijian", Decimal("2.0"), 3, True, ("year",), DEMO_METAL_ROOTS, False, False),
@@ -303,9 +304,9 @@ DEMO_TEN_GODS: Final = (
         False,
         False,
     ),
-    ("shishen", Decimal("0"), 0, False, (), _WATER, False, True),
+    ("shishen", Decimal("0"), 0, False, (), _WATER, False, False),
     ("shangguan", Decimal("0.3"), 1, False, (), _WATER, False, True),
-    ("piancai", Decimal("0"), 0, False, (), _WOOD, False, True),
+    ("piancai", Decimal("0"), 0, False, (), _WOOD, False, False),
     ("zhengcai", Decimal("0.5"), 1, False, (), _WOOD, False, True),
     ("qisha", Decimal("2.0"), 2, False, (), _FIRE, False, True),
     ("zhengguan", Decimal("1.0"), 1, False, (), _FIRE, False, True),
