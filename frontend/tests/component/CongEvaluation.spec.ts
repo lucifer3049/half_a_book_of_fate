@@ -12,11 +12,15 @@
  * - `bazi-us6-17-undetermined-main.json`：spec US6 #17 合成盤甲子 己巳 丙子 己丑（土 E 3.3 從食傷
  *   真從候選、水 E 2.9 從官殺不入從、不定主從）。
  * - 四態中「未檢查」「無法判定」：以 US6 #17 第一筆為底，手改兩個閘門狀態的合成資料。
+ *
+ * T324（FR-091；US4 #14）：每道閘門在代號後寫出名稱，名稱抄自 contracts/ui-content.md §10。
+ * - `bazi-us5-1-hour-unknown.json`：時辰不詳的丙子 甲午 丙戌，同一筆有通過、未通過與無法判定。
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import CongEvaluationView from '../../src/components/bazi/CongEvaluation.vue';
+import { squash } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 type CongEvaluation = components['schemas']['CongEvaluation'];
@@ -160,5 +164,56 @@ describe('CongEvaluation（T116）', () => {
     expect(gateState(item, 'c')).toContain('未檢查');
     expect(gateState(item, 'd')).toContain('無法判定');
     expect(gateState(item, 'f')).toContain('未通過');
+  });
+});
+
+describe('閘門名稱（T324；FR-091；US4 #14）', () => {
+  /** 第一筆判定各道閘門的文字，依畫面次序。 */
+  function gatesShown(wrapper: ReturnType<typeof mountCong>): string[] {
+    return wrapper
+      .find('[data-testid="cong-evaluation"]')
+      .findAll('[data-gate]')
+      .map((gate) => squash(gate.text()));
+  }
+
+  it('§18.1：七道閘門依序寫代號、名稱與狀態', () => {
+    expect(gatesShown(mountCong(DEFAULT_CONG))).toEqual(
+      [
+        '(a) 日主在年、日、時支無本氣根，也無祿刃根：通過',
+        '(b) 所從得月令或成局：通過',
+        '(c) 所從透干或成局：未通過',
+        '(d) 無透干且根達門檻的印比：未通過',
+        '(e) 所從五行分達門檻：通過',
+        '(f) 所從占比達門檻：未通過',
+        '(g) 年、日、時支的扶助分不超過門檻：未通過',
+      ].map(squash),
+    );
+  });
+
+  it('時辰不詳：無法判定的閘門仍寫名稱，後接原因', () => {
+    const { geju, undetermined_fields: undeterminedFields } =
+      CHARTS['../fixtures/bazi-us5-1-hour-unknown.json']!.chart!;
+    const wrapper = mount(CongEvaluationView, {
+      props: { evaluations: geju!.cong_evaluations, undeterminedFields },
+    });
+    expect(gatesShown(wrapper)).toEqual(
+      [
+        '(a) 日主在年、日、時支無本氣根，也無祿刃根：無法判定（時辰不詳）',
+        '(b) 所從得月令或成局：通過',
+        '(c) 所從透干或成局：無法判定（時辰不詳）',
+        '(d) 無透干且根達門檻的印比：未通過',
+        '(e) 所從五行分達門檻：無法判定（時辰不詳）',
+        '(f) 所從占比達門檻：無法判定（時辰不詳）',
+        '(g) 年、日、時支的扶助分不超過門檻：無法判定（時辰不詳）',
+      ].map(squash),
+    );
+  });
+
+  it('未檢查的閘門也寫名稱', () => {
+    const base = UNDETERMINED_CONG[0]!;
+    const gates = { ...base.gates, d: { ...base.gates.d, state: 'not_checked' as const } };
+    expect(gatesShown(mountCong([{ ...base, gates }]))[3]).toBe(
+      squash('(d) 無透干且根達門檻的印比：未檢查'),
+    );
   });
 });

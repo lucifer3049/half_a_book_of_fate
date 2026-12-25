@@ -2,7 +2,7 @@
  * 出生資料表單的共用操作（tasks T235～T237；contracts/ui-easy-input.md §1～§5）：只操作畫面，
  * 不讀元件內部狀態。預設值是素材 §18.1 的案例（1990-05-15 10:30、台北、男）。
  */
-import type { VueWrapper } from '@vue/test-utils';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { expect } from 'vitest';
 import { must, type Scope } from './us5-support';
 
@@ -25,7 +25,7 @@ export async function fillBirth(wrapper: VueWrapper, entry: BirthEntry = {}): Pr
   }
 }
 
-/** 在對照選項填幾點幾分，例如 `0630`；不必先展開。 */
+/** 在出生時間組填幾點幾分，例如 `0630`；不必先展開。 */
 export async function chooseTime(wrapper: Scope, time: string): Promise<void> {
   await must(wrapper, '#birth-time').setValue(`${time.slice(0, 2)}:${time.slice(2)}`);
 }
@@ -73,4 +73,10 @@ export async function chooseOption(wrapper: Scope, setting: string, value: strin
 /** `<details>` 是否展開。 */
 export function isOpen(wrapper: Scope, testId: string): boolean {
   return (must(wrapper, `details[data-testid="${testId}"]`).element as HTMLDetailsElement).open;
+}
+
+/** 按 `<details>` 的標題展開或收起，並等到 `toggle` 事件送出，與使用者操作相同。 */
+export async function clickSummary(wrapper: Scope, testId: string): Promise<void> {
+  await must(wrapper, `details[data-testid="${testId}"] > summary`).trigger('click');
+  await flushPromises();
 }

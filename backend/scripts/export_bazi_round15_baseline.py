@@ -106,6 +106,12 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
     chart["shensha"]["hits"] = [
         hit for hit in chart["shensha"]["hits"] if hit["code"] not in _NEW_SHENSHA_CODES
     ]
+    # Before round 20, a ten god that does not occur was called hidden only when its
+    # element has a root. This hides the value in the response: check that first (R-42).
+    if chart["ten_god_counts"] is not None:
+        for item in chart["ten_god_counts"]["items"]:
+            if item["count"] == 0:
+                item["is_hidden_only"] = bool(item["roots"])
     chart["undetermined_fields"] = [
         item for item in chart["undetermined_fields"] if not _is_new(item["path"])
     ]
@@ -121,6 +127,9 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
 
 def normalised_response(payload: bytes) -> str:
     """The response without what rounds 16, 18 and 19 add or re-version.
+
+    The one value that round 20 changed is put back: `is_hidden_only` of a ten god that
+    does not occur (R-42).
 
     Compact JSON. Key and list order are kept, so a reordered field or entry changes
     the text.

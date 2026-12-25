@@ -126,7 +126,8 @@ def build_ten_god_counts(pillars: Pillars) -> TenGodCounts | None:
             transparent_positions=tuple(visible[god]),
             roots=roots[god],
             is_floating=bool(visible[god]) and not roots[god],
-            is_hidden_only=bool(roots[god]) and not visible[god],
+            # Shared roots do not show that this Ten God occurs; the count does (§7.2).
+            is_hidden_only=counts[god] > 0 and not visible[god],
         )
         for god in TenGod
     )

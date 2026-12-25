@@ -29,8 +29,36 @@ export const BRANCH_NAMES = [
   '亥',
 ] as const;
 export const ELEMENT_NAMES = ['木', '火', '土', '金', '水'] as const;
-/** 天干的五行，司令的天干名稱用；索引同 `STEM_NAMES`，值同 `ELEMENT_NAMES`。 */
+/** 天干、地支固定的五行，索引同 `STEM_NAMES`、`BRANCH_NAMES`，值同 `ELEMENT_NAMES`。 */
 export const STEM_ELEMENTS = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] as const;
+export const BRANCH_ELEMENTS = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4] as const;
+/** 天干、地支固定的陰陽。地支不看本氣：子屬陽，本氣癸屬陰（research R-44）。 */
+export const STEM_YIN_YANG: readonly S['YinYang'][] = [
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+];
+export const BRANCH_YIN_YANG: readonly S['YinYang'][] = [
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+  'yang',
+  'yin',
+];
 /** 生肖，索引為地支（data-model §2.33）。 */
 export const ZODIAC_NAMES = [
   '鼠',
@@ -262,6 +290,22 @@ export const PILLAR_POSITION_LABELS: Labels<S['PillarPosition']> = {
   month: '月柱',
   day: '日柱',
   hour: '時柱',
+};
+
+/** 一柱的天干。 */
+export const STEM_POSITION_LABELS: Labels<S['PillarPosition']> = {
+  year: '年干',
+  month: '月干',
+  day: '日干',
+  hour: '時干',
+};
+
+/** 一柱的地支。 */
+export const BRANCH_POSITION_LABELS: Labels<S['PillarPosition']> = {
+  year: '年支',
+  month: '月支',
+  day: '日支',
+  hour: '時支',
 };
 
 export const YIN_YANG_LABELS: Labels<S['YinYang']> = { yang: '陽', yin: '陰' };
@@ -534,6 +578,31 @@ export const GATE_STATE_LABELS: Labels<S['GateState']> = {
   fail: '未通過',
   not_checked: '未檢查',
   undeterminable: '無法判定',
+};
+
+/**
+ * 閘門名稱（contracts/ui-content.md §10）。不寫門檻數字；只看年、日、時支的寫出範圍，才不會和
+ * 「日主與通根」列出的月支強根矛盾（research R-44）。
+ */
+export const CONG_GATE_LABELS: Readonly<Record<keyof S['CongGates'], string>> = {
+  a: '日主在年、日、時支無本氣根，也無祿刃根',
+  b: '所從得月令或成局',
+  c: '所從透干或成局',
+  d: '無透干且根達門檻的印比',
+  e: '所從五行分達門檻',
+  f: '所從占比達門檻',
+  g: '年、日、時支的扶助分不超過門檻',
+};
+
+export const HUAQI_GATE_LABELS: Readonly<Record<keyof S['HuaqiGates'], string>> = {
+  1: '緊貼五合',
+  2: '化神得令或成局',
+  3: '化神有引',
+  4: '化神通根達門檻',
+  '5a': '日主在年、日、時支的根合計不超過門檻，也無祿刃根',
+  '5b': '化神五行分達門檻',
+  6: '無剋化神之字',
+  7: '無緊貼爭合妒合',
 };
 
 export const MAIN_STATUS_LABELS: Labels<S['MainStatus']> = {

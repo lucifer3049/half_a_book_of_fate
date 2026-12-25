@@ -5,7 +5,7 @@
  *   IndexedDB、cookie、主控台；只可出現在對 `/api/v1/bazi/chart` 的請求本文。
  * - 其他所有請求的網址與本文都不含金絲雀，且全為同源（沒有第三方、分析或 Google Fonts）。
  * - 在 `vite preview` 套用的 CSP 下，`securitypolicyviolation` 事件為 0。
- * - 重新整理後表單與命盤都清空（Edge Cases「頁面重新整理或離開」）。
+ * - 重新整理後表單與命盤都清空（Edge Cases「頁面重新整理或離開」），幾點幾分那一行也收回（T326）。
  */
 import { expect, test } from '@playwright/test';
 import {
@@ -19,6 +19,7 @@ import {
   liunianDetail,
   openBaziPage,
   openComparisonOptions,
+  openExactClock,
   submitAndWaitForChart,
 } from './support';
 
@@ -87,6 +88,9 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
   await chooseYear(page, '2006');
   await expect(liunianDetail(page)).toContainText('2006');
   await page.mouse.wheel(0, 20_000);
+  // 幾點幾分那一行是否展開也不保存（data-model §2.28）：展開後才檢查儲存與重新整理。
+  await openExactClock(page);
+  await expect(page.locator('#birth-time')).toHaveValue('04:56');
 
   // 對照組：金絲雀確實在命盤請求本文中（否則下列「不出現」的檢查沒有意義）。
   const chartBody = JSON.parse(chartRequest.postData() ?? '{}') as Record<string, unknown>;
@@ -173,6 +177,7 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
   await expect(page.locator('#birth-date')).toHaveValue('');
   await expect(page.locator('#birth-hour')).toHaveValue('');
   await expect(page.locator('#birth-time')).toHaveValue('');
+  await expect(page.getByTestId('exact-clock')).not.toHaveAttribute('open');
   await expect(page.locator('#birth-place')).toHaveValue('');
   // 沒有經度就不顯示經度欄；選了太陽時間再看，也是空的。
   await expect(page.locator('#birth-longitude')).toHaveCount(0);

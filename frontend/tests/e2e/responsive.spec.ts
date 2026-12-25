@@ -1,5 +1,6 @@
 /**
- * 響應式版面（tasks T121、T147、T149、T161；FR-068；SC-018；US4 #9、US5 #8）。
+ * 響應式版面（tasks T121、T147、T149、T161、T326、T335、T336；FR-067、FR-068；SC-018、SC-032；
+ * US4 #9、#13，US5 #8）。
  * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
  * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
@@ -7,6 +8,9 @@
  * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
  * 分佈各列長條的滿格寬度相同；1920 px 的候選命盤每欄夠寬、標題不顯示第二次；固定列不蓋到卡片。
  * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
+ * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面；
+ * 候選命盤並列時，兩張四柱表的標頭同高，每一列才對得齊。
+ * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
  * 兩個合成日期。
  */
@@ -25,6 +29,7 @@ import {
   chooseYear,
   errorPanel,
   expandAll,
+  expectText,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
@@ -185,6 +190,23 @@ for (const width of [360, 1280]) {
       });
     }
 
+    test('選一步大運：四柱表標出運年，列出事件與通根欄（T326；FR-089～FR-091）', async ({
+      page,
+    }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, CASE_18_1);
+      await submitAndWaitForChart(page);
+      await openFolds(page, 'luck');
+      await page.locator('input[name="dayun-choice"][value="3"]').check();
+      await expect(page.getByTestId('dayun-step-events')).toBeVisible();
+      await expectText(dayunHeader(page), '大運 2017 起');
+      await expectPillarsFit(page, 1);
+      await expectNoHorizontalOverflow(page, '一步大運的事件');
+      const status = sectionOf(page, 'ten-god-status-title');
+      await expect(status.getByRole('columnheader', { name: '通根', exact: true })).toBeVisible();
+      await expectPillarsFit(page, 1);
+    });
+
     test('錯誤畫面', async ({ page }) => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_18_1, month: '2', day: '30' });
@@ -219,6 +241,17 @@ async function expectSideBySide(first: Locator, second: Locator): Promise<void> 
 async function expectStacked(first: Locator, second: Locator): Promise<void> {
   const [a, b] = [await edgesOf(first), await edgesOf(second)];
   expect(b.top, '依序排列：前一塊結束後才是下一塊').toBeGreaterThanOrEqual(a.bottom);
+}
+
+/** 四柱表「大運」欄的標頭，連同年份。 */
+function dayunHeader(scope: Page | Locator): Locator {
+  return scope.locator('table.pillars-table').getByRole('columnheader', { name: /^大運/ });
+}
+
+/** 四柱表標頭那一列的高度；年份換行時會多一行。 */
+async function headerHeight(chart: Locator): Promise<number> {
+  const { top, bottom } = await edgesOf(chart.locator('table.pillars-table thead tr'));
+  return bottom - top;
 }
 
 /** 四柱表不必水平捲動就能全部看到（約定 §6），格子裡的字也不超出格子、互相重疊。 */
@@ -268,6 +301,17 @@ async function expectEqualTracks(page: Page, charts: number): Promise<void> {
     const difference = Math.max(...widths) - Math.min(...widths);
     expect(difference, '長條滿格寬度的差').toBeLessThanOrEqual(1);
   }
+}
+
+/** 只放大文字、不放大版面，像瀏覽器的「只縮放文字」；全部讀完才改，字級不會隨上層重複放大。 */
+async function doubleTextSize(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const elements = Array.from(document.body.querySelectorAll<HTMLElement>('*'));
+    const doubled = elements.map(
+      (el) => [el, 2 * parseFloat(getComputedStyle(el).fontSize)] as const,
+    );
+    for (const [el, size] of doubled) el.style.fontSize = `${size}px`;
+  });
 }
 
 /** 捲到區塊中段，用來確認這時仍看得出是哪一張。 */
@@ -376,8 +420,57 @@ for (const { width, expectArranged, expectOriented } of [
       await expectOriented(page, before, after);
       await expectEqualTracks(page, 2);
     });
+
+    test('候選命盤選一步大運：年份寫約；只有一張列出事件時仍對齊（T326；FR-089、FR-090）', async ({
+      page,
+    }) => {
+      await showCandidateCharts(page);
+      const before = candidateChart(page, 'before_transition');
+      const after = candidateChart(page, 'after_transition');
+      await openFolds(before, 'luck');
+      await openFolds(after, 'luck');
+      await before.locator('input[name="before-dayun-choice"][value="1"]').check();
+      await after.locator('input[name="after-dayun-choice"][value="1"]').check();
+      await expect(page.getByTestId('dayun-step-events')).toHaveCount(2);
+      // 首步交運：交接前只會在 2033 年；交接後可能在 2033 或 2034 年，取最早的一年。
+      await expectText(dayunHeader(before), '大運 2033 起');
+      await expectText(dayunHeader(after), '大運 約 2033 起');
+      await expectPillarsFit(page, 2);
+      await expectNoHorizontalOverflow(page, '候選命盤，兩張都列出事件');
+      await expectPillarsFit(page, 2);
+
+      await before.getByRole('radio', { name: '全部', exact: true }).check();
+      await expect(page.getByTestId('dayun-step-events')).toHaveCount(1);
+      await expectWithinViewport(page, '候選命盤，一張列出事件');
+      await expectOriented(page, before, after);
+    });
   });
 }
+
+test('候選命盤並列：只有一張的年份寫「約」，兩張四柱表的標頭仍同高（QA20-001；FR-090）', async ({
+  page,
+}) => {
+  await showCandidateCharts(page);
+  // 固定字型，結果不隨電腦而變；CI 的 Liberation Sans 和 Arial 等寬。
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--sans', 'Arial, sans-serif');
+  });
+  const before = candidateChart(page, 'before_transition');
+  const after = candidateChart(page, 'after_transition');
+  await openFolds(before, 'luck');
+  await openFolds(after, 'luck');
+  await before.locator('input[name="before-dayun-choice"][value="2"]').check();
+  await after.locator('input[name="after-dayun-choice"][value="2"]').check();
+  await expectText(dayunHeader(before), '大運 2043 起');
+  await expectText(dayunHeader(after), '大運 約 2043 起');
+  // 在這三個寬度，空格不縮短就放不下；1265 px 是 1280 px 的視窗扣掉捲軸。
+  for (const width of [880, 1265, 1535]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectSideBySide(before, after);
+    const difference = Math.abs((await headerHeight(before)) - (await headerHeight(after)));
+    expect.soft(difference, `${width} px：標頭高度的差`).toBeLessThanOrEqual(0.5);
+  }
+});
 
 /** 大運表最寬的兩種單張命盤；合成的出生日期，時辰不詳。 */
 test.describe('1280 px 最寬的大運表（T149）', () => {
@@ -514,6 +607,30 @@ test.describe('360 px 完整命盤（T147）', () => {
     await expectPillarsFit(page, 1);
     await page.setViewportSize({ width: 320, height: 900 });
     await expectPillarsFit(page, 1);
+  });
+
+  test('只把文字放大到兩倍時，五行分佈與十神透藏狀態不超出區塊（QA20-002；FR-067）', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    await doubleTextSize(page);
+    // 360 px 時，分數與「日主」只要有一個換行就放得下；320 px 時兩個都要換行。
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      // 在自己的容器內捲動的表格，不算進區塊的內容寬度。
+      for (const id of ['five-elements-title', 'ten-god-status-title']) {
+        const { content, box } = await sectionOf(page, id).evaluate((el) => ({
+          content: el.scrollWidth,
+          box: el.clientWidth,
+        }));
+        expect.soft(content, `${width} px，${id}：區塊的內容寬度`).toBeLessThanOrEqual(box);
+      }
+      const { pageScrollWidth, viewportWidth } = await layoutReport(page);
+      expect.soft(pageScrollWidth, `${width} px：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
+    }
   });
 });
 

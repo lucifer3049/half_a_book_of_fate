@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * 命盤總覽（tasks T133、T149、T163、T219；FR-055、FR-058、FR-063、FR-064、FR-067、FR-068、FR-074）。
+ * 命盤總覽（tasks T133、T149、T163、T219、T329；FR-055、FR-058、FR-063、FR-064、FR-067、FR-068、
+ * FR-074、FR-090）。
  * 把後端回應原樣分派給各區塊元件，只排版、不計算；不呈現日主強弱、用神、喜忌、
  * 成敗或任何解讀段落（FR-059）。傳統文化提示固定顯示在命盤之後；出生資料與版本摘要屬於整個
  * 排盤結果，候選命盤時也只出現一次。以新設定重新排盤時，`previousSettings` 讓整張
@@ -50,7 +51,10 @@ const birth = computed(() => ({
       :comparison="response.true_solar_time_comparison"
     >
       <template #basics>
-        <BirthSummary v-bind="birth">
+        <BirthSummary
+          v-bind="birth"
+          :year-stem-yin-yang="response.chart.pillars.year?.stem_yin_yang"
+        >
           <template #facts><ChartFacts :chart="response.chart" /></template>
           <YearBoundaryNote
             :year-boundary="response.calendar.settings_applied.year_boundary"

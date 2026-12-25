@@ -1,24 +1,34 @@
 /**
  * T248（birthTime）：以一個時辰選單填出生時間，幾點幾分選填（FR-056、FR-076；SC-025；US4 #5、
  * US9 #8；contracts/ui-easy-input.md §3）。
+ * T325（第二十輪）：幾點幾分是同一組內、選單下方預設收合的一行（US9 #1、#8、#11）。
  *
  * 透過表單操作，比對畫面文字與送出的值。選項與整點的對應逐列抄自契約 §3，不由受測程式產生。
  */
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
-import { fillBirth, isOpen, submitForm, valueOf } from './birth-form-support';
-import { must } from './us5-support';
+import {
+  chooseOption,
+  clickSummary,
+  fillBirth,
+  isOpen,
+  submitForm,
+  valueOf,
+} from './birth-form-support';
+import { expectBefore, must } from './us5-support';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
 const MENU = '#birth-hour';
 const EXACT = '#birth-time';
+const LONGITUDE = '#birth-longitude';
 
 const EARLY_ZI = '半夜 12–1 點（早子時）';
 const MAO = '上午 5–7 點（卯時）';
+const YOU = '下午 5–7 點（酉時）';
 const LATE_ZI = '晚上 11–12 點（晚子時）';
 
 /** 選項文字、送出的 branch 與 zi_part、屬於它的整點。 */
@@ -32,7 +42,7 @@ const SHICHEN = [
   ['中午 11–1 點（午時）', 6, null, [11, 12]],
   ['下午 1–3 點（未時）', 7, null, [13, 14]],
   ['下午 3–5 點（申時）', 8, null, [15, 16]],
-  ['下午 5–7 點（酉時）', 9, null, [17, 18]],
+  [YOU, 9, null, [17, 18]],
   ['晚上 7–9 點（戌時）', 10, null, [19, 20]],
   ['晚上 9–11 點（亥時）', 11, null, [21, 22]],
   [LATE_ZI, 0, 'late', [23]],
@@ -49,8 +59,13 @@ let wrapper: VueWrapper;
 
 beforeEach(async () => {
   setActivePinia(createPinia());
-  wrapper = mount(BirthForm);
+  // 掛在頁面上，焦點才會移動。
+  wrapper = mount(BirthForm, { attachTo: document.body });
   await fillBirth(wrapper, { time: null });
+});
+
+afterEach(() => {
+  wrapper.unmount();
 });
 
 /** 依畫面上的文字選，與使用者相同。 */
@@ -78,10 +93,24 @@ async function submittedTime(): Promise<BaziChartRequest['time'] | undefined> {
   return payload?.time;
 }
 
+/** 幾點幾分與經度同時有錯：各自展開並說明，焦點在前面的幾點幾分（契約 §6.4）。 */
+async function expectBothErrorsShown(clockError: string, longitudeError: string): Promise<void> {
+  await flushPromises();
+  expect(isOpen(wrapper, 'exact-clock')).toBe(true);
+  expect(isOpen(wrapper, 'pro-settings')).toBe(true);
+  expect(describedText(EXACT)).toContain(clockError);
+  expect(describedText(LONGITUDE)).toContain(longitudeError);
+  expect(document.activeElement).toBe(must(wrapper, EXACT).element);
+}
+
 describe('時辰選單（契約 §3）', () => {
   it('只有一個選單：請選、13 個時辰、不知道', () => {
     const group = must(wrapper, '[data-field-group="time"]');
-    expect(group.findAll('select, input')).toHaveLength(1);
+    // 選填的幾點幾分也在這一組，收在選單下方的一行裡（第二十輪）。
+    expect(group.findAll('select, input').map((control) => control.attributes('id'))).toEqual([
+      'birth-hour',
+      'birth-time',
+    ]);
     expect(group.findAll('optgroup')).toHaveLength(0);
     expect(group.findAll('option').map((option) => option.text())).toEqual([
       '請選',
@@ -115,14 +144,49 @@ describe('時辰選單（契約 §3）', () => {
 });
 
 describe('幾點幾分（選填；US9 #8）', () => {
-  it('在收合的對照選項的第一項，說明用途', () => {
-    expect(isOpen(wrapper, 'pro-settings')).toBe(false);
-    const first = must(wrapper, '[data-testid="pro-settings"] input');
-    expect(first.attributes()).toMatchObject({ id: 'birth-time', type: 'time' });
-    expect(must(wrapper, 'label[for="birth-time"]').text()).toBe('知道幾點幾分？');
-    expect(describedText(EXACT)).toBe(
-      '大運開始的日期會更準；換成太陽時間也需要它。填好後按「排出八字」。',
-    );
+  it('在同一組內、選單與說明下方的一行，預設收合，說明用途', () => {
+    const group = must(wrapper, '[data-field-group="time"]');
+    const line = must(group, 'details[data-testid="exact-clock"]');
+    expectBefore(must(group, '#birth-hour-note'), line);
+    expect(isOpen(wrapper, 'exact-clock')).toBe(false);
+    expect(must(line, 'summary').text()).toBe('知道幾點幾分？（選填）');
+    expect(must(line, 'input').attributes()).toMatchObject({ id: 'birth-time', type: 'time' });
+    expect(must(line, 'label[for="birth-time"]').text()).toBe('幾點幾分');
+    const why = '大運開始的日期會更準；換成太陽時間也需要它。填好後按「排出八字」。';
+    expect(describedText(EXACT)).toBe(why);
+    expect(line.text()).toContain(why);
+  });
+
+  it('展開填 18:30 再收起：值還在，照樣送出 18 時 30 分', async () => {
+    await clickSummary(wrapper, 'exact-clock');
+    expect(isOpen(wrapper, 'exact-clock')).toBe(true);
+    await must(wrapper, EXACT).setValue('18:30');
+    await clickSummary(wrapper, 'exact-clock');
+    expect(isOpen(wrapper, 'exact-clock')).toBe(false);
+    expect(valueOf(wrapper, EXACT)).toBe('18:30');
+    expect(chosen()).toBe(YOU);
+    expect(await submittedTime()).toEqual({ precision: 'minute', hour: 18, minute: 30 });
+  });
+
+  it.each([
+    ['展開', true],
+    ['收合', false],
+  ])('%s時：填寫、送出、排盤途中與改選時辰都不改變開合', async (_, isShown) => {
+    if (isShown) await clickSummary(wrapper, 'exact-clock');
+    await must(wrapper, EXACT).setValue('18:30');
+    await submitForm(wrapper);
+    await wrapper.setProps({ submitting: true });
+    await wrapper.setProps({ submitting: false });
+    await choose(MAO);
+    await flushPromises();
+    expect(isOpen(wrapper, 'exact-clock')).toBe(isShown);
+  });
+
+  it('沒選時辰就送出：錯誤在選單，不展開這一行', async () => {
+    expect(await submittedTime()).toBeUndefined();
+    await flushPromises();
+    expect(must(wrapper, MENU).attributes('aria-invalid')).toBe('true');
+    expect(isOpen(wrapper, 'exact-clock')).toBe(false);
   });
 
   it('24 個整點齊全', () => {
@@ -180,10 +244,40 @@ describe('幾點幾分沒填完（CODE17-012、QA-012）', () => {
     if (label) await choose(label);
     setIncomplete(true);
     expect(await submittedTime()).toBeUndefined();
-    expect(isOpen(wrapper, 'pro-settings')).toBe(true);
+    expect(isOpen(wrapper, 'exact-clock')).toBe(true);
+    expect(isOpen(wrapper, 'pro-settings')).toBe(false);
     expect(must(wrapper, EXACT).attributes('aria-invalid')).toBe('true');
     expect(describedText(EXACT)).toContain(INCOMPLETE);
     expect(must(wrapper, MENU).attributes('aria-invalid')).toBeUndefined();
+  });
+
+  it('填了一部分就收起：每次送出都再展開，焦點移到那一欄並說明（US9 #11）', async () => {
+    await choose(MAO);
+    await clickSummary(wrapper, 'exact-clock');
+    setIncomplete(true);
+    for (const attempt of ['第一次', '第二次']) {
+      await clickSummary(wrapper, 'exact-clock');
+      expect(isOpen(wrapper, 'exact-clock'), `${attempt}收起`).toBe(false);
+      (must(wrapper, 'button[type="submit"]').element as HTMLButtonElement).focus();
+
+      expect(await submittedTime(), attempt).toBeUndefined();
+      await flushPromises();
+      expect(isOpen(wrapper, 'exact-clock'), attempt).toBe(true);
+      expect(document.activeElement, attempt).toBe(must(wrapper, EXACT).element);
+      expect(describedText(EXACT), attempt).toContain(INCOMPLETE);
+      expect(isOpen(wrapper, 'pro-settings'), attempt).toBe(false);
+    }
+  });
+
+  it('經度也無效：不送出，兩處都展開並說明，焦點在幾點幾分', async () => {
+    // 填好幾點幾分、選了太陽時間才有經度欄；之後刪掉其中一格。
+    await must(wrapper, EXACT).setValue('10:30');
+    await chooseOption(wrapper, 'true_solar_time', 'on');
+    await must(wrapper, LONGITUDE).setValue('abc');
+    await must(wrapper, EXACT).setValue('');
+    setIncomplete(true);
+    expect(await submittedTime()).toBeUndefined();
+    await expectBothErrorsShown(INCOMPLETE, '請輸入有效的數值經度。');
   });
 
   it('用鍵盤整欄清空，錯誤就消失；還剩一部分時留著（QA-016、CODE17-016）', async () => {
@@ -214,19 +308,29 @@ describe('後端的時間錯誤', () => {
   it.each(['time', 'zi_part'])('只選時辰時，%s 顯示在選單', async (field) => {
     await choose(EARLY_ZI);
     await wrapper.setProps({ fieldErrors: { [field]: '請確認' } });
+    await wrapper.vm.$nextTick();
     expect(must(wrapper, MENU).attributes('aria-invalid')).toBe('true');
     expect(describedText(MENU)).toContain('請確認');
     expect(must(wrapper, EXACT).attributes('aria-invalid')).toBeUndefined();
+    expect(isOpen(wrapper, 'exact-clock')).toBe(false);
     expect(isOpen(wrapper, 'pro-settings')).toBe(false);
   });
 
-  it('填了幾點幾分時，展開對照選項並顯示在那一欄', async () => {
+  it('填了幾點幾分時，展開那一行，焦點移到那一欄並說明，不展開對照選項', async () => {
     await must(wrapper, EXACT).setValue('00:30');
     await wrapper.setProps({ fieldErrors: { time: '請確認' } });
-    await wrapper.vm.$nextTick();
-    expect(isOpen(wrapper, 'pro-settings')).toBe(true);
+    await flushPromises();
+    expect(isOpen(wrapper, 'exact-clock')).toBe(true);
+    expect(isOpen(wrapper, 'pro-settings')).toBe(false);
     expect(must(wrapper, EXACT).attributes('aria-invalid')).toBe('true');
     expect(describedText(EXACT)).toContain('請確認');
+    expect(document.activeElement).toBe(must(wrapper, EXACT).element);
     expect(must(wrapper, MENU).attributes('aria-invalid')).toBeUndefined();
+  });
+
+  it('經度也有錯：兩處都展開並說明，焦點在幾點幾分', async () => {
+    await must(wrapper, EXACT).setValue('00:30');
+    await wrapper.setProps({ fieldErrors: { longitude: '請確認經度', time: '請確認時間' } });
+    await expectBothErrorsShown('請確認時間', '請確認經度');
   });
 });

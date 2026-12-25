@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 一張命盤的全部區塊（tasks T133、T149、T163、T219、T276；FR-058、FR-060、FR-061、FR-074；
+ * 一張命盤的全部區塊（tasks T133、T149、T163、T219、T276、T328、T329；FR-058、FR-060、FR-061、FR-074；
  * contracts/ui-content.md §1）。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
  * 一開始只見摘要卡、四柱與各區塊的標題，其餘內容各自收合。會改變命盤的旗標與限制說明直接顯示，
  * 其餘放進階資料。
@@ -161,12 +161,7 @@ const notices = computed(() => {
     </button>
   </div>
   <ChartFold section="luck" title="大運與流年" :notes="undeterminedNotes(chart, 'luck')">
-    <DayunTimeline
-      :undetermined-fields="chart.undetermined_fields"
-      :dayun="chart.dayun"
-      :luck="luck"
-      @choose="choose"
-    >
+    <DayunTimeline v-bind="partial" :dayun="chart.dayun" :luck="luck" @choose="choose">
       <template #years>
         <LuckYears
           v-if="chart.dayun && chart.liunian"
@@ -193,6 +188,7 @@ const notices = computed(() => {
     <FiveElementDistribution
       v-bind="partial"
       :distribution="chart.five_element_distribution"
+      :day-master-element="chart.day_master?.element"
       :seasonal-states="chart.seasonal_states"
       :month-branch="chart.pillars.month?.ganzhi.branch"
     />

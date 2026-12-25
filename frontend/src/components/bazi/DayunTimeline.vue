@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 大運時間軸（tasks T132、T149、T220、T276；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068；US3、
- * US4 #1、#2、US5 #1、US9 #6）。
- * 顯示方向、起運標籤（精確實歲＋虛歲）、童限列與 10 步的交運日期。選擇一步、「童限」或「全部」
- * 只限定流年清單與四柱表的大運欄，由外層決定；不送出請求，不改這個區塊的內容。
- * 選擇之下、大運總表之上的插槽放這一步的十年與流年明細（contracts/ui-content.md §4）。
+ * 大運時間軸（tasks T132、T149、T220、T276、T328；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068、
+ * FR-089；US3、US4 #1、#2、US5 #1、US9 #6、US10 #12）。
+ * 顯示方向、起運標籤（精確實歲＋虛歲）、童限列與 10 步的交運日期。選擇一步時，在選擇之下列出它與
+ * 原局的事件；「童限」與「全部」不列。流年清單與四柱表的大運欄也隨選擇改變，由外層決定；不送出請求。
+ * 事件之下、大運總表之上的插槽放這一步的十年與流年明細（contracts/ui-content.md §4、§10）。
  * 出生時間只知範圍時，起運與交運列出最早與最晚；大運方向無法判定時整個區塊只寫原因。
  */
 import { computed } from 'vue';
@@ -23,7 +23,9 @@ import {
   stemName,
 } from '../../labels';
 import type { LuckChoice } from '../../stores/viewPrefs';
+import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
+import EventList from './EventList.vue';
 import PeriodText from './PeriodText.vue';
 import RangeText from './RangeText.vue';
 import Undetermined from './Undetermined.vue';
@@ -33,17 +35,19 @@ type HiddenStem = components['schemas']['HiddenStem'];
 
 export interface DayunTimelineProps {
   dayun: components['schemas']['DayunTimeline'] | null;
+  partialBasis?: readonly components['schemas']['PartialBasis'][];
   undeterminedFields?: readonly components['schemas']['UndeterminedField'][];
   luck?: LuckChoice;
 }
 
 const props = withDefaults(defineProps<DayunTimelineProps>(), {
+  partialBasis: () => [],
   undeterminedFields: () => [],
   luck: 'all',
 });
 const emit = defineEmits<{ choose: [luck: LuckChoice] }>();
 defineSlots<{
-  /** 選擇之下：這一步的十年。 */
+  /** 選擇與事件之下：這一步的十年。 */
   years?(): unknown;
   /** 十年之下：流年明細。 */
   default?(): unknown;
@@ -69,6 +73,9 @@ const luckOptions = computed<readonly LuckOption[]>(() => {
     })),
   ];
 });
+
+/** 選定的一步；選「童限」或「全部」時沒有。 */
+const chosenStep = computed(() => props.dayun?.steps.find(({ step }) => step === props.luck));
 
 const isJiaoyunCertain = computed(() => props.dayun?.qiyun.first_jiaoyun.is_unique ?? true);
 
@@ -164,6 +171,23 @@ function hiddenStems(items: readonly HiddenStem[]): string {
               <small v-if="option.from">{{ option.from }}</small>
             </label>
           </fieldset>
+        </div>
+
+        <div v-if="chosenStep" class="dayun__events" data-testid="dayun-step-events">
+          <h3>
+            第 {{ chosenStep.step }} 步大運（{{ ganzhiName(chosenStep.ganzhi) }}）與原局的事件
+          </h3>
+          <BasisNote :partial-basis="partialBasis" />
+          <EventList
+            v-if="chosenStep.events.length > 0"
+            :events="chosenStep.events"
+            transit="大運"
+          />
+          <p v-else>
+            {{
+              partialBasis.length > 0 ? '已知的柱沒有與這一步大運的事件。' : '沒有與原局的事件。'
+            }}
+          </p>
         </div>
       </template>
       <Undetermined v-else :fields="undeterminedFields" path="/dayun" subject="大運" block />
@@ -383,6 +407,14 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 .dayun__choice label:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.dayun__events {
+  margin-bottom: 14px;
+}
+
+.dayun__events h3 {
+  font-size: 15px;
 }
 
 .dayun__table-box {

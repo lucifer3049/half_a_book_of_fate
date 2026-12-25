@@ -1,5 +1,5 @@
 /**
- * E2E 共用輔助（tasks T120～T122、T147、T161、T238）。只操作畫面與觀察網路，不計算命盤；
+ * E2E 共用輔助（tasks T120～T122、T147、T161、T238、T326）。只操作畫面與觀察網路，不計算命盤；
  * 預期值一律由各測試檔從 spec 字面值抄寫。
  *
  * 測試資料皆為合成或素材案例：
@@ -21,6 +21,9 @@ import { expect, type Locator, type Page, type Request } from '@playwright/test'
 export const CHART_PATH = '/api/v1/bazi/chart';
 
 export const PRO_SETTINGS_SUMMARY = '[data-testid="pro-settings"] > summary';
+
+/** 出生時間組裡「知道幾點幾分？（選填）」那一行。 */
+export const EXACT_CLOCK_SUMMARY = '[data-testid="exact-clock"] > summary';
 
 /** 首次排盤含後端暖機，給較寬的等待時間。 */
 export const CHART_TIMEOUT = 45_000;
@@ -134,12 +137,17 @@ export async function openBaziPage(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: '八字命盤' })).toBeVisible();
 }
 
-/** 在對照選項填幾點幾分；原本收合的，填好後收回。 */
+/** 在出生時間組填幾點幾分；原本收合的，填好後收回。 */
 export async function chooseTime(page: Page, time: string): Promise<void> {
-  const isOpen = (await page.getByTestId('pro-settings').getAttribute('open')) !== null;
-  if (!isOpen) await openComparisonOptions(page);
+  const isOpen = (await page.getByTestId('exact-clock').getAttribute('open')) !== null;
+  if (!isOpen) await openExactClock(page);
   await page.locator('#birth-time').fill(time);
-  if (!isOpen) await page.locator(PRO_SETTINGS_SUMMARY).click();
+  if (!isOpen) await page.locator(EXACT_CLOCK_SUMMARY).click();
+}
+
+export async function openExactClock(page: Page): Promise<void> {
+  await page.locator(EXACT_CLOCK_SUMMARY).click();
+  await expect(page.getByTestId('exact-clock')).toHaveAttribute('open');
 }
 
 export async function fillBirthForm(page: Page, input: BirthInput): Promise<void> {
@@ -351,7 +359,7 @@ export function pillarDetailsButton(scope: Page | Locator): Locator {
   return scope.locator('section.pillars-panel button[aria-expanded]');
 }
 
-/** 展開頁面上所有收合區（對照選項、流派細項、命盤各區塊、四柱表細項與說明），檢查收起來的內容。 */
+/** 展開頁面上所有收合區（幾點幾分、對照選項、流派細項、命盤各區塊、四柱表細項與說明），檢查收起來的內容。 */
 export async function expandAll(page: Page): Promise<void> {
   await page.locator('details').evaluateAll((all) => {
     for (const details of all) (details as HTMLDetailsElement).open = true;

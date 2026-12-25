@@ -59,7 +59,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.3.0"（第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
+    def rule_version(self) -> str: ...                    # "1.4.0"（第十九輪 "1.3.0"、第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
     def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
@@ -241,3 +241,8 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 - `ShenshaCode` 增加十項、`ShenshaBasis` 增加 `year_stem`、`SourceGroup` 增加兩項、`ShenshaNoteCode` 增加三項，都附加在列舉最後。
 - **預設值改變**：`BaziRuleSettings.shensha_set` 的預設由 `core` 改為 `extended`。需要舊結果的呼叫端 `MUST` 明確傳入 `core`。設定項目仍為 20 項，沒有新增。
 - `BAZI_RULE_VERSION` 升為 `1.3.0`，`BAZI_MATERIAL_VERSION` 升為 `2.7.0`。方法簽章、001 的公開介面與規則版本不變。
+
+## 11. 第二十輪的增補（2026-12-25；research R-42）
+
+- **值改變**：`TenGodStatus.is_hidden_only` 在 `count` 為 0 時一律為 `False`；以前只要同五行的藏干使它有根就是 `True`。`roots`、`is_floating` 與其餘欄位不變。
+- `BAZI_RULE_VERSION` 升為 `1.4.0`，`BAZI_MATERIAL_VERSION` 升為 `2.7.1`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。

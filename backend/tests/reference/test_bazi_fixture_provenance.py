@@ -4,7 +4,7 @@ Structural self-check of `bazi_material_cases.py` (no Red required, tasks T041):
 
 * case ids are unique and every required field is filled in;
 * provenance names an existing repository file, a section and a version; material
-  cases cite material version 2.7.0, the `version` at the top of the material file;
+  cases cite material version 2.7.1, the `version` at the top of the material file;
 * the literal inputs and expectations of `BAZI_MATERIAL_CASES` appear verbatim in the
   cited source file, so a hand-edited literal fails here (the UI fixture drift test
   checks those of `BAZI_UI_INCOMPLETE_CASES`, T145);

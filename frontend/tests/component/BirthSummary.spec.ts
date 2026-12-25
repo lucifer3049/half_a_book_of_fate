@@ -16,6 +16,8 @@
  *
  * T221a（FR-058；contracts/ui-simplified-page.md §3）：時刻寫到分，捨去秒、不進位；偏移只在國曆時刻
  * 下方寫一次。
+ *
+ * T323（FR-079、FR-090；US4 #13；contracts/ui-content.md §10）：造別寫出年柱天干的陰陽。
  */
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -177,6 +179,35 @@ describe('BirthSummary (T114 / FR-058)', () => {
     for (const forbidden of ['日主強弱', '用神', '喜神', '忌神', '喜忌', '吉凶', '格局成敗']) {
       expect(text).not.toContain(forbidden);
     }
+  });
+});
+
+describe('造別寫出年柱天干的陰陽（T323；FR-090；US4 #13）', () => {
+  type Gender = components['schemas']['Gender'];
+  type YinYang = components['schemas']['YinYang'];
+
+  function genderText(gender: Gender, yearStemYinYang: YinYang | null): string {
+    const { calendar } = defaultFixture;
+    const wrapper = mount(BirthSummary, {
+      props: { calendar, windowEndUtcOffset: null, gender, yearStemYinYang },
+    });
+    return factOf(wrapper, '造別').text();
+  }
+
+  it.each([
+    { gender: 'male', yinYang: 'yang', shown: '陽男（乾造）' },
+    { gender: 'male', yinYang: 'yin', shown: '陰男（乾造）' },
+    { gender: 'female', yinYang: 'yang', shown: '陽女（坤造）' },
+    { gender: 'female', yinYang: 'yin', shown: '陰女（坤造）' },
+  ] as const)('寫成「$shown」，不附生肖', ({ gender, yinYang, shown }) => {
+    expect(genderText(gender, yinYang)).toBe(shown);
+  });
+
+  it.each([
+    { gender: 'male', shown: '男（乾造）' },
+    { gender: 'female', shown: '女（坤造）' },
+  ] as const)('年柱無法判定時只寫「$shown」', ({ gender, shown }) => {
+    expect(genderText(gender, null)).toBe(shown);
   });
 });
 

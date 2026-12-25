@@ -148,12 +148,18 @@ def test_demo_chart_is_200_and_matches_the_contract(
         {"xun_head_index": 10, "void_branches": [8, 9]},
     ]
     assert chart["day_master"]["stem"] == 6
+    # T315 (US2 #3): 食神、偏財沒有出現，所以不算藏而不透（FR-014）。
+    assert [
+        item["ten_god"]
+        for item in chart["ten_god_counts"]["items"]
+        if item["is_hidden_only"]
+    ] == ["shangguan", "zhengcai", "qisha", "zhengguan", "pianyin", "zhengyin"]
     # US6 #1：七殺格。
     assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
-    assert body["meta"]["bazi_rule_version"] == "1.3.0"
-    assert body["meta"]["material_version"] == "2.7.0"
+    assert body["meta"]["bazi_rule_version"] == "1.4.0"
+    assert body["meta"]["material_version"] == "2.7.1"
     assert body["meta"]["settings_applied"]["shensha_set"] == "extended"
     assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
 

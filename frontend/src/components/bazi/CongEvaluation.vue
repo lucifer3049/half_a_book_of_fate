@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * 從格判定（tasks T131、T149；FR-027、FR-058、FR-059、FR-060；US6）。
- * 依後端清單逐筆並列（未定主從時不預選、不合併），每筆列判定標籤、主從狀態、閘門 (a)–(g)
- * 四態、閘門證據值與正格備選。F、E、占比只以數字列出並標「閘門證據值」，
+ * 從格判定（tasks T131、T149、T329；FR-027、FR-058、FR-059、FR-060、FR-091；US6）。
+ * 依後端清單逐筆並列（未定主從時不預選、不合併），每筆列判定標籤、主從狀態、閘門 (a)–(g) 的
+ * 名稱與四態、閘門證據值與正格備選。F、E、占比只以數字列出並標「閘門證據值」，
  * 不以日主強弱的名稱、量表或圖表呈現。缺柱時標籤只是上限，無法判定的項目各自寫明原因。
  */
 import type { components } from '../../api/schema.gen';
 import {
+  CONG_GATE_LABELS,
   CONG_LABEL_LABELS,
   CONG_TYPE_LABELS,
   GATE_STATE_LABELS,
@@ -101,10 +102,9 @@ function validationPath(evaluationIndex: number, validationIndex: number): strin
         </p>
 
         <h5 class="cong__sub">閘門</h5>
-        <ul class="cong__gates">
+        <ul class="cong__gates wrap-by-clause">
           <li v-for="key in GATE_KEYS" :key="key" :data-gate="key">
-            ({{ key }})
-            <Undetermined
+            ({{ key }}) {{ CONG_GATE_LABELS[key] }}：<Undetermined
               v-if="evaluation.gates[key].state === 'undeterminable'"
               :fields="undeterminedFields"
               :path="`/geju/cong_evaluations/${index}/gates/${key}`"
@@ -232,15 +232,8 @@ function validationPath(evaluationIndex: number, validationIndex: number): strin
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-/* 附原因的項目長短差很多，改排成欄才對得齊。 */
-.cong__gates:has([data-undetermined]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
 }
 
 /* 由前往後排滿，每行筆數才一致。 */

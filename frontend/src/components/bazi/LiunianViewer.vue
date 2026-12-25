@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 流年檢視（tasks T132、T149、T220；FR-035、FR-058、FR-060、FR-062；US3 #7、#11–#14；US4 #3；
- * US5 #1、#6）。
+ * 流年檢視（tasks T132、T149、T220、T328；FR-035、FR-058、FR-060、FR-062、FR-089；US3 #7、#11–#14；
+ * US4 #3；US5 #1、#6）。
  * 年份清單由選擇的大運限定（`selectableYears`），選「全部」時是後端的整個流年範圍。
  * 選擇其中一年，顯示干支、十神、所屬大運分段（起訖時刻與歸屬）與事件；
  * 與原局的事件整年另列一次。天剋地沖的「歲剋日」「日剋歲」是不同的事件項目。
@@ -14,13 +14,8 @@ import {
   ATTRIBUTION_KIND_LABELS,
   BOUNDARY_CONDITION_LABELS,
   BOUNDARY_MOMENT_LABELS,
-  EVENT_TYPE_LABELS,
-  MEMBER_KIND_LABELS,
-  PILLAR_POSITION_LABELS,
-  RELATION_TYPE_LABELS,
   SEGMENT_STATUS_LABELS,
   TEN_GOD_LABELS,
-  branchName,
   findUndetermined,
   ganzhiName,
   localDateTime,
@@ -30,12 +25,11 @@ import {
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
+import EventList from './EventList.vue';
 import Undetermined from './Undetermined.vue';
 
 type LiunianEntry = components['schemas']['LiunianEntry'];
 type DayunStep = components['schemas']['DayunStep'];
-type ChartEvent = components['schemas']['ChartEvent'];
-type Member = components['schemas']['Member'];
 type Attribution = components['schemas']['Attribution'];
 
 export interface LiunianViewerProps {
@@ -82,32 +76,6 @@ function segmentReason(segmentIndex: number): string {
   return field ? undeterminedReason(field.reason, field.upstream_code) : '';
 }
 
-function memberText(member: Member, nullPositionLabel: string | null): string {
-  const char = member.kind === 'stem' ? stemName(member.value) : branchName(member.value);
-  if (member.position) {
-    return `${char}（${PILLAR_POSITION_LABELS[member.position]}${MEMBER_KIND_LABELS[member.kind]}）`;
-  }
-  return nullPositionLabel ? `${char}（${nullPositionLabel}）` : char;
-}
-
-function targetText(event: ChartEvent): string {
-  const { target } = event;
-  if (target.kind === 'dayun_step')
-    return target.step === null ? '對大運' : `對第 ${target.step} 步大運`;
-  return target.position ? `對${PILLAR_POSITION_LABELS[target.position]}` : '對原局';
-}
-
-/** 事件的文字，分成換行時不拆開的幾段，例如「地支六合：」「未、」「午，」「對第 1 步大運」。 */
-function eventUnits(event: ChartEvent, nullPositionLabel: string | null): string[] {
-  const members = event.members.map((m) => memberText(m, nullPositionLabel));
-  const upgrade = event.upgrade_to ? `，升級為${RELATION_TYPE_LABELS[event.upgrade_to]}` : '';
-  return [
-    `${EVENT_TYPE_LABELS[event.type]}：`,
-    ...members.map((text, i) => text + (i < members.length - 1 ? '、' : '，')),
-    targetText(event) + upgrade,
-  ];
-}
-
 function attributionName(attribution: Attribution): string {
   if (attribution.kind !== 'dayun' || attribution.step === null) {
     return ATTRIBUTION_KIND_LABELS[attribution.kind];
@@ -134,7 +102,7 @@ function attributionName(attribution: Attribution): string {
           </div>
           <div>
             <dt>行運伏吟</dt>
-            <dd>流年與原局某一柱的天干、地支都相同。</dd>
+            <dd>大運或流年與原局某一柱的天干、地支都相同。</dd>
           </div>
           <div>
             <dt>歲運並臨</dt>
@@ -174,6 +142,9 @@ function attributionName(attribution: Attribution): string {
 
     <div v-if="selected" class="liunian__detail" data-testid="liunian-detail">
       <h3 class="liunian__year">{{ selected.year }} 年・{{ ganzhiName(selected.ganzhi) }}</h3>
+      <p class="liunian__year-note wrap-by-clause" data-testid="liunian-year-note">
+        年份按西元年列出；干支從當年立春起算，立春前仍屬前一年的干支。所屬大運以交運時刻分段。
+      </p>
       <dl class="facts">
         <div>
           <dt>天干十神</dt>
@@ -253,17 +224,11 @@ function attributionName(attribution: Attribution): string {
                   </strong>
                   <p>所屬大運：{{ attributionName(item.attribution) }}</p>
                   <p>大運事件：{{ item.dayun_events.length > 0 ? '' : '沒有' }}</p>
-                  <ul v-if="item.dayun_events.length > 0" class="liunian__events">
-                    <li v-for="(event, k) in item.dayun_events" :key="k">
-                      <span
-                        v-for="(unit, u) in eventUnits(event, null)"
-                        :key="u"
-                        class="liunian__unit"
-                      >
-                        {{ unit }}
-                      </span>
-                    </li>
-                  </ul>
+                  <EventList
+                    v-if="item.dayun_events.length > 0"
+                    :events="item.dayun_events"
+                    transit="流年"
+                  />
                 </div>
               </template>
             </div>
@@ -273,17 +238,11 @@ function attributionName(attribution: Attribution): string {
             <ul class="liunian__attributions">
               <li v-for="(item, j) in segment.attributions" :key="j">
                 {{ attributionName(item.attribution) }}
-                <ul v-if="item.dayun_events.length > 0" class="liunian__events">
-                  <li v-for="(event, k) in item.dayun_events" :key="k">
-                    <span
-                      v-for="(unit, u) in eventUnits(event, null)"
-                      :key="u"
-                      class="liunian__unit"
-                    >
-                      {{ unit }}
-                    </span>
-                  </li>
-                </ul>
+                <EventList
+                  v-if="item.dayun_events.length > 0"
+                  :events="item.dayun_events"
+                  transit="流年"
+                />
               </li>
             </ul>
           </template>
@@ -293,13 +252,11 @@ function attributionName(attribution: Attribution): string {
       <div data-testid="liunian-natal-events">
         <h4 class="liunian__sub">與原局的事件（整年列一次）</h4>
         <BasisNote :partial-basis="partialBasis" />
-        <ul v-if="selected.natal_events.length > 0" class="liunian__events">
-          <li v-for="(event, i) in selected.natal_events" :key="i">
-            <span v-for="(unit, u) in eventUnits(event, '流年')" :key="u" class="liunian__unit">
-              {{ unit }}
-            </span>
-          </li>
-        </ul>
+        <EventList
+          v-if="selected.natal_events.length > 0"
+          :events="selected.natal_events"
+          transit="流年"
+        />
         <p v-else>
           {{ partialBasis.length > 0 ? '已知的柱沒有與這一年的事件。' : '沒有與原局的事件。' }}
         </p>
@@ -349,22 +306,23 @@ function attributionName(attribution: Attribution): string {
   letter-spacing: 0.08em;
 }
 
+.liunian__year-note {
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
 .liunian__sub {
   margin-top: 14px;
   font-size: 15px;
 }
 
 .liunian__segments,
-.liunian__attributions,
-.liunian__events {
+.liunian__attributions {
   margin: 6px 0 0;
   padding-left: 1.2em;
   line-height: 1.8;
   overflow-wrap: anywhere;
-}
-
-.liunian__unit {
-  white-space: nowrap;
 }
 
 .liunian__fact-note {

@@ -1,6 +1,6 @@
 /**
- * 摘要卡、收合區塊與新內容的端對端流程（tasks T274；FR-058、FR-061、FR-062、FR-074、FR-078～FR-084；
- * SC-030；US10 #3、#5～#11；contracts/ui-content.md）。對真實後端執行，資料皆為合成。
+ * 摘要卡、收合區塊與新內容的端對端流程（tasks T274、T326；FR-058、FR-061、FR-062、FR-074、FR-078～FR-084、
+ * FR-089；SC-030、SC-032；US10 #3、#5～#12；contracts/ui-content.md）。對真實後端執行，資料皆為合成。
  *
  * 預期值抄自 spec US10 與 quickstart §5.7。裝置時間固定為 2026-12-25，摘要卡的目前大運與今年流年
  * 才有固定答案。無障礙、內容掃描與整頁水平捲動另在 a11y、content-scan、responsive 三個檔驗。
@@ -119,6 +119,11 @@ async function luckYears(scope: Page | Locator): Promise<string[]> {
   return lines;
 }
 
+/** 大運或流年與原局的事件，一筆一項。 */
+async function eventTexts(events: Locator): Promise<string[]> {
+  return (await events.getByRole('listitem').allInnerTexts()).map(squash);
+}
+
 for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
@@ -226,6 +231,49 @@ for (const width of [360, 1280]) {
     });
   });
 }
+
+test('US10 #12：選一步大運就列出它與原局的事件，流年用同一種寫法，不發請求', async ({ page }) => {
+  await show(page, CASE_18_1);
+  const requests = watchApi(page);
+  await openFolds(page, 'luck');
+  const luck = (value: string) => page.locator(`input[name="dayun-choice"][value="${value}"]`);
+  const stepEvents = page.getByTestId('dayun-step-events');
+  await luck('all').check();
+  await expect(stepEvents).toHaveCount(0);
+
+  await luck('3').check();
+  await expectText(stepEvents.getByRole('heading'), '第 3 步大運（甲申）與原局的事件');
+  expect(await eventTexts(stepEvents)).toEqual([
+    '天干相沖：大運甲、年干庚',
+    '天干相沖：大運甲、日干庚',
+    '地支六合：大運申、月支巳',
+    '地支六合：大運申、時支巳',
+    '三刑（兩兩）：大運申、月支巳',
+    '三刑（兩兩）：大運申、時支巳',
+    '六破：大運申、月支巳',
+    '六破：大運申、時支巳',
+  ]);
+
+  await page.getByLabel('選擇流年').selectOption('2024');
+  await expectText(liunianDetail(page), '2024 年・甲辰');
+  expect(await eventTexts(page.getByTestId('liunian-natal-events'))).toEqual([
+    '天干相沖：流年甲、年干庚',
+    '天干相沖：流年甲、日干庚',
+    '自刑：流年辰、日支辰',
+  ]);
+  await expectText(
+    page.getByTestId('liunian-year-note'),
+    '年份按西元年列出；干支從當年立春起算，立春前仍屬前一年的干支。所屬大運以交運時刻分段。',
+  );
+
+  await luck('childhood').check();
+  await expect(stepEvents).toHaveCount(0);
+  await luck('3').check();
+  await expect(stepEvents).toBeVisible();
+  await luck('all').check();
+  await expect(stepEvents).toHaveCount(0);
+  expect(requests.count()).toBe(0);
+});
 
 test('US10 #6：寅時有穀雨，列出兩個星座；大運的標題列不加註', async ({ page }) => {
   await show(page, { ...CASE_US10, day: '20', shichen: 'yin' });

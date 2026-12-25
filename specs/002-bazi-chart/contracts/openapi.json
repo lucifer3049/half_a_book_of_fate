@@ -3816,7 +3816,8 @@
             "type": "boolean"
           },
           "is_hidden_only": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "藏而不透：有出現（count 大於 0）而沒有透干（2.7.1 §7.2；第二十輪）"
           }
         }
       },
@@ -6558,7 +6559,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.7.0"
+            "description": "依據的八字素材版本，目前 2.7.1"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"

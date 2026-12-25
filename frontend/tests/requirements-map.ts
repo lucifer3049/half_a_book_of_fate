@@ -50,8 +50,12 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'form',
     sc015: '表單',
-    item: '出生資料表單（FR-056、FR-057；US4 #5、#6）',
-    tests: ['tests/component/BirthForm.spec.ts'],
+    item: '出生資料表單：生日直接打字，出生時間用一個選單，選填的幾點幾分收在同一組的一行（FR-056、FR-057、FR-076；US4 #5、#6；US9 #1、#4、#8、#11）',
+    tests: [
+      'tests/component/BirthForm.spec.ts',
+      'tests/component/birthDate.spec.ts',
+      'tests/component/birthTime.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -59,6 +63,18 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '四柱表',
     item: '四柱表：天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、落空亡、柱空亡、神煞（FR-058、FR-074、FR-080、FR-085、FR-086；US4 #1；US10 #4）',
     tests: ['tests/component/PillarsTable.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'pillar-marks',
+    sc015: '四柱表',
+    item: '大字與五行文字同色；大運、流年兩欄的陰陽五行與標頭的年份；造別的年干陰陽（FR-090；US4 #13）',
+    tests: [
+      'tests/component/PillarsTable.spec.ts',
+      'tests/component/labels.spec.ts',
+      'tests/component/BirthSummary.spec.ts',
+      'tests/component/ChartView.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -92,8 +108,12 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'term-guides',
     sc015: '其他展示區塊與互動',
-    item: '名詞說明與固定說明（FR-074、FR-088；US10 #10）',
-    tests: ['tests/component/ChartView.spec.ts'],
+    item: '名詞說明與固定說明，干支關係的說明涵蓋沖、刑、害、破（FR-074、FR-088；US4 #14；US10 #10）',
+    tests: [
+      'tests/component/ChartView.spec.ts',
+      'tests/component/PillarsTable.spec.ts',
+      'tests/component/RelationsList.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -102,6 +122,18 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     item: '格局名稱與候選、同分候選、未定主從各筆標籤、從格與化氣閘門狀態與證據值（FR-058、FR-059）',
     tests: [
       'tests/component/GejuPanel.spec.ts',
+      'tests/component/CongEvaluation.spec.ts',
+      'tests/component/HuaqiEvaluation.spec.ts',
+    ],
+    status: '已涵蓋',
+  },
+  {
+    id: 'element-ten-god-gate-marks',
+    sc015: '其他展示區塊與互動',
+    item: '五行分佈的日主標示與固定說明、沒有出現的十神淡化、十神透藏狀態的通根、從格與化氣的閘門名稱（FR-091；US4 #14）',
+    tests: [
+      'tests/component/FiveElementDistribution.spec.ts',
+      'tests/component/TenGodCounts.spec.ts',
       'tests/component/CongEvaluation.spec.ts',
       'tests/component/HuaqiEvaluation.spec.ts',
     ],
@@ -124,6 +156,18 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '流年檢視',
     item: '流年檢視：干支、十神、所屬大運分段、事件、天剋地沖分兩向、原局事件另列（FR-062；US4 #3）',
     tests: ['tests/component/LiunianViewer.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'luck-events',
+    sc015: '大運 10 步與選擇',
+    item: '選定的大運與原局的事件、大運與流年事件的寫法、流年明細的年份說明（FR-089；US4 #2；US10 #12）',
+    tests: [
+      'tests/component/eventText.spec.ts',
+      'tests/component/DayunTimeline.spec.ts',
+      'tests/component/LiunianViewer.spec.ts',
+      'tests/component/CandidateCharts.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -289,7 +333,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'settings-switch',
     sc015: '其他展示區塊與互動',
-    item: '對照選項四題與流派細項；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063、FR-077；US7 #10；US9 #9、#10）',
+    item: '對照選項四題與流派細項，裡面沒有時間欄位；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063、FR-077；US7 #10；US9 #9～#11）',
     tests: [
       'tests/component/ComparisonOptions.spec.ts',
       'tests/component/ExpertSettings.spec.ts',
