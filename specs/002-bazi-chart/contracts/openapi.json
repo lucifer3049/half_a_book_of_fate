@@ -2718,7 +2718,7 @@
             "default": null,
             "description": "固定設定：辰未戌丑整月土旺（第十八輪）；允許值 ['whole_month']，預設 `whole_month`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
           },
-          "commander_table": {
+          "month_commander_method": {
             "anyOf": [
               {
                 "type": "string"
@@ -2728,31 +2728,7 @@
               }
             ],
             "default": null,
-            "description": "固定設定：司令日數採徐樂吾表（第十八輪）；允許值 ['xu_lewu']，預設 `xu_lewu`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
-          },
-          "commander_day_count": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "固定設定：司令以實際經過時間計日（第十八輪）；允許值 ['elapsed_time']，預設 `elapsed_time`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
-          },
-          "commander_after_day_30": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "固定設定：滿 30 日後仍是最後一干（第十八輪）；允許值 ['last_stem']，預設 `last_stem`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+            "description": "固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）；允許值 ['xu_lewu_elapsed']，預設 `xu_lewu_elapsed`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
           }
         }
       },
@@ -2780,9 +2756,7 @@
           "tai_yuan_method",
           "zodiac_year_boundary",
           "seasonal_earth_months",
-          "commander_table",
-          "commander_day_count",
-          "commander_after_day_30"
+          "month_commander_method"
         ],
         "properties": {
           "earth_growth": {
@@ -2934,26 +2908,12 @@
             ],
             "description": "固定設定：辰未戌丑整月土旺（第十八輪）"
           },
-          "commander_table": {
+          "month_commander_method": {
             "type": "string",
             "enum": [
-              "xu_lewu"
+              "xu_lewu_elapsed"
             ],
-            "description": "固定設定：司令日數採徐樂吾表（第十八輪）"
-          },
-          "commander_day_count": {
-            "type": "string",
-            "enum": [
-              "elapsed_time"
-            ],
-            "description": "固定設定：司令以實際經過時間計日（第十八輪）"
-          },
-          "commander_after_day_30": {
-            "type": "string",
-            "enum": [
-              "last_stem"
-            ],
-            "description": "固定設定：滿 30 日後仍是最後一干（第十八輪）"
+            "description": "固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）"
           }
         }
       },

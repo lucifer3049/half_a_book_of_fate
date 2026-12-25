@@ -308,7 +308,7 @@
 | `xueren_method` | `month_branch_common`、`year_branch_xingxue` | 血刃查法：月支通行版／年支版（《星學大成》卷三） | 只在 `extended` |
 | `tiande_zhongyue` | `swap_branch`、`not_taken` | 天德四仲月取法：換支版／不取天德 | 月支為卯午酉子時 |
 
-9 項固定設定（第十八輪以前 4 項；只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
+7 項固定設定（第十八輪以前 4 項；只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
 
 | 名稱 | 唯一允許值 | 意義 |
 |---|---|---|
@@ -318,12 +318,10 @@
 | `tai_yuan_method` | `month_pillar` | 胎元取月干進一、月支進三（第十六輪；素材 §6.9） |
 | `zodiac_year_boundary` | `lichun` | 生肖以立春換年（第十八輪） |
 | `seasonal_earth_months` | `whole_month` | 辰未戌丑整月土旺（第十八輪） |
-| `commander_table` | `xu_lewu` | 司令日數：徐樂吾表（第十八輪） |
-| `commander_day_count` | `elapsed_time` | 司令計日：實際經過時間（第十八輪） |
-| `commander_after_day_30` | `last_stem` | 滿 30 日後仍是最後一干（第十八輪） |
+| `month_commander_method` | `xu_lewu_elapsed` | 司令：徐樂吾日數表、以實際經過時間計日、滿 30 日後仍是最後一干（第十八輪） |
 
 - 不受理的名稱（例：`dayun_display_steps`、`strength_rule_version`、`ciguan_method`）一律為未知名稱（FR-040 第 3 點）。學堂「只看支放寬版」、詞館「日干臨官支」等口徑不是允許值。
-- 未提供或 `null` 採預設；回傳的 `settings_applied` 一律為完整 22 項（第十五輪以前 15 項，第十六、十七輪 17 項；FR-041）。不作用的設定照常記錄（FR-040 末段）。
+- 未提供或 `null` 採預設；回傳的 `settings_applied` 一律為完整 20 項（第十五輪以前 15 項，第十六、十七輪 17 項；FR-041）。不作用的設定照常記錄（FR-040 末段）。
 
 ### 1.19 錯誤碼 `BaziErrorCode`（FR-050）
 
@@ -352,7 +350,7 @@
 
 ### 2.2 `BaziRuleSettings`（採用設定，FR-040、FR-041）
 
-完整 22 項（§1.18），全部為非 null 的代碼字串。附於 `BaziMeta.settings_applied`。
+完整 20 項（§1.18），全部為非 null 的代碼字串。附於 `BaziMeta.settings_applied`。
 
 ### 2.3 `BaziMeta`（命盤中繼資料，FR-041、FR-049）
 
@@ -360,7 +358,7 @@
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
 | `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`） | FR-042 |
-| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（22 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
+| `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
 | `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
@@ -796,7 +794,7 @@
 - 由柱引起的欄位沿用該柱的代碼。大運與流年因方向不可判定而為 `null` 時，沿用年柱的代碼。
 - 交運時刻或第 10 步結束界不唯一（`JIAOYUN_INSTANT_NOT_UNIQUE`、`DAYUN_END_NOT_UNIQUE`）：等級 B 為 `MINUTE_UNKNOWN`，等級 C、D 為 `HOUR_UNKNOWN`。
 - `JIE_UNDETERMINED`、`LICHUN_YEAR_UNDETERMINED` 沒有對應的 001 代碼，為 `null`。
-- `ZHONGQI_WITHIN_WINDOW`：只發生在等級 B，為 `MINUTE_UNKNOWN`。
+- `ZHONGQI_WITHIN_WINDOW`、`COMMANDER_BOUNDARY_WITHIN_WINDOW`：等級 B 為 `MINUTE_UNKNOWN`，等級 C、D 為 `HOUR_UNKNOWN`。命宮、身宮的 `ZHONGQI_WITHIN_WINDOW` 只發生在等級 B。
 
 ### 2.26 `BoundaryFlagExtension`（邊界旗標延伸，FR-005；2026-12-20 定案，research R-22）
 
@@ -1134,7 +1132,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
 
-第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第十八輪的區塊展開狀態由 `<details>` 自己保存，不進 store；換一張命盤就回到收合。
+第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第十八輪加 `open_sections`（已展開區塊的集合，鍵為命盤鍵加區塊名，四柱表細項也算一個）：命盤元件在每次重排後會重建，所以存在這裡；送出表單時與其他偏好一起清空，只改設定時保留。
 
 ### 2.30 `AuxiliaryPillars`（胎元、胎息、命宮、身宮；第十六輪，FR-070～FR-073；research R-23）
 
@@ -1182,7 +1180,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 ### 2.33 生肖與星座（第十八輪，FR-079；research R-36）
 
 - `zodiac_branch`：立春界定的年柱地支（子＝0…亥＝11），取自 001 `year_pillar_by_boundary.lichun`；候選命盤取自己那一側。為 null 時原因 `LICHUN_YEAR_UNDETERMINED`。生肖名稱只在前端對照。
-- `sun_signs`：牡羊＝0…雙魚＝11。對命盤的第一個與最後一個真實分鐘各算一次，相同時只列一個，不同時依時間先後列兩個，並在 `undetermined_fields` 列 `/sun_signs`，原因 `ZHONGQI_WITHIN_WINDOW`。
+- `sun_signs`：牡羊＝0…雙魚＝11。對命盤的第一個與最後一個真實分鐘各算一次，相同時只列一個，不同時依時間先後列兩個，並在 `undetermined_fields` 列 `/sun_signs`，原因 `ZHONGQI_WITHIN_WINDOW`，`upstream_code` 依 §2.25。
   - 公式：k ＝ 該節區間中氣的 `longitude_deg` ÷ 30；出生分鐘等於或晚於中氣交接為 k，早於為 (k − 1) mod 12。
 
 ### 2.34 `SeasonalStates`、`MonthCommander`（第十八輪，FR-080、FR-081；research R-33、R-34）
@@ -1208,7 +1206,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | `rule_code` | `MONTH_COMMANDER_XU_LEWU` | |
 
 - 判定：經過秒數 ＝ 出生時刻 − `jie.instant_utc`；取最後一個「累計起始日數 × 86,400 ≤ 經過秒數」的段。滿 30 日後自然留在最後一段。
-- `current` 有兩個時，在 `undetermined_fields` 列 `/month_commander`，原因 `COMMANDER_BOUNDARY_WITHIN_WINDOW`。
+- `current` 有兩個時，在 `undetermined_fields` 列 `/month_commander`，原因 `COMMANDER_BOUNDARY_WITHIN_WINDOW`，`upstream_code` 依 §2.25。
 - 月柱不可判定時，兩者都為 null，原因 `JIE_UNDETERMINED`。
 
 ### 2.35 `XiaoyunYear`（小運，第十八輪，FR-082；research R-35）

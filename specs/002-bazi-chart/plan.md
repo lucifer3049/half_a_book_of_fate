@@ -456,13 +456,13 @@ backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
 
 ## 第十八輪增補（plan v1.4.0，2026-12-25）
 
-**狀態**　待獨立審查與設計定案核准（T252～T255）。基準 commit：`739c4ed`。依據：spec 第十八輪、素材草稿 2.6.0。
+**狀態**　第一次獨立審查為 FAIL（2 P1、6 P2、7 P3），文件與原型已修正，待複審與設計定案核准（T252～T255）。基準 commit：`739c4ed`。依據：spec 第十八輪、素材草稿 2.6.0。
 
 ### 摘要
 
 - **後端**：命盤新增五個欄位（生肖地支、星座、旺相休囚死、司令、小運），柱明細新增自坐。只增不改；全部由既有四柱、方向與 001 的節氣時刻推得。
 - **前端**：最上方加一張摘要卡；四柱表只留四列，其餘區塊改為預設收合；大運區塊列出所選大運的十個流年，童限列出小運。
-- **設定**：不加開關。六項算法是固定設定，記入版本摘要。
+- **設定**：不加開關。六項算法寫成四個固定設定（小運、生肖換年、土旺月份、司令），記入版本摘要；設定總數 17 → 20。
 - **版本**：八字規則 `1.1.0` → `1.2.0`；素材 `2.5.0` → `2.6.0`（核定後）。依賴清單與 001 都不變。
 
 設計決策見 research R-32～R-38；欄位見 data-model §2.33～§2.35；畫面與文案見 [contracts/ui-content.md](./contracts/ui-content.md)。需求總數：84 項 FR、30 項 SC、114 個驗收情境。
@@ -479,6 +479,7 @@ backend/scripts/export_bazi_round15_baseline.py      # 比對前多移除第十�
 frontend/src/components/bazi/{ChartDigest,ChartFold,MonthCommander,LuckYears}.vue  # 新增
 frontend/src/components/bazi/{ChartSections,PillarsTable,DayunTimeline,FiveElementDistribution,BirthSummary,ShenshaList}.vue
 frontend/src/labels/codes.ts  frontend/src/api/schema.gen.ts
+frontend/src/stores/viewPrefs.ts                     # 記住展開的區塊；送出表單時沿用既有的 reset() 清空
 backend/tests/…  frontend/tests/…
 ```
 
@@ -490,7 +491,7 @@ backend/tests/…  frontend/tests/…
 |---|---|---|---|
 | I 規格驅動 | ✅ | ✅ | FR-078～FR-084；原型只作版面參考 |
 | II 確定性、前端不計算 | ✅ | ✅ | 新值都由後端算；前端只選出要顯示的流年 |
-| III 參數化流派 | ✅ | ✅ | 六項是具名固定設定，記入採用設定與摘要；規則升版 |
+| III 參數化流派 | ✅ | ✅ | 六項算法由四個具名固定設定記入採用設定與摘要；規則升版 |
 | IV 證據、不確定性 | ✅ | ✅ | 兩種可能都列出並附原因；頁面說明古書說法不同 |
 | V 測試先行 | ✅ | ✅ | 對照表由素材人工抄寫；時刻取自獨立天文 fixture，前後一分鐘 |
 | VI 倫理紅線 | ✅ | ✅ | 旺相休囚死只稱月份狀態，不連到強弱、健康或壽命；小運不判讀 |
@@ -521,8 +522,8 @@ backend/tests/…  frontend/tests/…
 
 | 風險 | 緩解 |
 |---|---|
-| 旺相休囚死被看成身強身弱 | 說明寫「只看月份，不是吉凶」；內容掃描照舊檢查禁用詞 |
+| 旺相休囚死被看成身強身弱 | 說明寫「只看月份，不看整張命盤」；內容掃描照舊檢查禁用詞 |
 | 舊測試因收合而大量改寫 | 只加展開步驟；斷言不得放寬，逐處記錄並由審查核對 |
-| 收合後使用者漏看限制 | 部分判定、候選與會改變結果的提示仍在最上方；資料等級寫在標題列 |
+| 收合後使用者漏看限制 | 部分判定、候選與會改變結果的提示仍在最上方；資料等級與「有兩種可能」「部分無法判定」寫在標題列 |
 | 既有輸出意外改變 | 第十五輪 534 筆基準比對（SC-029） |
 | 調查樣本不代表所有人 | 畫面只說「現代常見做法」；限制記於 R-32 |

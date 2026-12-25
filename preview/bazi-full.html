@@ -29,7 +29,7 @@
           <div><dt>生肖</dt><dd>龍 <small>以立春換年</small></dd></div>
           <div><dt>星座</dt><dd>金牛座</dd></div>
           <div><dt>目前大運</dt><dd>庚申 <small>2021–2031 年</small></dd></div>
-          <div><dt>今年流年</dt><dd>丙午 <small>2026 年</small></dd></div>
+          <div><dt>今年流年</dt><dd>丙午 <small>2026 年，立春起</small></dd></div>
         </dl>
         <details class="more">
           <summary>這些是什麼？</summary>
@@ -76,7 +76,7 @@
           <label class="check"><input type="checkbox" v-model="showLuck">顯示大運與流年</label>
         </div>
         <div id="pillar-terms" v-show="showMore">
-          <p class="foot">自坐：各柱天干對同柱地支的十二長生。名稱是古書用語，和健康、吉凶無關。</p>
+          <p class="foot">自坐：各柱天干對同柱地支的十二長生。名稱是古書用語，只供對照。</p>
           <p class="foot">神煞：傳統象徵說法，僅供文化參考。</p>
           <p class="foot">神煞自坐（不算命中）：華蓋（年柱、日柱）</p>
         </div>
@@ -140,7 +140,7 @@
           <li v-for="x in elements"><b class="tag" :class="'e'+x.e">{{x.el}}</b><span class="track" aria-hidden="true"><span class="fill" :class="'e'+x.e" :style="{width:x.pct+'%'}"></span></span><span class="num">{{x.score}}（{{x.pct.toFixed(1)}}%）</span></li>
         </ul>
         <p class="seasonal">辰月：土旺、金相、火休、木囚、水死</p>
-        <p class="foot">古書用這五個字排出五行在出生月份的次序，只看月份，不是吉凶。辰、未、戌、丑月整月算土旺，是現代常見做法。</p>
+        <p class="foot">古書用這五個字排出五行在出生月份的次序，只看月份，不看整張命盤。辰、未、戌、丑月整月算土旺，是現代常見做法。</p>
       </details>
 
       <details class="panel fold" id="command">

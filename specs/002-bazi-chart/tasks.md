@@ -2654,9 +2654,10 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 準備
 
-- [ ] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 22 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{errors,settings}.py`、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts` 與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
+- [ ] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 20 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{content,errors,settings}.py`、`backend/tests/integration/test_bazi_ui_fixtures_drift.py`（`EXPECTED_SCENARIOS` 與兩份新 fixture 的手寫案例）、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts`、`DayunTimeline.spec.ts`（斷言不含「小運」）與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
 - [ ] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
   - 工具不得 import `hbof`；固定種子；兩個性別、順逆行、跨癸亥與甲子都要有；排除晚子時；選例規則在比對前寫定，剔除數寫入 provenance。
+  - 另以 `build_bazi_auxiliary_shouxing.py` 比照 1996 年的做法，加上 1988 年穀雨的交接時刻與 provenance（案例 Q7 用；`solar_terms.csv` 沒有這一筆）。
   - 〔SC-027；R-35〕
 
 ### 測試（先寫，確認 Red）⚠️
@@ -2675,10 +2676,13 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - 12 個月的每一段司令界線（節時刻加整日數）；界線到下一個「節」之間已滿 30 日至少 3 例。
   - 素材案例 Q1～Q8，字面量；T257 的 ≥200 組小運 100% 一致。
   - 〔SC-027、SC-028；US10 #1～#4〕
-- [ ] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
+- [ ] T261 [P] [US10] 撰寫 `backend/tests/unit/bazi/test_content_partial.py`：等級 B、C、D、日期不唯一與候選命盤，逐格對照 spec Edge Cases 的表；兩個可能時的原因、`upstream_code`（等級 B 與 C、D 不同）與次序；新項目附加在 `undetermined_fields` 最後，既有項目與次序不變。〔FR-084；US10 #5～#8；SC-007〕
 - [ ] T262 [P] [US10] 擴充 `backend/tests/unit/bazi/test_boundary_flag_extensions.py`：詞彙 46 項與次序；E1～E21 依 data-model §2.26.9 的新項數；以字面量寫出。〔FR-005〕
-- [ ] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與五項固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
-- [ ] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 22 項，六項的其他值（含 `not_shown`）回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位，掃描規則不得放寬。〔FR-040～FR-048〕
+- [ ] T263 [P] [US10] 更新 `backend/scripts/export_bazi_round15_baseline.py` 的正規化：移除第十八輪的欄位、清單項目與三項新固定設定，並把 `xiaoyun` 還原為 `not_shown`。擴充 `backend/tests/integration/test_bazi_round15_baseline.py`：534 組雜湊相同；另以植入錯誤確認會失敗。⛔ 不得重產基準檔。〔SC-029；FR-084〕
+- [ ] T264 [P] [US10] 契約與中繼資料測試（檔案依 T256）：新 schema 與 `contracts/openapi.json` 相同；`1.2.0`、`2.6.0`；設定 20 項，`xiaoyun`（含 `not_shown`）與三項新固定設定的其他值回 `BAZI_UNKNOWN_RULE_SETTING`；禁止欄位掃描涵蓋新欄位。掃描規則只允許下列調整，其餘不得放寬，每一項都加植入錯誤，證明同一個字出現在別處仍會失敗：
+  - `seasonal_states/states` 只放行 `wang`；`own_growth_stage` 只放行 `shuai`。
+  - 規則代碼只加 `SEASONAL_STATES_MONTH_BRANCH`、`MONTH_COMMANDER_XU_LEWU` 兩個完整名稱。
+  - 〔FR-040～FR-048〕
 - [ ] T265 確認 Red：執行 T258～T264，記錄失敗數與原因。T263 的既有欄位比對在實作前應為綠，記為回歸而非 Red。
 
 ### 實作
@@ -2695,13 +2699,13 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 **Goal**: 第一眼只有摘要卡與四柱，其餘自己點開。
 **Independent Test**: T271～T274 全綠。
 
-- [ ] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`；`labels/codes.ts` 加新名稱。
-- [ ] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
-- [ ] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語。〔FR-080～FR-083；US10 #1、#7、#11〕
-- [ ] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
+- [ ] T270 執行 `corepack pnpm run gen:api`，更新 `frontend/src/api/schema.gen.ts`。
+- [ ] T271 [P] [US10] 先寫 `frontend/tests/component/ChartDigest.spec.ts`：恰五項（年份不在清單時三項）與順序；無法判定、兩個星座、童限、歸屬未定、年份不在範圍；只顯示一個生肖並寫「以立春換年」；年界改為農曆時生肖不變。〔FR-078、FR-079；US10 #3、#6、#8〕
+- [ ] T272 [P] [US10] 先寫元件測試：`MonthCommander.spec.ts`、`LuckYears.spec.ts`，並擴充 `PillarsTable.spec.ts`、`FiveElementDistribution.spec.ts`、`DayunTimeline.spec.ts`、`LiunianViewer.spec.ts`、`labels.spec.ts`。涵蓋 ui-content §3～§7 的每一句固定文字、恰十列、童限與小運欄、小運無法判定、自坐與「神煞自坐」用語；1988-01-10 出生選童限時預選 1988 年，1987 年仍可選；沒有第十一年時不寫該句；司令不到一天寫「不滿 1 天」。〔FR-080～FR-083；US10 #1、#7、#11〕
+- [ ] T273 [P] [US10] 先寫 `ChartView.spec.ts` 的次序與收合：ui-content §1 每一列的次序與初始狀態；全部展開與收起；部分判定、候選與會改變結果的提示不在任何 `<details>` 內；候選兩張的 id 不重複；標題列的「有兩種可能」與「部分無法判定」只在該區塊有未定內容時出現；大運與流年只在大運無法判定、目前大運歸屬未定時出現，只知時辰的一般命盤不出現；只改設定時維持開合，重新送出表單後全部收合；共用的進階資料不受「全部展開」影響。更新 `frontend/tests/requirements-map.ts`。〔FR-074；SC-015；US10 #8、#10〕
 - [ ] T274 [P] [US10] 先寫 E2E（`frontend/tests/e2e/`）：US10 #5～#8、#10、#11；選大運、點流年、全部展開都不發新請求；無障礙、內容掃描、360 與 1280 px 各在收合與全部展開兩種狀態執行。〔SC-016～SC-020、SC-030〕
 - [ ] T275 確認 Red 並記錄。既有測試因收合而需要的展開步驟在這裡一併加入；斷言不得放寬，逐處記錄。
-- [ ] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
+- [ ] T276 [US10] 新增 `ChartDigest.vue`、`ChartFold.vue`、`MonthCommander.vue`、`LuckYears.vue`，修改 `ChartSections.vue`、`PillarsTable.vue`、`DayunTimeline.vue`、`FiveElementDistribution.vue`、`BirthSummary.vue`、`ShenshaList.vue`；`stores/viewPrefs.ts` 加展開狀態，`labels/codes.ts` 加新名稱。沿用既有樣式；不加依賴。〔FR-074、FR-078～FR-083〕
 - [ ] T277 前端 Green：`typecheck`、`lint`、`format:check`、`build`、元件測試與 E2E 皆 exit 0；`gen:api` 重跑無差異。
 
 ## Phase 21：驗證與合併關卡（第十八輪）
@@ -2741,4 +2745,5 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## 第十八輪紀錄（實作時填寫；不得捏造）
 
-- 尚未開始。
+- 實作尚未開始。
+- T252 第一次審查（`reviews/20261225-round18-spec-review.md`）結論為 FAIL：2 項 P1、6 項 P2、7 項 P3。15 項都已修改文件或原型，待同一角色複審（T253）。

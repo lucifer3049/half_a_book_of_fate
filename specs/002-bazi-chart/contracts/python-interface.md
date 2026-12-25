@@ -60,7 +60,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
     def rule_version(self) -> str: ...                    # "1.1.0"（第十六輪前為 "1.0.0"）
-    def default_settings(self) -> BaziRuleSettings: ...  # 完整 22 項預設（第十六輪前 15 項、第十八輪前 17 項）
+    def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
 ### 3.1 `BaziChartInput`
@@ -120,7 +120,7 @@ class BaziChartResult:
    - **分鐘法（`minute`）**：對非負秒差取四捨五入至整分鐘（half-up，即 `(seconds_diff + 30) // 60`），記錄於 `QiyunDetail.minutes_diff`（`IntRange`），再行折算。
    - **時辰法（`shichen`）**：直接以 `seconds_diff // 7200` 計算完整時辰整商（不先對分鐘四捨五入）；`QiyunDetail.minutes_diff`（`IntRange`）記錄對應完整分鐘數（completed minutes，即 `seconds_diff // 60`）。
    - **交運起點與年齡區間**：起運差按絕對 UTC 時刻計算；交運時刻推算以 `MomentInstant.clock_local`（naive 當地鐘面讀數，見 §7.3）為起點做曆法加法後捨去分鐘。童限列與第 1–10 步大運均由後端完整輸出實歲起訖區間，整歲簡法開啟且不唯一時亦由後端回傳區間（欄位見 `data-model.md` §2.21–§2.22 與 `openapi.json`）。
-5. **設定**：結果的 `meta.settings_applied` 恆為完整 22 項（第十六輪前 15 項、第十八輪前 17 項）；不作用的設定照常記錄（FR-040、FR-041）。
+5. **設定**：結果的 `meta.settings_applied` 恆為完整 20 項（第十六輪前 15 項、第十八輪前 17 項）；不作用的設定照常記錄（FR-040、FR-041）。
 6. **不可判定**：依賴不可判定欄位的值為 `None`，並列入 `undetermined_fields`；不猜測、不以預設值代替（FR-037–FR-039）。
 7. **範圍禁區**：結果型別沒有旺衰、用神、喜忌、成敗、清濁、吉凶或解讀文字欄位；新增此類欄位 `MUST` 先修改 spec（FR-045–FR-048）。
 8. **執行緒安全**：`BaziService` 無可變狀態，可在多執行緒共用（HTTP 端點為 sync def，在 threadpool 執行）。
@@ -232,5 +232,5 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 
 - 只增加型別與欄位，方法簽章不變。`BAZI_RULE_VERSION` 升為 `1.2.0`，`BAZI_MATERIAL_VERSION` 升為 `2.6.0`。
 - `BaziChart` 增加 `zodiac_branch`、`sun_signs`、`seasonal_states`、`month_commander`、`xiaoyun`；`PillarDetail` 增加 `own_growth_stage`。無法判定的欄位為 `None`，並列入 `undetermined_fields`。
-- `BaziRuleSettings` 增加五項固定設定。**不相容之處**：`xiaoyun` 的唯一允許值由 `not_shown` 改為 `after_hour_pillar`；送出 `not_shown` 回 `BAZI_UNKNOWN_RULE_SETTING`。沒有送這一項的呼叫者不受影響。
+- `BaziRuleSettings` 增加三項固定設定。**不相容之處**：`xiaoyun` 的唯一允許值由 `not_shown` 改為 `after_hour_pillar`；送出 `not_shown` 回 `BAZI_UNKNOWN_RULE_SETTING`。沒有送這一項的呼叫者不受影響。
 - 沒有新的 001 呼叫，也沒有新的錯誤碼。001 的公開介面與規則版本不變。
