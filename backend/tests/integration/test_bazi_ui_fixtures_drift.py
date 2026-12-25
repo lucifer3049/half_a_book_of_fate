@@ -1,4 +1,4 @@
-"""T109, T145, T159: the committed UI fixtures never drift from the backend.
+"""T109, T145, T159, T206: the committed UI fixtures never drift from the backend.
 
 Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6; US7 #2, #4, #9.
 
@@ -11,6 +11,11 @@ Traceability: FR-052; SC-015; R-18; US5 #1–#3, #6; US7 #2, #4, #9.
   and #6 for the inputs without an exact birth time).
 - The committed fixtures of those US5 inputs are checked again against the literal
   case: one chart or two candidates, pillars, partial basis and null sections.
+- The eight T206 inputs (round 16) carry a longitude, so their literal cases are
+  `ROUND_16_CASES` below. Four pillars by hand: 1988 is 戊辰, 1990 庚午, 1979 己未, 1996
+  丙子, 2002 壬午; the month stem follows the year stem (五虎遁), the hour stem the
+  day stem (五鼠遁); days are counted from 1990-05-15 庚辰 (material §18.1). P1 and the
+  auxiliary pillars around 穀雨 1996 are copied from material §19.0.
 - The committed US7 fixtures show what each one is for: both year pillars and the
   year-boundary flag, the book hidden stem order, the Diwang Yangren hit.
 - The 17 hand-written error responses in `frontend/tests/fixtures/errors/` (the 16
@@ -32,7 +37,7 @@ import re
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Final, cast
+from typing import Any, Final, NamedTuple, cast
 
 import pytest
 
@@ -97,6 +102,56 @@ EXPECTED_SCENARIOS: Final = {
     "spec-us7-9-lunar-new-year": "bazi-us7-9-lunar-new-year.json",
     "spec-us7-4": "bazi-us7-4-hidden-stem-book.json",
     "spec-us7-2-diwang": "bazi-us7-2-yangren-diwang.json",
+    "material-19.0-p1": "bazi-us8-1-auxiliary-p1.json",
+    "spec-us9-3-hour": "bazi-us9-3-true-solar-hour.json",
+    "spec-us9-3-midnight": "bazi-us9-3-true-solar-midnight.json",
+    "spec-us9-3-day": "bazi-us9-3-true-solar-day.json",
+    "spec-us9-3-summer-time": "bazi-us9-3-true-solar-summer-time.json",
+    "spec-us8-2-near-zhongqi": "bazi-us8-2-near-zhongqi.json",
+    "spec-us8-4-zhongqi-in-window": "bazi-us8-4-zhongqi-in-window.json",
+    "fr-058-absent-ten-gods": "bazi-fr058-absent-ten-gods.json",
+}
+
+
+class Round16Case(NamedTuple):
+    birth_date: str
+    time: dict[str, Any]
+    expected_pillars: tuple[str, str, str, str]
+
+
+def _minute(hour: int, minute: int) -> dict[str, Any]:
+    return {"precision": "minute", "hour": hour, "minute": minute}
+
+
+# Synthetic births of a man in Taichung (T206).
+TAICHUNG_LONGITUDE: Final = 120.68
+ROUND_16_CASES: Final = {
+    "material-19.0-p1": Round16Case(
+        "1988-04-25", _minute(6, 30), ("戊辰", "丙辰", "庚戌", "己卯")
+    ),
+    "spec-us9-3-hour": Round16Case(
+        "1988-04-25", _minute(6, 58), ("戊辰", "丙辰", "庚戌", "己卯")
+    ),
+    "spec-us9-3-midnight": Round16Case(
+        "1990-02-11", _minute(0, 5), ("庚午", "戊寅", "丁未", "庚子")
+    ),
+    "spec-us9-3-day": Round16Case(
+        "1990-11-03", _minute(22, 50), ("庚午", "丙戌", "壬申", "辛亥")
+    ),
+    "spec-us9-3-summer-time": Round16Case(
+        "1979-09-20", _minute(7, 56), ("己未", "癸酉", "庚寅", "己卯")
+    ),
+    "spec-us8-2-near-zhongqi": Round16Case(
+        "1996-04-20", _minute(3, 5), ("丙子", "壬辰", "丁亥", "壬寅")
+    ),
+    "spec-us8-4-zhongqi-in-window": Round16Case(
+        "1996-04-20",
+        {"precision": "shichen", "branch": 2},
+        ("丙子", "壬辰", "丁亥", "壬寅"),
+    ),
+    "fr-058-absent-ten-gods": Round16Case(
+        "2002-03-22", _minute(15, 30), ("壬午", "癸卯", "己丑", "壬申")
+    ),
 }
 GENDER_BY_LITERAL: Final = {"男": "male", "女": "female"}
 STEMS: Final = "甲乙丙丁戊己庚辛壬癸"
@@ -161,7 +216,9 @@ def _time_input(case: BaziUiIncompleteCase) -> dict[str, Any]:
     }
 
 
-@pytest.mark.parametrize("case_id", sorted(EXPECTED_SCENARIOS))
+@pytest.mark.parametrize(
+    "case_id", sorted(set(EXPECTED_SCENARIOS) - set(ROUND_16_CASES))
+)
 def test_export_inputs_are_material_or_synthetic_cases(
     exporter: ModuleType, case_id: str
 ) -> None:
@@ -195,6 +252,24 @@ def test_export_inputs_are_material_or_synthetic_cases(
     }, "export inputs carry only the literal case fields (no longitude, no extras)"
 
 
+@pytest.mark.parametrize("case_id", sorted(ROUND_16_CASES))
+def test_round_16_export_inputs_are_the_literal_cases(
+    exporter: ModuleType, case_id: str
+) -> None:
+    scenarios = [s for s in exporter.SCENARIOS if s.case_id == case_id]
+    assert len(scenarios) == 1, f"export scenario for {case_id}"
+    case = ROUND_16_CASES[case_id]
+    body: dict[str, Any] = dict(scenarios[0].body)
+    assert _birth_date(body) == case.birth_date
+    del body["calendar"], body["gregorian_date"]
+    assert body == {
+        "time": case.time,
+        "timezone": "Asia/Taipei",
+        "longitude": TAICHUNG_LONGITUDE,
+        "gender": "male",
+    }
+
+
 @pytest.mark.parametrize("name", sorted(EXPECTED_SCENARIOS.values()))
 def test_committed_chart_fixture_format(name: str) -> None:
     path = FIXTURE_DIR / name
@@ -211,6 +286,7 @@ def test_committed_chart_fixture_format(name: str) -> None:
         "chart",
         "candidates",
         "window_end_utc_offset",
+        "true_solar_time_comparison",
     }
 
 
@@ -314,6 +390,104 @@ def test_diwang_fixture_hits_yangren_at_yin() -> None:
     assert [(h["position"], h["target"]["branches"], h["rule_code"]) for h in hits] == [
         ("month", [BRANCHES.index("寅")], "SHENSHA_YANGREN_DIWANG")
     ]
+
+
+# --- Round 16 fixtures: the committed document shows what each case is for -----------
+
+
+def _round_16_fixture(case_id: str) -> dict[str, Any]:
+    path = FIXTURE_DIR / EXPECTED_SCENARIOS[case_id]
+    assert path.is_file(), f"missing fixture {path.name}: {REEXPORT_HINT}"
+    document: dict[str, Any] = json.loads(path.read_bytes())
+    return document
+
+
+def _auxiliary_label(pillar: dict[str, Any]) -> str:
+    return STEMS[pillar["ganzhi"]["stem"]] + BRANCHES[pillar["ganzhi"]["branch"]]
+
+
+def _palace_labels(palaces: dict[str, Any]) -> tuple[str, str, str]:
+    """命宮, 身宮 今法, 身宮 古法."""
+    shen_gong = palaces["shen_gong"]
+    return (
+        _auxiliary_label(palaces["ming_gong"]),
+        _auxiliary_label(shen_gong["modern"]),
+        _auxiliary_label(shen_gong["classical"]),
+    )
+
+
+@pytest.mark.parametrize("case_id", sorted(ROUND_16_CASES))
+def test_round_16_fixture_has_the_literal_pillars(case_id: str) -> None:
+    chart = _round_16_fixture(case_id)["chart"]
+    assert _pillar_labels(chart) == ROUND_16_CASES[case_id].expected_pillars
+
+
+def test_p1_fixture_has_the_material_auxiliary_pillars() -> None:
+    auxiliary = _round_16_fixture("material-19.0-p1")["chart"]["auxiliary_pillars"]
+    assert _auxiliary_label(auxiliary["tai_yuan"]) == "丁未"
+    assert _auxiliary_label(auxiliary["tai_xi"]) == "乙卯"
+    assert _palace_labels(auxiliary["palaces"]) == ("辛酉", "辛酉", "乙卯")
+
+
+@pytest.mark.parametrize(
+    ("case_id", "uncorrected", "corrected", "changed", "is_dst"),
+    [
+        ("spec-us9-3-hour", "mao", "chen", ["hour"], False),
+        ("spec-us9-3-midnight", "early_zi", "late_zi", [], False),
+        ("spec-us9-3-day", "hai", "late_zi", ["day", "hour"], False),
+        ("spec-us9-3-summer-time", "mao", "chen", ["hour"], True),
+    ],
+)
+def test_true_solar_fixtures_name_both_shichen_and_the_pillars(
+    case_id: str, uncorrected: str, corrected: str, changed: list[str], is_dst: bool
+) -> None:
+    """US9 #3; the shichen are worked out in `test_bazi_true_solar_comparison.py`."""
+    document = _round_16_fixture(case_id)
+    comparison = document["true_solar_time_comparison"]
+    assert comparison["uncorrected"]["code"] == uncorrected
+    assert comparison["corrected"]["code"] == corrected
+    assert document["calendar"]["moment"]["is_dst"] is is_dst
+    fields = next(
+        extension["bazi_affected_fields"]
+        for extension in document["chart"]["boundary_flag_extensions"]
+        if extension["code"] == "TRUE_SOLAR_TIME_SENSITIVE"
+    )
+    pillars = ("year", "month", "day", "hour")
+    assert [name for name in pillars if f"/pillars/{name}" in fields] == changed
+
+
+def test_near_zhongqi_fixture_is_minutes_before_guyu() -> None:
+    chart = _round_16_fixture("spec-us8-2-near-zhongqi")["chart"]
+    palaces = chart["auxiliary_pillars"]["palaces"]
+    assert palaces["basis"]["is_near_zhongqi"] is True
+    assert palaces["basis"]["is_after_zhongqi"] is False
+    assert _palace_labels(palaces) == ("己亥", "乙未", "癸巳")
+
+
+def test_zhongqi_in_window_fixture_lists_both_palaces() -> None:
+    chart = _round_16_fixture("spec-us8-4-zhongqi-in-window")["chart"]
+    auxiliary = chart["auxiliary_pillars"]
+    assert auxiliary["palaces"] is None
+    candidates = auxiliary["palace_candidates"]
+    assert _palace_labels(candidates["before_transition"]) == ("己亥", "乙未", "癸巳")
+    assert _palace_labels(candidates["after_transition"]) == ("戊戌", "丙申", "壬辰")
+    reasons = {
+        field["reason"]
+        for field in chart["undetermined_fields"]
+        if field["path"] == "/auxiliary_pillars/palaces"
+    }
+    assert reasons == {"ZHONGQI_WITHIN_WINDOW"}
+
+
+def test_absent_ten_gods_fixture_has_exactly_two_without_any_count() -> None:
+    """No 甲 or 丙 in 壬午 癸卯 己丑 壬申: 己 has neither 正官 nor 正印."""
+    chart = _round_16_fixture("fr-058-absent-ten-gods")["chart"]
+    absent = [
+        item["ten_god"]
+        for item in chart["ten_god_counts"]["items"]
+        if item["weighted"] == 0 and item["count"] == 0
+    ]
+    assert sorted(absent) == ["zhengguan", "zhengyin"]
 
 
 # --- Hand-written error responses ---------------------------------------------------

@@ -41,6 +41,7 @@ CHART_KEYS = frozenset(
         "chart",
         "candidates",
         "window_end_utc_offset",
+        "true_solar_time_comparison",
     }
 )
 CANARY_TZ = "Mars/Canary_9a8b"
@@ -176,7 +177,7 @@ def test_bazi_unknown_rule_setting_unknown_key_and_fixed_value(
         forbidden_substrings=(CANARY_KEY, "1990-05-15", "Asia/Taipei"),
     )
     assert err_unknown["details"]["field"] == "<unknown>"
-    assert len(err_unknown["details"]["allowed_values"]) == 15
+    assert len(err_unknown["details"]["allowed_values"]) == 17
 
     fixed = client.post(CHART_PATH, json=_body(bazi_settings={"xiaoyun": "show"}))
     err_fixed = _assert_contract_error(

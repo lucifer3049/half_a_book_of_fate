@@ -1,5 +1,5 @@
 """T075 FR-030–032, US3 #4/#17, R-07/08, OD-05.
-ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.4.6 §15.2. Synthetic naive clock readings.
+ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.5.0 §15.2. Synthetic naive clock readings.
 """
 
 from datetime import UTC, date, datetime

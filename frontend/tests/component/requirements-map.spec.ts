@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { REQUIREMENTS_MAP } from '../requirements-map';
 
-// spec SC-015 原文列舉的項目（依原文順序）。
+// spec SC-015 原文列舉的項目（依原文順序），後四項是第十六輪的新區塊（tasks T213）。
 const SC015_ITEMS = [
   '表單',
   '四柱表',
@@ -19,7 +19,7 @@ const SC015_ITEMS = [
   '關係',
   '神煞與自坐旗標',
   '格局與候選',
-  '大運 8／10 切換',
+  '大運 10 步與選擇',
   '流年檢視',
   '部分命盤',
   '候選命盤',
@@ -28,6 +28,10 @@ const SC015_ITEMS = [
   '兩種年界說明與採用年柱',
   '傳統文化提示',
   '17 個錯誤碼的錯誤顯示',
+  '輔助干支',
+  '出生地',
+  '真太陽時對照',
+  '進階資料',
 ] as const;
 
 const EXISTING_TESTS = new Set(

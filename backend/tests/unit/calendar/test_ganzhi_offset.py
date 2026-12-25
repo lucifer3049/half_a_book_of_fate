@@ -8,8 +8,8 @@ Feature 002 FR-033; research R-02; Feature 002 contracts/python-interface.md §7
 may lie outside 1900–2100 (大運 and 流年 past 2100).
 
 Every expected value comes from the literal 60 甲子 sequence below, copied verbatim
-from `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` (version 2.4.6) §5.1「六十甲子」
-(the tasks text says §5.2; in material 2.4.6 the sequence is in §5.1 and §5.2 is
+from `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` (version 2.5.0) §5.1「六十甲子」
+(the tasks text says §5.2; in material 2.5.0 the sequence is in §5.1 and §5.2 is
 納音). Labels become stem / branch / index numbers through the literal tables only,
 never through `ganzhi_of` or `GanZhi.from_index`.
 """
@@ -27,7 +27,7 @@ from hbof.calendar.domain import sexagenary
 STEMS: Final = "甲乙丙丁戊己庚辛壬癸"
 BRANCHES: Final = "子丑寅卯辰巳午未申酉戌亥"
 
-#: ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.4.6 §5.1, copied verbatim (甲子 = 0 … 癸亥 = 59)
+#: ba-zi-kai-fa-zi-liao-gui-ge-shu.md 2.5.0 §5.1, copied verbatim (甲子 = 0 … 癸亥 = 59)
 #: — the material's own 、-separated list.
 SIXTY: Final = (
     "甲子、乙丑、丙寅、丁卯、戊辰、己巳、庚午、辛未、壬申、癸酉、"

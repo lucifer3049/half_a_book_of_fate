@@ -1,7 +1,7 @@
 """T088（FR-026；SC-013；US6 #4、#5；Edge Cases「雜氣月」）.
 
 預期值全部從 `specs/002-bazi-chart/spec.md`（FR-025 #4、FR-026、US6 #4、#5）與素材
-`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6（§4.1、§14.1、§14.2）逐案手工展開
+`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0（§4.1、§14.1、§14.2）逐案手工展開
 為字面量，不由被測程式或查表公式推算。
 
 天干甲=0…癸=9，地支子=0…亥=11（data-model §0）。

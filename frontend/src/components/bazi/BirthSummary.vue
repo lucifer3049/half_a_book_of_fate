@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 出生資料摘要（tasks T129、T149；FR-055、FR-058、FR-060、FR-067）。
+ * 基本資料（tasks T129、T149、T219；FR-055、FR-058、FR-060、FR-067、FR-073、FR-074）。
  * 僅呈現後端回應的曆法層結果與造別，不做任何曆法或命盤推算。可能時段依後端給的偏移
- * 改寫成出生地時間；無法判定的欄位寫明原因。
+ * 改寫成出生地時間；時刻寫到分，偏移只在國曆時刻下方寫一次；無法判定的欄位寫明原因。沒有開啟
+ * 校正時不提太陽時間。`facts` 插槽接在同一組項目之後，預設插槽接在下方，放依命盤而異的內容。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -20,6 +21,7 @@ import {
   endOfCivilDay,
   ganzhiName,
   instantAtOffset,
+  localDateTime,
 } from '../../labels';
 
 export interface BirthSummaryProps {
@@ -30,11 +32,6 @@ export interface BirthSummaryProps {
 }
 
 const props = defineProps<BirthSummaryProps>();
-
-/** 後端 ISO 時刻只把 `T` 換成空格以便閱讀，值不變、不做時區或日期運算。 */
-function readableIso(value: string): string {
-  return value.replace('T', ' ');
-}
 
 /**
  * 曆法層沒有值的欄位附上原因：第一筆影響它的限制，沒有就不寫。`LATE_ZI_ADVANCE_POSSIBLE`
@@ -65,7 +62,7 @@ const gregorianWindow = computed(() => {
 
 const gregorianDisplay = computed(() => {
   const { moment, judgment_date: judgmentDate } = props.calendar;
-  return moment.clock_local ? readableIso(moment.clock_local) : (judgmentDate ?? '無法判定');
+  return moment.clock_local ? localDateTime(moment.clock_local) : (judgmentDate ?? '無法判定');
 });
 
 const dateDifferenceNote = computed(() => {
@@ -119,7 +116,7 @@ const solarTermDisplay = computed(() => {
 const trueSolarTimeDisplay = computed(() => {
   const tst = props.calendar.true_solar_time;
   if (tst.applied && tst.corrected_local) {
-    const parts = [tst.corrected_local];
+    const parts = [localDateTime(tst.corrected_local)];
     if (tst.total_correction_minutes !== null) {
       parts.push(`總校正 ${tst.total_correction_minutes} 分`);
     }
@@ -139,7 +136,7 @@ const trueSolarTimeDisplay = computed(() => {
 <template>
   <section class="panel birth-summary" aria-labelledby="birth-summary-title">
     <div class="panel-head">
-      <h2 id="birth-summary-title">出生資料摘要</h2>
+      <h2 id="birth-summary-title">基本資料</h2>
       <span>
         {{ INPUT_CALENDAR_LABELS[calendar.input_calendar] }}・{{
           DATA_QUALITY_GRADE_LABELS[calendar.data_quality_grade]
@@ -155,7 +152,7 @@ const trueSolarTimeDisplay = computed(() => {
             <span class="fact-instant">{{ gregorianWindow.start }} ～</span>
             {{ ' ' }}<span class="fact-instant">{{ gregorianWindow.end }}</span>
           </template>
-          <template v-else>{{ gregorianDisplay }}</template>
+          <span v-else class="fact-instant">{{ gregorianDisplay }}</span>
           <span class="fact-sub">
             UTC{{ calendar.moment.utc_offset
             }}{{
@@ -194,7 +191,7 @@ const trueSolarTimeDisplay = computed(() => {
         </dd>
       </div>
 
-      <div>
+      <div v-if="calendar.settings_applied.true_solar_time === 'on'">
         <dt>真太陽時</dt>
         <dd>{{ trueSolarTimeDisplay }}</dd>
       </div>
@@ -203,7 +200,9 @@ const trueSolarTimeDisplay = computed(() => {
         <dt>造別</dt>
         <dd>{{ GENDER_LABELS[gender] }}</dd>
       </div>
+      <slot name="facts" />
     </dl>
+    <slot />
   </section>
 </template>
 

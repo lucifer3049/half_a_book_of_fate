@@ -139,8 +139,66 @@ def test_demo_chart_is_200_and_matches_the_contract(
     assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
-    assert body["meta"]["material_version"] == "2.4.6"
+    assert body["meta"]["material_version"] == "2.5.0"
     assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
+
+
+def test_auxiliary_pillars_match_the_contract(
+    client: TestClient, response_validator: Validator
+) -> None:
+    """FR-070, FR-071; material §19.0 P1 (1988-04-25 06:30, after 穀雨)."""
+    moment = {
+        **DEMO_MOMENT,
+        "gregorian_date": {"year": 1988, "month": 4, "day": 25},
+        "time": {"precision": "minute", "hour": 6, "minute": 30},
+    }
+    response = client.post(CHART_PATH, json=_bazi_body(moment))
+    assert response.status_code == 200, response.text
+    response_validator(BaziChartResponse, response.content)
+    body = response.json()
+    # New fields come last (FR-072).
+    assert list(body)[-1] == "true_solar_time_comparison"
+    assert body["true_solar_time_comparison"] is None
+    auxiliary = body["chart"]["auxiliary_pillars"]
+    assert auxiliary["tai_yuan"] == {
+        "ganzhi": {"stem": 3, "branch": 7, "index": 43},  # 丁未
+        "nayin": {"code": "tian_he_shui", "element": 4},
+        "rule_code": "TAI_YUAN_MONTH_STEM1_BRANCH3",
+    }
+    assert auxiliary["tai_xi"] == {
+        "ganzhi": {"stem": 1, "branch": 3, "index": 51},  # 乙卯
+        "nayin": {"code": "da_xi_shui", "element": 4},
+        "rule_code": "TAI_XI_DAY_COMBINATION",
+    }
+    assert auxiliary["palace_candidates"] is None
+    palaces = auxiliary["palaces"]
+    xin_you = {
+        "ganzhi": {"stem": 7, "branch": 9, "index": 57},
+        "nayin": {"code": "shi_liu_mu", "element": 0},
+    }
+    assert palaces["ming_gong"] == {**xin_you, "rule_code": "MING_GONG_ZHONGQI"}
+    assert palaces["shen_gong"] == {
+        "modern": {**xin_you, "rule_code": "SHEN_GONG_MODERN_ZHONGQI"},
+        "classical": {
+            "ganzhi": {"stem": 1, "branch": 3, "index": 51},
+            "nayin": {"code": "da_xi_shui", "element": 4},
+            "rule_code": "SHEN_GONG_CLASSICAL_OPPOSITE",
+        },
+    }
+    basis = palaces["basis"]
+    distance = basis.pop("zhongqi_distance_minutes")
+    assert distance > 4 * 24 * 60  # 穀雨 is on 20 April
+    assert basis.pop("zhongqi")["code"] == "guyu"
+    assert basis == {
+        "palace_month_branch": 5,
+        "is_after_zhongqi": True,
+        "is_near_zhongqi": False,
+        "year_stem": 4,
+        "hour_branch": 3,
+    }
+    applied = body["meta"]["settings_applied"]
+    assert applied["palace_month_change"] == "zhongqi"
+    assert applied["tai_yuan_method"] == "month_pillar"
 
 
 @pytest.mark.parametrize(

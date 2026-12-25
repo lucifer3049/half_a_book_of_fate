@@ -1,15 +1,14 @@
 <script setup lang="ts">
 /**
- * 十神計數（tasks T129、T149；FR-055、FR-058、FR-060、FR-067）。
- * 依後端回傳順序分欄顯示加權與不加權次數及透藏狀態，不做前端重算；無法判定時寫明原因。
+ * 十神計數（tasks T129、T149、T219；FR-055、FR-058、FR-060、FR-067、FR-074）。
+ * 依後端回傳順序分欄顯示加權與不加權次數，不做前端重算；無法判定時寫明原因。透藏狀態另在進階
+ * 資料的 `TenGodStatusTable`。
  */
 import type { components } from '../../api/schema.gen';
-import { PILLAR_POSITION_LABELS, TEN_GOD_LABELS } from '../../labels';
+import { TEN_GOD_LABELS } from '../../labels';
 import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
 import Undetermined from './Undetermined.vue';
-
-type TenGodStatus = components['schemas']['TenGodStatus'];
 
 export interface TenGodCountsProps {
   tenGodCounts: components['schemas']['TenGodCounts'] | null;
@@ -22,23 +21,6 @@ withDefaults(defineProps<TenGodCountsProps>(), {
   undeterminedFields: () => [],
 });
 const scope = useChartScope();
-
-function statusSummary(item: TenGodStatus): string {
-  const parts: string[] = [];
-  if (item.is_transparent && item.transparent_positions.length > 0) {
-    const positions = item.transparent_positions
-      .map((pos) => PILLAR_POSITION_LABELS[pos])
-      .join('、');
-    parts.push(`透干（${positions}）`);
-  }
-  if (item.is_floating) {
-    parts.push('虛浮');
-  }
-  if (item.is_hidden_only) {
-    parts.push('藏而不透');
-  }
-  return parts.length > 0 ? parts.join('・') : '—';
-}
 </script>
 
 <template>
@@ -65,15 +47,15 @@ function statusSummary(item: TenGodStatus): string {
               <th scope="col">十神</th>
               <th scope="col">加權</th>
               <th scope="col">次數</th>
-              <th scope="col">狀態</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in tenGodCounts.items" :key="item.ten_god">
               <th scope="row">{{ TEN_GOD_LABELS[item.ten_god] }}</th>
               <td class="num">{{ item.weighted.toFixed(1) }}</td>
-              <td class="num">{{ item.count }}</td>
-              <td>{{ statusSummary(item) }}</td>
+              <td class="num">
+                {{ item.count }}<span v-if="item.count === 0" class="absent">沒有出現</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -125,5 +107,11 @@ function statusSummary(item: TenGodStatus): string {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.absent {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
 }
 </style>

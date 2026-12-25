@@ -2,8 +2,8 @@
  * T117（DayunTimeline）：大運時間軸（FR-058、FR-062、FR-067、FR-068；SC-015；US4 #1、#2；US3 #1、#5）。
  *
  * - 顯示大運方向、起運標籤（精確實歲＋虛歲）、交運日期與童限列；童限列干支只標「童限」。
- * - US4 #2：預設顯示 8 步；切換為 10 步時多出庚寅、辛卯，切回 8 步亦同；切換不呼叫 client
- *   （以 fetch 與 chart store 的 spy 驗證）、不改變其他內容。
+ * - US4 #2（第十六輪改寫）：10 步一次列出，沒有步數切換；另有「全部」「童限」。選擇只改流年清單、
+ *   選定的流年與四柱表兩欄，不呼叫 client（以 fetch 與 chart store 的 spy 驗證）、不改其他內容。
  * - 大運表有欄列標頭，寬表格只在自身容器內捲動。
  *
  * 資料來源：`bazi-18-1-default.json`（素材 2.4.6 §18.1 示範命盤，1990-05-15 10:30 Asia/Taipei 男）。
@@ -21,13 +21,13 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { components } from '../../src/api/schema.gen';
 import DayunTimeline from '../../src/components/bazi/DayunTimeline.vue';
 import { useChartStore } from '../../src/stores/chart';
-import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 import {
   COMPLETE,
   DAY_UNDETERMINED,
   HOUR_UNKNOWN,
   MONTH_PILLAR_ONLY,
   SHICHEN_ONLY,
+  chooseLuck,
   expectBefore,
   expectNoText,
   expectText,
@@ -48,8 +48,7 @@ const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
 });
 const DAYUN = CHARTS['../fixtures/bazi-18-1-default.json']!.chart!.dayun!;
 
-const FIRST_EIGHT = ['壬午', '癸未', '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑'];
-const LAST_TWO = ['庚寅', '辛卯'];
+const TEN_STEPS = ['壬午', '癸未', '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯'];
 
 let pinia: Pinia;
 let fetchSpy: MockInstance<typeof fetch>;
@@ -63,6 +62,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -103,8 +103,12 @@ describe('DayunTimeline（T117）', () => {
     expect(text).toContain('1997');
   });
 
-  it('預設顯示前 8 步（壬午至己丑），不顯示庚寅、辛卯（US4 #1）', () => {
-    expect(shownGanzhi(mountTimeline())).toEqual(FIRST_EIGHT);
+  it('一次列出 10 步（壬午至辛卯），沒有步數切換（US4 #1）', () => {
+    const wrapper = mountTimeline();
+    expect(shownGanzhi(wrapper)).toEqual(TEN_STEPS);
+    expect(wrapper.text()).not.toContain('大運顯示步數');
+    const names = wrapper.findAll('input').map((input) => input.attributes('name'));
+    expect(new Set(names).size).toBe(1);
   });
 
   it('每步顯示天干十神與交運日期', () => {
@@ -115,34 +119,42 @@ describe('DayunTimeline（T117）', () => {
     expect(rows[1]!.text()).toContain('2007-08-26 18:00');
   });
 
-  it('US4 #2：切換為 10 步立即多出庚寅、辛卯，切回 8 步亦同；不呼叫 client', async () => {
+  it('US4 #2：選擇一步只改流年與四柱表兩欄；大運內容不變，不呼叫 client', async () => {
     const chart = useChartStore();
-    const submitSpy = vi.spyOn(chart, 'submit');
-    const prefs = useViewPrefsStore();
-    const wrapper = mountTimeline();
-    const before = wrapper.find('[data-testid="dayun-qiyun"]').text();
+    const spies = [vi.spyOn(chart, 'submit'), vi.spyOn(chart, 'applySettings')];
+    const { scope } = mountCase(COMPLETE, pinia);
+    const dayun = section(scope, 'dayun-title');
+    const table = must(dayun, 'tbody').text();
+    const qiyun = must(dayun, '[data-testid="dayun-qiyun"]').text();
+    const relations = section(scope, 'relations-title').html();
 
-    await wrapper.find('input[type="radio"][value="10"]').setValue(true);
-    expect(prefs.dayunStepsShown).toBe(10);
-    expect(shownGanzhi(wrapper)).toEqual([...FIRST_EIGHT, ...LAST_TWO]);
-    expect(wrapper.find('[data-testid="dayun-qiyun"]').text()).toBe(before);
-
-    await wrapper.find('input[type="radio"][value="8"]').setValue(true);
-    expect(prefs.dayunStepsShown).toBe(8);
-    expect(shownGanzhi(wrapper)).toEqual(FIRST_EIGHT);
+    await chooseLuck(scope, '3');
+    // 第 3 步甲申：2017-08-26 至 2027-08-26（首步 1997 年，每步十年）。
+    const years = section(scope, 'liunian-title').findAll('select option');
+    expect(years.map((option) => option.attributes('value'))).toEqual(
+      Array.from({ length: 11 }, (_, i) => String(2017 + i)),
+    );
+    expect(must(dayun, 'tbody').text()).toBe(table);
+    expect(must(dayun, '[data-testid="dayun-qiyun"]').text()).toBe(qiyun);
+    expect(section(scope, 'relations-title').html()).toBe(relations);
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(submitSpy).not.toHaveBeenCalled();
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 
-  it('步數切換控制有可程式判讀的群組標籤，預設勾選 8 步', () => {
-    const wrapper = mountTimeline();
-    const fieldset = wrapper.find('fieldset');
-    expect(fieldset.find('legend').text()).toContain('大運顯示步數');
-    const eight = wrapper.find('input[type="radio"][value="8"]').element as HTMLInputElement;
-    const ten = wrapper.find('input[type="radio"][value="10"]').element as HTMLInputElement;
-    expect(eight.checked).toBe(true);
-    expect(ten.checked).toBe(false);
+  it('選擇控制有可程式判讀的群組標籤：「全部」「童限」與 10 步', () => {
+    const fieldset = must(mountTimeline(), 'fieldset');
+    expect(must(fieldset, 'legend').text()).toBe('選擇大運');
+    const labels = fieldset.findAll('label').map((label) => squash(label.text()));
+    expect(labels).toHaveLength(12);
+    expect(labels[0]).toBe('全部');
+    expect(labels[1]).toContain('童限');
+    TEN_STEPS.forEach((ganzhi, index) => expect(labels[index + 2]).toContain(ganzhi));
+    expect(fieldset.findAll('input').map((input) => input.attributes('value'))).toEqual([
+      'all',
+      'childhood',
+      ...Array.from({ length: 10 }, (_, i) => String(i + 1)),
+    ]);
   });
 
   it('大運表有欄列標頭，且表格只在自身容器內捲動（FR-067、FR-068）', () => {
@@ -269,7 +281,7 @@ describe('起運與交運只知範圍（T146；FR-039；US5 #1、#6）', () => {
     expect(cellOf(dayun, '[data-testid="childhood-row"]', '天干十神').text()).toBe('—');
   });
 
-  it('大運方向無法判定：只留標題與原因，沒有大運表與步數切換（US5 #3）', () => {
+  it('大運方向無法判定：只留標題與原因，沒有大運表與選擇控制（US5 #3）', () => {
     const dayun = dayunOf(MONTH_PILLAR_ONLY);
     expect(must(dayun, 'h2').text()).toBe('大運');
     expectText(dayun, '大運無法判定');

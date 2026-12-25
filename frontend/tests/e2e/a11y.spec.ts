@@ -1,9 +1,9 @@
 /**
  * 無障礙（tasks T121、T147、T161；FR-067；SC-017；US4 #8、US5 #7、#8）。
  * - axe 掃描空白表單、表單錯誤、完整命盤、部分命盤、候選命盤、錯誤畫面六種狀態，
- *   critical／serious 違規為 0。
- * - 只用鍵盤完成「填表 → 送出 → 切換步數 → 檢視流年」，焦點可見、依 DOM 順序前進，
- *   且不被固定列遮住（例外：原生時間欄的值以 fill() 填入，原因見測試內註解）。
+ *   收合區收起與展開時，critical／serious 違規都為 0（T214）。
+ * - 只用鍵盤完成「填表 → 送出 → 選擇大運 → 檢視流年」，焦點可見、依 DOM 順序前進，
+ *   且不被固定列遮住；生日與時間都以按鍵輸入（T238）。
  * - 候選命盤的編號不重複，區塊名稱分得出是哪一張；左右並列與依序排列兩種版面，
  *   鍵盤往前、往回走都符合上一項的焦點要求。
  * - `prefers-reduced-motion: reduce` 時所有元素與偽元素沒有轉場或動畫。
@@ -16,14 +16,23 @@ import {
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
+  PRO_SETTINGS_SUMMARY,
+  affectedFields,
   appliedSetting,
   candidateChart,
   chartView,
+  chooseYear,
   errorPanel,
+  expandAll,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
   openBaziPage,
+  openComparisonOptions,
+  openExpertSettings,
+  chooseOption,
+  chooseTime,
+  optionRadio,
   previousSettingsNote,
   readDayunSteps,
   showCandidateCharts,
@@ -57,10 +66,33 @@ async function blockingViolations(page: Page): Promise<BlockingViolation[]> {
     }));
 }
 
+/** 收合區收起時與全部展開後各掃描一次。 */
+async function expectAccessible(page: Page): Promise<void> {
+  expect(await blockingViolations(page), '收合').toEqual([]);
+  await expandAll(page);
+  expect(await blockingViolations(page), '展開').toEqual([]);
+}
+
 test.describe('axe 掃描六種狀態（T121、T147）', () => {
   test('空白表單', async ({ page }) => {
     await openBaziPage(page);
-    expect(await blockingViolations(page)).toEqual([]);
+    await expectAccessible(page);
+  });
+
+  test('只展開對照選項、讀取結果與全部選項（T238；US9 #8、#9）', async ({ page }) => {
+    await openBaziPage(page);
+    await page.locator('#birth-date').fill('770425');
+    await chooseTime(page, '00:30');
+    await page.locator('#birth-place').fill('大阪');
+    await openComparisonOptions(page);
+    await expect(page.getByTestId('expert-settings')).not.toHaveAttribute('open');
+    await expect(page.getByTestId('option-skip').first()).toBeVisible();
+    expect(await blockingViolations(page), '只展開對照選項').toEqual([]);
+    await chooseOption(page, 'true_solar_time', 'on');
+    await chooseOption(page, 'shensha_set', 'extended');
+    await openExpertSettings(page);
+    await expect(page.locator('[data-testid="expert-settings"] select')).toHaveCount(13);
+    expect(await blockingViolations(page), '兩層都展開').toEqual([]);
   });
 
   test('表單錯誤', async ({ page }) => {
@@ -68,34 +100,33 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await submitButton(page).click();
     await expect(page.locator('.birth .field-error').first()).toBeVisible();
     expect(await page.locator('.birth [aria-invalid="true"]').count()).toBeGreaterThan(0);
-    expect(await blockingViolations(page)).toEqual([]);
+    await expectAccessible(page);
   });
 
   test('完整命盤', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
-    await page.getByRole('radio', { name: '10 步' }).check();
-    expect(await blockingViolations(page)).toEqual([]);
+    await expect(affectedFields(page).first()).toBeHidden();
+    await expectAccessible(page);
+    await expect(affectedFields(page).first()).toBeVisible();
   });
 
   test('部分命盤（含有歸屬未定段的 2002 年）', async ({ page }) => {
     await showPartialChart(page);
     expect(await blockingViolations(page)).toEqual([]);
-    await page.getByRole('radio', { name: '10 步' }).check();
-    await page.getByLabel('選擇流年').selectOption('2002');
+    await chooseYear(page, '2002');
     await expect(page.getByTestId('segment-option')).toHaveCount(2);
-    expect(await blockingViolations(page)).toEqual([]);
+    await expectAccessible(page);
   });
 
   test('候選命盤（含兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
     await showCandidateCharts(page);
     expect(await blockingViolations(page)).toEqual([]);
     const before = candidateChart(page, 'before_transition');
-    await before.getByRole('radio', { name: '10 步' }).check();
-    await before.getByLabel('選擇流年').selectOption('2033');
+    await chooseYear(before, '2033');
     await expect(page.getByTestId('segment-option')).toHaveCount(4);
-    expect(await blockingViolations(page)).toEqual([]);
+    await expectAccessible(page);
   });
 
   test('錯誤畫面', async ({ page }) => {
@@ -103,12 +134,13 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
     await fillBirthForm(page, { ...CASE_18_1, month: '2', day: '30' });
     await submitAndWait(page);
     await expect(errorPanel(page)).toBeVisible();
-    expect(await blockingViolations(page)).toEqual([]);
+    await expectAccessible(page);
   });
 });
 
 test('US5 #8：候選命盤的編號不重複，區塊名稱分得出是哪一張', async ({ page }) => {
   await showCandidateCharts(page);
+  await expandAll(page);
   const duplicateIds = await page.evaluate(() => {
     const ids = Array.from(document.querySelectorAll('[id]'), (el) => el.id);
     return ids.filter((id, i) => ids.indexOf(id) !== i);
@@ -232,27 +264,23 @@ function expectFocusOk(steps: FocusInfo[], order: 1 | -1 = 1): void {
   expect(obscured, '焦點被固定列遮住').toEqual([]);
 }
 
-test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年', async ({ page }) => {
+test('US4 #8：只用鍵盤完成填表、送出、選擇大運、檢視流年', async ({ page }) => {
   await openBaziPage(page);
   const steps: FocusInfo[] = [];
 
-  steps.push(...(await tabTo(page, '#birth-year')));
-  await page.keyboard.type(CASE_18_1.year);
-  steps.push(...(await tabTo(page, '#birth-month')));
-  await page.keyboard.type(CASE_18_1.month);
-  steps.push(...(await tabTo(page, '#birth-day')));
-  await page.keyboard.type(CASE_18_1.day);
-  // 時間欄以 Tab 到達。例外：headless Chromium 不接受合成按鍵輸入原生 `<input type="time">`
-  // 的分段欄位（Edge 159、Chromium 156 headless shell 對空白頁的裸 time 欄位實測皆然），
-  // 故只有時間值以 fill() 填入；其餘全部以鍵盤操作。原生時間元件的實體鍵盤操作屬人工驗收。
-  // 不改用「只知時辰」：那會排出等級 B 命盤，這裡要驗的是時刻確定的完整命盤。
-  steps.push(...(await tabTo(page, '#birth-time')));
-  await page.locator('#birth-time').fill('10:30');
-  steps.push(...(await tabTo(page, '#birth-timezone')));
-  await page.keyboard.type('Taipei');
+  steps.push(...(await tabTo(page, '#birth-date')));
+  await page.keyboard.type('19900515');
+  await expect(page.getByTestId('birth-date-read')).toContainText('1990 年 5 月 15 日');
+  // 選單以方向鍵換一項。
+  steps.push(...(await tabTo(page, '#birth-hour')));
+  const hour = page.locator('#birth-hour');
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowDown');
+  await expect(hour).toHaveValue('si');
+  steps.push(...(await tabTo(page, '#birth-place')));
+  await page.keyboard.type('臺北市');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#birth-timezone')).toHaveValue('台北（台灣）');
+  await expect(page.locator('#birth-place')).toHaveValue('台北市');
   steps.push(...(await tabTo(page, 'input[name="gender"]')));
   await page.keyboard.press('Space');
   await expect(page.getByRole('radio', { name: '男', exact: true })).toBeChecked();
@@ -265,15 +293,20 @@ test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年',
   await response;
   await expect(chartView(page)).toBeVisible({ timeout: CHART_TIMEOUT });
 
-  steps.push(...(await tabTo(page, 'input[name="dayun-steps"]')));
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('radio', { name: '10 步' })).toBeChecked();
   expect(await readDayunSteps(page)).toHaveLength(10);
+  // 進入單選組時焦點在已選的一步；§18.1 第 2 步癸未在 2006 年前後（US4 #1、#3）。
+  steps.push(...(await tabTo(page, 'input[name="dayun-choice"]')));
+  const steps10 = page.locator('input[name="dayun-choice"]');
+  await expect(steps10).toHaveCount(12);
+  for (let i = 0; i < 12 && !(await steps10.nth(3).isChecked()); i += 1) {
+    await page.keyboard.press('ArrowLeft');
+  }
+  await expect(steps10.nth(3)).toBeChecked();
 
   steps.push(...(await tabTo(page, '#liunian-year')));
-  await page.keyboard.type('2006');
-  await expect(page.locator('#liunian-year')).toHaveValue('2006');
-  await expect(liunianDetail(page)).toContainText('2006 年・丙戌');
+  await page.keyboard.type('2010');
+  await expect(page.locator('#liunian-year')).toHaveValue('2010');
+  await expect(liunianDetail(page)).toContainText('2010 年・庚寅');
 
   test.info().annotations.push({
     type: 'focus-path',
@@ -282,22 +315,39 @@ test('US4 #8：只用鍵盤完成填表、送出、切換步數、檢視流年',
   expectFocusOk(steps);
 });
 
-test('US7 #9、#10：只用鍵盤切換年界，焦點留在選單；舊命盤標示期間與換上後 axe 都沒有違規', async ({
+for (const { name, text } of [
+  { name: '沒打字，列出 22 縣市', text: '' },
+  { name: '「美國」有很多城市', text: '美國' },
+]) {
+  test(`QA-002：出生地清單可捲動時（${name}），按 Tab 直接到性別`, async ({ page }) => {
+    await openBaziPage(page);
+    await page.locator('#birth-place').focus();
+    await page.keyboard.type(text);
+    const list = page.locator('#birth-place-listbox');
+    await expect(list).toBeVisible();
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight), '清單可捲動').toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('input[name="gender"]').first()).toBeFocused();
+    await expect(list).toHaveCount(0);
+  });
+}
+
+test('US7 #9、#10：只用鍵盤切換年界，焦點留在選項；舊命盤標示期間與換上後 axe 都沒有違規', async ({
   page,
 }) => {
   await openBaziPage(page);
   await fillBirthForm(page, CASE_YEAR_BOUNDARY);
   await submitAndWaitForChart(page);
 
-  // 剛按過「排出八字」，設定在它前面，往回走。
-  expectFocusOk(await tabTo(page, 'summary.adv-summary', 'Shift+Tab'), -1);
-  await page.keyboard.press('Enter');
+  // 剛按過「排出八字」，對照選項就在它後面。
   const steps: FocusInfo[] = [];
-  steps.push(...(await tabTo(page, '#calendar-year-boundary')));
-  const select = page.locator('#calendar-year-boundary');
+  steps.push(...(await tabTo(page, PRO_SETTINGS_SUMMARY)));
+  await page.keyboard.press('Enter');
+  steps.push(...(await tabTo(page, 'input[name="year_boundary"]')));
+  const select = optionRadio(page, 'year_boundary', 'lunar_new_year');
   const held = await holdNextChartRequest(page);
   await page.keyboard.press('ArrowDown');
-  await expect(select).toHaveValue('lunar_new_year');
+  await expect(select).toBeChecked();
   await expect(previousSettingsNote(page)).toBeVisible();
   await expect(select).toBeFocused();
   expect(await blockingViolations(page)).toEqual([]);
@@ -309,7 +359,9 @@ test('US7 #9、#10：只用鍵盤切換年界，焦點留在選單；舊命盤�
   await expect(select).toBeFocused();
   expect(await blockingViolations(page)).toEqual([]);
 
-  // 其餘設定也都能以 Tab 依序走到，焦點可見。
+  // 流派細項也都能以 Tab 依序走到，焦點可見。
+  steps.push(...(await tabTo(page, '[data-testid="expert-settings"] > summary')));
+  await page.keyboard.press('Enter');
   steps.push(...(await tabTo(page, '#bazi-tiande-zhongyue')));
   expectFocusOk(steps);
 });
@@ -318,9 +370,9 @@ test('US7 #9、#10：只用鍵盤切換年界，焦點留在選單；舊命盤�
 const CANDIDATE_STOPS = [
   'a[href="#before-candidate-title"]',
   'a[href="#after-candidate-title"]',
-  'input[name="before-dayun-steps"]',
+  'input[name="before-dayun-choice"]',
   '#before-liunian-year',
-  'input[name="after-dayun-steps"]',
+  'input[name="after-dayun-choice"]',
   '#after-liunian-year',
 ];
 
@@ -337,6 +389,7 @@ for (const { width, layout } of [
       for (const stop of CANDIDATE_STOPS) {
         forward.push(...(await tabTo(page, stop)));
       }
+      // 兩張的「全部」都列出 2033 年；用鍵盤在後一張選年份，前一張跟著換。
       await page.keyboard.type('2033');
       for (const condition of ['before_transition', 'after_transition'] as const) {
         await expect(liunianDetail(candidateChart(page, condition))).toContainText('2033 年・癸丑');

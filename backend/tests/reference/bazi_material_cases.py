@@ -35,7 +35,7 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.4.6"
+BAZI_MATERIAL_VERSION: Final = "2.5.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 
@@ -250,7 +250,7 @@ _LICHUN_NOTE: Final = (
     "驗證方式為取立春時刻前後各一分鐘排盤，斷言年月柱進位正確，不把時刻寫死。"
 )
 
-# T065：素材 v2.4.6 §18.1、§4.1、§7.2、§12.2。代碼與欄序見 data-model
+# T065：素材 v2.5.0 §18.1、§4.1、§7.2、§12.2。代碼與欄序見 data-model
 # §0、§1、§2.9–§2.15。未定名的 rule_code 沿用 T060、T062–064 的測試約定。
 DEMO_STRUCTURE_SOURCE: Final = _spec("User Story 2 Acceptance Scenarios #2–#4")
 DEMO_POSITIONS: Final = ("year", "month", "day", "hour")

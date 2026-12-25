@@ -12,8 +12,13 @@ import {
   CHART_PATH,
   type BirthInput,
   chartView,
+  chooseOption,
+  chooseTime,
+  chooseYear,
   fillBirthForm,
   liunianDetail,
+  openBaziPage,
+  openComparisonOptions,
   submitAndWaitForChart,
 } from './support';
 
@@ -23,13 +28,16 @@ const CANARY: BirthInput = {
   month: '11',
   day: '23',
   time: '04:56',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   longitude: '121.4321',
   gender: 'female',
 };
 
 /** 金絲雀在網址、儲存、主控台與其他請求中可能的樣式。 */
-const CANARY_TOKENS = ['1987', '11-23', '04:56', '4:56', '121.4321', '4321', 'female'];
+const CANARY_TOKENS = [
+  ...['1987', '11-23', '11/23', '04:56', '4:56', '0456', '121.4321', '4321', 'female'],
+  ...['台北市', '臺北市'],
+];
 
 function canaryHits(text: string | null | undefined): string[] {
   if (!text) return [];
@@ -76,8 +84,7 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
 
   await fillBirthForm(page, CANARY);
   const chartRequest = await submitAndWaitForChart(page);
-  await page.getByRole('radio', { name: '10 步' }).check();
-  await page.getByLabel('選擇流年').selectOption('2006');
+  await chooseYear(page, '2006');
   await expect(liunianDetail(page)).toContainText('2006');
   await page.mouse.wheel(0, 20_000);
 
@@ -163,7 +170,15 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
   // 重新整理後只剩空白表單：輸入與命盤只存在頁面記憶體。
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: '八字命盤' })).toBeVisible();
-  await expect(page.locator('#birth-year')).toHaveValue('');
+  await expect(page.locator('#birth-date')).toHaveValue('');
+  await expect(page.locator('#birth-hour')).toHaveValue('');
+  await expect(page.locator('#birth-time')).toHaveValue('');
+  await expect(page.locator('#birth-place')).toHaveValue('');
+  // 沒有經度就不顯示經度欄；選了太陽時間再看，也是空的。
+  await expect(page.locator('#birth-longitude')).toHaveCount(0);
+  await openComparisonOptions(page);
+  await chooseTime(page, '12:00');
+  await chooseOption(page, 'true_solar_time', 'on');
   await expect(page.locator('#birth-longitude')).toHaveValue('');
   await expect(page.getByRole('radio', { name: '女', exact: true })).not.toBeChecked();
   await expect(chartView(page)).toHaveCount(0);
@@ -173,3 +188,35 @@ test('US4 #10：金絲雀只出現在命盤請求本文，CSP 違規為 0', asyn
   );
   expect(afterReload).toEqual([]);
 });
+
+for (const { place, name, timezone, longitude } of [
+  // GeoNames 1668399：120.6839°E，取兩位小數。
+  { place: '台中市', name: /[台臺]中/, timezone: 'Asia/Taipei', longitude: 120.68 },
+  { place: '東京（日本）', name: /東京|日本/, timezone: 'Asia/Tokyo', longitude: null },
+]) {
+  test(`US9 #2、#5：出生地名稱「${place}」不送出，也不寫入網址與瀏覽器儲存`, async ({ page }) => {
+    const sent: string[] = [];
+    page.on('request', (request) => {
+      sent.push(decodeURIComponent(request.url()), request.postData() ?? '');
+    });
+    await openBaziPage(page);
+    await fillBirthForm(page, {
+      year: '1988',
+      month: '4',
+      day: '25',
+      time: '06:30',
+      place,
+      gender: 'male',
+    });
+    const request = await submitAndWaitForChart(page);
+    const body = JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
+    expect(body.timezone).toBe(timezone);
+    expect(body.longitude).toBe(longitude);
+    const stored = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state, document.cookie]),
+    );
+    for (const text of [...sent, stored, decodeURIComponent(page.url())]) {
+      expect(text).not.toMatch(name);
+    }
+  });
+}

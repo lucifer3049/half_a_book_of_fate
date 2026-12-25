@@ -1,7 +1,10 @@
 import vue from '@vitejs/plugin-vue';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-const BACKEND_ORIGIN = 'http://127.0.0.1:8000';
+// run-dev.mjs sets HBOF_DEV_BACKEND_ORIGIN when the backend is not on port 8000.
+const BACKEND_ORIGIN =
+  loadEnv('development', '.', 'HBOF_DEV_')['HBOF_DEV_BACKEND_ORIGIN'] ?? 'http://127.0.0.1:8000';
 const PREVIEW_HOST = '127.0.0.1';
 const PREVIEW_PORT = 4173;
 const CONTENT_SECURITY_POLICY =

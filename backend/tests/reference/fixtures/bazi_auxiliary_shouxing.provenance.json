@@ -1,0 +1,57 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "bazi_auxiliary_shouxing.csv",
+    "rows": 288,
+    "content_sha256_lf": "669030598853b3e6f8c180085876bce95e68fccff9d2be1c66ad6d64e10e4013"
+  },
+  "source": "寿星万年历 via lunar_python EightChar (TaiYuan, TaiXi, MingGong, ShenGong)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "api": "Solar.fromYmdHms(...).getLunar().getEightChar(); get{Year,Month,Day,Time}; get{TaiYuan,TaiXi,MingGong,ShenGong}{,NaYin}",
+    "input": "UTC+8 civil time (Etc/GMT-8), seconds = 0"
+  },
+  "retrieved_at": "2026-12-24T12:03:43Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_bazi_auxiliary_shouxing.py",
+    "version": "1.0.0",
+    "sha256": "5c25fc06ca82a6a25f14c172c34f56af1c6efd3b2f281e7e59b5c073b97e4544",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "UTC+8 civil input; solar terms per lunar_python's own UT",
+  "rounding": "none; solar terms compared at exact seconds by lunar_python",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) has no explicit license (R-13 licensing risk). Only derived facts are committed.",
+  "attribution": "BaZi auxiliary pillars computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-24T12:03:43Z",
+  "input_selection": {
+    "seed": 20261224,
+    "cases": 288,
+    "rule": "slot i: month branch i % 12, hour branch i // 12 % 12, two-year band moving evenly over 1900-2100; day 1-28, clock hour and minute drawn from SHA-256(seed, counter)",
+    "margin_minutes_from_jie_and_zhongqi": 30,
+    "minimum_minutes_after_jie_observed": 72,
+    "minimum_minutes_before_zhongqi_observed": 47,
+    "redraws": {
+      "within_30_minutes_of_jie": 2,
+      "before_the_jie_of_the_month": 118,
+      "after_zhongqi": 145,
+      "within_30_minutes_of_zhongqi": 1
+    },
+    "excluded_after_comparison": 0
+  },
+  "aligned_conventions": {
+    "late_zi": "23:00-23:59 is never drawn; 子 is 00:00-00:59",
+    "palace_month": "寿星 changes it at the 節, this project at the 中氣; only births before the 中氣 are drawn, where the two agree",
+    "palace_year_stem": "立春 year (getYearGanIndexExact)"
+  },
+  "not_covered": {
+    "shen_gong_classical": "no counterpart in lunar_python",
+    "births_after_zhongqi": "lunar_python has no 中氣 month change"
+  }
+}

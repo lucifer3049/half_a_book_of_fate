@@ -160,11 +160,13 @@
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
       "xiaoyun": "not_shown",
-      "fuyin_scope": "natal_included"
+      "fuyin_scope": "natal_included",
+      "palace_month_change": "zhongqi",
+      "tai_yuan_method": "month_pillar"
     },
-    "bazi_rule_version": "1.0.0",
-    "bazi_version_summary_code": "103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76",
-    "material_version": "2.4.6",
+    "bazi_rule_version": "1.1.0",
+    "bazi_version_summary_code": "fccb5bcea0f11831346c03c3733f624fbc6526d9ee200e49ff157877acf1aaf6",
+    "material_version": "2.5.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LUNAR_NEW_YEAR|LZ:NO_ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -344,6 +346,23 @@
     "geju": null,
     "dayun": null,
     "liunian": null,
+    "auxiliary_pillars": {
+      "tai_yuan": {
+        "ganzhi": {
+          "stem": 3,
+          "branch": 5,
+          "index": 53
+        },
+        "nayin": {
+          "code": "sha_zhong_tu",
+          "element": 2
+        },
+        "rule_code": "TAI_YUAN_MONTH_STEM1_BRANCH3"
+      },
+      "tai_xi": null,
+      "palaces": null,
+      "palace_candidates": null
+    },
     "boundary_flag_extensions": [
       {
         "code": "DST_IN_EFFECT",
@@ -365,7 +384,8 @@
           "/fuyin_marks",
           "/shensha",
           "/geju",
-          "/liunian"
+          "/liunian",
+          "/auxiliary_pillars/tai_xi"
         ]
       }
     ],
@@ -464,9 +484,20 @@
         "path": "/liunian",
         "reason": "DIRECTION_UNDETERMINED",
         "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/auxiliary_pillars/tai_xi",
+        "reason": "DAY_PILLAR_UNDETERMINED",
+        "upstream_code": "DATE_AMBIGUOUS_UNDER_DST"
+      },
+      {
+        "path": "/auxiliary_pillars/palaces",
+        "reason": "HOUR_PILLAR_UNDETERMINED",
+        "upstream_code": "HOUR_UNKNOWN"
       }
     ]
   },
   "candidates": null,
-  "window_end_utc_offset": "+11:00"
+  "window_end_utc_offset": "+11:00",
+  "true_solar_time_comparison": null
 }

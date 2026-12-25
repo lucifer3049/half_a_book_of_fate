@@ -3,8 +3,8 @@
  * US5 #2、#8；data-model §2.29）。
  *
  * - 兩張各自標明分歧條件與交接時刻，各有單張命盤的全部區塊；不預先選定、不合併，標記相同。
- * - 大運步數與選定流年由兩張共用，切換不送出請求；選定的年份不在其中一張的範圍時只提示，
- *   不改掉共用年份。
+ * - 選定流年由兩張共用、大運各自選擇（第十六輪，research R-25），切換不送出請求；選定的年份不在
+ *   其中一張的範圍時只提示，不改掉共用年份。
  * - 全頁 `id`、`name` 不重複，標籤都指得到元素，區塊名稱分得出是哪一張。
  * - jsdom 不做版面：左右並列與窄螢幕依序排列由 e2e（T147）驗證。
  *
@@ -32,6 +32,7 @@ import {
   FORBIDDEN_WORDS,
   HOUR_UNKNOWN,
   candidateChart,
+  chooseLuck,
   chooseYear,
   expectAllSections,
   expectBefore,
@@ -45,7 +46,6 @@ import {
   pillarChars,
   section,
   setDeviceTimezone,
-  showTenSteps,
   squash,
   type BaziChartResponse,
   type Scope,
@@ -121,7 +121,7 @@ describe('分歧條件與交接時刻（US5 #8）', () => {
     expectText(root, '頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。');
     expectText(
       root,
-      '「大運顯示步數」與「選擇流年」由兩張命盤共用，改一張會同時套用到另一張，方便對照。',
+      '兩張命盤顯示同一個流年，改一張會同時套用到另一張，方便對照；大運各自選擇，因為兩張的起運時間可能不同。',
     );
   });
 
@@ -297,22 +297,28 @@ describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
     expect(wrapper.findAll('.reading, .readings')).toHaveLength(0);
   });
 
-  it('不預先選定：沒有選擇命盤的控制項、收合或推薦字樣，兩張的標記相同', () => {
+  it('不預先選定：沒有選擇命盤的控制項或推薦字樣，整張命盤不收合，兩張的標記相同', () => {
     const { root, before, after } = mountCandidates();
     expectAllSections(before);
     expectAllSections(after);
-    // 單選鈕只有各自的「大運顯示步數」。
-    expect(root.findAll('input').map((input) => input.attributes('name'))).toEqual([
-      'before-dayun-steps',
-      'before-dayun-steps',
-      'after-dayun-steps',
-      'after-dayun-steps',
-    ]);
+    // 每張只有「選擇大運」的 12 個單選鈕（全部、童限、10 步）與「顯示大運與流年」的開關。
+    for (const [chart, name] of [
+      [before, 'before-dayun-choice'],
+      [after, 'after-dayun-choice'],
+    ] as const) {
+      const radios = chart.findAll('input[type="radio"]').map((input) => input.attributes('name'));
+      expect(radios).toEqual(Array.from({ length: 12 }, () => name));
+      expect(chart.findAll('input:not([type="radio"])')).toHaveLength(1);
+      must(chart, 'input[type="checkbox"]');
+    }
+    expect(root.findAll('input')).toHaveLength(26);
     expect(
       root.findAll(
-        '[role="tab"], [role="tablist"], [role="radio"], [aria-selected], [aria-current], [aria-pressed], details, [hidden]',
+        '[role="tab"], [role="tablist"], [role="radio"], [aria-selected], [aria-current], [aria-pressed], [hidden]',
       ),
     ).toHaveLength(0);
+    // 收合的只有各張內的說明與進階資料，命盤本身不在收合區內。
+    for (const chart of [before, after]) expect(chart.element.closest('details')).toBeNull();
     for (const word of ['建議', '較可能', '推薦']) expectNoText(root, word);
     expect(after.classes()).toEqual(before.classes());
     expect(after.attributes('style')).toBe(before.attributes('style'));
@@ -333,6 +339,32 @@ describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）'
     }
   });
 
+  it('兩張各有自己的進階資料；共用的版本摘要另成一處，在兩張之後（T212；FR-074）', () => {
+    const { wrapper, before, after } = mountCandidates();
+    for (const chart of [before, after]) {
+      const advanced = chart.findAll('details[data-testid="advanced-data"]');
+      expect(advanced).toHaveLength(1);
+      expect((advanced[0]!.element as HTMLDetailsElement).open).toBe(false);
+    }
+    const shared = section(wrapper, 'version-title').element.closest('details');
+    expect(shared?.querySelector('summary')?.textContent?.trim()).toBe('進階資料（兩張命盤共用）');
+    expect(shared?.open).toBe(false);
+    expectBefore(after, section(wrapper, 'version-title'));
+  });
+
+  it('起運、空亡與年界依各張自己的命盤列在基本資料', () => {
+    const { before, after } = mountCandidates();
+    for (const chart of [before, after]) {
+      const basics = section(chart, 'chart-basics-title');
+      expect(must(basics, 'h2').text()).toBe('基本資料');
+      expectBefore(basics, section(chart, 'pillars-title'));
+      expectText(factOf(basics, '起運'), '個月');
+      // 戊戌日屬甲午旬，辰巳空。
+      expectText(factOf(basics, '空亡'), '辰、巳');
+      must(basics, '[data-testid="year-boundary"]');
+    }
+  });
+
   it('限制說明由兩張共用，只在兩張之後出現一次', () => {
     const { wrapper, before, after } = mountCandidates();
     for (const code of ['HOUR_UNKNOWN', 'LATE_ZI_ADVANCE_POSSIBLE', 'TRANSITION_WITHIN_WINDOW']) {
@@ -348,28 +380,32 @@ describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）'
     const { wrapper, before, after } = mountCandidates(addBoundaryFlags);
     const affected = (chart: Scope): string[] =>
       must(chart, '[data-flag="DST_IN_EFFECT"]')
-        .findAll('[data-testid="affected-field"]')
+        .findAll('details [data-testid="affected-field"]')
         .map((item) => item.text());
     expect(affected(before)).toEqual(['年柱（整柱）']);
     expect(affected(after)).toEqual(['起運']);
+    // 兩張的收合區看起來同名，螢幕閱讀器要聽得出是哪一張（T221a；FR-061、FR-067）。
+    const summary = (chart: Scope): string =>
+      squash(must(chart, '[data-flag="DST_IN_EFFECT"] summary').text());
+    expect(summary(before)).toMatch(/^哪些內容可能不同：交接前/);
+    expect(summary(after)).toMatch(/^哪些內容可能不同：交接後/);
     expect(wrapper.findAll('[data-flag]')).toHaveLength(2);
     expect(wrapper.findAll('[data-limitation="HOUR_UNKNOWN"]')).toHaveLength(1);
   });
 });
 
-describe('大運步數與選定流年由兩張共用（FR-062；data-model §2.29）', () => {
-  it('切換大運步數：兩張一起變，不送出請求', async () => {
+describe('選定流年由兩張共用、大運各自選擇（FR-062；data-model §2.29）', () => {
+  it('兩張各列 10 步；選擇大運只屬於那一張，不送出請求', async () => {
     const submit = vi.spyOn(useChartStore(), 'submit');
     const { before, after } = mountCandidates();
-    const stepCounts = (): number[] =>
-      [before, after].map((chart) => chart.findAll('tr[data-step]').length);
-    expect(stepCounts()).toEqual([8, 8]);
-    await showTenSteps(before);
-    expect(stepCounts()).toEqual([10, 10]);
-    expect((must(after, 'input[value="10"]').element as HTMLInputElement).checked).toBe(true);
-    await must(after, 'input[value="8"]').setValue(true);
-    expect(stepCounts()).toEqual([8, 8]);
-    expect((must(before, 'input[value="8"]').element as HTMLInputElement).checked).toBe(true);
+    for (const chart of [before, after]) expect(chart.findAll('tr[data-step]')).toHaveLength(10);
+    await chooseLuck(before, 'all');
+    await chooseLuck(after, '10');
+    const isChecked = (chart: Scope, luck: string): boolean =>
+      (must(chart, `input[type="radio"][value="${luck}"]`).element as HTMLInputElement).checked;
+    expect(isChecked(before, 'all')).toBe(true);
+    expect(isChecked(before, '10')).toBe(false);
+    expect(isChecked(after, '10')).toBe(true);
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
   });
@@ -488,7 +524,7 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
     expect(duplicates(ids)).toEqual([]);
   });
 
-  it('單選群組的 name 各屬一張，兩張的步數不會互相取消勾選', async () => {
+  it('單選群組的 name 各屬一張，兩張的大運選擇不會互相取消勾選', async () => {
     const page = await mountCandidatePage();
     const owners = new Map<string, Set<Element | null>>();
     for (const input of page.findAll('input[name]')) {
@@ -497,7 +533,7 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
       owners.set(name, (owners.get(name) ?? new Set()).add(owner));
     }
     expect([...owners.keys()]).toEqual(
-      expect.arrayContaining(['before-dayun-steps', 'after-dayun-steps']),
+      expect.arrayContaining(['before-dayun-choice', 'after-dayun-choice']),
     );
     const shared = [...owners].filter(([, elements]) => elements.size > 1).map(([name]) => name);
     expect(shared).toEqual([]);

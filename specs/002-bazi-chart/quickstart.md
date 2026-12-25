@@ -108,11 +108,16 @@ Set-Location ..
 | SC-013 | `tests/unit/bazi/test_geju*.py`、`test_cong_huaqi*.py` | 格局 120 組與各例外；雜氣候選；§19.1 六例；B1–B3、R1–R10 逐欄；US6 情境 12–19；等號邊界；墓庫排除標記 0 |
 | SC-014 | `tests/unit/bazi/test_liunian*.py` | 流年干支序列、範圍、事件；換運年分段（唯一、區間、跨年、元旦、第 10 步結束；逐界前一小時、界上、後一小時） |
 | SC-015 | `frontend/tests/component/`、`requirements-map.ts` | 每個區塊與互動有元件測試；17 個錯誤碼顯示 |
-| SC-016 | `frontend/tests/e2e/flows.spec.ts` | 完整、時辰不詳、立春候選、切換設定、8／10 切換不發請求、流年、晚子時、錯誤碼 |
+| SC-016 | `frontend/tests/e2e/flows.spec.ts` | 完整、時辰不詳、立春候選、切換設定、選擇大運不發請求、流年、晚子時、錯誤碼 |
 | SC-017 | `frontend/tests/e2e/a11y.spec.ts`＋人工 | axe 六種狀態嚴重與重大違規 0；鍵盤全流程；NVDA 人工紀錄 |
 | SC-018 | `frontend/tests/e2e/responsive.spec.ts` | 360 px、1280 px 無截斷、無整頁水平捲動 |
 | SC-019 | `frontend/tests/e2e/privacy.spec.ts` | 金絲雀出生資料不出現在網址、四種儲存、第三方或分析請求、主控台；只在命盤請求本文 |
 | SC-020、SC-021 | `frontend/tests/e2e/content-scan.spec.ts`、元件測試 | 禁用字串 0；神煞附中性說明、擴充與核心同樣式；後端無吉凶分類欄位 |
+| SC-022 | `tests/reference/test_bazi_auxiliary_reference.py`、`tests/unit/bazi/test_auxiliary.py` | P1–P6、古籍例、720 組手推、12 種中氣 ±1 分鐘、≥200 組獨立來源 |
+| SC-023 | `tests/integration/test_bazi_round15_baseline.py` | 520＋14 組輸入，既有欄位逐位元組相同 |
+| SC-024 | `frontend/tests/e2e/simplified.spec.ts`、元件測試 | 四組欄位、縣市搜尋、請求不含地名、提示與收合 |
+| SC-025 | `frontend/tests/component/birthDate.spec.ts`、`birthTime.spec.ts`、`tests/e2e/simplified.spec.ts` | 合約列出的生日寫法；出生時間的 13 個時辰、「不知道」與 24 個整點的對應；送出值與顯示相同 |
+| SC-026 | `backend/tests/integration/test_bazi_option_relevance.py`、`frontend/tests/component/optionRelevance.spec.ts` | 「不用選」範圍內兩種設定的四柱相同；前端界限與測試相同 |
 
 ## 5. 啟動服務並手動驗證
 
@@ -174,6 +179,8 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/bazi/chart `
 
 ### 5.4 頁面手動驗證（`http://localhost:5173/bazi`）
 
+第十六輪起，第 1、3、6 項的「切換 10 步」「進階設定」改為「直接顯示 10 步」「專業設定」；新增項目見 5.5。
+
 1. 填 1990-05-15 10:30、時區 Asia/Taipei、男 → 看到 §5.1 的內容；大運預設 8 步，切換 10 步只多兩步、開發者工具網路面板沒有新請求。
 2. 流年選 2006、1994 → 天剋地沖分「歲剋日」「日剋歲」；1994 另列反吟；畫面無吉凶、喜忌字樣。
 3. 進階設定開啟擴充集與童子煞 → 擴充神煞附「傳統象徵說法，僅供文化參考」，童子煞標「民間說法」，顏色與圖示與其他神煞相同。
@@ -196,6 +203,27 @@ docker compose -f compose.yaml down
 
 預期：前端回應含 CSP、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`frame-ancestors 'none'`；後端 `calendar` 服務映像驗證步驟同 001 quickstart §6。
 
+### 5.5 第十六輪的手動驗證
+
+第 1 項的「選取後顯示時區與經度」、第 3 項與「專業設定」的操作已由 5.6 取代。只用合成案例，先以 1988-04-25 06:30、台中市、男。
+
+1. 第一次開啟只看得到生日、出生時間、出生地、性別四組。輸入「臺中」「台中縣」都找得到台中市；選取後顯示時區與經度。
+2. 不展開專業設定直接送出。四柱為戊辰、丙辰、庚戌、己卯；胎元丁未、胎息乙卯、命宮辛酉、身宮今法辛酉、身宮古法乙卯（素材 §19.0 P1）。
+3. 年份改填 77 → 提示民國 77 年是西元 1988 年，按一下才改。
+4. 時間改 06:58 → 上方出現兩種時間的時辰說明；按「改用太陽時間」整張重算，專業設定的開關同步；再改年界，仍維持太陽時間。改回後選 1990-02-11 00:05、台中市 → 上方沒有提示（四柱相同）。
+5. 改為只知時辰，選 1996-04-20 寅時 → 命宮、身宮列出穀雨前後兩種結果與交接時刻。
+6. 進階資料預設收合；展開後可見通根、閘門、神煞依據、設定與版本。360 px 寬度沒有整頁水平捲動。
+7. 開發者工具：請求本文有時區與經度，沒有「台中」。
+
+### 5.6 第十七輪的手動驗證
+
+1. 生日依序打 `19880425`、`770425`、`77/4/25` → 都顯示 1988 年 4 月 25 日，後兩種註明民國 77 年；打 `19881340` → 說明讀不懂，不能送出。
+2. 出生時間選「上午 5–7 點（卯時）」→ 下方沒有文字，請求為 `branch: 3`。選早子時、晚子時、不知道 → 各有一句說明。在對照選項填 18:30 → 選單改為酉時，請求為 18 時 30 分；再改選卯時 → 幾點幾分清空。
+3. 出生地打「台中」離開欄位，選男，送出 → 四柱同 5.5 第 2 項。再打「東京」送出 → 請求時區為 `Asia/Tokyo`，經度為 `null`，沒有「東京」。填 06:30 再送出後，選「換成太陽時間」→ 命盤還在、焦點移到經度欄、沒有新請求；填 139.7 後離開欄位 → 只送出一次請求。
+4. 展開「想和其他網站對照？」→ 四題；晚上 11 點與年界兩題寫明不用選。時間改選半夜 12–1 點 → 晚上 11 點那題恢復選項。
+5. 選「多列一些」→ 命盤重排，旁註「已改 1 項」，流派細項多出學堂、血刃、童子煞三項。按「全部改回預設」→ 只送出一次請求，命盤恢復。
+6. 沒填幾點幾分 → 太陽時間那一題只說明要先填。填了再選「換成太陽時間」→ 出現經度欄，已帶入台中市的代表值。360 px 寬度全部展開時，沒有整頁水平捲動。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -203,8 +231,10 @@ docker compose -f compose.yaml down
 | 獨立來源交叉 fixture `bazi_cases_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_cases_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；涵蓋 SC-003 全部欄位（含流年干支，無欄位排除）；更新欄位／來源／正規化對照表與 provenance；同口徑差異須查證並人工審查，`MUST NOT` 排除欄位或修改預期值 |
 | 前端元件 fixture | `uv run python scripts/export_bazi_ui_fixtures.py`（在 `backend/`） | 只用合成輸入；漂移測試會要求重新匯出並審查差異 |
 | 前端 API 型別 | `corepack pnpm run gen:api`（在 `frontend/`，呼叫隔離的 `frontend/tools/openapi/`：`openapi-typescript@7.13.0`＋`typescript@5.9.3`） | 契約變更後重新產生並提交；CI 檢查漂移 |
+| 輔助干支交叉 fixture `bazi_auxiliary_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_auxiliary_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；只收未過中氣的合成輸入（research R-23） |
+| 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24） |
 | 規則常數 golden snapshot | 測試失敗訊息指示 | 只在升 `BAZI_RULE_VERSION` 時更新，並附回歸測試（FR-042） |
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-021 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-026 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

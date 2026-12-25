@@ -31,7 +31,7 @@ import {
   type Scope,
 } from './us5-support';
 
-const TITLE_ID = 'year-boundary-title';
+const NOTE = '[data-testid="year-boundary"]';
 const YEAR_BOUNDARY_FIXTURE = 'bazi-us7-9-year-boundary';
 const LUNAR_NEW_YEAR_FIXTURE = 'bazi-us7-9-lunar-new-year';
 const JIA_CHEN = { stem: 0, branch: 4, index: 40 };
@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 function noteOf(response: BaziChartResponse) {
-  return section(mountChart(response, pinia), TITLE_ID);
+  return must(mountChart(response, pinia), NOTE);
 }
 
 function rowText(scope: Scope, boundary: 'lichun' | 'lunar_new_year'): string {
@@ -55,7 +55,6 @@ function rowText(scope: Scope, boundary: 'lichun' | 'lunar_new_year'): string {
 describe('YearBoundaryNote（T160；US7 #9）', () => {
   it('預設：甲辰、乙巳並列，立春換年標「本盤採用」，並說明紫微斗數的年界', () => {
     const note = noteOf(loadFixture(YEAR_BOUNDARY_FIXTURE));
-    expect(must(note, 'h2').text()).toBe('年界說明');
     expectText(note, '本盤以立春換年，月柱以十二節換月。');
     expect(note.findAll('[data-boundary]')).toHaveLength(2);
     expect(rowText(note, 'lichun')).toBe('立春換年甲辰年本盤採用');
@@ -103,19 +102,19 @@ describe('YearBoundaryNote（T160；US7 #9）', () => {
 
   it('候選命盤各依自己的年柱：交接前兩種年界相同，交接後甲辰與癸卯並列', () => {
     const wrapper = mountChart(loadFixture(AFTER_LICHUN.fixture), pinia);
-    const before = section(candidateChart(wrapper, BEFORE_LICHUN.condition!), TITLE_ID);
-    const after = section(candidateChart(wrapper, AFTER_LICHUN.condition!), TITLE_ID);
+    const before = must(candidateChart(wrapper, BEFORE_LICHUN.condition!), NOTE);
+    const after = must(candidateChart(wrapper, AFTER_LICHUN.condition!), NOTE);
     expectText(before, '本盤以立春換年，月柱以十二節換月。');
     expect(before.findAll('[data-boundary]')).toHaveLength(0);
     expect(rowText(after, 'lichun')).toBe('立春換年甲辰年本盤採用');
     expect(rowText(after, 'lunar_new_year')).toBe('農曆正月初一換年癸卯年');
   });
 
-  it('接在四柱之後，讀到年柱就看得到年界', () => {
+  it('放在基本資料內、四柱之前，不收合（契約 ui-simplified-page §3）', () => {
     const wrapper = mountChart(loadFixture(YEAR_BOUNDARY_FIXTURE), pinia);
-    const note = section(wrapper, TITLE_ID);
-    expectBefore(section(wrapper, 'pillars-title'), note);
-    expectBefore(note, section(wrapper, 'day-master-roots-title'));
+    const note = must(section(wrapper, 'birth-summary-title'), NOTE);
+    expect(note.element.closest('details')).toBeNull();
+    expectBefore(note, section(wrapper, 'pillars-title'));
   });
 
   it('只對照後端給的年干支，不推算；沒有判斷層字樣', () => {

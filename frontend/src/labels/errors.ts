@@ -13,7 +13,7 @@ type ErrorCode = components['schemas']['ErrorCode'];
 export type UiErrorCode = Exclude<ErrorCode, `API_${string}`>;
 
 /**
- * 錯誤可對應的表單欄位。兩項設定（`*_settings`）指進階設定區，其餘與 `BirthForm` 的
+ * 錯誤可對應的表單欄位。兩項設定（`*_settings`）指對照選項，其餘與 `BirthForm` 的
  * `BirthFormField` 名稱一致。
  */
 export type ErrorField =
@@ -22,7 +22,7 @@ export type ErrorField =
   | 'time'
   | 'zi_part'
   | 'occurrence'
-  | 'timezone'
+  | 'place'
   | 'longitude'
   | 'gender'
   | 'calendar_settings'
@@ -43,14 +43,14 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   CAL_TIMEZONE_MISSING: {
     title: '請選擇出生地時區',
     description: '排盤需要出生地的時區。',
-    remedy: '請在「出生地時區」選擇一個時區。',
-    field: 'timezone',
+    remedy: '請選擇出生地。',
+    field: 'place',
   },
   CAL_TIMEZONE_INVALID: {
     title: '無法辨識這個時區',
     description: '送出的時區不在支援的清單中。',
-    remedy: '請從時區清單重新選擇。',
-    field: 'timezone',
+    remedy: '請重新選擇出生地。',
+    field: 'place',
   },
   CAL_INVALID_DATETIME: {
     title: '日期或時間不正確',
@@ -84,8 +84,8 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   },
   CAL_UNKNOWN_RULE_SETTING: {
     title: '無法辨識曆法設定',
-    description: '進階設定中的曆法設定有無法辨識的項目或值。',
-    remedy: '請在進階設定重新選擇曆法設定。',
+    description: '對照選項中的曆法設定有無法辨識的項目或值。',
+    remedy: '請在對照選項重新選擇曆法設定。',
     field: 'calendar_settings',
   },
   CAL_LONGITUDE_REQUIRED: {
@@ -132,8 +132,8 @@ export const ERROR_LABELS: Readonly<Record<UiErrorCode, ErrorLabel>> = {
   },
   BAZI_UNKNOWN_RULE_SETTING: {
     title: '無法辨識流派設定',
-    description: '進階設定中的八字流派設定有無法辨識的項目或值。',
-    remedy: '請在進階設定重新選擇流派設定。',
+    description: '對照選項中的八字流派設定有無法辨識的項目或值。',
+    remedy: '請在對照選項重新選擇流派設定。',
     field: 'bazi_settings',
   },
   BAZI_RATE_LIMITED: {
@@ -151,6 +151,14 @@ export const GENERIC_ERROR_LABEL: ErrorLabel = {
   remedy: '請稍後再試；若持續發生，請重新整理頁面後再填寫一次。',
   field: null,
 };
+
+/** `CAL_LONGITUDE_REQUIRED` 而表單上已有還沒送出的經度時，取代該碼的修正方式。 */
+export const LONGITUDE_NOT_SENT_REMEDY =
+  '上次送出時沒有經度；表單現在已經有了，請按「排出八字」重新排盤，或關閉真太陽時。';
+
+/** `CAL_AMBIGUOUS_LOCAL_TIME` 而表單的出生資料已改過、選項已收起時，取代該碼的修正方式。 */
+export const BIRTH_DATA_CHANGED_REMEDY =
+  '這是上次送出的出生資料的問題；表單已經改過了，請按「排出八字」重新排盤。';
 
 export function isUiErrorCode(code: string): code is UiErrorCode {
   return Object.hasOwn(ERROR_LABELS, code);

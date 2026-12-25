@@ -1,20 +1,30 @@
 /**
- * 顯示偏好（tasks T126；FR-062；data-model §2.29）：大運顯示步數與選定流年。
- * 只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
+ * 顯示偏好（tasks T126、T216a；FR-062、FR-074；data-model §2.29；research R-25）：選擇的大運、
+ * 選定流年與是否顯示大運、流年兩欄。只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
  */
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import type { components } from '../api/schema.gen';
 
-export type DayunStepsShown = 8 | 10;
+/** `all`：不限大運；`childhood`：起運前；數字是第幾步大運。 */
+export type LuckChoice = 'all' | 'childhood' | components['schemas']['DayunStep']['step'];
 
-export const DEFAULT_DAYUN_STEPS_SHOWN: DayunStepsShown = 8;
+/** 單張命盤，或候選命盤的其中一張。 */
+export type ChartKey = 'single' | components['schemas']['ChartCandidate']['condition'];
+
+type SelectedLuck = Readonly<Record<ChartKey, LuckChoice | null>>;
+
+const NO_LUCK: SelectedLuck = { single: null, before_transition: null, after_transition: null };
 
 export const useViewPrefsStore = defineStore('viewPrefs', () => {
-  const dayunStepsShown = ref<DayunStepsShown>(DEFAULT_DAYUN_STEPS_SHOWN);
+  /** 每張命盤一份：兩張候選命盤的起運時間可能不同，同一年落在不同步。 */
+  const selectedLuck = ref<SelectedLuck>(NO_LUCK);
+  /** 候選命盤共用。 */
   const selectedLiunianYear = ref<number | null>(null);
+  const showLuckColumns = ref(true);
 
-  function setDayunStepsShown(steps: DayunStepsShown): void {
-    dayunStepsShown.value = steps;
+  function selectLuck(chart: ChartKey, luck: LuckChoice): void {
+    selectedLuck.value = { ...selectedLuck.value, [chart]: luck };
   }
 
   function selectLiunianYear(year: number | null): void {
@@ -33,14 +43,16 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
   }
 
   function reset(): void {
-    dayunStepsShown.value = DEFAULT_DAYUN_STEPS_SHOWN;
+    selectedLuck.value = NO_LUCK;
     selectedLiunianYear.value = null;
+    showLuckColumns.value = true;
   }
 
   return {
-    dayunStepsShown,
+    selectedLuck,
     selectedLiunianYear,
-    setDayunStepsShown,
+    showLuckColumns,
+    selectLuck,
     selectLiunianYear,
     preselectLiunianYear,
     reset,

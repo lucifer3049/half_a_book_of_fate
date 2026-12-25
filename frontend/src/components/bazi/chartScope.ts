@@ -5,10 +5,13 @@
 import { inject, provide, type InjectionKey } from 'vue';
 import type { components } from '../../api/schema.gen';
 import { TRANSITION_CONDITION_LABELS } from '../../labels';
+import type { ChartKey } from '../../stores/viewPrefs';
 
 export type TransitionCondition = components['schemas']['ChartCandidate']['condition'];
 
 export interface ChartScope {
+  /** 顯示偏好中屬於這張命盤的那一份。 */
+  readonly key: ChartKey;
   /** 全頁不重複的 `id` 或 `name`。 */
   id(name: string): string;
   /** 區塊的 `aria-labelledby`；`titleId` 是區塊標題未加前綴的 id。 */
@@ -18,6 +21,7 @@ export interface ChartScope {
 }
 
 const SINGLE_CHART: ChartScope = {
+  key: 'single',
   id: (name) => name,
   labelledBy: (titleId) => titleId,
   label: (text) => text,
@@ -34,6 +38,7 @@ const CHART_SCOPE: InjectionKey<ChartScope> = Symbol('chart scope');
 export function candidateScope(condition: TransitionCondition): ChartScope {
   const id = (name: string): string => ID_PREFIXES[condition] + name;
   return {
+    key: condition,
     id,
     labelledBy: (titleId) => `${id('candidate-title')} ${id(titleId)}`,
     label: (text) => `${TRANSITION_CONDITION_LABELS[condition]} ${text}`,

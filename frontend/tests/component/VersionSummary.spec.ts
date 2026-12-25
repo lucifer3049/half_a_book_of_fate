@@ -3,7 +3,7 @@
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
  * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`；預期值抄自 fixture 字面值
- * （material_version 2.4.6、bazi_rule_version 1.0.0、calendar_rule_version 1.0.1、tzdb 2026f）
+ * （material_version 2.5.0、bazi_rule_version 1.1.0、calendar_rule_version 1.0.1、tzdb 2026f）
  * 與設定代碼的繁中名稱。
  */
 import { mount } from '@vue/test-utils';
@@ -28,8 +28,8 @@ function mountSummary(response: BaziChartResponse) {
 
 function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): string {
   const term = wrapper.findAll('dt').find((dt) => dt.text() === name);
-  if (!term) throw new Error(`setting ${name} not listed`);
-  const value = term.element.nextElementSibling;
+  expect(term, `應列出「${name}」`).toBeDefined();
+  const value = term!.element.nextElementSibling;
   if (!value || value.tagName !== 'DD') throw new Error(`setting ${name} has no value`);
   return value.textContent?.trim() ?? '';
 }
@@ -37,13 +37,13 @@ function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): s
 describe('VersionSummary（T118）', () => {
   it('列出素材版本、八字規則版本與曆法規則版本', () => {
     const wrapper = mountSummary(DEFAULT);
-    expect(settingValue(wrapper, '素材版本')).toContain('2.4.6');
-    expect(settingValue(wrapper, '八字規則版本')).toContain('1.0.0');
+    expect(settingValue(wrapper, '素材版本')).toContain('2.5.0');
+    expect(settingValue(wrapper, '八字規則版本')).toContain('1.1.0');
     expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');
   });
 
-  it('列出八字層 15 項採用設定（預設）', () => {
+  it('列出八字層 17 項採用設定（預設）', () => {
     const wrapper = mountSummary(DEFAULT);
     const expected: Record<string, string> = {
       土的長生: '火土同宮',
@@ -61,6 +61,8 @@ describe('VersionSummary（T118）', () => {
       天德四仲月取法: '換支版',
       小運: '不顯示',
       伏吟範圍: '含原局伏吟',
+      命宮身宮換月: '以中氣換月',
+      胎元算法: '由月柱推算',
     };
     for (const [name, value] of Object.entries(expected)) {
       expect(settingValue(wrapper, name)).toBe(value);
@@ -84,7 +86,7 @@ describe('VersionSummary（T118）', () => {
 
   it('顯示八字與曆法的版本摘要代碼', () => {
     const text = mountSummary(DEFAULT).text();
-    expect(text).toContain('103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76');
+    expect(text).toContain('fccb5bcea0f11831346c03c3733f624fbc6526d9ee200e49ff157877acf1aaf6');
     expect(text).toContain('1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
   });
 });

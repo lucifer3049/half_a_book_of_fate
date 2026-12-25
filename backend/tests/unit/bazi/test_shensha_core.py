@@ -1,6 +1,6 @@
 """T063（FR-019、FR-024、FR-040、FR-044；SC-002；US2 #1；US7 #11 預設部分）。
 
-來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §11.1（核心集查法）、
+來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §11.1（核心集查法）、
 §18.1（示範命盤）；spec US2 #1、US7 #11；data-model §1.8、§2.15。
 
 預期值全部是字面量：

@@ -2,8 +2,9 @@
 
 FR-036, FR-045–FR-048; SC-010; research R-11; data-model §0.4, §2.27.
 
-**Response scan** — a full, two partial, a candidate and an extended-Shensha chart from
-the real endpoint. Every string value must be a member of a closed vocabulary: an enum
+**Response scan** — a full, two partial, a candidate and an extended-Shensha chart, one
+with both palace results and one with both true-solar-time shichen, from the real
+endpoint. Every string value must be a member of a closed vocabulary: an enum
 or `const` value of the published contract, a rule code of data-model §2.27, a field
 name or JSON Pointer, a date, a time or an offset; the few version strings are pinned to
 their exact paths. Free text in any language therefore fails, not only known bad words.
@@ -20,6 +21,7 @@ checked against synthetic violations.
 from __future__ import annotations
 
 import ast
+import copy
 import re
 import sys
 import tomllib
@@ -65,6 +67,24 @@ REQUESTS: Final[dict[str, dict[str, Any]]] = {
         **_MATERIAL_CASE_1,
         "gregorian_date": {"year": 2024, "month": 2, "day": 4},
         "time": {"precision": "unknown"},
+    },
+    "palace-candidates": {  # 穀雨 at 19:10Z, within the 戌 shichen of UTC+0
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1996, "month": 4, "day": 19},
+        "time": {"precision": "shichen", "branch": 10},
+        "timezone": "Africa/Abidjan",
+    },
+    "true-solar-comparison": {
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1988, "month": 4, "day": 26},
+        "time": {"precision": "minute", "hour": 6, "minute": 58},
+        "longitude": 120.68,
+    },
+    "growth-stage-shuai": {
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1988, "month": 4, "day": 25},
+        "time": {"precision": "minute", "hour": 6, "minute": 30},
+        "longitude": 120.68,
     },
     "extended": {
         **_MATERIAL_CASE_1,
@@ -256,11 +276,19 @@ ALLOWED_VERDICT_VALUES: Final = {
     ("roots", "strength"): {"strong", "weak"},
     ("zaqi_candidates", "confidence"): {"normal", "low"},
 }
+#: `shuai` (衰) is also one of the twelve growth stages (data-model §1.3).
+GROWTH_STAGE_VERDICT_WORD: Final = "shuai"
 
 
 def verdict_words(name: str) -> set[str]:
     words = set(re.split(r"[^a-z]+", name.lower()))
     return words & VERDICT_WORDS
+
+
+def _is_allowed_verdict_value(path: tuple[str, ...], value: str) -> bool:
+    if path[-1] == "growth_stage":
+        return value == GROWTH_STAGE_VERDICT_WORD
+    return value in ALLOWED_VERDICT_VALUES.get(path[-2:], ())
 
 
 def key_violations(node: Any) -> set[tuple[str, ...]]:
@@ -276,10 +304,7 @@ def value_violations(node: Any) -> list[Leaf]:
         (path, value)
         for path, value in walk_strings(node)
         if not is_code_date_or_time(path, value)
-        or (
-            verdict_words(value)
-            and value not in ALLOWED_VERDICT_VALUES.get(path[-2:], ())
-        )
+        or (verdict_words(value) and not _is_allowed_verdict_value(path, value))
     ]
 
 
@@ -294,6 +319,10 @@ def value_violations(node: Any) -> list[Leaf]:
         {"meta": {"material_version": "final"}},
         {"liunian": [{"year": 2030, "tag": "career_change"}]},
         {"pillars": {"level": "strong"}},
+        {"day_master": {"element": "shuai"}},
+        {"growth_stage_evidence": {"rule_code": "shuai"}},
+        {"growth_stage": {"level": "shuai"}},
+        {"pillars": {"day": {"growth_stage": "strong"}}},
     ],
 )
 def test_value_scanner_flags_text_and_labels(node: dict[str, Any]) -> None:
@@ -333,8 +362,21 @@ def test_scanned_results_are_the_intended_kinds(
             ["WITHOUT_HOUR_PILLAR", "WITHOUT_DAY_MASTER"],
         ),
         "candidates": ("candidates", None),
+        "palace-candidates": ("chart", []),
+        "true-solar-comparison": ("chart", []),
+        "growth-stage-shuai": ("chart", []),
         "extended": ("chart", []),
     }
+    # The new blocks are filled in, so the scans below really read them.
+    assert "auxiliary_pillars" in results["palace-candidates", "male"]["chart"]
+    auxiliary = results["palace-candidates", "male"]["chart"]["auxiliary_pillars"]
+    assert auxiliary["palaces"] is None
+    assert auxiliary["palace_candidates"]["before_transition"]["ming_gong"]
+    compared = results["true-solar-comparison", "male"]
+    assert compared["true_solar_time_comparison"]["corrected"]["code"] == "chen"
+    assert compared["chart"]["auxiliary_pillars"]["palaces"]["shen_gong"]["classical"]
+    pillars = results["growth-stage-shuai", "male"]["chart"]["pillars"]
+    assert pillars["day"]["growth_stage"] == "shuai"
     shensha = results["extended", "male"]["chart"]["shensha"]
     assert shensha["set"] == "extended"
     assert "extended" in {hit["set"] for hit in shensha["hits"]}
@@ -350,6 +392,15 @@ def test_every_string_is_a_code_date_or_time(
     assert sorted(set(value_violations(body))) == []
 
 
+def test_shuai_outside_a_growth_stage_is_flagged(
+    results: dict[tuple[str, str], Any],
+) -> None:
+    body = copy.deepcopy(results["growth-stage-shuai", "male"])
+    body["chart"]["pillars"]["day"]["stem_ten_god"] = "shuai"
+    planted = ("chart", "pillars", "day", "stem_ten_god")
+    assert value_violations(body) == [(planted, "shuai")]
+
+
 @pytest.mark.parametrize("gender", GENDERS)
 @pytest.mark.parametrize("name", REQUESTS)
 def test_no_field_names_a_verdict(
@@ -359,7 +410,7 @@ def test_no_field_names_a_verdict(
 
 
 def test_contract_result_schemas_name_no_verdict() -> None:
-    """Also covers fields that these five charts happen to leave out."""
+    """Also covers fields that these charts happen to leave out."""
     schemas = load_bazi_contract()["components"]["schemas"]
     errors = {"ErrorBody", "ErrorDetails", "ErrorResponse"}
     found = {

@@ -19,6 +19,7 @@ import pytest
 from hbof.bazi.domain.codes import (
     AgeNoteCode,
     AttributionKind,
+    AuxiliaryPillarRule,
     BoundaryKind,
     ChildhoodGanzhiCode,
     ConditionSource,
@@ -46,6 +47,7 @@ from hbof.bazi.domain.codes import (
     NayinCode,
     NoticeCode,
     PairingGrade,
+    PalaceMonthChange,
     PartialBasis,
     PillarPosition,
     QiPosition,
@@ -66,6 +68,7 @@ from hbof.bazi.domain.codes import (
     SourceGroup,
     StemTenGod,
     StrongRootKind,
+    TaiYuanMethod,
     TenGod,
     TenGodGroup,
     TiandeZhongyue,
@@ -137,6 +140,7 @@ SCHEMA_ENUMS: tuple[tuple[type[StrEnum], str], ...] = (
     (EventType, "EventType"),
     (EventTargetKind, "EventTargetKind"),
     (UndeterminedReason, "UndeterminedReason"),
+    (AuxiliaryPillarRule, "AuxiliaryPillarRule"),
     (PartialBasis, "PartialBasis"),
     (NoticeCode, "NoticeCode"),
     (LabelCode, "LabelCode"),
@@ -163,6 +167,8 @@ SETTING_ENUMS: tuple[tuple[type[StrEnum], str], ...] = (
     (TiandeZhongyue, "tiande_zhongyue"),
     (Xiaoyun, "xiaoyun"),
     (FuyinScope, "fuyin_scope"),
+    (PalaceMonthChange, "palace_month_change"),
+    (TaiYuanMethod, "tai_yuan_method"),
 )
 
 

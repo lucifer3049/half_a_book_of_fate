@@ -291,8 +291,12 @@ def test_undetermined_year_pillar_leaves_no_timeline(
             "/ten_god_counts",
             "/void/day_xun",
             "/geju",
+            "/auxiliary_pillars/tai_xi",
         },
-        ("HOUR_PILLAR_UNDETERMINED", "HOUR_UNKNOWN"): {"/pillars/hour"},
+        ("HOUR_PILLAR_UNDETERMINED", "HOUR_UNKNOWN"): {
+            "/pillars/hour",
+            "/auxiliary_pillars/palaces",
+        },
         ("DIRECTION_UNDETERMINED", DST_DATE): {"/dayun", "/liunian"},
     }
 

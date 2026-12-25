@@ -494,6 +494,17 @@ class UndeterminedReason(StrEnum):
     JIAOYUN_INSTANT_NOT_UNIQUE = "JIAOYUN_INSTANT_NOT_UNIQUE"
     DAYUN_END_NOT_UNIQUE = "DAYUN_END_NOT_UNIQUE"
     LICHUN_YEAR_UNDETERMINED = "LICHUN_YEAR_UNDETERMINED"
+    ZHONGQI_WITHIN_WINDOW = "ZHONGQI_WITHIN_WINDOW"
+
+
+class AuxiliaryPillarRule(StrEnum):
+    """Rule code of an auxiliary pillar (data-model §2.30; FR-070, FR-071)."""
+
+    TAI_YUAN_MONTH_STEM1_BRANCH3 = "TAI_YUAN_MONTH_STEM1_BRANCH3"
+    TAI_XI_DAY_COMBINATION = "TAI_XI_DAY_COMBINATION"
+    MING_GONG_ZHONGQI = "MING_GONG_ZHONGQI"
+    SHEN_GONG_MODERN_ZHONGQI = "SHEN_GONG_MODERN_ZHONGQI"
+    SHEN_GONG_CLASSICAL_OPPOSITE = "SHEN_GONG_CLASSICAL_OPPOSITE"
 
 
 class PartialBasis(StrEnum):
@@ -613,3 +624,11 @@ class Xiaoyun(StrEnum):
 
 class FuyinScope(StrEnum):
     NATAL_INCLUDED = "natal_included"
+
+
+class PalaceMonthChange(StrEnum):
+    ZHONGQI = "zhongqi"
+
+
+class TaiYuanMethod(StrEnum):
+    MONTH_PILLAR = "month_pillar"

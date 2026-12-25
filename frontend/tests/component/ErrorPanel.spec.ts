@@ -15,6 +15,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import ErrorPanel from '../../src/components/bazi/ErrorPanel.vue';
+import { ERROR_LABELS } from '../../src/labels';
 import { useChartStore } from '../../src/stores/chart';
 
 type ErrorResponse = components['schemas']['ErrorResponse'];
@@ -28,9 +29,9 @@ const ERRORS = import.meta.glob<ErrorResponse>('../fixtures/errors/*.json', {
 const EXPECTED: Record<string, { title: string; remedy: string }> = {
   CAL_TIMEZONE_MISSING: {
     title: '請選擇出生地時區',
-    remedy: '請在「出生地時區」選擇一個時區。',
+    remedy: '請選擇出生地。',
   },
-  CAL_TIMEZONE_INVALID: { title: '無法辨識這個時區', remedy: '請從時區清單重新選擇。' },
+  CAL_TIMEZONE_INVALID: { title: '無法辨識這個時區', remedy: '請重新選擇出生地。' },
   CAL_INVALID_DATETIME: { title: '日期或時間不正確', remedy: '請檢查出生年、月、日與時間。' },
   CAL_YEAR_OUT_OF_RANGE: { title: '年份超出支援範圍', remedy: '請確認出生年份。' },
   CAL_NONEXISTENT_LOCAL_TIME: {
@@ -47,7 +48,7 @@ const EXPECTED: Record<string, { title: string; remedy: string }> = {
   },
   CAL_UNKNOWN_RULE_SETTING: {
     title: '無法辨識曆法設定',
-    remedy: '請在進階設定重新選擇曆法設定。',
+    remedy: '請在對照選項重新選擇曆法設定。',
   },
   CAL_LONGITUDE_REQUIRED: {
     title: '採用真太陽時需要經度',
@@ -64,7 +65,7 @@ const EXPECTED: Record<string, { title: string; remedy: string }> = {
   BAZI_GENDER_INVALID: { title: '性別不正確', remedy: '請重新選擇性別。' },
   BAZI_UNKNOWN_RULE_SETTING: {
     title: '無法辨識流派設定',
-    remedy: '請在進階設定重新選擇流派設定。',
+    remedy: '請在對照選項重新選擇流派設定。',
   },
   BAZI_RATE_LIMITED: { title: '排盤請求太頻繁', remedy: '請稍後再試。' },
 };
@@ -127,6 +128,18 @@ describe('ErrorPanel（T118；US4 #7）', () => {
     for (const raw of collectStrings(error.details)) {
       if (/[A-Za-z+:]/.test(raw)) expect(text).not.toContain(raw);
     }
+  });
+
+  it('時區錯誤對應到出生地欄；說明不再提「專業設定」（T235；ui-easy-input §5、§6.4）', () => {
+    for (const code of ['CAL_TIMEZONE_MISSING', 'CAL_TIMEZONE_INVALID'] as const) {
+      expect(ERROR_LABELS[code].field, code).toBe('place');
+    }
+    for (const { error } of fixtures) {
+      const text = mount(ErrorPanel, { props: { code: error.code } }).text();
+      expect(text, error.code).not.toContain('專業設定');
+    }
+    expect(ERROR_LABELS.CAL_UNKNOWN_RULE_SETTING.description).toContain('對照選項');
+    expect(ERROR_LABELS.BAZI_UNKNOWN_RULE_SETTING.description).toContain('對照選項');
   });
 
   it('FR-066 指定語意：重複時刻選較早或較晚、子時選午夜前後、速率限制稍後再試', () => {

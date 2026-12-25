@@ -6,6 +6,10 @@
 
 **Input**: [spec.md](./spec.md)（Draft，第十五輪裁決後，八字素材 `2.4.6`；第十三輪 U-01～U-08 與第十四輪設計定案審查 SPEC-001～009 的修正已同步至 research、data-model、contracts 與 tasks）
 
+> **第十六輪修訂（plan v1.2.0，2026-12-24）**　v1.1.0 的內容已實作並合併（PR #5）。本輪的設計集中在文末「第十六輪增補」，與前文不同時以該節為準。**獨立設計審查通過（PASS WITH WARNINGS），專案負責人 2026-12-24 核准。**
+
+> **第十七輪修訂（plan v1.3.0，2026-12-25）**　只改表單的輸入與呈現，內容在文末「第十七輪增補」。**待獨立設計審查與專案負責人核准。**
+
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
 > **決策關卡**　專案負責人於 2026-12-19 在對話中明確核准本版 OD-01～05、08。OD-06、07 不阻擋 tasks。核准條件列入下方驗收表，後續 tasks 必須追蹤。spec、plan、tasks 齊備後仍須獨立審查，設計核准不等同實作通過。
@@ -58,7 +62,7 @@
 
 - 7 個 User Story、87 個驗收情境、69 項 FR、21 項 SC。
 - 1 個新公開端點；16 個端點可觸發錯誤碼（12 個 `CAL_*` 領域碼＋4 個 `BAZI_*`），頁面顯示 17 碼（另含 `CAL_RATE_LIMITED`）。
-- 13 項可切換八字設定＋2 項固定設定，另 5 項曆法層設定。
+- 13 項可切換八字設定＋2 項固定設定（第十六輪起 4 項），另 5 項曆法層設定。
 - 每張命盤約 110 筆流年；候選時兩張完整命盤。
 - 獨立來源交叉核對至少 500 組合成輸入（SC-003）；全組合回歸 518,400 盤（R-14）。
 - 前端 1 頁、約 22 個元件。
@@ -75,7 +79,7 @@
 
 - [x] **Principle I (Spec-Driven & Authority)**：每個模組、端點、元件都追溯到 FR／SC。八字規則依素材 2.4.6，曆法事實依 001。FR-029 餘秒與 OD-05 交運錨點已依負責人裁決寫入第十二輪 Clarifications。
 - [x] **Principle II (Deterministic Core & Separation — NON-NEGOTIABLE)**：純函式核心、全部在後端；前端只對照代碼與排版。不使用 AI。曆法與時區只經 001。
-- [x] **Principle III (Parameterized Schools & Versions)**：13 項具名設定＋2 項固定設定，連同八字規則版本、版本摘要與素材版本隨結果回傳；不替紫微決定預設；規則常數 golden snapshot 強制升版。
+- [x] **Principle III (Parameterized Schools & Versions)**：13 項具名設定＋2 項固定設定（第十六輪起 4 項），連同八字規則版本、版本摘要與素材版本隨結果回傳；不替紫微決定預設；規則常數 golden snapshot 強制升版。
 - [x] **Principle IV (Evidence & Explicit Uncertainty)**：每項衍生欄位附證據；不可判定欄位以 JSON Pointer 清單明示；候選命盤並列、所從同分全留、交運區間未定段並列兩種歸屬。
 - [x] **Principle V (Test-First & Verification Integrity — NON-NEGOTIABLE)**：tasks 將測試排在實作前並記錄 Red；素材案例、全查表、獨立來源（寿星）、獨立節氣參考時刻 ±1 分鐘、確定性重跑、契約與整合、元件與 E2E 測試都有規劃。
 - [x] **Principle VI (Safety & Ethics Redlines — NON-NEGOTIABLE)**：不產生解讀文字、不呼叫 LLM、不接受自由文字；神煞與格局只以代碼輸出，頁面附固定中性說明與傳統文化提示；以內容掃描驗證禁用字串為 0。
@@ -320,3 +324,130 @@ TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 
 | 螢幕閱讀器人工驗收無法自動化 | SC-017 一部分只能人工完成 | 驗收報告記錄工具、版本、步驟與結果，不偽造 |
 | E2E 需要後端與 DE440s 星曆 | CI 時間與快取 | 沿用 backend-ci 的星曆 cache 步驟 |
 | 交運的不確定區間跨年 | 可能把邊界年份誤標為整年歸屬 | 按 FR-034 分段並測試元旦界限與第十步終界。 |
+
+## 第十六輪增補（plan v1.2.0，2026-12-24）
+
+**狀態**　設計定案已於 2026-12-24 由專案負責人核准（T190）。基準 commit：`947409d`。依據：spec 第十六輪、素材 `2.5.0` §6.9 與 §19.0。
+
+### 摘要
+
+- **後端**：命盤增加胎元、胎息、命宮、身宮（今法、古法並列）；有真太陽時旗標時，回應另附兩種時間的時辰對照。規則版本 1.0.0 → 1.1.0。
+- **前端**：表單只剩四組欄位，其餘收進專業設定；新增台灣 22 縣市出生地清單；命盤改為一張含大運、流年的表，專業細節收進「進階資料」。
+- **不變**：端點、錯誤碼、限流、既有欄位的值、001 的程式與契約、依賴清單、容器與 CI。
+
+設計決策見 research R-23～R-28；型別見 data-model §2.30～§2.32；頁面見 [contracts/ui-simplified-page.md](./contracts/ui-simplified-page.md)。
+
+### 規模
+
+- 9 個 User Story、100 個驗收情境、75 項 FR、24 項 SC（本輪新增 US8、US9、FR-070～075、SC-022～024；改寫 FR-040、041、056、058、062 與 SC-005、015～017；FR-005 條文不變，只增加 pointer）。
+- 前文與本輪不同處：Scale 的數字、「大運 8／10 切換」、「出生地選單本次不做」、素材版本 `2.4.6`、依賴詞彙 38 項，均以本節為準。
+
+### 檔案變動
+
+```text
+backend/src/hbof/bazi/domain/auxiliary.py            # 新增：純函式
+backend/src/hbof/bazi/domain/{chart,codes,models,rule_version}.py  backend/src/hbof/bazi/__init__.py
+backend/src/hbof/bazi/application/service.py         # 真太陽時對照
+backend/src/hbof/bazi/api/schemas.py
+backend/scripts/export_bazi_round15_baseline.py      # 新增；另改 export_bazi_ui_fixtures.py
+backend/tests/{unit/bazi,reference,contract,integration}/…
+frontend/src/data/places.ts                          # 新增
+frontend/src/components/bazi/{PlacePicker,AuxiliaryPillars,TrueSolarComparison,AdvancedData}.vue  # 新增
+frontend/src/components/bazi/{BirthForm,AdvancedSettings,ChartView,ChartSections,BirthSummary,PillarsTable,DayunTimeline,LiunianViewer,BoundaryNotices,TenGodCounts,ShenshaList,GejuPanel}.vue
+frontend/src/{stores/chart.ts,stores/viewPrefs.ts,labels/*,api/schema.gen.ts,pages/BaziPage.vue}
+frontend/tests/{component,e2e,fixtures}/…  frontend/tests/requirements-map.ts
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。只列受本輪影響的條款，其餘沿用前表。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動、素材提案須採納 | ✅ | ✅ | 只實作 spec 採納的 §6.9；三百日胎元、月亮定身宮不做；白話報告另立 003 |
+| II 確定性、前端不計算 | ✅ | ✅ | 四項與時辰對照都在後端算；前端只選顯示範圍，沒有的欄位顯示「—」。民國年加 1911 是輸入換算，不涉盤面 |
+| III 參數化流派與版本 | ✅ | ✅ | 命宮換月與胎元算法加為固定設定並記入元資料（設定共 13＋4 項）；身宮今、古法都輸出；規則版本升 1.1.0 並附回歸 |
+| IV 證據與不確定 | ✅ | ✅ | `PalaceBasis`；時段內有中氣時並列兩種，不預選；接近中氣附提示 |
+| V 測試先行 | ✅ | ✅ | 獨立來源、手推法、獨立中氣時刻 ±1 分鐘；回歸基準在實作前產生，只作回歸 |
+| VI 倫理紅線 | ✅ | ✅ | 固定說明不隨命盤改變，不推斷健康、懷孕、壽命或事件；內容掃描擴及新區塊 |
+| VII 隱私 | ✅ | ✅ | 地名不送出；清單為靜態資料，不連第三方；測試與手動驗證只用合成案例；隱私 E2E 加入地名 |
+| VIII 單一曆法基礎、簡單 | ✅ | ✅ | 中氣與真太陽時只取自 001；不新增依賴、不新增端點 |
+| 契約與版本 | ✅ | ✅ | OpenAPI 只增欄位與一個列舉值；前端同批更新。目前唯一的呼叫端是本專案前端 |
+| 無障礙 | ✅ | ✅ | 原生 `<details>`；axe 與寬度檢查涵蓋收合與展開 |
+| 素材升版列出受影響 spec 與測試 | ✅ | ✅ | 影響 002；001 不受影響。測試範圍見 tasks T192 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-09 | 不可判定清單與旗標延伸清單增加新欄位的項目，不視為改變既有欄位（spec 第十六輪補充） | Approved 2026-12-24 |
+| OD-10 | 出生地代表經度取自 GeoNames（CC BY 4.0），在 `THIRD_PARTY_NOTICES.md` 與頁面專業設定內標示出處；不新增程式依賴 | Approved 2026-12-24 |
+| OD-11 | 命宮換月（中氣）與胎元算法（月柱法）記為固定設定，不開放切換；採用設定由 15 項變 17 項（憲法原則 III） | Approved 2026-12-24 |
+| OD-12 | 真太陽時旗標只在會改變四柱時才在命盤上方提示；四柱相同時放進階資料（FR-073、US9 情境 3 修訂） | Approved 2026-12-24 |
+
+四項與設計定案一起核准（tasks T190，2026-12-24）。
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 身宮古法、已過中氣的命宮沒有開源實作可比對 | 素材案例、古籍例、獨立手推法三方比對；驗收報告註明限制 |
+| 收合後使用者看不到重要提示 | 不得收合的項目由後端資料決定，元件測試逐一檢查 |
+| 縣市代表經度與實際出生地有差 | 畫面標「縣市代表值」，可修改；接近時辰交界有提示 |
+| 既有元件與 E2E 測試大量改寫，可能放寬驗收 | 每處改寫列出對應的第十六輪條文；不得刪除仍有效的斷言；合併前審查逐項核對 |
+
+## 第十七輪增補（plan v1.3.0，2026-12-25）
+
+**狀態**　待獨立審查與設計定案核准（T229～T231）。基準 commit：`d961b75`。依據：spec 第十七輪。
+
+### 摘要
+
+- **前端**：生日改為直接打數字並即時顯示讀到的結果；出生時間改為時辰選單，幾點幾分選填；出生地清單加上國外城市，取消獨立的時區欄；專業設定改為「想和其他網站對照？」，先問四題，其餘收進流派細項。
+- **後端**：程式、契約、規則版本都不變，只新增驗證「不用選」範圍的測試。
+- **不變**：依賴清單、素材版本、命盤區塊。`applySettings` 仍是唯一送出設定變更的入口，只增加「併入經度」與「等待經度」（合約 §6.1）。
+
+設計決策見 research R-29～R-31；介面見 [contracts/ui-easy-input.md](./contracts/ui-easy-input.md)。需求總數：77 項 FR、26 項 SC、103 個驗收情境。
+
+### 檔案變動
+
+```text
+frontend/src/components/bazi/birthDate.ts            # 新增：讀取生日文字（純函式）
+frontend/src/components/bazi/optionRelevance.ts      # 新增：「不用選」的固定範圍（純函式）
+frontend/src/components/bazi/{ComparisonOptions,ExpertSettings}.vue  # 新增；取代 AdvancedSettings.vue
+frontend/src/components/bazi/{BirthForm,TimeFields,PlacePicker}.vue  frontend/src/components/bazi/birthTime.ts
+frontend/src/labels/{codes,errors}.ts  frontend/src/pages/BaziPage.vue
+frontend/src/stores/chart.ts                         # applySettings 併入經度、等待經度
+frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
+backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。只列受影響的條款。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動 | ✅ | ✅ | 依 FR-076、FR-077；原型只作參考，已改正其晚子時判斷 |
+| II 確定性、前端不計算 | ✅ | ✅ | 前端只整理輸入格式與換算民國年；不推時辰、不判斷節氣。「不用選」用固定範圍，只影響顯示，由後端測試證明 |
+| III 參數化流派 | ✅ | ✅ | 可切換設定一項不少，預設值不變 |
+| V 測試先行 | ✅ | ✅ | 讀取規則、範圍與元件都先寫測試 |
+| VI 倫理紅線 | ✅ | ✅ | 題目不評論哪種較準；神煞只稱傳統象徵標記 |
+| VII 隱私 | ✅ | ✅ | 城市名不送出；不存、不寫網址；測試只用合成案例 |
+| 無障礙 | ✅ | ✅ | 原生單選與 `<details>`；讀取結果停止輸入 1 秒後才朗讀 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-13 | 民國年直接換算並顯示結果，取代「按一下才改」；沒寫明紀年的 1～189 年都當民國年，農曆也適用 | ✅ 專案負責人核准（2026-12-25） |
+| OD-14 | 取消獨立的時區欄，國外出生直接在出生地選城市；經度移到太陽時間那一題 | ✅ 專案負責人核准（2026-12-25） |
+| OD-15 | 流派設定改為四題白話問題加流派細項；確定無關的題目寫明不用選 | ✅ 專案負責人核准（2026-12-25） |
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 6 碼數字可能是省略世紀的西元年（`900315`） | 停止輸入 1 秒或離開欄位後顯示「2001 年…（民國 90 年）」，使用者可看出不同 |
+| 「不用選」的範圍有誤會誤導使用者 | 範圍取保守值，SC-026 由後端逐年、逐時區檢查；已改過的題目不收起 |
+| 選國外城市後想比較太陽時間 | 選「換成太陽時間」時才顯示經度欄；填好才一起送出，原命盤不消失 |
+| 既有表單測試要大量改寫 | 只改輸入步驟與文案；送出內容的斷言不得放寬，逐處記錄並由審查核對 |

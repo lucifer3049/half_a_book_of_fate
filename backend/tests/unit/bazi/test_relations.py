@@ -1,7 +1,7 @@
 """T062（FR-016～FR-018、FR-044；US2 #2、#5–#8；Edge Cases）。
 
 驗證原局干支關係偵測、成局抑制、拱合虛支隔離、伏吟分欄、固定成化狀態與可重用介面。
-所有預期值皆從 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §10.1–§10.3、§18.1
+所有預期值皆從 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §10.1–§10.3、§18.1
 與 `specs/002-bazi-chart/spec.md` US2 情境手工推算並寫成字面量。
 
 索引約定（data-model §0）：

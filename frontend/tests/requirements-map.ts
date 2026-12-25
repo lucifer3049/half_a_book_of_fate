@@ -14,7 +14,7 @@ export type Sc015Item =
   | '關係'
   | '神煞與自坐旗標'
   | '格局與候選'
-  | '大運 8／10 切換'
+  | '大運 10 步與選擇'
   | '流年檢視'
   | '部分命盤'
   | '候選命盤'
@@ -22,6 +22,10 @@ export type Sc015Item =
   | '版本摘要'
   | '兩種年界說明與採用年柱'
   | '傳統文化提示'
+  | '輔助干支'
+  | '出生地'
+  | '真太陽時對照'
+  | '進階資料'
   | '17 個錯誤碼的錯誤顯示'
   | '其他展示區塊與互動';
 
@@ -93,10 +97,15 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     status: '已涵蓋',
   },
   {
-    id: 'dayun-toggle',
-    sc015: '大運 8／10 切換',
-    item: '大運童限列、起運標籤、交運日期與 8／10 步切換不發請求（FR-062；US4 #2）',
-    tests: ['tests/component/DayunTimeline.spec.ts', 'tests/component/stores.spec.ts'],
+    id: 'dayun-choice',
+    sc015: '大運 10 步與選擇',
+    item: '大運 10 步、童限列、起運標籤、交運日期；選擇大運不發請求（FR-062；US4 #2；US9 #6）',
+    tests: [
+      'tests/component/DayunTimeline.spec.ts',
+      'tests/component/LiunianViewer.spec.ts',
+      'tests/component/PillarsTable.spec.ts',
+      'tests/component/stores.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -140,7 +149,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'boundary-notices',
     sc015: '每個邊界旗標與限制說明',
-    item: '邊界旗標與限制說明以繁中呈現並列出受影響欄位（38 項 pointer）（FR-061）',
+    item: '邊界旗標與限制說明以繁中呈現並列出受影響欄位（41 項 pointer）（FR-061）',
     tests: ['tests/component/BoundaryNotices.spec.ts', 'tests/component/labels.spec.ts'],
     status: '已涵蓋',
   },
@@ -163,6 +172,34 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '傳統文化提示',
     item: '傳統文化提示固定顯示、不可關閉（FR-064）',
     tests: ['tests/component/CulturalNotice.spec.ts', 'tests/component/labels.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'auxiliary-pillars',
+    sc015: '輔助干支',
+    item: '胎元、胎息、命宮、身宮（今法、古法並列）、接近中氣與時段內有中氣（FR-073、FR-075；US8 #4～#6）',
+    tests: ['tests/component/AuxiliaryPillars.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'place',
+    sc015: '出生地',
+    item: '出生地清單：22 縣市、舊縣名與「臺」字；帶入時區與經度（FR-056；US9 #2、#5）',
+    tests: ['tests/component/PlacePicker.spec.ts', 'tests/component/places.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'true-solar-comparison',
+    sc015: '真太陽時對照',
+    item: '真太陽時會改變任何一柱時的對照與切換（FR-073；US9 #3）',
+    tests: ['tests/component/TrueSolarComparison.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'advanced-data',
+    sc015: '進階資料',
+    item: '進階資料預設收合；部分、候選與會改變結果的提示不收合（FR-074；US9 #7）',
+    tests: ['tests/component/ChartView.spec.ts', 'tests/component/CandidateCharts.spec.ts'],
     status: '已涵蓋',
   },
   {
@@ -210,8 +247,12 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'settings-switch',
     sc015: '其他展示區塊與互動',
-    item: '進階設定 13 項與曆法層設定；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063；US7 #10）',
-    tests: ['tests/component/AdvancedSettings.spec.ts', 'tests/component/SettingsSwitch.spec.ts'],
+    item: '對照選項四題與流派細項；切換設定整盤重算、請求期間依舊設定（FR-056、FR-063、FR-077；US7 #10；US9 #9、#10）',
+    tests: [
+      'tests/component/ComparisonOptions.spec.ts',
+      'tests/component/ExpertSettings.spec.ts',
+      'tests/component/SettingsSwitch.spec.ts',
+    ],
     status: '已涵蓋',
   },
 ];

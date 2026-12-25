@@ -1,6 +1,6 @@
 """T064（FR-019～FR-024、FR-040；SC-002；US2 #9–#14；SPEC-003）。
 
-來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.4.6 §11.4（擴充集查法、
+來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §11.4（擴充集查法、
 學堂詞館三套與配對、血刃年支版表）、§5.2（納音）、§18.1；spec US2 #9–#14、
 Edge Cases「擴充神煞的設定組合」「擴充神煞查到自身柱」；data-model §1.8、§2.15。
 

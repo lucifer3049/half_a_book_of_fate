@@ -13,6 +13,7 @@ from dataclasses import fields, replace
 
 import pytest
 
+from hbof.bazi import BaziChartInput, build_bazi_service
 from hbof.bazi.domain import chart
 from hbof.bazi.domain.chart import extend_boundary_flags
 from hbof.bazi.domain.models import BoundaryFlagExtension
@@ -73,6 +74,9 @@ VOCABULARY = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_yuan",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
 )
 
 # §2.26.4, §2.26.9. Each distinct result is transcribed in full, including
@@ -110,6 +114,7 @@ M = (
     "/geju",
     "/dayun/steps",
     "/liunian",
+    "/auxiliary_pillars/tai_yuan",
 )
 D = (
     "/pillars/year/stem_ten_god",
@@ -139,6 +144,7 @@ D = (
     "/geju",
     "/dayun/steps",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
 )
 H = (
     "/pillars/hour",
@@ -152,6 +158,7 @@ H = (
     "/geju",
     "/dayun/steps",
     "/liunian",
+    "/auxiliary_pillars/palaces",
 )
 J = (
     "/dayun/qiyun",
@@ -160,9 +167,9 @@ J = (
     "/dayun/end_boundary",
     "/liunian",
 )
-L = ("/liunian",)
+L = ("/liunian", "/auxiliary_pillars/palaces")
 
-# E1, E3. L adds no new pointer to J.
+# E1. A jie changes the month pillar, never the palaces (R-23).
 J_M = (
     "/pillars/month",
     "/day_master_roots",
@@ -178,6 +185,26 @@ J_M = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_yuan",
+)
+# E3. L adds the palaces: their stems follow the 立春 year.
+J_L_M = (
+    "/pillars/month",
+    "/day_master_roots",
+    "/ten_god_counts",
+    "/five_element_distribution",
+    "/void",
+    "/relations",
+    "/fuyin_marks",
+    "/shensha",
+    "/geju",
+    "/dayun/qiyun",
+    "/dayun/childhood",
+    "/dayun/steps",
+    "/dayun/end_boundary",
+    "/liunian",
+    "/auxiliary_pillars/tai_yuan",
+    "/auxiliary_pillars/palaces",
 )
 # E2. Month absorbs its year_xun subpath.
 J_L_Y_M = (
@@ -200,6 +227,8 @@ J_L_Y_M = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_yuan",
+    "/auxiliary_pillars/palaces",
 )
 # E5, E8, E14.
 D_H = (
@@ -226,6 +255,8 @@ D_H = (
     "/geju",
     "/dayun/steps",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
 )
 # E7, E15. Also grade B with lunar year boundary.
 Y_D_H = (
@@ -254,6 +285,8 @@ Y_D_H = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
 )
 # E10. Also grades C/D with lunar year boundary, before pruning.
 Y_D = (
@@ -287,8 +320,9 @@ Y_D = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
 )
-# E16 dependencies before pruning (30).
+# E16 dependencies before pruning (31).
 J_D = (
     "/pillars/year/stem_ten_god",
     "/pillars/year/hidden_stems",
@@ -320,6 +354,7 @@ J_D = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
 )
 # E17. The hour pointer itself survives even if the value is null.
 J_D_H = (
@@ -349,6 +384,8 @@ J_D_H = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
 )
 
 JIE = Code.NEAR_JIE_TRANSITION
@@ -516,6 +553,7 @@ def test_jingzhe(corpus: Corpus, offset: int) -> None:
             "/day_master",
             "/dayun/direction",
             "/dayun/direction_basis",
+            "/auxiliary_pillars/palaces",
         }
     )
 
@@ -537,7 +575,7 @@ def test_jingzhe(corpus: Corpus, offset: int) -> None:
         ),
         (
             "E3",
-            J_M,
+            J_L_M,
             (
                 "jie_interval",
                 "is_after_lichun",
@@ -813,6 +851,7 @@ def test_parent_absorbs_children(
                 "/dayun/steps",
                 "/dayun/end_boundary",
                 "/liunian",
+                "/auxiliary_pillars/tai_xi",
             ),
         ),
         (
@@ -850,6 +889,8 @@ def test_parent_absorbs_children(
                 "/geju",
                 "/dayun/steps",
                 "/liunian",
+                "/auxiliary_pillars/tai_xi",
+                "/auxiliary_pillars/palaces",
             ),
         ),
         (J, {"/dayun", "/liunian"}, ("/liunian",)),
@@ -937,9 +978,82 @@ def test_unknown_field_raises(corpus: Corpus, case: str, field: str) -> None:
         extend_boundary_flags(invalid)
 
 
+# §2.26.9, the n column. E21 is not a flag of its own: it is E20's flag on a window
+# across 驚蟄, so each candidate chart carries the list.
+EXAMPLE_COUNTS = (
+    ("E1:0", JIE, 15),
+    ("E2:0", JIE, 21),
+    ("E3:0", JIE, 16),
+    ("E4", NEAR, 12),
+    ("E5", NEAR, 25),
+    ("E6", NEAR, 0),
+    ("E7", NEAR, 27),
+    ("E8", LATE, 25),
+    ("E9-original", LATE, 28),
+    ("E9-next", LATE, 28),
+    ("E10", LATE, 31),
+    ("E11", YEAR, 19),
+    ("E12", SOLAR, 12),
+    ("E13", SOLAR, 0),
+    ("E14", DST, 25),
+    ("E15", DST, 27),
+    ("E17", DST, 28),
+    ("E18", LEAP, 0),
+    ("E19", LOCAL, 0),
+    ("E20", LOCAL, 19),
+)
+
+
+@pytest.mark.parametrize(("case", "code", "count"), EXAMPLE_COUNTS)
+def test_example_counts(corpus: Corpus, case: str, code: Code, count: int) -> None:
+    (extension,) = (e for e in extend_boundary_flags(corpus[case]) if e.code is code)
+    assert len(extension.bazi_affected_fields) == count
+
+
+@pytest.mark.parametrize(
+    ("date", "zone", "boundary", "code", "charts", "count"),
+    [
+        ((1979, 8, 15), "Asia/Taipei", "lichun", DST, 1, 26),
+        ((2024, 3, 5), "Asia/Seoul", "lunar_new_year", LOCAL, 2, 18),
+    ],
+    ids=["E16", "E21"],
+)
+def test_example_counts_without_an_hour_pillar(
+    calendar_service: CalendarService,
+    date: tuple[int, int, int],
+    zone: str,
+    boundary: str,
+    code: Code,
+    charts: int,
+    count: int,
+) -> None:
+    result = build_bazi_service(calendar_service).chart(
+        BaziChartInput(
+            moment=BirthMomentInput(
+                calendar="gregorian",
+                gregorian_date=GregorianDateParts(*date),
+                time=UnknownTime(),
+                timezone=zone,
+                settings=CalendarRuleSettingsInput(year_boundary=boundary),
+            ),
+            gender="female",
+        )
+    )
+    found = [
+        extension.bazi_affected_fields
+        for one in (result.chart, *(c.chart for c in result.candidates or ()))
+        if one is not None
+        for extension in one.boundary_flag_extensions
+        if extension.code is code
+    ]
+    assert [len(pointers) for pointers in found] == [count] * charts
+    for pointers in found:
+        assert not any(p.startswith("/pillars/hour/") for p in pointers)
+
+
 def test_pointer_vocabulary_and_order(corpus: Corpus) -> None:
     """BF-31, structural subset only. RFC 6901 tokens escape ~ and /."""
-    assert len(set(VOCABULARY)) == len(VOCABULARY) == 38
+    assert len(set(VOCABULARY)) == len(VOCABULARY) == 41
     for case, cal in corpus.items():
         for ext in extend_boundary_flags(cal):
             paths = ext.bazi_affected_fields

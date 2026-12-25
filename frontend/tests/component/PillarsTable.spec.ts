@@ -4,13 +4,34 @@
  * Test data provenance:
  * - bazi-18-1-default.json: BaZi material v2.4.6 §18.1 benchmark case (庚午 辛巳 庚辰 辛巳).
  * - bazi-late-zi-2024-02-10.json: synthetic late-zi case with month pillar hitting void (寅、卯空亡).
+ *
+ * T211 (FR-058, FR-065, FR-074; US9 #6; contracts/ui-simplified-page.md §3): shensha row and the
+ * dayun and liunian columns, mounted through ChartView. Shensha expectations are the §18.1 lists of
+ * the material (core, extended and tongzi_sha).
  */
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import PillarsTable from '../../src/components/bazi/PillarsTable.vue';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
+import {
+  COMPLETE,
+  HOUR_UNKNOWN,
+  chooseYear,
+  expectBefore,
+  expectNoText,
+  expectText,
+  loadFixture,
+  mountCase,
+  mountChart,
+  must,
+  pillarCells,
+  section,
+  squash,
+  type Scope,
+} from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
 
@@ -182,5 +203,114 @@ describe('PillarsTable (T114 / FR-055, FR-058, FR-067)', () => {
     expect(tenGodCells[1]).toBe('正財');
     expect(growthCells[1]).toBe('帝旺');
     expect(nayinCells[1]).toContain('大海水');
+  });
+});
+
+describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function shenshaCells(scope: Scope): string[] {
+    return pillarCells(scope, '神煞').map((cell) => squash(cell.text()));
+  }
+
+  it('lists the core hits of each pillar once, marking day-stem hits', () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const [year, month, day, hour] = shenshaCells(scope);
+    expect(year).toBe('月德貴人');
+    expect(month).toBe('劫煞亡神天德貴人');
+    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡');
+    expect(hour).toBe('劫煞亡神天德貴人');
+  });
+
+  it('puts extended hits on their own line labelled 擴充, each name once', () => {
+    const wrapper = mountChart(loadFixture('bazi-18-1-extended-tongzi'), pinia);
+    const [year, month, day, hour] = shenshaCells(wrapper);
+    expect(year).toBe('月德貴人');
+    expect(month).toBe('劫煞亡神天德貴人擴充學堂');
+    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客童子煞');
+    expect(hour).toBe('劫煞亡神天德貴人擴充學堂童子煞');
+    const lines = pillarCells(wrapper, '神煞')[2]!.findAll('[data-shensha-set]');
+    expect(lines.map((line) => line.attributes('data-shensha-set'))).toEqual(['core', 'extended']);
+    expect(lines[1]!.classes()).toEqual(lines[0]!.classes());
+  });
+
+  it('keeps self-seat flags out of the row and lists them below the table', () => {
+    const pillars = section(mountCase(COMPLETE, pinia).scope, 'pillars-title');
+    for (const cell of pillarCells(mountCase(COMPLETE, pinia).scope, '神煞')) {
+      expectNoText(cell, '華蓋');
+      expectNoText(cell, '將星');
+    }
+    const line = must(pillars, '[data-testid="self-seat-line"]');
+    expect(squash(line.text())).toBe('自坐（不算命中）：華蓋（日柱）、將星（年柱）');
+    expectBefore(must(pillars, 'table'), line);
+  });
+
+  it('shows the neutral note right below the table, never collapsed (FR-065)', () => {
+    const pillars = section(mountCase(COMPLETE, pinia).scope, 'pillars-title');
+    const note = must(pillars, '[data-testid="shensha-neutral-note"]');
+    expectText(note, '傳統象徵說法，僅供文化參考');
+    expect(note.element.closest('details')).toBeNull();
+    expectBefore(must(pillars, 'table'), note);
+  });
+
+  it('writes — for a pillar without hits, and nothing for an undetermined pillar', () => {
+    const { scope } = mountCase(HOUR_UNKNOWN, pinia, (chart) => {
+      chart.shensha.hits = [];
+    });
+    expect(shenshaCells(scope)).toEqual(['—', '—', '—']);
+  });
+});
+
+describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function headers(scope: Scope): string[] {
+    return section(scope, 'pillars-title')
+      .findAll('thead th')
+      .map((header) => header.text());
+  }
+
+  it('adds both columns after the four pillars by default; the switch hides and restores them', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    expect(headers(scope)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱', '大運', '流年']);
+    const toggle = must(section(scope, 'pillars-title'), 'input[type="checkbox"]');
+    expect((toggle.element as HTMLInputElement).checked).toBe(true);
+    expectText(section(scope, 'pillars-title'), '顯示大運與流年');
+    await toggle.setValue(false);
+    expect(headers(scope)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
+    expect(section(scope, 'pillars-title').findAll('[data-luck]')).toHaveLength(0);
+    await toggle.setValue(true);
+    expect(headers(scope)).toHaveLength(7);
+  });
+
+  it('writes — labelled 不列 where the backend provides nothing', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    await chooseYear(scope, 2025);
+    const rows = section(scope, 'pillars-title').findAll('tbody tr');
+    for (const heading of ['長生', '納音', '空亡', '神煞']) {
+      const row = rows.find((item) => item.find('th').text() === heading)!;
+      const cells = row.findAll('[data-luck]');
+      expect(cells, heading).toHaveLength(2);
+      for (const cell of cells) {
+        const mark = must(cell, '[aria-label="不列"]');
+        expect(mark.text(), heading).toBe('—');
+      }
+    }
+  });
+
+  it('omits both columns when the dayun direction is undetermined', () => {
+    const wrapper = mountChart(loadFixture('bazi-us5-3-month-pillar-only'), pinia);
+    expect(headers(wrapper)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
+    expect(section(wrapper, 'pillars-title').findAll('input')).toHaveLength(0);
   });
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 版本摘要（tasks T133；FR-041、FR-061）：素材版本、八字與曆法規則版本、版本摘要代碼，
- * 以及後端回報的採用設定（八字層 15 項、曆法層 5 項）。只對照代碼，不推定任何預設值。
+ * 以及後端回報的採用設定（八字層 17 項、曆法層 5 項）。只對照代碼，不推定任何預設值。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';

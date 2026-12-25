@@ -17,6 +17,7 @@ from typing import Literal
 from hbof.bazi.domain.codes import (
     AgeNoteCode,
     AttributionKind,
+    AuxiliaryPillarRule,
     BoundaryKind,
     ChildhoodGanzhiCode,
     ConditionSource,
@@ -42,6 +43,7 @@ from hbof.bazi.domain.codes import (
     NayinCode,
     NoticeCode,
     PairingGrade,
+    PalaceMonthChange,
     PartialBasis,
     PillarPosition,
     QiPosition,
@@ -61,6 +63,7 @@ from hbof.bazi.domain.codes import (
     SourceGroup,
     StemTenGod,
     StrongRootKind,
+    TaiYuanMethod,
     TenGod,
     TiandeZhongyue,
     TongziSha,
@@ -83,6 +86,8 @@ from hbof.calendar import (
     GanZhi,
     LimitationCode,
     RuleManifest,
+    ShichenResult,
+    SolarTerm,
     SolarTermCode,
     YearBoundary,
 )
@@ -101,7 +106,7 @@ class BaziChartInput:
 
 @dataclass(frozen=True, slots=True)
 class BaziRuleSettings:
-    """Resolved 15-field BaZi school settings (13 switchable + 2 fixed; FR-040)."""
+    """Resolved 17-field BaZi school settings (13 switchable + 4 fixed; FR-040)."""
 
     earth_growth: EarthGrowth
     yangren_method: YangrenMethod
@@ -118,6 +123,8 @@ class BaziRuleSettings:
     tiande_zhongyue: TiandeZhongyue
     xiaoyun: Xiaoyun
     fuyin_scope: FuyinScope
+    palace_month_change: PalaceMonthChange
+    tai_yuan_method: TaiYuanMethod
 
 
 # --- Shared value types (data-model §0, §2.21, §2.25–§2.27) --------------------------
@@ -810,6 +817,79 @@ class LiunianEntry:
     natal_events: tuple[ChartEvent, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class TransitionInstant:
+    """Diverging solar term code, UTC instant and local clock time (CODE-001).
+
+    `clock_local` is the same instant as local clocks read it, with the UTC offset in
+    effect at that instant attached.
+    """
+
+    term_code: SolarTermCode
+    instant_utc: dt.datetime
+    clock_local: dt.datetime
+
+
+# --- Auxiliary pillars: Tai Yuan, Tai Xi, Ming Gong, Shen Gong (data-model §2.30) ----
+
+
+@dataclass(frozen=True, slots=True)
+class AuxiliaryPillar:
+    ganzhi: GanZhi
+    nayin: Nayin
+    rule_code: AuxiliaryPillarRule
+
+
+@dataclass(frozen=True, slots=True)
+class ShenGong:
+    """Both schools of the Shen Gong, neither preferred (FR-071)."""
+
+    modern: AuxiliaryPillar
+    classical: AuxiliaryPillar
+
+
+@dataclass(frozen=True, slots=True)
+class PalaceBasis:
+    """What the palaces were placed by; `palace_month_branch` is not the month pillar's.
+
+    The distance is known, and nearness judged, only for an exact birth time.
+    """
+
+    palace_month_branch: int
+    is_after_zhongqi: bool
+    zhongqi: SolarTerm
+    zhongqi_distance_minutes: int | None
+    is_near_zhongqi: bool
+    year_stem: int
+    hour_branch: int
+
+
+@dataclass(frozen=True, slots=True)
+class Palaces:
+    ming_gong: AuxiliaryPillar
+    shen_gong: ShenGong
+    basis: PalaceBasis
+
+
+@dataclass(frozen=True, slots=True)
+class PalaceCandidates:
+    """The palaces on both sides of a zhongqi inside the birth window (FR-073)."""
+
+    transition: TransitionInstant
+    before_transition: Palaces
+    after_transition: Palaces
+
+
+@dataclass(frozen=True, slots=True)
+class AuxiliaryPillars:
+    """Outputs only: no other field of the chart may be derived from them (FR-072)."""
+
+    tai_yuan: AuxiliaryPillar | None
+    tai_xi: AuxiliaryPillar | None
+    palaces: Palaces | None
+    palace_candidates: PalaceCandidates | None
+
+
 # --- Top-level chart, candidate, meta & response (data-model §2.3–§2.5, §2.24) -------
 
 
@@ -841,21 +921,9 @@ class BaziChart:
     geju: GejuResult | None
     dayun: DayunTimeline | None
     liunian: tuple[LiunianEntry, ...] | None
+    auxiliary_pillars: AuxiliaryPillars
     boundary_flag_extensions: tuple[BoundaryFlagExtension, ...]
     undetermined_fields: tuple[UndeterminedField, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class TransitionInstant:
-    """Diverging solar term code, UTC instant and local clock time (CODE-001).
-
-    `clock_local` is the same instant as local clocks read it, with the UTC offset in
-    effect at that instant attached.
-    """
-
-    term_code: SolarTermCode
-    instant_utc: dt.datetime
-    clock_local: dt.datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -863,6 +931,17 @@ class ChartCandidate:
     condition: Literal["before_transition", "after_transition"]
     transition: TransitionInstant
     chart: BaziChart
+
+
+@dataclass(frozen=True, slots=True)
+class TrueSolarTimeComparison:
+    """The 001 shichen without and with the true-solar-time correction (§2.31).
+
+    The sides keep their meaning whichever of the two the chart itself uses.
+    """
+
+    uncorrected: ShichenResult
+    corrected: ShichenResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -874,3 +953,4 @@ class BaziChartResult:
     candidates: tuple[ChartCandidate, ChartCandidate] | None
     # `±HH:MM[:SS]` at the last real minute of the birth window; None for an exact time.
     window_end_utc_offset: str | None
+    true_solar_time_comparison: TrueSolarTimeComparison | None

@@ -592,7 +592,7 @@ export interface components {
          * @description 不可判定原因（data-model §1.15）
          * @enum {string}
          */
-        UndeterminedReason: "HOUR_PILLAR_UNDETERMINED" | "DAY_PILLAR_UNDETERMINED" | "YEAR_PILLAR_UNDETERMINED" | "DIRECTION_UNDETERMINED" | "JIE_UNDETERMINED" | "JIAOYUN_INSTANT_NOT_UNIQUE" | "DAYUN_END_NOT_UNIQUE" | "LICHUN_YEAR_UNDETERMINED";
+        UndeterminedReason: "HOUR_PILLAR_UNDETERMINED" | "DAY_PILLAR_UNDETERMINED" | "YEAR_PILLAR_UNDETERMINED" | "DIRECTION_UNDETERMINED" | "JIE_UNDETERMINED" | "JIAOYUN_INSTANT_NOT_UNIQUE" | "DAYUN_END_NOT_UNIQUE" | "LICHUN_YEAR_UNDETERMINED" | "ZHONGQI_WITHIN_WINDOW";
         /**
          * @description 部分判定基礎
          * @enum {string}
@@ -705,6 +705,16 @@ export interface components {
              * @default null
              */
             fuyin_scope: string | null;
+            /**
+             * @description 固定設定：命宮、身宮以中氣換月；允許值 ['zhongqi']，預設 `zhongqi`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證；第十六輪）
+             * @default null
+             */
+            palace_month_change: string | null;
+            /**
+             * @description 固定設定：胎元取月干進一、月支進三；允許值 ['month_pillar']，預設 `month_pillar`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證；第十六輪）
+             * @default null
+             */
+            tai_yuan_method: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -785,6 +795,16 @@ export interface components {
              * @enum {string}
              */
             fuyin_scope: "natal_included";
+            /**
+             * @description 固定設定：命宮、身宮以中氣換月（第十六輪）
+             * @enum {string}
+             */
+            palace_month_change: "zhongqi";
+            /**
+             * @description 固定設定：胎元取月干進一、月支進三（第十六輪）
+             * @enum {string}
+             */
+            tai_yuan_method: "month_pillar";
         };
         /**
          * @description 敏感個資：不保存、不記錄（FR-051）。出生時刻欄位與 001 `BirthMomentRequest` 相同並原樣交給曆法層驗證；另加 `gender`、`calendar_settings`、`bazi_settings`。不收緯度、姓名或出生地名稱（FR-001）。
@@ -1445,6 +1465,61 @@ export interface components {
             segments: components["schemas"]["LiunianSegment"][];
             natal_events: components["schemas"]["ChartEvent"][];
         };
+        /**
+         * @description 輔助干支規則代碼（data-model §2.30）
+         * @enum {string}
+         */
+        AuxiliaryPillarRule: "TAI_YUAN_MONTH_STEM1_BRANCH3" | "TAI_XI_DAY_COMBINATION" | "MING_GONG_ZHONGQI" | "SHEN_GONG_MODERN_ZHONGQI" | "SHEN_GONG_CLASSICAL_OPPOSITE";
+        /** @description 一組輔助干支（素材 §6.9；FR-070、FR-071）。不計入任何其他結果（FR-072） */
+        AuxiliaryPillar: {
+            ganzhi: components["schemas"]["GanZhi"];
+            nayin: components["schemas"]["Nayin"];
+            rule_code: components["schemas"]["AuxiliaryPillarRule"];
+        };
+        /** @description 身宮今法與古法並列，不標優先或準確程度（FR-071） */
+        ShenGong: {
+            modern: components["schemas"]["AuxiliaryPillar"];
+            classical: components["schemas"]["AuxiliaryPillar"];
+        };
+        /** @description 定宮依據（FR-044、FR-071、FR-073） */
+        PalaceBasis: {
+            /** @description 定宮月支 Q（子=0）；只用於定宮，不是月柱月支 */
+            palace_month_branch: number;
+            /** @description 出生絕對時刻等於或晚於中氣交接時刻 */
+            is_after_zhongqi: boolean;
+            zhongqi: components["schemas"]["SolarTerm"];
+            /** @description 出生時刻與中氣交接相差的分鐘數；只在等級 A 有值，其他等級為 null */
+            zhongqi_distance_minutes: number | null;
+            /** @description 等級 A 且相差在 001 `calendar.rule.sensitivity_window_minutes` 之內（含等號）；其他等級恆為 false */
+            is_near_zhongqi: boolean;
+            /** @description 起宮干用的年干，一律取立春界定的年柱（甲=0） */
+            year_stem: number;
+            /** @description 命盤實際採用的時支（子=0） */
+            hour_branch: number;
+        };
+        /** @description 命宮與身宮（FR-071）；兩者依賴相同輸入，同時可判定或同時不可判定 */
+        Palaces: {
+            ming_gong: components["schemas"]["AuxiliaryPillar"];
+            shen_gong: components["schemas"]["ShenGong"];
+            basis: components["schemas"]["PalaceBasis"];
+        };
+        /** @description 等級 B 的可能時段內有中氣交接時，並列交接前後兩種結果，不預選（FR-073） */
+        PalaceCandidates: {
+            transition: components["schemas"]["ChartCandidateTransition"];
+            before_transition: components["schemas"]["Palaces"];
+            after_transition: components["schemas"]["Palaces"];
+        };
+        /** @description 胎元、胎息、命宮、身宮（data-model §2.30） */
+        AuxiliaryPillars: {
+            /** @description 月柱不可判定時為 null */
+            tai_yuan: components["schemas"]["AuxiliaryPillar"] | null;
+            /** @description 日柱不可判定時為 null */
+            tai_xi: components["schemas"]["AuxiliaryPillar"] | null;
+            /** @description 時柱、月柱或立春年不可判定，或等級 B 時段內有中氣交接時為 null */
+            palaces: components["schemas"]["Palaces"] | null;
+            /** @description 只在 `undetermined_fields` 以 ZHONGQI_WITHIN_WINDOW 列出 `/auxiliary_pillars/palaces` 時有值 */
+            palace_candidates: components["schemas"]["PalaceCandidates"] | null;
+        };
         /** @description 命盤（data-model §2.5）。不含旺衰、用神、喜忌、成敗、清濁、吉凶或任何解讀字串（FR-045–FR-048） */
         BaziChart: {
             /** @enum {string} */
@@ -1463,6 +1538,7 @@ export interface components {
             geju: components["schemas"]["GejuResult"] | null;
             dayun: components["schemas"]["DayunTimeline"] | null;
             liunian: components["schemas"]["LiunianEntry"][] | null;
+            auxiliary_pillars: components["schemas"]["AuxiliaryPillars"];
             boundary_flag_extensions: components["schemas"]["BoundaryFlagExtension"][];
             undetermined_fields: components["schemas"]["UndeterminedField"][];
         };
@@ -1489,11 +1565,16 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.4.6 */
+            /** @description 依據的八字素材版本，目前 2.5.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];
             gender: components["schemas"]["Gender"];
+        };
+        /** @description 真太陽時未校正與校正後的時辰對照（FR-073、US9 #3）。兩側都由 001 以同一輸入、只改 `true_solar_time` 算出；uncorrected 以當地標準時間判定，夏令時間期間不等於手錶讀數 */
+        TrueSolarTimeComparison: {
+            uncorrected: components["schemas"]["ShichenResult"];
+            corrected: components["schemas"]["ShichenResult"];
         };
         /** @description 八字排盤結果。result_kind=chart 時 chart 有值、candidates 為 null；result_kind=candidates 時 candidates 恰 2 張（before_transition、after_transition 依序），chart 為 null，頂層不選擇任一張（FR-039、SC-007）。calendar 為 001 CalendarResult 原樣內嵌（research R-02） */
         BaziChartResponse: {
@@ -1504,6 +1585,8 @@ export interface components {
             candidates: components["schemas"]["ChartCandidate"][] | null;
             /** @description 可能時段最後一個真實分鐘生效的總偏移（含 DST），用來把 `calendar.moment.window_end_utc` 寫成當地鐘錶時刻；精確時刻（calendar.moment.kind=instant）為 null。不取終點當下的偏移，因為終點不含在時段內（專案負責人 2026-12-23 核准增補，CODE-001） */
             window_end_utc_offset: components["schemas"]["UtcOffset"] | null;
+            /** @description 只在 `calendar.boundary_flags` 含 TRUE_SOLAR_TIME_SENSITIVE 時有值，否則為 null */
+            true_solar_time_comparison: components["schemas"]["TrueSolarTimeComparison"] | null;
         };
         /** @description 虛歲或西元年起訖。兩界取交運前後的邊界標籤，終界時刻不屬本段。 */
         IntegerSpan: {

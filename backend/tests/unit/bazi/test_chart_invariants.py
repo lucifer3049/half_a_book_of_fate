@@ -15,8 +15,8 @@
 - The Liunian checks are themselves mutation-tested: dropping, duplicating, swapping
   or editing a year must make them fail.
 - US1 #5: the result lists the complete applied settings (five calendar settings and
-  all 15 BaZi settings, defaults included, never null), the BaZi and calendar rule
-  versions, the version summary code, material version `2.4.6` and the fixed
+  all 17 BaZi settings, defaults included, never null), the BaZi and calendar rule
+  versions, the version summary code, material version `2.5.0` and the fixed
   `TRADITIONAL_CULTURE_REFERENCE` notice.
 
 Synthetic inputs only; charts go through `BaziService.chart()`.
@@ -285,13 +285,13 @@ def test_settings_applied_versions_and_notice_are_complete(
     result = _chart(service, MOMENTS["demo"], "female", BAZI_SETTINGS[settings_name])
     applied = result.meta.settings_applied
     names = {field.name for field in dataclasses.fields(BaziRuleSettings)}
-    assert len(names) == 15
+    assert len(names) == 17
     assert all(getattr(applied, name) is not None for name in names)
     for name, value in (BAZI_SETTINGS[settings_name] or {}).items():
         assert getattr(applied, name).value == value
-    assert result.meta.bazi_rule_version == "1.0.0"
+    assert result.meta.bazi_rule_version == "1.1.0"
     assert len(result.meta.bazi_version_summary_code) == 64
-    assert result.meta.material_version == "2.4.6"
+    assert result.meta.material_version == "2.5.0"
     assert [code.value for code in result.meta.notice_codes] == [
         "TRADITIONAL_CULTURE_REFERENCE"
     ]

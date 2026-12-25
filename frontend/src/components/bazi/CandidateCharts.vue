@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * 兩張候選命盤並列（tasks T149；FR-039、FR-060～FR-062、FR-067、FR-068；US5 #2、#8）。
+ * 兩張候選命盤並列（tasks T149、T219、T220；FR-039、FR-060～FR-062、FR-067、FR-068、FR-074；US5 #2、
+ * #8；research R-25）。
  * 各自標明分歧條件與交接時刻，內容與單張命盤相同；不預先選定、不合併，兩張外觀一致。
  * 寬度足夠時左右並列、同名區塊上緣對齊，否則依序排列；捲動時頂端都留著目前是哪一張。
  */
@@ -14,14 +15,19 @@ import {
 } from '../../labels';
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import BoundaryNotices from './BoundaryNotices.vue';
+import ChartFacts from './ChartFacts.vue';
 import ChartSections from './ChartSections.vue';
+import VersionSummary from './VersionSummary.vue';
+import YearBoundaryNote from './YearBoundaryNote.vue';
 import { candidateScope, type TransitionCondition } from './chartScope';
+import { placeLimitations } from './limitationPlacement';
 
 type S = components['schemas'];
 
 export interface CandidateChartsProps {
   candidates: readonly S['ChartCandidate'][];
   calendar: S['CalendarResult'];
+  meta: S['BaziMeta'];
 }
 
 const props = defineProps<CandidateChartsProps>();
@@ -30,6 +36,8 @@ const props = defineProps<CandidateChartsProps>();
 useViewPrefsStore().preselectLiunianYear(
   props.candidates.flatMap(({ chart }) => chart.liunian?.map((entry) => entry.year) ?? []),
 );
+
+const limitations = computed(() => placeLimitations(props.calendar.limitations, true));
 
 /** 兩張候選命盤分歧在同一次交接。 */
 const transition = computed(() => props.candidates[0]?.transition);
@@ -41,6 +49,12 @@ function titleId(condition: TransitionCondition): string {
 /** 交接當下的出生地鐘錶時刻與偏移，由後端提供，例如「2024-02-04 16:27（UTC+08:00）」。 */
 function transitionTime(at: S['ChartCandidateTransition']): string {
   return `${localDateTime(at.clock_local)}（UTC${at.utc_offset}）`;
+}
+
+/** 候選命盤的兩種年干支在各自的候選上（001 FR-024）。 */
+function yearPillars(condition: TransitionCondition): S['YearPillarByBoundary'] {
+  const own = props.calendar.candidates.find((candidate) => candidate.condition === condition);
+  return (own ?? props.calendar).year_pillar_by_boundary;
 }
 
 /** 例如「癸卯年 乙丑月」；年柱不明時照寫，不猜。 */
@@ -60,7 +74,9 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
         }}），交接前後的月柱不同，所以並列兩張完整的命盤。
       </p>
       <p>頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。</p>
-      <p>「大運顯示步數」與「選擇流年」由兩張命盤共用，改一張會同時套用到另一張，方便對照。</p>
+      <p>
+        兩張命盤顯示同一個流年，改一張會同時套用到另一張，方便對照；大運各自選擇，因為兩張的起運時間可能不同。
+      </p>
     </div>
 
     <!-- 固定的連結列以這一層為範圍：兩張命盤捲完就跟著離開。 -->
@@ -109,7 +125,27 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
             :chart="candidate.chart"
             :calendar="calendar"
             :condition="candidate.condition"
-          />
+          >
+            <template #basics>
+              <section
+                class="panel"
+                :aria-labelledby="
+                  candidateScope(candidate.condition).labelledBy('chart-basics-title')
+                "
+              >
+                <div class="panel-head">
+                  <h2 :id="candidateScope(candidate.condition).id('chart-basics-title')">
+                    基本資料
+                  </h2>
+                </div>
+                <dl class="facts"><ChartFacts :chart="candidate.chart" /></dl>
+                <YearBoundaryNote
+                  :year-boundary="calendar.settings_applied.year_boundary"
+                  :pillars="yearPillars(candidate.condition)"
+                />
+              </section>
+            </template>
+          </ChartSections>
         </article>
       </div>
     </div>
@@ -119,8 +155,21 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
       title-id="candidate-limitations-title"
       :flags="[]"
       :extensions="[]"
-      :limitations="calendar.limitations"
+      :limitations="limitations.visible"
     />
+    <details class="advanced-data">
+      <summary>進階資料（兩張命盤共用）</summary>
+      <div class="advanced-data__body">
+        <BoundaryNotices
+          title="其他限制說明"
+          title-id="candidate-other-limitations-title"
+          :flags="[]"
+          :extensions="[]"
+          :limitations="limitations.advanced"
+        />
+        <VersionSummary :meta="meta" :calendar-settings="calendar.settings_applied" />
+      </div>
+    </details>
   </section>
 </template>
 
@@ -283,7 +332,7 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     row-gap: 22px;
   }
 
-  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明與十個區塊，共 12 列。 */
+  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明、基本資料到格局共九個區塊與進階資料，共 12 列。 */
   .candidate {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

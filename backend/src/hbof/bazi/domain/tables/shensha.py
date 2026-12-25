@@ -1,6 +1,6 @@
 """Shensha lookup tables, core and extended sets (tasks T070; FR-019–FR-023, R-04).
 
-BaZi material v2.4.6 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
+BaZi material v2.5.0 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
 branches from 子 = 0, sexagenary indices from 甲子 = 0 (data-model §0). Every target
 tuple keeps the order the material lists it in. Settings alternatives of §6.7 (tasks
 T106b): Yangren methods (`YANGREN_TARGETS`) and the Tiande zhongyue months.

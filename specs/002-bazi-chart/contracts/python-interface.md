@@ -31,11 +31,13 @@ __all__ = [
     "GejuResult", "MonthOrderGeju", "ZaqiCandidate", "CongEvaluation", "HuaqiEvaluation",
     "YinbiCombinationValidation", "DayunTimeline", "QiyunDetail", "ChildhoodRow", "DayunStep",
     "IntRange", "LiunianEntry", "LiunianSegment",
+    "AuxiliaryPillars", "AuxiliaryPillar", "ShenGong", "Palaces", "PalaceBasis",  # 第十六輪
+    "PalaceCandidates", "TrueSolarTimeComparison",                             # 第十六輪
     "UndeterminedField", "BoundaryFlagExtension", "BaziEvidence",
     # codes
     "TenGod", "QiPosition", "GrowthStage", "NayinCode", "RelationType", "EventType",
     "ShenshaCode", "GejuName", "CongLabel", "HuaqiLabel", "GateState", "PairingGrade",
-    "UndeterminedReason", "PartialBasis",
+    "UndeterminedReason", "PartialBasis", "AuxiliaryPillarRule",
     # errors
     "BaziError", "BaziErrorCode",
 ]
@@ -57,8 +59,8 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.0.0"
-    def default_settings(self) -> BaziRuleSettings: ...  # 完整 15 項預設
+    def rule_version(self) -> str: ...                    # "1.1.0"（第十六輪前為 "1.0.0"）
+    def default_settings(self) -> BaziRuleSettings: ...  # 完整 17 項預設（第十六輪前 15 項）
 ```
 
 ### 3.1 `BaziChartInput`
@@ -85,13 +87,14 @@ class BaziChartResult:
     chart: BaziChart | None                   # result_kind == "chart" 時有值
     candidates: tuple[ChartCandidate, ChartCandidate] | None  # before_transition, after_transition
     window_end_utc_offset: str | None         # 可能時段最後一個真實分鐘的偏移；精確時刻為 None
+    true_solar_time_comparison: TrueSolarTimeComparison | None  # 第十六輪；沒有該旗標時為 None
 ```
 
 `ChartCandidate.transition` 有三個欄位：`term_code`（`SolarTermCode`）、`instant_utc`（tz-aware UTC），以及 `clock_local`（tz-aware，交接當下出生地鐘錶的讀數，帶當時生效的偏移；專案負責人 2026-12-23 核准增補，CODE-001）。HTTP 回應由 `clock_local` 輸出 `clock_local` 與 `utc_offset` 兩個字串（data-model §2.24）。
 
 `window_end_utc_offset` 格式為 `±HH:MM[:SS]`，與 `CalendarResult.moment.utc_offset` 相同（專案負責人 2026-12-23 核准增補，CODE-001；定義見 data-model §2.4）。
 
-欄位結構見 data-model §2.3–§2.27。`chart` 與 `candidates` 恰有一個非 `None`。
+欄位結構見 data-model §2.3–§2.27、§2.30、§2.31。`chart` 與 `candidates` 恰有一個非 `None`。
 
 ### 3.3 錯誤
 
@@ -117,7 +120,7 @@ class BaziChartResult:
    - **分鐘法（`minute`）**：對非負秒差取四捨五入至整分鐘（half-up，即 `(seconds_diff + 30) // 60`），記錄於 `QiyunDetail.minutes_diff`（`IntRange`），再行折算。
    - **時辰法（`shichen`）**：直接以 `seconds_diff // 7200` 計算完整時辰整商（不先對分鐘四捨五入）；`QiyunDetail.minutes_diff`（`IntRange`）記錄對應完整分鐘數（completed minutes，即 `seconds_diff // 60`）。
    - **交運起點與年齡區間**：起運差按絕對 UTC 時刻計算；交運時刻推算以 `MomentInstant.clock_local`（naive 當地鐘面讀數，見 §7.3）為起點做曆法加法後捨去分鐘。童限列與第 1–10 步大運均由後端完整輸出實歲起訖區間，整歲簡法開啟且不唯一時亦由後端回傳區間（欄位見 `data-model.md` §2.21–§2.22 與 `openapi.json`）。
-5. **設定**：結果的 `meta.settings_applied` 恆為完整 15 項；不作用的設定照常記錄（FR-040、FR-041）。
+5. **設定**：結果的 `meta.settings_applied` 恆為完整 17 項（第十六輪前 15 項）；不作用的設定照常記錄（FR-040、FR-041）。
 6. **不可判定**：依賴不可判定欄位的值為 `None`，並列入 `undetermined_fields`；不猜測、不以預設值代替（FR-037–FR-039）。
 7. **範圍禁區**：結果型別沒有旺衰、用神、喜忌、成敗、清濁、吉凶或解讀文字欄位；新增此類欄位 `MUST` 先修改 spec（FR-045–FR-048）。
 8. **執行緒安全**：`BaziService` 無可變狀態，可在多執行緒共用（HTTP 端點為 sync def，在 threadpool 執行）。
@@ -216,3 +219,11 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 - **Python 介面 MINOR 擴充與規則版本 `1.0.0`**：本節擴充屬 001 `contracts/python-interface.md` §4.9 預告之增補性（additive）Python 介面 MINOR 擴充（只新增公開函式、型別與唯讀方法，不改動既有簽章）。因完全不改變 001 任何既有方法或 HTTP 端點的計算結果，`CALENDAR_RULE_VERSION` 維持 **`1.0.0`**（2026-12-23 因 QA-001 經專案負責人核准升為 `1.0.1`，與本次擴充無關），實作後須以 001 既有回歸測試確認舊結果逐欄不變。
 - **001 HTTP 契約不變**：不新增、不修改 001 任何 HTTP 端點；001 `contracts/openapi.json` 維持不變（全站 OpenAPI 組合嚴格比對見 §5）。
 - **001 介面文件同步**：001 `contracts/python-interface.md` §1 的 `__all__`（增列 `ganzhi_of`、`year_ganzhi`、`ganzhi_offset`、`MomentInstant`）與 §3 方法表（增列 `jie_interval_at`、`moment_instants`）隨 OD-01 實作（001 輕量變更）同步更新。
+
+## 8. 第十六輪的增補（2026-12-24；research R-23、R-27）
+
+- 只增加型別與欄位，既有型別、方法簽章與行為不變。`BAZI_RULE_VERSION` 升為 `1.1.0`。
+- `BaziChart.auxiliary_pillars` 恆有值；其中各欄可為 `None`，並列入 `undetermined_fields`。
+- 有 `TRUE_SOLAR_TIME_SENSITIVE` 時，`chart()` 會多呼叫一次 `CalendarService.resolve_birth_moment`（只改 `true_solar_time`）。第二次呼叫的輸入已通過驗證，不會產生新的領域錯誤；若仍失敗，照一般例外處理，不吞掉。
+- `BaziRuleSettings` 增加固定設定 `palace_month_change`、`tai_yuan_method`。
+- 001 的公開介面、匯出名單與規則版本不變。

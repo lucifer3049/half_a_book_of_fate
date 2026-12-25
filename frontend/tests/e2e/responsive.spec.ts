@@ -1,7 +1,7 @@
 /**
  * 響應式版面（tasks T121、T147、T149、T161；FR-068；SC-018；US4 #9、US5 #8）。
- * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含 10 步大運與流年明細）、部分命盤與
- * 候選命盤（含 10 步大運與歸屬未定段）、錯誤畫面都沒有整頁水平捲動；除了自身可水平捲動的
+ * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
+ * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
  * 候選命盤與未定段的兩種可能：1280 px 左右並列、360 px 依序排列（約定 §6）。
  * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
@@ -17,13 +17,17 @@ import {
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
+  affectedFields,
   candidateChart,
   chartView,
+  chooseTime,
+  chooseYear,
   errorPanel,
+  expandAll,
   fillBirthForm,
   holdNextChartRequest,
   liunianDetail,
-  openAdvancedSettings,
+  openComparisonOptions,
   openBaziPage,
   partialNotice,
   previousSettingsNote,
@@ -73,6 +77,12 @@ async function layoutReport(page: Page): Promise<LayoutReport> {
 }
 
 async function expectNoHorizontalOverflow(page: Page, state: string): Promise<void> {
+  await expectWithinViewport(page, `${state}（收合）`);
+  await expandAll(page);
+  await expectWithinViewport(page, `${state}（展開）`);
+}
+
+async function expectWithinViewport(page: Page, state: string): Promise<void> {
   const report = await layoutReport(page);
   expect(report.pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(
     report.viewportWidth,
@@ -84,22 +94,49 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px（T121）`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('空白表單與表單錯誤', async ({ page }) => {
+    test('空白表單、讀取結果與表單錯誤', async ({ page }) => {
       await openBaziPage(page);
       await expectNoHorizontalOverflow(page, '空白表單');
+      // 欄位下方最長的文字，以及兩層選項全部顯示時（T238；FR-076、FR-077）。
+      await page.locator('input[name="calendar"][value="lunar"]').check();
+      await page.locator('#birth-leap-month').check();
+      await page.locator('#birth-date').fill('1987年12月30日');
+      await chooseTime(page, '23:30');
+      await page.locator('#birth-place').fill('大阪');
+      await page.locator('input[name="shensha_set"][value="extended"]').check();
+      await page.locator('input[name="true_solar_time"][value="on"]').check();
+      await expect(page.locator('#birth-longitude')).toBeVisible();
+      await expect(page.locator('#bazi-tongzi-sha')).toBeVisible();
+      await expectWithinViewport(page, '讀取結果與兩層選項');
+      await page.reload();
       await submitButton(page).click();
       await expect(page.locator('.birth .field-error').first()).toBeVisible();
       await expectNoHorizontalOverflow(page, '表單錯誤');
     });
 
-    test('完整命盤（10 步大運與流年明細）', async ({ page }) => {
+    test('出生時間：每個選項的完整文字都放得下（T248；FR-076）', async ({ page }) => {
+      await openBaziPage(page);
+      // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+      const [needed, actual] = await page.locator('#birth-hour').evaluate((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const width = natural.getBoundingClientRect().width;
+        natural.remove();
+        return [width, el.getBoundingClientRect().width];
+      });
+      expect(needed).toBeLessThanOrEqual(actual!);
+    });
+
+    test('完整命盤（大運與流年明細）', async ({ page }) => {
       await openBaziPage(page);
       await fillBirthForm(page, CASE_18_1);
       await submitAndWaitForChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
-      await page.getByLabel('選擇流年').selectOption('1994');
+      await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
+      await expect(affectedFields(page).first()).toBeHidden();
       await expectNoHorizontalOverflow(page, '完整命盤');
+      await expect(affectedFields(page).first()).toBeVisible();
       // 寬表格只在自身容器內捲動，容器本身可用（寬度不為 0）。
       for (const box of await page.locator('.table-scroll').all()) {
         const rect = await box.boundingBox();
@@ -211,15 +248,15 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
 
 /** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
 const SECTION_TITLE_IDS = [
+  'chart-basics-title',
   'pillars-title',
-  'day-master-roots-title',
-  'ten-god-counts-title',
-  'five-elements-title',
-  'relations-title',
-  'shensha-title',
-  'geju-title',
+  'auxiliary-title',
   'dayun-title',
   'liunian-title',
+  'five-elements-title',
+  'ten-god-counts-title',
+  'relations-title',
+  'geju-title',
 ];
 
 /** 1280 px：同名區塊上緣對齊；捲動時兩個頁內連結留在頂端，各在自己那一欄的上方。 */
@@ -269,10 +306,9 @@ for (const { width, expectArranged, expectOriented } of [
   test.describe(`${width} px（T147）`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('部分命盤（10 步大運與有歸屬未定段的 2002 年）', async ({ page }) => {
+    test('部分命盤（有歸屬未定段的 2002 年）', async ({ page }) => {
       await showPartialChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
-      await page.getByLabel('選擇流年').selectOption('2002');
+      await chooseYear(page, '2002');
       const options = page.getByTestId('segment-option');
       await expect(options).toHaveCount(2);
       await expectArranged(options.nth(0), options.nth(1));
@@ -281,12 +317,11 @@ for (const { width, expectArranged, expectOriented } of [
       await expectTablesFit(page, width);
     });
 
-    test('US5 #8：候選命盤（10 步大運與兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
+    test('US5 #8：候選命盤（兩張都有歸屬未定段的 2033 年）', async ({ page }) => {
       await showCandidateCharts(page);
       const before = candidateChart(page, 'before_transition');
       const after = candidateChart(page, 'after_transition');
-      await before.getByRole('radio', { name: '10 步' }).check();
-      await before.getByLabel('選擇流年').selectOption('2033');
+      await chooseYear(before, '2033');
       await expect(page.getByTestId('segment-option')).toHaveCount(4);
       await expectNoHorizontalOverflow(page, '候選命盤');
       await expectPillarsFit(page, 2);
@@ -321,7 +356,6 @@ test.describe('1280 px 最寬的大運表（T149）', () => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_HOUR_UNKNOWN, ...date, gender: 'female' });
       await submitAndWaitForChart(page);
-      await page.getByRole('radio', { name: '10 步' }).check();
       await expectFitsWithoutScrolling(page, 'dayun-title');
     });
   }
@@ -375,6 +409,28 @@ test.describe('1920 px 候選命盤（T149）', () => {
 test.describe('360 px 完整命盤（T147）', () => {
   test.use({ viewport: { width: 360, height: 900 } });
 
+  test('QA-007：流派細項的選單放得下每個選項的完整文字', async ({ page }) => {
+    await openBaziPage(page);
+    await openComparisonOptions(page);
+    await page.locator('input[name="shensha_set"][value="extended"]').check();
+    await page.getByTestId('expert-settings').locator('summary').click();
+    const selects = page.getByTestId('expert-settings').locator('select');
+    await expect(selects).toHaveCount(13);
+    // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+    const cut = await selects.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const needed = natural.getBoundingClientRect().width;
+        natural.remove();
+        const actual = el.getBoundingClientRect().width;
+        return needed > actual ? [`${el.id}：需要 ${needed}，只有 ${actual}`] : [];
+      }),
+    );
+    expect(cut, '放不下的選單').toEqual([]);
+  });
+
   test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
@@ -393,8 +449,8 @@ for (const width of [360, 1280]) {
       await openBaziPage(page);
       await fillBirthForm(page, CASE_YEAR_BOUNDARY);
       await submitAndWaitForChart(page);
-      await openAdvancedSettings(page);
-      await expect(page.locator('#year-boundary-title')).toBeVisible();
+      await openComparisonOptions(page);
+      await expect(page.getByTestId('year-boundary')).toBeVisible();
       await expectNoHorizontalOverflow(page, '展開流派設定');
 
       const lastSetting = page.locator('#bazi-tiande-zhongyue');

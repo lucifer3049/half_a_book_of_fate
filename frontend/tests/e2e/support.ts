@@ -1,5 +1,5 @@
 /**
- * E2E 共用輔助（tasks T120～T122、T147、T161）。只操作畫面與觀察網路，不計算命盤；
+ * E2E 共用輔助（tasks T120～T122、T147、T161、T238）。只操作畫面與觀察網路，不計算命盤；
  * 預期值一律由各測試檔從 spec 字面值抄寫。
  *
  * 測試資料皆為合成或素材案例：
@@ -19,6 +19,8 @@ import { expect, type Locator, type Page, type Request } from '@playwright/test'
 
 export const CHART_PATH = '/api/v1/bazi/chart';
 
+export const PRO_SETTINGS_SUMMARY = '[data-testid="pro-settings"] > summary';
+
 /** 首次排盤含後端暖機，給較寬的等待時間。 */
 export const CHART_TIMEOUT = 45_000;
 
@@ -33,10 +35,11 @@ export interface BirthInput {
   time?: string | undefined;
   /** 時辰不詳：時間與時辰都不填。 */
   unknownTime?: boolean;
-  /** 只知時辰：0（子）～11（亥）。 */
+  /** 只知時辰：時辰選單的值，例如 `early_zi`（早子時）、`chou`（丑時）。 */
   shichen?: string;
-  ziPart?: 'early' | 'late';
-  timezone: string;
+  /** 出生地清單的完整名稱，例如「台中市」「紐約（美國）」。 */
+  place?: string | undefined;
+  /** 自行修改的經度；填好後仍選「不換成太陽時間」。 */
   longitude?: string;
   gender?: 'male' | 'female';
   extendedShensha?: boolean;
@@ -48,7 +51,7 @@ export const CASE_18_1: BirthInput = {
   month: '5',
   day: '15',
   time: '10:30',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -57,7 +60,7 @@ export const CASE_LATE_ZI: BirthInput = {
   month: '2',
   day: '10',
   time: '23:30',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -66,7 +69,7 @@ export const CASE_HOUR_UNKNOWN: BirthInput = {
   month: '6',
   day: '18',
   unknownTime: true,
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -75,7 +78,7 @@ export const CASE_LICHUN_DAY: BirthInput = {
   month: '2',
   day: '4',
   unknownTime: true,
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -84,7 +87,7 @@ export const CASE_CLOCK_CHANGE_DAY: BirthInput = {
   month: '4',
   day: '4',
   unknownTime: true,
-  timezone: 'America/New_York',
+  place: '紐約（美國）',
   gender: 'male',
 };
 
@@ -92,8 +95,8 @@ export const CASE_SHICHEN_CLOCK_CHANGE: BirthInput = {
   year: '2024',
   month: '11',
   day: '3',
-  shichen: '1',
-  timezone: 'America/New_York',
+  shichen: 'chou',
+  place: '紐約（美國）',
   gender: 'male',
 };
 
@@ -102,7 +105,7 @@ export const CASE_YEAR_BOUNDARY: BirthInput = {
   month: '1',
   day: '30',
   time: '12:00',
-  timezone: 'Asia/Taipei',
+  place: '台北市',
   gender: 'male',
 };
 
@@ -111,43 +114,61 @@ export async function openBaziPage(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: '八字命盤' })).toBeVisible();
 }
 
+/** 在對照選項填幾點幾分；原本收合的，填好後收回。 */
+export async function chooseTime(page: Page, time: string): Promise<void> {
+  const isOpen = (await page.getByTestId('pro-settings').getAttribute('open')) !== null;
+  if (!isOpen) await openComparisonOptions(page);
+  await page.locator('#birth-time').fill(time);
+  if (!isOpen) await page.locator(PRO_SETTINGS_SUMMARY).click();
+}
+
 export async function fillBirthForm(page: Page, input: BirthInput): Promise<void> {
-  await page.locator('#birth-year').fill(input.year);
-  await page.locator('#birth-month').fill(input.month);
-  await page.locator('#birth-day').fill(input.day);
-  if (input.unknownTime) {
-    await page.getByRole('radio', { name: '時辰不詳' }).check();
-  } else if (input.shichen !== undefined) {
-    await page.getByRole('radio', { name: '只知時辰' }).check();
-    await page.locator('#birth-shichen').selectOption(input.shichen);
-    if (input.ziPart === 'early') {
-      await page.getByRole('radio', { name: '早子時（午夜後）' }).check();
-    } else if (input.ziPart === 'late') {
-      await page.getByRole('radio', { name: '晚子時（午夜前）' }).check();
-    }
+  await page.locator('#birth-date').fill(`${input.year}/${input.month}/${input.day}`);
+  const shichen = input.unknownTime ? 'unknown' : input.shichen;
+  if (shichen !== undefined) {
+    await page.locator('#birth-hour').selectOption(shichen);
   } else if (input.time !== undefined) {
-    await page.locator('#birth-time').fill(input.time);
+    await chooseTime(page, input.time);
   }
-  const timezone = page.getByRole('combobox', { name: '出生地時區' });
-  await timezone.fill(input.timezone);
-  await timezone.press('Escape');
-  if (input.longitude !== undefined) {
-    await page.locator('#birth-longitude').fill(input.longitude);
-  }
+  if (input.place !== undefined) await choosePlace(page, input.place);
   if (input.gender === 'male') {
     await page.getByRole('radio', { name: '男', exact: true }).check();
   } else if (input.gender === 'female') {
     await page.getByRole('radio', { name: '女', exact: true }).check();
   }
-  if (input.extendedShensha || input.tongziSha) {
-    await page.locator('summary.adv-summary').click();
-    if (input.extendedShensha) {
-      await page.locator('#bazi-shensha-set').selectOption('extended');
-    }
-    if (input.tongziSha) {
-      await page.locator('#bazi-tongzi-sha').check();
-    }
+  await fillOptions(page, input);
+}
+
+export async function choosePlace(page: Page, name: string): Promise<void> {
+  await page.getByRole('combobox', { name: '出生地', exact: true }).fill(name);
+  await page.getByRole('option', { name, exact: true }).click();
+}
+
+/** 填對照選項內的欄位後收回；沒有要填的欄位就不展開。 */
+async function fillOptions(page: Page, input: BirthInput): Promise<void> {
+  const { longitude, extendedShensha, tongziSha } = input;
+  if (longitude === undefined && !extendedShensha && !tongziSha) return;
+  await openComparisonOptions(page);
+  if (longitude !== undefined) {
+    await chooseOption(page, 'true_solar_time', 'on');
+    await page.locator('#birth-longitude').fill(longitude);
+    await chooseOption(page, 'true_solar_time', 'off');
   }
+  if (extendedShensha) await chooseOption(page, 'shensha_set', 'extended');
+  if (tongziSha) {
+    await openExpertSettings(page);
+    await page.locator('#bazi-tongzi-sha').selectOption('on');
+  }
+  await page.locator(PRO_SETTINGS_SUMMARY).click();
+}
+
+/** 對照選項四題的單選。 */
+export function optionRadio(page: Page, setting: string, value: string): Locator {
+  return page.locator(`input[name="${setting}"][value="${value}"]`);
+}
+
+export async function chooseOption(page: Page, setting: string, value: string): Promise<void> {
+  await optionRadio(page, setting, value).check();
 }
 
 export function submitButton(page: Page): Locator {
@@ -191,6 +212,11 @@ export async function expectText(target: Locator, ...expected: string[]): Promis
   }
 }
 
+/** 命盤區的載入與完成宣告；表單的讀取結果另有自己的朗讀區（ui-easy-input §4）。 */
+export function chartAnnouncement(page: Page): Locator {
+  return page.getByRole('region', { name: '命盤', exact: true }).getByRole('status');
+}
+
 /** 部分判定說明（約定 §2）；候選命盤兩張各有一則，以所屬的那一張為範圍。 */
 export function partialNotice(scope: Page | Locator): Locator {
   return scope.getByTestId('partial-notice');
@@ -225,11 +251,11 @@ export async function showCandidateCharts(page: Page, input = CASE_LICHUN_DAY): 
   await expect(page.getByTestId('candidate-chart')).toHaveCount(2, { timeout: RENDER_TIMEOUT });
 }
 
-/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字）；無法判定的柱不列。 */
+/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字，不含大運、流年兩欄）；無法判定的柱不列。 */
 export async function readPillars(scope: Page | Locator): Promise<string[]> {
   const rows = scope.locator('table.pillars-table tbody tr');
-  const stems = await rows.nth(1).locator('.ganzhi-char').allInnerTexts();
-  const branches = await rows.nth(2).locator('.ganzhi-char').allInnerTexts();
+  const stems = await rows.nth(1).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
+  const branches = await rows.nth(2).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
   return stems.map((stem, i) => `${stem.trim()}${(branches[i] ?? '').trim()}`);
 }
 
@@ -264,9 +290,33 @@ export async function rewriteChartRequest(
   });
 }
 
-export async function openAdvancedSettings(page: Page): Promise<void> {
-  await page.locator('summary.adv-summary').click();
-  await expect(page.locator('details.adv-settings')).toHaveAttribute('open');
+export async function openComparisonOptions(page: Page): Promise<void> {
+  await page.locator(PRO_SETTINGS_SUMMARY).click();
+  await expect(page.getByTestId('pro-settings')).toHaveAttribute('open');
+}
+
+/** 展開流派細項；對照選項須已展開。 */
+export async function openExpertSettings(page: Page): Promise<void> {
+  await page.getByTestId('expert-settings').locator('> summary').click();
+  await expect(page.getByTestId('expert-settings')).toHaveAttribute('open');
+}
+
+/** 展開頁面上所有收合區（對照選項、流派細項、進階資料與說明），檢查收起來的內容。 */
+export async function expandAll(page: Page): Promise<void> {
+  await page.locator('details').evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+}
+
+/** 邊界旗標的受影響欄位，收在各旗標的「哪些內容可能不同」（T221a）。 */
+export function affectedFields(page: Page): Locator {
+  return page.locator('[data-flag] details [data-testid="affected-field"]');
+}
+
+/** 選「全部」後流年清單列出整個範圍，再選年份；兩者都只在本機切換。 */
+export async function chooseYear(scope: Page | Locator, year: string): Promise<void> {
+  await scope.getByRole('radio', { name: '全部', exact: true }).check();
+  await scope.getByLabel('選擇流年').selectOption(year);
 }
 
 /** 請求期間留在畫面上的舊命盤標示（US7 #10）。 */

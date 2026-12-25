@@ -211,11 +211,13 @@
       "xueren_method": "month_branch_common",
       "tiande_zhongyue": "swap_branch",
       "xiaoyun": "not_shown",
-      "fuyin_scope": "natal_included"
+      "fuyin_scope": "natal_included",
+      "palace_month_change": "zhongqi",
+      "tai_yuan_method": "month_pillar"
     },
-    "bazi_rule_version": "1.0.0",
-    "bazi_version_summary_code": "103efb909fa927512293901a4349cf5ee88943afa8dc1751fb1964df899b2e76",
-    "material_version": "2.4.6",
+    "bazi_rule_version": "1.1.0",
+    "bazi_version_summary_code": "fccb5bcea0f11831346c03c3733f624fbc6526d9ee200e49ff157877acf1aaf6",
+    "material_version": "2.5.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -17257,6 +17259,34 @@
             ]
           }
         ],
+        "auxiliary_pillars": {
+          "tai_yuan": {
+            "ganzhi": {
+              "stem": 2,
+              "branch": 6,
+              "index": 42
+            },
+            "nayin": {
+              "code": "tian_he_shui",
+              "element": 4
+            },
+            "rule_code": "TAI_YUAN_MONTH_STEM1_BRANCH3"
+          },
+          "tai_xi": {
+            "ganzhi": {
+              "stem": 6,
+              "branch": 10,
+              "index": 46
+            },
+            "nayin": {
+              "code": "chai_chuan_jin",
+              "element": 3
+            },
+            "rule_code": "TAI_XI_DAY_COMBINATION"
+          },
+          "palaces": null,
+          "palace_candidates": null
+        },
         "boundary_flag_extensions": [
           {
             "code": "DST_IN_EFFECT",
@@ -17285,7 +17315,8 @@
               "/dayun/childhood",
               "/dayun/steps",
               "/dayun/end_boundary",
-              "/liunian"
+              "/liunian",
+              "/auxiliary_pillars/tai_xi"
             ]
           }
         ],
@@ -17378,6 +17409,11 @@
           {
             "path": "/liunian/110/segments/1",
             "reason": "DAYUN_END_NOT_UNIQUE",
+            "upstream_code": "HOUR_UNKNOWN"
+          },
+          {
+            "path": "/auxiliary_pillars/palaces",
+            "reason": "HOUR_PILLAR_UNDETERMINED",
             "upstream_code": "HOUR_UNKNOWN"
           }
         ]
@@ -33310,6 +33346,34 @@
             ]
           }
         ],
+        "auxiliary_pillars": {
+          "tai_yuan": {
+            "ganzhi": {
+              "stem": 3,
+              "branch": 7,
+              "index": 43
+            },
+            "nayin": {
+              "code": "tian_he_shui",
+              "element": 4
+            },
+            "rule_code": "TAI_YUAN_MONTH_STEM1_BRANCH3"
+          },
+          "tai_xi": {
+            "ganzhi": {
+              "stem": 6,
+              "branch": 10,
+              "index": 46
+            },
+            "nayin": {
+              "code": "chai_chuan_jin",
+              "element": 3
+            },
+            "rule_code": "TAI_XI_DAY_COMBINATION"
+          },
+          "palaces": null,
+          "palace_candidates": null
+        },
         "boundary_flag_extensions": [
           {
             "code": "DST_IN_EFFECT",
@@ -33338,7 +33402,8 @@
               "/dayun/childhood",
               "/dayun/steps",
               "/dayun/end_boundary",
-              "/liunian"
+              "/liunian",
+              "/auxiliary_pillars/tai_xi"
             ]
           }
         ],
@@ -33437,10 +33502,16 @@
             "path": "/liunian/100/segments/1",
             "reason": "DAYUN_END_NOT_UNIQUE",
             "upstream_code": "HOUR_UNKNOWN"
+          },
+          {
+            "path": "/auxiliary_pillars/palaces",
+            "reason": "HOUR_PILLAR_UNDETERMINED",
+            "upstream_code": "HOUR_UNKNOWN"
           }
         ]
       }
     }
   ],
-  "window_end_utc_offset": "-04:00"
+  "window_end_utc_offset": "-04:00",
+  "true_solar_time_comparison": null
 }
