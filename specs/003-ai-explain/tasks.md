@@ -14,9 +14,9 @@
 ## Phase 2：共用基礎
 
 - [ ] T005 加入 `anthropic`、`psycopg[binary]` 並更新 lockfile；重跑依賴漏洞與授權檢查。〔OD-02、OD-03〕
-- [ ] T006 [P] 架構測試 `backend/tests/unit/test_explain_architecture.py`：`bazi`、`calendar` 不得 import `explain`、`shared/llm`、`shared/database`；只有 Claude 轉接器能 import `anthropic`。〔FR-016〕
-- [ ] T007 [P] 設定測試：data-model §2 的環境變數、預設關閉、未知供應商或模型拒絕啟動、錯誤訊息不含密鑰、記憶體用量只限開發環境、`terms_id` 全站唯一且隨模型改變。〔FR-018、FR-019〕
-- [ ] T008 實作設定與 `backend/src/hbof/shared/llm/{provider,profiles}.py`。〔FR-016、FR-018〕
+- [x] T006 [P] 架構測試 `backend/tests/unit/test_explain_architecture.py`：`bazi`、`calendar` 不得 import `explain`、`shared/llm`、`shared/database`；只有 Claude 轉接器能 import `anthropic`。〔FR-016〕
+- [x] T007 [P] 設定測試：data-model §2 的環境變數、預設關閉、未知供應商或模型拒絕啟動、錯誤訊息不含密鑰、記憶體用量只限開發環境、`terms_id` 全站唯一且隨模型改變。〔FR-018、FR-019〕
+- [x] T008 實作設定與 `backend/src/hbof/shared/llm/{provider,profiles}.py`。〔FR-016、FR-018〕
 
 ## Phase 3：安全檢查與事實表（US1、US2 的前置）
 
@@ -34,10 +34,10 @@
 
 ## Phase 4：費用紀錄
 
-- [ ] T014a CI 加入 PostgreSQL 服務，並提供本機以既有 PostgreSQL 建立測試資料庫的說明；CI 中資料庫測試 `MUST NOT` 被略過。先於 T014，才能觀察 Red。
-- [ ] T014 [P] [US3] 用量測試：預扣、結算、不明、釋放；每月與每小時上限的邊界、整點恢復與可再試時間；明確錯誤釋放預扣；並行請求不超過上限；預扣為實際用量的上界；重寫預扣失敗；中斷紀錄轉為不明；跨月；重新啟動後保留；表中沒有內容欄位。〔FR-017、FR-019〕
-- [ ] T015 [US3] 實作 `backend/migrations/001_ai_usage.sql`、`backend/src/hbof/shared/database/`、`backend/src/hbof/explain/infrastructure/usage.py`（PostgreSQL 與開發用記憶體兩種）。〔FR-017、FR-019〕
-- [ ] T016 migration 執行指令、版本檢查與回滾說明；`compose.yaml` 的資料庫服務、最小權限帳號與 AI 環境變數；備份與還原演練腳本。
+- [x] T014a CI 加入 PostgreSQL 服務，並提供本機以既有 PostgreSQL 建立測試資料庫的說明；CI 中資料庫測試 `MUST NOT` 被略過。先於 T014，才能觀察 Red。
+- [x] T014 [P] [US3] 用量測試：預扣、結算、不明、釋放；每月與每小時上限的邊界、整點恢復與可再試時間；明確錯誤釋放預扣；並行請求不超過上限；預扣為實際用量的上界；重寫預扣失敗；中斷紀錄轉為不明；跨月；重新啟動後保留；表中沒有內容欄位。〔FR-017、FR-019〕
+- [x] T015 [US3] 實作 `backend/migrations/001_ai_usage.sql`、`backend/src/hbof/shared/database/`、`backend/src/hbof/explain/infrastructure/usage.py`（PostgreSQL 與開發用記憶體兩種）。〔FR-017、FR-019〕
+- [x] T016 migration 執行指令、版本檢查與回滾說明；`compose.yaml` 的資料庫服務、最小權限帳號與 AI 環境變數；備份與還原演練腳本。
 
 ## Phase 5：解說 API（US1～US3）
 
@@ -114,3 +114,31 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 | SC-007、SC-009 | T034、T036 |
 | SC-008、SC-010、SC-011 | T020、T021、T042 |
 | SC-012 | T010、T036 |
+
+## 實作紀錄
+
+### Phase 2 與 Phase 4（2026-12-25）
+
+**T005（依賴已加入，尚未勾選）**：
+- 鎖定 `anthropic` 2.20.0（2026-12-10 發布）、`psycopg[binary]` 3.3.10（2026-12-08 發布）；當時最新的 2.25.0 與 3.3.11 發布不到三天，不採用。新增的遞移依賴為 `docstring-parser` 0.18.0、`jiter` 0.21.0（2026-12-17 發布）、`sniffio` 1.3.1。六個套件的 lockfile 雜湊與 PyPI 逐一相符，都沒有被撤回。
+- 漏洞：以 CI 相同版本的 Trivy 0.77.0 掃描 `uv.lock`，0 項，gate 結束代碼 0。
+- 授權：repo 沒有自動授權檢查，改為逐一核對中繼資料。新增的為 Apache-2.0、MIT、MIT OR Apache-2.0；`psycopg`、`psycopg-binary` 為 LGPL-3.0-only（負責人 2026-12-25 核准）。
+- **未完成**：既有測試 `backend/tests/contract/test_contract_bazi_content.py::test_runtime_dependencies_include_no_llm_sdk` 把全站執行期依賴固定為五項，加入核准的依賴後必然失敗。該檔屬 002 既有測試，本輪不得修改，須由負責人或 002 第十九輪決定後更新 `RUNTIME_DEPENDENCIES`。
+
+**Red → Green**：
+
+| 任務 | Red | Green |
+|---|---|---|
+| T006 | 3 失敗、17 通過（受保護的模組尚不存在） | 20 通過 |
+| T007、T008 | 33 失敗、5 通過 | 38 通過 |
+| T014、T015 | 47 失敗、7 通過（其中 6 項因資料表不存在而出錯，其餘為斷言失敗） | 53 通過（1 項檔案檢查併入 T016） |
+| T014a、T016 | 14 失敗、35 通過（含同檔既有測試；1 項因資料表不存在而出錯） | 50 通過（後來加 1 項） |
+
+- 並行測試第一版在拿掉鎖之後仍然通過，沒有證明力；改為在讀取花費與寫入預扣之間固定停頓後，拿掉鎖時 4 項全部失敗，加回後通過。
+- 檢查備份腳本時發現密碼會出現在 `pg_dump` 的命令列，已改由環境變數傳遞，並加測試。
+
+**在真實 PostgreSQL 16.16（獨立的暫時叢集）執行過**：建立執行期帳號、migration、重複執行、版本檢查、備份還原演練（40 筆逐筆相同）、備份、回滾、還原（40 筆），以及執行期帳號無法回滾。資料庫測試另以非超級使用者帳號跑過一次。沒有設定測試資料庫時略過 30 項；`CI=true` 時改為 30 項錯誤。
+
+**修改的既有預期**：`test_frontend_container.py` 的 compose 服務清單加入 `database`，`calendar` 服務加入 AI 環境變數（T016 要求）。
+
+**尚未驗證**：本機沒有 Docker，所以 `compose.yaml` 的資料庫服務、映像中的 `migrations/` 與 CI 的 PostgreSQL 服務，要等 CI 或有 Docker 的電腦執行。

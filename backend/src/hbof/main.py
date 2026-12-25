@@ -16,6 +16,8 @@
   `HBOF_WARMUP_YEARS` warm-up, stores the service in `app.state.calendar_service` and
   only then sets `app.state.ready`; on shutdown readiness is withdrawn first. A service
   passed to `create_app` is used as is. `create_app` itself never reads the ephemeris.
+  `app.state.usage_store` holds the AI usage records, or `None` while AI is unavailable
+  (003 R-11); a database problem never stops the charts from starting.
 - Production (`HBOF_ENV=production`) serves no `/docs`, `/redoc` or `/openapi.json`.
 - `redirect_slashes=False`: a known path with a trailing slash is a 404
   `API_NOT_FOUND`, never a 307 redirect (T171 ruling R-003).
@@ -46,6 +48,7 @@ from hbof.bazi.api.schemas import STANDALONE_CONTRACT_ENUMS
 from hbof.calendar import CALENDAR_RULE_VERSION, CalendarService
 from hbof.calendar.api.router import build_service
 from hbof.calendar.api.router import router as calendar_router
+from hbof.explain.infrastructure.usage import open_usage_store
 from hbof.shared.config import AppSettings, load_settings
 from hbof.shared.errors import (
     ApiError,
@@ -194,6 +197,7 @@ def create_app(
             app.state.calendar_service = build_service(settings)
         if bazi_service is None:
             app.state.bazi_service = build_bazi_service(app.state.calendar_service)
+        app.state.usage_store = open_usage_store(settings)
         app.state.ready = True
         try:
             yield

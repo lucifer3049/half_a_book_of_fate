@@ -66,6 +66,13 @@ CALENDAR_SERVICE = """\
     environment:
       HBOF_ENV: development
       HBOF_CORS_ALLOWED_ORIGINS: <origins>
+      HBOF_AI_ENABLED: ${HBOF_AI_ENABLED:-false}
+      HBOF_AI_PROVIDER: ${HBOF_AI_PROVIDER:-anthropic}
+      HBOF_AI_MODEL: ${HBOF_AI_MODEL:-claude-opus-5-6}
+      HBOF_AI_MONTHLY_CAP_USD: ${HBOF_AI_MONTHLY_CAP_USD:-100}
+      HBOF_AI_HOURLY_CAP_USD: ${HBOF_AI_HOURLY_CAP_USD:-10}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HBOF_DATABASE_URL: ${HBOF_DATABASE_URL:-}
     read_only: true
     tmpfs:
       - /tmp
@@ -306,7 +313,20 @@ def test_compose_services() -> None:
     services = block(read(COMPOSE).splitlines(), "services", 0)
     assert top_level_keys(
         [line for line in services if not line.strip().startswith("#")]
-    ) == {"calendar", "frontend"}
+    ) == {"calendar", "frontend", "database"}
+
+
+def test_database_service_is_opt_in_unpublished_and_pinned() -> None:
+    # 003 T016: `docker compose up` alone must start exactly what it did before.
+    database = service("database")
+    assert items(database, "profiles") == ["ai"]
+    keys = top_level_keys(database)
+    assert not keys & {"ports", "privileged", "cap_add", "network_mode"}
+    (image,) = [line.strip() for line in database if line.startswith("    image:")]
+    assert re.fullmatch(r"image: postgres:16\.\d+-\w+@sha256:[0-9a-f]{64}", image)
+    # Passwords come from the environment only; an unset one stays empty and is refused.
+    passwords = [line.split(": ", 1)[1] for line in database if "PASSWORD:" in line]
+    assert passwords == ["${HBOF_DB_OWNER_PASSWORD:-}", "${HBOF_DB_APP_PASSWORD:-}"]
 
 
 def test_calendar_service_is_otherwise_unchanged() -> None:

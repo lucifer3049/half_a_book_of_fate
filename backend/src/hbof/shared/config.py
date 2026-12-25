@@ -23,6 +23,18 @@ Variables (all optional):
 - `HBOF_WARMUP_YEARS`: optional `START-END` year range to pre-compute at start-up
   (SPEC-011); disabled when empty.
 - `HBOF_EPHEMERIS_PATH`: path of the local DE440s file (quickstart).
+
+AI explanation (003 data-model §2). `HBOF_AI_ENABLED=true` switches it on; otherwise
+none of the following is read, so switching it off always works:
+
+- `HBOF_AI_PROVIDER`, `HBOF_AI_MODEL`: required, must be listed in
+  `hbof.shared.llm.profiles`. The API key is read from the variable the profile names.
+- `HBOF_AI_MONTHLY_CAP_USD` (100), `HBOF_AI_HOURLY_CAP_USD` (10, at most the monthly
+  cap): site-wide spending caps.
+- `HBOF_AI_RATE_PER_MINUTE` (60), `HBOF_AI_RATE_BURST` (20): per client.
+- `HBOF_AI_SOURCE_CONCURRENCY` (4), `HBOF_AI_TOTAL_CONCURRENCY` (16),
+  `HBOF_AI_QUEUE_LIMIT` (16).
+- `HBOF_DATABASE_URL`: `postgresql://…` for the usage records (secret).
 """
 
 from __future__ import annotations
@@ -31,11 +43,20 @@ import ipaddress
 import os
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from enum import StrEnum
 from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from hbof.shared.llm.profiles import (
+    PROFILES,
+    ModelProfile,
+    ProviderProfile,
+    check_terms_ids,
+    terms_id,
+)
 
 DEFAULT_RATE_LIMIT_PER_MINUTE = 60
 DEFAULT_RATE_LIMIT_BURST = 20
@@ -47,6 +68,7 @@ BAZI_MAX_BODY_BYTES = 4 * 1024
 # Gregorian years supported by the calendar foundation (spec FR-031 range checks).
 WARMUP_MIN_YEAR = 1900
 WARMUP_MAX_YEAR = 2100
+MICROUSD_PER_USD = 1_000_000
 
 type ProxyNetwork = IPv4Network | IPv6Network
 
@@ -58,8 +80,20 @@ _RATE_BURST = "HBOF_RATE_LIMIT_BURST"
 _MAX_BODY = "HBOF_MAX_BODY_BYTES"
 _WARMUP = "HBOF_WARMUP_YEARS"
 _EPHEMERIS = "HBOF_EPHEMERIS_PATH"
+_AI_ENABLED = "HBOF_AI_ENABLED"
+_AI_PROVIDER = "HBOF_AI_PROVIDER"
+_AI_MODEL = "HBOF_AI_MODEL"
+_AI_MONTHLY_CAP = "HBOF_AI_MONTHLY_CAP_USD"
+_AI_HOURLY_CAP = "HBOF_AI_HOURLY_CAP_USD"
+_AI_RATE_PER_MINUTE = "HBOF_AI_RATE_PER_MINUTE"
+_AI_RATE_BURST = "HBOF_AI_RATE_BURST"
+_AI_SOURCE_CONCURRENCY = "HBOF_AI_SOURCE_CONCURRENCY"
+_AI_TOTAL_CONCURRENCY = "HBOF_AI_TOTAL_CONCURRENCY"
+_AI_QUEUE_LIMIT = "HBOF_AI_QUEUE_LIMIT"
+_DATABASE_URL = "HBOF_DATABASE_URL"
 
 _DIGITS = re.compile(r"^[0-9]+$")
+_USD_AMOUNT = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,6})?$")
 _WARMUP_RANGE = re.compile(r"^([0-9]{4})-([0-9]{4})$")
 _HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _HOSTNAME = re.compile(rf"^{_HOST_LABEL}(?:\.{_HOST_LABEL})*$")
@@ -90,6 +124,34 @@ class WarmupYears:
 
 
 @dataclass(frozen=True, slots=True)
+class AiSettings:
+    """Settings of the AI explanation; they exist only while it is switched on.
+
+    Without `api_key`, or without a usable usage store, it stays unavailable.
+    """
+
+    provider: ProviderProfile
+    model: ModelProfile
+    monthly_cap_microusd: int
+    hourly_cap_microusd: int
+    rate_per_minute: int
+    rate_burst: int
+    source_concurrency: int
+    total_concurrency: int
+    queue_limit: int
+    api_key: str | None = field(default=None, repr=False)
+    database_url: str | None = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.hourly_cap_microusd > self.monthly_cap_microusd:
+            raise ConfigError(f"{_AI_HOURLY_CAP} must not exceed {_AI_MONTHLY_CAP}")
+
+    @property
+    def terms_id(self) -> str:
+        return terms_id(self.provider, self.model)
+
+
+@dataclass(frozen=True, slots=True)
 class AppSettings:
     env: Environment = Environment.PRODUCTION
     cors_allowed_origins: tuple[str, ...] = ()
@@ -103,6 +165,7 @@ class AppSettings:
     )
     warmup_years: WarmupYears | None = None
     ephemeris_path: Path | None = None
+    ai: AiSettings | None = None
 
     def __post_init__(self) -> None:
         for origin in self.cors_allowed_origins:
@@ -142,6 +205,46 @@ def load_settings(environ: Mapping[str, str] | None = None) -> AppSettings:
         ),
         warmup_years=_parse_warmup(source.get(_WARMUP)),
         ephemeris_path=Path(ephemeris_raw) if ephemeris_raw else None,
+        ai=_parse_ai(source),
+    )
+
+
+def _parse_ai(source: Mapping[str, str]) -> AiSettings | None:
+    enabled = _clean(source.get(_AI_ENABLED))
+    if enabled in {"", "false"}:
+        return None
+    if enabled != "true":
+        raise ConfigError(f"{_AI_ENABLED} must be true or false")
+    try:
+        check_terms_ids(PROFILES)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+    providers = {profile.code: profile for profile in PROFILES}
+    provider = providers.get(_clean(source.get(_AI_PROVIDER)))
+    if provider is None:
+        raise ConfigError(f"{_AI_PROVIDER} must be one of: {', '.join(providers)}")
+    models = {model.id: model for model in provider.models}
+    model = models.get(_clean(source.get(_AI_MODEL)))
+    if model is None:
+        raise ConfigError(f"{_AI_MODEL} must be one of: {', '.join(models)}")
+
+    def positive_int(name: str, default: int) -> int:
+        return _parse_positive_int(source.get(name), name, default)
+
+    return AiSettings(
+        provider=provider,
+        model=model,
+        monthly_cap_microusd=_parse_usd(source.get(_AI_MONTHLY_CAP), _AI_MONTHLY_CAP)
+        or 100 * MICROUSD_PER_USD,
+        hourly_cap_microusd=_parse_usd(source.get(_AI_HOURLY_CAP), _AI_HOURLY_CAP)
+        or 10 * MICROUSD_PER_USD,
+        rate_per_minute=positive_int(_AI_RATE_PER_MINUTE, 60),
+        rate_burst=positive_int(_AI_RATE_BURST, 20),
+        source_concurrency=positive_int(_AI_SOURCE_CONCURRENCY, 4),
+        total_concurrency=positive_int(_AI_TOTAL_CONCURRENCY, 16),
+        queue_limit=positive_int(_AI_QUEUE_LIMIT, 16),
+        api_key=_clean(source.get(provider.api_key_env)) or None,
+        database_url=_parse_database_url(source.get(_DATABASE_URL)),
     )
 
 
@@ -257,6 +360,26 @@ def _parse_positive_int(raw: str | None, name: str, default: int) -> int:
     number = int(value)
     _check_positive(number, name)
     return number
+
+
+def _parse_usd(raw: str | None, name: str) -> int | None:
+    """A dollar amount in whole micro-dollars; `None` when unset."""
+    value = _clean(raw)
+    if not value:
+        return None
+    if _USD_AMOUNT.match(value) is None:
+        raise ConfigError(f"{name} must be a dollar amount such as 100 or 0.5")
+    amount = int(Decimal(value) * MICROUSD_PER_USD)
+    if amount == 0:
+        raise ConfigError(f"{name} must be more than 0")
+    return amount
+
+
+def _parse_database_url(raw: str | None) -> str | None:
+    value = _clean(raw)
+    if value and not value.startswith("postgresql://"):
+        raise ConfigError(f"{_DATABASE_URL} must start with postgresql://")
+    return value or None
 
 
 def _parse_warmup(raw: str | None) -> WarmupYears | None:

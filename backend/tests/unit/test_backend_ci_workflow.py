@@ -14,6 +14,7 @@ fixed two-space layout instead of parsing YAML.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -231,3 +232,20 @@ def test_header_comment_describes_the_weekly_schedule() -> None:
     assert "weekly schedule runs the dependency scan only" not in text
     header = text[: text.index("name: backend-ci")]
     assert "exhaustive" in header
+
+
+# --- 003 T014a: database tests run against a real PostgreSQL ----------------------
+
+
+def test_test_job_has_a_pinned_postgresql_service() -> None:
+    service = block(block(jobs()["test"], "services", 4), "postgres", 6)
+    (image,) = [ln.strip() for ln in service if ln.strip().startswith("image:")]
+    assert re.fullmatch(r"image: postgres:16\.\d+-\w+@sha256:[0-9a-f]{64}", image)
+    assert any("pg_isready" in line for line in service)
+
+
+def test_test_job_gives_the_database_to_every_pytest_step() -> None:
+    env = "\n".join(block(jobs()["test"], "env", 4))
+    assert "HBOF_TEST_DATABASE_URL: postgresql://" in env
+    # The fixture fails instead of skipping while `CI` is set, as GitHub does.
+    assert not any("CI:" in line for line in workflow_lines())
