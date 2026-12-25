@@ -383,7 +383,7 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 
 ## 16. 第二十輪：大運事件、命盤標示與幾點幾分（T308～T331 走查，2026-12-25～26）
 
-分支 `002-round20-chart-details`。後端 `0535783`，頁面 `de24584`。獨立審查、CI 與合併的結果記在 `tasks.md` 的第二十輪紀錄。**NVDA 沒有測試**，SC-017 的這部分未驗證；專案負責人核准設計時已知道。
+分支 `002-round20-chart-details`。後端 `0535783`，頁面 `de24584`，審查修正 `dd6ded2`、`e4634da`。獨立審查與複審（T331）已通過；PR #12 的 CI 全部通過（`exhaustive` 與另一流程的 `deps` 略過）；2026-12-26 合併為 `3bbbbb2`。**NVDA 沒有測試**，SC-017 的這部分未驗證；專案負責人核准設計時已知道。
 
 ### 16.1 檢查
 
@@ -396,7 +396,7 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 | `pytest tests/contract` | 485 passed |
 | `pytest tests/reference` | 1,678 passed、2 deselected（`exhaustive`） |
 | `pytest tests/integration` | 430 passed |
-| `pytest tests/perf`、`-m exhaustive` | 本機沒有執行。`perf` 由 PR 的 CI 執行；`exhaustive` 只在每週排程與手動觸發時執行。這輪的規則只多一個次數大於 0 的條件 |
+| `pytest tests/perf`、`-m exhaustive` | 本機沒有執行。`perf` 由 PR #12 的 CI 執行並通過；`exhaustive` 只在每週排程與手動觸發時執行。這輪的規則只多一個次數大於 0 的條件 |
 | `corepack pnpm run gen:api` | T321 重新產生；差異只有兩處說明文字 |
 | `lint`、`prettier --check` | exit 0；兩者都排除不進版控的暫存資料夾 `frontend/tmp` |
 | `corepack pnpm run typecheck`、`build` | exit 0 |
@@ -443,7 +443,7 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 
 ### 16.4 已知限制
 
-- 沒有在 NVDA、Firefox、Safari、實體手機測試；Linux 的字型較寬，要看 CI。
+- 沒有在 NVDA、Firefox、Safari、實體手機測試；Linux 的字型較寬，要看 CI（後續：PR #12 的 CI 在 Linux 通過）。
 - 360 px 時「約 2043 起」分成兩行，文字不超出格子。
 - 電腦使用數字特別寬的字型時（以 Verdana 模擬），並列的候選命盤在 848～900、1235～1287、1527～1557 px 仍會換行，兩張表差一行高。
 - 並列的候選命盤展開細項後，兩張表「落空亡」的行數可能不同，下面的「柱空亡」「神煞」就高低不同。第十九輪就是如此，契約只要求同名區塊的上緣對齊（QA20-005）。
