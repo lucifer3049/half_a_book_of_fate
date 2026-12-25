@@ -168,7 +168,7 @@ class FuyinType(StrEnum):
 
 
 class ShenshaCode(StrEnum):
-    """Core (20) and extended (10) Shensha codes (data-model §1.8; FR-019–FR-023)."""
+    """Core (20) and extended (20) Shensha codes (data-model §1.8; FR-019–FR-023)."""
 
     TIANYI_GUIREN = "tianyi_guiren"
     WENCHANG_GUIREN = "wenchang_guiren"
@@ -200,6 +200,16 @@ class ShenshaCode(StrEnum):
     DIAOKE = "diaoke"
     PIMA = "pima"
     TONGZI_SHA = "tongzi_sha"
+    FUXING_GUIREN = "fuxing_guiren"
+    DEXIU_GUIREN = "dexiu_guiren"
+    FEIREN = "feiren"
+    TAIJI_GUIREN = "taiji_guiren"
+    LIUJIA_KONGWANG = "liujia_kongwang"
+    HONGYAN_SHA = "hongyan_sha"
+    TIANGUAN_GUIREN = "tianguan_guiren"
+    BAZHUAN_RI = "bazhuan_ri"
+    GOUJIAO_SHA = "goujiao_sha"
+    LIUE = "liue"
 
 
 class ShenshaSet(StrEnum):
@@ -219,13 +229,16 @@ class ShenshaBasis(StrEnum):
     DAY_PILLAR = "day_pillar"
     YEAR_NAYIN = "year_nayin"
     MONTH_SEASON = "month_season"
+    YEAR_STEM = "year_stem"
 
 
 class SourceGroup(StrEnum):
-    """Sanhe-family Shensha source group (data-model §1.8)."""
+    """Year or day side of a Shensha looked up from both (data-model §1.8)."""
 
     YEAR_BRANCH_GROUP = "year_branch_group"
     DAY_BRANCH_GROUP = "day_branch_group"
+    YEAR_STEM_GROUP = "year_stem_group"
+    DAY_STEM_GROUP = "day_stem_group"
 
 
 class ShenshaMethodVersion(StrEnum):
@@ -246,6 +259,9 @@ class ShenshaNoteCode(StrEnum):
     XUEREN_XINGXUE_DAQUAN_VOL3 = "XUEREN_XINGXUE_DAQUAN_VOL3"
     PIMA_NO_CLASSICAL_SOURCE = "PIMA_NO_CLASSICAL_SOURCE"
     TONGZI_FOLK_NO_CLASSICAL_SOURCE = "TONGZI_FOLK_NO_CLASSICAL_SOURCE"
+    FUXING_MAO_COMMON_TABLE = "FUXING_MAO_COMMON_TABLE"
+    HONGYAN_YI_ALT_SHEN = "HONGYAN_YI_ALT_SHEN"
+    TIANGUAN_COMMON_TABLE = "TIANGUAN_COMMON_TABLE"
 
 
 class GejuName(StrEnum):

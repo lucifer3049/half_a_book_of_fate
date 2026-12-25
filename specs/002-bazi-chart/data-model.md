@@ -1100,7 +1100,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 | 學堂 | 子平本、整柱本、納音本 | `SHENSHA_XUETANG_ZIPING`、`SHENSHA_XUETANG_WHOLE_PILLAR`、`SHENSHA_XUETANG_NAYIN` |
 | 詞館 | 整柱本、納音本 | `SHENSHA_CIGUAN_WHOLE_PILLAR`、`SHENSHA_CIGUAN_NAYIN` |
 | 血刃 | 月支通行版、年支版（《星學大成》卷三） | `SHENSHA_XUEREN_MONTH_BRANCH_COMMON`、`SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE` |
-| 飛刃（第十九輪，待 plan OD-24 核准） | 祿前一位（預設）、帝旺說、僅陽干 | `SHENSHA_FEIREN_LU_NEXT`、`SHENSHA_FEIREN_DIWANG`、`SHENSHA_FEIREN_YANG_STEM_ONLY`（陰干不產生命中） |
+| 飛刃（第十九輪，plan OD-24，2026-12-25 核准） | 祿前一位（預設）、帝旺說、僅陽干 | `SHENSHA_FEIREN_LU_NEXT`、`SHENSHA_FEIREN_DIWANG`、`SHENSHA_FEIREN_YANG_STEM_ONLY`（陰干不產生命中） |
 
 第十九輪其餘九項沒有變體，用 `SHENSHA_<CODE>`。
 

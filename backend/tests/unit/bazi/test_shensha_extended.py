@@ -133,6 +133,7 @@ def _hit(
     method: ShenshaMethodVersion | None = None,
     notes: tuple[ShenshaNoteCode, ...] = (),
     source_groups: tuple[SourceGroup, ...] = (),
+    year_day_both: bool = False,
     is_self_seat: bool = False,
     is_day_stem_hit: bool = False,
     grounds: tuple[ShenshaGround, ...] | None = None,
@@ -143,7 +144,7 @@ def _hit(
         basis=basis,
         basis_position=basis_position,
         source_groups=source_groups,
-        year_day_both=False,
+        year_day_both=year_day_both,
         method_version=method,
         target=target,
         position=position,
@@ -253,11 +254,39 @@ SHIE_DABAI_DEMO: Final = _hit(
 LIUXIA_DEMO: Final = _hit(C.LIUXIA, DS, D, D, CHEN, "SHENSHA_LIUXIA")
 # 弔客：年支午後二辰 → 辰；日支。
 DIAOKE_DEMO: Final = _hit(C.DIAOKE, YB, Y, D, CHEN, "SHENSHA_DIAOKE")
+# 第十九輪（US2 #9）：§18.1 另成立福星貴人（年日同見，庚→午，年支）
+# 與德秀貴人（巳酉丑→庚辛乙，四柱天干）。
+_WU = _target(branches=(6,))
+FUXING_DEMO: Final = _hit(
+    C.FUXING_GUIREN,
+    ShenshaBasis.YEAR_STEM,
+    Y,
+    Y,
+    _WU,
+    "SHENSHA_FUXING_GUIREN",
+    source_groups=(SourceGroup.YEAR_STEM_GROUP, SourceGroup.DAY_STEM_GROUP),
+    year_day_both=True,
+    grounds=(
+        ShenshaGround(ShenshaBasis.YEAR_STEM, _WU),
+        ShenshaGround(DS, _WU),
+    ),
+)
+DEXIU_DEMO: Final = tuple(
+    _hit(C.DEXIU_GUIREN, MB, M, pos, _target(stems=(6, 7, 1)), "SHENSHA_DEXIU_GUIREN")
+    for pos in (Y, M, D, H)
+)
+ROUND19_DEMO: Final = (FUXING_DEMO, *DEXIU_DEMO)
 
 
 def test_demo_extended_default() -> None:
-    """US2 #9：核心 8 項與 2 旗標不變、各只一次；擴充另成立恰 4 項。"""
-    result = _chart(DEMO)
+    """US2 #9：預設設定即為擴充集；核心 8 項與 2 旗標不變，擴充另成立恰 6 項。"""
+    result = build_shensha(
+        year=_p("庚午"),
+        month=_p("辛巳"),
+        day=_p("庚辰"),
+        hour=_p("辛巳"),
+        settings=DEFAULT_BAZI_SETTINGS,
+    )
     assert result.set is EXT
     assert result.hits == (
         *DEMO_CORE_HITS,
@@ -265,6 +294,7 @@ def test_demo_extended_default() -> None:
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
         DIAOKE_DEMO,
+        *ROUND19_DEMO,
     )
     assert result.self_seat_flags == DEMO_FLAGS
     assert {h.code for h in _ext_hits(result)} == {
@@ -272,11 +302,31 @@ def test_demo_extended_default() -> None:
         C.SHIE_DABAI,
         C.LIUXIA,
         C.DIAOKE,
+        C.FUXING_GUIREN,
+        C.DEXIU_GUIREN,
     }
     # 不成立：詞館（整柱本壬申）、陰陽差錯、血刃（通行版申）、喪門（申）、
-    # 披麻（卯）、童子煞。
-    assert _of(result, C.CIGUAN, C.YINYANG_CHACUO, C.XUEREN, C.SANGMEN, C.PIMA) == []
-    assert _of(result, C.TONGZI_SHA) == []
+    # 披麻（卯）、童子煞與其餘 8 項第十九輪神煞。
+    assert (
+        _of(
+            result,
+            C.CIGUAN,
+            C.YINYANG_CHACUO,
+            C.XUEREN,
+            C.SANGMEN,
+            C.PIMA,
+            C.TONGZI_SHA,
+            C.FEIREN,
+            C.TAIJI_GUIREN,
+            C.LIUJIA_KONGWANG,
+            C.HONGYAN_SHA,
+            C.TIANGUAN_GUIREN,
+            C.BAZHUAN_RI,
+            C.GOUJIAO_SHA,
+            C.LIUE,
+        )
+        == []
+    )
     # 本盤擴充項目沒有自坐旗標。
     assert [f for f in result.self_seat_flags if f.set is EXT] == []
 
@@ -307,6 +357,7 @@ def test_demo_tongzi_on() -> None:
         LIUXIA_DEMO,
         DIAOKE_DEMO,
         *tongzi,
+        *ROUND19_DEMO,
     )
     assert result.self_seat_flags == DEMO_FLAGS
 
@@ -340,12 +391,18 @@ def test_demo_xuetang_whole_pillar_and_nayin() -> None:
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
         DIAOKE_DEMO,
+        *ROUND19_DEMO,
     ]
     # 納音本：年柱庚午路旁土（土）→ 學堂戊申、詞館丁亥，原局皆無。
     nayin = _chart(DEMO, xuetang_method=XuetangMethod.NAYIN)
     assert _of(nayin, C.XUETANG, C.CIGUAN) == []
     assert _flags_of(nayin, C.XUETANG, C.CIGUAN) == []
-    assert _ext_hits(nayin) == [SHIE_DABAI_DEMO, LIUXIA_DEMO, DIAOKE_DEMO]
+    assert _ext_hits(nayin) == [
+        SHIE_DABAI_DEMO,
+        LIUXIA_DEMO,
+        DIAOKE_DEMO,
+        *ROUND19_DEMO,
+    ]
     assert nayin.self_seat_flags == DEMO_FLAGS
 
 
@@ -369,6 +426,7 @@ def test_demo_xueren_year_branch_version() -> None:
         LIUXIA_DEMO,
         xueren,
         DIAOKE_DEMO,
+        *ROUND19_DEMO,
     )
     assert result.self_seat_flags == DEMO_FLAGS
 

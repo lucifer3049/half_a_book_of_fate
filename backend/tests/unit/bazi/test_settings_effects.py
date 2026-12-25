@@ -71,6 +71,8 @@ CHARTS: Final[dict[str, tuple[tuple[int, int, int, int, int], str]]] = {
     "wu-zi-month": ((1990, 12, 19, 10, 30), "庚午 戊子 戊午 丁巳"),
     # ＋87 天＝103→43 丁未；庚年申月甲申；丁日巳時乙巳。
     "wu-wei": ((1990, 8, 10, 10, 30), "庚午 甲申 丁未 乙巳"),
+    # ＋155 天＝171→51 乙卯；庚年戌月丙戌；乙日申時甲申（驗陰干飛刃連動與六厄）。
+    "yi-xu-month": ((1990, 10, 17, 15, 30), "庚午 丙戌 乙卯 甲申"),
 }
 
 
@@ -418,6 +420,34 @@ def _yangren_hit(position: str, branch: int, variant: str) -> Json:
     )
 
 
+def _feiren_hit(position: str, branch: int, variant: str) -> Json:
+    return _hit(
+        "feiren",
+        "day_stem",
+        "day",
+        position,
+        _branch_target(branch),
+        set="extended",
+        rule_code=f"SHENSHA_FEIREN_{variant}",
+    )
+
+
+def _stem_target(*stems: int) -> Json:
+    return {"stems": list(stems), "branches": [], "ganzhi_indices": []}
+
+
+def _sanhe_extended_hit(code: str, group: str, position: str, branch: int) -> Json:
+    return _hit(
+        code,
+        f"{group}_branch",
+        group,
+        position,
+        _branch_target(branch),
+        set="extended",
+        source_groups=[f"{group}_branch_group"],
+    )
+
+
 # 素材 §11.1：乙祿前一位辰（4）、帝旺寅（2）、僅陽干無刃。
 _YI_YEAR_CHEN: Final = _yangren_hit("year", 4, "LU_NEXT")
 _YI_MONTH_CHEN: Final = _yangren_hit("month", 4, "LU_NEXT")
@@ -502,7 +532,7 @@ class Case:
     base: tuple[tuple[str, str], ...] = ()
 
 
-_EXTENDED: Final = (("shensha_set", "extended"),)
+_CORE: Final = (("shensha_set", "core"),)
 
 CASES: Final = (
     # US7 #2：日主乙。月支寅是乙的帝旺，仍為月劫格（見 `MONTH_ORDERS`）。
@@ -524,6 +554,47 @@ CASES: Final = (
         "lu_next",
         "yang_stem_only",
         {f"{_HITS}/yangren@year": (_YI_YEAR_CHEN, ABSENT)},
+    ),
+    # 第十九輪（US7 #2）：陰干飛刃隨羊刃取法連動（乙：祿前戌、帝旺申、僅陽干無飛刃）。
+    Case(
+        "feiren-diwang-yi",
+        "yi-xu-month",
+        "yangren_method",
+        "lu_next",
+        "diwang",
+        {
+            f"{_HITS}/feiren@month": (_feiren_hit("month", 10, "LU_NEXT"), ABSENT),
+            f"{_HITS}/feiren@hour": (ABSENT, _feiren_hit("hour", 8, "DIWANG")),
+        },
+    ),
+    Case(
+        "feiren-yang-stem-only-yi",
+        "yi-xu-month",
+        "yangren_method",
+        "lu_next",
+        "yang_stem_only",
+        {f"{_HITS}/feiren@month": (_feiren_hit("month", 10, "LU_NEXT"), ABSENT)},
+    ),
+    # 陽干戊（wu-hai-month）：年支午中羊刃、日支子中飛刃，三法僅規則代碼改變。
+    *(
+        Case(
+            f"yangren-feiren-{value}-wu",
+            "wu-hai-month",
+            "yangren_method",
+            "lu_next",
+            value,
+            {
+                f"{_HITS}/yangren@year/rule_code": (
+                    "SHENSHA_YANGREN_LU_NEXT",
+                    f"SHENSHA_YANGREN_{value.upper()}",
+                ),
+                f"{_HITS}/feiren@day/rule_code": (
+                    "SHENSHA_FEIREN_LU_NEXT",
+                    f"SHENSHA_FEIREN_{value.upper()}",
+                ),
+            },
+        )
+        for value in ("diwang", "yang_stem_only")
     ),
     # 月支辰恰為乙的祿前一位，三種取法都不立月刃格；本盤無寅，帝旺說也無命中。
     *(
@@ -619,6 +690,7 @@ CASES: Final = (
         _water_earth("= = = ="),
     ),
     # 戊：寅長生→病、申病→長生、巳臨官→絕、午帝旺→胎。戊日巳月仍為建祿格。
+    # 日柱戊寅自坐同隨土長生切換。
     Case(
         "water-earth-wu-si-month",
         "wu-si-month",
@@ -630,7 +702,7 @@ CASES: Final = (
             own="= = changsheng>bing =",
         ),
     ),
-    # 戊日午月仍為月刃格。
+    # 戊日午月仍為月刃格；日柱戊申自坐同步切換。
     Case(
         "water-earth-wu-wu-month",
         "wu-wu-month",
@@ -642,7 +714,7 @@ CASES: Final = (
             own="= = bing>changsheng =",
         ),
     ),
-    # 己：午臨官→絕、酉長生→病、巳帝旺→胎。己日午月仍為建祿格。
+    # 己：午臨官→絕、酉長生→病、巳帝旺→胎。己日午月仍為建祿格；日時柱自坐切換。
     Case(
         "water-earth-ji-wu-month",
         "ji-wu-month",
@@ -772,6 +844,25 @@ CASES: Final = (
             ),
         },
     ),
+    # 第十九輪（US7 #7）：六厄依三合系基準，yi-xu-month 日支卯（亥卯未）查六厄午在年柱。
+    Case(
+        "sanhe-year-only-drops-liue",
+        "yi-xu-month",
+        "sanhe_shensha_basis",
+        "year_and_day",
+        "year_only",
+        {
+            f"{_HITS}/jiesha@hour": (_sanhe_hit("jiesha", "day", "hour", 8), ABSENT),
+            f"{_HITS}/liue@year": (
+                _sanhe_extended_hit("liue", "day", "year", 6),
+                ABSENT,
+            ),
+            f"{_FLAGS}/jiangxing@day@day_branch_group": (
+                _sanhe_flag("jiangxing", "day"),
+                ABSENT,
+            ),
+        },
+    ),
     # 素材 §10.2 午未「預設土，另說火」。同盤的巳申六合（水）、乙庚合（金）、巳午未三會
     # （火）都不變，大運與流年的午未合事件也不變。
     Case(
@@ -814,19 +905,18 @@ CASES: Final = (
         "not_taken",
         {},
     ),
-    # US2 #9：擴充集另外成立的 4 項（5 筆），核心集不變。
+    # US2 #9（第十九輪預設改為擴充集）：切回核心集時移除全部 10 筆擴充命中，核心集不變。
     Case(
-        "shensha-extended",
+        "shensha-core",
         "demo",
         "shensha_set",
-        "core",
         "extended",
+        "core",
         {
-            "/chart/shensha/set": ("core", "extended"),
-            f"{_HITS}/xuetang@month": (ABSENT, _xuetang_hit("month")),
-            f"{_HITS}/xuetang@hour": (ABSENT, _xuetang_hit("hour")),
+            "/chart/shensha/set": ("extended", "core"),
+            f"{_HITS}/xuetang@month": (_xuetang_hit("month"), ABSENT),
+            f"{_HITS}/xuetang@hour": (_xuetang_hit("hour"), ABSENT),
             f"{_HITS}/shie_dabai@day": (
-                ABSENT,
                 _hit(
                     "shie_dabai",
                     "day_pillar",
@@ -835,18 +925,50 @@ CASES: Final = (
                     {"stems": [], "branches": [], "ganzhi_indices": [16]},
                     set="extended",
                 ),
+                ABSENT,
             ),
             f"{_HITS}/liuxia@day": (
-                ABSENT,
                 _hit("liuxia", "day_stem", "day", "day", _DAY_CHEN, set="extended"),
+                ABSENT,
             ),
             f"{_HITS}/diaoke@day": (
-                ABSENT,
                 _hit("diaoke", "year_branch", "year", "day", _DAY_CHEN, set="extended"),
+                ABSENT,
             ),
+            f"{_HITS}/fuxing_guiren@year": (
+                _hit(
+                    "fuxing_guiren",
+                    "year_stem",
+                    "year",
+                    "year",
+                    _branch_target(6),
+                    set="extended",
+                    source_groups=["year_stem_group", "day_stem_group"],
+                    year_day_both=True,
+                    grounds=[
+                        {"basis": "year_stem", "target": _branch_target(6)},
+                        {"basis": "day_stem", "target": _branch_target(6)},
+                    ],
+                ),
+                ABSENT,
+            ),
+            **{
+                f"{_HITS}/dexiu_guiren@{pos}": (
+                    _hit(
+                        "dexiu_guiren",
+                        "month_branch",
+                        "month",
+                        pos,
+                        _stem_target(6, 7, 1),
+                        set="extended",
+                    ),
+                    ABSENT,
+                )
+                for pos in PILLARS
+            },
         },
     ),
-    # US2 #11：整柱本查辛巳；納音本路旁土查戊申，不成立。
+    # US2 #11：整柱本查辛巳；納音本路旁土查戊申，不成立（預設已是擴充集）。
     Case(
         "xuetang-whole-pillar",
         "demo",
@@ -854,7 +976,6 @@ CASES: Final = (
         "ziping",
         "whole_pillar",
         {**_ziping_to_whole_pillar("month"), **_ziping_to_whole_pillar("hour")},
-        base=_EXTENDED,
     ),
     Case(
         "xuetang-nayin",
@@ -866,7 +987,6 @@ CASES: Final = (
             f"{_HITS}/xuetang@month": (_xuetang_hit("month"), ABSENT),
             f"{_HITS}/xuetang@hour": (_xuetang_hit("hour"), ABSENT),
         },
-        base=_EXTENDED,
     ),
     # US2 #10：日支辰兩個依據合併，時支巳只有年納音。
     Case(
@@ -902,7 +1022,6 @@ CASES: Final = (
                 ),
             ),
         },
-        base=_EXTENDED,
     ),
     # US2 #13：年支版午查辰；通行版巳月查申，原本就沒有命中。
     Case(
@@ -927,11 +1046,18 @@ CASES: Final = (
                 ),
             )
         },
-        base=_EXTENDED,
     ),
     # FR-040「設定只在相關時作用」：核心集下照常記錄，不產生任何輸出。
     *(
-        Case(f"{setting}-{value}-without-extended", "demo", setting, default, value, {})
+        Case(
+            f"{setting}-{value}-without-extended",
+            "demo",
+            setting,
+            default,
+            value,
+            {},
+            base=_CORE,
+        )
         for setting, default, value in (
             ("xuetang_method", "ziping", "whole_pillar"),
             ("xuetang_method", "ziping", "nayin"),
@@ -974,7 +1100,7 @@ def test_cases_cover_every_alternative_value() -> None:
         ("wu_wei_combination", "fire"),
         ("qiyun_conversion", "shichen"),
         ("qiyun_display", "with_whole_year_shorthand"),
-        ("shensha_set", "extended"),
+        ("shensha_set", "core"),
         ("xuetang_method", "whole_pillar"),
         ("xuetang_method", "nayin"),
         ("tongzi_sha", "on"),

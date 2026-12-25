@@ -1,6 +1,6 @@
-"""Shensha lookup tables, core and extended sets (tasks T070; FR-019–FR-023, R-04).
+"""Shensha lookup tables, core and extended sets (tasks T070; FR-019–FR-023, FR-087).
 
-BaZi material v2.5.0 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
+BaZi material v2.7.0 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
 branches from 子 = 0, sexagenary indices from 甲子 = 0 (data-model §0). Every target
 tuple keeps the order the material lists it in. Settings alternatives of §6.7 (tasks
 T106b): Yangren methods (`YANGREN_TARGETS`) and the Tiande zhongyue months.
@@ -167,6 +167,62 @@ YANGREN_TARGETS: Final[Mapping[YangrenMethod, tuple[tuple[int, ...], ...]]] = (
     )
 )
 
+# --- Year stem and day stem → target branches (§11.4) ---------------------------------
+
+YEAR_AND_DAY_STEM_TARGETS: Final[Mapping[ShenshaCode, tuple[tuple[int, ...], ...]]] = (
+    MappingProxyType(
+        {
+            # 甲寅子、乙卯丑、丙寅子、丁亥、戊申、己未、庚午、辛巳、壬辰、癸卯丑
+            ShenshaCode.FUXING_GUIREN: (
+                (2, 0),
+                (3, 1),
+                (2, 0),
+                (11,),
+                (8,),
+                (7,),
+                (6,),
+                (5,),
+                (4,),
+                (3, 1),
+            ),
+            # 甲乙子午、丙丁卯酉、戊己辰戌丑未、庚辛寅亥、壬癸巳申
+            ShenshaCode.TAIJI_GUIREN: (
+                (0, 6),
+                (0, 6),
+                (3, 9),
+                (3, 9),
+                (4, 10, 1, 7),
+                (4, 10, 1, 7),
+                (2, 11),
+                (2, 11),
+                (5, 8),
+                (5, 8),
+            ),
+            # 甲未、乙辰、丙巳、丁酉、戊戌、己卯、庚亥、辛申、壬寅、癸午
+            ShenshaCode.TIANGUAN_GUIREN: (
+                (7,),
+                (4,),
+                (5,),
+                (9,),
+                (10,),
+                (3,),
+                (11,),
+                (8,),
+                (2,),
+                (6,),
+            ),
+        }
+    )
+)
+# 乙 and 癸 finding 卯 follow the common table; the material notes the other reading.
+FUXING_NOTED_STEMS: Final = (1, 9)
+FUXING_NOTED_BRANCH: Final = 3
+
+# Day stem → Hongyan branch:
+# 甲午、乙午、丙寅、丁未、戊辰、己辰、庚戌、辛酉、壬子、癸申
+HONGYAN_TARGETS: Final = (6, 6, 2, 7, 4, 4, 10, 9, 0, 8)
+HONGYAN_NOTED_STEM: Final = 1  # 乙: the material notes the other reading 申
+
 # --- Sanhe family by year/day branch (§11.1) -----------------------------------------
 
 # Sanhe group of each branch 子…亥: 0 申子辰, 1 寅午戌, 2 巳酉丑, 3 亥卯未.
@@ -183,6 +239,8 @@ SANHE_TARGETS: Final[Mapping[ShenshaCode, tuple[int, int, int, int]]] = (
         }
     )
 )
+# Liue (§11.4; extended set), by the same groups: 卯酉子午
+LIUE_TARGETS: Final = (3, 9, 0, 6)
 
 # --- Year branch → target branch (§11.1; §11.4) --------------------------------------
 
@@ -207,6 +265,22 @@ YEAR_BRANCH_TARGETS: Final[Mapping[ShenshaCode, tuple[int, ...]]] = MappingProxy
 # Xueren, Xingxue Dacheng vol. 3 year-branch version:
 # 子戌、丑酉、寅申、卯未、辰午、巳巳、午辰、未卯、申寅、酉丑、戌子、亥亥
 XUEREN_YEAR_BRANCH: Final = (10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11)
+# Goujiao, both branches of each year branch: 子卯酉、丑辰戌、寅巳亥、卯午子、辰未丑、
+# 巳申寅、午酉卯、未戌辰、申亥巳、酉子午、戌丑未、亥寅申
+GOUJIAO_TARGETS: Final = (
+    (3, 9),
+    (4, 10),
+    (5, 11),
+    (6, 0),
+    (7, 1),
+    (8, 2),
+    (9, 3),
+    (10, 4),
+    (11, 5),
+    (0, 6),
+    (1, 7),
+    (2, 8),
+)
 
 # --- Month branch lookups (§11.1; §11.4) ---------------------------------------------
 
@@ -226,6 +300,14 @@ TIANDE_ZHONGYUE_SWAP_BRANCH: Final[Mapping[int, int]] = MappingProxyType(
 )
 # Yuede by month sanhe group: 寅午戌丙、申子辰壬、亥卯未甲、巳酉丑庚
 YUEDE: Final = (8, 6, 2, 0, 8, 6, 2, 0, 8, 6, 2, 0)
+# Dexiu stems by the month's sanhe group (`SANHE_GROUP`):
+# 申子辰壬癸戊己丙辛甲、寅午戌丙丁戊癸、巳酉丑庚辛乙、亥卯未甲乙丁壬
+DEXIU_STEMS_BY_SANHE_GROUP: Final = (
+    (8, 9, 4, 5, 2, 7, 0),
+    (2, 3, 4, 9),
+    (6, 7, 1),
+    (0, 1, 3, 8),
+)
 
 # --- Day pillar sets (§11.1; §11.4) --------------------------------------------------
 
@@ -239,6 +321,8 @@ DAY_PILLAR_SETS: Final[Mapping[ShenshaCode, frozenset[int]]] = MappingProxyType(
         ),
         # 甲辰、乙巳、丙申、丁亥、戊戌、己丑、庚辰、辛巳、壬申、癸亥
         ShenshaCode.SHIE_DABAI: frozenset({40, 41, 32, 23, 34, 25, 16, 17, 8, 59}),
+        # 甲寅、乙卯、丁未、戊戌、己未、庚申、辛酉、癸丑
+        ShenshaCode.BAZHUAN_RI: frozenset({50, 51, 43, 34, 55, 56, 57, 49}),
     }
 )
 

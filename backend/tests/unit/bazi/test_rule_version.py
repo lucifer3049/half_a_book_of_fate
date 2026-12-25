@@ -87,7 +87,7 @@ FIXED_SETTINGS: Final = (
 )
 
 DEFAULT_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -98,7 +98,7 @@ DEFAULT_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -116,204 +116,8 @@ SINGLE_CHANGE_CASES: Final = [
         "earth_growth",
         "water_earth",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"water_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"year_and_day",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="earth_growth=water_earth",
-    ),
-    pytest.param(
-        "hidden_stem_order",
-        "book",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"book",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"year_and_day",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="hidden_stem_order=book",
-    ),
-    pytest.param(
-        "qiyun_conversion",
-        "shichen",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"shichen",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"year_and_day",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="qiyun_conversion=shichen",
-    ),
-    pytest.param(
-        "qiyun_display",
-        "with_whole_year_shorthand",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"with_whole_year_shorthand",'
-            '"sanhe_shensha_basis":"year_and_day",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="qiyun_display=with_whole_year_shorthand",
-    ),
-    pytest.param(
-        "sanhe_shensha_basis",
-        "year_only",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"year_only",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="sanhe_shensha_basis=year_only",
-    ),
-    pytest.param(
-        "sanhe_shensha_basis",
-        "day_only",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"day_only",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="sanhe_shensha_basis=day_only",
-    ),
-    pytest.param(
-        "shensha_self_seat",
-        "include",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
-            '"fuyin_scope":"natal_included",'
-            '"hidden_stem_order":"software",'
-            '"month_commander_method":"xu_lewu_elapsed",'
-            '"palace_month_change":"zhongqi",'
-            '"qiyun_conversion":"minute",'
-            '"qiyun_display":"exact_with_virtual_age",'
-            '"sanhe_shensha_basis":"year_and_day",'
-            '"seasonal_earth_months":"whole_month",'
-            '"shensha_self_seat":"include",'
-            '"shensha_set":"core",'
-            '"tai_yuan_method":"month_pillar",'
-            '"tiande_zhongyue":"swap_branch",'
-            '"tongzi_sha":"off",'
-            '"wu_wei_combination":"earth",'
-            '"xiaoyun":"after_hour_pillar",'
-            '"xueren_method":"month_branch_common",'
-            '"xuetang_method":"ziping",'
-            '"yangren_method":"lu_next",'
-            '"zodiac_year_boundary":"lichun"}}'
-        ),
-        id="shensha_self_seat=include",
-    ),
-    pytest.param(
-        "shensha_set",
-        "extended",
-        (
-            '{"bazi_rule_version":"1.2.0","settings":{'
-            '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
             '"month_commander_method":"xu_lewu_elapsed",'
@@ -334,13 +138,181 @@ SINGLE_CHANGE_CASES: Final = [
             '"yangren_method":"lu_next",'
             '"zodiac_year_boundary":"lichun"}}'
         ),
-        id="shensha_set=extended",
+        id="earth_growth=water_earth",
     ),
     pytest.param(
-        "tiande_zhongyue",
-        "not_taken",
+        "hidden_stem_order",
+        "book",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"book",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"year_and_day",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="hidden_stem_order=book",
+    ),
+    pytest.param(
+        "qiyun_conversion",
+        "shichen",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"shichen",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"year_and_day",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="qiyun_conversion=shichen",
+    ),
+    pytest.param(
+        "qiyun_display",
+        "with_whole_year_shorthand",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"with_whole_year_shorthand",'
+            '"sanhe_shensha_basis":"year_and_day",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="qiyun_display=with_whole_year_shorthand",
+    ),
+    pytest.param(
+        "sanhe_shensha_basis",
+        "year_only",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"year_only",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="sanhe_shensha_basis=year_only",
+    ),
+    pytest.param(
+        "sanhe_shensha_basis",
+        "day_only",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"day_only",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="sanhe_shensha_basis=day_only",
+    ),
+    pytest.param(
+        "shensha_self_seat",
+        "include",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"year_and_day",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"include",'
+            '"shensha_set":"extended",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="shensha_self_seat=include",
+    ),
+    pytest.param(
+        "shensha_set",
+        "core",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -352,6 +324,34 @@ SINGLE_CHANGE_CASES: Final = [
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
             '"shensha_set":"core",'
+            '"tai_yuan_method":"month_pillar",'
+            '"tiande_zhongyue":"swap_branch",'
+            '"tongzi_sha":"off",'
+            '"wu_wei_combination":"earth",'
+            '"xiaoyun":"after_hour_pillar",'
+            '"xueren_method":"month_branch_common",'
+            '"xuetang_method":"ziping",'
+            '"yangren_method":"lu_next",'
+            '"zodiac_year_boundary":"lichun"}}'
+        ),
+        id="shensha_set=core",
+    ),
+    pytest.param(
+        "tiande_zhongyue",
+        "not_taken",
+        (
+            '{"bazi_rule_version":"1.3.0","settings":{'
+            '"earth_growth":"fire_earth",'
+            '"fuyin_scope":"natal_included",'
+            '"hidden_stem_order":"software",'
+            '"month_commander_method":"xu_lewu_elapsed",'
+            '"palace_month_change":"zhongqi",'
+            '"qiyun_conversion":"minute",'
+            '"qiyun_display":"exact_with_virtual_age",'
+            '"sanhe_shensha_basis":"year_and_day",'
+            '"seasonal_earth_months":"whole_month",'
+            '"shensha_self_seat":"exclude_with_flag",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"not_taken",'
             '"tongzi_sha":"off",'
@@ -368,7 +368,7 @@ SINGLE_CHANGE_CASES: Final = [
         "tongzi_sha",
         "on",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -379,7 +379,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"on",'
@@ -396,7 +396,7 @@ SINGLE_CHANGE_CASES: Final = [
         "wu_wei_combination",
         "fire",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -407,7 +407,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -424,7 +424,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xueren_method",
         "year_branch_xingxue",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -435,7 +435,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -452,7 +452,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xuetang_method",
         "whole_pillar",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -463,7 +463,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -480,7 +480,7 @@ SINGLE_CHANGE_CASES: Final = [
         "xuetang_method",
         "nayin",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -491,7 +491,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -508,7 +508,7 @@ SINGLE_CHANGE_CASES: Final = [
         "yangren_method",
         "diwang",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -519,7 +519,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -536,7 +536,7 @@ SINGLE_CHANGE_CASES: Final = [
         "yangren_method",
         "yang_stem_only",
         (
-            '{"bazi_rule_version":"1.2.0","settings":{'
+            '{"bazi_rule_version":"1.3.0","settings":{'
             '"earth_growth":"fire_earth",'
             '"fuyin_scope":"natal_included",'
             '"hidden_stem_order":"software",'
@@ -547,7 +547,7 @@ SINGLE_CHANGE_CASES: Final = [
             '"sanhe_shensha_basis":"year_and_day",'
             '"seasonal_earth_months":"whole_month",'
             '"shensha_self_seat":"exclude_with_flag",'
-            '"shensha_set":"core",'
+            '"shensha_set":"extended",'
             '"tai_yuan_method":"month_pillar",'
             '"tiande_zhongyue":"swap_branch",'
             '"tongzi_sha":"off",'
@@ -564,7 +564,7 @@ SINGLE_CHANGE_CASES: Final = [
 
 # Default JSON without the fixed settings: the summary must not equal these digests.
 WITHOUT_XIAOYUN_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -575,7 +575,7 @@ WITHOUT_XIAOYUN_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -586,7 +586,7 @@ WITHOUT_XIAOYUN_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_FUYIN_SCOPE_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"hidden_stem_order":"software",'
     '"month_commander_method":"xu_lewu_elapsed",'
@@ -596,7 +596,7 @@ WITHOUT_FUYIN_SCOPE_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -608,7 +608,7 @@ WITHOUT_FUYIN_SCOPE_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_PALACE_MONTH_CHANGE_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -618,7 +618,7 @@ WITHOUT_PALACE_MONTH_CHANGE_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -630,7 +630,7 @@ WITHOUT_PALACE_MONTH_CHANGE_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_TAI_YUAN_METHOD_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -641,7 +641,7 @@ WITHOUT_TAI_YUAN_METHOD_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
     '"wu_wei_combination":"earth",'
@@ -652,7 +652,7 @@ WITHOUT_TAI_YUAN_METHOD_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -674,7 +674,7 @@ WITHOUT_ZODIAC_YEAR_BOUNDARY_JSON: Final = (
     '"yangren_method":"lu_next"}}'
 )
 WITHOUT_SEASONAL_EARTH_MONTHS_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -696,7 +696,7 @@ WITHOUT_SEASONAL_EARTH_MONTHS_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_MONTH_COMMANDER_METHOD_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -718,14 +718,14 @@ WITHOUT_MONTH_COMMANDER_METHOD_JSON: Final = (
     '"zodiac_year_boundary":"lichun"}}'
 )
 WITHOUT_FIXED_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"hidden_stem_order":"software",'
     '"qiyun_conversion":"minute",'
     '"qiyun_display":"exact_with_virtual_age",'
     '"sanhe_shensha_basis":"year_and_day",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
     '"wu_wei_combination":"earth",'
@@ -741,7 +741,7 @@ MULTI_CHANGE_OVERRIDES: Final = (
     ("tongzi_sha", "on"),
 )
 MULTI_CHANGE_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"water_earth",'
     '"fuyin_scope":"natal_included",'
     '"hidden_stem_order":"software",'
@@ -752,7 +752,7 @@ MULTI_CHANGE_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"on",'
@@ -765,7 +765,7 @@ MULTI_CHANGE_JSON: Final = (
 )
 # Same content as DEFAULT_JSON but with settings keys NOT sorted (declaration order).
 UNSORTED_DEFAULT_JSON: Final = (
-    '{"bazi_rule_version":"1.2.0","settings":{'
+    '{"bazi_rule_version":"1.3.0","settings":{'
     '"earth_growth":"fire_earth",'
     '"yangren_method":"lu_next",'
     '"hidden_stem_order":"software",'
@@ -774,7 +774,7 @@ UNSORTED_DEFAULT_JSON: Final = (
     '"wu_wei_combination":"earth",'
     '"qiyun_conversion":"minute",'
     '"qiyun_display":"exact_with_virtual_age",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"xuetang_method":"ziping",'
     '"tongzi_sha":"off",'
     '"xueren_method":"month_branch_common",'
@@ -803,7 +803,7 @@ OTHER_RULE_VERSION_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -828,7 +828,7 @@ NON_ASCII_JSON: Final = (
     '"sanhe_shensha_basis":"year_and_day",'
     '"seasonal_earth_months":"whole_month",'
     '"shensha_self_seat":"exclude_with_flag",'
-    '"shensha_set":"core",'
+    '"shensha_set":"extended",'
     '"tai_yuan_method":"month_pillar",'
     '"tiande_zhongyue":"swap_branch",'
     '"tongzi_sha":"off",'
@@ -854,13 +854,13 @@ def with_setting(field: str, value: str) -> BaziRuleSettings:
     return dataclasses.replace(defaults, **{field: enum_type(value)})
 
 
-def test_bazi_rule_version_is_1_2_0_semver() -> None:
-    assert BAZI_RULE_VERSION == "1.2.0"
+def test_bazi_rule_version_is_1_3_0_semver() -> None:
+    assert BAZI_RULE_VERSION == "1.3.0"
     assert SEMVER.fullmatch(BAZI_RULE_VERSION)
 
 
-def test_bazi_material_version_is_2_6_0() -> None:
-    assert BAZI_MATERIAL_VERSION == "2.6.0"
+def test_bazi_material_version_is_2_7_0() -> None:
+    assert BAZI_MATERIAL_VERSION == "2.7.0"
     assert SEMVER.fullmatch(BAZI_MATERIAL_VERSION)
 
 
@@ -972,20 +972,20 @@ def test_summary_is_64_lowercase_hex() -> None:
     samples = [
         bazi_version_summary_code(defaults),
         bazi_version_summary_code(defaults, OTHER_RULE_VERSION),
-        bazi_version_summary_code(with_setting("shensha_set", "extended")),
+        bazi_version_summary_code(with_setting("shensha_set", "core")),
     ]
     for summary in samples:
         assert LOWER_HEX_64.fullmatch(summary), summary
 
 
-# --- T165: `1.2.0` golden snapshot (FR-042; research R-04) ----------------------------
+# --- T165: `1.3.0` golden snapshot (FR-042; research R-04) ----------------------------
 
 #: The snapshot below belongs to this rule version and domain-document edition.
-SNAPSHOT_RULE_VERSION: Final = "1.2.0"
-SNAPSHOT_MATERIAL_VERSION: Final = "2.6.0"
+SNAPSHOT_RULE_VERSION: Final = "1.3.0"
+SNAPSHOT_MATERIAL_VERSION: Final = "2.7.0"
 #: `sha256sum` of DEFAULT_JSON above (FR-040 defaults, all 20 settings).
 GOLDEN_DEFAULT_DIGEST: Final = (
-    "642879958b3f78111062858a0301e140a0a825d7d2c0b7b73b022f36f35cb379"
+    "466e5f9fcc75460debd5e982763ff3308aaa7149af4634ee5a10caece6bb55da"
 )
 
 _NON_RELATION_EVENTS: Final = (
@@ -1135,8 +1135,11 @@ GOLDEN_CONSTANTS: Final[dict[str, object]] = {
         "year_only": ["year_branch_group"],
         "day_only": ["day_branch_group"],
     },
-    # Material §11.4: 辛 (index 7) has a second reading of 流霞.
+    # Material §11.4: noted stems/branches for second readings / common-table additions.
     "tables.shensha:LIUXIA_NOTED_STEM": 7,
+    "tables.shensha:FUXING_NOTED_STEMS": [1, 9],
+    "tables.shensha:FUXING_NOTED_BRANCH": 3,
+    "tables.shensha:HONGYAN_NOTED_STEM": 1,
     # Material §14.1 (FR-025): 辰戌丑未 are the Zaqi months; ten god -> Geju name.
     "tables.geju:ZAQI_BRANCHES": [1, 4, 7, 10],
     "tables.geju:TEN_GOD_TO_GEJU_NAME": {
@@ -1431,8 +1434,34 @@ GOLDEN_TABLES: Final[dict[str, TableSnapshot]] = {
     ),
     "DAY_PILLAR_SETS": TableSnapshot(
         _items(_SHENSHA + "DAY_PILLAR_SETS"),
+        4,
+        "c55bc49d6df0a1e1a70293d2b27c2aebca01cf9021426ca095ffcbf25229ba07",
+    ),
+    # test_shensha_round19.py: the round 19 tables of material v2.7.0 §11.4.
+    "YEAR_AND_DAY_STEM_TARGETS": TableSnapshot(
+        _items(_SHENSHA + "YEAR_AND_DAY_STEM_TARGETS"),
         3,
-        "e4c4d84eae765eade6d9bc3e3f624091f356c57b671ca0460f9f9f76bda6c6c8",
+        "508fab55f88565a08967f017b5e32da9d276ec59600636bdfad1e3e1fa08748c",
+    ),
+    "DEXIU_STEMS_BY_SANHE_GROUP": TableSnapshot(
+        _items(_SHENSHA + "DEXIU_STEMS_BY_SANHE_GROUP"),
+        4,
+        "92cf9cd2a166f07e4c28e34f3e5d3aa5f6766fe90b46fc7203a02f0f2e19dca8",
+    ),
+    "HONGYAN_TARGETS": TableSnapshot(
+        _items(_SHENSHA + "HONGYAN_TARGETS"),
+        10,
+        "871d5e28dd7a1ca675e094c77baf4b86db8a323fafe00f76488939f9a2377a89",
+    ),
+    "GOUJIAO_TARGETS": TableSnapshot(
+        _items(_SHENSHA + "GOUJIAO_TARGETS"),
+        12,
+        "22568b6d9452852685a8eac341a55480fc754dd7c7861ebdc586ba6331fa58d6",
+    ),
+    "LIUE_TARGETS": TableSnapshot(
+        _items(_SHENSHA + "LIUE_TARGETS"),
+        4,
+        "89199be7d492b1e4b3724f8fb112f990b0f54bdd2bdb847e9a63e482a634ecaf",
     ),
     "XUETANG_WHOLE_PILLAR": TableSnapshot(
         _items(_SHENSHA + "XUETANG_WHOLE_PILLAR"),
@@ -1515,6 +1544,7 @@ NOT_RULE_CONTENT: Final = frozenset(
         "shensha:_POSITION_ORDER",
         "shensha:_CODE_ORDER",
         "shensha:_GROUP_ORDER",
+        "shensha:_NOTE_ORDER",
         "cong_huaqi:_YMH",
         "cong_huaqi:_PAIRS",
         "settings:_FIELD_TYPES",

@@ -206,6 +206,20 @@ def test_partial_azhe_grade_c_matches_contract(
         chart["pillars"][p]["ganzhi"]["index"] for p in ("year", "month", "day")
     ] == [12, 30, 22]
     assert chart["pillars"]["hour"] is None
+    # T290 (US5 #1): 自坐（胎、死、墓）、柱空亡與第十九輪四項神煞。
+    assert [
+        chart["pillars"][p]["own_growth_stage"] for p in ("year", "month", "day")
+    ] == ["tai", "si", "mu"]
+    assert [
+        chart["pillars"][p]["pillar_void"]["void_branches"]
+        for p in ("year", "month", "day")
+    ] == [[8, 9], [4, 5], [6, 7]]
+    assert {
+        "fuxing_guiren",
+        "dexiu_guiren",
+        "feiren",
+        "liujia_kongwang",
+    } <= {hit["code"] for hit in chart["shensha"]["hits"]}
     assert chart["day_master"]["stem"] == 2  # 丙
     assert chart["geju"]["month_order"]["names"] == ["yueren_ge"]
     assert len(chart["dayun"]["steps"]) == 10
@@ -477,6 +491,11 @@ def test_day_pillar_undetermined_under_dst_matches_contract_and_nulls_ten_gods(
         assert pillar["in_void"]["day_xun"] is None
         assert pillar["in_void"]["year_xun"] is False
         assert all(h["ten_god"] is None for h in pillar["hidden_stems"])
+    # T290 (US5 #3): 日柱不可判定時，已知柱的自坐與柱空亡照常輸出。
+    assert year_p["own_growth_stage"] == "guandai"
+    assert year_p["pillar_void"] == {"xun_head_index": 50, "void_branches": [0, 1]}
+    assert month_p["own_growth_stage"] == "changsheng"
+    assert month_p["pillar_void"] == {"xun_head_index": 0, "void_branches": [10, 11]}
 
     # Day-master-dependent sections are null.
     assert chart["day_master"] is None

@@ -16,7 +16,7 @@
   or editing a year must make them fail.
 - US1 #5: the result lists the complete applied settings (five calendar settings and
   all 20 BaZi settings, defaults included, never null), the BaZi and calendar rule
-  versions, the version summary code, material version `2.6.0` and the fixed
+  versions, the version summary code, material version `2.7.0` and the fixed
   `TRADITIONAL_CULTURE_REFERENCE` notice.
 
 Synthetic inputs only; charts go through `BaziService.chart()`.
@@ -297,9 +297,9 @@ def test_settings_applied_versions_and_notice_are_complete(
     assert all(getattr(applied, name) is not None for name in names)
     for name, value in (BAZI_SETTINGS[settings_name] or {}).items():
         assert getattr(applied, name).value == value
-    assert result.meta.bazi_rule_version == "1.2.0"
+    assert result.meta.bazi_rule_version == "1.3.0"
     assert len(result.meta.bazi_version_summary_code) == 64
-    assert result.meta.material_version == "2.6.0"
+    assert result.meta.material_version == "2.7.0"
     assert [code.value for code in result.meta.notice_codes] == [
         "TRADITIONAL_CULTURE_REFERENCE"
     ]

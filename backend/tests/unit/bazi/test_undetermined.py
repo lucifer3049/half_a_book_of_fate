@@ -38,6 +38,7 @@ from hbof.bazi.domain.codes import (
     CongType,
     GateState,
     GejuName,
+    GrowthStage,
     HuaqiLabel,
     MainStatus,
     PairingGrade,
@@ -47,6 +48,7 @@ from hbof.bazi.domain.codes import (
     ShenshaBasis,
     ShenshaCode,
     ShenshaSet,
+    SourceGroup,
     StrongRootKind,
     UndeterminedReason,
     YinbiCondition,
@@ -127,6 +129,20 @@ HOUR_UNKNOWN = LimitationCode.HOUR_UNKNOWN
 DATE_AMBIGUOUS = LimitationCode.DATE_AMBIGUOUS_UNDER_DST
 
 SETTINGS: Final = DEFAULT_BAZI_SETTINGS
+ROUND19_CODES: Final = frozenset(
+    {
+        ShenshaCode.FUXING_GUIREN,
+        ShenshaCode.DEXIU_GUIREN,
+        ShenshaCode.FEIREN,
+        ShenshaCode.TAIJI_GUIREN,
+        ShenshaCode.LIUJIA_KONGWANG,
+        ShenshaCode.HONGYAN_SHA,
+        ShenshaCode.TIANGUAN_GUIREN,
+        ShenshaCode.BAZHUAN_RI,
+        ShenshaCode.GOUJIAO_SHA,
+        ShenshaCode.LIUE,
+    }
+)
 EXTENDED: Final = dataclasses.replace(
     DEFAULT_BAZI_SETTINGS, shensha_set=ShenshaSet.EXTENDED
 )
@@ -470,6 +486,19 @@ def test_complete_chart_has_no_partial_basis() -> None:
 def test_azhe_structure_uses_three_pillars() -> None:
     pillars = pillars_of(AZHE, EXTENDED)
     assert pillars.hour is None
+    assert pillars.year is not None and pillars.month is not None
+    assert pillars.day is not None
+    # T288（US5 #1）：三柱各自的自坐與柱空亡（丙子胎/申酉、甲午死/辰巳、丙戌墓/午未）。
+    assert (
+        pillars.year.own_growth_stage,
+        pillars.month.own_growth_stage,
+        pillars.day.own_growth_stage,
+    ) == (GrowthStage.TAI, GrowthStage.SI, GrowthStage.MU)
+    assert (
+        pillars.year.pillar_void.void_branches,
+        pillars.month.pillar_void.void_branches,
+        pillars.day.pillar_void.void_branches,
+    ) == ((8, 9), (4, 5), (6, 7))
     three = (Y, M, DAY)
     roots = build_day_master_roots(pillars)
     counts = build_ten_god_counts(pillars)
@@ -505,6 +534,20 @@ def test_azhe_extended_shensha_hour_targets_undetermined() -> None:
     assert [(hit.position, hit.basis) for hit in diaoke] == [
         (DAY, ShenshaBasis.YEAR_BRANCH)
     ]
+    # T288（US5 #1）：第十九輪新增十項中只有四項成立（福星年日同見年柱子、德秀年月雙丙、
+    # 飛刃日干丙見年柱子、六甲空亡日柱丙戌旬空午見月柱午）。
+    r19_hits = {
+        (hit.code, hit.position, hit.year_day_both)
+        for hit in shensha.hits
+        if hit.code in ROUND19_CODES
+    }
+    assert r19_hits == {
+        (ShenshaCode.FUXING_GUIREN, Y, True),
+        (ShenshaCode.DEXIU_GUIREN, Y, False),
+        (ShenshaCode.DEXIU_GUIREN, DAY, False),
+        (ShenshaCode.FEIREN, Y, False),
+        (ShenshaCode.LIUJIA_KONGWANG, M, False),
+    }
 
 
 def test_azhe_month_order_geju_and_cong_gates() -> None:
@@ -1003,6 +1046,14 @@ def test_day_undetermined_nulls_day_master_dependents() -> None:
         # 己未屬甲寅旬（空子丑）：未、申皆不空。
         assert pillar.in_void.year_xun is False
         assert pillar.nayin is not None
+    # T288（US5 #3）：日柱不可判定時，已知柱的自坐與柱空亡照常回傳。
+    assert pillars.year is not None and pillars.month is not None
+    assert pillars.year.own_growth_stage is GrowthStage.GUANDAI  # 己在未（火土同宮）
+    assert pillars.year.pillar_void.xun_head_index == 50  # 甲寅旬
+    assert pillars.year.pillar_void.void_branches == (0, 1)  # 子丑
+    assert pillars.month.own_growth_stage is GrowthStage.CHANGSHENG  # 壬在申
+    assert pillars.month.pillar_void.xun_head_index == 0  # 甲子旬
+    assert pillars.month.pillar_void.void_branches == (10, 11)  # 戌亥
     assert build_day_master_roots(pillars) is None
     assert build_ten_god_counts(pillars) is None
     assert build_five_element_distribution(pillars).basis_positions == (Y, M)
@@ -1023,6 +1074,32 @@ def test_day_undetermined_nulls_day_master_dependents() -> None:
         ShenshaBasis.DAY_PILLAR,
     }
     assert all(hit.basis not in day_bases for hit in shensha.hits)
+    # T288：日柱不可判定時，福星／太極／天官只以年干己查（己見未→命中年柱），
+    # 六甲空亡與飛刃不輸出。
+    round_19 = [
+        (hit.code, hit.position, hit.basis, hit.source_groups, hit.year_day_both)
+        for hit in shensha.hits
+        if hit.code in ROUND19_CODES
+    ]
+    assert round_19 == [
+        (
+            ShenshaCode.FUXING_GUIREN,
+            Y,
+            ShenshaBasis.YEAR_STEM,
+            (SourceGroup.YEAR_STEM_GROUP,),
+            False,
+        ),
+        # 申月德秀查壬癸戊己丙辛甲：年干己、月干壬，與日主無關。
+        (ShenshaCode.DEXIU_GUIREN, Y, ShenshaBasis.MONTH_BRANCH, (), False),
+        (ShenshaCode.DEXIU_GUIREN, M, ShenshaBasis.MONTH_BRANCH, (), False),
+        (
+            ShenshaCode.TAIJI_GUIREN,
+            Y,
+            ShenshaBasis.YEAR_STEM,
+            (SourceGroup.YEAR_STEM_GROUP,),
+            False,
+        ),
+    ]
     # 格局名稱與從格、化氣候選整組依賴日主（FR-038）。
     assert geju_of(DATE_AMB) is None
 
@@ -1143,6 +1220,24 @@ def test_year_undetermined_nulls_year_xun() -> None:
         )
     ]
     assert partial_basis(YEAR_NULL) == (PartialBasis.WITHOUT_YEAR_PILLAR,)
+
+
+def test_year_undetermined_stem_pair_shensha_uses_day_stem_only() -> None:
+    """T288：年柱不可判定時，福星／太極／天官只以日干查，不標年日同見。"""
+    basis = basis_of("_ 甲午 丙子 己亥", {Y: DATE_AMBIGUOUS})
+    shensha = build_shensha(
+        year=basis.year,
+        month=basis.month,
+        day=basis.day,
+        hour=basis.hour,
+        settings=EXTENDED,
+    )
+    fuxing = [hit for hit in shensha.hits if hit.code is ShenshaCode.FUXING_GUIREN]
+    assert [
+        (hit.position, hit.basis, hit.source_groups, hit.year_day_both)
+        for hit in fuxing
+    ] == [(DAY, ShenshaBasis.DAY_STEM, (SourceGroup.DAY_STEM_GROUP,), False)]
+    assert all(hit.basis is not ShenshaBasis.YEAR_STEM for hit in shensha.hits)
 
 
 def test_year_undetermined_leaves_gate_d_open() -> None:

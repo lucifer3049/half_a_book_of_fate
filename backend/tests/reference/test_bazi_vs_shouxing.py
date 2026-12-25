@@ -449,3 +449,28 @@ def test_every_case_matches_shouxing(
     assert compared == recorded["cases"] >= MIN_CASES
     if field.name in VALUES_PER_CASE:
         assert values == recorded["values"]
+
+
+def test_pillar_void_matches_shouxing_for_all_60_ganzhi(
+    cases: tuple[dict[str, str], ...], charts: dict[str, BaziChart]
+) -> None:
+    """T285（FR-085；SC-003、SC-030）：四柱各自的旬空對照來源的 `day_xunkong`。
+
+    旬空只看干支，故以 520 列的日柱建立 60 甲子對照。不加入 `FIELDS`：provenance 記錄
+    的是既有欄位，fixture 不重產。
+    """
+    reference: dict[int, tuple[int, ...]] = {}
+    for row in cases:
+        void = _void(row["day_xunkong"])
+        assert reference.setdefault(ganzhi_index(row["day_pillar"]), void) == void
+    assert sorted(reference) == list(range(60))
+    compared = 0
+    for row in cases:
+        for pillar in _pillars(charts[row["case_id"]]):
+            actual = tuple(sorted(pillar.pillar_void.void_branches))
+            assert actual == reference[pillar.ganzhi.index], (
+                row["case_id"],
+                pillar.position,
+            )
+            compared += 1
+    assert compared == len(cases) * len(POSITIONS)

@@ -41,7 +41,7 @@ FR040_DEFAULTS: dict[str, str] = {
     "wu_wei_combination": "earth",
     "qiyun_conversion": "minute",
     "qiyun_display": "exact_with_virtual_age",
-    "shensha_set": "core",
+    "shensha_set": "extended",
     "xuetang_method": "ziping",
     "tongzi_sha": "off",
     "xueren_method": "month_branch_common",
@@ -91,7 +91,7 @@ def test_resolve_partial_override_keeps_other_defaults() -> None:
     resolved = resolve_bazi_settings(
         {
             "earth_growth": "water_earth",
-            "shensha_set": "extended",
+            "shensha_set": "core",
             "tongzi_sha": "on",
             "xiaoyun": "after_hour_pillar",
             "fuyin_scope": "natal_included",
@@ -103,7 +103,7 @@ def test_resolve_partial_override_keeps_other_defaults() -> None:
     }
     assert len(as_dict) == 20
     assert as_dict["earth_growth"] == "water_earth"
-    assert as_dict["shensha_set"] == "extended"
+    assert as_dict["shensha_set"] == "core"
     assert as_dict["tongzi_sha"] == "on"
     assert as_dict["xiaoyun"] == "after_hour_pillar"
     assert as_dict["fuyin_scope"] == "natal_included"

@@ -2864,8 +2864,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 ## Phase 22：設計定案關卡（第十九輪）
 
 - [x] T281 以 `sdd-review` 的 spec 角色獨立審查第十九輪的文件（素材 2.7.0、spec、plan、research、data-model、contracts、tasks），逐格核對 FR-087 與素材 §11.4 的表及各情境預期值，並核對與第十八輪已核准內容的銜接（plan OD-27、FR-074、FR-080、FR-084、SC-029）。報告寫入 `reviews/<YYYYMMDD>-round19-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
-- [ ] T282 依 T281 修正並由同一角色複審，直到沒有阻擋項。
-- [ ] T283 🔒 專案負責人核准設計定案，連同素材 2.7.0 的定稿文字與 plan OD-21～OD-27（OD-20 已於 2026-12-25 核准）。⛔ 未核准不得開始 Phase 23。
+- [x] T282 依 T281 修正並由同一角色複審，直到沒有阻擋項。
+- [x] T283 🔒 專案負責人核准設計定案，連同素材 2.7.0 的定稿文字與 plan OD-21～OD-27（OD-20 已於 2026-12-25 核准）。⛔ 未核准不得開始 Phase 23。
 
 ## Phase 23：US1、US2、US5、US7 - 後端（Priority: P1、P2）
 
@@ -2874,31 +2874,31 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T284 [P] [US1] 擴充 `backend/tests/unit/bazi/test_pillars.py`：柱空亡 60 甲子（旬首與兩個地支）；改變性別與土的長生取法時不變；日柱旬、年柱旬的空亡與 `in_void` 不變。自坐已有第十八輪的測試，不重寫。〔FR-085、FR-044；US1 #6；SC-002〕
-- [ ] T285 [P] [US1] 擴充參考測試：
+- [x] T284 [P] [US1] 擴充 `backend/tests/unit/bazi/test_pillars.py`：柱空亡 60 甲子（旬首與兩個地支）；改變性別與土的長生取法時不變；日柱旬、年柱旬的空亡與 `in_void` 不變。自坐已有第十八輪的測試，不重寫。〔FR-085、FR-044；US1 #6；SC-002〕
+- [x] T285 [P] [US1] 擴充參考測試：
   - `backend/tests/reference/{bazi_material_cases,test_bazi_material_cases}.py`：§18.1 的自坐與柱空亡（US1 #1）、US2 #9 完整清單；US2 #1 改為明確指定核心集。`bazi_material_cases.py` 的 `BAZI_MATERIAL_VERSION` 由 `2.6.0` 改為 `2.7.0`；出處測試只和這個常數比較，漏改不會失敗，所以另加一項斷言，核對它與素材檔開頭的 `version` 相同。
   - `backend/tests/reference/test_bazi_settings_reference.py`（US7 #1）：晚子時「進日」的案例（甲辰 丙寅 乙巳 丙子）在以日干查的預期命中加入 `tianguan_guiren@year`，依據是素材 §11.4「天官貴人 乙辰」，年支為辰；註解同步說明。測試仍用預設設定，原有命中與其他斷言保留。「不進日」的案例不加：甲查天官得未，四柱沒有未。兩個案例的福星、太極若成立都有年干依據，`basis` 為 `year_stem`，不在這份清單內。
   - `backend/tests/reference/test_bazi_vs_shouxing.py`：以既有 `bazi_cases_shouxing.csv` 的日柱旬空，建立 60 甲子對照並核對每柱的柱空亡；先斷言 60 種日柱齊全、同一日柱的值一致。另立測試函式，`MUST NOT` 加入 `FIELDS`：`FIELDS` 必須與 provenance 記錄的欄位集合相同，而 fixture 與 provenance 都不重產。
   - 〔FR-041、FR-085、FR-087；US7 #1；SC-001、SC-003；R-39〕
-- [ ] T286 [P] [US2] 新增 `backend/tests/unit/bazi/test_shensha_round19.py`：
+- [x] T286 [P] [US2] 新增 `backend/tests/unit/bazi/test_shensha_round19.py`：
   - 五個天干表各 10 干 × 12 支；飛刃含三種羊刃取法，陰干在僅陽干時不輸出；德秀 12 月支 × 10 干，藏干不算、不標日上見；八專 60 日柱；勾絞 12 年支 × 12 支，年柱本身不算；六厄 12 支 × 12 支與三種三合系基準；六甲空亡與 `VoidResult.day_xun.hit_positions` 一致，年柱旬空不列。
   - US2 #15～#18 完整清單；性別改變時神煞完全相同；年日同見的合併、來源組次序、兩筆依據、註記聯集、`target` 完整；三個口徑註記的正反例；新項目不產生自坐旗標，`shensha_self_seat = include` 時也不變。
   - 列舉次序與排序；結果不含吉凶欄位。
   - 〔FR-020、FR-024、FR-048、FR-087；US2 #15～#18；US7 #2、#7；SC-031〕
-- [ ] T287 [P] [US7] 預設與版本：`test_settings.py`、`test_settings_domain.py`、`test_settings_effects.py`、`test_settings_tables.py`、`test_shensha_core.py`、`test_shensha_extended.py`、`test_shensha_settings.py`、`test_rule_version.py`、`test_chart_meta.py`、`test_chart_invariants.py`（寫死的兩個版本號）、`test_codes.py`、`test_public_interface.py`（皆在 `backend/tests/unit/bazi/`）：預設 `extended` 且童子煞關閉；設定仍為 20 項；`1.3.0`、`2.7.0`；golden snapshot；匯出名單增加 `PillarVoid`；明確指定核心集時不輸出任何擴充項目。〔FR-020、FR-023、FR-040～FR-042；R-41〕
-- [ ] T288 [P] [US5] 擴充 `test_undetermined.py`、`test_boundary_flag_extensions.py`、`test_candidates.py`：US5 #1 的自坐、柱空亡與四項神煞；日柱不可判定時已知柱的自坐與柱空亡照常、只以年干查福星、太極、天官；年柱不可判定時只以日干查；缺柱不新增 `undetermined_fields` 項目；詞彙仍為 46 項；候選命盤各自計算。〔FR-005、FR-037～FR-039；US5 #1、#3；data-model §2.7、§2.26.2〕
-- [ ] T289 [P] [US2] 改寫 `backend/tests/integration/test_bazi_round15_baseline.py`：依 R-41 明確指定核心集，並在共用的 `normalised_response`（`backend/scripts/export_bazi_round15_baseline.py`）移除新欄位與新代碼後，534 組雜湊與基準相同；腳本拒絕重產的檢查不變；基準檔的內容雜湊不變；植入錯誤（改一個既有欄位、改一筆既有神煞、改次序）會失敗。另更新 `test_bazi_determinism.py`、`test_log_redaction.py` 涵蓋新欄位。〔FR-042；SC-006、SC-009、SC-023〕
-- [ ] T290 [P] [US1] 契約測試 `backend/tests/contract/test_contract_bazi_{chart,partial,settings,content}.py`：新 schema 與列舉、必填的 `pillar_void`、預設說明、素材版本 `2.7.0`、禁止欄位掃描涵蓋新項目。〔FR-053、FR-054；SC-008、SC-010〕
-- [ ] T291 確認 Red：執行 T284～T290，記錄失敗數與原因，確認是缺少功能而非測試寫錯。T289 在加入新欄位前，明確指定核心集的比對應為綠，記為回歸而非 Red。⛔
+- [x] T287 [P] [US7] 預設與版本：`test_settings.py`、`test_settings_domain.py`、`test_settings_effects.py`、`test_settings_tables.py`、`test_shensha_core.py`、`test_shensha_extended.py`、`test_shensha_settings.py`、`test_rule_version.py`、`test_chart_meta.py`、`test_chart_invariants.py`（寫死的兩個版本號）、`test_codes.py`、`test_public_interface.py`（皆在 `backend/tests/unit/bazi/`）：預設 `extended` 且童子煞關閉；設定仍為 20 項；`1.3.0`、`2.7.0`；golden snapshot；匯出名單增加 `PillarVoid`；明確指定核心集時不輸出任何擴充項目。〔FR-020、FR-023、FR-040～FR-042；R-41〕
+- [x] T288 [P] [US5] 擴充 `test_undetermined.py`、`test_boundary_flag_extensions.py`、`test_candidates.py`：US5 #1 的自坐、柱空亡與四項神煞；日柱不可判定時已知柱的自坐與柱空亡照常、只以年干查福星、太極、天官；年柱不可判定時只以日干查；缺柱不新增 `undetermined_fields` 項目；詞彙仍為 46 項；候選命盤各自計算。〔FR-005、FR-037～FR-039；US5 #1、#3；data-model §2.7、§2.26.2〕
+- [x] T289 [P] [US2] 改寫 `backend/tests/integration/test_bazi_round15_baseline.py`：依 R-41 明確指定核心集，並在共用的 `normalised_response`（`backend/scripts/export_bazi_round15_baseline.py`）移除新欄位與新代碼後，534 組雜湊與基準相同；腳本拒絕重產的檢查不變；基準檔的內容雜湊不變；植入錯誤（改一個既有欄位、改一筆既有神煞、改次序）會失敗。另更新 `test_bazi_determinism.py`、`test_log_redaction.py` 涵蓋新欄位。〔FR-042；SC-006、SC-009、SC-023〕
+- [x] T290 [P] [US1] 契約測試 `backend/tests/contract/test_contract_bazi_{chart,partial,settings,content}.py`：新 schema 與列舉、必填的 `pillar_void`、預設說明、素材版本 `2.7.0`、禁止欄位掃描涵蓋新項目。〔FR-053、FR-054；SC-008、SC-010〕
+- [x] T291 確認 Red：執行 T284～T290，記錄失敗數與原因，確認是缺少功能而非測試寫錯。T289 在加入新欄位前，明確指定核心集的比對應為綠，記為回歸而非 Red。⛔
 
 ### 實作
 
-- [ ] T292 [US1] 在 `backend/src/hbof/bazi/domain/{models,pillars,chart}.py` 加入柱空亡，沿用既有旬空表；`PillarVoid` 加入 `backend/src/hbof/bazi` 的匯出名單。〔FR-085〕
-- [ ] T293 [US2] 在 `backend/src/hbof/bazi/domain/{codes,shensha}.py`、`tables/shensha.py` 加入十項神煞、`year_stem` 基準、來源組與註記；飛刃由採用中的羊刃支取沖，六甲空亡由 `build_shensha` 內部呼叫既有的 `build_void` 取 `day_xun.hit_positions` 轉出，簽章與 `chart.py` 的呼叫不變；核心集時不計算六厄。〔FR-087〕
-- [ ] T294 [US7] 改 `settings.py` 的預設與 `rule_version.py` 的版本，更新 golden snapshot。〔FR-040～FR-042〕
-- [ ] T295 [US1] 更新 `backend/src/hbof/bazi/api/schemas.py`，與 `contracts/openapi.json` 嚴格一致。〔FR-054〕
-- [ ] T295a [US4] 在 `backend/scripts/export_bazi_ui_fixtures.py` 新增甲子 癸酉 甲寅 庚午、辛未，以及 §18.1「計入自坐」、§18.1「核心集」（`shensha_set = core`）共四組輸入，重新匯出 `frontend/tests/fixtures/`；逐項檢視差異，只能出現本輪的欄位、神煞、預設與版本，並更新 provenance 與 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。必須在 T296 之前完成，否則漂移測試不會通過。〔R-18；SC-015〕
-- [ ] T296 執行後端四層測試、`ruff`、型別檢查與 SC-011 效能測試，記錄 Green 與既有斷言的修改。
+- [x] T292 [US1] 在 `backend/src/hbof/bazi/domain/{models,pillars,chart}.py` 加入柱空亡，沿用既有旬空表；`PillarVoid` 加入 `backend/src/hbof/bazi` 的匯出名單。〔FR-085〕
+- [x] T293 [US2] 在 `backend/src/hbof/bazi/domain/{codes,shensha}.py`、`tables/shensha.py` 加入十項神煞、`year_stem` 基準、來源組與註記；飛刃由採用中的羊刃支取沖，六甲空亡由 `build_shensha` 內部呼叫既有的 `build_void` 取 `day_xun.hit_positions` 轉出，簽章與 `chart.py` 的呼叫不變；核心集時不計算六厄。〔FR-087〕
+- [x] T294 [US7] 改 `settings.py` 的預設與 `rule_version.py` 的版本，更新 golden snapshot。〔FR-040～FR-042〕
+- [x] T295 [US1] 更新 `backend/src/hbof/bazi/api/schemas.py`，與 `contracts/openapi.json` 嚴格一致。〔FR-054〕
+- [x] T295a [US4] 在 `backend/scripts/export_bazi_ui_fixtures.py` 新增甲子 癸酉 甲寅 庚午、辛未，以及 §18.1「計入自坐」、§18.1「核心集」（`shensha_set = core`）共四組輸入，重新匯出 `frontend/tests/fixtures/`；逐項檢視差異，只能出現本輪的欄位、神煞、預設與版本，並更新 provenance 與 `backend/tests/integration/test_bazi_ui_fixtures_drift.py`。必須在 T296 之前完成，否則漂移測試不會通過。〔R-18；SC-015〕
+- [x] T296 執行後端四層測試、`ruff`、型別檢查與 SC-011 效能測試，記錄 Green 與既有斷言的修改。
 
 ## Phase 24：US4、US9 - 頁面（Priority: P4、P9）
 
@@ -2969,7 +2969,47 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
   - `contracts/openapi.json` 已先更新；T295 完成前，契約測試與型別漂移檢查會失敗，屬預期的 Red（R-41）。
   - `85da153` 是未經審查的半成品，它的測試、fixture 與文件修改都沒有採用。它自編的 OD-23～OD-25 沒有經專案負責人確認，與本輪同編號的決定無關。
 - **T281（2026-12-25）**：獨立審查 PASS WITH WARNINGS，P2 一項、P3 三項，沒有阻擋項（`reviews/20261225-round19-spec-review.md`）。
-- **T282（進行中）**：SPEC-001～SPEC-004 已修正文件，待同一角色複審。
+- **T282（2026-12-25）**：SPEC-001～SPEC-004 已修正文件，同一角色複審 PASS（`reviews/20261225-round19-spec-rereview.md`）。
   - SPEC-001、SPEC-002：T285 補列 `test_bazi_settings_reference.py` 與測試端的素材版本常數。
   - SPEC-003：FR-041 的「目前 `2.4.6`」改為「第十五輪以前 `2.4.6`」。
   - SPEC-004：T295a 加 §18.1 核心集 fixture；T298 寫明核心集與空清單測試的資料來源。
+- **T283（2026-12-25）**：專案負責人看過 OD-21～OD-27 與素材 2.7.0 的建議選項表後核准，原文「可以 開始吧」。核准內容：
+  - 紅艷煞取戊辰、壬子（OD-26）；柱空亡放在預設收合的細項內，且改為列入本輪；神煞的「自坐」改稱「落在本柱」（OD-25、OD-27）。
+  - 勾絞煞不分勾、絞（OD-21）；六甲空亡只取日柱旬（OD-22）；福星、太極、天官貴人年干與日干都查（OD-23）；用字與代碼照文件（OD-24、OD-25）。
+  - 另一個工具半成品裡多出的三項修改（`85da153` 自編的 OD-23～OD-25）不列入本輪。
+- **T284～T291 Red（2026-12-25）**：分兩次執行。
+  - 產品碼未改時（不含 T289 的基準檔測試）：111 failed、7273 passed，另 4 個檔案因缺少 `PillarVoid` 與新列舉而無法收集。文件凍結時已先更新契約與 spec，所以其中 8 項在改測試之前就失敗。
+  - 加入新列舉與不做事的 `pillar_void` 樁後，執行上述 4 個檔案與 `test_candidates.py`、`test_boundary_flag_extensions.py`：208 failed、335 passed。
+
+    | 檔案（`backend/tests/unit/bazi/`） | 失敗 |
+    |---|---|
+    | `test_shensha_round19.py` | 133 |
+    | `test_pillars.py` | 66 |
+    | `test_shensha_extended.py` | 4 |
+    | `test_undetermined.py` | 4 |
+    | `test_candidates.py` | 1 |
+
+  - 其中六厄 36 項是測試本身寫錯（沒有命中時取空清單的第一項，`IndexError`），不是缺少功能，實作後才發現。改正測試後，暫時移除六厄的查法重跑，`-k liue` 37 項全部以斷言失敗；放回後通過。
+  - T289：產品碼未改時 19 passed，明確指定核心集的 534 組雜湊與基準相同，記為回歸，不是 Red。
+- **T292～T295（2026-12-25）**：完成。`chart.py` 不必修改，`pillars.py` 直接帶出柱空亡。快照新表的雜湊由素材 §11.4 的手寫字面量算出，不是取程式輸出。
+- **T295a（2026-12-25）**：既有 24 份 fixture 重新匯出，逐欄比對：只多出 `pillar_void` 與擴充神煞；改值的只有神煞集、`shensha_set`、兩個版本號與摘要。核心神煞、自坐旗標與次序都沒有變。
+  - 新增 `bazi-us2-15-extended-shensha.json`、`bazi-us2-16-tianguan.json`、`bazi-us7-3-self-seat-include.json`、`bazi-us2-1-core-shensha.json`；出處為 `bazi_material_cases.py` 的 `spec-us2-15`、`spec-us2-16`、`spec-us7-3`、`spec-us2-1`。前兩份的輸入是合成的 1984-09-17 12:00 與 14:00。
+- **既有斷言修改（第十九輪後端，全部）**：版本 `1.2.0`→`1.3.0`、`2.6.0`→`2.7.0`，`shensha_set` 預設 `core`→`extended`，都依 FR-020、FR-040～FR-042，下表不逐處重列。
+
+  | 檔案（`backend/tests/`） | 舊 → 新 | 依據 |
+  |---|---|---|
+  | `unit/bazi/test_rule_version.py`、`test_chart_meta.py`、`test_settings.py` | 手寫設定 JSON 與預設摘要重算；改一項設定的案例由 `extended` 換成 `core`；`DAY_PILLAR_SETS` 的快照 3 列→4 列（加八專日） | FR-040～FR-042、FR-087 |
+  | `unit/bazi/test_shensha_core.py`、`test_shensha_settings.py` | 沒有指定神煞集時改為明確用核心集，預期值不變 | R-41 |
+  | `unit/bazi/test_shensha_extended.py`、`reference/bazi_material_cases.py` | US2 #9、#10、#11、#13 的清單加福星一筆、德秀四筆；US2 #1 明確指定核心集；US2 #9 改用預設設定 | US2 #1、#9 |
+  | `reference/test_bazi_material_cases.py` | `year_day_both` 由固定 `False` 改為比對字面量 | FR-087 |
+  | `reference/test_bazi_settings_reference.py` | 「進日」案例加 `tianguan_guiren@year` | US7 #1 |
+  | `unit/bazi/test_settings_effects.py` | 「改為擴充集」改成「改為核心集」；擴充設定的案例不再另外指定擴充集；「核心集下不作用」的案例明確指定核心集 | FR-040、R-41 |
+  | `unit/bazi/test_pillars.py` | 完整的柱明細加 `pillar_void` | FR-085 |
+  | `contract/test_contract_bazi_settings.py` | 預設值由「第一個允許值」改為另列 `shensha_set`；測試的替代值因此是 `core` | FR-020 |
+  | `contract/test_contract_bazi_content.py` | 允許的規則代碼字尾加 `DIWANG`、`YANG_STEM_ONLY`；掃描的命盤加三種 | FR-087；T290 |
+  | `integration/test_bazi_round15_baseline.py` | 沒有指定神煞集的請求補 `core`；正規化另移除 `pillar_void` 與十個新代碼；加基準檔的內容雜湊 | R-41 |
+  | `integration/test_bazi_ui_fixtures_drift.py` | 24 份 → 28 份 | T295a |
+
+  - `test_settings_domain.py`、`test_settings_tables.py`、`test_codes.py` 不必修改：前兩個不測神煞集，後者直接和契約比對。
+- **T296 後端 Green（2026-12-25）**：`pytest`（不含 perf、exhaustive）7830 passed、1 skipped、7 deselected；`ruff check`、`ruff format --check`、`pyright` 皆通過。
+  - SC-011：冷快取 p95 576 ms、熱快取 p95 416 ms（各 1,000 筆），`tests/perf` 5 passed。回應 182～456 KiB，未壓縮。

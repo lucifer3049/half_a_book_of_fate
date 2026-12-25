@@ -33,7 +33,8 @@ from tests.contract.conftest import validate_response_body
 CHART_PATH: Final = "/api/v1/bazi/chart"
 INPUT_ECHOES: Final = ("1990-05-15", "10:30", "Asia/Taipei")
 
-# data-model §1.18: 13 switchable settings (default first) and 7 fixed ones.
+# data-model §1.18: 13 switchable settings and 7 fixed ones, in enum order.
+# The default is the first value, except that of `shensha_set` (OD-21).
 ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "earth_growth": ["fire_earth", "water_earth"],
     "yangren_method": ["lu_next", "diwang", "yang_stem_only"],
@@ -56,7 +57,10 @@ ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "seasonal_earth_months": ["whole_month"],
     "month_commander_method": ["xu_lewu_elapsed"],
 }
-DEFAULTS: Final = {name: values[0] for name, values in ALLOWED_VALUES.items()}
+DEFAULTS: Final = {
+    **{name: values[0] for name, values in ALLOWED_VALUES.items()},
+    "shensha_set": "extended",
+}
 UNKNOWN_DETAILS: Final = {
     "field": "<unknown>",
     "allowed_values": sorted(ALLOWED_VALUES),
@@ -289,8 +293,9 @@ def test_bazi_settings_are_checked_before_calendar_settings(client: TestClient) 
     ("name", "value"),
     [
         (name, value)
-        for name, (_default, *alternatives) in ALLOWED_VALUES.items()
-        for value in alternatives
+        for name, values in ALLOWED_VALUES.items()
+        for value in values
+        if value != DEFAULTS[name]
     ],
 )
 def test_supported_alternative_is_listed_as_applied(
