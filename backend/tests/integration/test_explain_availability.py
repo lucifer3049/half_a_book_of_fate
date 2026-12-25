@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
@@ -456,7 +457,10 @@ def test_logs_and_errors_hold_no_content(
             "Taipei",
             "synthetic-key",
         ):
-            assert banned not in output, output
+            # A random request id may hold the digits of the birth year.
+            pattern = rf"(?<![0-9a-f-]){re.escape(banned)}(?![0-9a-f])"
+            found = re.search(pattern, output) if banned == "1988" else banned in output
+            assert not found, output
 
 
 def test_a_crash_shows_and_logs_the_type_only(

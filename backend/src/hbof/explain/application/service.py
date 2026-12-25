@@ -343,14 +343,21 @@ class ExplainService:
         remaining = self._limits.report_total_seconds - (self._timer() - started)
         needed = self._limits.report_call_seconds + self._limits.review_seconds
         if checked is not None and checked.problems and remaining >= needed:
-            content = report_content(keys, sheet, rejected_for=checked.problems)
+            first = checked
+            content = report_content(keys, sheet, rejected_for=first.problems)
             try:
-                checked = await self._attempt_report(
+                rewritten = await self._attempt_report(
                     metered, model, content, keys, sheet
                 )
             except ExplainError as error:
-                if error.code not in _NO_BUDGET:
-                    raise  # otherwise what passed the first time is shown
+                if not first.sections and error.code not in _NO_BUDGET:
+                    raise
+            else:
+                # Sections that passed both checks the first time are never lost.
+                if rewritten is not None:
+                    checked = rewritten.or_from(first)
+                elif not first.sections:
+                    checked = None
         if checked is None:
             return Report(AnswerKind.DECLINED)
         if not checked.sections:

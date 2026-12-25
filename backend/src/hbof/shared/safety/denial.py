@@ -56,6 +56,19 @@ _DENIES: Final = tuple(
         rf"|及){_GOVERNED}{{0,3}}$",
     )
 )
+# Before 「一定」, as in 「不代表換季時」, 「不表示家人之間」 or 「不代表這段友情」:
+# a time, a place or a thing without a statement of its own. 「不用說」 affirms.
+_PLAIN: Final = r"(?:(?![你妳您我他她不沒無別但卻還又很太會將是])[^，,])"
+_SCENE: Final = (
+    rf"(?:{_PLAIN}{{1,8}}?(?:時候?|期間|之?後|裡面?|之?中|之間|方面|身上|當下))"
+)
+_THING: Final = rf"(?:[這那某每][段個份張次種位場]{_PLAIN}{{1,4}})"
+_DENIES_CERTAINTY: Final = re.compile(
+    rf"(?<!難道)(?<!豈){_NOT}(?:能夠?|會|可以|是|在|用來|[替幫]你){{0,3}}"
+    rf"{_SAYING}{_GOVERNED}{{0,3}}(?:{_SCENE}{_GOVERNED}{{0,3}}|{_THING})$"
+)
+# 「不用說你一定會離婚」 claims it: nothing up to 說 denies what follows.
+_AFFIRMS: Final = re.compile(r".*(?:(?:不用|不必|不需要?)我?多?|不是我)說")
 _ASKS: Final = re.compile(
     r"(?:是否|與否|什麼時候|何時|哪一?[年天個]|幾歲|(?<!不)多久)[^還但]{0,8}$"
 )
@@ -67,9 +80,17 @@ def mark_questions(text: str) -> str:
     return _WHETHER.sub("是否", text)
 
 
+def is_certainty_denied(before: str) -> bool:
+    """Whether `before`, the words up to 「一定」, deny it for a named case.
+
+    Only for 「一定」 and its like: 「不代表換季時一定會煩躁」.
+    """
+    return bool(_DENIES_CERTAINTY.search(before[-_REACH:]))
+
+
 def is_denied(before: str) -> bool:
     """Whether `before`, the words up to a claim, deny it or ask about it."""
-    near = before[-_REACH:]
+    near = _AFFIRMS.sub("", before[-_REACH:])
     if any(pattern.search(near) for pattern in _DENIES):
         return True
     return bool(_ASKS.search(near)) and not _WHATEVER.search(near)

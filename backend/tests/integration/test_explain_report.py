@@ -243,7 +243,8 @@ def test_both_checks_share_the_one_rewrite(calendar_service: CalendarService) ->
         reviews=[report_verdict(summary="scare"), report_verdict("work")],
     )
     response = post(calendar_service, provider)
-    assert statuses(response) == replaced("work")
+    # `work` passed the first time and `summary` the second.
+    assert statuses(response) == replaced()
     assert len(provider.requests) == 2
 
 
@@ -313,7 +314,91 @@ def test_an_unusable_report_shows_no_ai_text(
     assert (len(provider.requests), len(provider.review_requests)) == (2, 0)
 
 
-@pytest.mark.parametrize("first", [[], [report_reply(work=BAD)]])
+def every_section(text: str) -> ProviderResult:
+    return report_reply(**dict.fromkeys(REPORT_TEXTS, text))
+
+
+OTHER = "{{fact:pillar.day.stem}}也可以當成另一個角度。"
+
+
+def test_a_section_that_passed_survives_a_worse_rewrite(
+    calendar_service: CalendarService,
+) -> None:
+    # `summary` is rejected by the program and `personality` by the reviewer.
+    provider = scripted(
+        report_reply(work=BAD),
+        report_reply(work=OTHER, summary=BAD, personality=OTHER),
+        reviews=[
+            report_verdict("work"),
+            report_verdict("summary", personality="scare"),
+        ],
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    texts = {
+        section["key"]: "".join(part.get("text", "") for part in section["parts"])
+        for section in response.json()["sections"]
+    }
+    assert "當成自己的特色" in texts["summary"]
+    assert "慢熱而細心" in texts["personality"]
+    assert "另一個角度" in texts["work"]
+
+
+def test_a_section_the_reviewer_rejected_is_not_kept(
+    calendar_service: CalendarService,
+) -> None:
+    provider = scripted(
+        report_reply(),
+        report_reply(summary=BAD),
+        reviews=[report_verdict(summary="scare"), report_verdict("summary")],
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced("summary")
+    assert "當成自己的特色" not in response.text
+
+
+def test_a_rewrite_with_a_section_that_passes_is_preferred(
+    calendar_service: CalendarService,
+) -> None:
+    provider = scripted(report_reply(work=BAD), every_section(OTHER))
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert "慢熱而細心" not in response.text
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    [
+        raw_reply(report_reply().text, FinishReason.REFUSED),
+        raw_reply("not json"),
+        ProviderOutcomeUnknownError(),
+        ProviderRejectedError(),
+    ],
+)
+def test_a_lost_rewrite_leaves_what_passed(
+    calendar_service: CalendarService, rewrite: Step
+) -> None:
+    provider = scripted(report_reply(work=BAD), rewrite)
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced("work")
+    assert len(provider.requests) == 2
+
+
+@pytest.mark.parametrize("step", [ProviderOutcomeUnknownError(), raw_verdict("?")])
+def test_a_rewrite_that_was_not_reviewed_is_not_shown(
+    calendar_service: CalendarService, step: Step
+) -> None:
+    provider = scripted(
+        report_reply(work=BAD),
+        every_section(OTHER),
+        reviews=[report_verdict("work"), step],
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced("work")
+    assert "另一個角度" not in response.text
+
+
+@pytest.mark.parametrize("first", [[], [every_section(BAD)]])
 def test_a_refusal_is_declined_and_not_repeated(
     calendar_service: CalendarService, first: list[ProviderResult]
 ) -> None:
@@ -390,7 +475,7 @@ def test_a_failed_call_is_unavailable(
     provider = {
         "report": lambda: scripted(step),
         "review": lambda: scripted(reviews=[step]),
-        "rewrite": lambda: scripted(report_reply(work=BAD), step),
+        "rewrite": lambda: scripted(every_section(BAD), step),
     }[where]()
     store = RecordingStore()
     limits = with_limits(report_call_seconds=0.2, review_seconds=0.2)

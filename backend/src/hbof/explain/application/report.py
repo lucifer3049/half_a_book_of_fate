@@ -57,6 +57,12 @@ class CheckedReport:
             {**self.problems, **{ReportKey(key): rejected[key] for key in rejected}},
         )
 
+    def or_from(self, earlier: CheckedReport) -> CheckedReport:
+        """These sections, and the earlier ones where these did not pass."""
+        sections = {**earlier.sections, **self.sections}
+        problems = {k: why for k, why in self.problems.items() if k not in sections}
+        return CheckedReport(sections, problems)
+
 
 def writable_keys(sheet: FactSheet) -> tuple[ReportKey, ...]:
     """The sections the chart has data for.
