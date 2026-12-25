@@ -1,0 +1,34 @@
+{
+  "schema": "reference-provenance@2026-12-16",
+  "fixture": {
+    "file": "zhongqi_1988_guyu_shouxing.csv",
+    "rows": 1,
+    "content_sha256_lf": "cb950b8df17fb87fb03f3d6e8681c39cea41bb41ecf1fcb85b1a09e3fdb1f766"
+  },
+  "source": "寿星万年历 via lunar_python (Lunar.getJieQiTable / LunarYear JDs)",
+  "urls": [
+    "https://pypi.org/project/lunar_python/",
+    "https://github.com/6tail/lunar-python"
+  ],
+  "query_params": {
+    "package": "lunar_python",
+    "package_version": "1.5.0",
+    "year": 1988,
+    "term": "guyu",
+    "api": "build_solar_terms_shouxing.rows_for_year, as for solar_terms.csv"
+  },
+  "retrieved_at": "2026-12-25T06:36:03Z",
+  "raw_files": [],
+  "script": {
+    "path": "tests/reference/tools/build_bazi_auxiliary_shouxing.py",
+    "version": "1.1.0",
+    "sha256": "6adacba3aa72270a3a201a4aac0c0d9def49d0003eef050d1dee280cb1e10a4f",
+    "helper": "tests/reference/tools/_provenance.py",
+    "helper_sha256": "f9c515dba1c9c1f00ca4a5300d78038743068b9ae9337870cdd8d157f21e09f7"
+  },
+  "time_scale": "source's own UT (UT1; 寿星 ShouXingUtil.dtT)",
+  "rounding": "instant_utc rounded to the nearest whole second; rounded_minute_utc = half-up minute; T_low / T_high = floor / ceiling minute",
+  "license": "lunar_python: MIT (6tail). Upstream 寿星万年历 (许剑伟) has no explicit license (R-13 licensing risk). Only derived facts are committed.",
+  "attribution": "Solar-term instants computed with lunar_python (https://github.com/6tail/lunar-python, MIT) implementing 寿星万年历 by 许剑伟.",
+  "generated_at": "2026-12-25T06:36:03Z"
+}

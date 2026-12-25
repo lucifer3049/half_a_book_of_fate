@@ -77,6 +77,11 @@ VOCABULARY = (
     "/auxiliary_pillars/tai_yuan",
     "/auxiliary_pillars/tai_xi",
     "/auxiliary_pillars/palaces",
+    "/zodiac_branch",
+    "/sun_signs",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
 )
 
 # §2.26.4, §2.26.9. Each distinct result is transcribed in full, including
@@ -101,6 +106,7 @@ Y = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/xiaoyun",
 )
 M = (
     "/pillars/month",
@@ -115,6 +121,8 @@ M = (
     "/dayun/steps",
     "/liunian",
     "/auxiliary_pillars/tai_yuan",
+    "/seasonal_states",
+    "/month_commander",
 )
 D = (
     "/pillars/year/stem_ten_god",
@@ -145,6 +153,7 @@ D = (
     "/dayun/steps",
     "/liunian",
     "/auxiliary_pillars/tai_xi",
+    "/xiaoyun",
 )
 H = (
     "/pillars/hour",
@@ -159,6 +168,7 @@ H = (
     "/dayun/steps",
     "/liunian",
     "/auxiliary_pillars/palaces",
+    "/xiaoyun",
 )
 J = (
     "/dayun/qiyun",
@@ -166,8 +176,10 @@ J = (
     "/dayun/steps",
     "/dayun/end_boundary",
     "/liunian",
+    "/month_commander",
+    "/xiaoyun",
 )
-L = ("/liunian", "/auxiliary_pillars/palaces")
+L = ("/liunian", "/auxiliary_pillars/palaces", "/zodiac_branch")
 
 # E1. A jie changes the month pillar, never the palaces (R-23).
 J_M = (
@@ -186,6 +198,9 @@ J_M = (
     "/dayun/end_boundary",
     "/liunian",
     "/auxiliary_pillars/tai_yuan",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
 )
 # E3. L adds the palaces: their stems follow the 立春 year.
 J_L_M = (
@@ -205,6 +220,10 @@ J_L_M = (
     "/liunian",
     "/auxiliary_pillars/tai_yuan",
     "/auxiliary_pillars/palaces",
+    "/zodiac_branch",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
 )
 # E2. Month absorbs its year_xun subpath.
 J_L_Y_M = (
@@ -229,6 +248,10 @@ J_L_Y_M = (
     "/liunian",
     "/auxiliary_pillars/tai_yuan",
     "/auxiliary_pillars/palaces",
+    "/zodiac_branch",
+    "/seasonal_states",
+    "/month_commander",
+    "/xiaoyun",
 )
 # E5, E8, E14.
 D_H = (
@@ -257,8 +280,9 @@ D_H = (
     "/liunian",
     "/auxiliary_pillars/tai_xi",
     "/auxiliary_pillars/palaces",
+    "/xiaoyun",
 )
-# E7, E15. Also grade B with lunar year boundary.
+# E7, E15.
 Y_D_H = (
     "/pillars/year",
     "/pillars/month/stem_ten_god",
@@ -287,8 +311,9 @@ Y_D_H = (
     "/liunian",
     "/auxiliary_pillars/tai_xi",
     "/auxiliary_pillars/palaces",
+    "/xiaoyun",
 )
-# E10. Also grades C/D with lunar year boundary, before pruning.
+# E10.
 Y_D = (
     "/pillars/year",
     "/pillars/month/stem_ten_god",
@@ -321,8 +346,9 @@ Y_D = (
     "/dayun/end_boundary",
     "/liunian",
     "/auxiliary_pillars/tai_xi",
+    "/xiaoyun",
 )
-# E16 dependencies before pruning (31).
+# E16 dependencies before pruning (34).
 J_D = (
     "/pillars/year/stem_ten_god",
     "/pillars/year/hidden_stems",
@@ -355,6 +381,9 @@ J_D = (
     "/dayun/end_boundary",
     "/liunian",
     "/auxiliary_pillars/tai_xi",
+    "/sun_signs",
+    "/month_commander",
+    "/xiaoyun",
 )
 # E17. The hour pointer itself survives even if the value is null.
 J_D_H = (
@@ -386,6 +415,79 @@ J_D_H = (
     "/liunian",
     "/auxiliary_pillars/tai_xi",
     "/auxiliary_pillars/palaces",
+    "/sun_signs",
+    "/month_commander",
+    "/xiaoyun",
+)
+# A DST window with the lunar year boundary, before pruning: grades C/D, then grade B.
+# The absolute time moves with the clocks, hence the sun signs and the commander.
+J_Y_D = (
+    "/pillars/year",
+    "/pillars/month/stem_ten_god",
+    "/pillars/month/hidden_stems",
+    "/pillars/month/growth_stage",
+    "/pillars/month/growth_stage_evidence",
+    "/pillars/month/in_void/day_xun",
+    "/pillars/month/in_void/year_xun",
+    "/pillars/day",
+    "/pillars/hour/stem_ten_god",
+    "/pillars/hour/hidden_stems",
+    "/pillars/hour/growth_stage",
+    "/pillars/hour/growth_stage_evidence",
+    "/pillars/hour/in_void/day_xun",
+    "/pillars/hour/in_void/year_xun",
+    "/day_master",
+    "/day_master_roots",
+    "/ten_god_counts",
+    "/five_element_distribution",
+    "/void",
+    "/relations",
+    "/fuyin_marks",
+    "/shensha",
+    "/geju",
+    "/dayun/direction",
+    "/dayun/direction_basis",
+    "/dayun/qiyun",
+    "/dayun/childhood",
+    "/dayun/steps",
+    "/dayun/end_boundary",
+    "/liunian",
+    "/auxiliary_pillars/tai_xi",
+    "/sun_signs",
+    "/month_commander",
+    "/xiaoyun",
+)
+J_Y_D_H = (
+    "/pillars/year",
+    "/pillars/month/stem_ten_god",
+    "/pillars/month/hidden_stems",
+    "/pillars/month/growth_stage",
+    "/pillars/month/growth_stage_evidence",
+    "/pillars/month/in_void/day_xun",
+    "/pillars/month/in_void/year_xun",
+    "/pillars/day",
+    "/pillars/hour",
+    "/day_master",
+    "/day_master_roots",
+    "/ten_god_counts",
+    "/five_element_distribution",
+    "/void",
+    "/relations",
+    "/fuyin_marks",
+    "/shensha",
+    "/geju",
+    "/dayun/direction",
+    "/dayun/direction_basis",
+    "/dayun/qiyun",
+    "/dayun/childhood",
+    "/dayun/steps",
+    "/dayun/end_boundary",
+    "/liunian",
+    "/auxiliary_pillars/tai_xi",
+    "/auxiliary_pillars/palaces",
+    "/sun_signs",
+    "/month_commander",
+    "/xiaoyun",
 )
 
 JIE = Code.NEAR_JIE_TRANSITION
@@ -714,13 +816,13 @@ def test_dst_minute(corpus: Corpus, case: str, expected: Pointers) -> None:
     ("case", "grade", "expected", "leap"),
     [
         ("E17", "B", J_D_H, True),
-        ("E17-lunar", "B", Y_D_H, True),
+        ("E17-lunar", "B", J_Y_D_H, True),
         ("E16", "C", J_D, True),
-        ("E16-lunar", "C", Y_D, True),
+        ("E16-lunar", "C", J_Y_D, True),
         ("E16-no-advance", "C", J_D, False),
-        ("E16-no-advance-lunar", "C", Y_D, False),
+        ("E16-no-advance-lunar", "C", J_Y_D, False),
         ("grade-D", "D", J_D, True),
-        ("grade-D-lunar", "D", Y_D, True),
+        ("grade-D-lunar", "D", J_Y_D, True),
         ("gap", "C", J_D, False),
         ("fold", "C", J_D, False),
     ],
@@ -852,6 +954,9 @@ def test_parent_absorbs_children(
                 "/dayun/end_boundary",
                 "/liunian",
                 "/auxiliary_pillars/tai_xi",
+                "/sun_signs",
+                "/month_commander",
+                "/xiaoyun",
             ),
         ),
         (
@@ -870,6 +975,7 @@ def test_parent_absorbs_children(
                 "/shensha",
                 "/geju",
                 "/liunian",
+                "/xiaoyun",
             ),
         ),
         (
@@ -891,9 +997,14 @@ def test_parent_absorbs_children(
                 "/liunian",
                 "/auxiliary_pillars/tai_xi",
                 "/auxiliary_pillars/palaces",
+                "/xiaoyun",
             ),
         ),
-        (J, {"/dayun", "/liunian"}, ("/liunian",)),
+        (
+            J,
+            {"/dayun", "/liunian"},
+            ("/liunian", "/month_commander", "/xiaoyun"),
+        ),
         (Y_D, set[str](), Y_D),
         ((), {"/dayun"}, ()),
     ],
@@ -981,26 +1092,26 @@ def test_unknown_field_raises(corpus: Corpus, case: str, field: str) -> None:
 # §2.26.9, the n column. E21 is not a flag of its own: it is E20's flag on a window
 # across 驚蟄, so each candidate chart carries the list.
 EXAMPLE_COUNTS = (
-    ("E1:0", JIE, 15),
-    ("E2:0", JIE, 21),
-    ("E3:0", JIE, 16),
-    ("E4", NEAR, 12),
-    ("E5", NEAR, 25),
+    ("E1:0", JIE, 18),
+    ("E2:0", JIE, 25),
+    ("E3:0", JIE, 20),
+    ("E4", NEAR, 13),
+    ("E5", NEAR, 26),
     ("E6", NEAR, 0),
-    ("E7", NEAR, 27),
-    ("E8", LATE, 25),
-    ("E9-original", LATE, 28),
-    ("E9-next", LATE, 28),
-    ("E10", LATE, 31),
-    ("E11", YEAR, 19),
-    ("E12", SOLAR, 12),
+    ("E7", NEAR, 28),
+    ("E8", LATE, 26),
+    ("E9-original", LATE, 29),
+    ("E9-next", LATE, 29),
+    ("E10", LATE, 32),
+    ("E11", YEAR, 20),
+    ("E12", SOLAR, 13),
     ("E13", SOLAR, 0),
-    ("E14", DST, 25),
-    ("E15", DST, 27),
-    ("E17", DST, 28),
+    ("E14", DST, 26),
+    ("E15", DST, 28),
+    ("E17", DST, 31),
     ("E18", LEAP, 0),
     ("E19", LOCAL, 0),
-    ("E20", LOCAL, 19),
+    ("E20", LOCAL, 20),
 )
 
 
@@ -1013,8 +1124,8 @@ def test_example_counts(corpus: Corpus, case: str, code: Code, count: int) -> No
 @pytest.mark.parametrize(
     ("date", "zone", "boundary", "code", "charts", "count"),
     [
-        ((1979, 8, 15), "Asia/Taipei", "lichun", DST, 1, 26),
-        ((2024, 3, 5), "Asia/Seoul", "lunar_new_year", LOCAL, 2, 18),
+        ((1979, 8, 15), "Asia/Taipei", "lichun", DST, 1, 29),
+        ((2024, 3, 5), "Asia/Seoul", "lunar_new_year", LOCAL, 2, 19),
     ],
     ids=["E16", "E21"],
 )
@@ -1053,7 +1164,7 @@ def test_example_counts_without_an_hour_pillar(
 
 def test_pointer_vocabulary_and_order(corpus: Corpus) -> None:
     """BF-31, structural subset only. RFC 6901 tokens escape ~ and /."""
-    assert len(set(VOCABULARY)) == len(VOCABULARY) == 41
+    assert len(set(VOCABULARY)) == len(VOCABULARY) == 46
     for case, cal in corpus.items():
         for ext in extend_boundary_flags(cal):
             paths = ext.bazi_affected_fields

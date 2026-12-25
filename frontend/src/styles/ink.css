@@ -639,24 +639,107 @@ button:disabled {
 }
 
 /* Collapsed reference data below the chart */
-.advanced-data {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 10px 4px;
-}
-
-.advanced-data > summary {
-  font-size: 18px;
-  letter-spacing: 0.1em;
-  line-height: 44px;
-  color: var(--heading);
-}
-
-.advanced-data__body {
+.fold-bar {
   display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 12px 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.fold-bar .sec-title {
+  flex: 1;
+  margin: 0;
+}
+
+.fold-bar .text-button {
+  min-height: 36px;
+  scroll-margin-block: 12px;
+}
+
+.fold.fold {
+  padding: 0;
+}
+
+.mod-main .fold > summary {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: auto;
+  padding: 16px 52px 16px 24px;
+  border-radius: var(--radius-lg);
+  line-height: 1.5;
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary h2 {
+  margin-right: auto;
+  font-size: 21px;
+  letter-spacing: 0.12em;
+}
+
+.fold > summary:hover h2 {
+  color: var(--accent);
+}
+
+.fold > summary span {
+  font: 400 14px / 1.5 var(--sans);
+  color: var(--muted);
+}
+
+.fold > summary::after {
+  content: '';
+  position: absolute;
+  top: 27px;
+  right: 28px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.2s;
+}
+
+.fold[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.fold__body {
+  padding: 0 24px 22px;
+}
+
+/* The fold is the card and shows the title; the section inside keeps its own only for its name. */
+.fold__body .panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.fold:not(.advanced-data) > .fold__body .panel-head:not(:has(span)),
+.fold:not(.advanced-data) > .fold__body .panel-head > h2,
+.fold__body > :is(.dayun, .geju) .panel-head {
+  display: none;
+}
+
+.fold__body .panel-head {
+  margin-bottom: 12px;
+}
+
+/* The year picker follows the list of years. */
+.fold__body .liunian {
+  margin-top: 20px;
+}
+
+.advanced-data > .fold__body > * + * {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
 }
 
 /* Table container scroll (prevents page horizontal overflow at 360px) */
@@ -859,6 +942,24 @@ button:disabled {
   .panel {
     padding: 18px 16px;
     border-radius: 12px;
+  }
+
+  .mod-main .fold > summary {
+    padding: 14px 44px 14px 16px;
+  }
+
+  .fold > summary::after {
+    top: 25px;
+    right: 20px;
+  }
+
+  .fold > summary span {
+    order: 3;
+    width: 100%;
+  }
+
+  .fold__body {
+    padding: 0 16px 18px;
   }
 
   .duo,

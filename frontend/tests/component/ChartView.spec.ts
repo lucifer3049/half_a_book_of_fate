@@ -14,11 +14,15 @@
  * T212（FR-058、FR-061、FR-065、FR-074；US9 #7；contracts/ui-simplified-page.md §3）：區塊次序、
  * 「進階資料」預設收合，以及哪些旗標與限制說明不得收合。旗標與限制說明的全部代碼抄自
  * data-model §1.15 與 001 契約，以 fixture 複本逐一代入。
+ *
+ * T273（FR-061、FR-074；SC-015；US10 #8、#10；contracts/ui-content.md §1）：新的次序、九個收合區塊、
+ * 全部展開、標題列的未定提示，以及改設定與重新送出時的開合。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
+import BirthForm from '../../src/components/bazi/BirthForm.vue';
 import BirthSummary from '../../src/components/bazi/BirthSummary.vue';
 import BoundaryNotices from '../../src/components/bazi/BoundaryNotices.vue';
 import ChartView from '../../src/components/bazi/ChartView.vue';
@@ -39,17 +43,30 @@ import TenGodStatusTable from '../../src/components/bazi/TenGodStatusTable.vue';
 import VersionSummary from '../../src/components/bazi/VersionSummary.vue';
 import {
   ADVANCED_SECTIONS,
+  BEFORE_LICHUN,
   CHART_SECTIONS,
+  COMMANDER_CHANGE,
   COMPLETE_TRUE_CONG,
+  DAY_UNDETERMINED,
+  DIGEST_CASE,
+  FOLDS,
+  HOUR_UNKNOWN,
+  MONTH_PILLAR_ONLY,
   PARTIAL_CASES,
   SHICHEN_ONLY,
-  VISIBLE_SECTIONS,
+  ZHONGQI_CHANGE,
+  candidateChart,
   expectBefore,
   expectText,
+  fold,
+  foldNotes,
+  isFoldOpen,
   loadFixture,
   mountCase,
   must,
   section,
+  setToday,
+  type FoldName,
   type Scope,
 } from './us5-support';
 import BaziPage from '../../src/pages/BaziPage.vue';
@@ -179,7 +196,10 @@ describe('ChartView（T118）', () => {
   });
 });
 
-describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
+const DIGEST = '[data-testid="chart-digest"]';
+const MORE = '[data-testid="chart-more"]';
+
+describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', () => {
   const ADVANCED = 'details[data-testid="advanced-data"]';
   const NOTICE = '[role="note"][aria-label="傳統文化提示"]';
 
@@ -187,14 +207,15 @@ describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
     return must(scope, selector).element.closest('details') !== null;
   }
 
-  it('單張命盤依契約 §3 的次序排列', () => {
+  it('單張命盤依 ui-content §1 的次序排列', () => {
     const wrapper = mountChart(loadFixture('bazi-us9-3-true-solar-hour'));
     const order = [
       must(wrapper, '[data-testid="true-solar-comparison"]'),
       section(wrapper, 'boundary-title'),
-      section(wrapper, 'birth-summary-title'),
-      ...VISIBLE_SECTIONS.map(({ titleId }) => section(wrapper, titleId)),
-      must(wrapper, ADVANCED),
+      must(wrapper, DIGEST),
+      section(wrapper, 'pillars-title'),
+      must(wrapper, MORE),
+      ...FOLDS.map(({ name }) => fold(wrapper, name)),
       must(wrapper, NOTICE),
       must(wrapper, '[aria-label="接著看"]'),
     ];
@@ -225,15 +246,27 @@ describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
   });
 
   it.each([COMPLETE_TRUE_CONG, ...PARTIAL_CASES])(
-    '$title：直接顯示的區塊不收合，其餘在預設收合的「進階資料」',
+    '$title：摘要與四柱直接顯示，其餘九個區塊收合，內容各在自己的區塊',
     (testCase) => {
       const { scope } = mountCase(testCase, pinia);
-      for (const { titleId } of VISIBLE_SECTIONS) {
-        expect(section(scope, titleId).element.closest('details'), titleId).toBeNull();
+      for (const shown of [must(scope, DIGEST), section(scope, 'pillars-title')]) {
+        expect(shown.element.closest('details')).toBeNull();
+      }
+      const more = must(scope, MORE);
+      expect(must(more, 'h2').text()).toBe('想看更多');
+      expect(must(more, 'button').text()).toBe('全部展開');
+      expect(more.element.closest('details')).toBeNull();
+
+      expect(scope.findAll('details[data-section]')).toHaveLength(FOLDS.length);
+      for (const { name, heading, titleIds } of FOLDS) {
+        const block = fold(scope, name);
+        expect((block.element as HTMLDetailsElement).open, name).toBe(false);
+        expect(must(block, 'summary h2').text()).toBe(heading);
+        for (const titleId of titleIds) section(block, titleId);
       }
       const advanced = must(scope, ADVANCED);
-      expect(must(advanced, 'summary').text()).toBe('進階資料');
-      expect((advanced.element as HTMLDetailsElement).open).toBe(false);
+      expect(advanced.element).toBe(fold(scope, 'advanced').element);
+      expect(must(advanced, 'summary h2').text()).toBe('進階資料');
       for (const { titleId } of ADVANCED_SECTIONS) section(advanced, titleId);
       for (const element of scope.findAll('[data-testid="partial-notice"]')) {
         expect(element.element.closest('details')).toBeNull();
@@ -241,10 +274,11 @@ describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
     },
   );
 
-  it('版本摘要與採用設定在進階資料，格局的「候選、非定論」直接可見', () => {
+  it('版本摘要與採用設定在進階資料，格局的「候選、非定論」寫在標題列', () => {
     const wrapper = mountChart(DEFAULT);
     section(must(wrapper, ADVANCED), 'version-title');
     expectText(section(wrapper, 'geju-title'), '候選、非定論');
+    expect(foldNotes(wrapper, 'geju')).toEqual(['候選、非定論']);
     for (const { heading } of CHART_SECTIONS) expect(wrapper.text()).toContain(heading);
   });
 
@@ -359,6 +393,211 @@ describe('區塊次序與收合（T212；FR-074；US9 #7）', () => {
   });
 });
 
+/** 按「全部展開」或「全部收起」。 */
+async function toggleAll(scope: Scope): Promise<void> {
+  await must(scope, `${MORE} button`).trigger('click');
+}
+
+function detailsButton(scope: Scope) {
+  return must(section(scope, 'pillars-title'), 'button[aria-expanded]');
+}
+
+/** 展開的區塊；四柱表細項寫成 `pillar-details`。 */
+function openParts(scope: Scope): string[] {
+  const names: string[] = FOLDS.filter(({ name }) => isFoldOpen(scope, name)).map(
+    ({ name }) => name,
+  );
+  return detailsButton(scope).attributes('aria-expanded') === 'true'
+    ? ['pillar-details', ...names]
+    : names;
+}
+
+const ALL_PARTS = ['pillar-details', ...FOLDS.map(({ name }) => name)];
+
+/** 使用者點標題列：瀏覽器改 `open` 後送出 `toggle`。 */
+async function clickFold(scope: Scope, name: FoldName): Promise<void> {
+  const block = fold(scope, name);
+  const details = block.element as HTMLDetailsElement;
+  details.open = !details.open;
+  await block.trigger('toggle');
+}
+
+describe('展開與收起（T273；FR-074；US10 #10）', () => {
+  it('全部展開後按鈕改成「全部收起」，再按全部收起；不送出請求', async () => {
+    const wrapper = mountChart(DEFAULT);
+    expect(openParts(wrapper)).toEqual([]);
+    await toggleAll(wrapper);
+    expect(openParts(wrapper)).toEqual(ALL_PARTS);
+    expect(must(wrapper, `${MORE} button`).text()).toBe('全部收起');
+    await toggleAll(wrapper);
+    expect(openParts(wrapper)).toEqual([]);
+    expect(must(wrapper, `${MORE} button`).text()).toBe('全部展開');
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('不展開更裡面的收合區', async () => {
+    const wrapper = mountChart(loadFixture('bazi-us9-3-true-solar-hour'));
+    await toggleAll(wrapper);
+    const inner = wrapper.findAll('details:not([data-section])');
+    expect(inner.length).toBeGreaterThan(1);
+    for (const details of inner) {
+      expect((details.element as HTMLDetailsElement).open).toBe(false);
+    }
+  });
+
+  it('自己點開一個區塊只開那一個；還有沒開的，按鈕仍是「全部展開」', async () => {
+    const wrapper = mountChart(DEFAULT);
+    await clickFold(wrapper, 'elements');
+    expect(openParts(wrapper)).toEqual(['elements']);
+    expect(must(wrapper, `${MORE} button`).text()).toBe('全部展開');
+    await toggleAll(wrapper);
+    expect(openParts(wrapper)).toEqual(ALL_PARTS);
+    await clickFold(wrapper, 'geju');
+    expect(must(wrapper, `${MORE} button`).text()).toBe('全部展開');
+  });
+
+  it('只改設定而重排時維持原來的開合', async () => {
+    const wrapper = mountChart(DEFAULT);
+    await clickFold(wrapper, 'luck');
+    await detailsButton(wrapper).trigger('click');
+    wrapper.unmount();
+    // 新命盤以新的 key 整張重建（BaziPage）。
+    const next = mountChart(CHARTS['../fixtures/bazi-18-1-extended-tongzi.json']!);
+    expect(openParts(next)).toEqual(['pillar-details', 'luck']);
+  });
+
+  it('候選命盤只改設定而重排時，共用的進階資料也維持展開（CODE18-001）', async () => {
+    const sharedOf = (scope: Scope) => section(scope, 'version-title').element.closest('details')!;
+    const wrapper = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    const shared = sharedOf(wrapper);
+    shared.open = true;
+    shared.dispatchEvent(new Event('toggle'));
+    wrapper.unmount();
+    const next = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    expect(sharedOf(next).open).toBe(true);
+    for (const condition of ['before_transition', 'after_transition'] as const) {
+      expect(openParts(candidateChart(next, condition))).toEqual([]);
+    }
+  });
+
+  it('候選命盤各自展開，共用的進階資料不受影響', async () => {
+    const wrapper = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    const before = candidateChart(wrapper, 'before_transition');
+    const after = candidateChart(wrapper, 'after_transition');
+    const shared = section(wrapper, 'version-title').element.closest('details')!;
+    await toggleAll(before);
+    expect(openParts(before)).toEqual(ALL_PARTS);
+    expect(openParts(after)).toEqual([]);
+    expect(shared.open).toBe(false);
+    await toggleAll(after);
+    expect(openParts(after)).toEqual(ALL_PARTS);
+    expect(shared.open).toBe(false);
+    shared.open = true;
+    await toggleAll(before);
+    await toggleAll(after);
+    expect(shared.open).toBe(true);
+    const ids = wrapper.findAll('[id]').map((element) => element.attributes('id')!);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  });
+
+  it('候選命盤與會改變結果的提示都不在收合區內（FR-061）', () => {
+    const wrapper = mountChart(loadFixture(BEFORE_LICHUN.fixture));
+    for (const selector of [
+      '#candidates-title',
+      '[data-testid="candidate-chart"]',
+      '[data-testid="candidate-transition"]',
+      '[data-testid="partial-notice"]',
+      '[data-limitation="TRANSITION_WITHIN_WINDOW"]',
+    ]) {
+      const found = wrapper.findAll(selector);
+      expect(found.length, selector).toBeGreaterThan(0);
+      for (const item of found) expect(item.element.closest('details'), selector).toBeNull();
+    }
+  });
+});
+
+describe('標題列的短字（T273；US10 #8；ui-content §1）', () => {
+  beforeEach(() => setToday(2026, 12, 25));
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** 有短字的區塊；「候選、非定論」與資料等級固定出現，另外驗。 */
+  function undeterminedNotes(scope: Scope): Record<string, string> {
+    const notes = FOLDS.map(({ name }) => {
+      const texts = foldNotes(scope, name).filter((text) => /可能|無法/.test(text));
+      expect(texts.length, name).toBeLessThanOrEqual(1);
+      return [name, texts[0]];
+    });
+    return Object.fromEntries(notes.filter(([, text]) => text !== undefined));
+  }
+
+  it('時刻精確、沒有未定內容：不加短字', () => {
+    const { scope } = mountCase(DIGEST_CASE, pinia);
+    expect(undeterminedNotes(scope)).toEqual({});
+    expect(foldNotes(scope, 'geju')).toEqual(['候選、非定論']);
+    expect(foldNotes(scope, 'basics')).toEqual(['精確時刻']);
+    for (const name of ['luck', 'elements', 'commander', 'advanced'] as const) {
+      expect(foldNotes(scope, name), name).toEqual([]);
+    }
+  });
+
+  it('只知時辰的一般命盤：大運不加短字，基本資料寫「只知時辰」', () => {
+    const { scope } = mountCase(SHICHEN_ONLY, pinia);
+    expect(undeterminedNotes(scope)).toEqual({});
+    expect(foldNotes(scope, 'basics')).toEqual(['只知時辰']);
+  });
+
+  it.each([
+    { testCase: COMMANDER_CHANGE, notes: { commander: '有兩種可能' } },
+    { testCase: ZHONGQI_CHANGE, notes: { auxiliary: '有兩種可能' } },
+    // 從格、化氣的判定顯示在進階資料，不算格局名稱與候選。
+    { testCase: HOUR_UNKNOWN, notes: { auxiliary: '部分無法判定', advanced: '部分無法判定' } },
+    {
+      testCase: DAY_UNDETERMINED,
+      notes: {
+        'ten-gods': '部分無法判定',
+        geju: '部分無法判定',
+        auxiliary: '部分無法判定',
+        basics: '部分無法判定',
+        advanced: '部分無法判定',
+      },
+    },
+    {
+      testCase: MONTH_PILLAR_ONLY,
+      notes: {
+        luck: '部分無法判定',
+        'ten-gods': '部分無法判定',
+        geju: '部分無法判定',
+        auxiliary: '部分無法判定',
+        basics: '部分無法判定',
+        advanced: '部分無法判定',
+      },
+    },
+  ])('$testCase.title', ({ testCase, notes }) => {
+    expect(undeterminedNotes(mountCase(testCase, pinia).scope)).toEqual(notes);
+  });
+
+  it('同一區塊有兩種可能，也有無法判定的項目：寫「部分無法判定」', () => {
+    const { scope } = mountCase(ZHONGQI_CHANGE, pinia, (chart) => {
+      chart.auxiliary_pillars.tai_xi = null;
+      chart.undetermined_fields.push({
+        path: '/auxiliary_pillars/tai_xi',
+        reason: 'DAY_PILLAR_UNDETERMINED',
+        upstream_code: 'DATE_AMBIGUOUS_UNDER_DST',
+      });
+    });
+    expect(undeterminedNotes(scope)).toEqual({ auxiliary: '部分無法判定' });
+  });
+
+  it('大運與流年：目前大運歸屬未定時寫「有兩種可能」', () => {
+    setToday(2024, 2, 9);
+    expect(undeterminedNotes(mountCase(SHICHEN_ONLY, pinia).scope)).toEqual({
+      luck: '有兩種可能',
+    });
+  });
+});
+
 describe('BaziPage 組合（T133）', () => {
   function mountPage() {
     return mount(BaziPage, { global: { plugins: [pinia] } });
@@ -402,6 +641,20 @@ describe('BaziPage 組合（T133）', () => {
     expect(panel.props('code')).toBe('BAZI_GENDER_REQUIRED');
     expect(panel.find('[role="alert"]').text()).toContain('請選擇性別');
     expect(wrapper.findComponent(ChartView).exists()).toBe(false);
+  });
+
+  it('重新送出表單後全部收合（T273；FR-074）', async () => {
+    const wrapper = mountPage();
+    const chart = useChartStore();
+    chart.response = DEFAULT;
+    chart.status = 'success';
+    await wrapper.vm.$nextTick();
+    await toggleAll(wrapper);
+    expect(openParts(wrapper)).toEqual(ALL_PARTS);
+    vi.spyOn(chart, 'submit').mockResolvedValue(undefined);
+    wrapper.findComponent(BirthForm).vm.$emit('submit', {});
+    await wrapper.vm.$nextTick();
+    expect(openParts(wrapper)).toEqual([]);
   });
 
   it('頁面說明資料不會被保存', () => {

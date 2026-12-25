@@ -26,6 +26,10 @@ export type Sc015Item =
   | '出生地'
   | '真太陽時對照'
   | '進階資料'
+  | '摘要卡'
+  | '收合與全部展開'
+  | '旺相休囚死與司令'
+  | '大運的十個流年與小運'
   | '17 個錯誤碼的錯誤顯示'
   | '其他展示區塊與互動';
 
@@ -53,7 +57,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'pillars',
     sc015: '四柱表',
-    item: '四柱表：天干、地支、五行、十神、藏干與十神、長生、納音、空亡（FR-058；US4 #1）',
+    item: '四柱表：天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、空亡、神煞（FR-058、FR-074、FR-080；US4 #1；US10 #4）',
     tests: ['tests/component/PillarsTable.spec.ts'],
     status: '已涵蓋',
   },
@@ -149,7 +153,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'boundary-notices',
     sc015: '每個邊界旗標與限制說明',
-    item: '邊界旗標與限制說明以繁中呈現並列出受影響欄位（41 項 pointer）（FR-061）',
+    item: '邊界旗標與限制說明以繁中呈現並列出受影響欄位（46 項 pointer）（FR-061）',
     tests: ['tests/component/BoundaryNotices.spec.ts', 'tests/component/labels.spec.ts'],
     status: '已涵蓋',
   },
@@ -200,6 +204,37 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     sc015: '進階資料',
     item: '進階資料預設收合；部分、候選與會改變結果的提示不收合（FR-074；US9 #7）',
     tests: ['tests/component/ChartView.spec.ts', 'tests/component/CandidateCharts.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'digest',
+    sc015: '摘要卡',
+    item: '摘要卡五項與名詞說明：日主、生肖、星座、目前大運、今年流年（FR-078、FR-079；US10 #3、#6、#8）',
+    tests: ['tests/component/ChartDigest.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'folds',
+    sc015: '收合與全部展開',
+    item: '區塊次序與初始狀態、全部展開與收起、標題列的未定提示、改設定時維持開合（FR-074；US10 #8、#10）',
+    tests: ['tests/component/ChartView.spec.ts', 'tests/component/stores.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'month-state',
+    sc015: '旺相休囚死與司令',
+    item: '五行在出生月份的狀態，司令的天干、日數與目前的段（FR-080、FR-081；US10 #4、#6）',
+    tests: [
+      'tests/component/FiveElementDistribution.spec.ts',
+      'tests/component/MonthCommander.spec.ts',
+    ],
+    status: '已涵蓋',
+  },
+  {
+    id: 'luck-years',
+    sc015: '大運的十個流年與小運',
+    item: '每一步的十個流年、童限各年與小運、小運無法判定（FR-082、FR-083；US10 #1、#7、#11）',
+    tests: ['tests/component/LuckYears.spec.ts', 'tests/component/LiunianViewer.spec.ts'],
     status: '已涵蓋',
   },
   {

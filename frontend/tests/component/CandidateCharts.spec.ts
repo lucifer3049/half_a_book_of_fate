@@ -38,6 +38,7 @@ import {
   expectBefore,
   expectNoText,
   expectText,
+  fold,
   factOf,
   loadFixture,
   mountChart,
@@ -312,11 +313,13 @@ describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
       must(chart, 'input[type="checkbox"]');
     }
     expect(root.findAll('input')).toHaveLength(26);
-    expect(
-      root.findAll(
+    // 大運十年表的年份按鈕選的是流年，不是命盤（ui-content §4），不在此列。
+    const marked = root
+      .findAll(
         '[role="tab"], [role="tablist"], [role="radio"], [aria-selected], [aria-current], [aria-pressed], [hidden]',
-      ),
-    ).toHaveLength(0);
+      )
+      .filter((item) => item.element.closest('[data-testid="luck-years"]') === null);
+    expect(marked).toHaveLength(0);
     // 收合的只有各張內的說明與進階資料，命盤本身不在收合區內。
     for (const chart of [before, after]) expect(chart.element.closest('details')).toBeNull();
     for (const word of ['建議', '較可能', '推薦']) expectNoText(root, word);
@@ -357,7 +360,8 @@ describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）'
     for (const chart of [before, after]) {
       const basics = section(chart, 'chart-basics-title');
       expect(must(basics, 'h2').text()).toBe('基本資料');
-      expectBefore(basics, section(chart, 'pillars-title'));
+      expectBefore(section(chart, 'pillars-title'), basics);
+      expect(basics.element.closest('details')).toBe(fold(chart, 'basics').element);
       expectText(factOf(basics, '起運'), '個月');
       // 戊戌日屬甲午旬，辰巳空。
       expectText(factOf(basics, '空亡'), '辰、巳');
@@ -570,6 +574,31 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
       expect(names).toContain(`${title}部分判定說明`);
     }
     expect(duplicates(names)).toEqual([]);
+  });
+
+  it('「全部展開」與四柱表細項按鈕的名稱說出是哪一張，含看得到的文字（QA18-003）', async () => {
+    const page = await mountCandidatePage();
+    const charts = [
+      { title: '交接前', chart: candidateChart(page, 'before_transition') },
+      { title: '交接後', chart: candidateChart(page, 'after_transition') },
+    ];
+    for (const { title, chart } of charts) {
+      const buttons = [
+        { selector: '[data-testid="chart-more"] button', texts: ['全部展開', '全部收起'] },
+        {
+          selector: '.pillars-panel button[aria-expanded]',
+          texts: ['展開長生、納音、神煞等細項', '收起細項'],
+        },
+      ];
+      for (const { selector, texts } of buttons) {
+        const button = must(chart, selector);
+        for (const text of texts) {
+          expect(button.text()).toBe(text);
+          expect(nameOf(page, button)).toBe(`${title} ${text}`);
+          await button.trigger('click');
+        }
+      }
+    }
   });
 
   it.each([

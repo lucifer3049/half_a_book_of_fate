@@ -29,6 +29,7 @@ import {
   liunianDetail,
   openComparisonOptions,
   openBaziPage,
+  openFolds,
   partialNotice,
   previousSettingsNote,
   rewriteChartRequest,
@@ -206,12 +207,15 @@ async function expectTablesFit(page: Page, width: number): Promise<void> {
 }
 
 async function expectFitsWithoutScrolling(page: Page, titleId: string): Promise<void> {
-  const scroller = sectionOf(page, titleId).locator('.table-scroll');
-  const { content, box } = await scroller.evaluate((el) => ({
-    content: el.scrollWidth,
-    box: el.clientWidth,
-  }));
-  expect(content, `${titleId}：表格的內容寬度`).toBeLessThanOrEqual(box);
+  const scrollers = await sectionOf(page, titleId).locator('.table-scroll').all();
+  expect(scrollers.length).toBeGreaterThan(0);
+  for (const scroller of scrollers) {
+    const { content, box } = await scroller.evaluate((el) => ({
+      content: el.scrollWidth,
+      box: el.clientWidth,
+    }));
+    expect(content, `${titleId}：表格的內容寬度`).toBeLessThanOrEqual(box);
+  }
 }
 
 /** 五行分佈各列長條的滿格寬度相同，長短才能互相比較（約定 §6）。 */
@@ -248,15 +252,17 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
 
 /** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
 const SECTION_TITLE_IDS = [
-  'chart-basics-title',
+  'digest-title',
   'pillars-title',
-  'auxiliary-title',
   'dayun-title',
   'liunian-title',
   'five-elements-title',
+  'month-commander-title',
   'ten-god-counts-title',
   'relations-title',
   'geju-title',
+  'auxiliary-title',
+  'chart-basics-title',
 ];
 
 /** 1280 px：同名區塊上緣對齊；捲動時兩個頁內連結留在頂端，各在自己那一欄的上方。 */
@@ -321,6 +327,9 @@ for (const { width, expectArranged, expectOriented } of [
       await showCandidateCharts(page);
       const before = candidateChart(page, 'before_transition');
       const after = candidateChart(page, 'after_transition');
+      // 流年共用、大運各自選擇：後一張沒選「全部」，多一張各年的表，流年仍要同高。
+      await openFolds(after, 'luck');
+      await expect(after.getByTestId('luck-years')).toBeVisible();
       await chooseYear(before, '2033');
       await expect(page.getByTestId('segment-option')).toHaveCount(4);
       await expectNoHorizontalOverflow(page, '候選命盤');
@@ -356,6 +365,7 @@ test.describe('1280 px 最寬的大運表（T149）', () => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...CASE_HOUR_UNKNOWN, ...date, gender: 'female' });
       await submitAndWaitForChart(page);
+      await openFolds(page, 'luck');
       await expectFitsWithoutScrolling(page, 'dayun-title');
     });
   }
@@ -431,6 +441,34 @@ test.describe('360 px 完整命盤（T147）', () => {
     expect(cut, '放不下的選單').toEqual([]);
   });
 
+  test('日期不唯一時，四柱表的「無法判定」留在自己的格內（QA18-004）', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, {
+      year: '1975',
+      month: '9',
+      day: '30',
+      shichen: 'late_zi',
+      place: '台中市',
+      gender: 'male',
+    });
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    const notes = page.locator('table.pillars-table td .cell-note');
+    expect(await notes.count()).toBeGreaterThan(0);
+    // 每行文字與格線之間至少留 2 px，字型較寬時也放得下。
+    const cut = await notes.evaluateAll((elements) =>
+      elements.flatMap((el) => {
+        const cell = el.closest('td')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Array.from(range.getClientRects())
+          .filter((line) => line.left < cell.left + 2 || line.right > cell.right - 2)
+          .map((line) => `${el.textContent.trim()}：${line.left}～${line.right}`);
+      }),
+    );
+    expect(cut, '超出格子的文字').toEqual([]);
+  });
+
   test('四柱齊全時也不必水平捲動就能看到四柱', async ({ page }) => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
@@ -450,6 +488,7 @@ for (const width of [360, 1280]) {
       await fillBirthForm(page, CASE_YEAR_BOUNDARY);
       await submitAndWaitForChart(page);
       await openComparisonOptions(page);
+      await openFolds(page, 'basics');
       await expect(page.getByTestId('year-boundary')).toBeVisible();
       await expectNoHorizontalOverflow(page, '展開流派設定');
 

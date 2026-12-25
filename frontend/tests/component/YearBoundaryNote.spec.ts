@@ -20,6 +20,7 @@ import {
   FORBIDDEN_WORDS,
   candidateChart,
   expectBefore,
+  fold,
   expectNoText,
   expectText,
   loadFixture,
@@ -110,11 +111,11 @@ describe('YearBoundaryNote（T160；US7 #9）', () => {
     expect(rowText(after, 'lunar_new_year')).toBe('農曆正月初一換年癸卯年');
   });
 
-  it('放在基本資料內、四柱之前，不收合（契約 ui-simplified-page §3）', () => {
+  it('放在基本資料內，隨基本資料收合，不另外收合（契約 ui-content §1）', () => {
     const wrapper = mountChart(loadFixture(YEAR_BOUNDARY_FIXTURE), pinia);
     const note = must(section(wrapper, 'birth-summary-title'), NOTE);
-    expect(note.element.closest('details')).toBeNull();
-    expectBefore(note, section(wrapper, 'pillars-title'));
+    expect(note.element.closest('details')).toBe(fold(wrapper, 'basics').element);
+    expectBefore(section(wrapper, 'pillars-title'), note);
   });
 
   it('只對照後端給的年干支，不推算；沒有判斷層字樣', () => {

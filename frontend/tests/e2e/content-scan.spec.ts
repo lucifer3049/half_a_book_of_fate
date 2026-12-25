@@ -9,6 +9,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_US10,
   CASE_YEAR_BOUNDARY,
   candidateChart,
   chartView,
@@ -16,6 +17,7 @@ import {
   chooseTime,
   chooseYear,
   errorPanel,
+  expandAll,
   fillBirthForm,
   liunianDetail,
   openBaziPage,
@@ -187,6 +189,35 @@ test('US7 #9、US9 #9：兩層對照選項與年界說明沒有禁用字串與�
   await expect(page.getByTestId('year-boundary')).toContainText('紫微斗數');
   await expectNoForbidden(page, '年界差異命盤');
   await expectNoCodes(page, '年界差異命盤');
+});
+
+test('US10 #10：收合與全部展開時，各種命盤都沒有禁用字串與代碼（T274；SC-020）', async ({
+  page,
+}) => {
+  for (const [state, show] of [
+    [
+      '1988-04-25 卯時',
+      async () => {
+        await openBaziPage(page);
+        await fillBirthForm(page, CASE_US10);
+        await submitAndWaitForChart(page);
+      },
+    ],
+    ['部分命盤', () => showPartialChart(page)],
+    ['候選命盤', () => showCandidateCharts(page)],
+  ] as const) {
+    await show();
+    await expectNoForbidden(page, `${state}（收合）`);
+    await expandAll(page);
+    await expect(page.getByTestId('seasonal-states').first()).toBeVisible();
+    await expect(page.getByTestId('commander-current').first()).toBeVisible();
+    for (const luck of ['childhood', '1']) {
+      await page.locator(`input[name$="dayun-choice"][value="${luck}"]`).first().check();
+      await expect(page.getByTestId('luck-years').first()).toBeVisible();
+      await expectNoForbidden(page, `${state}（全部展開，${luck}）`);
+      await expectNoCodes(page, `${state}（全部展開，${luck}）`);
+    }
+  }
 });
 
 test('錯誤畫面沒有禁用字串', async ({ page }) => {

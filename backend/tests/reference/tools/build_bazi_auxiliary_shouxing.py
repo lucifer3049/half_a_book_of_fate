@@ -1,14 +1,15 @@
 """Build the auxiliary-pillar references via 寿星 EightChar (tasks T193; R-23; SC-022).
 
-Two fixtures, both raw `lunar_python` output (pinned version); nothing of the system
+Three fixtures, all raw `lunar_python` output (pinned version); nothing of the system
 under test is imported or read:
 
 - `bazi_auxiliary_shouxing.csv`: 胎元, 胎息, 命宮 and 身宮 (今法) with their Nayin for
   288 synthetic births. 寿星 places the palaces by the month pillar, so it changes them
   at a 節, while this project changes them at the 中氣 (material 2.5.0 §6.9). The two
   agree only before the 中氣; 身宮古法 has no counterpart in the package.
-- `zhongqi_1996_guyu_shouxing.csv`: the 1996 穀雨 instant, which is not a sample year of
-  `solar_terms.csv`, computed and written like the rows of that fixture.
+- `zhongqi_1996_guyu_shouxing.csv` and `zhongqi_1988_guyu_shouxing.csv` (T257): the 穀雨
+  instants of two years that are not sample years of `solar_terms.csv`, computed and
+  written like the rows of that fixture.
 
 Input selection, fixed before any comparison (synthetic; nobody's birth data):
 
@@ -50,10 +51,9 @@ from build_bazi_cases_shouxing import (
 )
 from lunar_python import EightChar
 
-SCRIPT_VERSION: Final = "1.0.0"
+SCRIPT_VERSION: Final = "1.1.0"
 FIXTURE: Final = prov.FIXTURES_DIR / "bazi_auxiliary_shouxing.csv"
-GUYU_FIXTURE: Final = prov.FIXTURES_DIR / "zhongqi_1996_guyu_shouxing.csv"
-GUYU_YEAR: Final = 1996
+GUYU_YEARS: Final = (1988, 1996)
 
 SEED: Final = 20261224
 BRANCHES: Final = "子丑寅卯辰巳午未申酉戌亥"
@@ -246,21 +246,20 @@ def write_auxiliary_cases(script: dict[str, str], installed: str) -> None:
     print(f"wrote {FIXTURE.name}: {count} rows; redraws: {dict(rejected)}")
 
 
-def write_guyu(script: dict[str, str], installed: str) -> None:
+def write_guyu(year: int, script: dict[str, str], installed: str) -> None:
+    fixture = prov.FIXTURES_DIR / f"zhongqi_{year}_guyu_shouxing.csv"
     # `rows_for_year` leaves out the 中氣 of years that are not sample years.
     solar_terms.wanted = lambda year, code, is_jie: code == "guyu"
-    rows = list(solar_terms.rows_for_year(GUYU_YEAR))
-    count = prov.write_csv(
-        GUYU_FIXTURE, solar_terms.HEADER, (row.cells() for row in rows)
-    )
+    rows = list(solar_terms.rows_for_year(year))
+    count = prov.write_csv(fixture, solar_terms.HEADER, (row.cells() for row in rows))
     prov.write_provenance(
-        GUYU_FIXTURE,
+        fixture,
         source="寿星万年历 via lunar_python (Lunar.getJieQiTable / LunarYear JDs)",
         urls=URLS,
         query_params={
             "package": "lunar_python",
             "package_version": installed,
-            "year": GUYU_YEAR,
+            "year": year,
             "term": "guyu",
             "api": "build_solar_terms_shouxing.rows_for_year, as for solar_terms.csv",
         },
@@ -279,7 +278,7 @@ def write_guyu(script: dict[str, str], installed: str) -> None:
         ),
         row_count=count,
     )
-    print(f"wrote {GUYU_FIXTURE.name}: {rows[0].cells()}")
+    print(f"wrote {fixture.name}: {rows[0].cells()}")
 
 
 def main() -> None:
@@ -288,7 +287,8 @@ def main() -> None:
         raise SystemExit(f"lunar_python {PACKAGE_VERSION} required, got {installed}")
     script = prov.script_identity(Path(__file__), SCRIPT_VERSION)
     write_auxiliary_cases(script, installed)
-    write_guyu(script, installed)
+    for year in GUYU_YEARS:
+        write_guyu(year, script, installed)
 
 
 if __name__ == "__main__":

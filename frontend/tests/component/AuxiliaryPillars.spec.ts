@@ -119,7 +119,7 @@ describe('接近中氣、時段內有中氣與不可判定（T209；FR-073；US8
     expect(squash(notice.text())).toBe(
       squash('出生時間和穀雨交接只差 5 分鐘。如果時間差了幾分鐘，命宮和身宮可能不同。'),
     );
-    expect(notice.element.closest('details')).toBeNull();
+    expect(notice.element.closest('details')?.dataset.section).toBe('auxiliary');
   });
 
   it('相差 0 分鐘：寫成正好在交接的那一分鐘（QA16-008，合成）', () => {
@@ -165,7 +165,7 @@ describe('接近中氣、時段內有中氣與不可判定（T209；FR-073；US8
     expectText(item(block, 'tai_xi'), '松柏木');
     const reason = must(block, '[data-undetermined="/auxiliary_pillars/palaces"]');
     expect(squash(reason.text())).toBe('命宮與身宮無法判定（時辰不詳）');
-    expect(reason.element.closest('details')).toBeNull();
+    expect(reason.element.closest('details')?.dataset.section).toBe('auxiliary');
   });
 
   it('日柱不明：胎息寫原因', () => {

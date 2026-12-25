@@ -241,6 +241,9 @@ describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
       fuyin_scope: null,
       palace_month_change: null,
       tai_yuan_method: null,
+      zodiac_year_boundary: null,
+      seasonal_earth_months: null,
+      month_commander_method: null,
     },
   };
 
@@ -466,5 +469,25 @@ describe('viewPrefs store', () => {
     prefs.selectLuck('single', 3);
     setActivePinia(createPinia());
     expect(useViewPrefsStore().selectedLuck).toEqual(NO_LUCK);
+  });
+
+  it('展開的區塊每張命盤一份；全部展開、逐一收起與 reset()（T273；FR-074）', () => {
+    const prefs = useViewPrefsStore();
+    expect(prefs.isAllOpen('single')).toBe(false);
+    prefs.setOpen('before_transition', 'luck', true);
+    expect(prefs.isOpen('before_transition', 'luck')).toBe(true);
+    expect(prefs.isOpen('after_transition', 'luck')).toBe(false);
+    prefs.setAllOpen('after_transition', true);
+    expect(prefs.isAllOpen('after_transition')).toBe(true);
+    expect(prefs.isAllOpen('before_transition')).toBe(false);
+    for (const section of ['luck', 'advanced', 'pillar-details'] as const) {
+      expect(prefs.isOpen('after_transition', section), section).toBe(true);
+    }
+    prefs.setOpen('after_transition', 'pillar-details', false);
+    expect(prefs.isAllOpen('after_transition')).toBe(false);
+    prefs.reset();
+    expect(prefs.isOpen('before_transition', 'luck')).toBe(false);
+    expect(prefs.isOpen('after_transition', 'luck')).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

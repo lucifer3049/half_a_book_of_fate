@@ -1,7 +1,7 @@
 /**
  * US5 元件測試共用輔助（tasks T146）：載入 fixture、以 ChartView 掛載整張命盤、取得各張命盤與
  * 各區塊的範圍。不計算命盤；預期值一律寫在各測試檔。
- * 區塊次序與收合依 contracts/ui-simplified-page.md §3（第十六輪）。
+ * 區塊次序與收合依 contracts/ui-content.md §1（第十八輪）。
  */
 import { mount, type DOMWrapper } from '@vue/test-utils';
 import type { Pinia } from 'pinia';
@@ -79,17 +79,33 @@ export const PARTIAL_CASES: readonly ChartCase[] = [
   MONTH_PILLAR_ONLY,
 ];
 
-/** 每張命盤直接顯示的區塊，依閱讀次序（FR-058、FR-074）。 */
-export const VISIBLE_SECTIONS = [
+/** 四柱與可展開的各區塊內的標題，依閱讀次序（FR-058、FR-074；ui-content §1）。 */
+export const MAIN_SECTIONS = [
   { titleId: 'pillars-title', heading: '四柱' },
-  { titleId: 'auxiliary-title', heading: '胎元、胎息、命宮、身宮' },
   { titleId: 'dayun-title', heading: '大運' },
   { titleId: 'liunian-title', heading: '流年' },
   { titleId: 'five-elements-title', heading: '五行分佈' },
+  { titleId: 'month-commander-title', heading: '司令' },
   { titleId: 'ten-god-counts-title', heading: '十神計數' },
   { titleId: 'relations-title', heading: '干支關係與伏吟' },
   { titleId: 'geju-title', heading: '格局名稱與候選' },
+  { titleId: 'auxiliary-title', heading: '胎元、胎息、命宮、身宮' },
 ] as const;
+
+/** 一開始收合的區塊，依閱讀次序；`titleIds` 是裡面既有的區塊（ui-content §1 第 5～13 列）。 */
+export const FOLDS = [
+  { name: 'luck', heading: '大運與流年', titleIds: ['dayun-title', 'liunian-title'] },
+  { name: 'elements', heading: '五行', titleIds: ['five-elements-title'] },
+  { name: 'commander', heading: '司令', titleIds: ['month-commander-title'] },
+  { name: 'ten-gods', heading: '十神計數', titleIds: ['ten-god-counts-title'] },
+  { name: 'relations', heading: '干支關係與伏吟', titleIds: ['relations-title'] },
+  { name: 'geju', heading: '格局名稱與候選', titleIds: ['geju-title'] },
+  { name: 'auxiliary', heading: '胎元、胎息、命宮、身宮', titleIds: ['auxiliary-title'] },
+  { name: 'basics', heading: '基本資料', titleIds: [] },
+  { name: 'advanced', heading: '進階資料', titleIds: ['shensha-title'] },
+] as const;
+
+export type FoldName = (typeof FOLDS)[number]['name'];
 
 /** 收在「進階資料」的區塊，依閱讀次序（FR-074）。 */
 export const ADVANCED_SECTIONS = [
@@ -100,7 +116,7 @@ export const ADVANCED_SECTIONS = [
 ] as const;
 
 /** 每張命盤的全部區塊，依閱讀次序（FR-058）。 */
-export const CHART_SECTIONS = [...VISIBLE_SECTIONS, ...ADVANCED_SECTIONS] as const;
+export const CHART_SECTIONS = [...MAIN_SECTIONS, ...ADVANCED_SECTIONS] as const;
 
 /** FR-059、US4 #4：畫面不得出現的判斷層字樣（與 ChartView.spec.ts 相同）。 */
 export const FORBIDDEN_WORDS = [
@@ -183,6 +199,28 @@ export function section(scope: Scope, titleId: string): DOMWrapper<Element> {
   return must(scope, `section[aria-labelledby$="${titleId}"]`);
 }
 
+/** 可展開的區塊（ui-content §1）。 */
+export function fold(scope: Scope, name: FoldName): DOMWrapper<Element> {
+  return must(scope, `details[data-section="${name}"]`);
+}
+
+export function isFoldOpen(scope: Scope, name: FoldName): boolean {
+  return (fold(scope, name).element as HTMLDetailsElement).open;
+}
+
+/** 區塊標題列上的短字，例如「候選、非定論」；依次序，不含標題。 */
+export function foldNotes(scope: Scope, name: FoldName): string[] {
+  return must(fold(scope, name), 'summary')
+    .findAll('span')
+    .map((note) => squash(note.text()));
+}
+
+/** 固定裝置的日期；測試後以 `vi.useRealTimers()` 還原。 */
+export function setToday(year: number, month: number, day: number): void {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(year, month - 1, day, 12, 0, 0));
+}
+
 /** 定義清單中 `term` 的內容。 */
 export function factOf(scope: Scope, term: string): DOMWrapper<Element> {
   const row = scope.findAll('dl > div').find((item) => item.find('dt').text() === term);
@@ -231,6 +269,25 @@ export function expectBefore(first: DOMWrapper<Element>, second: DOMWrapper<Elem
   const position = first.element.compareDocumentPosition(second.element);
   expect(position & Node.DOCUMENT_POSITION_FOLLOWING, '閱讀次序').toBeGreaterThan(0);
 }
+
+/** 1988-04-25 卯時臺中男（quickstart §5.7），等級 A。 */
+export const DIGEST_CASE: ChartCase = {
+  title: '1988-04-25 卯時（US10）',
+  fixture: 'bazi-us8-1-auxiliary-p1',
+  condition: null,
+};
+/** 等級 B：可能的時間內換司令。 */
+export const COMMANDER_CHANGE: ChartCase = {
+  title: '亥時換司令（US10 #6）',
+  fixture: 'bazi-us10-6-commander-in-window',
+  condition: null,
+};
+/** 等級 B：可能的時間內有中氣交接。 */
+export const ZHONGQI_CHANGE: ChartCase = {
+  title: '寅時穀雨（US10 #6）',
+  fixture: 'bazi-us10-6-zhongqi-in-window',
+  condition: null,
+};
 
 /** 大運的選擇：`all`、`childhood` 或步次。 */
 export async function chooseLuck(scope: Scope, luck: string): Promise<void> {

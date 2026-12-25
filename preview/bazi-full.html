@@ -1,0 +1,187 @@
+<main class="mod full" id="main" ref="page">
+  <div class="mod-head"><div class="mod-title"><div><h1 tabindex="-1">八字命盤</h1><p>資料只用於這次排盤、不會被保存。</p></div></div></div>
+  <div class="mod-body">
+    <aside class="mod-side">
+      <form class="birth" aria-label="出生資料" @submit.prevent="submit">
+        <h2>出生資料</h2>
+        <fieldset class="seg"><legend>生日</legend>
+          <label><input type="radio" name="f-cal" checked>國曆</label><label><input type="radio" name="f-cal">農曆</label>
+        </fieldset>
+        <div class="field"><input type="text" inputmode="numeric" value="19880425" aria-label="生日（年月日）" autocomplete="off"><small class="ok">✓ 1988 年 4 月 25 日</small></div>
+        <label class="field">出生時間
+          <select aria-describedby="f-hour-note" v-model="hour"><option value="" disabled>請選</option><option v-for="x in hours" :value="x">{{x}}</option></select>
+          <small id="f-hour-note" v-if="hourNote">{{hourNote}}</small></label>
+        <label class="field">出生地<input type="text" value="台中市" autocomplete="off"><small class="ok">✓ 台中市｜時差已自動處理</small></label>
+        <fieldset class="seg"><legend>性別</legend>
+          <label><input type="radio" name="f-sex" checked>男</label><label><input type="radio" name="f-sex">女</label>
+        </fieldset>
+        <button class="action" type="submit">排出八字</button>
+        <p class="privacy" role="status">{{submitted || '虛構案例，不是真人資料。出生資料僅用於本次排盤計算，不會被保存、記錄或寫入網址。'}}</p>
+      </form>
+    </aside>
+
+    <section class="mod-main" aria-label="命盤">
+
+      <section class="panel digest" aria-labelledby="digest-title">
+        <h2 id="digest-title">摘要</h2>
+        <dl class="digest-facts">
+          <div><dt>日主</dt><dd>庚金</dd></div>
+          <div><dt>生肖</dt><dd>龍 <small>以立春換年</small></dd></div>
+          <div><dt>星座</dt><dd>金牛座</dd></div>
+          <div><dt>目前大運</dt><dd>庚申 <small>2021–2031 年</small></dd></div>
+          <div><dt>今年流年</dt><dd>丙午 <small>2026 年，立春起</small></dd></div>
+        </dl>
+        <details class="more">
+          <summary>這些是什麼？</summary>
+          <dl class="terms">
+            <div><dt>日主</dt><dd>日柱的天干，八字用它代表本人。</dd></div>
+            <div><dt>生肖</dt><dd>這裡以立春換年，是八字現代常見做法；民間多從農曆正月初一換。</dd></div>
+            <div><dt>星座</dt><dd>依出生時太陽的位置，每 30 度一座；和八字無關，只供對照。</dd></div>
+            <div><dt>大運、流年</dt><dd>大運十年一組，流年一年一組，用來標記時間。</dd></div>
+          </dl>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="pillars-title">
+        <div class="panel-head"><h2 id="pillars-title">四柱</h2><span>日主 <b class="e3">庚金</b></span></div>
+        <div class="pillars-wrap">
+        <table class="pt">
+          <caption class="sr">八字四柱明細</caption>
+          <thead><tr><th scope="col">項目</th><th v-for="p in pillars" scope="col">{{p.pos}}</th><th v-for="l in luckColumns" scope="col" class="luckcol">{{l.name}}</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">十神</th>
+              <td v-for="p in pillars" :class="{day:p.god==='日主'}"><span :class="{dm:p.god==='日主'}">{{p.god}}</span></td>
+              <td v-for="l in luckColumns" class="luckcol">{{l.god||'童限'}}</td></tr>
+            <tr><th scope="row">天干</th>
+              <td v-for="p in pillars" :class="{day:p.god==='日主'}"><b class="gz">{{p.g}}</b><small :class="'e'+p.ge">{{p.gy}}{{'木火土金水'[p.ge]}}</small></td>
+              <td v-for="l in luckColumns" class="luckcol"><b class="gz">{{l.gz[0]||'—'}}</b></td></tr>
+            <tr><th scope="row">地支</th>
+              <td v-for="p in pillars" :class="{day:p.god==='日主'}"><b class="gz">{{p.z}}</b><small :class="'e'+p.ze">{{p.zy}}{{'木火土金水'[p.ze]}}</small></td>
+              <td v-for="l in luckColumns" class="luckcol"><b class="gz">{{l.gz[1]||'—'}}</b></td></tr>
+            <tr><th scope="row">藏干</th>
+              <td v-for="p in pillars" :class="{day:p.god==='日主'}"><ul><li v-for="h in p.hid"><b :class="'e'+h[1]">{{h[0]}}{{'木火土金水'[h[1]]}}</b><span>{{h[2]}}</span><small v-if="showMore">{{h[4]}} {{h[3]}}</small></li></ul></td>
+              <td v-for="l in luckColumns" class="luckcol"><ul v-if="l.hid.length"><li v-for="h in l.hid"><b :class="'e'+h[1]">{{h[0]}}{{'木火土金水'[h[1]]}}</b><span>{{h[2]}}</span></li></ul><template v-else>—</template></td></tr>
+          </tbody>
+          <tbody id="pillar-more" v-show="showMore">
+            <tr><th scope="row">長生</th><td v-for="p in pillars" :class="{day:p.god==='日主'}">{{p.stage}}</td><td v-for="l in luckColumns" class="luckcol">—</td></tr>
+            <tr class="new"><th scope="row">自坐</th><td v-for="p in pillars" :class="{day:p.god==='日主'}">{{p.own}}</td><td v-for="l in luckColumns" class="luckcol">—</td></tr>
+            <tr><th scope="row">納音</th><td v-for="p in pillars" :class="{day:p.god==='日主'}">{{p.nayin[0]}}</td><td v-for="l in luckColumns" class="luckcol">—</td></tr>
+            <tr><th scope="row">空亡</th><td v-for="p in pillars" :class="{day:p.god==='日主'}">{{p.hit.join('、')||'—'}}</td><td v-for="l in luckColumns" class="luckcol">—</td></tr>
+            <tr><th scope="row">神煞</th><td v-for="p in pillars" :class="{day:p.god==='日主'}"><span v-for="s in shensha[p.pos]" class="line">{{s}}</span></td><td v-for="l in luckColumns" class="luckcol">—</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="tools-row">
+          <button type="button" class="text-button" :aria-expanded="showMore" aria-controls="pillar-more pillar-terms" @click="showMore=!showMore">{{showMore?'收起細項':'展開長生、納音、神煞等細項'}}</button>
+          <label class="check"><input type="checkbox" v-model="showLuck">顯示大運與流年</label>
+        </div>
+        <div id="pillar-terms" v-show="showMore">
+          <p class="foot">自坐：各柱天干對同柱地支的十二長生。名稱是古書用語，只供對照。</p>
+          <p class="foot">神煞：傳統象徵說法，僅供文化參考。</p>
+          <p class="foot">神煞自坐（不算命中）：華蓋（年柱、日柱）</p>
+        </div>
+      </section>
+
+      <div class="fold-bar"><h2 class="sec-title">想看更多</h2><button type="button" class="text-button" :aria-pressed="allOpen" @click="toggleAll">{{allOpen?'全部收起':'全部展開'}}</button></div>
+
+      <details class="panel fold" id="luck">
+        <summary><h2>大運與流年</h2></summary>
+        <dl class="facts">
+          <div><dt>方向</dt><dd>順行<small>年干戊屬陽、男（乾造）</small></dd></div>
+          <div><dt>起運</dt><dd>3 歲 5 個月 10 天到 20 天</dd></div>
+          <div><dt>首步交運</dt><dd>1991-10-05 12:00 到 10-15 09:00</dd></div>
+        </dl>
+        <fieldset class="luck-choice"><legend>選擇大運</legend>
+          <label><input type="radio" name="luck" :checked="stepIndex===0" @change="choose(0)"><b>童限</b><small>1988 起</small></label>
+          <label v-for="s in steps"><input type="radio" name="luck" :checked="stepIndex===s.step" @change="choose(s.step)"><b>{{s.gz}}</b><small>{{s.from}} 起</small></label>
+        </fieldset>
+
+        <div class="step-head" aria-live="polite">
+          <template v-if="step">
+            <h3>{{step.gz}}大運<small>{{step.god}}・虛歲 {{step.age[0]}} 至 {{step.age[1]}}</small></h3>
+            <p>{{step.at}} 交入。藏干十神：<template v-for="(h,i) in step.hid">{{i?'、':''}}{{h[0]}}{{h[2]}}</template>。</p>
+            <p>大運和命盤：<template v-if="step.ev.length"><span v-for="e in step.ev" class="ev"><b>{{e[0]}}</b><span>{{e[1]}}</span></span></template><template v-else>沒有列出的關係</template></p>
+          </template>
+          <template v-else>
+<h3>童限<small>虛歲 1 至 4</small></h3>
+          </template>
+        </div>
+        <table class="years">
+          <caption class="sr">{{step?step.gz+'大運的十個流年':'童限各年的流年與小運'}}</caption>
+          <thead><tr><th scope="col">流年</th><th scope="col">十神</th><th scope="col">虛歲</th><th v-if="!step" scope="col">小運</th></tr></thead>
+          <tbody>
+            <tr v-for="r in rows" :class="{on:r.y===yearShown}">
+              <th scope="row"><button type="button" :aria-pressed="r.y===yearShown" :aria-label="r.y+' '+r.gz+'，顯示在四柱表'" @click="yearShown=r.y"><small>{{r.y}}<i v-if="r.y===NOW">今年</i></small><b>{{r.gz}}</b></button></th>
+              <td>{{r.god}}</td>
+              <td>{{r.age}}</td>
+              <td v-if="r.small"><b class="xy">{{r.small.gz}}</b><small>{{r.small.god}}</small></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="foot" v-if="step">{{step.to}} 年換運前仍屬這一步，可在年份選單選到。</p>
+        <p class="foot" v-else>小運是第一步大運開始前，每年另配的一組干支；現代常見做法從時柱的下一組起算，只列出、不判讀。</p>
+        <div class="step-head" aria-live="polite">
+          <label class="year-pick">選擇流年 <select v-model.number="yearShown"><option v-for="y in yearChoices" :value="y">{{y}}</option></select></label>
+          <h3>{{shown.y}} 年・{{shown.gz}}<small>{{shown.god}}・虛歲 {{shown.age}}</small></h3>
+          <p>和命盤的關係：<template v-if="shown.natal.length"><span v-for="e in shown.natal" class="ev"><b>{{e[0]}}</b><span>{{e[1]}}</span></span></template><template v-else>沒有列出的關係</template></p>
+          <p v-if="shown.luckEvents.length">和大運的關係：<span v-for="e in shown.luckEvents" class="ev"><b>{{e[0]}}</b><span>{{e[1]}}</span></span></p>
+        </div>
+        <details class="more"><summary>十步大運總表</summary>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="大運總表（可水平捲動）">
+          <table class="all-steps"><thead><tr><th scope="col">大運</th><th scope="col">十神</th><th scope="col">實歲</th><th scope="col">虛歲</th><th scope="col">年份</th><th scope="col">交運</th></tr></thead>
+            <tbody><tr v-for="s in steps"><th scope="row">{{s.gz}}</th><td>{{s.god}}</td><td>{{s.real[0]}} 至 {{s.real[1]}}</td><td>{{s.age[0]}}–{{s.age[1]}}</td><td>{{s.from}}–{{s.to}}</td><td>{{s.at}}</td></tr></tbody></table>
+          </div>
+        </details>
+      </details>
+
+      <details class="panel fold" id="elements">
+        <summary><h2>五行</h2></summary>
+        <ul class="el-rows">
+          <li v-for="x in elements"><b class="tag" :class="'e'+x.e">{{x.el}}</b><span class="track" aria-hidden="true"><span class="fill" :class="'e'+x.e" :style="{width:x.pct+'%'}"></span></span><span class="num">{{x.score}}（{{x.pct.toFixed(1)}}%）</span></li>
+        </ul>
+        <p class="seasonal">辰月：土旺、金相、火休、木囚、水死</p>
+        <p class="foot">古書用這五個字排出五行在出生月份的次序，只看月份，不看整張命盤。辰、未、戌、丑月整月算土旺，是現代常見做法。</p>
+      </details>
+
+      <details class="panel fold" id="command">
+        <summary><h2>司令</h2></summary>
+        <p class="seasonal">戊土</p>
+        <table class="cmd-table"><caption class="sr">辰月司令日數</caption><thead><tr><th scope="col">辰月的天干</th><th scope="col">日數</th><th scope="col"><span class="sr">目前</span></th></tr></thead>
+          <tbody><tr v-for="c in command" :class="{on:c.on}"><th scope="row" :class="'e'+c.e">{{c.stem}}</th><td>{{c.days}} 日</td><td>{{c.on?'目前':''}}</td></tr></tbody></table>
+        <p class="foot">古書把一個月分給幾個天干輪流當令。日數用現代常見的徐樂吾表，從節氣交接時刻起算，滿 30 日後仍算最後一個。</p>
+      </details>
+
+      <details class="panel fold"><summary><h2>十神計數</h2></summary>
+        <table class="years gods"><thead><tr><th scope="col">十神</th><th scope="col">加權</th><th scope="col">次數</th></tr></thead><tbody><tr v-for="g in gods"><th scope="row">{{g[0]}}</th><td>{{g[1].toFixed(1)}}</td><td>{{g[2]||'沒有出現'}}</td></tr></tbody></table>
+      </details>
+
+      <details class="panel fold"><summary><h2>干支關係與伏吟</h2></summary>
+        <ul class="rels"><li v-for="r in relations"><b>{{r[0]}}</b>{{r[1]}}<small>{{r[2]?'相鄰':'非相鄰'}}</small><em v-if="r[3]">化五行候選：{{r[3]}}，本規則版本不判定是否成化</em></li><li><b>支伏吟</b>年柱、月柱</li></ul>
+      </details>
+
+      <details class="panel fold"><summary><h2>格局名稱與候選</h2><span>候選、非定論</span></summary>
+        <dl class="facts"><div><dt>月令格局</dt><dd>雜氣格</dd></div><div><dt>月支</dt><dd>辰</dd></div><div><dt>雜氣格候選</dt><dd>偏印格<small>戊（本氣）・透干（年柱）</small></dd></div></dl>
+      </details>
+
+      <details class="panel fold"><summary><h2>胎元、胎息、命宮、身宮</h2></summary>
+        <div class="aux"><div v-for="a in auxiliary"><h3>{{a[0]}}</h3><p class="aux-v"><span v-for="v in a[1]"><small v-if="v[0]">{{v[0]}}</small><b>{{v[1]}}</b><small>{{v[2]}}</small></span></p><p>{{a[2]}}</p></div></div>
+      </details>
+
+      <details class="panel fold"><summary><h2>基本資料</h2><span>只知時辰</span></summary>
+        <dl class="facts">
+          <div><dt>國曆</dt><dd>1988-04-25 05:00 到 07:00<small>UTC+08:00</small></dd></div>
+          <div><dt>資料等級</dt><dd>B（只知時辰）</dd></div>
+          <div><dt>時辰</dt><dd>卯時<small>當地標準時間</small></dd></div>
+          <div><dt>農曆</dt><dd>1988 年（戊辰）三月初十<small>東八區農曆曆表</small></dd></div>
+          <div><dt>節氣區間</dt><dd>清明至立夏<small>中氣：穀雨</small></dd></div>
+          <div><dt>造別</dt><dd>男（乾造）</dd></div>
+        </dl>
+        <p class="foot">本盤以立春換年，月柱以十二節換月。</p>
+      </details>
+
+      <details class="panel fold"><summary><h2>進階資料</h2></summary><p>原型省略。正式版放通根、神煞依據、採用設定與版本摘要。</p></details>
+
+      <p class="notice">傳統命理僅供文化參考與自我探索，結果為傾向而非斷言。</p>
+    </section>
+  </div>
+</main>

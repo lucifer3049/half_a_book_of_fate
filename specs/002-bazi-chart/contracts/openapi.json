@@ -2424,7 +2424,8 @@
           "JIAOYUN_INSTANT_NOT_UNIQUE",
           "DAYUN_END_NOT_UNIQUE",
           "LICHUN_YEAR_UNDETERMINED",
-          "ZHONGQI_WITHIN_WINDOW"
+          "ZHONGQI_WITHIN_WINDOW",
+          "COMMANDER_BOUNDARY_WITHIN_WINDOW"
         ]
       },
       "PartialBasis": {
@@ -2655,7 +2656,7 @@
               }
             ],
             "default": null,
-            "description": "固定設定：小運不顯示；允許值 ['not_shown']，預設 `not_shown`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+            "description": "固定設定：小運以時柱的下一組為虛歲 1（第十八輪）；允許值 ['after_hour_pillar']，預設 `after_hour_pillar`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
           },
           "fuyin_scope": {
             "anyOf": [
@@ -2692,6 +2693,42 @@
             ],
             "default": null,
             "description": "固定設定：胎元取月干進一、月支進三；允許值 ['month_pillar']，預設 `month_pillar`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證；第十六輪）"
+          },
+          "zodiac_year_boundary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：生肖以立春換年（第十八輪）；允許值 ['lichun']，預設 `lichun`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "seasonal_earth_months": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：辰未戌丑整月土旺（第十八輪）；允許值 ['whole_month']，預設 `whole_month`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+          },
+          "month_commander_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）；允許值 ['xu_lewu_elapsed']，預設 `xu_lewu_elapsed`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
           }
         }
       },
@@ -2716,7 +2753,10 @@
           "xiaoyun",
           "fuyin_scope",
           "palace_month_change",
-          "tai_yuan_method"
+          "tai_yuan_method",
+          "zodiac_year_boundary",
+          "seasonal_earth_months",
+          "month_commander_method"
         ],
         "properties": {
           "earth_growth": {
@@ -2829,9 +2869,9 @@
           "xiaoyun": {
             "type": "string",
             "enum": [
-              "not_shown"
+              "after_hour_pillar"
             ],
-            "description": "固定設定：小運不顯示"
+            "description": "固定設定：小運以時柱的下一組為虛歲 1（第十八輪）"
           },
           "fuyin_scope": {
             "type": "string",
@@ -2853,6 +2893,27 @@
               "month_pillar"
             ],
             "description": "固定設定：胎元取月干進一、月支進三（第十六輪）"
+          },
+          "zodiac_year_boundary": {
+            "type": "string",
+            "enum": [
+              "lichun"
+            ],
+            "description": "固定設定：生肖以立春換年（第十八輪）"
+          },
+          "seasonal_earth_months": {
+            "type": "string",
+            "enum": [
+              "whole_month"
+            ],
+            "description": "固定設定：辰未戌丑整月土旺（第十八輪）"
+          },
+          "month_commander_method": {
+            "type": "string",
+            "enum": [
+              "xu_lewu_elapsed"
+            ],
+            "description": "固定設定：司令採徐樂吾日數表，以實際經過時間計日，滿 30 日後仍是最後一干（第十八輪）"
           }
         }
       },
@@ -3465,7 +3526,7 @@
       "PillarDetail": {
         "type": "object",
         "additionalProperties": false,
-        "description": "柱明細（FR-007）",
+        "description": "柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080）",
         "required": [
           "position",
           "ganzhi",
@@ -3477,6 +3538,7 @@
           "hidden_stems",
           "growth_stage",
           "growth_stage_evidence",
+          "own_growth_stage",
           "nayin",
           "in_void"
         ],
@@ -3540,6 +3602,9 @@
                 "type": "null"
               }
             ]
+          },
+          "own_growth_stage": {
+            "$ref": "#/components/schemas/GrowthStage"
           },
           "nayin": {
             "$ref": "#/components/schemas/Nayin"
@@ -6002,6 +6067,153 @@
           }
         }
       },
+      "SeasonalState": {
+        "type": "string",
+        "description": "旺相休囚死（data-model §2.34）；只是月份狀態，不是強弱分數",
+        "enum": [
+          "wang",
+          "xiang",
+          "xiu",
+          "qiu",
+          "si"
+        ]
+      },
+      "SeasonalStates": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "月令五行狀態（FR-080）",
+        "required": [
+          "month_element",
+          "states",
+          "rule_code"
+        ],
+        "properties": {
+          "month_element": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "當令五行（木=0、火=1、土=2、金=3、水=4）"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeasonalState"
+            },
+            "minItems": 5,
+            "maxItems": 5,
+            "description": "依木、火、土、金、水的次序"
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "CommanderSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "司令的一段",
+        "required": [
+          "stems",
+          "days"
+        ],
+        "properties": {
+          "stems": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9,
+              "description": "天干（甲=0）"
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        }
+      },
+      "MonthCommander": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "司令（FR-081）；不用於任何其他欄位",
+        "required": [
+          "jie",
+          "segments",
+          "current",
+          "elapsed_days",
+          "rule_code"
+        ],
+        "properties": {
+          "jie": {
+            "$ref": "#/components/schemas/SolarTerm"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommanderSegment"
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2,
+              "description": "`segments` 的索引"
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "可能時段內換司令時列兩個，並在 `undetermined_fields` 列出"
+          },
+          "elapsed_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "距「節」交接的整日數；只在等級 A 有值"
+          },
+          "rule_code": {
+            "type": "string"
+          }
+        }
+      },
+      "XiaoyunYear": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "小運的一年（FR-082）；不含喜忌",
+        "required": [
+          "year",
+          "virtual_age",
+          "ganzhi",
+          "stem_ten_god"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer",
+            "description": "西元年"
+          },
+          "virtual_age": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ganzhi": {
+            "$ref": "#/components/schemas/GanZhi"
+          },
+          "stem_ten_god": {
+            "$ref": "#/components/schemas/TenGod"
+          }
+        }
+      },
       "BaziChart": {
         "type": "object",
         "additionalProperties": false,
@@ -6023,6 +6235,11 @@
           "dayun",
           "liunian",
           "auxiliary_pillars",
+          "zodiac_branch",
+          "sun_signs",
+          "seasonal_states",
+          "month_commander",
+          "xiaoyun",
           "boundary_flag_extensions",
           "undetermined_fields"
         ],
@@ -6139,6 +6356,68 @@
           "auxiliary_pillars": {
             "$ref": "#/components/schemas/AuxiliaryPillars"
           },
+          "zodiac_branch": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "生肖：立春界定的年柱地支（子=0；FR-079）。立春年不可判定時為 null"
+          },
+          "sun_signs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "星座（牡羊=0…雙魚=11）"
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "可能時段內有中氣時依時間先後列兩個，並在 `undetermined_fields` 列出（FR-079）"
+          },
+          "seasonal_states": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonalStates"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "月柱不可判定時為 null"
+          },
+          "month_commander": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthCommander"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "月柱不可判定時為 null"
+          },
+          "xiaoyun": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/XiaoyunYear"
+                },
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "時柱、大運方向或流年不可判定時為 null"
+          },
           "boundary_flag_extensions": {
             "type": "array",
             "items": {
@@ -6232,7 +6511,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.5.0"
+            "description": "依據的八字素材版本，目前 2.6.0"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"

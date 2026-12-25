@@ -16,6 +16,7 @@ import {
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import BoundaryNotices from './BoundaryNotices.vue';
 import ChartFacts from './ChartFacts.vue';
+import ChartFold from './ChartFold.vue';
 import ChartSections from './ChartSections.vue';
 import VersionSummary from './VersionSummary.vue';
 import YearBoundaryNote from './YearBoundaryNote.vue';
@@ -157,19 +158,16 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
       :extensions="[]"
       :limitations="limitations.visible"
     />
-    <details class="advanced-data">
-      <summary>進階資料（兩張命盤共用）</summary>
-      <div class="advanced-data__body">
-        <BoundaryNotices
-          title="其他限制說明"
-          title-id="candidate-other-limitations-title"
-          :flags="[]"
-          :extensions="[]"
-          :limitations="limitations.advanced"
-        />
-        <VersionSummary :meta="meta" :calendar-settings="calendar.settings_applied" />
-      </div>
-    </details>
+    <ChartFold class="advanced-data" section="advanced" title="進階資料（兩張命盤共用）">
+      <BoundaryNotices
+        title="其他限制說明"
+        title-id="candidate-other-limitations-title"
+        :flags="[]"
+        :extensions="[]"
+        :limitations="limitations.advanced"
+      />
+      <VersionSummary :meta="meta" :calendar-settings="calendar.settings_applied" />
+    </ChartFold>
   </section>
 </template>
 
@@ -274,7 +272,7 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
   display: inline-block;
 }
 
-.candidate :deep(:is(a, input, select, [tabindex])) {
+.candidate :deep(:is(a, button, input, select, summary, [tabindex])) {
   scroll-margin-top: var(--sticky-clearance);
 }
 
@@ -332,16 +330,46 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     row-gap: 22px;
   }
 
-  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明、基本資料到格局共九個區塊與進階資料，共 12 列。 */
+  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明、摘要、四柱、「想看更多」與九個收合區塊，共 14 列。 */
   .candidate {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
-    grid-row: span 12;
+    grid-row: span calc(14 + var(--luck-rows, 0));
   }
 
   .candidate:has(> .boundary) {
-    grid-row: span 13;
+    grid-row: span calc(15 + var(--luck-rows, 0));
+  }
+
+  /*
+   * 大運與流年內部分成標題、選擇與十年、流年明細、大運總表四列，任一張展開時兩張都照這四列排，
+   * 兩張選的大運不同，流年明細也同高。不支援的瀏覽器只是不對齊。
+   */
+  @supports selector(::details-content) {
+    .candidates__charts:has(> .candidate > [data-section='luck'][open]) {
+      --luck-rows: 3;
+    }
+
+    .candidate :deep(> [data-section='luck']) {
+      grid-row: span calc(1 + var(--luck-rows, 0));
+    }
+
+    .candidate :deep(> [data-section='luck'][open]),
+    .candidate :deep(> [data-section='luck'][open])::details-content,
+    .candidate :deep(> [data-section='luck'][open] > .fold__body),
+    .candidate :deep(> [data-section='luck'][open] .dayun) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .candidate :deep(> [data-section='luck'][open])::details-content,
+    .candidate :deep(> [data-section='luck'][open] > .fold__body),
+    .candidate :deep(> [data-section='luck'][open] .dayun) {
+      grid-row: span 3;
+    }
   }
 
   /* 四柱齊全的候選沒有部分判定說明，由條件補滿那一列。 */
@@ -375,8 +403,21 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     scroll-margin-top: var(--sticky-clearance);
   }
 
-  .candidate :deep(> .panel) {
+  .candidate :deep(> .panel:not(.fold)) {
     padding: 18px 16px;
+  }
+
+  .candidate :deep(> .fold > :is(summary, .fold__body)) {
+    padding-left: 16px;
+  }
+
+  .candidate :deep(> .fold > .fold__body) {
+    padding-right: 16px;
+  }
+
+  /* 只展開一張的區塊時，另一張同名的標題列不跟著拉高。 */
+  .candidate :deep(> .fold:not([open])) {
+    align-self: start;
   }
 }
 </style>

@@ -6,7 +6,7 @@
  *   `Record<代碼型別, string>` 檢查，執行期另以 TypeScript 解析產生檔逐一比對。
  * - 17 個錯誤碼（002 端點 16 碼＋`CAL_RATE_LIMITED`）各有說明、修正方式與對應欄位；
  *   `API_*` 與未知代碼顯示通用說明。
- * - `bazi_affected_fields` 的 41 項 pointer（data-model §2.26.2）各有繁中標籤。
+ * - `bazi_affected_fields` 的 46 項 pointer（data-model §2.26.2）各有繁中標籤。
  *
  * 預期值來源：spec FR-050、FR-058、FR-064～FR-066、US4 #7、#11；data-model §1.1、
  * §1.3、§1.4、§1.6、§1.8、§1.9、§1.17、§2.26.2。字面量抄自上述文件，不由被測程式推算。
@@ -29,11 +29,14 @@ import {
   SHENSHA_NOTE_LABELS,
   STEM_NAMES,
   branchName,
+  commanderName,
   elementName,
   errorLabel,
   ganzhiName,
   pointerLabel,
   stemName,
+  sunSignName,
+  zodiacName,
 } from '../../src/labels';
 
 /** 解析 schema.gen.ts，收集每個字串列舉：鍵為 schema 名稱或 `Schema.欄位`。 */
@@ -138,7 +141,7 @@ const UI_ERROR_CODES = [
   'BAZI_RATE_LIMITED',
 ] as const;
 
-// data-model §2.26.2，依編號 1～41。
+// data-model §2.26.2，依編號 1～46。
 const POINTERS_2_26_2 = [
   '/pillars/year',
   '/pillars/year/stem_ten_god',
@@ -181,6 +184,11 @@ const POINTERS_2_26_2 = [
   '/auxiliary_pillars/tai_yuan',
   '/auxiliary_pillars/tai_xi',
   '/auxiliary_pillars/palaces',
+  '/zodiac_branch',
+  '/sun_signs',
+  '/seasonal_states',
+  '/month_commander',
+  '/xiaoyun',
 ] as const;
 
 /** 先斷言存在再取用，未實作時以斷言失敗呈現。 */
@@ -288,6 +296,56 @@ describe('素材代碼表（data-model §1）', () => {
       jue: '絕',
       tai: '胎',
       yang: '養',
+    });
+  });
+
+  it('生肖依地支、星座依牡羊起的編號（data-model §2.33；T272）', () => {
+    expect(Array.from({ length: 12 }, (_, branch) => zodiacName(branch)).join('')).toBe(
+      '鼠牛虎兔龍蛇馬羊猴雞狗豬',
+    );
+    expect(Array.from({ length: 12 }, (_, sign) => sunSignName(sign))).toEqual([
+      '牡羊座',
+      '金牛座',
+      '雙子座',
+      '巨蟹座',
+      '獅子座',
+      '處女座',
+      '天秤座',
+      '天蠍座',
+      '射手座',
+      '摩羯座',
+      '水瓶座',
+      '雙魚座',
+    ]);
+    expect([zodiacName(12), sunSignName(12)]).toEqual(['？', '？']);
+  });
+
+  it('旺相休囚死與司令天干的五行（data-model §2.34；T272）', () => {
+    expect(CODE_LABELS.SeasonalState).toEqual({
+      wang: '旺',
+      xiang: '相',
+      xiu: '休',
+      qiu: '囚',
+      si: '死',
+    });
+    const names = Array.from({ length: 10 }, (_, stem) => commanderName([stem]));
+    expect(names).toEqual('甲木 乙木 丙火 丁火 戊土 己土 庚金 辛金 壬水 癸水'.split(' '));
+    expect(commanderName([4, 5])).toBe('戊己土');
+  });
+
+  it('換司令的原因與第十八輪的固定設定（ui-content §7；T272）', () => {
+    expect(CODE_LABELS.UndeterminedReason?.COMMANDER_BOUNDARY_WITHIN_WINDOW).toBe(
+      '可能時段內換了司令',
+    );
+    expect(CODE_LABELS['BaziRuleSettings.xiaoyun']).toEqual({
+      after_hour_pillar: '時柱的下一組為虛歲 1',
+    });
+    expect(CODE_LABELS['BaziRuleSettings.zodiac_year_boundary']).toEqual({ lichun: '立春' });
+    expect(CODE_LABELS['BaziRuleSettings.seasonal_earth_months']).toEqual({
+      whole_month: '整月土旺',
+    });
+    expect(CODE_LABELS['BaziRuleSettings.month_commander_method']).toEqual({
+      xu_lewu_elapsed: '徐樂吾日數表、實際經過時間、滿 30 日後仍是最後一干',
     });
   });
 
@@ -496,7 +554,7 @@ describe('錯誤碼（FR-066、US4 #7）', () => {
 });
 
 describe('受影響欄位 pointer（data-model §2.26.2）', () => {
-  it('41 項 pointer 依固定次序', () => {
+  it('46 項 pointer 依固定次序', () => {
     expect(AFFECTED_FIELD_POINTERS).toEqual(POINTERS_2_26_2);
   });
 
@@ -509,6 +567,14 @@ describe('受影響欄位 pointer（data-model §2.26.2）', () => {
     expect(pointerLabel('/auxiliary_pillars/tai_yuan')).toBe('胎元');
     expect(pointerLabel('/auxiliary_pillars/tai_xi')).toBe('胎息');
     expect(pointerLabel('/auxiliary_pillars/palaces')).toBe('命宮與身宮');
+  });
+
+  it('第十八輪的五項寫出項目名稱（FR-005；T272）', () => {
+    expect(
+      ['/zodiac_branch', '/sun_signs', '/seasonal_states', '/month_commander', '/xiaoyun'].map(
+        pointerLabel,
+      ),
+    ).toEqual(['生肖', '星座', '五行在出生月份的狀態', '司令', '小運']);
   });
 
   it('子欄位 pointer 的標籤不寫成整柱干支改變', () => {

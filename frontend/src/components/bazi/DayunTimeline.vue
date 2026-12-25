@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 大運時間軸（tasks T132、T149、T220；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068；US3、
+ * 大運時間軸（tasks T132、T149、T220、T276；FR-039、FR-058、FR-060、FR-062、FR-067、FR-068；US3、
  * US4 #1、#2、US5 #1、US9 #6）。
  * 顯示方向、起運標籤（精確實歲＋虛歲）、童限列與 10 步的交運日期。選擇一步、「童限」或「全部」
  * 只限定流年清單與四柱表的大運欄，由外層決定；不送出請求，不改這個區塊的內容。
+ * 選擇之下、大運總表之上的插槽放這一步的十年與流年明細（contracts/ui-content.md §4）。
  * 出生時間只知範圍時，起運與交運列出最早與最晚；大運方向無法判定時整個區塊只寫原因。
  */
 import { computed } from 'vue';
@@ -41,6 +42,12 @@ const props = withDefaults(defineProps<DayunTimelineProps>(), {
   luck: 'all',
 });
 const emit = defineEmits<{ choose: [luck: LuckChoice] }>();
+defineSlots<{
+  /** 選擇之下：這一步的十年。 */
+  years?(): unknown;
+  /** 十年之下：流年明細。 */
+  default?(): unknown;
+}>();
 const scope = useChartScope();
 
 interface LuckOption {
@@ -74,84 +81,93 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 
 <template>
   <section class="panel dayun" :aria-labelledby="scope.labelledBy('dayun-title')">
-    <div class="panel-head">
-      <h2 :id="scope.id('dayun-title')">大運</h2>
-      <span v-if="dayun">{{ DAYUN_DIRECTION_LABELS[dayun.direction] }}</span>
+    <!-- 三段各占一列，候選命盤並列時流年才會同高（CandidateCharts）。 -->
+    <div>
+      <div class="panel-head">
+        <h2 :id="scope.id('dayun-title')">大運</h2>
+        <span v-if="dayun">{{ DAYUN_DIRECTION_LABELS[dayun.direction] }}</span>
+      </div>
+
+      <template v-if="dayun">
+        <dl
+          class="facts dayun__facts"
+          :class="{ 'is-range': !isJiaoyunCertain }"
+          data-testid="dayun-qiyun"
+        >
+          <div>
+            <dt>方向</dt>
+            <dd>
+              {{ DAYUN_DIRECTION_LABELS[dayun.direction] }}（年干{{
+                stemName(dayun.direction_basis.year_stem)
+              }}屬{{ YIN_YANG_LABELS[dayun.direction_basis.year_stem_yin_yang] }}、{{
+                GENDER_LABELS[dayun.direction_basis.gender]
+              }}）
+            </dd>
+          </div>
+          <div>
+            <dt>起運</dt>
+            <dd>
+              <RangeText :bounds="bounds(dayun.qiyun.age_label, ymd)" />
+              <span class="dayun__suffix">起運</span>
+            </dd>
+          </div>
+          <div>
+            <dt>首步交運</dt>
+            <dd><RangeText :bounds="bounds(dayun.qiyun.first_jiaoyun, localDateTime)" /></dd>
+          </div>
+          <div>
+            <dt>虛歲</dt>
+            <dd>
+              虛歲 <RangeText :bounds="bounds(dayun.qiyun.virtual_age, String)" /> {{ ' '
+              }}<small>（{{ AGE_NOTE_LABELS[dayun.qiyun.virtual_age.note_code] }}）</small>
+            </dd>
+          </div>
+          <div v-if="dayun.qiyun.shorthand_label">
+            <dt>整歲簡法</dt>
+            <dd>
+              <RangeText :bounds="bounds(dayun.qiyun.shorthand_label.years, String)" /> 歲
+              <small>（{{ AGE_NOTE_LABELS[dayun.qiyun.shorthand_label.note_code] }}）</small>
+            </dd>
+          </div>
+          <div>
+            <dt>起運依據</dt>
+            <dd>
+              {{ SOLAR_TERM_LABELS[dayun.qiyun.jie_code] }}・{{
+                QIYUN_CONVERSION_LABELS[dayun.qiyun.conversion]
+              }}
+            </dd>
+          </div>
+        </dl>
+        <p
+          v-if="!isJiaoyunCertain"
+          class="dayun__range-note wrap-by-clause"
+          data-testid="dayun-range-note"
+        >
+          出生時間只知範圍，起運與交運只列最早與最晚；實際時刻落在兩者之間。
+        </p>
+
+        <div class="dayun__choice-box">
+          <fieldset class="dayun__choice">
+            <legend>選擇大運</legend>
+            <label v-for="option in luckOptions" :key="option.value">
+              <input
+                type="radio"
+                :name="scope.id('dayun-choice')"
+                :value="String(option.value)"
+                :checked="option.value === luck"
+                @change="emit('choose', option.value)"
+              />
+              <b>{{ option.name }}</b>
+              <small v-if="option.from">{{ option.from }}</small>
+            </label>
+          </fieldset>
+        </div>
+      </template>
+      <Undetermined v-else :fields="undeterminedFields" path="/dayun" subject="大運" block />
+      <slot name="years" />
     </div>
-
-    <template v-if="dayun">
-      <dl
-        class="facts dayun__facts"
-        :class="{ 'is-range': !isJiaoyunCertain }"
-        data-testid="dayun-qiyun"
-      >
-        <div>
-          <dt>方向</dt>
-          <dd>
-            {{ DAYUN_DIRECTION_LABELS[dayun.direction] }}（年干{{
-              stemName(dayun.direction_basis.year_stem)
-            }}屬{{ YIN_YANG_LABELS[dayun.direction_basis.year_stem_yin_yang] }}、{{
-              GENDER_LABELS[dayun.direction_basis.gender]
-            }}）
-          </dd>
-        </div>
-        <div>
-          <dt>起運</dt>
-          <dd>
-            <RangeText :bounds="bounds(dayun.qiyun.age_label, ymd)" />
-            <span class="dayun__suffix">起運</span>
-          </dd>
-        </div>
-        <div>
-          <dt>首步交運</dt>
-          <dd><RangeText :bounds="bounds(dayun.qiyun.first_jiaoyun, localDateTime)" /></dd>
-        </div>
-        <div>
-          <dt>虛歲</dt>
-          <dd>
-            虛歲 <RangeText :bounds="bounds(dayun.qiyun.virtual_age, String)" /> {{ ' '
-            }}<small>（{{ AGE_NOTE_LABELS[dayun.qiyun.virtual_age.note_code] }}）</small>
-          </dd>
-        </div>
-        <div v-if="dayun.qiyun.shorthand_label">
-          <dt>整歲簡法</dt>
-          <dd>
-            <RangeText :bounds="bounds(dayun.qiyun.shorthand_label.years, String)" /> 歲
-            <small>（{{ AGE_NOTE_LABELS[dayun.qiyun.shorthand_label.note_code] }}）</small>
-          </dd>
-        </div>
-        <div>
-          <dt>起運依據</dt>
-          <dd>
-            {{ SOLAR_TERM_LABELS[dayun.qiyun.jie_code] }}・{{
-              QIYUN_CONVERSION_LABELS[dayun.qiyun.conversion]
-            }}
-          </dd>
-        </div>
-      </dl>
-      <p
-        v-if="!isJiaoyunCertain"
-        class="dayun__range-note wrap-by-clause"
-        data-testid="dayun-range-note"
-      >
-        出生時間只知範圍，起運與交運只列最早與最晚；實際時刻落在兩者之間。
-      </p>
-
-      <fieldset class="dayun__choice">
-        <legend>選擇大運</legend>
-        <label v-for="option in luckOptions" :key="option.value">
-          <input
-            type="radio"
-            :name="scope.id('dayun-choice')"
-            :value="String(option.value)"
-            :checked="option.value === luck"
-            @change="emit('choose', option.value)"
-          />
-          <b>{{ option.name }}</b>
-          <small v-if="option.from">{{ option.from }}</small>
-        </label>
-      </fieldset>
-
+    <slot />
+    <div v-if="dayun">
       <div
         class="table-scroll dayun__scroll"
         tabindex="0"
@@ -259,8 +275,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
         實歲終界不含；第 {{ dayun.steps.length }} 步結束於
         <RangeText :bounds="bounds(dayun.end_boundary, localDateTime)" />。
       </p>
-    </template>
-    <Undetermined v-else :fields="undeterminedFields" path="/dayun" subject="大運" block />
+    </div>
   </section>
 </template>
 
@@ -290,7 +305,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
   color: var(--muted);
 }
 
-.dayun {
+.dayun__choice-box {
   container: dayun / inline-size;
 }
 
@@ -362,6 +377,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 }
 
 .dayun__scroll {
+  margin-top: 24px;
   container-type: inline-size;
 }
 

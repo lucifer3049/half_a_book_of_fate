@@ -55,6 +55,16 @@ export const CASE_18_1: BirthInput = {
   gender: 'male',
 };
 
+/** 只知時辰的 1988-04-25 卯時、台中市、男（spec US10 #1、#5；quickstart §5.7）。 */
+export const CASE_US10: BirthInput = {
+  year: '1988',
+  month: '4',
+  day: '25',
+  shichen: 'mao',
+  place: '台中市',
+  gender: 'male',
+};
+
 export const CASE_LATE_ZI: BirthInput = {
   year: '2024',
   month: '2',
@@ -259,8 +269,9 @@ export async function readPillars(scope: Page | Locator): Promise<string[]> {
   return stems.map((stem, i) => `${stem.trim()}${(branches[i] ?? '').trim()}`);
 }
 
-/** 大運表各步（不含童限列）的干支。 */
+/** 大運表各步（不含童限列）的干支；大運與流年沒有展開時先點開。 */
 export async function readDayunSteps(scope: Page | Locator): Promise<string[]> {
+  await openFolds(scope, 'luck');
   const heads = scope.locator('table.dayun__table tbody tr[data-step] th');
   return (await heads.allInnerTexts()).map((text) => text.trim());
 }
@@ -301,11 +312,44 @@ export async function openExpertSettings(page: Page): Promise<void> {
   await expect(page.getByTestId('expert-settings')).toHaveAttribute('open');
 }
 
-/** 展開頁面上所有收合區（對照選項、流派細項、進階資料與說明），檢查收起來的內容。 */
+/** 命盤可展開的區塊（ui-content §1 第 5～13 列）。 */
+export type FoldName =
+  | 'luck'
+  | 'elements'
+  | 'commander'
+  | 'ten-gods'
+  | 'relations'
+  | 'geju'
+  | 'auxiliary'
+  | 'basics'
+  | 'advanced';
+
+export function foldOf(scope: Page | Locator, name: FoldName): Locator {
+  return scope.locator(`details[data-section="${name}"]`);
+}
+
+/** 點開命盤的區塊；已經展開的不動。 */
+export async function openFolds(scope: Page | Locator, ...names: FoldName[]): Promise<void> {
+  for (const name of names) {
+    const fold = foldOf(scope, name);
+    if ((await fold.getAttribute('open')) === null) await fold.locator('> summary').click();
+    await expect(fold).toHaveAttribute('open');
+  }
+}
+
+/** 四柱表的「展開長生、納音、神煞等細項」。 */
+export function pillarDetailsButton(scope: Page | Locator): Locator {
+  return scope.locator('section.pillars-panel button[aria-expanded]');
+}
+
+/** 展開頁面上所有收合區（對照選項、流派細項、命盤各區塊、四柱表細項與說明），檢查收起來的內容。 */
 export async function expandAll(page: Page): Promise<void> {
   await page.locator('details').evaluateAll((all) => {
     for (const details of all) (details as HTMLDetailsElement).open = true;
   });
+  for (const button of await pillarDetailsButton(page).all()) {
+    if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+  }
 }
 
 /** 邊界旗標的受影響欄位，收在各旗標的「哪些內容可能不同」（T221a）。 */
@@ -313,8 +357,9 @@ export function affectedFields(page: Page): Locator {
   return page.locator('[data-flag] details [data-testid="affected-field"]');
 }
 
-/** 選「全部」後流年清單列出整個範圍，再選年份；兩者都只在本機切換。 */
+/** 選「全部」後流年清單列出整個範圍，再選年份；兩者都只在本機切換。沒有展開時先點開。 */
 export async function chooseYear(scope: Page | Locator, year: string): Promise<void> {
+  await openFolds(scope, 'luck');
   await scope.getByRole('radio', { name: '全部', exact: true }).check();
   await scope.getByLabel('選擇流年').selectOption(year);
 }

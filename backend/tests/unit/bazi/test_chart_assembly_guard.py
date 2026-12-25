@@ -296,6 +296,7 @@ def test_undetermined_year_pillar_leaves_no_timeline(
         ("HOUR_PILLAR_UNDETERMINED", "HOUR_UNKNOWN"): {
             "/pillars/hour",
             "/auxiliary_pillars/palaces",
+            "/xiaoyun",
         },
         ("DIRECTION_UNDETERMINED", DST_DATE): {"/dayun", "/liunian"},
     }

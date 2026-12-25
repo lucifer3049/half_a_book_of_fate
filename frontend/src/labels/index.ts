@@ -8,7 +8,10 @@ import {
   ELEMENT_NAMES,
   GEJU_NAME_LABELS,
   OTHER_AFFECTED_FIELD_LABEL,
+  STEM_ELEMENTS,
   STEM_NAMES,
+  SUN_SIGN_NAMES,
+  ZODIAC_NAMES,
   type AffectedFieldPointer,
 } from './codes';
 
@@ -38,6 +41,22 @@ export function elementName(element: number): string {
 /** 干支名稱：只把後端給的天干與地支代碼並列，不由甲子序號推算。 */
 export function ganzhiName(ganzhi: { readonly stem: number; readonly branch: number }): string {
   return stemName(ganzhi.stem) + branchName(ganzhi.branch);
+}
+
+/** 生肖名稱（契約：子＝鼠＝0）。 */
+export function zodiacName(branch: number): string {
+  return ZODIAC_NAMES[branch] ?? UNKNOWN_CODE;
+}
+
+/** 星座名稱（契約：牡羊＝0）。 */
+export function sunSignName(sign: number): string {
+  return SUN_SIGN_NAMES[sign] ?? UNKNOWN_CODE;
+}
+
+/** 司令的天干與五行，例如「戊土」；兩干同司時寫「戊己土」。 */
+export function commanderName(stems: readonly number[]): string {
+  const element = STEM_ELEMENTS[stems[0] ?? -1];
+  return stems.map(stemName).join('') + (element === undefined ? '' : elementName(element));
 }
 
 /** 格局名稱，有兩個以上時並列，例如「正官格、七殺格」。 */

@@ -1,25 +1,38 @@
 <script setup lang="ts">
 /**
- * 一張命盤的全部區塊（tasks T133、T149、T163、T219；FR-058、FR-060、FR-061、FR-074；
- * contracts/ui-simplified-page.md §3）。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
- * 會改變命盤的旗標與限制說明直接顯示，其餘放進階資料。
+ * 一張命盤的全部區塊（tasks T133、T149、T163、T219、T276；FR-058、FR-060、FR-061、FR-074；
+ * contracts/ui-content.md §1）。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
+ * 一開始只見摘要卡、四柱與各區塊的標題，其餘內容各自收合。會改變命盤的旗標與限制說明直接顯示，
+ * 其餘放進階資料。
  */
-import { computed } from 'vue';
+import { computed, nextTick } from 'vue';
 import type { components } from '../../api/schema.gen';
+import { DATA_QUALITY_GRADE_NAMES, LABEL_CODE_LABELS } from '../../labels';
 import { useViewPrefsStore } from '../../stores/viewPrefs';
 import AdvancedData from './AdvancedData.vue';
 import AuxiliaryPillars from './AuxiliaryPillars.vue';
 import BoundaryNotices from './BoundaryNotices.vue';
+import ChartDigest from './ChartDigest.vue';
+import ChartFold from './ChartFold.vue';
 import DayunTimeline from './DayunTimeline.vue';
 import FiveElementDistribution from './FiveElementDistribution.vue';
 import GejuPanel from './GejuPanel.vue';
 import LiunianViewer from './LiunianViewer.vue';
+import LuckYears from './LuckYears.vue';
+import MonthCommander from './MonthCommander.vue';
 import PartialNotice from './PartialNotice.vue';
 import PillarsTable from './PillarsTable.vue';
 import RelationsList from './RelationsList.vue';
 import TenGodCounts from './TenGodCounts.vue';
 import TrueSolarComparison from './TrueSolarComparison.vue';
-import { candidateScope, provideChartScope, type TransitionCondition } from './chartScope';
+import Undetermined from './Undetermined.vue';
+import {
+  candidateScope,
+  provideChartScope,
+  useChartScope,
+  type TransitionCondition,
+} from './chartScope';
+import { undeterminedNotes } from './foldNotes';
 import { placeLimitations } from './limitationPlacement';
 import { useLuckSelection } from './luckSelection';
 import { changedPillars, trueSolarFields } from './trueSolarTime';
@@ -42,19 +55,35 @@ const props = withDefaults(defineProps<ChartSectionsProps>(), {
   condition: null,
 });
 defineSlots<{
-  /** 基本資料，在四柱之前。 */
+  /** 基本資料。 */
   basics(): unknown;
   /** 進階資料的最後。 */
   advanced?(): unknown;
 }>();
 
-if (props.condition) provideChartScope(candidateScope(props.condition));
+const scope = props.condition ? candidateScope(props.condition) : useChartScope();
+provideChartScope(scope);
 
 const prefs = useViewPrefsStore();
-const { luck, selectableYears, columns, choose } = useLuckSelection(
-  () => props.chart,
-  props.condition ?? 'single',
-);
+const { key } = scope;
+const { luck, selectableYears, columns, choose } = useLuckSelection(() => props.chart, key);
+
+const isAllOpen = computed(() => prefs.isAllOpen(key));
+const toggleAllText = computed(() => (isAllOpen.value ? '全部收起' : '全部展開'));
+
+/** 上方的四柱表細項也會開合，按鈕跟著移動；移出畫面時捲回來。 */
+async function toggleAll(event: MouseEvent): Promise<void> {
+  const button = event.currentTarget as HTMLElement;
+  prefs.setAllOpen(key, !isAllOpen.value);
+  await nextTick();
+  // jsdom 沒有 scrollIntoView。
+  button.scrollIntoView?.({ block: 'nearest' });
+}
+
+const showPillarDetails = computed({
+  get: () => prefs.isOpen(key, 'pillar-details'),
+  set: (open) => prefs.setOpen(key, 'pillar-details', open),
+});
 
 const partial = computed(() => ({
   partialBasis: props.chart.partial_basis,
@@ -109,43 +138,112 @@ const notices = computed(() => {
     :setting="calendar.settings_applied.true_solar_time"
   />
   <BoundaryNotices v-bind="notices.visible" :title="condition ? '邊界說明' : '邊界與限制說明'" />
-  <slot name="basics" />
+  <ChartDigest :chart="chart" />
   <PillarsTable
     v-bind="partial"
     v-model:show-luck-columns="prefs.showLuckColumns"
+    v-model:show-details="showPillarDetails"
     :pillars="chart.pillars"
     :void-result="chart.void"
     :day-master="chart.day_master"
     :shensha="chart.shensha"
     :luck-columns="columns"
   />
-  <AuxiliaryPillars
-    :auxiliary="chart.auxiliary_pillars"
-    :undetermined-fields="chart.undetermined_fields"
-  />
-  <DayunTimeline
-    :undetermined-fields="chart.undetermined_fields"
-    :dayun="chart.dayun"
-    :luck="luck"
-    @choose="choose"
-  />
-  <LiunianViewer
-    v-bind="partial"
-    :liunian="chart.liunian"
-    :dayun-steps="chart.dayun?.steps ?? []"
-    :selectable-years="selectableYears"
-  />
-  <FiveElementDistribution
-    :partial-basis="chart.partial_basis"
-    :distribution="chart.five_element_distribution"
-  />
-  <TenGodCounts v-bind="partial" :ten-god-counts="chart.ten_god_counts" />
-  <RelationsList
-    :partial-basis="chart.partial_basis"
-    :relations="chart.relations"
-    :fuyin-marks="chart.fuyin_marks"
-  />
-  <GejuPanel v-bind="partial" :geju="chart.geju" />
+  <div class="fold-bar" data-testid="chart-more">
+    <h2 class="sec-title">想看更多</h2>
+    <button
+      type="button"
+      class="text-button"
+      :aria-label="scope.label(toggleAllText)"
+      @click="toggleAll"
+    >
+      {{ toggleAllText }}
+    </button>
+  </div>
+  <ChartFold section="luck" title="大運與流年" :notes="undeterminedNotes(chart, 'luck')">
+    <DayunTimeline
+      :undetermined-fields="chart.undetermined_fields"
+      :dayun="chart.dayun"
+      :luck="luck"
+      @choose="choose"
+    >
+      <template #years>
+        <LuckYears
+          v-if="chart.dayun && chart.liunian"
+          :luck="luck"
+          :dayun="chart.dayun"
+          :liunian="chart.liunian"
+          :xiaoyun="chart.xiaoyun"
+          :undetermined-fields="chart.undetermined_fields"
+          :selectable-years="selectableYears"
+        />
+        <p v-else-if="!chart.xiaoyun" class="foot">
+          <Undetermined :fields="chart.undetermined_fields" path="/xiaoyun" subject="小運" />
+        </p>
+      </template>
+      <LiunianViewer
+        v-bind="partial"
+        :liunian="chart.liunian"
+        :dayun-steps="chart.dayun?.steps ?? []"
+        :selectable-years="selectableYears"
+      />
+    </DayunTimeline>
+  </ChartFold>
+  <ChartFold section="elements" title="五行" :notes="undeterminedNotes(chart, 'elements')">
+    <FiveElementDistribution
+      v-bind="partial"
+      :distribution="chart.five_element_distribution"
+      :seasonal-states="chart.seasonal_states"
+      :month-branch="chart.pillars.month?.ganzhi.branch"
+    />
+  </ChartFold>
+  <ChartFold section="commander" title="司令" :notes="undeterminedNotes(chart, 'commander')">
+    <MonthCommander
+      :commander="chart.month_commander"
+      :undetermined-fields="chart.undetermined_fields"
+    />
+  </ChartFold>
+  <ChartFold section="ten-gods" title="十神計數" :notes="undeterminedNotes(chart, 'ten-gods')">
+    <TenGodCounts v-bind="partial" :ten-god-counts="chart.ten_god_counts" />
+  </ChartFold>
+  <ChartFold
+    section="relations"
+    title="干支關係與伏吟"
+    :notes="undeterminedNotes(chart, 'relations')"
+  >
+    <RelationsList
+      :partial-basis="chart.partial_basis"
+      :relations="chart.relations"
+      :fuyin-marks="chart.fuyin_marks"
+    />
+  </ChartFold>
+  <ChartFold
+    section="geju"
+    title="格局名稱與候選"
+    :notes="[LABEL_CODE_LABELS.CANDIDATE_NOT_CONCLUSION, ...undeterminedNotes(chart, 'geju')]"
+  >
+    <GejuPanel v-bind="partial" :geju="chart.geju" />
+  </ChartFold>
+  <ChartFold
+    section="auxiliary"
+    title="胎元、胎息、命宮、身宮"
+    :notes="undeterminedNotes(chart, 'auxiliary')"
+  >
+    <AuxiliaryPillars
+      :auxiliary="chart.auxiliary_pillars"
+      :undetermined-fields="chart.undetermined_fields"
+    />
+  </ChartFold>
+  <ChartFold
+    section="basics"
+    title="基本資料"
+    :notes="[
+      DATA_QUALITY_GRADE_NAMES[chart.data_quality_grade],
+      ...undeterminedNotes(chart, 'basics'),
+    ]"
+  >
+    <slot name="basics" />
+  </ChartFold>
   <AdvancedData v-bind="notices.advanced" :chart="chart">
     <slot name="advanced" />
   </AdvancedData>

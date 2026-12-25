@@ -28,8 +28,10 @@ import {
   chooseOption,
   openComparisonOptions,
   openExpertSettings,
+  openFolds,
   openBaziPage,
   partialNotice,
+  pillarDetailsButton,
   previousSettingsNote,
   readDayunSteps,
   readPillars,
@@ -119,6 +121,7 @@ test.describe('八字命盤頁流程（T120）', () => {
     expect(await readPillars(page)).toEqual(['庚午', '辛巳', '庚辰', '辛巳']);
     const view = chartView(page);
     const pillars = view.locator('section.pillars-panel');
+    await pillarDetailsButton(view).click();
     for (const header of ['十神', '天干', '地支', '藏干', '長生', '納音', '空亡']) {
       await expect(pillars.getByRole('rowheader', { name: header, exact: true })).toBeVisible();
     }
@@ -142,7 +145,7 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(relations.locator('[data-relations-fuyin]')).toContainText('時柱');
     await expect(view.locator('#version-title')).toHaveText('版本摘要');
     await expect(view.locator('#version-title')).not.toBeVisible();
-    await page.getByTestId('advanced-data').locator('> summary').click();
+    await openFolds(view, 'advanced');
     const shensha = view.locator('section[aria-labelledby="shensha-title"]');
     // US2 #1：成立的神煞恰為 8 項（同一項落在兩柱時逐柱列出）。
     expect(await distinctShenshaNames(shensha)).toEqual(CORE_SHENSHA);
@@ -507,9 +510,12 @@ test.describe('資料不完整的命盤（T147）', () => {
     await expect(candidates.locator('input[type="radio"]:not([name$="dayun-choice"])')).toHaveCount(
       0,
     );
-    await expect(candidates.locator('[role="tab"], [aria-selected], [aria-expanded]')).toHaveCount(
-      0,
-    );
+    // 四柱表的細項按鈕展開的是同一張命盤的列，不是用來選命盤（ui-content §3）。
+    await expect(
+      candidates.locator(
+        '[role="tab"], [aria-selected], [aria-expanded]:not(section.pillars-panel button)',
+      ),
+    ).toHaveCount(0);
     await expect(page.locator('details [data-testid="candidate-chart"]')).toHaveCount(0);
     for (const word of ['建議', '較可能', '推薦']) {
       await expect(candidates).not.toContainText(word);
@@ -525,6 +531,7 @@ test.describe('資料不完整的命盤（T147）', () => {
     const before = candidateChart(page, 'before_transition');
     const after = candidateChart(page, 'after_transition');
 
+    await openFolds(before, 'luck');
     await before.getByRole('radio', { name: '全部', exact: true }).check();
     await chooseYear(after, '2033');
     for (const expected of CANDIDATES) {
@@ -609,11 +616,13 @@ async function monthHiddenStems(page: Page): Promise<string> {
 
 /** 五行分佈的分數，依木、火、土、金、水。 */
 async function elementScores(page: Page): Promise<string[]> {
+  await openFolds(page, 'elements');
   const scores = await sectionOf(page, 'five-elements-title').locator('ul.bars b').allInnerTexts();
   return scores.map((text) => text.replace(/（.*$/s, '').trim());
 }
 
 async function weightedCount(page: Page, tenGod: string): Promise<string> {
+  await openFolds(page, 'ten-gods');
   const row = sectionOf(page, 'ten-god-counts-title')
     .locator('tbody tr')
     .filter({ has: page.getByRole('rowheader', { name: tenGod, exact: true }) });
@@ -703,7 +712,7 @@ test.describe('流派設定（T161）', () => {
     const note = page.getByTestId('year-boundary');
     const lichun = note.locator('[data-boundary="lichun"]');
     const lunarNewYear = note.locator('[data-boundary="lunar_new_year"]');
-    const dayun = sectionOf(page, 'dayun-title').locator('.panel-head');
+    const dayun = sectionOf(page, 'dayun-title').locator('.panel-head:has(#dayun-title)');
 
     expect((await readPillars(page)).slice(0, 2)).toEqual(['甲辰', '丁丑']);
     await expect(dayun).toContainText('順行');

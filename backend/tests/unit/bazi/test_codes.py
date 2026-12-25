@@ -44,6 +44,7 @@ from hbof.bazi.domain.codes import (
     HuaqiLabel,
     LabelCode,
     MainStatus,
+    MonthCommanderMethod,
     NayinCode,
     NoticeCode,
     PairingGrade,
@@ -57,6 +58,8 @@ from hbof.bazi.domain.codes import (
     ResultKind,
     RootStrength,
     SanheShenshaBasis,
+    SeasonalEarthMonths,
+    SeasonalState,
     SegmentCondition,
     SegmentStatus,
     ShenshaBasis,
@@ -83,6 +86,7 @@ from hbof.bazi.domain.codes import (
     YinbiCondition,
     YinbiRootSource,
     YinYang,
+    ZodiacYearBoundary,
 )
 from hbof.bazi.domain.errors import BaziErrorCode
 
@@ -141,6 +145,7 @@ SCHEMA_ENUMS: tuple[tuple[type[StrEnum], str], ...] = (
     (EventTargetKind, "EventTargetKind"),
     (UndeterminedReason, "UndeterminedReason"),
     (AuxiliaryPillarRule, "AuxiliaryPillarRule"),
+    (SeasonalState, "SeasonalState"),
     (PartialBasis, "PartialBasis"),
     (NoticeCode, "NoticeCode"),
     (LabelCode, "LabelCode"),
@@ -169,6 +174,9 @@ SETTING_ENUMS: tuple[tuple[type[StrEnum], str], ...] = (
     (FuyinScope, "fuyin_scope"),
     (PalaceMonthChange, "palace_month_change"),
     (TaiYuanMethod, "tai_yuan_method"),
+    (ZodiacYearBoundary, "zodiac_year_boundary"),
+    (SeasonalEarthMonths, "seasonal_earth_months"),
+    (MonthCommanderMethod, "month_commander_method"),
 )
 
 
