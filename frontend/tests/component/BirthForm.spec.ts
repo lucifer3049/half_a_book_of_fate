@@ -10,7 +10,10 @@
  * Minguo n is Gregorian n + 1911, so 1, 85 and 189 are 1912, 1996 and 2100.
  *
  * T235 (FR-056, FR-057, FR-076; US9 #4, #8; contracts/ui-easy-input.md §1-§5): one text field for the
- * date, AM/PM and one text field for the time, no timezone field. Texts are copied from the contract.
+ * date, no timezone field. Texts are copied from the contract.
+ *
+ * T248 (FR-076; US9 #8; ui-easy-input §3): one shichen menu, with an optional exact time among the
+ * comparison options. Every choice is in birthTime.spec.ts.
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -19,6 +22,7 @@ import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
 import {
   chooseOption,
+  chooseTime,
   fillBirth,
   isChecked,
   isOpen,
@@ -243,18 +247,16 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(payload.gender).toBe('female');
   });
 
-  it('replaces the time input and shows explanation when the time is completely unknown (US4 #5)', async () => {
+  it('shows explanation when the time is completely unknown (US4 #5)', async () => {
     const wrapper = mount(BirthForm);
 
-    await must(wrapper, '#birth-time-unsure').setValue(true);
-    expect(wrapper.find('#birth-time').exists()).toBe(false);
-    const shichenSelect = must(wrapper, '#birth-shichen');
-    await shichenSelect.setValue('unknown');
+    await fillBirth(wrapper);
+    const hourSelect = must(wrapper, '#birth-hour');
+    await hourSelect.setValue('unknown');
 
-    const describedText = getDescribedByText(wrapper, shichenSelect.element);
+    const describedText = getDescribedByText(wrapper, hourSelect.element);
     expect(describedText).toContain('無法判定');
 
-    await fillBirth(wrapper);
     await wrapper.find('form').trigger('submit');
 
     const emitted = wrapper.emitted('submit');
@@ -266,16 +268,15 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
   it('requires a shichen choice and emits early and late Zi with their zi_part (US4 #5)', async () => {
     const wrapper = mount(BirthForm);
 
-    await must(wrapper, '#birth-time-unsure').setValue(true);
-    const shichenSelect = must(wrapper, '#birth-shichen');
+    const shichenSelect = must(wrapper, '#birth-hour');
     expect(shichenSelect.exists()).toBe(true);
-    await fillBirth(wrapper);
+    await fillBirth(wrapper, { time: null });
 
     // Nothing is chosen for the user
     await wrapper.find('form').trigger('submit');
     expect(wrapper.emitted('submit')).toBeUndefined();
     expect(shichenSelect.attributes('aria-invalid')).toBe('true');
-    expect(getDescribedByText(wrapper, shichenSelect.element)).toContain('請選擇出生時辰');
+    expect(getDescribedByText(wrapper, shichenSelect.element)).toContain('請選擇出生時間');
 
     await shichenSelect.setValue('wu');
     await wrapper.find('form').trigger('submit');
@@ -372,7 +373,7 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     const wrapper = mount(BirthForm);
 
     // Non-existent Gregorian date 2024-02-30 must still pass through to backend
-    await fillBirth(wrapper, { date: '20240230', half: 'pm', time: '1200' });
+    await fillBirth(wrapper, { date: '20240230', time: '1200' });
     await wrapper.find('form').trigger('submit');
     expect(wrapper.emitted('submit')).toHaveLength(1);
     expect((wrapper.emitted('submit')![0]![0] as BaziChartRequest).gregorian_date).toEqual({
@@ -413,8 +414,10 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     // Programmatic labels exist for key controls
     must(wrapper, '#birth-date');
     expect(getControlByLabelText(wrapper, /生日/).id).toBe('birth-date');
-    expect(getControlByLabelText(wrapper, /出生時間/).id).toBe('birth-time');
+    expect(getControlByLabelText(wrapper, /出生時間/).id).toBe('birth-hour');
+    expect(getControlByLabelText(wrapper, /幾點幾分/).id).toBe('birth-time');
     expect(getControlByLabelText(wrapper, /出生地/).id).toBe('birth-place');
+    await chooseTime(wrapper, '1030');
     await chooseOption(wrapper, 'true_solar_time', 'on');
     expect(getControlByLabelText(wrapper, /經度/).id).toBe('birth-longitude');
     expect(getControlByLabelText(wrapper, /換成太陽時間/).getAttribute('name')).toBe(
@@ -439,14 +442,7 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
   });
 
   it('lets no control be remembered by the browser, whatever the form shows (FR-069)', async () => {
-    const wrapper = mount(BirthForm, {
-      props: {
-        ambiguousCandidates: [
-          { occurrence: 'first', utc_offset: '+09:00', is_dst: true },
-          { occurrence: 'second', utc_offset: '+08:00', is_dst: false },
-        ],
-      },
-    });
+    const wrapper = mount(BirthForm);
     const seen = new Set<string>();
     function expectAllOff(): void {
       for (const { element } of wrapper.findAll<HTMLInputElement | HTMLSelectElement>(
@@ -461,18 +457,19 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
       }
     }
 
+    await chooseTime(wrapper, '1030');
+    await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
     await chooseOption(wrapper, 'true_solar_time', 'on');
     expectAllOff();
     await wrapper.find('input[name="calendar"][value="lunar"]').setValue(true);
     // Changing the calendar withdraws the choice of a repeated time, so it was checked above.
-    await must(wrapper, '#birth-time-unsure').setValue(true);
     expectAllOff();
 
     // Every field that holds birth data was on the form in one of the two states.
     expect([...seen]).toEqual(
       expect.arrayContaining([
-        ...['calendar', 'birth-date', 'birth-leap-month', 'half'],
-        ...['birth-time-unsure', 'birth-time', 'birth-shichen', 'occurrence', 'birth-place'],
+        ...['calendar', 'birth-date', 'birth-leap-month'],
+        ...['birth-hour', 'birth-time', 'occurrence', 'birth-place'],
         ...['birth-longitude', 'true_solar_time', 'gender'],
       ]),
     );
@@ -537,30 +534,6 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
     expect(parts[4]).toContain('action');
     expect(parts[5]).toContain('pro-settings');
     expect(parts[6]).toContain('privacy');
-  });
-
-  it('offers 14 shichen choices in clock order', async () => {
-    const wrapper = mount(BirthForm);
-    await must(wrapper, '#birth-time-unsure').setValue(true);
-    const choices = wrapper
-      .findAll('#birth-shichen option')
-      .filter((option) => option.attributes('value') !== '');
-    expect(choices.map((option) => option.text())).toEqual([
-      '完全不知道',
-      '00:00–01:00（早子時）',
-      '01:00–03:00（丑時）',
-      '03:00–05:00（寅時）',
-      '05:00–07:00（卯時）',
-      '07:00–09:00（辰時）',
-      '09:00–11:00（巳時）',
-      '11:00–13:00（午時）',
-      '13:00–15:00（未時）',
-      '15:00–17:00（申時）',
-      '17:00–19:00（酉時）',
-      '19:00–21:00（戌時）',
-      '21:00–23:00（亥時）',
-      '23:00–24:00（晚子時）',
-    ]);
   });
 
   it.each([
@@ -658,8 +631,8 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
   describe('repeated local time', () => {
     const CHANGES: readonly [string, (wrapper: VueWrapper) => Promise<void>][] = [
       ['date', (wrapper) => must(wrapper, '#birth-date').setValue('19900516')],
-      ['time', (wrapper) => must(wrapper, '#birth-time').setValue('1031')],
-      ['half', (wrapper) => must(wrapper, 'input[name="half"][value="pm"]').setValue(true)],
+      ['shichen', (wrapper) => must(wrapper, '#birth-hour').setValue('hai')],
+      ['exact time', (wrapper) => chooseTime(wrapper, '1031')],
       ['place', (wrapper) => pickPlace(wrapper, '台中市')],
       ['timezone', (wrapper) => pickPlace(wrapper, '紐約（美國）')],
     ];
@@ -718,7 +691,7 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
       await wrapper.setProps({ ambiguousCandidates: REPEATED_TIME });
       await must(wrapper, 'input[name="occurrence"][value="first"]').setValue(true);
       for (const text of ['1990/5', '79/5/15']) await must(wrapper, '#birth-date').setValue(text);
-      for (const text of ['10', '10:30']) await must(wrapper, '#birth-time').setValue(text);
+      for (const time of ['1130', '1030']) await chooseTime(wrapper, time);
       expect(isChecked(wrapper, 'input[name="occurrence"][value="first"]')).toBe(true);
       await submitForm(wrapper);
       expect(payloads(wrapper)[1]).toMatchObject({
@@ -782,7 +755,6 @@ describe('simplified form (T208 / FR-056, FR-057, FR-073; US9 #1, #4, #5)', () =
 
 describe('reading results (T235 / FR-076; US9 #4, #8; ui-easy-input §2-§4)', () => {
   const DATE = '[data-testid="birth-date-read"]';
-  const TIME = '[data-testid="birth-time-read"]';
   const DATE_HINT = '年月日連著打就好，民國年也可以，例如 770425。';
 
   beforeEach(() => {
@@ -802,18 +774,12 @@ describe('reading results (T235 / FR-076; US9 #4, #8; ui-easy-input §2-§4)', (
     return must(wrapper, `[data-field-group="${group}"] .sr-only[role="status"]`).text();
   }
 
-  it('shows hints first, linked to the fields', () => {
+  it('shows the hint first, linked to the field', () => {
     const wrapper = mount(BirthForm);
     expect(must(wrapper, DATE).text()).toBe(DATE_HINT);
-    expect(must(wrapper, TIME).text()).toBe('直接打數字，630 就是 6:30；也可以打 1830。');
-    for (const [field, read] of [
-      ['#birth-date', DATE],
-      ['#birth-time', TIME],
-    ] as const) {
-      expect(must(wrapper, field).attributes('aria-describedby')?.split(' ')).toContain(
-        must(wrapper, read).attributes('id'),
-      );
-    }
+    expect(must(wrapper, '#birth-date').attributes('aria-describedby')?.split(' ')).toContain(
+      must(wrapper, DATE).attributes('id'),
+    );
     expect(must(wrapper, '#birth-date').attributes()).toMatchObject({
       type: 'text',
       inputmode: 'numeric',
@@ -826,7 +792,6 @@ describe('reading results (T235 / FR-076; US9 #4, #8; ui-easy-input §2-§4)', (
     await fillBirth(wrapper, { date: '19880425' });
     for (const [read, text] of [
       [DATE, '✓ 1988 年 4 月 25 日'],
-      [TIME, '✓ 上午 10:30'],
       ['[data-testid="place-summary"]', '✓ 台北市｜時差已自動處理'],
     ] as const) {
       expect(squash(must(wrapper, read).text())).toBe(squash(text));
@@ -873,41 +838,6 @@ describe('reading results (T235 / FR-076; US9 #4, #8; ui-easy-input §2-§4)', (
     }
     await pause(wrapper, 400);
     expect(announced(wrapper, 'birthday')).toBe('1988 年 4 月 25 日');
-
-    await must(wrapper, '#birth-time').setValue('1830');
-    expect(announced(wrapper, 'time')).toBe('');
-    await pause(wrapper, 1000);
-    expect(announced(wrapper, 'time')).toBe('晚上 6:30');
-  });
-
-  it('1830 selects PM by itself; 630 asks and is not submitted until answered (US9 #8)', async () => {
-    const wrapper = mount(BirthForm);
-    await fillBirth(wrapper, { half: null, time: '1830' });
-    expect(isChecked(wrapper, 'input[name="half"][value="pm"]')).toBe(true);
-    expect(must(wrapper, TIME).text()).toContain('晚上 6:30');
-
-    await must(wrapper, '#birth-time').setValue('630');
-    expect(isChecked(wrapper, 'input[name="half"][value="am"]')).toBe(false);
-    expect(isChecked(wrapper, 'input[name="half"][value="pm"]')).toBe(false);
-    expect(must(wrapper, TIME).text()).toBe('6:30，請選上午或下午。');
-    await submitForm(wrapper);
-    expect(payloads(wrapper)).toHaveLength(0);
-    expect(must(wrapper, '#birth-time').attributes('aria-invalid')).toBe('true');
-
-    await must(wrapper, 'input[name="half"][value="pm"]').setValue(true);
-    await submitForm(wrapper);
-    expect(payloads(wrapper)[0]?.time).toEqual({ precision: 'minute', hour: 18, minute: 30 });
-  });
-
-  it('PM first and then 0630 is 18:30; the other half of 1830 rewrites the text (US9 #8)', async () => {
-    const wrapper = mount(BirthForm);
-    await fillBirth(wrapper, { half: 'pm', time: '0630' });
-    expect(must(wrapper, TIME).text()).toContain('晚上 6:30');
-    await must(wrapper, '#birth-time').setValue('1830');
-    await must(wrapper, 'input[name="half"][value="am"]').setValue(true);
-    expect(valueOf(wrapper, '#birth-time')).toBe('6:30');
-    await submitForm(wrapper);
-    expect(payloads(wrapper)[0]?.time).toEqual({ precision: 'minute', hour: 6, minute: 30 });
   });
 
   it.each(['19881340', '1988/4', '民國1988年4月25日'])(

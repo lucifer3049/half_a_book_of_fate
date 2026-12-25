@@ -15,26 +15,23 @@ import DateFields from './DateFields.vue';
 import PlacePicker from './PlacePicker.vue';
 import TimeFields from './TimeFields.vue';
 import { birthDateStatus, readBirthDate } from './birthDate';
-import { EMPTY_CLOCK, clockStatus, isHalfMissing, parseShichen, readClock } from './birthTime';
+import { choiceOfHour, findChoice, readClock } from './birthTime';
 import { parseLongitude } from './longitude';
 import { useTypingPause } from './useTypingPause';
 
 export type BirthFormField =
-  | 'calendar'
-  | 'date'
-  | 'time'
-  | 'shichen'
-  | 'zi_part'
-  | 'occurrence'
-  | 'place'
-  | 'gender'
-  | OptionsField;
+  'calendar' | 'date' | 'shichen' | 'zi_part' | 'occurrence' | 'place' | 'gender' | OptionsField;
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 type AmbiguousTimeCandidate = components['schemas']['AmbiguousTimeCandidate'];
 
 /** 收在對照選項裡的欄位。 */
-const OPTIONS_FIELDS: readonly OptionsField[] = ['longitude', 'calendar_settings', 'bazi_settings'];
+const OPTIONS_FIELDS: readonly OptionsField[] = [
+  'time',
+  'longitude',
+  'calendar_settings',
+  'bazi_settings',
+];
 
 const props = withDefaults(
   defineProps<{
@@ -60,10 +57,9 @@ const dateText = ref('');
 const isLeapMonth = ref(false);
 const hasLeftDate = ref(false);
 
-const clock = ref(EMPTY_CLOCK);
-const isTimeUnsure = ref(false);
 const shichen = ref('');
-const hasLeftTime = ref(false);
+/** 選填的幾點幾分（`HH:MM`）；填了就以它為準。 */
+const clockText = ref('');
 
 const placeQuery = ref('');
 const place = ref<Place | null>(null);
@@ -90,14 +86,16 @@ const date = computed(() => {
   const reading = readBirthDate(dateText.value);
   return reading && { year: reading.year, month: reading.month, day: reading.day };
 });
-const time = computed(() =>
-  isTimeUnsure.value ? parseShichen(shichen.value) : readClock(clock.value),
+const clock = computed(() => readClock(clockText.value));
+const time = computed<BirthData['time'] | null>(() =>
+  clock.value
+    ? { precision: 'minute', ...clock.value }
+    : (findChoice(shichen.value)?.input ?? null),
 );
 const longitude = computed(() => parseLongitude(longitudeText.value));
 const isSolarChosen = computed(() => chart.formSettings.true_solar_time || chart.isSolarPending);
 
 const hasDatePaused = useTypingPause(() => [dateText.value, calendar.value, isLeapMonth.value]);
-const hasTimePaused = useTypingPause(() => clock.value);
 const dateReading = computed(() =>
   birthDateStatus(
     dateText.value,
@@ -105,7 +103,6 @@ const dateReading = computed(() =>
     { isLunar: calendar.value === 'lunar', isLeapMonth: isLeapMonth.value },
   ),
 );
-const timeReading = computed(() => clockStatus(clock.value, hasLeftTime.value));
 
 /** 以讀出來的值代表出生資料；只改寫法而值相同，不算改過（ui-easy-input §3）。 */
 const birthKey = computed(() =>
@@ -151,14 +148,16 @@ watch(dateText, () => {
   delete localErrors.date;
 });
 
-watch(clock, () => {
-  hasLeftTime.value = false;
-  delete localErrors.time;
+watch(clock, (value) => {
+  if (value) shichen.value = choiceOfHour(value.hour);
 });
 
-watch(isTimeUnsure, () => {
-  delete localErrors.time;
+watch(shichen, () => {
   delete localErrors.shichen;
+});
+
+watch(clockText, () => {
+  delete localErrors.time;
 });
 
 watch(placeQuery, () => {
@@ -191,11 +190,24 @@ function errorOf(field: BirthFormField): string | undefined {
 
 const genderError = computed(() => errorOf('gender'));
 const occurrenceError = computed(() => errorOf('occurrence'));
+const timeError = computed(
+  () =>
+    errorOf('shichen') ?? errorOf('zi_part') ?? (clock.value ? undefined : props.fieldErrors.time),
+);
 const optionsErrors = computed(() => ({
+  time: localErrors.time ?? (clock.value ? props.fieldErrors.time : undefined),
   longitude: errorOf('longitude'),
   calendar_settings: errorOf('calendar_settings'),
   bazi_settings: errorOf('bazi_settings'),
 }));
+
+/** 改選時辰就清掉幾點幾分，包括沒填完的部分。 */
+function chooseShichen(value: string): void {
+  shichen.value = value;
+  clockText.value = '';
+  comparisonOptions.value?.clearClock();
+  delete localErrors.time;
+}
 
 function setLongitude(value: number | null): void {
   longitudeText.value = value === null ? '' : String(value);
@@ -220,7 +232,7 @@ function onPlaceRestore(restored: Place): void {
 
 /** 錯誤在收起的對照選項裡時，展開並把焦點移到那一欄。 */
 function revealOptionsError(errors: Partial<Record<BirthFormField, string>>): void {
-  const field = OPTIONS_FIELDS.find((name) => errors[name]);
+  const field = OPTIONS_FIELDS.find((name) => errors[name] && optionsErrors.value[name]);
   if (field) void comparisonOptions.value?.reveal(field);
 }
 
@@ -228,10 +240,6 @@ function candidateLabel(candidate: AmbiguousTimeCandidate): string {
   const order = candidate.occurrence === 'first' ? '較早一次' : '較晚一次';
   const clock = candidate.is_dst ? '夏令時間' : '標準時間';
   return `${order}（UTC${candidate.utc_offset}，${clock}）`;
-}
-
-function timeError(): string {
-  return isHalfMissing(clock.value) ? '請選上午或下午。' : '請填寫完整的出生時間（時與分）。';
 }
 
 function placeError(): string {
@@ -243,7 +251,8 @@ function placeError(): string {
 function longitudeError(): string | null {
   if (longitude.value !== null) return null;
   if (longitudeText.value.trim() !== '') return '請輸入有效的數值經度。';
-  return isSolarChosen.value ? '請填經度。' : null;
+  // 沒有幾點幾分時，後端不換算太陽時間，用不到經度。
+  return isSolarChosen.value && clock.value ? '請填經度。' : null;
 }
 
 /** 離開經度欄時，讀不懂的內容不等送出就說明。 */
@@ -256,8 +265,11 @@ function showLongitudeError(): void {
 function findErrors(): Partial<Record<BirthFormField, string>> {
   const errors: Partial<Record<BirthFormField, string>> = {};
   if (!date.value) errors.date = '請填寫生日，例如 19880425 或 77/4/25。';
-  if (!time.value && isTimeUnsure.value) errors.shichen = '請選擇出生時辰。';
-  if (!time.value && !isTimeUnsure.value) errors.time = timeError();
+  if (comparisonOptions.value?.isClockIncomplete()) {
+    errors.time = '幾點幾分還沒填完，請把上午或下午、時、分都填好，或清空。';
+  } else if (!time.value) {
+    errors.shichen = '請選擇出生時間；不清楚就選「不知道」。';
+  }
   if (!place.value) errors.place = placeError();
   if (gender.value === '') errors.gender = '請選擇性別（必填，只用來決定大運順逆）。';
   const longitudeProblem = longitudeError();
@@ -267,7 +279,6 @@ function findErrors(): Partial<Record<BirthFormField, string>> {
 
 function onSubmit(): void {
   hasLeftDate.value = true;
-  hasLeftTime.value = true;
   placePicker.value?.settle();
 
   const errors = findErrors();
@@ -301,7 +312,7 @@ defineExpose({ longitude, isBirthDataChanged });
     aria-labelledby="birth-form-title"
     @submit.prevent="onSubmit"
   >
-    <!-- 表單層的 autocomplete 涵蓋每個欄位，單選與時間欄也不讓瀏覽器保存（FR-069）。 -->
+    <!-- 表單層的 autocomplete 涵蓋每個欄位，單選與選單也不讓瀏覽器保存（FR-069）。 -->
     <h2 id="birth-form-title">出生資料</h2>
 
     <DateFields
@@ -316,15 +327,10 @@ defineExpose({ longitude, isBirthDataChanged });
     />
 
     <TimeFields
-      v-model:clock="clock"
-      v-model:is-unsure="isTimeUnsure"
-      v-model:shichen="shichen"
-      :reading="timeReading"
-      :has-paused="hasTimePaused"
-      :time-error="errorOf('time')"
-      :shichen-error="errorOf('shichen') ?? errorOf('zi_part')"
+      :shichen="shichen"
+      :error="timeError"
       :disabled="props.submitting"
-      @leave="hasLeftTime = true"
+      @update:shichen="chooseShichen"
     >
       <fieldset
         v-if="shownCandidates.length > 0"
@@ -406,11 +412,13 @@ defineExpose({ longitude, isBirthDataChanged });
 
     <ComparisonOptions
       ref="options"
+      v-model:clock-text="clockText"
       v-model:longitude-text="longitudeText"
       :birth="birth"
       :facts="facts"
       :place="place"
       :errors="optionsErrors"
+      :submitting="props.submitting"
       @invalid-longitude="showLongitudeError"
     />
 

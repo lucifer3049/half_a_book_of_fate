@@ -31,6 +31,7 @@ import {
   openComparisonOptions,
   openExpertSettings,
   chooseOption,
+  chooseTime,
   optionRadio,
   previousSettingsNote,
   readDayunSteps,
@@ -81,7 +82,7 @@ test.describe('axe 掃描六種狀態（T121、T147）', () => {
   test('只展開對照選項、讀取結果與全部選項（T238；US9 #8、#9）', async ({ page }) => {
     await openBaziPage(page);
     await page.locator('#birth-date').fill('770425');
-    await page.locator('#birth-time').fill('630');
+    await chooseTime(page, '00:30');
     await page.locator('#birth-place').fill('大阪');
     await openComparisonOptions(page);
     await expect(page.getByTestId('expert-settings')).not.toHaveAttribute('open');
@@ -270,12 +271,11 @@ test('US4 #8：只用鍵盤完成填表、送出、選擇大運、檢視流年',
   steps.push(...(await tabTo(page, '#birth-date')));
   await page.keyboard.type('19900515');
   await expect(page.getByTestId('birth-date-read')).toContainText('1990 年 5 月 15 日');
-  steps.push(...(await tabTo(page, 'input[name="half"]')));
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('radio', { name: '上午', exact: true })).toBeChecked();
-  steps.push(...(await tabTo(page, '#birth-time')));
-  await page.keyboard.type('1030');
-  await expect(page.getByTestId('birth-time-read')).toContainText('上午 10:30');
+  // 選單以方向鍵換一項。
+  steps.push(...(await tabTo(page, '#birth-hour')));
+  const hour = page.locator('#birth-hour');
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowDown');
+  await expect(hour).toHaveValue('si');
   steps.push(...(await tabTo(page, '#birth-place')));
   await page.keyboard.type('臺北市');
   await page.keyboard.press('ArrowDown');

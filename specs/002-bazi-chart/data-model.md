@@ -1098,7 +1098,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 第十六輪起，`true_solar_time`、`calendar_settings`、`bazi_settings` 移到 `chart` store 的 `formSettings`，全頁只有這一份；變更一律經 `applySettings`，由它送出一次請求（research R-27）。其餘欄位仍屬表單，按送出才生效；經度也是，唯一例外是選「換成太陽時間」時，表單的出生資料與上次送出的相同，才把經度一起送出（第十七輪）。還沒生效的太陽時間選擇以 `solar_pending`（`bool`）記錄，不寫入 `formSettings`；規則見 contracts/ui-easy-input.md §6.1。
 
-第十七輪起，畫面上的原始文字（`date_text`、`time_text`）與 `half`（`am` \| `pm` \| `null`，並記錄是自動判斷或使用者所選；24 小時制寫法取代使用者的選擇後，原選擇不保留）也屬表單狀態；`date`、`time` 由它們讀出，讀不出來為 `null`（FR-076；contracts/ui-easy-input.md §2、§3）。
+第十七輪起，生日的原始文字 `date_text`、所選的時辰與選填的幾點幾分也屬表單狀態；`date`、`time` 由它們讀出，讀不出來或還沒選為 `null`（FR-076；contracts/ui-easy-input.md §2、§3）。
 
 只存在頁面記憶體（Pinia store，無持久化），`MUST NOT` 寫入網址、任何瀏覽器儲存或日誌；重新整理即清空。
 

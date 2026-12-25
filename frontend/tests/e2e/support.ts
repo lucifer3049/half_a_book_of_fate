@@ -114,16 +114,21 @@ export async function openBaziPage(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: '八字命盤' })).toBeVisible();
 }
 
+/** 在對照選項填幾點幾分；原本收合的，填好後收回。 */
+export async function chooseTime(page: Page, time: string): Promise<void> {
+  const isOpen = (await page.getByTestId('pro-settings').getAttribute('open')) !== null;
+  if (!isOpen) await openComparisonOptions(page);
+  await page.locator('#birth-time').fill(time);
+  if (!isOpen) await page.locator(PRO_SETTINGS_SUMMARY).click();
+}
+
 export async function fillBirthForm(page: Page, input: BirthInput): Promise<void> {
   await page.locator('#birth-date').fill(`${input.year}/${input.month}/${input.day}`);
   const shichen = input.unknownTime ? 'unknown' : input.shichen;
   if (shichen !== undefined) {
-    await page.getByRole('checkbox', { name: '不確定幾點幾分' }).check();
-    await page.locator('#birth-shichen').selectOption(shichen);
+    await page.locator('#birth-hour').selectOption(shichen);
   } else if (input.time !== undefined) {
-    const half = Number(input.time.split(':')[0]) < 12 ? '上午' : '下午';
-    await page.getByRole('radio', { name: half, exact: true }).check();
-    await page.locator('#birth-time').fill(input.time);
+    await chooseTime(page, input.time);
   }
   if (input.place !== undefined) await choosePlace(page, input.place);
   if (input.gender === 'male') {

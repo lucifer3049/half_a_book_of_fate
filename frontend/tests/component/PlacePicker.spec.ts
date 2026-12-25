@@ -13,6 +13,7 @@ import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
 import {
   chooseOption,
+  chooseTime,
   fillBirth,
   pickPlace,
   placeOptions as options,
@@ -46,6 +47,7 @@ function mountForm() {
 /** 選了「換成太陽時間」的表單：經度欄一直看得到。 */
 async function formWithLongitude() {
   const wrapper = mountForm();
+  await chooseTime(wrapper, '1030');
   await chooseOption(wrapper, 'true_solar_time', 'on');
   return wrapper;
 }

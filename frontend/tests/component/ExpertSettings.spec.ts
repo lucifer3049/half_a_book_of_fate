@@ -17,6 +17,7 @@ import type { components } from '../../src/api/schema.gen';
 import BirthForm from '../../src/components/bazi/BirthForm.vue';
 import {
   chooseOption,
+  chooseTime,
   fillBirth,
   isChecked,
   isOpen,
@@ -234,6 +235,7 @@ function chosen(settings: object | null | undefined): Record<string, unknown> {
 describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   it('13 項流派細項加上四題，恰為 13 項八字層設定、3 項曆法層設定與真太陽時', async () => {
     const { wrapper, panel } = await mountAllSettings();
+    await chooseTime(wrapper, '0030');
     expect(idsIn(panel)).toEqual(EXPERT_SETTINGS.map(({ id }) => id));
     const questions = QUESTIONS.map(([key, , layer]) => ({ key, layer }));
     for (const { key } of [...questions, { key: 'true_solar_time' }]) {
@@ -279,6 +281,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
       ...calendar.settings_applied,
     };
     const { wrapper } = mountForm();
+    await chooseTime(wrapper, '0030');
     for (const key of ['true_solar_time', ...QUESTIONS.map(([name]) => name)]) {
       expect(isChecked(wrapper, option(key, applied[key]!)), key).toBe(true);
     }
@@ -308,8 +311,9 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
     expect(squash(must(panel, 'summary').text())).toBe('流派細項研究八字的人才需要');
   });
 
-  it('真太陽時是第一題，不在流派細項；農曆曆表只說明唯一支援的一種', () => {
+  it('真太陽時是第一題，不在流派細項；農曆曆表只說明唯一支援的一種', async () => {
     const { wrapper, panel } = mountForm();
+    await chooseTime(wrapper, '1030');
     must(wrapper, option('true_solar_time', 'on'));
     expect(panel.find('input[name="true_solar_time"]').exists()).toBe(false);
     expect(squash(panel.text())).toContain('東八區農曆曆表');
@@ -362,9 +366,9 @@ describe('有作用時才顯示的項目（契約 §6.3）', () => {
     expect(squash(panel.text())).toContain(squash(INTRO));
     expect(squash(panel.text())).not.toContain(squash(EXCEPTION));
 
-    await must(wrapper, '#birth-time').setValue('2330');
+    await chooseTime(wrapper, '2330');
     await must(wrapper, `#${STEM}`).setValue('next_day');
-    await must(wrapper, '#birth-time').setValue('1130');
+    await chooseTime(wrapper, '1130');
     expect(idsIn(panel)).toContain(STEM);
   });
 

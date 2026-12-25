@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 「想和其他網站對照？」（tasks T241；FR-063、FR-073、FR-077；US7 #9；US9 #9、#10；research R-31；
- * contracts/ui-easy-input.md §6）：四題白話問題，流派細項再收一層。設定存在 chart store，改動由它
+ * 「想和其他網站對照？」（tasks T241、T249；FR-063、FR-073、FR-077；US7 #9；US9 #9、#10；research R-31；
+ * contracts/ui-easy-input.md §3、§6）：選填的幾點幾分與四題白話問題，流派細項再收一層。設定存在 chart store，改動由它
  * 送出；第一題需要經度，何時送出見契約 §6.1。
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
@@ -25,7 +25,7 @@ import {
 } from './schoolSettings';
 import { useFocusedSetting } from './useFocusedSetting';
 
-export type OptionsField = 'longitude' | 'calendar_settings' | 'bazi_settings';
+export type OptionsField = 'time' | 'longitude' | 'calendar_settings' | 'bazi_settings';
 
 const SOLAR_QUESTION = {
   title: '出生時間要換成太陽時間嗎？',
@@ -35,6 +35,10 @@ const SOLAR_QUESTION = {
     { value: 'on', label: '換成太陽時間', note: '時辰可能因此不同' },
   ],
 } as const;
+
+const CLOCK_WHY = '大運開始的日期會更準；換成太陽時間也需要它。填好後按「排出八字」。';
+
+const NEEDS_CLOCK = '要先填上面的幾點幾分，才能換成太陽時間。';
 
 const LATE_ZI_QUESTION = {
   title: '晚上 11 點到 12 點出生，算哪一天？',
@@ -74,6 +78,8 @@ const props = defineProps<{
   facts: Omit<BirthFacts, 'isSolarTime'>;
   place: Place | null;
   errors: Partial<Record<OptionsField, string | undefined>>;
+  /** 排盤途中停用幾點幾分；設定仍可切換。 */
+  submitting: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -81,10 +87,12 @@ const emit = defineEmits<{
   invalidLongitude: [];
 }>();
 
+const clockText = defineModel<string>('clockText', { required: true });
 const longitudeText = defineModel<string>('longitudeText', { required: true });
 
 const chart = useChartStore();
 const summary = useTemplateRef<HTMLElement>('summary');
+const clockField = useTemplateRef<HTMLInputElement>('clockField');
 const { focusedSetting, onFocusin, onFocusout } = useFocusedSetting();
 
 const isOpen = ref(false);
@@ -93,6 +101,13 @@ const isLongitudeFocused = ref(false);
 
 const longitude = computed(() => parseLongitude(longitudeText.value));
 const isSolarChosen = computed(() => chart.formSettings.true_solar_time || chart.isSolarPending);
+/** 只有時辰時，後端不套用太陽時間。 */
+const hasClock = computed(() => props.facts.time?.precision === 'minute');
+const solarSkipReason = computed(() =>
+  hasClock.value || isSolarChosen.value || focusedSetting.value === 'true_solar_time'
+    ? null
+    : NEEDS_CLOCK,
+);
 const changedCount = computed(() => countChangedSettings(chart.formSettings));
 
 /** 設定的改動會套用到畫面上的命盤，所以表單與那次送出的資料都要符合「不用選」的條件。 */
@@ -158,6 +173,7 @@ const willConvert = computed(
 
 /** 太陽時間或新的經度還沒生效時，說明何時會換算。 */
 const solarNote = computed(() => {
+  if (isSolarChosen.value && !hasClock.value) return NEEDS_CLOCK;
   if (isLongitudeModified.value) return '經度已修改，請按「排出八字」。';
   if (!chart.isSolarPending) return '';
   if (chart.response && !chart.isLatestBirthData(props.birth)) {
@@ -233,6 +249,7 @@ function focusControl(selector: string): void {
 }
 
 const ERROR_CONTROLS: Readonly<Record<OptionsField, string>> = {
+  time: '#birth-time',
   longitude: '#birth-longitude',
   calendar_settings: 'input[name="year_boundary"]:checked',
   bazi_settings: '#bazi-hidden-stem-order',
@@ -246,7 +263,17 @@ async function reveal(field: OptionsField): Promise<void> {
   focusControl(ERROR_CONTROLS[field]);
 }
 
-defineExpose({ reveal });
+/** 幾點幾分只填了一部分；這時欄位的值與沒填一樣是空字串。 */
+function isClockIncomplete(): boolean {
+  return clockField.value?.validity.badInput ?? false;
+}
+
+/** 清掉畫面上沒填完的部分；綁定的值本來就是空字串，不會自己更新。 */
+function clearClock(): void {
+  if (clockField.value) clockField.value.value = '';
+}
+
+defineExpose({ reveal, isClockIncomplete, clearClock });
 </script>
 
 <template>
@@ -263,6 +290,25 @@ defineExpose({ reveal });
       <small>{{ changedCount > 0 ? `已改 ${changedCount} 項` : '不用動，也能排盤' }}</small>
     </summary>
     <div class="pro-settings__body">
+      <div class="field" data-field="clock">
+        <label for="birth-time">知道幾點幾分？</label>
+        <input
+          id="birth-time"
+          ref="clockField"
+          v-model="clockText"
+          type="time"
+          :disabled="props.submitting"
+          :aria-invalid="props.errors.time ? 'true' : undefined"
+          :aria-describedby="
+            props.errors.time ? 'birth-time-why birth-time-error' : 'birth-time-why'
+          "
+        />
+        <small id="birth-time-why">{{ CLOCK_WHY }}</small>
+        <p v-if="props.errors.time" id="birth-time-error" class="field-error" role="alert">
+          {{ props.errors.time }}
+        </p>
+      </div>
+
       <p class="intro">
         不同網站排出來不一樣，多半是下面四題的選擇不同。看不懂就別動，已經選好預設的做法。排盤後改動，命盤會立刻重排。
       </p>
@@ -271,6 +317,7 @@ defineExpose({ reveal });
         setting="true_solar_time"
         v-bind="SOLAR_QUESTION"
         :value="isSolarChosen ? 'on' : 'off'"
+        :skip-reason="solarSkipReason"
         @choose="onSolarTime"
       >
         <div v-if="isLongitudeShown" class="field" data-field="longitude">

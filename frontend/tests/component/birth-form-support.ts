@@ -8,30 +8,26 @@ import { must, type Scope } from './us5-support';
 
 export interface BirthEntry {
   readonly date?: string;
-  readonly half?: 'am' | 'pm' | null;
-  readonly time?: string;
+  /** 24 小時制四碼，例如 `0630`；null 表示不選。 */
+  readonly time?: string | null;
   /** 出生地清單上的完整名稱，例如「台中市」「東京（日本）」；null 表示不選。 */
   readonly place?: string | null;
   readonly gender?: 'male' | 'female' | null;
 }
 
 export async function fillBirth(wrapper: VueWrapper, entry: BirthEntry = {}): Promise<void> {
-  const {
-    date = '19900515',
-    half = 'am',
-    time = '1030',
-    place = '台北市',
-    gender = 'male',
-  } = entry;
+  const { date = '19900515', time = '1030', place = '台北市', gender = 'male' } = entry;
   await must(wrapper, '#birth-date').setValue(date);
-  if (wrapper.find('#birth-time').exists()) {
-    if (half) await must(wrapper, `input[name="half"][value="${half}"]`).setValue(true);
-    await must(wrapper, '#birth-time').setValue(time);
-  }
+  if (time !== null) await chooseTime(wrapper, time);
   if (place !== null) await pickPlace(wrapper, place);
   if (gender !== null) {
     await must(wrapper, `input[name="gender"][value="${gender}"]`).setValue(true);
   }
+}
+
+/** 在對照選項填幾點幾分，例如 `0630`；不必先展開。 */
+export async function chooseTime(wrapper: Scope, time: string): Promise<void> {
+  await must(wrapper, '#birth-time').setValue(`${time.slice(0, 2)}:${time.slice(2)}`);
 }
 
 export function placeOptions(wrapper: Scope): string[] {

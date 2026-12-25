@@ -54,6 +54,7 @@ export interface PartialNoticeProps {
   | `WITHOUT_DAY_MASTER` | 依賴日主的十神、長生、通根與格局也一併無法判定。 |
   | `WITHOUT_YEAR_PILLAR` | 大運方向要看年干，所以大運與流年也一併無法判定。 |
 
+- 只知時辰而時柱的原因是 `HOUR_AMBIGUOUS_UNDER_DST` 時，`WITHOUT_HOUR_PILLAR` 的說明後加一句：「知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。」其他原因不加（第十七輪，QA-013）。
 - 末行：「其他內容只依已知的柱計算。標示「無法判定」的欄位都附上原因。」
 
 ## 3. `BasisNote.vue`：只依已知的柱判定

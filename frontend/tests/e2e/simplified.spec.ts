@@ -20,12 +20,15 @@ import {
   fillBirthForm,
   liunianDetail,
   chooseOption,
+  chooseTime,
   openComparisonOptions,
   openExpertSettings,
   optionRadio,
   PRO_SETTINGS_SUMMARY,
   openBaziPage,
+  partialNotice,
   readDayunSteps,
+  readPillars,
   submitAndWait,
   submitAndWaitForChart,
   submitButton,
@@ -64,7 +67,7 @@ for (const width of [360, 1280]) {
 
     test('US9 #2、#6、US8 #1：不展開對照選項就能排盤、看命盤、選大運', async ({ page }) => {
       await openBaziPage(page);
-      await fillBirthForm(page, TAICHUNG_CASE);
+      await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
       await expectText(page.getByTestId('place-summary'), '台中市｜時差已自動處理');
       await submitAndWaitForChart(page);
       await expectAdvancedPartsClosed(page);
@@ -113,7 +116,7 @@ for (const width of [360, 1280]) {
       await expectAdvancedPartsClosed(page);
     });
 
-    test('US9 #1：不確定幾點時改選時辰，完全不知道也能排盤', async ({ page }) => {
+    test('US9 #1：不知道幾點也能排盤', async ({ page }) => {
       await openBaziPage(page);
       await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, unknownTime: true });
       await submitAndWaitForChart(page);
@@ -156,37 +159,111 @@ test('US9 #4：讀不懂的日期說明原因，不送出', async ({ page }) => 
   expect(requests.count()).toBe(0);
 });
 
-test('US9 #8：1830 自動選下午；630 要求選，選定前不能送出；先選下午再打 0630 是 18:30', async ({
-  page,
-}) => {
+test('US9 #8：選時辰就能送出；填幾點幾分會改選時辰，改選時辰會清掉它', async ({ page }) => {
   await openBaziPage(page);
   await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined });
-  const field = page.locator('#birth-time');
-  const read = page.getByTestId('birth-time-read');
-  const [am, pm] = ['上午', '下午'].map((name) => page.getByRole('radio', { name, exact: true }));
-  await field.pressSequentially('1830');
-  await expect(pm!).toBeChecked();
-  await expectText(read, '晚上 6:30');
-
-  await field.fill('');
-  await field.pressSequentially('630');
-  await expect(pm!).not.toBeChecked();
-  await expect(am!).not.toBeChecked();
-  await expectText(read, '6:30，請選上午或下午。');
+  const menu = page.locator('#birth-hour');
   const requests = watchChartRequests(page);
   await submitButton(page).click();
-  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(menu).toHaveAttribute('aria-invalid', 'true');
   expect(requests.count()).toBe(0);
 
-  await pm!.check();
-  await field.fill('');
-  await field.pressSequentially('0630');
-  await expect(pm!).toBeChecked();
-  await expectText(read, '晚上 6:30');
-  const request = await submitAndWaitForChart(page);
-  expect(request.postDataJSON()).toMatchObject({
+  const mao = { time: { precision: 'shichen', branch: 3, zi_part: null } };
+  await menu.selectOption({ label: '上午 5–7 點（卯時）' });
+  expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject(mao);
+
+  await chooseTime(page, '18:30');
+  await expect(menu).toHaveValue('you');
+  expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
     time: { precision: 'minute', hour: 18, minute: 30 },
   });
+
+  await menu.selectOption('mao');
+  await expect(page.locator('#birth-time')).toHaveValue('');
+  expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject(mao);
+});
+
+test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄位）', () => {
+  test.use({ locale: 'zh-TW' });
+
+  const INCOMPLETE = '幾點幾分還沒填完，請把上午或下午、時、分都填好，或清空。';
+
+  /** 焦點移到「時」那一格；中文介面的第一格是上午／下午。 */
+  async function focusHour(page: Page): Promise<void> {
+    await page.locator('#birth-time').focus();
+    await page.keyboard.press('ArrowRight');
+  }
+
+  function isIncomplete(page: Page): Promise<boolean> {
+    return page
+      .locator('#birth-time')
+      .evaluate((field: HTMLInputElement) => field.value === '' && field.validity.badInput);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
+  });
+
+  test('打 0630 沒選上午或下午：不送出，展開並說明；選好就能送出', async ({ page }) => {
+    const requests = watchChartRequests(page);
+    await openComparisonOptions(page);
+    await focusHour(page);
+    await page.keyboard.type('0630');
+    expect(await isIncomplete(page)).toBe(true);
+    await page.locator(PRO_SETTINGS_SUMMARY).click();
+
+    await submitButton(page).click();
+    await expect(page.locator('#birth-time-error')).toHaveText(INCOMPLETE);
+    await expect(page.locator('#birth-time')).toBeFocused();
+    await expect(page.locator('#birth-hour')).not.toHaveAttribute('aria-invalid');
+    expect(requests.count()).toBe(0);
+
+    await page.locator('#birth-time').fill('06:30');
+    await expect(page.locator('#birth-time-error')).toHaveCount(0);
+    expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
+      time: { precision: 'minute', hour: 6, minute: 30 },
+    });
+  });
+
+  test('刪掉完整時間的「時」：不送出；改選時辰會清掉剩下的部分', async ({ page }) => {
+    const requests = watchChartRequests(page);
+    await openComparisonOptions(page);
+    await page.locator('#birth-time').fill('18:30');
+    await focusHour(page);
+    await page.keyboard.press('Backspace');
+    expect(await isIncomplete(page)).toBe(true);
+    await submitButton(page).click();
+    await expect(page.locator('#birth-time-error')).toHaveText(INCOMPLETE);
+    expect(requests.count()).toBe(0);
+
+    await page.locator('#birth-hour').selectOption('mao');
+    expect(await isIncomplete(page)).toBe(false);
+    await expect(page.locator('#birth-time-error')).toHaveCount(0);
+    expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
+      time: { precision: 'shichen', branch: 3, zi_part: null },
+    });
+  });
+});
+
+test('夏令時間只選時辰：說明填幾點幾分就能確定，照做就有時柱（QA-013）', async ({ page }) => {
+  const hint = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+  await openBaziPage(page);
+  await fillBirthForm(page, {
+    ...TAICHUNG_CASE,
+    year: '1955',
+    month: '7',
+    day: '1',
+    time: undefined,
+    shichen: 'mao',
+  });
+  await submitAndWaitForChart(page);
+  await expectText(partialNotice(page), hint);
+
+  await chooseTime(page, '06:30');
+  await submitAndWaitForChart(page);
+  await expect(partialNotice(page)).toHaveCount(0);
+  await expect.poll(async () => (await readPillars(page))[3]).toBe('乙卯');
 });
 
 test('US9 #9：4 月、上午 6:30 展開對照選項，兩題寫明不用選；流派細項預設收合', async ({ page }) => {
@@ -209,7 +286,7 @@ test('US9 #9：4 月、上午 6:30 展開對照選項，兩題寫明不用選；
   await page.getByLabel('「羊刃」怎麼找').selectOption('diwang');
   await expect(appliedSetting(page, '羊刃取法（神煞標籤）')).toHaveText('帝旺說');
 
-  await page.locator('#birth-time').fill('0030');
+  await chooseTime(page, '00:30');
   await expect(page.getByTestId('option-skip')).toHaveCount(1);
   await expect(optionRadio(page, 'late_zi_day', 'advance')).toBeVisible();
 });

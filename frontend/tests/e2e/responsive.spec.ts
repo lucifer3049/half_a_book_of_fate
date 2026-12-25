@@ -20,6 +20,7 @@ import {
   affectedFields,
   candidateChart,
   chartView,
+  chooseTime,
   chooseYear,
   errorPanel,
   expandAll,
@@ -100,7 +101,7 @@ for (const width of [360, 1280]) {
       await page.locator('input[name="calendar"][value="lunar"]').check();
       await page.locator('#birth-leap-month').check();
       await page.locator('#birth-date').fill('1987年12月30日');
-      await page.locator('#birth-time').fill('0030');
+      await chooseTime(page, '23:30');
       await page.locator('#birth-place').fill('大阪');
       await page.locator('input[name="shensha_set"][value="extended"]').check();
       await page.locator('input[name="true_solar_time"][value="on"]').check();
@@ -111,6 +112,20 @@ for (const width of [360, 1280]) {
       await submitButton(page).click();
       await expect(page.locator('.birth .field-error').first()).toBeVisible();
       await expectNoHorizontalOverflow(page, '表單錯誤');
+    });
+
+    test('出生時間：每個選項的完整文字都放得下（T248；FR-076）', async ({ page }) => {
+      await openBaziPage(page);
+      // 瀏覽器自己算出的寬度：放得下最長的選項，含箭頭與內距。
+      const [needed, actual] = await page.locator('#birth-hour').evaluate((el) => {
+        const natural = el.cloneNode(true) as HTMLElement;
+        natural.style.cssText = 'position: absolute; width: max-content; max-width: none';
+        el.after(natural);
+        const width = natural.getBoundingClientRect().width;
+        natural.remove();
+        return [width, el.getBoundingClientRect().width];
+      });
+      expect(needed).toBeLessThanOrEqual(actual!);
     });
 
     test('完整命盤（大運與流年明細）', async ({ page }) => {

@@ -37,7 +37,7 @@ useViewPrefsStore().preselectLiunianYear(
   props.candidates.flatMap(({ chart }) => chart.liunian?.map((entry) => entry.year) ?? []),
 );
 
-const limitations = computed(() => placeLimitations(props.calendar.limitations));
+const limitations = computed(() => placeLimitations(props.calendar.limitations, true));
 
 /** 兩張候選命盤分歧在同一次交接。 */
 const transition = computed(() => props.candidates[0]?.transition);
