@@ -96,6 +96,21 @@ REQUESTS: Final[dict[str, dict[str, Any]]] = {
             "qiyun_display": "with_whole_year_shorthand",
         },
     },
+    "core": {
+        **_MATERIAL_CASE_1,
+        "bazi_settings": {"shensha_set": "core"},
+    },
+    # T290: US2 #15 & #16 (甲子 癸酉 甲寅 庚午 / 辛未) cover the ten round 19 codes.
+    "us2-15": {
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1984, "month": 9, "day": 17},
+        "time": {"precision": "minute", "hour": 12, "minute": 30},
+    },
+    "us2-16": {
+        **_MATERIAL_CASE_1,
+        "gregorian_date": {"year": 1984, "month": 9, "day": 17},
+        "time": {"precision": "minute", "hour": 14, "minute": 30},
+    },
 }
 GENDERS: Final = ("male", "female")
 
@@ -163,6 +178,8 @@ RULE_CODE: Final = re.compile(
 )
 SHENSHA_VARIANTS: Final = (
     "LU_NEXT",
+    "DIWANG",
+    "YANG_STEM_ONLY",
     "SWAP_BRANCH",
     "ZIPING",
     "WHOLE_PILLAR",
@@ -380,6 +397,9 @@ def test_scanned_results_are_the_intended_kinds(
         "true-solar-comparison": ("chart", []),
         "growth-stage-shuai": ("chart", []),
         "extended": ("chart", []),
+        "core": ("chart", []),
+        "us2-15": ("chart", []),
+        "us2-16": ("chart", []),
     }
     # The new blocks are filled in, so the scans below really read them.
     assert "auxiliary_pillars" in results["palace-candidates", "male"]["chart"]
@@ -398,6 +418,24 @@ def test_scanned_results_are_the_intended_kinds(
     shensha = results["extended", "male"]["chart"]["shensha"]
     assert shensha["set"] == "extended"
     assert "extended" in {hit["set"] for hit in shensha["hits"]}
+    assert results["core", "male"]["chart"]["shensha"]["set"] == "core"
+    r19_codes = {
+        hit["code"]
+        for name in ("us2-15", "us2-16")
+        for hit in results[name, "male"]["chart"]["shensha"]["hits"]
+    }
+    assert {
+        "fuxing_guiren",
+        "dexiu_guiren",
+        "feiren",
+        "taiji_guiren",
+        "liujia_kongwang",
+        "hongyan_sha",
+        "tianguan_guiren",
+        "bazhuan_ri",
+        "goujiao_sha",
+        "liue",
+    } <= r19_codes
 
 
 @pytest.mark.parametrize("gender", GENDERS)

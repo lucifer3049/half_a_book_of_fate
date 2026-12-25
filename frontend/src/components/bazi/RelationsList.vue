@@ -40,6 +40,31 @@ function formatMember(member: Member): string {
     <div class="panel-head">
       <h2 :id="scope.id('relations-title')">干支關係與伏吟</h2>
     </div>
+    <details class="term-guide">
+      <summary>合、會與虛拱的差別</summary>
+      <dl>
+        <div>
+          <dt>五合與六合</dt>
+          <dd>五合看兩個天干，六合看兩個地支。「化五行候選」只列出可能轉化的五行。</dd>
+        </div>
+        <div>
+          <dt>三合與三會</dt>
+          <dd>
+            三合取同一五行的長生、帝旺、墓三個地支，例如申、子、辰。三會取同一季節的三個地支，例如春季的寅、卯、辰。
+          </dd>
+        </div>
+        <div>
+          <dt>半合</dt>
+          <dd>三合中只出現兩支，且含帝旺那一支。以申、子、辰為例，申子是生半合，子辰是墓半合。</dd>
+        </div>
+        <div>
+          <dt>拱合</dt>
+          <dd>
+            三合中缺了帝旺那一支。例如只有申和辰，就稱為拱合。缺少的子標為「虛拱」，不算入原局。
+          </dd>
+        </div>
+      </dl>
+    </details>
 
     <div class="rel-section" data-relations-general>
       <h3 class="rel-subtitle">一般干支關係</h3>
@@ -75,6 +100,9 @@ function formatMember(member: Member): string {
     <div class="rel-section" data-relations-fuyin>
       <h3 class="rel-subtitle">原局伏吟</h3>
       <BasisNote :partial-basis="partialBasis" />
+      <p class="chart-note">
+        出生時的四柱稱為原局。兩柱的天干和地支都相同，稱為原局伏吟。地支相同、天干不同，則稱為支伏吟。
+      </p>
       <ul v-if="fuyinMarks.length > 0" class="rel-list">
         <li
           v-for="(mark, idx) in fuyinMarks"

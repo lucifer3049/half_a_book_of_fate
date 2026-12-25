@@ -319,6 +319,38 @@ SCENARIOS: Final[tuple[Scenario, ...]] = (
         "spec-us10-6-commander-in-window",
         _taichung_body((1988, 4, 13), {"precision": "shichen", "branch": 11}),
     ),
+    # Spec US2 #15: 甲子 癸酉 甲寅 庚午, nine of the ten round 19 Shensha.
+    Scenario(
+        "bazi-us2-15-extended-shensha.json",
+        "spec-us2-15",
+        {
+            **_DEMO_INPUT,
+            "gregorian_date": {"year": 1984, "month": 9, "day": 17},
+            "time": _minute(12, 0),
+        },
+    ),
+    # Spec US2 #16: the same day at 未, 天官貴人 from both the year and the day stem.
+    Scenario(
+        "bazi-us2-16-tianguan.json",
+        "spec-us2-16",
+        {
+            **_DEMO_INPUT,
+            "gregorian_date": {"year": 1984, "month": 9, "day": 17},
+            "time": _minute(14, 0),
+        },
+    ),
+    # Spec US7 #3: §18.1 with self-seat Shensha counted as hits.
+    Scenario(
+        "bazi-us7-3-self-seat-include.json",
+        "spec-us7-3",
+        {**_DEMO_INPUT, "bazi_settings": {"shensha_self_seat": "include"}},
+    ),
+    # Spec US2 #1: §18.1 with the core set.
+    Scenario(
+        "bazi-us2-1-core-shensha.json",
+        "spec-us2-1",
+        {**_DEMO_INPUT, "bazi_settings": {"shensha_set": "core"}},
+    ),
 )
 
 

@@ -70,6 +70,26 @@ const TRANSPARENT_STEM_GEJU: GejuResult = {
   label_codes: ['TRADITIONAL_TERM', 'CANDIDATE_NOT_CONCLUSION'],
 };
 
+/** 戊日午月：月刃格只看刃位，沒有採用藏干。 */
+const YUEREN_GEJU: GejuResult = {
+  ...TRANSPARENT_STEM_GEJU,
+  month_order: {
+    kind: 'named',
+    names: ['yueren_ge'],
+    category: null,
+    basis: {
+      month_branch: 6,
+      hidden_stem: null,
+      qi_position: null,
+      transparent_positions: [],
+      ten_god: null,
+      lu_ren_jie_position: 'ren',
+    },
+    exception_codes: [],
+    rule_code: 'GEJU_YUEREN',
+  },
+};
+
 /** spec US6 #4 伍廷芳例：雜氣格候選（未月）。 */
 const ZAQI_GEJU: GejuResult = {
   month_order: {
@@ -207,6 +227,20 @@ describe('GejuPanel（T116）', () => {
     expect(wrapper.find('[aria-selected="true"], [aria-current], input:checked').exists()).toBe(
       false,
     );
+  });
+
+  it('有「取格藏干」欄位時，說明才提到它（round 19 CODE-002）', () => {
+    const NOTE = '採用的藏干列在「取格藏干」';
+    for (const geju of [gejuOf('bazi-18-1-default'), TRANSPARENT_STEM_GEJU]) {
+      const wrapper = mountPanel(geju);
+      expect(wrapper.findAll('dt').map((term) => term.text())).toContain('取格藏干');
+      expect(wrapper.get('.chart-note').text()).toContain(NOTE);
+    }
+    for (const geju of [YUEREN_GEJU, ZAQI_GEJU]) {
+      const wrapper = mountPanel(geju);
+      expect(wrapper.get('.chart-note').text()).toContain('月令是月柱的地支');
+      expect(wrapper.text()).not.toContain('取格藏干');
+    }
   });
 
   it('從格與化氣判定交由 CongEvaluation、HuaqiEvaluation 呈現，傳入後端清單原樣', () => {

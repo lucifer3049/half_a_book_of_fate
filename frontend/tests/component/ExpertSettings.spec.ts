@@ -66,7 +66,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     key: 'earth_growth',
     id: 'bazi-earth-growth',
     label: '「土」的十二階段跟著誰',
-    hint: '土的長生',
+    hint: '土的長生；「長生」與「自坐」兩列都會變',
     options: [
       ['fire_earth', '跟著火（火土同宮）'],
       ['water_earth', '跟著水（水土同宮）'],
@@ -106,7 +106,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     key: 'yangren_method',
     id: 'bazi-yangren-method',
     label: '「羊刃」怎麼找',
-    hint: '羊刃取法',
+    hint: '羊刃取法；「飛刃」跟著改',
     options: [
       ['lu_next', '祿的下一位（祿前一位）'],
       ['diwang', '帝旺的位置（帝旺說）'],
@@ -117,7 +117,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     key: 'sanhe_shensha_basis',
     id: 'bazi-sanhe-shensha-basis',
     label: '桃花、驛馬等從哪一柱找',
-    hint: '三合系神煞基準',
+    hint: '三合系神煞基準；含六厄',
     options: [
       ['year_and_day', '年和日都看（年日兩支）'],
       ['year_only', '只看年（只看年支）'],
@@ -128,10 +128,10 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     key: 'shensha_self_seat',
     id: 'bazi-shensha-self-seat',
     label: '拿來對照的那一柱，自己算不算',
-    hint: '神煞自坐；不算時會另外標示',
+    hint: '神煞落在本柱；不算時會另外標示',
     options: [
       ['exclude_with_flag', '不算（排除基準柱）'],
-      ['include', '算（計入自坐）'],
+      ['include', '算（計入命中）'],
     ],
   },
   {
@@ -181,7 +181,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
 const QUESTIONS = [
   ['late_zi_day', ['advance', 'no_advance'], 'calendar'],
   ['year_boundary', ['lichun', 'lunar_new_year'], 'calendar'],
-  ['shensha_set', ['core', 'extended'], 'bazi'],
+  ['shensha_set', ['extended', 'core'], 'bazi'],
 ] as const;
 
 const EXTENDED_ONLY = ['bazi-xuetang-method', 'bazi-xueren-method', 'bazi-tongzi-sha'];
@@ -199,13 +199,6 @@ function mountForm() {
   const wrapper = mount(BirthForm, { attachTo: document.body });
   mounted.push(wrapper);
   return { wrapper, panel: must(wrapper, '[data-testid="expert-settings"]') };
-}
-
-/** 神煞選「多列一些」，13 項都顯示。 */
-async function mountAllSettings() {
-  const { wrapper, panel } = mountForm();
-  await chooseOption(wrapper, 'shensha_set', 'extended');
-  return { wrapper, panel };
 }
 
 let mounted: VueWrapper[] = [];
@@ -242,7 +235,7 @@ function chosen(settings: object | null | undefined): Record<string, unknown> {
 
 describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   it('13 項流派細項加上四題，恰為 13 項八字層設定、3 項曆法層設定與真太陽時', async () => {
-    const { wrapper, panel } = await mountAllSettings();
+    const { wrapper, panel } = mountForm();
     await chooseTime(wrapper, '0030');
     expect(idsIn(panel)).toEqual(EXPERT_SETTINGS.map(({ id }) => id));
     const questions = QUESTIONS.map(([key, , layer]) => ({ key, layer }));
@@ -258,7 +251,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   });
 
   it('設定清單與後端回報的採用設定一致：20 項扣掉 7 項固定設定', async () => {
-    const { panel } = await mountAllSettings();
+    const { panel } = mountForm();
     const { meta } = loadFixture('bazi-18-1-default');
     const offered = idsIn(panel)
       .filter((id) => id?.startsWith('bazi-'))
@@ -271,7 +264,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   it.each(EXPERT_SETTINGS)(
     '$label：選項齊全，只有預設值標「（預設）」並先選好',
     async ({ id, label, hint, options }) => {
-      const { wrapper } = await mountAllSettings();
+      const { wrapper } = mountForm();
       const select = must(wrapper, `select#${id}`);
       expect(labelOf(wrapper, id)).toBe(label);
       expect(must(wrapper, `#${select.attributes('aria-describedby')}`).text()).toContain(hint);
@@ -293,7 +286,6 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
     for (const key of ['true_solar_time', ...QUESTIONS.map(([name]) => name)]) {
       expect(isChecked(wrapper, option(key, applied[key]!)), key).toBe(true);
     }
-    await chooseOption(wrapper, 'shensha_set', 'extended');
     for (const { key, id } of EXPERT_SETTINGS) {
       const select = must(wrapper, `select#${id}`).element as HTMLSelectElement;
       expect(select.value, key).toBe(applied[key]);
@@ -301,7 +293,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   });
 
   it('不提供小運、伏吟範圍與第十八輪的固定設定', async () => {
-    const { panel } = await mountAllSettings();
+    const { panel } = mountForm();
     expect(panel.findAll('select').length).toBeGreaterThan(1);
     const names = panel.findAll('label').map((label) => label.text());
     for (const name of ['小運', '伏吟範圍', '生肖換年', '辰未戌丑月', '司令'])
@@ -336,7 +328,7 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
   });
 
   it('每個控制項都有標籤與說明，且能以鍵盤操作（原生控制項、未停用）', async () => {
-    const { wrapper, panel } = await mountAllSettings();
+    const { wrapper, panel } = mountForm();
     const controls = panel.findAll('input, select');
     expect(controls).toHaveLength(13);
     for (const control of controls) {
@@ -353,6 +345,11 @@ describe('ExpertSettings（T160、T237；FR-040、FR-056、FR-077）', () => {
 describe('有作用時才顯示的項目（契約 §6.3）', () => {
   it('學堂、血刃、童子煞只在「多列一些」或已改離預設時顯示', async () => {
     const { wrapper, panel } = mountForm();
+    // 「多列一些」是預設，一開始就看得到。
+    expect(idsIn(panel)).toHaveLength(13);
+    expect(idsIn(panel)).toEqual(expect.arrayContaining(EXTENDED_ONLY));
+
+    await chooseOption(wrapper, 'shensha_set', 'core');
     expect(idsIn(panel)).toHaveLength(10);
     for (const id of EXTENDED_ONLY) expect(idsIn(panel)).not.toContain(id);
 
@@ -389,7 +386,7 @@ describe('有作用時才顯示的項目（契約 §6.3）', () => {
   });
 
   it('正在用鍵盤選的項目不會在改回預設時消失', async () => {
-    const { wrapper, panel } = await mountAllSettings();
+    const { wrapper, panel } = mountForm();
     const select = must(wrapper, '#bazi-tongzi-sha');
     await select.setValue('on');
     await chooseOption(wrapper, 'shensha_set', 'core');
@@ -409,13 +406,11 @@ describe('送出的設定（T160；FR-040、R-05）', () => {
 
   it.each(cases)('$label 選「$text」：只有這一項改變，且送到所屬的那一層', async (item) => {
     const { wrapper } = mountForm();
-    const isExtendedOnly = EXTENDED_ONLY.includes(item.id);
-    if (isExtendedOnly) await chooseOption(wrapper, 'shensha_set', 'extended');
     await must(wrapper, `select#${item.id}`).setValue(item.value);
     const request = await submitForm(wrapper);
     const isCalendar = item.id.startsWith('calendar-');
     expect(chosen(request.bazi_settings)).toEqual({
-      shensha_set: isExtendedOnly ? 'extended' : 'core',
+      shensha_set: 'extended',
       tongzi_sha: 'off',
       ...(isCalendar ? {} : { [item.key]: item.value }),
     });
@@ -432,7 +427,7 @@ describe('送出的設定（T160；FR-040、R-05）', () => {
       await chooseOption(wrapper, key, values[1]);
       const request = await submitForm(wrapper);
       expect(chosen(request.bazi_settings)).toEqual({
-        shensha_set: 'core',
+        shensha_set: 'extended',
         tongzi_sha: 'off',
         ...(layer === 'bazi' ? { [key]: values[1] } : {}),
       });

@@ -125,6 +125,31 @@ function attributionName(attribution: Attribution): string {
     </div>
 
     <template v-if="liunian">
+      <details class="term-guide">
+        <summary>流年與干支關係說明</summary>
+        <dl>
+          <div>
+            <dt>流年</dt>
+            <dd>每年一組干支，分別和出生四柱（原局）、當步大運比對。</dd>
+          </div>
+          <div>
+            <dt>行運伏吟</dt>
+            <dd>流年與原局某一柱的天干、地支都相同。</dd>
+          </div>
+          <div>
+            <dt>歲運並臨</dt>
+            <dd>流年與大運的天干、地支都相同。</dd>
+          </div>
+          <div>
+            <dt>反吟</dt>
+            <dd>兩組干支的天干相沖，地支也相沖。</dd>
+          </div>
+          <div>
+            <dt>天剋地沖</dt>
+            <dd>流年與日柱的天干相剋、地支相沖。「歲剋日」是流年天干剋日干，「日剋歲」則相反。</dd>
+          </div>
+        </dl>
+      </details>
       <div class="liunian__picker">
         <label :for="scope.id('liunian-year')">選擇流年</label>
         <select :id="scope.id('liunian-year')" v-model="selectedYear">

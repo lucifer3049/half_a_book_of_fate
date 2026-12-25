@@ -134,12 +134,27 @@ def test_demo_chart_is_200_and_matches_the_contract(
     assert [
         chart["pillars"][p]["ganzhi"]["index"] for p in ("year", "month", "day", "hour")
     ] == [6, 17, 16, 17]
+    # T290 (US1 #1): 自坐（沐浴、死、養、死）與柱空亡（戌亥、申酉、申酉、申酉）。
+    assert [
+        chart["pillars"][p]["own_growth_stage"]
+        for p in ("year", "month", "day", "hour")
+    ] == ["muyu", "si", "yang", "si"]
+    assert [
+        chart["pillars"][p]["pillar_void"] for p in ("year", "month", "day", "hour")
+    ] == [
+        {"xun_head_index": 0, "void_branches": [10, 11]},
+        {"xun_head_index": 10, "void_branches": [8, 9]},
+        {"xun_head_index": 10, "void_branches": [8, 9]},
+        {"xun_head_index": 10, "void_branches": [8, 9]},
+    ]
     assert chart["day_master"]["stem"] == 6
     # US6 #1：七殺格。
     assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
-    assert body["meta"]["material_version"] == "2.6.0"
+    assert body["meta"]["bazi_rule_version"] == "1.3.0"
+    assert body["meta"]["material_version"] == "2.7.0"
+    assert body["meta"]["settings_applied"]["shensha_set"] == "extended"
     assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
 
 

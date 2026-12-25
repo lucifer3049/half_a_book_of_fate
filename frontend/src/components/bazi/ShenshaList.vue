@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 神煞清單（tasks T130、T149；FR-037、FR-058、FR-064、FR-065；SC-021）。
+ * 神煞清單（tasks T130、T149、T301；FR-037、FR-058、FR-064、FR-065、FR-086；SC-021；
+ * contracts/ui-content.md §8）。
  * 核心集與擴充集分組呈現，視覺樣式完全一致、無警示色與警告圖示；
- * 神煞自坐旗標與命中分區呈現；每項固定附「傳統象徵說法，僅供文化參考」。
+ * 落在本柱而不算命中的另列一區，該柱已有同一命中者不列，全部如此時整區不出現；每項固定附「傳統象徵說法，僅供文化參考」。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -20,6 +21,7 @@ import {
 } from '../../labels';
 import BasisNote from './BasisNote.vue';
 import { useChartScope } from './chartScope';
+import { uncountedSelfSeatFlags } from './shenshaSelfSeat';
 
 type ShenshaHit = components['schemas']['ShenshaHit'];
 type ShenshaSet = components['schemas']['ShenshaSet'];
@@ -60,6 +62,12 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
   }
   return groups;
 });
+
+const uncountedFlags = computed(() => uncountedSelfSeatFlags(props.shensha));
+/** 後端沒有給旗標時寫空清單；有旗標但各柱都已有同一命中時不寫，避免說成沒有。 */
+const showsSelfSeat = computed(
+  () => uncountedFlags.value.length > 0 || props.shensha.self_seat_flags.length === 0,
+);
 
 function basisLabels(hit: ShenshaHit): string {
   if (hit.grounds.length > 1) {
@@ -123,7 +131,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
               {{ SHENSHA_METHOD_VERSION_LABELS[hit.method_version] }}
             </span>
             <span v-if="hit.is_day_stem_hit">日上見</span>
-            <span v-if="hit.is_self_seat">神煞自坐</span>
+            <span v-if="hit.is_self_seat">落在本柱</span>
             <span v-for="noteCode in hit.note_codes" :key="noteCode">
               {{ SHENSHA_NOTE_LABELS[noteCode] }}
             </span>
@@ -134,11 +142,11 @@ function sourceGroupText(hit: ShenshaHit): string | null {
       <p v-else class="empty-note">{{ group.emptyText }}</p>
     </div>
 
-    <div class="shensha-section" data-shensha-self-seat>
-      <h3 class="shensha-subtitle">神煞自坐旗標（非命中）</h3>
-      <ul v-if="shensha.self_seat_flags.length > 0" class="shensha-list">
+    <div v-if="showsSelfSeat" class="shensha-section" data-shensha-self-seat>
+      <h3 class="shensha-subtitle">落在本柱（不算命中）</h3>
+      <ul v-if="uncountedFlags.length > 0" class="shensha-list">
         <li
-          v-for="(flag, idx) in shensha.self_seat_flags"
+          v-for="(flag, idx) in uncountedFlags"
           :key="`${flag.code}-${flag.basis_position}-${idx}`"
           class="shensha-item"
           data-shensha-flag
@@ -148,7 +156,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
             <span class="shensha-pos">{{ PILLAR_POSITION_LABELS[flag.basis_position] }}</span>
           </div>
           <div class="shensha-meta">
-            <span>神煞自坐旗標（未計為命中）</span>
+            <span>落在本柱（未計為命中）</span>
             <span v-if="flag.source_group">{{ SOURCE_GROUP_LABELS[flag.source_group] }}</span>
             <span v-if="flag.method_version">
               {{ SHENSHA_METHOD_VERSION_LABELS[flag.method_version] }}
@@ -157,7 +165,7 @@ function sourceGroupText(hit: ShenshaHit): string | null {
           <p class="shensha-note">{{ SHENSHA_NEUTRAL_NOTE }}</p>
         </li>
       </ul>
-      <p v-else class="empty-note">{{ emptyListText('神煞自坐旗標', partialBasis) }}</p>
+      <p v-else class="empty-note">{{ emptyListText('落在本柱的神煞', partialBasis) }}</p>
     </div>
   </section>
 </template>

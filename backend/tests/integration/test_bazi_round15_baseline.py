@@ -1,11 +1,14 @@
-"""T198, T263: rounds 16 and 18 change no existing field, value or order.
+"""T198, T263, T289: rounds 16, 18 and 19 change no existing field, value or order.
 
-SC-023, SC-029; FR-072, FR-084; R-24.
+SC-006, SC-023, SC-029; FR-042, FR-072, FR-084; R-24, R-41.
 
 `bazi_round15_baseline.json` holds 534 requests and the SHA-256 of the response that
 the backend of commit `c364dec` gave, without what those rounds add or re-version. The
 same request must give the same digest today. The baseline is the system's own output,
 so this is a regression check only, never evidence of correctness (constitution V).
+
+Round 19 made `extended` the default Shensha set, so a request that names no set is sent
+with `core`, the default when the baseline was made.
 
 `normalised_response` lives in the script that made the baseline, so both sides are
 normalised alike; its own behaviour is checked here with planted errors.
@@ -13,9 +16,11 @@ normalised alike; its own behaviour is checked here with planted errors.
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import importlib.util
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Final
@@ -30,6 +35,10 @@ SCRIPT: Final = BACKEND / "scripts" / "export_bazi_round15_baseline.py"
 CASE_COUNT: Final = 534
 PLANTED_IN: Final = "ui/material-18.1-demo"
 CANDIDATES_IN: Final = "ui/spec-us5-2"
+# SHA-256 of `bazi_round15_baseline.json` with LF line ends (never regenerated; T289).
+FROZEN_BASELINE_SHA256: Final = (
+    "bf71302a1fb5b442aa454ca618078aec9bec9cf9c00fa854bbc965a1c9605435"
+)
 
 
 def _load_script() -> ModuleType:
@@ -56,6 +65,15 @@ def service(calendar_service: CalendarService) -> BaziService:
     return build_bazi_service(calendar_service)
 
 
+def _round15_request(request: Mapping[str, Any]) -> dict[str, Any]:
+    """Request `shensha_set=core` when omitted so round-15 defaults match (R-41)."""
+    body = copy.deepcopy(dict(request))
+    settings = dict(body.get("bazi_settings") or {})
+    settings.setdefault("shensha_set", "core")
+    body["bazi_settings"] = settings
+    return body
+
+
 def _is_partial_is_right(payload: bytes) -> bool:
     """Whether each chart's own `is_partial` says if it has undetermined fields.
 
@@ -73,7 +91,11 @@ def _equals_baseline(script: ModuleType, payload: bytes, digest: str) -> bool:
     return _is_partial_is_right(payload) and script.response_digest(payload) == digest
 
 
-def test_baseline_is_the_frozen_one(baseline: dict[str, Any]) -> None:
+def test_baseline_is_the_frozen_one(
+    script: ModuleType, baseline: dict[str, Any]
+) -> None:
+    content = script.BASELINE.read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(content).hexdigest() == FROZEN_BASELINE_SHA256
     assert baseline["commit"] == "c364dec"
     ids = [case["id"] for case in baseline["cases"]]
     assert len(ids) == len(set(ids)) == CASE_COUNT
@@ -88,7 +110,9 @@ def test_existing_fields_equal_the_baseline(
         case["id"]
         for case in baseline["cases"]
         if not _equals_baseline(
-            script, script.chart_payload(service, case["request"]), case["sha256"]
+            script,
+            script.chart_payload(service, _round15_request(case["request"])),
+            case["sha256"],
         )
     ]
     assert changed == []
@@ -115,6 +139,10 @@ def _drop_an_entry(body: dict[str, Any]) -> None:
 
 def _flip_is_partial(body: dict[str, Any]) -> None:
     body["chart"]["is_partial"] = not body["chart"]["is_partial"]
+
+
+def _change_an_existing_shensha(body: dict[str, Any]) -> None:
+    body["chart"]["shensha"]["hits"][0]["position"] = "hour"
 
 
 def _add_an_unknown_field(body: dict[str, Any]) -> None:
@@ -147,7 +175,7 @@ def planted_case(
     script: ModuleType, baseline: dict[str, Any], service: BaziService
 ) -> tuple[bytes, str]:
     case = next(case for case in baseline["cases"] if case["id"] == PLANTED_IN)
-    payload = script.chart_payload(service, case["request"])
+    payload = script.chart_payload(service, _round15_request(case["request"]))
     assert _equals_baseline(script, payload, case["sha256"])
     return payload, case["sha256"]
 
@@ -156,6 +184,7 @@ def planted_case(
     "plant",
     [
         _change_a_value,
+        _change_an_existing_shensha,
         _reorder_list_entries,
         _reorder_fields,
         _drop_an_entry,
@@ -187,7 +216,7 @@ def test_a_wrong_is_partial_in_a_candidate_is_found(
     candidate: int,
 ) -> None:
     case = next(case for case in baseline["cases"] if case["id"] == CANDIDATES_IN)
-    payload = script.chart_payload(service, case["request"])
+    payload = script.chart_payload(service, _round15_request(case["request"]))
     assert _equals_baseline(script, payload, case["sha256"])
     body = json.loads(payload)
     assert body["candidates"][candidate]["chart"]["is_partial"] is True
@@ -249,4 +278,26 @@ def test_only_round_18_additions_are_removed(
     assert script.response_digest(json.dumps(body).encode()) == digest
 
     chart["undetermined_fields"].append({"path": "/geju"})
+    assert script.response_digest(json.dumps(body).encode()) != digest
+
+
+def test_only_round_19_additions_are_removed(
+    script: ModuleType, planted_case: tuple[bytes, str]
+) -> None:
+    """R-41: the void of each pillar and the ten codes, and no other Shensha."""
+    payload, digest = planted_case
+    body = json.loads(payload)
+    chart = body["chart"]
+    for pillar in chart["pillars"].values():
+        pillar["pillar_void"] = {"xun_head_index": 0, "void_branches": [10, 11]}
+    chart["shensha"]["hits"] += [
+        {"code": code, "position": "year"}
+        for code in """
+        fuxing_guiren dexiu_guiren feiren taiji_guiren liujia_kongwang hongyan_sha
+        tianguan_guiren bazhuan_ri goujiao_sha liue
+        """.split()
+    ]
+    assert script.response_digest(json.dumps(body).encode()) == digest
+
+    chart["shensha"]["hits"].append({"code": "diaoke", "position": "year"})
     assert script.response_digest(json.dumps(body).encode()) != digest

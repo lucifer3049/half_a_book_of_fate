@@ -63,6 +63,18 @@ export const COMPLETE: ChartCase = {
   fixture: 'bazi-18-1-default',
   condition: null,
 };
+/** 同一張命盤，神煞集合指定為核心集（US2 #1）。 */
+export const CORE_SET: ChartCase = {
+  title: '神煞核心集（US2 #1）',
+  fixture: 'bazi-us2-1-core-shensha',
+  condition: null,
+};
+/** 同一張命盤，神煞落在本柱時計入命中（US7 #3）。 */
+export const SELF_SEAT_INCLUDED: ChartCase = {
+  title: '落在本柱計入命中（US7 #3）',
+  fixture: 'bazi-us7-3-self-seat-include',
+  condition: null,
+};
 /** 完整命盤，第一筆從格為真從候選，並有印比合化驗證。 */
 export const COMPLETE_TRUE_CONG: ChartCase = {
   title: '完整命盤、真從候選（US6 #17）',

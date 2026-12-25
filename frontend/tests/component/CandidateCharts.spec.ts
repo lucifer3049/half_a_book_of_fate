@@ -355,6 +355,14 @@ describe('共用的內容只出現一次，邊界旗標各自顯示（FR-061）'
     expectBefore(after, section(wrapper, 'version-title'));
   });
 
+  it('柱空亡依各張自己的四柱（T298；FR-085、FR-086）', () => {
+    const { before, after } = mountCandidates();
+    const voids = (chart: Scope) => pillarCells(chart, '柱空亡').map((cell) => squash(cell.text()));
+    // 癸卯、乙丑、戊戌與甲辰、丙寅、戊戌（spec US5 #2），依六甲旬空手查。
+    expect(voids(before)).toEqual(['辰巳', '戌亥', '辰巳']);
+    expect(voids(after)).toEqual(['寅卯', '戌亥', '辰巳']);
+  });
+
   it('起運、空亡與年界依各張自己的命盤列在基本資料', () => {
     const { before, after } = mountCandidates();
     for (const chart of [before, after]) {

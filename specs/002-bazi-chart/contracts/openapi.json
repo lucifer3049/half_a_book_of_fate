@@ -62,7 +62,7 @@
                   }
                 },
                 "extended_shensha": {
-                  "summary": "擴充神煞＋童子煞",
+                  "summary": "擴充神煞（預設）＋童子煞",
                   "value": {
                     "calendar": "gregorian",
                     "gregorian_date": {
@@ -2128,7 +2128,17 @@
           "sangmen",
           "diaoke",
           "pima",
-          "tongzi_sha"
+          "tongzi_sha",
+          "fuxing_guiren",
+          "dexiu_guiren",
+          "feiren",
+          "taiji_guiren",
+          "liujia_kongwang",
+          "hongyan_sha",
+          "tianguan_guiren",
+          "bazhuan_ri",
+          "goujiao_sha",
+          "liue"
         ]
       },
       "ShenshaSet": {
@@ -2149,15 +2159,18 @@
           "month_branch",
           "day_pillar",
           "year_nayin",
-          "month_season"
+          "month_season",
+          "year_stem"
         ]
       },
       "SourceGroup": {
         "type": "string",
-        "description": "三合系來源組",
+        "description": "來源組：三合系為年支組、日支組；福星、太極、天官貴人為年干組、日干組",
         "enum": [
           "year_branch_group",
-          "day_branch_group"
+          "day_branch_group",
+          "year_stem_group",
+          "day_stem_group"
         ]
       },
       "ShenshaMethodVersion": {
@@ -2179,7 +2192,10 @@
           "XUEREN_QIANJIN_BLOOD_TABOO",
           "XUEREN_XINGXUE_DAQUAN_VOL3",
           "PIMA_NO_CLASSICAL_SOURCE",
-          "TONGZI_FOLK_NO_CLASSICAL_SOURCE"
+          "TONGZI_FOLK_NO_CLASSICAL_SOURCE",
+          "FUXING_MAO_COMMON_TABLE",
+          "HONGYAN_YI_ALT_SHEN",
+          "TIANGUAN_COMMON_TABLE"
         ]
       },
       "GejuName": {
@@ -2596,7 +2612,7 @@
               }
             ],
             "default": null,
-            "description": "神煞集合；允許值 ['core', 'extended']，預設 `core`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
+            "description": "神煞集合；允許值 ['core', 'extended']，預設 `extended`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）"
           },
           "xuetang_method": {
             "anyOf": [
@@ -3523,10 +3539,37 @@
           }
         }
       },
+      "PillarVoid": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "柱空亡：本柱干支所屬旬的旬首與兩個空亡地支（FR-085）",
+        "required": [
+          "xun_head_index",
+          "void_branches"
+        ],
+        "properties": {
+          "xun_head_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 59
+          },
+          "void_branches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 11,
+              "description": "地支（子=0）"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
       "PillarDetail": {
         "type": "object",
         "additionalProperties": false,
-        "description": "柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080）",
+        "description": "柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080）；`pillar_void` 是柱空亡（FR-085）",
         "required": [
           "position",
           "ganzhi",
@@ -3540,7 +3583,8 @@
           "growth_stage_evidence",
           "own_growth_stage",
           "nayin",
-          "in_void"
+          "in_void",
+          "pillar_void"
         ],
         "properties": {
           "position": {
@@ -3611,6 +3655,9 @@
           },
           "in_void": {
             "$ref": "#/components/schemas/InVoid"
+          },
+          "pillar_void": {
+            "$ref": "#/components/schemas/PillarVoid"
           }
         }
       },
@@ -6511,7 +6558,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.6.0"
+            "description": "依據的八字素材版本，目前 2.7.0"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"

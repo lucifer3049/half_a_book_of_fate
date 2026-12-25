@@ -50,7 +50,7 @@ DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 BASELINE_COMMIT: Final = "c364dec"
 BASELINE_SCHEMA: Final = "bazi-round15-baseline@1"
 
-# What rounds 16 and 18 add to a chart, with everything below each field.
+# What rounds 16, 18 and 19 add to a chart, with everything below each field.
 _NEW_CHART_FIELDS: Final = (
     "auxiliary_pillars",
     "zodiac_branch",
@@ -59,7 +59,7 @@ _NEW_CHART_FIELDS: Final = (
     "month_commander",
     "xiaoyun",
 )
-_NEW_PILLAR_FIELD: Final = "own_growth_stage"
+_NEW_PILLAR_FIELDS: Final = ("own_growth_stage", "pillar_void")
 _NEW_SETTINGS: Final = (
     "palace_month_change",
     "tai_yuan_method",
@@ -71,6 +71,21 @@ _VERSION_FIELDS: Final = (
     "bazi_rule_version",
     "material_version",
     "bazi_version_summary_code",
+)
+# The ten extended Shensha of round 19 (R-41).
+_NEW_SHENSHA_CODES: Final = frozenset(
+    {
+        "fuxing_guiren",
+        "dexiu_guiren",
+        "feiren",
+        "taiji_guiren",
+        "liujia_kongwang",
+        "hongyan_sha",
+        "tianguan_guiren",
+        "bazhuan_ri",
+        "goujiao_sha",
+        "liue",
+    }
 )
 
 
@@ -86,7 +101,11 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
         chart.pop(name, None)
     for pillar in chart["pillars"].values():
         if pillar is not None:
-            pillar.pop(_NEW_PILLAR_FIELD, None)
+            for name in _NEW_PILLAR_FIELDS:
+                pillar.pop(name, None)
+    chart["shensha"]["hits"] = [
+        hit for hit in chart["shensha"]["hits"] if hit["code"] not in _NEW_SHENSHA_CODES
+    ]
     chart["undetermined_fields"] = [
         item for item in chart["undetermined_fields"] if not _is_new(item["path"])
     ]
@@ -101,9 +120,10 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
 
 
 def normalised_response(payload: bytes) -> str:
-    """The response without what rounds 16 and 18 add or re-version, as compact JSON.
+    """The response without what rounds 16, 18 and 19 add or re-version.
 
-    Key and list order are kept, so a reordered field or entry changes the text.
+    Compact JSON. Key and list order are kept, so a reordered field or entry changes
+    the text.
     """
     body: dict[str, Any] = json.loads(payload)
     body.pop("true_solar_time_comparison", None)

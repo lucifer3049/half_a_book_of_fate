@@ -115,8 +115,8 @@ for (const width of [360, 1280]) {
       await showChart(page, TAICHUNG);
       const bodies = chartBodies(page);
       await typePlace(page, '高雄');
-      await press(page, optionLabel(page, 'shensha_set', 'extended'), 'top');
-      await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集', {
+      await press(page, optionLabel(page, 'shensha_set', 'core'), 'top');
+      await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集', {
         timeout: CHART_TIMEOUT,
       });
       await expect(page.locator('#birth-place')).toHaveValue('高雄市');
@@ -157,23 +157,23 @@ for (const width of [360, 1280]) {
 
     test('填 139.7 後點後面的題目：兩項都生效', async ({ page }) => {
       const bodies = await fillAwaitedLongitude(page, '139.7');
-      await press(page, optionLabel(page, 'shensha_set', 'extended'), 'bottom');
-      await expect(optionRadio(page, 'shensha_set', 'extended')).toBeChecked();
-      await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集', {
+      await press(page, optionLabel(page, 'shensha_set', 'core'), 'bottom');
+      await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
+      await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集', {
         timeout: CHART_TIMEOUT,
       });
       await expectConverted(page);
       const last = bodies.at(-1)!;
       expect(last.longitude).toBe(139.7);
       expect(last.calendar_settings['true_solar_time']).toBe('on');
-      expect(last.bazi_settings['shensha_set']).toBe('extended');
+      expect(last.bazi_settings['shensha_set']).toBe('core');
       expect(bodies).toHaveLength(2);
     });
 
     test('填無效的 1397 後點後面的題目：欄位說明錯誤，也選了那一題', async ({ page }) => {
       const bodies = await fillAwaitedLongitude(page, '1397');
-      await press(page, optionLabel(page, 'shensha_set', 'extended'), 'top');
-      await expect(optionRadio(page, 'shensha_set', 'extended')).toBeChecked();
+      await press(page, optionLabel(page, 'shensha_set', 'core'), 'top');
+      await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
       await expect(page.locator('#birth-longitude-error')).toBeVisible();
       expect(bodies).toHaveLength(1);
       expect(bodies[0]!.calendar_settings['true_solar_time']).toBe('off');
@@ -207,8 +207,8 @@ for (const width of [360, 1280]) {
       await fillBirthForm(page, TAICHUNG);
       await press(page, optionLabel(page, 'year_boundary', 'lichun'), 'top');
       await expect(optionRadio(page, 'year_boundary', 'lichun')).toBeFocused();
-      await press(page, optionLabel(page, 'shensha_set', 'extended'), 'bottom');
-      await expect(optionRadio(page, 'shensha_set', 'extended')).toBeChecked();
+      await press(page, optionLabel(page, 'shensha_set', 'core'), 'bottom');
+      await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
       await expect(optionRadio(page, 'year_boundary', 'lichun')).toHaveCount(0);
     });
 

@@ -83,6 +83,9 @@ VOCABULARY = (
     "/month_commander",
     "/xiaoyun",
 )
+# FR-005, §2.7: neither value of a pillar's own ganzhi has a pointer of its own.
+assert len(VOCABULARY) == 46
+assert not any(p.endswith(("/own_growth_stage", "/pillar_void")) for p in VOCABULARY)
 
 # §2.26.4, §2.26.9. Each distinct result is transcribed in full, including
 # absorbed paths and the indirect dependencies through dayun direction.

@@ -70,7 +70,7 @@ const UNTOUCHED_SETTINGS: FormSettings = {
     wu_wei_combination: null,
     qiyun_conversion: null,
     qiyun_display: null,
-    shensha_set: 'core',
+    shensha_set: 'extended',
     xuetang_method: null,
     tongzi_sha: 'off',
     xueren_method: null,

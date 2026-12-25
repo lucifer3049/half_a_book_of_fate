@@ -73,7 +73,7 @@ export interface PartialNoticeProps {
   | 無一般干支關係 | 已知的柱沒有一般干支關係 |
   | 無伏吟 | 已知的柱沒有伏吟 |
   | 無核心集命中／無擴充集命中 | 已知的柱沒有核心集命中／已知的柱沒有擴充集命中 |
-  | 無自坐旗標 | 已知的柱沒有自坐旗標 |
+  | 無落在本柱的神煞 | 已知的柱沒有落在本柱的神煞 |
   | 沒有與原局的事件。 | 已知的柱沒有與這一年的事件。 |
   | 沒有化氣判定。 | 已知的天干沒有化氣判定。（另見 §4.3） |
 
@@ -83,7 +83,7 @@ export interface PartialNoticeProps {
 
 - 整柱為 null：從「十神」列起合併成一格，涵蓋全部資料列；格內一個 `Undetermined`（`/pillars/{pos}`）。
 - 柱存在而欄位為 null：十神、長生各一個 `Undetermined`（`/pillars/{pos}/stem_ten_god`、`/pillars/{pos}/growth_stage`）；藏干照列天干與權重，格尾一個 `Undetermined`（`/pillars/{pos}/hidden_stems`、`subject="十神"`）。
-- 空亡列：`in_void.day_xun`、`in_void.year_xun` 為 null 時寫「日旬無法判定（…）」「年旬無法判定（…）」，可與已判定的「日旬空亡」「年旬空亡」並存；兩者都已判定且都不落空才寫「—」。
+- 落空亡列（第十九輪前稱「空亡」）：`in_void.day_xun`、`in_void.year_xun` 為 null 時寫「日旬無法判定（…）」「年旬無法判定（…）」，可與已判定的「日旬空亡」「年旬空亡」並存；兩者都已判定且都不落空才寫「—」。
 - 表下的空亡：
   - 旬為 null：「日旬空亡：無法判定（…）」（`/void/day_xun`、`/void/year_xun`）。
   - 清單列有 `/void/{day|year}_xun/hit_positions`：「午、未（落空：月柱）」或「申、酉（已知的柱未落空）」，後接 `Undetermined`（該路徑、`subject="{缺少的柱}是否落空"`）。

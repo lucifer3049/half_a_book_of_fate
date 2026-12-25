@@ -49,7 +49,7 @@ const SETTINGS: Readonly<Record<ExpertKey, ExpertSetting>> = {
   },
   earth_growth: {
     name: '「土」的十二階段跟著誰',
-    hint: '土的長生',
+    hint: '土的長生；「長生」與「自坐」兩列都會變',
     options: { fire_earth: '跟著火', water_earth: '跟著水' },
   },
   wu_wei_combination: {
@@ -69,17 +69,17 @@ const SETTINGS: Readonly<Record<ExpertKey, ExpertSetting>> = {
   },
   yangren_method: {
     name: '「羊刃」怎麼找',
-    hint: '羊刃取法',
+    hint: '羊刃取法；「飛刃」跟著改',
     options: { lu_next: '祿的下一位', diwang: '帝旺的位置', yang_stem_only: '只看陽天干' },
   },
   sanhe_shensha_basis: {
     name: '桃花、驛馬等從哪一柱找',
-    hint: '三合系神煞基準',
+    hint: '三合系神煞基準；含六厄',
     options: { year_and_day: '年和日都看', year_only: '只看年', day_only: '只看日' },
   },
   shensha_self_seat: {
     name: '拿來對照的那一柱，自己算不算',
-    hint: '神煞自坐；不算時會另外標示',
+    hint: '神煞落在本柱；不算時會另外標示',
     options: { exclude_with_flag: '不算', include: '算' },
   },
   tiande_zhongyue: {
@@ -124,7 +124,7 @@ const GROUPS: readonly { readonly title: string; readonly keys: readonly ExpertK
   },
 ];
 
-/** 只在神煞選「多列一些」時有作用。 */
+/** 只在神煞選「多列一些」（預設）時有作用。 */
 const EXTENDED_SET_ONLY: readonly ExpertKey[] = ['xuetang_method', 'xueren_method', 'tongzi_sha'];
 
 const VALUE_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {

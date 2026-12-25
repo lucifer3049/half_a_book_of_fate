@@ -56,11 +56,13 @@ function monthBranchText({ month_branch: branch, lu_ren_jie_position: position }
   return branchName(branch) + (position ? `（${LU_REN_JIE_LABELS[position]}位）` : '');
 }
 
-/** 例如「丙（本氣）・七殺」。 */
-function hiddenStemText(stem: number, { qi_position: qi, ten_god: tenGod }: MonthOrderBasis) {
+/** 例如「丙（本氣）・七殺」；建祿、月刃與雜氣格沒有採用藏干，為 null。 */
+const hiddenStem = computed(() => {
+  if (!basis.value || basis.value.hidden_stem === null) return null;
+  const { hidden_stem: stem, qi_position: qi, ten_god: tenGod } = basis.value;
   const position = qi ? `（${QI_POSITION_LABELS[qi]}）` : '';
   return stemName(stem) + position + (tenGod ? `・${TEN_GOD_LABELS[tenGod]}` : '');
-}
+});
 
 /** 雜氣候選格名後面的說明，例如「丁（中氣）・偏印」。 */
 function candidateText(candidate: ZaqiCandidate): string {
@@ -98,6 +100,11 @@ function groundText(ground: ZaqiGround): string {
     </div>
 
     <template v-if="geju">
+      <p class="chart-note">
+        月令是月柱的地支。依月令等條件為命盤分類，稱為取格。{{
+          hiddenStem ? '分類時採用的藏干列在「取格藏干」。' : ''
+        }}
+      </p>
       <div data-testid="month-order">
         <BasisNote :partial-basis="partialBasis" />
         <dl class="facts geju__month">
@@ -109,9 +116,9 @@ function groundText(ground: ZaqiGround): string {
             <dt>月支</dt>
             <dd>{{ monthBranchText(basis) }}</dd>
           </div>
-          <div v-if="basis && basis.hidden_stem !== null">
+          <div v-if="hiddenStem">
             <dt>取格藏干</dt>
-            <dd>{{ hiddenStemText(basis.hidden_stem, basis) }}</dd>
+            <dd>{{ hiddenStem }}</dd>
           </div>
           <div v-if="basis && basis.transparent_positions.length > 0">
             <dt>透出柱位</dt>

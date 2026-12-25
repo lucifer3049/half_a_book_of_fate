@@ -25,7 +25,7 @@ __all__ = [
     "BaziRuleSettings", "BAZI_RULE_VERSION", "BAZI_MATERIAL_VERSION",
     # result
     "BaziChartResult", "BaziChart", "ChartCandidate", "BaziMeta",
-    "PillarDetail", "HiddenStem", "DayMaster", "DayMasterRoots", "TenGodCounts", "TenGodStatus",
+    "PillarDetail", "PillarVoid", "HiddenStem", "DayMaster", "DayMasterRoots", "TenGodCounts", "TenGodStatus",
     "FiveElementDistribution", "VoidResult", "Relation", "FuyinMark",
     "ShenshaResult", "ShenshaHit", "SelfSeatFlag",
     "GejuResult", "MonthOrderGeju", "ZaqiCandidate", "CongEvaluation", "HuaqiEvaluation",
@@ -59,7 +59,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.2.0"（第十六輪 "1.1.0"、更早 "1.0.0"）
+    def rule_version(self) -> str: ...                    # "1.3.0"（第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
     def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
@@ -234,3 +234,10 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 - `BaziChart` 增加 `zodiac_branch`、`sun_signs`、`seasonal_states`、`month_commander`、`xiaoyun`；`PillarDetail` 增加 `own_growth_stage`。無法判定的欄位為 `None`，並列入 `undetermined_fields`。
 - `BaziRuleSettings` 增加三項固定設定。**不相容之處**：`xiaoyun` 的唯一允許值由 `not_shown` 改為 `after_hour_pillar`；送出 `not_shown` 回 `BAZI_UNKNOWN_RULE_SETTING`。沒有送這一項的呼叫者不受影響。
 - 沒有新的 001 呼叫，也沒有新的錯誤碼。001 的公開介面與規則版本不變。
+
+## 10. 第十九輪的增補（2026-12-25；research R-39～R-41）
+
+- `PillarDetail` 增加 `pillar_void`，恆有值。新型別 `PillarVoid(xun_head_index, void_branches)` 列入匯出名單（§1）。自坐沿用第十八輪的 `own_growth_stage`。
+- `ShenshaCode` 增加十項、`ShenshaBasis` 增加 `year_stem`、`SourceGroup` 增加兩項、`ShenshaNoteCode` 增加三項，都附加在列舉最後。
+- **預設值改變**：`BaziRuleSettings.shensha_set` 的預設由 `core` 改為 `extended`。需要舊結果的呼叫端 `MUST` 明確傳入 `core`。設定項目仍為 20 項，沒有新增。
+- `BAZI_RULE_VERSION` 升為 `1.3.0`，`BAZI_MATERIAL_VERSION` 升為 `2.7.0`。方法簽章、001 的公開介面與規則版本不變。

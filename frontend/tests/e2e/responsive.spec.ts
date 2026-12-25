@@ -14,6 +14,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_HOUR_UNKNOWN,
+  CASE_US2_15,
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
   CHART_TIMEOUT,
@@ -31,6 +32,7 @@ import {
   openBaziPage,
   openFolds,
   partialNotice,
+  pillarDetailsButton,
   previousSettingsNote,
   rewriteChartRequest,
   sectionOf,
@@ -104,7 +106,7 @@ for (const width of [360, 1280]) {
       await page.locator('#birth-date').fill('1987年12月30日');
       await chooseTime(page, '23:30');
       await page.locator('#birth-place').fill('大阪');
-      await page.locator('input[name="shensha_set"][value="extended"]').check();
+      await expect(page.locator('input[name="shensha_set"][value="extended"]')).toBeChecked();
       await page.locator('input[name="true_solar_time"][value="on"]').check();
       await expect(page.locator('#birth-longitude')).toBeVisible();
       await expect(page.locator('#bazi-tongzi-sha')).toBeVisible();
@@ -135,6 +137,18 @@ for (const width of [360, 1280]) {
       await submitAndWaitForChart(page);
       await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
+      const guide = page.locator('.pillars-panel summary');
+      await guide.focus();
+      await guide.press('Enter');
+      await expect(page.locator('.pillars-panel dl')).toContainText('十二長生');
+      await guide.press('Space');
+      await expect(page.locator('.pillars-panel dl')).toBeHidden();
+      if (width === 360) {
+        const first = page.locator('.dayun__table tbody th').first();
+        const before = await edgesOf(first);
+        await page.locator('.dayun__scroll').evaluate((el) => (el.scrollLeft = el.scrollWidth));
+        expect(Math.abs((await edgesOf(first)).left - before.left)).toBeLessThanOrEqual(1);
+      }
       await expect(affectedFields(page).first()).toBeHidden();
       await expectNoHorizontalOverflow(page, '完整命盤');
       await expect(affectedFields(page).first()).toBeVisible();
@@ -146,6 +160,30 @@ for (const width of [360, 1280]) {
       await expectEqualTracks(page, 1);
       await expectTablesFit(page, width);
     });
+
+    for (const { name, birth, longest } of [
+      {
+        name: '§18.1 開童子煞（日柱 10 筆）',
+        birth: { ...CASE_18_1, tongziSha: true },
+        longest: ['童子煞', '月德貴人（日上見）'],
+      },
+      { name: 'US2 #15', birth: CASE_US2_15, longest: ['六甲空亡', '勾絞煞'] },
+    ]) {
+      test(`四柱表展開細項：${name}（T299；FR-086；SC-031）`, async ({ page }) => {
+        await openBaziPage(page);
+        await fillBirthForm(page, birth);
+        await submitAndWaitForChart(page);
+        await pillarDetailsButton(page).click();
+        const table = page.locator('table.pillars-table');
+        await expect(table.getByRole('rowheader', { name: '柱空亡', exact: true })).toBeVisible();
+        for (const text of longest) {
+          await expect(table.getByText(text, { exact: true }).first()).toBeVisible();
+        }
+        await expectPillarsFit(page, 1);
+        await expectNoHorizontalOverflow(page, name);
+        await expectPillarsFit(page, 1);
+      });
+    }
 
     test('錯誤畫面', async ({ page }) => {
       await openBaziPage(page);
@@ -422,7 +460,7 @@ test.describe('360 px 完整命盤（T147）', () => {
   test('QA-007：流派細項的選單放得下每個選項的完整文字', async ({ page }) => {
     await openBaziPage(page);
     await openComparisonOptions(page);
-    await page.locator('input[name="shensha_set"][value="extended"]').check();
+    await expect(page.locator('input[name="shensha_set"][value="extended"]')).toBeChecked();
     await page.getByTestId('expert-settings').locator('summary').click();
     const selects = page.getByTestId('expert-settings').locator('select');
     await expect(selects).toHaveCount(13);
@@ -473,6 +511,8 @@ test.describe('360 px 完整命盤（T147）', () => {
     await openBaziPage(page);
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
+    await expectPillarsFit(page, 1);
+    await page.setViewportSize({ width: 320, height: 900 });
     await expectPillarsFit(page, 1);
   });
 });

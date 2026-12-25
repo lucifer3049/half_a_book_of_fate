@@ -1,6 +1,6 @@
 """Shensha hits, self-seat flags and settings switches (tasks T071).
 
-FR-019–FR-024, FR-040, FR-044; data-model §1.8, §2.15; SPEC-003.
+FR-019–FR-024, FR-040, FR-044, FR-087; data-model §1.8, §2.15; SPEC-003.
 
 Every hit and flag carries codes only: rule code, lookup basis and basis pillar, the
 looked-up targets, the pillar found, source groups, method version and note codes
@@ -13,15 +13,15 @@ Day-stem and day-pillar rules treat the day pillar as an ordinary hit.
 
 Output order (FR-043): hits by `ShenshaCode` order then pillar order; flags by code,
 basis pillar, then source group. Finds of one code on one pillar merge into one hit
-(Sanhe "year and day both", Tongzi two grounds); the first ground supplies `basis`,
-`basis_position` and `target`.
+(year and day both, Tongzi two grounds); the first ground supplies `basis`,
+`basis_position` and `target`, and the note codes of all grounds are listed once each.
 
 Settings alternatives (§6.7; tasks T106b, FR-040): `yangren_method` picks the Yangren
 table (rule code suffix `LU_NEXT`, `DIWANG` or `YANG_STEM_ONLY`; yin stems have no
 Yangren under yang-stem-only); `sanhe_shensha_basis` picks which source groups look up
-the Sanhe family (rule codes unchanged); `tiande_zhongyue=not_taken` looks up no Tiande
-in the four zhongyue months (no hit, no flag). Every setting is read as given; there is
-no fallback to the default.
+the Sanhe family and Liue (rule codes unchanged); `tiande_zhongyue=not_taken` looks up
+no Tiande in the four zhongyue months (no hit, no flag). Every setting is read as given;
+there is no fallback to the default. Feiren follows `yangren_method`.
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ from hbof.bazi.domain.models import (
     ShenshaResult,
     ShenshaTarget,
 )
+from hbof.bazi.domain.pillars import build_void
 from hbof.bazi.domain.tables import shensha as table
 from hbof.bazi.domain.tables.nayin import nayin
 from hbof.calendar import GanZhi
@@ -68,6 +69,7 @@ _ALL_POSITIONS: Final = (YEAR, MONTH, DAY, HOUR)
 _POSITION_ORDER: Final = {position: i for i, position in enumerate(PillarPosition)}
 _CODE_ORDER: Final = {code: i for i, code in enumerate(ShenshaCode)}
 _GROUP_ORDER: Final = {group: i for i, group in enumerate(SourceGroup)}
+_NOTE_ORDER: Final = {note: i for i, note in enumerate(ShenshaNoteCode)}
 
 _CORE_CODES: Final = frozenset(
     {
@@ -143,8 +145,8 @@ def _branches(*branches: int) -> ShenshaTarget:
     return ShenshaTarget(stems=(), branches=branches, ganzhi_indices=())
 
 
-def _stem(stem: int) -> ShenshaTarget:
-    return ShenshaTarget(stems=(stem,), branches=(), ganzhi_indices=())
+def _stems(*stems: int) -> ShenshaTarget:
+    return ShenshaTarget(stems=stems, branches=(), ganzhi_indices=())
 
 
 def _ganzhi(index: int) -> ShenshaTarget:
@@ -174,6 +176,8 @@ class _Rule:
     source_group: SourceGroup | None = None
     method_version: ShenshaMethodVersion | None = None
     note_codes: tuple[ShenshaNoteCode, ...] = ()
+    # The notes belong to hits on this branch only; `None`: to every hit.
+    noted_branch: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +185,7 @@ class _Found:
     rule: _Rule
     position: PillarPosition
     is_self_seat: bool
+    note_codes: tuple[ShenshaNoteCode, ...]
 
 
 class _Collector:
@@ -199,6 +204,8 @@ class _Collector:
             pillar = self._pillars[position]
             if pillar is None or not _matches(rule.target, pillar):
                 continue
+            is_noted = rule.noted_branch in (None, pillar.branch)
+            notes = rule.note_codes if is_noted else ()
             if rule.excludes_basis and position is rule.basis_position:
                 self._flags.append(
                     SelfSeatFlag(
@@ -211,9 +218,9 @@ class _Collector:
                     )
                 )
                 if self._include_self_seat:
-                    self._found.append(_Found(rule, position, is_self_seat=True))
+                    self._found.append(_Found(rule, position, True, notes))
                 continue
-            self._found.append(_Found(rule, position, is_self_seat=False))
+            self._found.append(_Found(rule, position, False, notes))
 
     def hits(self) -> tuple[ShenshaHit, ...]:
         merged: dict[tuple[ShenshaCode, PillarPosition], list[_Found]] = {}
@@ -241,6 +248,7 @@ def _merge(founds: list[_Found]) -> ShenshaHit:
     source_groups = tuple(
         f.rule.source_group for f in founds if f.rule.source_group is not None
     )
+    notes = {note for f in founds for note in f.note_codes}
     return ShenshaHit(
         code=first.code,
         set=_set_of(first.code),
@@ -258,7 +266,7 @@ def _merge(founds: list[_Found]) -> ShenshaHit:
             and bool(first.target.stems)
             and position is DAY
         ),
-        note_codes=first.note_codes,
+        note_codes=tuple(sorted(notes, key=_NOTE_ORDER.__getitem__)),
         rule_code=first.rule_code,
     )
 
@@ -336,7 +344,7 @@ def _tiande_rule(month: GanZhi, zhongyue: TiandeZhongyue) -> _Rule | None:
             code=ShenshaCode.TIANDE_GUIREN,
             basis=ShenshaBasis.MONTH_BRANCH,
             basis_position=MONTH,
-            target=_stem(table.TIANDE_STEM[month.branch]),
+            target=_stems(table.TIANDE_STEM[month.branch]),
             rule_code=_rule_code(ShenshaCode.TIANDE_GUIREN),
         )
     match zhongyue:
@@ -361,7 +369,7 @@ def _month_core_rules(month: GanZhi, zhongyue: TiandeZhongyue) -> list[_Rule]:
             code=ShenshaCode.YUEDE_GUIREN,
             basis=basis,
             basis_position=MONTH,
-            target=_stem(table.YUEDE[month.branch]),
+            target=_stems(table.YUEDE[month.branch]),
             rule_code=_rule_code(ShenshaCode.YUEDE_GUIREN),
         ),
         _Rule(
@@ -526,6 +534,141 @@ def _tongzi_rules(year: GanZhi | None, month: GanZhi | None) -> list[_Rule]:
     ]
 
 
+def _year_and_day_stem_rules(year: GanZhi | None, day: GanZhi | None) -> list[_Rule]:
+    """Fuxing, Taiji and Tianguan: always from both stems, the year first (FR-087)."""
+    sides = (
+        (year, ShenshaBasis.YEAR_STEM, YEAR, SourceGroup.YEAR_STEM_GROUP),
+        (day, ShenshaBasis.DAY_STEM, DAY, SourceGroup.DAY_STEM_GROUP),
+    )
+    rules: list[_Rule] = []
+    for pillar, basis, basis_position, group in sides:
+        if pillar is None:
+            continue
+        for code, targets in table.YEAR_AND_DAY_STEM_TARGETS.items():
+            notes: tuple[ShenshaNoteCode, ...] = ()
+            noted_branch: int | None = None
+            if code is ShenshaCode.TIANGUAN_GUIREN:
+                notes = (ShenshaNoteCode.TIANGUAN_COMMON_TABLE,)
+            elif (
+                code is ShenshaCode.FUXING_GUIREN
+                and pillar.stem in table.FUXING_NOTED_STEMS
+            ):
+                notes = (ShenshaNoteCode.FUXING_MAO_COMMON_TABLE,)
+                noted_branch = table.FUXING_NOTED_BRANCH
+            rules.append(
+                _Rule(
+                    code=code,
+                    basis=basis,
+                    basis_position=basis_position,
+                    target=_branches(*targets[pillar.stem]),
+                    rule_code=_rule_code(code),
+                    source_group=group,
+                    note_codes=notes,
+                    noted_branch=noted_branch,
+                )
+            )
+    return rules
+
+
+def _dexiu_rule(month: GanZhi) -> _Rule:
+    """The four pillar stems, not the hidden stems."""
+    group = table.SANHE_GROUP[month.branch]
+    return _Rule(
+        code=ShenshaCode.DEXIU_GUIREN,
+        basis=ShenshaBasis.MONTH_BRANCH,
+        basis_position=MONTH,
+        target=_stems(*table.DEXIU_STEMS_BY_SANHE_GROUP[group]),
+        rule_code=_rule_code(ShenshaCode.DEXIU_GUIREN),
+    )
+
+
+def _day_stem_feiren_hongyan(day: GanZhi, yangren_method: YangrenMethod) -> list[_Rule]:
+    rules = [
+        _Rule(
+            code=ShenshaCode.HONGYAN_SHA,
+            basis=ShenshaBasis.DAY_STEM,
+            basis_position=DAY,
+            target=_branches(table.HONGYAN_TARGETS[day.stem]),
+            rule_code=_rule_code(ShenshaCode.HONGYAN_SHA),
+            note_codes=(
+                (ShenshaNoteCode.HONGYAN_YI_ALT_SHEN,)
+                if day.stem == table.HONGYAN_NOTED_STEM
+                else ()
+            ),
+        )
+    ]
+    # Feiren is the clash of the Yangren branch in use; no Yangren, no Feiren.
+    yangren = table.YANGREN_TARGETS[yangren_method][day.stem]
+    if yangren:
+        rules.append(
+            _Rule(
+                code=ShenshaCode.FEIREN,
+                basis=ShenshaBasis.DAY_STEM,
+                basis_position=DAY,
+                target=_branches(*((branch + 6) % 12 for branch in yangren)),
+                rule_code=_rule_code(
+                    ShenshaCode.FEIREN, _YANGREN_VARIANT[yangren_method]
+                ),
+            )
+        )
+    return rules
+
+
+def _liujia_kongwang_rules(
+    pillars: dict[PillarPosition, GanZhi | None],
+) -> list[_Rule]:
+    """The day-xun void hits of the chart, given again as a Shensha (FR-087)."""
+    day_xun = build_void(
+        year=pillars[YEAR], month=pillars[MONTH], day=pillars[DAY], hour=pillars[HOUR]
+    ).day_xun
+    if day_xun is None:
+        return []
+    return [
+        _Rule(
+            code=ShenshaCode.LIUJIA_KONGWANG,
+            basis=ShenshaBasis.DAY_PILLAR,
+            basis_position=DAY,
+            target=_branches(*day_xun.void_branches),
+            rule_code=_rule_code(ShenshaCode.LIUJIA_KONGWANG),
+            scope=day_xun.hit_positions,
+        )
+    ]
+
+
+def _goujiao_rule(year: GanZhi) -> _Rule:
+    return _Rule(
+        code=ShenshaCode.GOUJIAO_SHA,
+        basis=ShenshaBasis.YEAR_BRANCH,
+        basis_position=YEAR,
+        target=_branches(*table.GOUJIAO_TARGETS[year.branch]),
+        rule_code=_rule_code(ShenshaCode.GOUJIAO_SHA),
+        excludes_basis=True,
+    )
+
+
+def _liue_rules(
+    year: GanZhi | None, day: GanZhi | None, sanhe_basis: SanheShenshaBasis
+) -> list[_Rule]:
+    """Looked up like the Sanhe family of the core set, from the same source groups."""
+    sides = (
+        (year, ShenshaBasis.YEAR_BRANCH, YEAR, SourceGroup.YEAR_BRANCH_GROUP),
+        (day, ShenshaBasis.DAY_BRANCH, DAY, SourceGroup.DAY_BRANCH_GROUP),
+    )
+    return [
+        _Rule(
+            code=ShenshaCode.LIUE,
+            basis=basis,
+            basis_position=basis_position,
+            target=_branches(table.LIUE_TARGETS[table.SANHE_GROUP[pillar.branch]]),
+            rule_code=_rule_code(ShenshaCode.LIUE),
+            excludes_basis=True,
+            source_group=group,
+        )
+        for pillar, basis, basis_position, group in sides
+        if pillar is not None and group in _SANHE_GROUPS[sanhe_basis]
+    ]
+
+
 def _extended_rules(
     pillars: dict[PillarPosition, GanZhi | None], settings: BaziRuleSettings
 ) -> list[_Rule]:
@@ -538,8 +681,14 @@ def _extended_rules(
         rules += _day_stem_xuetang_ciguan(day, settings.xuetang_method)
     if day is not None:
         rules += _day_pillar_rules(
-            day, (ShenshaCode.YINYANG_CHACUO, ShenshaCode.SHIE_DABAI)
+            day,
+            (
+                ShenshaCode.YINYANG_CHACUO,
+                ShenshaCode.SHIE_DABAI,
+                ShenshaCode.BAZHUAN_RI,
+            ),
         )
+        rules += _day_stem_feiren_hongyan(day, settings.yangren_method)
         rules.append(
             _Rule(
                 code=ShenshaCode.LIUXIA,
@@ -561,6 +710,12 @@ def _extended_rules(
         rules.append(xueren)
     if year is not None:
         rules += _year_branch_rules(year, _YEAR_BRANCH_EXTENDED_CODES)
+        rules.append(_goujiao_rule(year))
+    if month is not None:
+        rules.append(_dexiu_rule(month))
+    rules += _year_and_day_stem_rules(year, day)
+    rules += _liujia_kongwang_rules(pillars)
+    rules += _liue_rules(year, day, settings.sanhe_shensha_basis)
     if settings.tongzi_sha is TongziSha.ON:
         rules += _tongzi_rules(year, month)
     return rules

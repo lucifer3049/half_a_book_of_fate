@@ -1,4 +1,4 @@
-"""T051（FR-006～FR-012、FR-044；US1 #1；SC-001）。
+"""T051、T284（FR-006～FR-012、FR-044、FR-085；US1 #1、#6；SC-001、SC-002）。
 
 以素材 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §18.1 示範命盤四柱
 （庚午 辛巳 庚辰 辛巳）直接呼叫 `domain/pillars.py` 的建構函式，逐欄斷言。
@@ -7,6 +7,7 @@
 - 天干十神、藏干十神、長生、納音：§18.1 表與 spec US1 #1。
 - 旬與空亡：§18.1（日柱庚辰屬甲戌旬，空亡申酉）、US1 #1（年柱庚午屬甲子旬，
   空亡戌亥）、§11.3 旬空表。
+- 柱空亡：US1 #1（戌亥、申酉、申酉、申酉）；60 甲子依 §11.3 旬空表。
 - 天干陰陽五行：§3 表；地支五行：§4.2 表；地支陰陽：data-model §0。
 - 藏干順序、氣位與 w：§4.1（軟體版；本氣 1.0、中氣 0.5、餘氣 0.3）。
 代碼依 data-model §0、§1（天干甲=0、地支子=0、五行木火土金水=0–4、甲子=0）。
@@ -14,6 +15,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
@@ -21,6 +23,7 @@ from typing import Final
 import pytest
 
 from hbof.bazi.domain.codes import (
+    EarthGrowth,
     GrowthStage,
     NayinCode,
     PillarPosition,
@@ -37,6 +40,7 @@ from hbof.bazi.domain.models import (
     Nayin,
     PillarDetail,
     Pillars,
+    PillarVoid,
     VoidResult,
     XunVoid,
 )
@@ -130,6 +134,9 @@ def _growth_evidence(position: PillarPosition, branch: int) -> BaziEvidence:
 
 
 NO_VOID: Final = InVoid(day_xun=False, year_xun=False)
+# 年柱庚午屬甲子旬（0）空戌亥；辛巳（17）、庚辰（16）屬甲戌旬（10）空申酉。
+VOID_XU_HAI: Final = PillarVoid(xun_head_index=0, void_branches=(10, 11))
+VOID_SHEN_YOU: Final = PillarVoid(xun_head_index=10, void_branches=(8, 9))
 
 EXPECTED_YEAR: Final = PillarDetail(
     position=YEAR,
@@ -145,6 +152,7 @@ EXPECTED_YEAR: Final = PillarDetail(
     own_growth_stage=GrowthStage.MUYU,
     nayin=Nayin(code=NayinCode.LU_PANG_TU, element=2),
     in_void=NO_VOID,
+    pillar_void=VOID_XU_HAI,
 )
 EXPECTED_MONTH: Final = PillarDetail(
     position=MONTH,
@@ -160,6 +168,7 @@ EXPECTED_MONTH: Final = PillarDetail(
     own_growth_stage=GrowthStage.SI,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
+    pillar_void=VOID_SHEN_YOU,
 )
 EXPECTED_DAY: Final = PillarDetail(
     position=DAY,
@@ -175,6 +184,7 @@ EXPECTED_DAY: Final = PillarDetail(
     own_growth_stage=GrowthStage.YANG,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
+    pillar_void=VOID_SHEN_YOU,
 )
 EXPECTED_HOUR: Final = PillarDetail(
     position=HOUR,
@@ -190,6 +200,7 @@ EXPECTED_HOUR: Final = PillarDetail(
     own_growth_stage=GrowthStage.SI,
     nayin=Nayin(code=NayinCode.BAI_LA_JIN, element=3),
     in_void=NO_VOID,
+    pillar_void=VOID_SHEN_YOU,
 )
 
 
@@ -258,6 +269,7 @@ def test_demo_pillar_fields(row: _Row) -> None:
     assert actual.growth_stage_evidence == expected.growth_stage_evidence
     assert actual.nayin == expected.nayin
     assert actual.in_void == expected.in_void
+    assert actual.pillar_void == expected.pillar_void
     assert actual == expected
 
 
@@ -319,6 +331,40 @@ def test_void_hit_positions_and_in_void_flags() -> None:
         assert detail.in_void == InVoid(day_xun=False, year_xun=False)
 
 
+# --- 柱空亡（FR-085；T284） ------------------------------------------------------
+
+# §11.3：甲子旬空戌亥、甲戌旬空申酉、甲申旬空午未、甲午旬空辰巳、甲辰旬空寅卯、
+# 甲寅旬空子丑。
+XUN_VOIDS: Final = (
+    (0, (10, 11)),
+    (10, (8, 9)),
+    (20, (6, 7)),
+    (30, (4, 5)),
+    (40, (2, 3)),
+    (50, (0, 1)),
+)
+
+
+@pytest.mark.parametrize("index", range(60))
+def test_pillar_void_of_every_ganzhi_in_every_position(index: int) -> None:
+    """只看該柱自己的旬：四個位置、兩種土長生取法、其他柱缺漏時都一樣。"""
+    head, branches = XUN_VOIDS[index // 10]
+    expected = PillarVoid(xun_head_index=head, void_branches=branches)
+    ganzhi = GanZhi.from_index(index)
+    others = {"year": GENG_WU, "month": XIN_SI, "day": GENG_CHEN, "hour": XIN_SI}
+    for earth_growth in EarthGrowth:
+        settings = dataclasses.replace(DEFAULT_BAZI_SETTINGS, earth_growth=earth_growth)
+        for position in PillarPosition:
+            only: dict[str, GanZhi | None] = dict.fromkeys(others)
+            for base in (others, only):
+                pillars = build_pillars(
+                    **{**base, position.value: ganzhi}, settings=settings
+                )
+                detail = _pillar(pillars, position)
+                assert detail is not None
+                assert detail.pillar_void == expected
+
+
 # --- 不可判定柱（data-model §0.2、§2.7、§2.11） --------------------------------------
 
 
@@ -366,6 +412,7 @@ def test_missing_day_pillar_nulls_day_master_dependent_fields() -> None:
         own_growth_stage=GrowthStage.MUYU,
         nayin=Nayin(code=NayinCode.LU_PANG_TU, element=2),
         in_void=InVoid(day_xun=None, year_xun=False),
+        pillar_void=VOID_XU_HAI,
     )
     assert build_void(year=GENG_WU, month=XIN_SI, day=None, hour=XIN_SI) == VoidResult(
         day_xun=None,

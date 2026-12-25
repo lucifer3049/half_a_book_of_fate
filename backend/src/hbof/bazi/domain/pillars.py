@@ -1,6 +1,6 @@
 """Day Master, pillar details, hidden stems & void (tasks T057).
 
-FR-006–FR-012, FR-033, FR-044; data-model §0, §0.2, §2.6–§2.8, §2.11, §2.27.
+FR-006–FR-012, FR-033, FR-044, FR-085; data-model §0, §0.2, §2.6–§2.8, §2.11, §2.27.
 
 Pillars arrive as 001 `GanZhi` values (or `None` when undetermined); this module only
 looks them up in the BaZi tables and never computes sexagenary values itself (FR-033).
@@ -32,6 +32,7 @@ from hbof.bazi.domain.models import (
     InVoid,
     PillarDetail,
     Pillars,
+    PillarVoid,
     VoidResult,
     XunVoid,
 )
@@ -146,6 +147,14 @@ def _in_xun_void(branch: int, xun: XunVoidEntry | None) -> bool | None:
     return None if xun is None else branch in xun.void_branches
 
 
+def _pillar_void(ganzhi: GanZhi) -> PillarVoid:
+    """The void of the pillar's own xun; no other pillar or setting counts (FR-085)."""
+    xun = xun_void(ganzhi)
+    return PillarVoid(
+        xun_head_index=xun.xun_head_index, void_branches=xun.void_branches
+    )
+
+
 def _pillar_detail(
     position: PillarPosition,
     ganzhi: GanZhi,
@@ -180,6 +189,7 @@ def _pillar_detail(
             day_xun=_in_xun_void(ganzhi.branch, day_xun),
             year_xun=_in_xun_void(ganzhi.branch, year_xun),
         ),
+        pillar_void=_pillar_void(ganzhi),
     )
 
 

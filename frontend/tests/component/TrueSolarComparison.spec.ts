@@ -251,7 +251,7 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
     await submitBirth(JANUARY_NIGHT);
     await chooseOption(wrapper, 'late_zi_day', 'no_advance');
     await must(wrapper, '#bazi-hidden-stem-order').setValue('book');
-    await chooseOption(wrapper, 'shensha_set', 'extended');
+    await chooseOption(wrapper, 'shensha_set', 'core');
     await flushPromises();
     expect(bodies).toHaveLength(4);
 
@@ -263,7 +263,7 @@ describe('切換流程：一次操作送出一次請求，其他設定保留（T
     });
     expect(bodies[4]!.bazi_settings).toMatchObject({
       hidden_stem_order: 'book',
-      shensha_set: 'extended',
+      shensha_set: 'core',
     });
 
     await pressSwitch();

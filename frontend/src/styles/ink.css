@@ -597,6 +597,51 @@ button:disabled {
   color: var(--ink);
 }
 
+/* 命盤的固定名詞說明，與後端回傳的盤面資料分開。 */
+.chart-note,
+.term-guide {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.term-guide {
+  min-width: 0;
+  margin-bottom: 8px;
+}
+
+.mod-main .term-guide summary {
+  line-height: 36px;
+  color: var(--jade);
+}
+
+.term-guide dl {
+  margin: 4px 0 8px;
+  border-block: 1px solid var(--line);
+}
+
+.term-guide dl > div {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.term-guide dl > div + div {
+  border-top: 1px dotted var(--line);
+}
+
+.term-guide dt {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.term-guide dd {
+  margin: 0;
+  color: var(--body);
+}
+
 /* Auxiliary pillar cards */
 .aux-card {
   display: flex;

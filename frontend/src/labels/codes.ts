@@ -424,6 +424,16 @@ export const SHENSHA_LABELS: Labels<S['ShenshaCode']> = {
   diaoke: '弔客',
   pima: '披麻',
   tongzi_sha: '童子煞',
+  fuxing_guiren: '福星貴人',
+  dexiu_guiren: '德秀貴人',
+  feiren: '飛刃',
+  taiji_guiren: '太極貴人',
+  liujia_kongwang: '六甲空亡',
+  hongyan_sha: '紅艷煞',
+  tianguan_guiren: '天官貴人',
+  bazhuan_ri: '八專日',
+  goujiao_sha: '勾絞煞',
+  liue: '六厄',
 };
 
 /** 每項神煞固定附的中性說明（FR-065、SC-021）。 */
@@ -442,11 +452,14 @@ export const SHENSHA_BASIS_LABELS: Labels<S['ShenshaBasis']> = {
   day_pillar: '看日柱',
   year_nayin: '以年柱納音查',
   month_season: '以月令季節查',
+  year_stem: '以年干查',
 };
 
 export const SOURCE_GROUP_LABELS: Labels<S['SourceGroup']> = {
   year_branch_group: '年支組',
   day_branch_group: '日支組',
+  year_stem_group: '年干組',
+  day_stem_group: '日干組',
 };
 
 export const SHENSHA_METHOD_VERSION_LABELS: Labels<S['ShenshaMethodVersion']> = {
@@ -464,6 +477,9 @@ export const SHENSHA_NOTE_LABELS: Labels<S['ShenshaNoteCode']> = {
   XUEREN_XINGXUE_DAQUAN_VOL3: '出自《星學大成》卷三；查其餘三柱為本系統口徑，原書論行限',
   PIMA_NO_CLASSICAL_SOURCE: '未見古籍出處',
   TONGZI_FOLK_NO_CLASSICAL_SOURCE: '民間說法，未見古籍出處',
+  FUXING_MAO_COMMON_TABLE: '歌訣只有丑，卯是通行表加上的。',
+  HONGYAN_YI_ALT_SHEN: '乙日另有一說是申。',
+  TIANGUAN_COMMON_TABLE: '依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。',
 };
 
 export const GEJU_NAME_LABELS: Labels<S['GejuName']> = {
@@ -758,7 +774,7 @@ export const BAZI_SETTING_NAMES: Labels<keyof BaziSettings> = {
   earth_growth: '土的長生',
   yangren_method: '羊刃取法（神煞標籤）',
   hidden_stem_order: '藏干順序',
-  shensha_self_seat: '神煞自坐',
+  shensha_self_seat: '神煞落在本柱',
   sanhe_shensha_basis: '三合系神煞基準',
   wu_wei_combination: '午未合化',
   qiyun_conversion: '起運折算法',
@@ -791,7 +807,7 @@ export const BAZI_SETTING_VALUE_LABELS: {
   earth_growth: { fire_earth: '火土同宮', water_earth: '水土同宮' },
   yangren_method: { lu_next: '祿前一位', diwang: '帝旺說', yang_stem_only: '僅陽干' },
   hidden_stem_order: { software: '軟體版（巳藏丙庚戊）', book: '書本版（巳藏丙戊庚）' },
-  shensha_self_seat: { exclude_with_flag: '排除基準柱，另標自坐旗標', include: '計入自坐' },
+  shensha_self_seat: { exclude_with_flag: '排除基準柱，另外標示', include: '計入命中' },
   sanhe_shensha_basis: { year_and_day: '年支與日支', year_only: '只看年支', day_only: '只看日支' },
   wu_wei_combination: { earth: '化土', fire: '化火' },
   qiyun_conversion: QIYUN_CONVERSION_LABELS,

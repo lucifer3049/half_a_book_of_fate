@@ -4,7 +4,7 @@ Structural self-check of `bazi_material_cases.py` (no Red required, tasks T041):
 
 * case ids are unique and every required field is filled in;
 * provenance names an existing repository file, a section and a version; material
-  cases cite material version 2.6.0;
+  cases cite material version 2.7.0, the `version` at the top of the material file;
 * the literal inputs and expectations of `BAZI_MATERIAL_CASES` appear verbatim in the
   cited source file, so a hand-edited literal fails here (the UI fixture drift test
   checks those of `BAZI_UI_INCOMPLETE_CASES`, T145);
@@ -126,6 +126,8 @@ def test_required_fields_are_complete(case: BaziMaterialCase) -> None:
             )
             assert pillar.growth_stage.strip()
             assert pillar.nayin.strip()
+            assert pillar.own_growth_stage.strip()
+            assert len(pillar.pillar_void) == 2
 
 
 @pytest.mark.parametrize("case", BAZI_UI_INCOMPLETE_CASES, ids=lambda c: c.case_id)
@@ -165,6 +167,11 @@ def test_provenance_is_complete(case: BaziMaterialCase | BaziUiIncompleteCase) -
         assert provenance.version == BAZI_MATERIAL_VERSION
 
 
+def test_material_version_is_the_one_of_the_material_file() -> None:
+    front_matter = _source_text(BAZI_MATERIAL_FILE).split("---", 2)[1]
+    assert re.findall(r"^version: (.+)$", front_matter, re.M) == [BAZI_MATERIAL_VERSION]
+
+
 @pytest.mark.parametrize("case", BAZI_MATERIAL_CASES, ids=_ids())
 def test_literals_appear_verbatim_in_source(case: BaziMaterialCase) -> None:
     if case.provenance.kind is SourceKind.SYNTHETIC:
@@ -187,3 +194,8 @@ def test_literals_appear_verbatim_in_source(case: BaziMaterialCase) -> None:
             f"{hidden} | {pillar.growth_stage} | {pillar.nayin} |"
         )
         assert row in text, row
+    if case.expected_pillar_details:
+        details = case.expected_pillar_details
+        own = "、".join(pillar.own_growth_stage for pillar in details)
+        voids = "、".join("".join(pillar.pillar_void) for pillar in details)
+        assert f"各柱自坐依序為{own}；柱空亡依序為{voids}" in text

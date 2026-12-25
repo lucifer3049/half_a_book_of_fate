@@ -171,7 +171,7 @@
       "wu_wei_combination": "earth",
       "qiyun_conversion": "minute",
       "qiyun_display": "exact_with_virtual_age",
-      "shensha_set": "core",
+      "shensha_set": "extended",
       "xuetang_method": "ziping",
       "tongzi_sha": "off",
       "xueren_method": "month_branch_common",
@@ -184,9 +184,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.2.0",
-    "bazi_version_summary_code": "642879958b3f78111062858a0301e140a0a825d7d2c0b7b73b022f36f35cb379",
-    "material_version": "2.6.0",
+    "bazi_rule_version": "1.3.0",
+    "bazi_version_summary_code": "466e5f9fcc75460debd5e982763ff3308aaa7149af4634ee5a10caece6bb55da",
+    "material_version": "2.7.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -249,6 +249,10 @@
         "in_void": {
           "day_xun": false,
           "year_xun": false
+        },
+        "pillar_void": {
+          "xun_head_index": 10,
+          "void_branches": [8, 9]
         }
       },
       "month": {
@@ -308,6 +312,10 @@
         "in_void": {
           "day_xun": false,
           "year_xun": false
+        },
+        "pillar_void": {
+          "xun_head_index": 20,
+          "void_branches": [6, 7]
         }
       },
       "day": {
@@ -359,6 +367,10 @@
         "in_void": {
           "day_xun": false,
           "year_xun": false
+        },
+        "pillar_void": {
+          "xun_head_index": 20,
+          "void_branches": [6, 7]
         }
       },
       "hour": {
@@ -418,6 +430,10 @@
         "in_void": {
           "day_xun": false,
           "year_xun": false
+        },
+        "pillar_void": {
+          "xun_head_index": 30,
+          "void_branches": [4, 5]
         }
       }
     },
@@ -922,7 +938,7 @@
     },
     "fuyin_marks": [],
     "shensha": {
-      "set": "core",
+      "set": "extended",
       "basis_positions": ["year", "month", "day", "hour"],
       "undetermined_positions": [],
       "hits": [
@@ -1273,6 +1289,267 @@
           "is_day_stem_hit": false,
           "note_codes": [],
           "rule_code": "SHENSHA_YUEDE_GUIREN"
+        },
+        {
+          "code": "shie_dabai",
+          "set": "extended",
+          "basis": "day_pillar",
+          "basis_position": "day",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [],
+            "ganzhi_indices": [23]
+          },
+          "position": "day",
+          "grounds": [
+            {
+              "basis": "day_pillar",
+              "target": {
+                "stems": [],
+                "branches": [],
+                "ganzhi_indices": [23]
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_SHIE_DABAI"
+        },
+        {
+          "code": "xueren",
+          "set": "extended",
+          "basis": "month_branch",
+          "basis_position": "month",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": "month_branch_common",
+          "target": {
+            "stems": [],
+            "branches": [2],
+            "ganzhi_indices": []
+          },
+          "position": "hour",
+          "grounds": [
+            {
+              "basis": "month_branch",
+              "target": {
+                "stems": [],
+                "branches": [2],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": ["XUEREN_QIANJIN_BLOOD_TABOO"],
+          "rule_code": "SHENSHA_XUEREN_MONTH_BRANCH_COMMON"
+        },
+        {
+          "code": "sangmen",
+          "set": "extended",
+          "basis": "year_branch",
+          "basis_position": "year",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [2],
+            "ganzhi_indices": []
+          },
+          "position": "hour",
+          "grounds": [
+            {
+              "basis": "year_branch",
+              "target": {
+                "stems": [],
+                "branches": [2],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_SANGMEN"
+        },
+        {
+          "code": "fuxing_guiren",
+          "set": "extended",
+          "basis": "year_stem",
+          "basis_position": "year",
+          "source_groups": ["year_stem_group"],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [2, 0],
+            "ganzhi_indices": []
+          },
+          "position": "year",
+          "grounds": [
+            {
+              "basis": "year_stem",
+              "target": {
+                "stems": [],
+                "branches": [2, 0],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_FUXING_GUIREN"
+        },
+        {
+          "code": "fuxing_guiren",
+          "set": "extended",
+          "basis": "day_stem",
+          "basis_position": "day",
+          "source_groups": ["day_stem_group"],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [11],
+            "ganzhi_indices": []
+          },
+          "position": "day",
+          "grounds": [
+            {
+              "basis": "day_stem",
+              "target": {
+                "stems": [],
+                "branches": [11],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_FUXING_GUIREN"
+        },
+        {
+          "code": "fuxing_guiren",
+          "set": "extended",
+          "basis": "year_stem",
+          "basis_position": "year",
+          "source_groups": ["year_stem_group"],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [2, 0],
+            "ganzhi_indices": []
+          },
+          "position": "hour",
+          "grounds": [
+            {
+              "basis": "year_stem",
+              "target": {
+                "stems": [],
+                "branches": [2, 0],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_FUXING_GUIREN"
+        },
+        {
+          "code": "dexiu_guiren",
+          "set": "extended",
+          "basis": "month_branch",
+          "basis_position": "month",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [8, 9, 4, 5, 2, 7, 0],
+            "branches": [],
+            "ganzhi_indices": []
+          },
+          "position": "year",
+          "grounds": [
+            {
+              "basis": "month_branch",
+              "target": {
+                "stems": [8, 9, 4, 5, 2, 7, 0],
+                "branches": [],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_DEXIU_GUIREN"
+        },
+        {
+          "code": "dexiu_guiren",
+          "set": "extended",
+          "basis": "month_branch",
+          "basis_position": "month",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [8, 9, 4, 5, 2, 7, 0],
+            "branches": [],
+            "ganzhi_indices": []
+          },
+          "position": "month",
+          "grounds": [
+            {
+              "basis": "month_branch",
+              "target": {
+                "stems": [8, 9, 4, 5, 2, 7, 0],
+                "branches": [],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_DEXIU_GUIREN"
+        },
+        {
+          "code": "dexiu_guiren",
+          "set": "extended",
+          "basis": "month_branch",
+          "basis_position": "month",
+          "source_groups": [],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [8, 9, 4, 5, 2, 7, 0],
+            "branches": [],
+            "ganzhi_indices": []
+          },
+          "position": "hour",
+          "grounds": [
+            {
+              "basis": "month_branch",
+              "target": {
+                "stems": [8, 9, 4, 5, 2, 7, 0],
+                "branches": [],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_DEXIU_GUIREN"
         }
       ],
       "self_seat_flags": [

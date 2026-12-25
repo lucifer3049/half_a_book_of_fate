@@ -17,6 +17,8 @@ import schemaSource from '../../src/api/schema.gen.ts?raw';
 import {
   AFFECTED_FIELD_LABELS,
   AFFECTED_FIELD_POINTERS,
+  BAZI_SETTING_NAMES,
+  BAZI_SETTING_VALUE_LABELS,
   BRANCH_NAMES,
   CODE_LABELS,
   ELEMENT_NAMES,
@@ -206,7 +208,7 @@ const ERROR_FIXTURES = import.meta.glob<{ error: { code: string } }>('../fixture
 describe('schema.gen.ts 的代碼列舉都有繁中名稱', () => {
   it('解析出代碼列舉（自檢）', () => {
     expect(ENUMS.get('TenGod')).toHaveLength(10);
-    expect(ENUMS.get('ShenshaCode')).toHaveLength(30);
+    expect(ENUMS.get('ShenshaCode')).toHaveLength(40);
     expect(ENUMS.get('ShichenResult.zi_part')).toEqual(['early', 'late']);
     expect(ENUMS.has('DayPillarAnchor.date')).toBe(false); // @constant
     expect(ENUMS.size).toBeGreaterThan(80);
@@ -436,7 +438,43 @@ describe('素材代碼表（data-model §1）', () => {
       diaoke: '弔客',
       pima: '披麻',
       tongzi_sha: '童子煞',
+      fuxing_guiren: '福星貴人',
+      dexiu_guiren: '德秀貴人',
+      feiren: '飛刃',
+      taiji_guiren: '太極貴人',
+      liujia_kongwang: '六甲空亡',
+      hongyan_sha: '紅艷煞',
+      tianguan_guiren: '天官貴人',
+      bazhuan_ri: '八專日',
+      goujiao_sha: '勾絞煞',
+      liue: '六厄',
     });
+  });
+
+  it('年干、日干的來源與第十九輪的口徑註記（T298；ui-content §8）', () => {
+    expect(CODE_LABELS.ShenshaBasis?.year_stem).toBe('以年干查');
+    expect(CODE_LABELS.SourceGroup).toMatchObject({
+      year_stem_group: '年干組',
+      day_stem_group: '日干組',
+    });
+    expect(CODE_LABELS.ShenshaNoteCode).toMatchObject({
+      FUXING_MAO_COMMON_TABLE: '歌訣只有丑，卯是通行表加上的。',
+      HONGYAN_YI_ALT_SHEN: '乙日另有一說是申。',
+      TIANGUAN_COMMON_TABLE: '依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。',
+    });
+  });
+
+  it('設定名稱與值不以「自坐」稱呼神煞（T298；FR-086；ui-content §8 改字一覽）', () => {
+    expect(BAZI_SETTING_NAMES.shensha_self_seat).toBe('神煞落在本柱');
+    expect(BAZI_SETTING_VALUE_LABELS.shensha_self_seat).toEqual({
+      exclude_with_flag: '排除基準柱，另外標示',
+      include: '計入命中',
+    });
+    const texts = [
+      ...Object.values(BAZI_SETTING_NAMES),
+      ...Object.values(CODE_LABELS).flatMap((table) => Object.values(table)),
+    ];
+    expect(texts.filter((text) => text.includes('自坐'))).toEqual([]);
   });
 
   it('格局名稱（§1.9）', () => {

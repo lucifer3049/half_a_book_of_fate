@@ -621,6 +621,20 @@ class InVoid(BaseModel):
         return cls(day_xun=value.day_xun, year_xun=value.year_xun)
 
 
+class PillarVoid(BaseModel):
+    model_config = _RESPONSE
+
+    xun_head_index: Annotated[int, Field(ge=0, le=59)]
+    void_branches: Annotated[list[_BranchInt], Field(min_length=2, max_length=2)]
+
+    @classmethod
+    def from_domain(cls, value: domain.PillarVoid) -> Self:
+        return cls(
+            xun_head_index=value.xun_head_index,
+            void_branches=list(value.void_branches),
+        )
+
+
 class PillarDetail(BaseModel):
     model_config = _RESPONSE
 
@@ -637,6 +651,7 @@ class PillarDetail(BaseModel):
     own_growth_stage: GrowthStage
     nayin: Nayin
     in_void: InVoid
+    pillar_void: PillarVoid
 
     @classmethod
     def from_domain(cls, value: domain.PillarDetail) -> Self:
@@ -658,6 +673,7 @@ class PillarDetail(BaseModel):
             own_growth_stage=value.own_growth_stage,
             nayin=Nayin.from_domain(value.nayin),
             in_void=InVoid.from_domain(value.in_void),
+            pillar_void=PillarVoid.from_domain(value.pillar_void),
         )
 
 

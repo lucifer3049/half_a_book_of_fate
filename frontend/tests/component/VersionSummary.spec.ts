@@ -3,7 +3,7 @@
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
  * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`；預期值抄自 fixture 字面值
- * （material_version 2.6.0、bazi_rule_version 1.2.0、calendar_rule_version 1.0.1、tzdb 2026f）
+ * （material_version 2.7.0、bazi_rule_version 1.3.0、calendar_rule_version 1.0.1、tzdb 2026f）
  * 與設定代碼的繁中名稱。
  */
 import { mount } from '@vue/test-utils';
@@ -19,6 +19,8 @@ const CHARTS = import.meta.glob<BaziChartResponse>('../fixtures/bazi-*.json', {
 });
 const DEFAULT = CHARTS['../fixtures/bazi-18-1-default.json']!;
 const EXTENDED = CHARTS['../fixtures/bazi-18-1-extended-tongzi.json']!;
+const CORE = CHARTS['../fixtures/bazi-us2-1-core-shensha.json']!;
+const INCLUDED = CHARTS['../fixtures/bazi-us7-3-self-seat-include.json']!;
 
 function mountSummary(response: BaziChartResponse) {
   return mount(VersionSummary, {
@@ -37,8 +39,8 @@ function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): s
 describe('VersionSummary（T118）', () => {
   it('列出素材版本、八字規則版本與曆法規則版本', () => {
     const wrapper = mountSummary(DEFAULT);
-    expect(settingValue(wrapper, '素材版本')).toContain('2.6.0');
-    expect(settingValue(wrapper, '八字規則版本')).toContain('1.2.0');
+    expect(settingValue(wrapper, '素材版本')).toContain('2.7.0');
+    expect(settingValue(wrapper, '八字規則版本')).toContain('1.3.0');
     expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');
   });
@@ -49,12 +51,12 @@ describe('VersionSummary（T118）', () => {
       土的長生: '火土同宮',
       '羊刃取法（神煞標籤）': '祿前一位',
       藏干順序: '軟體版（巳藏丙庚戊）',
-      神煞自坐: '排除基準柱，另標自坐旗標',
+      神煞落在本柱: '排除基準柱，另外標示',
       三合系神煞基準: '年支與日支',
       午未合化: '化土',
       起運折算法: '分鐘法',
       起運顯示: '精確實歲＋虛歲區間',
-      神煞集合: '核心集',
+      神煞集合: '擴充集',
       學堂查法: '子平本',
       童子煞: '關閉',
       血刃查法: '月支通行版',
@@ -86,11 +88,13 @@ describe('VersionSummary（T118）', () => {
     const wrapper = mountSummary(EXTENDED);
     expect(settingValue(wrapper, '神煞集合')).toBe('擴充集');
     expect(settingValue(wrapper, '童子煞')).toBe('開啟');
+    expect(settingValue(mountSummary(CORE), '神煞集合')).toBe('核心集');
+    expect(settingValue(mountSummary(INCLUDED), '神煞落在本柱')).toBe('計入命中');
   });
 
   it('顯示八字與曆法的版本摘要代碼', () => {
     const text = mountSummary(DEFAULT).text();
-    expect(text).toContain('642879958b3f78111062858a0301e140a0a825d7d2c0b7b73b022f36f35cb379');
+    expect(text).toContain('466e5f9fcc75460debd5e982763ff3308aaa7149af4634ee5a10caece6bb55da');
     expect(text).toContain('1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
   });
 });

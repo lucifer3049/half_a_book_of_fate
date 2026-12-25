@@ -113,6 +113,7 @@ def _with(branch: int, avoid_stems: Collection[int] = ()) -> GanZhi:
 def _run(
     year: GanZhi, month: GanZhi, day: GanZhi, hour: GanZhi, **changes: object
 ) -> ShenshaResult:
+    changes.setdefault("shensha_set", CORE)
     settings = dataclasses.replace(DEFAULT_BAZI_SETTINGS, **changes)
     return build_shensha(year=year, month=month, day=day, hour=hour, settings=settings)
 
