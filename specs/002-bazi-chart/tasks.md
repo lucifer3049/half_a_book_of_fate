@@ -3073,8 +3073,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 26：設計定案關卡（第二十輪）
 
-- [ ] T308 以 `sdd-review` 的 spec 角色獨立審查第二十輪的文件（素材 2.7.1、spec、plan、research、data-model、contracts、tasks）。重點：FR-014 與素材 §7.2；FR-089～FR-091 與 ui-content §10 的文字是否一致且沒有判斷層用語；名詞說明的沖、刑、害、破與素材 §10 相符；US4 #13、#14 與 US10 #12 的預期值以手推核對；第十六、十七、十八輪已核准的條文是否被無意改變。報告寫入 `reviews/<YYYYMMDD>-round20-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
-- [ ] T309 依 T308 修正並由同一角色複審，直到沒有阻擋項。
+- [x] T308 以 `sdd-review` 的 spec 角色獨立審查第二十輪的文件（素材 2.7.1、spec、plan、research、data-model、contracts、tasks）。重點：FR-014 與素材 §7.2；FR-089～FR-091 與 ui-content §10 的文字是否一致且沒有判斷層用語；名詞說明的沖、刑、害、破與素材 §10 相符；US4 #13、#14 與 US10 #12 的預期值以手推核對；第十六、十七、十八輪已核准的條文是否被無意改變。報告寫入 `reviews/<YYYYMMDD>-round20-spec-review.md`。審查員不得是撰寫者。〔憲法「審查關卡」〕
+- [x] T309 依 T308 修正並由同一角色複審，直到沒有阻擋項。
 - [ ] T310 🔒 專案負責人核准設計定案，連同素材 2.7.1 的文字與 plan OD-30～OD-33。送核准時寫明和半成品提案不同的三處，以及半成品的文件曾把「造別附生肖」記為已核准。核准後把素材更新紀錄的「待專案負責人核准」改為已核准。⛔ 未核准不得開始 Phase 27。
 
 ## Phase 27：US2、US7 - 後端（Priority: P2）
@@ -3111,7 +3111,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ### 測試（先寫，確認 Red）⚠️
 
-T322～T324 共用 `LiunianViewer.spec.ts` 與 `ChartView.spec.ts`，由同一人依序修改；T325、T326 可平行。
+T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTable.spec.ts`，由同一人依序修改；T325、T326 可平行。
 
 - [ ] T322 [US10] 事件（`frontend/tests/component/`）：
   - 新增 `eventText.spec.ts`：ui-content §10 表中五種情形；`EVENT_TYPE_LABELS` 的 20 種事件類型各至少一例，另加三支、整柱與流年對大運；拱合填實的升級；片段的切法（換行時不拆開位置與干支）。每一種都以手寫的事件物件與字面量預期值測試。
@@ -3128,7 +3128,7 @@ T322～T324 共用 `LiunianViewer.spec.ts` 與 `ChartView.spec.ts`，由同一�
   - `FiveElementDistribution.spec.ts`：§18.1 只在「金」旁標「日主」；日主無法判定時不標；固定說明一句。
   - `TenGodCounts.spec.ts`（含十神透藏狀態）：沒有出現的列帶淡化的類別，文字與數值不變；通根欄的「—」「無」與完整清單，§18.1 七殺為「年支丁・本氣、月支丙・本氣、時支丙・本氣」；「無」以改過的複本測試。
   - `CongEvaluation.spec.ts`、`HuaqiEvaluation.spec.ts`：七道與八道閘門的「代號＋名稱＋狀態」逐字核對；無法判定時名稱仍在；名稱不含日主強弱的說法。
-  - `RelationsList.spec.ts`、`ChartView.spec.ts`：名詞說明改名，十則的次序與文字逐字核對；`RELATION_TYPE_LABELS` 的每一類都有對應的詞條。「行運伏吟」與「神煞」兩則改用新文字。
+  - `RelationsList.spec.ts`、`ChartView.spec.ts`：名詞說明改名，十則的次序與文字逐字核對；`RELATION_TYPE_LABELS` 的每一類都有對應的詞條。「行運伏吟」與「神煞」兩則改用新文字；「神煞」另在 `PillarsTable.spec.ts` 逐字核對，一併改寫。
   - `requirements-map.spec.ts`：FR-089～FR-091 有對照。
   - 〔FR-058、FR-059、FR-088、FR-091；US4 #14；SC-015〕
 - [ ] T325 [P] [US9] 表單：`birthTime.spec.ts`、`BirthForm.spec.ts`、`ComparisonOptions.spec.ts`、`PartialNotice.spec.ts`、`birth-form-support.ts`：
@@ -3190,3 +3190,9 @@ T322～T324 共用 `LiunianViewer.spec.ts` 與 `ChartView.spec.ts`，由同一�
 
 - **範圍（2026-12-25）**：專案負責人問 `002-round18-pillar-shensha` 還剩什麼，得知剩下 `85da153` 自編的三項提案後，要求做完、合併、再刪除分支。文件由 `216e273` 起重新撰寫，沒有沿用半成品的文字、程式或測試。
 - **T332（2026-12-25）**：`95ea34b` 的兩份報告改名為 `reviews/20261225-round18-draft-spec-review.md` 與 `reviews/20261225-round18-draft-spec-rereview.md`。檔首各加一段移入說明，其餘逐字不變。
+- **T308（2026-12-25）**：獨立審查 PASS WITH WARNINGS，P2 三項、P3 四項，沒有阻擋項（`reviews/20261225-round20-spec-review.md`）。
+- **T309（2026-12-25）**：SPEC20-001～007 修正後由同一角色複審，七項都已修正；另發現 P2 一項、P3 兩項，沒有阻擋項（`reviews/20261225-round20-spec-rereview.md`），同日修正，審查員說明不需再複審：
+  - SPEC20-008：閘門 (g) 的名稱寫出只看年、日、時支。
+  - SPEC20-009：T324 補列 `PillarsTable.spec.ts`。
+  - SPEC20-010：US1 情境 5 的素材版本改為「見 FR-041」。
+  - 兩點建議也採納：德秀貴人那一句寫明屬擴充項目；OD-33 寫明提案原為一整類項目。

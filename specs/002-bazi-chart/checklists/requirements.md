@@ -137,4 +137,4 @@
 - 驗證第二十輪（2026-12-25；專案負責人要求把舊分支剩下的內容做完；八字素材 2.7.1）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 新增 FR-089～091、SC-032、US4 #13、#14、US9 #11、US10 #12；修改 FR-014、041、056、062、076、077、088，SC-023、029，以及 US2 #3、US4 #2、US9 #1、#8。
   - 共 91 項 FR、32 項 SC、10 個故事、124 個驗收情境。
-  - plan（v1.6.0）、research R-42～R-44、data-model、contracts、quickstart 與 tasks（T308～T334）已同步，待獨立設計審查與專案負責人核准（plan OD-30～OD-33）。
+  - plan（v1.6.0）、research R-42～R-44、data-model、contracts、quickstart 與 tasks（T308～T334）已同步；獨立設計審查通過，待專案負責人核准（plan OD-30～OD-33）。
