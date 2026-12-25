@@ -41,7 +41,7 @@ type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
 const DEFAULT = loadFixture('bazi-18-1-default');
 const BOOK = loadFixture('bazi-us7-4-hidden-stem-book');
-const EXTENDED = loadFixture('bazi-18-1-extended-tongzi');
+const CORE = loadFixture('bazi-us2-1-core-shensha');
 const CANDIDATES = loadFixture('bazi-us5-2-lichun-candidates');
 const YEAR_BOUNDARY = loadFixture('bazi-us7-9-year-boundary');
 const LUNAR_NEW_YEAR = loadFixture('bazi-us7-9-lunar-new-year');
@@ -177,10 +177,11 @@ describe('切換設定重新排盤（US7 #10）', () => {
 
   it('童子煞也會重新排盤', async () => {
     const wrapper = await pageWithChart();
-    await chooseOption(wrapper, 'shensha_set', 'extended');
-    await request(1).respond(EXTENDED);
     await choose(wrapper, '#bazi-tongzi-sha', 'on');
-    expect(request(2).body.bazi_settings?.tongzi_sha).toBe('on');
+    expect(request(1).body.bazi_settings).toMatchObject({
+      shensha_set: 'extended',
+      tongzi_sha: 'on',
+    });
   });
 
   it('換成太陽時間也會重新排盤，出生資料沒改時併入表單的經度（FR-077）', async () => {
@@ -488,23 +489,23 @@ describe('只採用最後一次請求（US7 #10）', () => {
   it('較早的回應先到：不顯示，舊命盤繼續標「依舊設定」', async () => {
     const wrapper = await pageWithChart();
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
-    await chooseOption(wrapper, 'shensha_set', 'extended');
+    await chooseOption(wrapper, 'shensha_set', 'core');
     request(2);
     await sent[1]!.respond(BOOK);
     must(wrapper, PREVIOUS_NOTE);
     expect(monthHiddenStems(wrapper)).toBe('丙庚戊');
-    await sent[2]!.respond(EXTENDED);
+    await sent[2]!.respond(CORE);
     expect(wrapper.find(PREVIOUS_NOTE).exists()).toBe(false);
-    expectWholeChart(wrapper, EXTENDED);
+    expectWholeChart(wrapper, CORE);
   });
 
   it('較早的回應後到：不覆蓋最後一次的命盤', async () => {
     const wrapper = await pageWithChart();
     await choose(wrapper, HIDDEN_STEM_ORDER, 'book');
-    await chooseOption(wrapper, 'shensha_set', 'extended');
-    await request(2).respond(EXTENDED);
+    await chooseOption(wrapper, 'shensha_set', 'core');
+    await request(2).respond(CORE);
     await sent[1]!.respond(BOOK);
-    expectWholeChart(wrapper, EXTENDED);
+    expectWholeChart(wrapper, CORE);
     expect(status(wrapper)).toBe('命盤已更新。');
   });
 });

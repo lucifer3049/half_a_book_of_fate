@@ -93,6 +93,7 @@ def _bs(chars: str) -> tuple[int, ...]:
 def _run(
     year: GanZhi, month: GanZhi, day: GanZhi, hour: GanZhi, **changes: object
 ) -> ShenshaResult:
+    changes.setdefault("shensha_set", CORE)
     settings = dataclasses.replace(DEFAULT_BAZI_SETTINGS, **changes)
     return build_shensha(year=year, month=month, day=day, hour=hour, settings=settings)
 

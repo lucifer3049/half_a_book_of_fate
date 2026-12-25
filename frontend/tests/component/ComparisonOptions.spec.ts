@@ -160,8 +160,8 @@ describe('四題（契約 §6、§6.1）', () => {
       title: '神煞要列多少？',
       why: '神煞是傳統的象徵標記，例如桃花、驛馬。只是多列或少列，不影響命盤其他部分。',
       options: [
-        ['core', '列常用的預設20種'],
-        ['extended', '多列一些加上較少見的，例如學堂、流霞'],
+        ['extended', '多列一些預設常用的，加上較少見的，例如學堂、德秀'],
+        ['core', '只列常用的20種'],
       ],
     },
   ])('$title', async ({ setting, title, why, options }) => {
@@ -197,9 +197,9 @@ describe('四題（契約 §6、§6.1）', () => {
 
   it('改動神煞集合：排盤後立刻重排，只送一次', async () => {
     await submitBirth(TAICHUNG);
-    await choose('shensha_set', 'extended');
+    await choose('shensha_set', 'core');
     expect(bodies).toHaveLength(2);
-    expect(bodies[1]?.bazi_settings?.shensha_set).toBe('extended');
+    expect(bodies[1]?.bazi_settings?.shensha_set).toBe('core');
   });
 });
 
@@ -563,7 +563,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
 
     it('等待期間重排失敗：不承諾換算；填好按一次 Enter 就由表單送出（CODE17-005）', async () => {
       isOffline = true;
-      await choose('shensha_set', 'extended');
+      await choose('shensha_set', 'core');
       expect(bodies).toHaveLength(2);
       expect(wrapper.find('.chart-view').exists()).toBe(false);
       expect(note()).toBe('按「排出八字」後換算。');
@@ -581,10 +581,10 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
 
     it('重排失敗期間已填好經度，之後命盤回來：指引按「排出八字」（CODE17-005）', async () => {
       isOffline = true;
-      await choose('shensha_set', 'extended');
+      await choose('shensha_set', 'core');
       await leaveLongitude('139.7');
       isOffline = false;
-      await choose('shensha_set', 'core');
+      await choose('shensha_set', 'extended');
       must(wrapper, '.chart-view');
       expect(solarTimes()).toEqual(['off', 'off', 'off']);
       expect(note()).toBe('按「排出八字」後換算。');
@@ -625,7 +625,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
     });
 
     it('等待期間改其他設定：仍以「不換」送出，這一題不算已改動', async () => {
-      await choose('shensha_set', 'extended');
+      await choose('shensha_set', 'core');
       expect(solarTimes()).toEqual(['off', 'off']);
       expect(squash(must(wrapper, SUMMARY).text())).toContain('已改1項');
       expect(isChecked(wrapper, option('true_solar_time', 'on'))).toBe(true);
@@ -653,7 +653,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
     });
 
     it('按「全部改回預設」：取消等待，只送出一次', async () => {
-      await choose('shensha_set', 'extended');
+      await choose('shensha_set', 'core');
       await must(wrapper, RESET).trigger('click');
       await flushPromises();
       expect(bodies).toHaveLength(3);
@@ -688,7 +688,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
     expect(bodies).toHaveLength(1);
     expect(note()).toBe('出生資料已修改，請按「排出八字」。');
 
-    await choose('shensha_set', 'extended');
+    await choose('shensha_set', 'core');
     expect(bodies[1]?.gregorian_date?.day).toBe(25);
     expect(solarTimes()).toEqual(['off', 'off']);
 
@@ -735,7 +735,7 @@ describe('選「換成太陽時間」時何時送出（契約 §6.1；FR-063、F
       expect(bodies).toHaveLength(2);
       expect(note()).toBe(MODIFIED);
 
-      await choose('shensha_set', 'extended');
+      await choose('shensha_set', 'core');
       expect(bodies[2]).toMatchObject({ longitude: 120.68 });
       expect(note()).toBe(MODIFIED);
 
@@ -781,7 +781,7 @@ describe('改動項數與全部改回預設（契約 §6、§6.4；US9 #10）', 
   it('計入四題、流派細項與太陽時間，不含經度；改回預設就不算', async () => {
     await submitBirth(TAICHUNG);
     expect(wrapper.find(RESET).exists()).toBe(false);
-    await choose('shensha_set', 'extended');
+    await choose('shensha_set', 'core');
     await must(wrapper, '#bazi-hidden-stem-order').setValue('book');
     await choose('true_solar_time', 'on');
     await must(wrapper, LONGITUDE).setValue('120.9');
@@ -793,7 +793,7 @@ describe('改動項數與全部改回預設（契約 §6、§6.4；US9 #10）', 
   it('只送出一次請求；設定回到預設、經度不變，焦點移到標題', async () => {
     await submitBirth(TAICHUNG);
     await choose('true_solar_time', 'on');
-    await choose('shensha_set', 'extended');
+    await choose('shensha_set', 'core');
     await must(wrapper, '#bazi-hidden-stem-order').setValue('book');
     await flushPromises();
     expect(bodies).toHaveLength(4);
@@ -807,7 +807,7 @@ describe('改動項數與全部改回預設（契約 §6、§6.4；US9 #10）', 
     expect(bodies).toHaveLength(5);
     expect(bodies[4]).toEqual(bodies[0]);
     expect(isChecked(wrapper, option('true_solar_time', 'off'))).toBe(true);
-    expect(isChecked(wrapper, option('shensha_set', 'core'))).toBe(true);
+    expect(isChecked(wrapper, option('shensha_set', 'extended'))).toBe(true);
     expect(valueOf(wrapper, '#bazi-hidden-stem-order')).toBe('software');
     expect(squash(must(wrapper, SUMMARY).text())).toBe('想和其他網站對照？不用動，也能排盤');
     expect(wrapper.find(RESET).exists()).toBe(false);

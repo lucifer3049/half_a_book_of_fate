@@ -146,6 +146,9 @@ for (const width of [360, 1280]) {
         '地支',
         '藏干',
       ]);
+      // 名詞說明只看得到四柱的標題，內容收合（FR-074、FR-088）。
+      expect(await visibleTexts(view.locator('.term-guide > summary'))).toEqual(['四柱名詞說明']);
+      expect(await visibleTexts(view.locator('.term-guide dt'))).toEqual([]);
       await expect(view.getByRole('note', { name: '傳統文化提示' })).toBeVisible();
       await expect(view.getByRole('navigation', { name: '接著看' })).toBeVisible();
       // 只知時辰、沒有未定內容：不多出提示卡，也沒有短字（US10 #5、#6）。
@@ -172,12 +175,15 @@ for (const width of [360, 1280]) {
         '長生',
         '自坐',
         '納音',
-        '空亡',
+        '落空亡',
+        '柱空亡',
         '神煞',
       ]);
       await expectText(page.getByTestId('seasonal-states'), '辰月：土旺、金相、火休、木囚、水死');
       await expect(page.getByTestId('commander-current')).toHaveText(/^\s*戊土\s*$/);
       expect(await pillarRow(page, '自坐')).toEqual(['冠帶', '冠帶', '衰', '病']);
+      // 戊辰、丙辰、庚戌、己卯，依六甲旬空手查（FR-085）。
+      expect(await pillarRow(page, '柱空亡')).toEqual(['戌亥', '子丑', '寅卯', '申酉']);
 
       await moreButton(page, '全部收起').click();
       expect(await visibleTexts(headings)).toEqual(firstHeadings);
@@ -301,8 +307,8 @@ test('只改設定時維持開合，重新送出表單才全部收合；會改�
   await openFolds(page, 'elements');
   await pillarDetailsButton(page).click();
   await openComparisonOptions(page);
-  await chooseOption(page, 'shensha_set', 'extended');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集');
+  await chooseOption(page, 'shensha_set', 'core');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
   await expect(foldOf(page, 'elements')).toHaveAttribute('open');
   await expect(foldOf(page, 'luck')).not.toHaveAttribute('open');
   await expect(pillarDetailsButton(page)).toHaveAttribute('aria-expanded', 'true');
@@ -318,8 +324,8 @@ test('候選命盤：共用的進階資料改設定時維持開合，重新送�
   await shared.locator('> summary').click();
   await expect(page.locator('#version-title')).toBeVisible();
   await openComparisonOptions(page);
-  await chooseOption(page, 'shensha_set', 'extended');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集');
+  await chooseOption(page, 'shensha_set', 'core');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
   await expect(shared).toHaveAttribute('open');
   await submitAndWaitForChart(page);
   await expect(shared).not.toHaveAttribute('open');

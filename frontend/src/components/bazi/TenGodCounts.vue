@@ -27,11 +27,38 @@ const scope = useChartScope();
   <section class="panel" :aria-labelledby="scope.labelledBy('ten-god-counts-title')">
     <div class="panel-head">
       <h2 :id="scope.id('ten-god-counts-title')">十神計數</h2>
-      <span v-if="tenGodCounts">加權與不加權分欄</span>
     </div>
 
     <template v-if="tenGodCounts">
       <BasisNote :partial-basis="partialBasis" />
+      <p class="chart-note">
+        「加權」欄中，天干每次計 1，藏干按權重計。「次數」欄中，每出現一次就計 1。日干不計入這兩欄。
+      </p>
+      <details class="term-guide">
+        <summary>十神的五組關係與別名</summary>
+        <dl>
+          <div>
+            <dt>比劫</dt>
+            <dd>與日主同五行。陰陽相同為比肩，相異為劫財。</dd>
+          </div>
+          <div>
+            <dt>食傷</dt>
+            <dd>日主所生的五行。陰陽相同為食神，相異為傷官。</dd>
+          </div>
+          <div>
+            <dt>財星</dt>
+            <dd>日主所剋的五行。陰陽相同為偏財，相異為正財。</dd>
+          </div>
+          <div>
+            <dt>官殺</dt>
+            <dd>剋制日主的五行。陰陽相同為七殺（偏官），相異為正官。</dd>
+          </div>
+          <div>
+            <dt>印星</dt>
+            <dd>生助日主的五行。陰陽相同為偏印（梟神），相異為正印。</dd>
+          </div>
+        </dl>
+      </details>
       <div
         class="table-scroll"
         tabindex="0"
@@ -103,6 +130,7 @@ const scope = useChartScope();
   word-break: keep-all;
 }
 
+.tengod-table thead th:not(:first-child),
 .tengod-table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -110,7 +138,8 @@ const scope = useChartScope();
 }
 
 .absent {
-  margin-left: 8px;
+  float: left;
+  margin-right: 8px;
   font-size: 13px;
   color: var(--muted);
 }

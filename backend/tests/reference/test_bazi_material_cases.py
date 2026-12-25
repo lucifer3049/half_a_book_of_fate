@@ -277,6 +277,11 @@ def test_demo_derived_fields(
     assert (detail.nayin.code, detail.nayin.element) == (code, element)
     # §18.1「原局無申酉，空亡不落原局」；年柱旬空戌亥亦不落原局。
     assert (detail.in_void.day_xun, detail.in_void.year_xun) == (False, False)
+    # US1 #1：自坐與柱空亡（FR-080、FR-085）。
+    assert detail.own_growth_stage == GROWTH_STAGES[literal.own_growth_stage]
+    assert detail.pillar_void.void_branches == tuple(
+        BRANCHES.index(branch) for branch in literal.pillar_void
+    )
 
 
 def test_demo_day_master_and_void(calendar_service: CalendarService) -> None:
@@ -421,7 +426,7 @@ def _check_demo_hit(hit: ShenshaHit, expected: HitLiteral) -> None:
     assert astuple(hit.target) == target
     assert tuple(map(astuple, hit.grounds)) == expected.grounds
     assert hit.source_groups == expected.source_groups
-    assert hit.year_day_both is False
+    assert hit.year_day_both is expected.year_day_both
     assert hit.is_self_seat is False
     assert hit.is_day_stem_hit is expected.is_day_stem_hit
     assert hit.method_version == expected.method_version

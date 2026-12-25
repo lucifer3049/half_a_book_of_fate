@@ -89,6 +89,9 @@ function hiddenStems(items: readonly HiddenStem[]): string {
       </div>
 
       <template v-if="dayun">
+        <p class="chart-note">
+          大運每十年一步。第一步開始時稱為起運，出生到起運前稱為童限。交運時間標示每一步從何時開始。
+        </p>
         <dl
           class="facts dayun__facts"
           :class="{ 'is-range': !isJiaoyunCertain }"
@@ -167,7 +170,8 @@ function hiddenStems(items: readonly HiddenStem[]): string {
       <slot name="years" />
     </div>
     <slot />
-    <div v-if="dayun">
+    <div v-if="dayun" class="dayun__table-box">
+      <p class="dayun__scroll-hint">左右捲動可查看歲數、年份和交運時間。</p>
       <div
         class="table-scroll dayun__scroll"
         tabindex="0"
@@ -190,7 +194,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
             </tr>
           </thead>
           <tbody>
-            <tr data-testid="childhood-row">
+            <tr data-testid="childhood-row" :class="{ 'is-chosen': luck === 'childhood' }">
               <th scope="row">{{ CHILDHOOD_GANZHI_LABELS[dayun.childhood.ganzhi_code] }}</th>
               <td>—</td>
               <td>—</td>
@@ -220,7 +224,12 @@ function hiddenStems(items: readonly HiddenStem[]): string {
                 <RangeText :bounds="bounds(dayun.childhood.end, localDateTime)" />
               </td>
             </tr>
-            <tr v-for="(step, i) in dayun.steps" :key="step.step" :data-step="step.step">
+            <tr
+              v-for="(step, i) in dayun.steps"
+              :key="step.step"
+              :data-step="step.step"
+              :class="{ 'is-chosen': luck === step.step }"
+            >
               <th scope="row">{{ ganzhiName(step.ganzhi) }}</th>
               <td>
                 <template v-if="step.stem_ten_god">
@@ -376,9 +385,16 @@ function hiddenStems(items: readonly HiddenStem[]): string {
   outline-offset: 2px;
 }
 
-.dayun__scroll {
+.dayun__table-box {
   margin-top: 24px;
-  container-type: inline-size;
+  container: dayun / inline-size;
+}
+
+.dayun__scroll-hint {
+  display: none;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 8px;
 }
 
 .dayun__table {
@@ -395,7 +411,7 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 }
 
 .dayun__table :is(th, td):first-child {
-  padding-left: 0;
+  padding-left: 5px;
 }
 
 .dayun__table :is(th, td):last-child {
@@ -431,10 +447,30 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 }
 
 /* 候選的半欄與手機放不下整張表：各欄照內容排開，在容器內捲動。 */
-@container (width < 760px) {
+@container dayun (width < 760px) {
+  .dayun__scroll-hint {
+    display: block;
+  }
+
   .dayun__table {
     min-width: max-content;
   }
+
+  .dayun__table th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--panel);
+    box-shadow: 1px 0 var(--line);
+    padding-inline: 6px;
+  }
+}
+
+.dayun__table tbody .is-chosen > :is(th, td) {
+  background: var(--highlight-bg);
+}
+
+.dayun__table tbody .is-chosen > th {
+  box-shadow: inset 3px 0 var(--jade);
 }
 
 .dayun__childhood-start {

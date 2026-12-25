@@ -320,8 +320,8 @@ test('US9 #10：改過數項設定後按「全部改回預設」，只送出一�
   const first = await submitAndWaitForChart(page);
   const summary = page.locator(PRO_SETTINGS_SUMMARY);
   await openComparisonOptions(page);
-  await chooseOption(page, 'shensha_set', 'extended');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集');
+  await chooseOption(page, 'shensha_set', 'core');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
   await chooseOption(page, 'true_solar_time', 'on');
   await expectText(summary, '已改 2 項');
   await expect(page.getByTestId('previous-settings-note')).toHaveCount(0, {
@@ -333,12 +333,12 @@ test('US9 #10：改過數項設定後按「全部改回預設」，只送出一�
     if (new URL(request.url()).pathname === CHART_PATH) requests.push(request);
   });
   await page.getByRole('button', { name: '全部改回預設' }).press('Enter');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集', { timeout: CHART_TIMEOUT });
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集', { timeout: CHART_TIMEOUT });
   await expect(page.getByTestId('previous-settings-note')).toHaveCount(0);
   await expect(summary).toBeFocused();
   await expectText(summary, '不用動，也能排盤');
   await expect(optionRadio(page, 'true_solar_time', 'off')).toBeChecked();
-  await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
+  await expect(optionRadio(page, 'shensha_set', 'extended')).toBeChecked();
   expect(requests).toHaveLength(1);
   expect(requests[0]!.postDataJSON()).toEqual(first.postDataJSON());
 });
@@ -517,7 +517,7 @@ test('重複時刻之後改了年份再改設定：不要求選畫面上沒有�
   await page.locator('#birth-date').fill('1988/9/30');
   await openComparisonOptions(page);
   const resent = page.waitForResponse((response) => response.url().endsWith(CHART_PATH));
-  await chooseOption(page, 'shensha_set', 'extended');
+  await chooseOption(page, 'shensha_set', 'core');
   expect((await resent).status()).toBe(422);
 
   const message = '這是上次送出的出生資料的問題；表單已經改過了，請按「排出八字」重新排盤。';

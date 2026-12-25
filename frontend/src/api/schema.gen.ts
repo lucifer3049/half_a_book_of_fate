@@ -452,7 +452,7 @@ export interface components {
          * @description 神煞代碼：前 20 項為核心集（素材 §11.1），其後為擴充集（§11.4）；data-model §1.8。不含任何吉凶分類（FR-024）
          * @enum {string}
          */
-        ShenshaCode: "tianyi_guiren" | "wenchang_guiren" | "lushen" | "yangren" | "jinyu" | "guoyin_guiren" | "yima" | "taohua" | "huagai" | "jiangxing" | "jiesha" | "wangshen" | "hongluan" | "tianxi" | "guchen" | "guasu" | "tiande_guiren" | "yuede_guiren" | "tianyi_doctor" | "kuigang" | "xuetang" | "ciguan" | "yinyang_chacuo" | "shie_dabai" | "liuxia" | "xueren" | "sangmen" | "diaoke" | "pima" | "tongzi_sha";
+        ShenshaCode: "tianyi_guiren" | "wenchang_guiren" | "lushen" | "yangren" | "jinyu" | "guoyin_guiren" | "yima" | "taohua" | "huagai" | "jiangxing" | "jiesha" | "wangshen" | "hongluan" | "tianxi" | "guchen" | "guasu" | "tiande_guiren" | "yuede_guiren" | "tianyi_doctor" | "kuigang" | "xuetang" | "ciguan" | "yinyang_chacuo" | "shie_dabai" | "liuxia" | "xueren" | "sangmen" | "diaoke" | "pima" | "tongzi_sha" | "fuxing_guiren" | "dexiu_guiren" | "feiren" | "taiji_guiren" | "liujia_kongwang" | "hongyan_sha" | "tianguan_guiren" | "bazhuan_ri" | "goujiao_sha" | "liue";
         /**
          * @description 神煞集合
          * @enum {string}
@@ -462,12 +462,12 @@ export interface components {
          * @description 查法基準
          * @enum {string}
          */
-        ShenshaBasis: "day_stem" | "year_branch" | "day_branch" | "month_branch" | "day_pillar" | "year_nayin" | "month_season";
+        ShenshaBasis: "day_stem" | "year_branch" | "day_branch" | "month_branch" | "day_pillar" | "year_nayin" | "month_season" | "year_stem";
         /**
-         * @description 三合系來源組
+         * @description 來源組：三合系為年支組、日支組；福星、太極、天官貴人為年干組、日干組
          * @enum {string}
          */
-        SourceGroup: "year_branch_group" | "day_branch_group";
+        SourceGroup: "year_branch_group" | "day_branch_group" | "year_stem_group" | "day_stem_group";
         /**
          * @description 學堂、詞館、血刃的查法版本
          * @enum {string}
@@ -477,7 +477,7 @@ export interface components {
          * @description 口徑註記（data-model §1.8）
          * @enum {string}
          */
-        ShenshaNoteCode: "LIUXIA_XIN_SIKU_YIN" | "XUEREN_QIANJIN_BLOOD_TABOO" | "XUEREN_XINGXUE_DAQUAN_VOL3" | "PIMA_NO_CLASSICAL_SOURCE" | "TONGZI_FOLK_NO_CLASSICAL_SOURCE";
+        ShenshaNoteCode: "LIUXIA_XIN_SIKU_YIN" | "XUEREN_QIANJIN_BLOOD_TABOO" | "XUEREN_XINGXUE_DAQUAN_VOL3" | "PIMA_NO_CLASSICAL_SOURCE" | "TONGZI_FOLK_NO_CLASSICAL_SOURCE" | "FUXING_MAO_COMMON_TABLE" | "HONGYAN_YI_ALT_SHEN" | "TIANGUAN_COMMON_TABLE";
         /**
          * @description 格局名稱（data-model §1.9）
          * @enum {string}
@@ -671,7 +671,7 @@ export interface components {
              */
             qiyun_display: string | null;
             /**
-             * @description 神煞集合；允許值 ['core', 'extended']，預設 `core`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @description 神煞集合；允許值 ['core', 'extended']，預設 `extended`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
              * @default null
              */
             shensha_set: string | null;
@@ -1009,7 +1009,12 @@ export interface components {
             day_xun: boolean | null;
             year_xun: boolean | null;
         };
-        /** @description 柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080） */
+        /** @description 柱空亡：本柱干支所屬旬的旬首與兩個空亡地支（FR-085） */
+        PillarVoid: {
+            xun_head_index: number;
+            void_branches: number[];
+        };
+        /** @description 柱明細（FR-007）；`own_growth_stage` 是自坐：本柱天干對本柱地支的十二長生（FR-080）；`pillar_void` 是柱空亡（FR-085） */
         PillarDetail: {
             position: components["schemas"]["PillarPosition"];
             ganzhi: components["schemas"]["GanZhi"];
@@ -1026,6 +1031,7 @@ export interface components {
             own_growth_stage: components["schemas"]["GrowthStage"];
             nayin: components["schemas"]["Nayin"];
             in_void: components["schemas"]["InVoid"];
+            pillar_void: components["schemas"]["PillarVoid"];
         };
         Pillars: {
             year: components["schemas"]["PillarDetail"] | null;
@@ -1642,7 +1648,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.6.0 */
+            /** @description 依據的八字素材版本，目前 2.7.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];

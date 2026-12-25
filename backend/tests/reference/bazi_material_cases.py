@@ -17,6 +17,9 @@ expected pillars and geju literals are copied verbatim.
 T159 (US7) cases are the inputs of four UI fixtures. Material and spec give the inputs
 and pillars, except the day and hour pillars of 2025-01-30, which are derived by hand.
 
+T295a (round 19) cases are the inputs of the US2 #15, #16 and US7 #3 fixtures; the
+§18.1 core set fixture uses `spec-us2-1`.
+
 T145 (US5) inputs have no exact birth time and may lack pillars, so they are a type and
 a tuple of their own, `BAZI_UI_INCOMPLETE_CASES`: other tests compare every case of
 `BAZI_MATERIAL_CASES` pillar by pillar.
@@ -35,9 +38,10 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.6.0"
+BAZI_MATERIAL_VERSION: Final = "2.7.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
+BAZI_SPEC_ROUND_19: Final = "第十九輪（2026-12-25 核准）"
 
 
 class SourceKind(StrEnum):
@@ -76,6 +80,9 @@ class PillarLiteral:
     hidden_stems: tuple[HiddenStemLiteral, ...]
     growth_stage: str
     nayin: str
+    # Not columns of the §18.1 table; listed in its text (FR-080, FR-085).
+    own_growth_stage: str
+    pillar_void: tuple[str, str]
 
 
 class TargetLiteral(NamedTuple):
@@ -93,6 +100,7 @@ class HitLiteral:
     rule_code: str
     set: str = "core"
     source_groups: tuple[str, ...] = ()
+    year_day_both: bool = False
     method_version: str | None = None
     is_day_stem_hit: bool = False
     note_codes: tuple[str, ...] = ()
@@ -466,6 +474,34 @@ _SHIE_AND_LIUXIA: Final = (
 _DIAOKE: Final = HitLiteral(
     "diaoke", "day", "year", (("year_branch", _CHEN),), "SHENSHA_DIAOKE", set="extended"
 )
+# 第十九輪（US2 #9；素材 2.7.0 §11.4）：年干庚、日干庚都查得午，在年支合併為一筆；
+# 月支巳屬巳酉丑，德秀查庚辛乙，四柱天干皆是，日干也不標「日上見」。
+# 列舉次序在童子煞之後。
+_WU: Final = TargetLiteral(branches=(6,))
+_GENG_XIN_YI: Final = TargetLiteral(stems=(6, 7, 1))
+_ROUND_19: Final = (
+    HitLiteral(
+        "fuxing_guiren",
+        "year",
+        "year",
+        (("year_stem", _WU), ("day_stem", _WU)),
+        "SHENSHA_FUXING_GUIREN",
+        set="extended",
+        source_groups=("year_stem_group", "day_stem_group"),
+        year_day_both=True,
+    ),
+    *(
+        HitLiteral(
+            "dexiu_guiren",
+            position,
+            "month",
+            (("month_branch", _GENG_XIN_YI),),
+            "SHENSHA_DEXIU_GUIREN",
+            set="extended",
+        )
+        for position in ("year", "month", "day", "hour")
+    ),
+)
 _EXTENDED: Final = (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE)
 _XUEREN: Final = HitLiteral(
     "xueren",
@@ -527,14 +563,21 @@ def _shensha_case(
 
 
 DEMO_SHENSHA_CASES: Final = (
-    _shensha_case("spec-us2-1", "1", "成立的神煞恰為以下 8 項", (), "core", _CORE),
+    _shensha_case(
+        "spec-us2-1",
+        "1",
+        "成立的神煞恰為以下 8 項",
+        (("shensha_set", "core"),),
+        "core",
+        _CORE,
+    ),
     _shensha_case(
         "spec-us2-9",
         "9",
-        "擴充集另外成立的恰為以下 4 項",
-        (("shensha_set", "extended"),),
+        "擴充集另外成立的恰為以下 6 項",
+        (),
         "extended",
-        _EXTENDED,
+        (*_EXTENDED, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-10",
@@ -542,7 +585,7 @@ DEMO_SHENSHA_CASES: Final = (
         "另成立童子煞兩筆",
         (("shensha_set", "extended"), ("tongzi_sha", "on")),
         "extended",
-        (*_EXTENDED, *_TONGZI),
+        (*_EXTENDED, *_TONGZI, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-11-whole",
@@ -550,7 +593,7 @@ DEMO_SHENSHA_CASES: Final = (
         "學堂改為月柱、時柱",
         (("shensha_set", "extended"), ("xuetang_method", "whole_pillar")),
         "extended",
-        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _DIAOKE),
+        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-11-nayin",
@@ -558,7 +601,7 @@ DEMO_SHENSHA_CASES: Final = (
         "查學堂戊申、詞館丁亥，皆不成立",
         (("shensha_set", "extended"), ("xuetang_method", "nayin")),
         "extended",
-        (*_CORE, *_SHIE_AND_LIUXIA, _DIAOKE),
+        (*_CORE, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-13",
@@ -566,7 +609,7 @@ DEMO_SHENSHA_CASES: Final = (
         "血刃改以年支午查得辰",
         (("shensha_set", "extended"), ("xueren_method", "year_branch_xingxue")),
         "extended",
-        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE),
+        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
     ),
 )
 
@@ -1349,6 +1392,50 @@ SETTINGS_CASES: Final[tuple[BaziMaterialCase, ...]] = (
         expected_day_master="乙",
         bazi_settings=(("yangren_method", "diwang"),),
     ),
+    # T295a：第十九輪的 UI fixture。四柱照抄 spec；輸入為合成：1984 甲子年，
+    # 白露（9/7）後、寒露（10/8）前為酉月，甲年丙寅起得癸酉；
+    # 1990-05-15 庚辰（16）往回 2,066 天得甲寅（50）；甲日甲子起，午時庚午、未時辛未。
+    BaziMaterialCase(
+        case_id="spec-us2-15",
+        birth_local="1984-09-17 12:00",
+        timezone=_TAIPEI,
+        gender="男",
+        expected_pillars=("甲子", "癸酉", "甲寅", "庚午"),
+        verification_point="第十九輪新增十項的結果恰為",
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="User Story 2 Acceptance Scenario #15（輸入為合成）",
+            version=BAZI_SPEC_ROUND_19,
+        ),
+        expected_day_master="甲",
+    ),
+    BaziMaterialCase(
+        case_id="spec-us2-16",
+        birth_local="1984-09-17 14:00",
+        timezone=_TAIPEI,
+        gender="男",
+        expected_pillars=("甲子", "癸酉", "甲寅", "辛未"),
+        verification_point="天官貴人成立於時支並標「年日同見」",
+        provenance=Provenance(
+            kind=SourceKind.SYNTHETIC,
+            source_file=BAZI_SPEC_FILE,
+            section="User Story 2 Acceptance Scenario #16（輸入為合成）",
+            version=BAZI_SPEC_ROUND_19,
+        ),
+        expected_day_master="甲",
+    ),
+    BaziMaterialCase(
+        case_id="spec-us7-3",
+        birth_local="1990-05-15 10:30",
+        timezone=_TAIPEI,
+        gender="男",
+        expected_pillars=("庚午", "辛巳", "庚辰", "辛巳"),
+        verification_point="神煞自坐設為「計入自坐」",
+        provenance=_spec("User Story 7 Acceptance Scenario #3（輸入同 US1 #1）"),
+        expected_day_master="庚",
+        bazi_settings=(("shensha_self_seat", "include"),),
+    ),
 )
 
 BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
@@ -1369,6 +1456,8 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
                 hidden_stems=(_hs("丁", "正官"), _hs("己", "正印")),
                 growth_stage="沐浴",
                 nayin="路旁土",
+                own_growth_stage="沐浴",
+                pillar_void=("戌", "亥"),
             ),
             PillarLiteral(
                 position="月",
@@ -1377,6 +1466,8 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
                 hidden_stems=_SI_HIDDEN,
                 growth_stage="長生",
                 nayin="白蠟金",
+                own_growth_stage="死",
+                pillar_void=("申", "酉"),
             ),
             PillarLiteral(
                 position="日",
@@ -1385,6 +1476,8 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
                 hidden_stems=(_hs("戊", "偏印"), _hs("乙", "正財"), _hs("癸", "傷官")),
                 growth_stage="養",
                 nayin="白蠟金",
+                own_growth_stage="養",
+                pillar_void=("申", "酉"),
             ),
             PillarLiteral(
                 position="時",
@@ -1393,6 +1486,8 @@ BAZI_MATERIAL_CASES: Final[tuple[BaziMaterialCase, ...]] = (
                 hidden_stems=_SI_HIDDEN,
                 growth_stage="長生",
                 nayin="白蠟金",
+                own_growth_stage="死",
+                pillar_void=("申", "酉"),
             ),
         ),
         expected_day_xun="甲戌",

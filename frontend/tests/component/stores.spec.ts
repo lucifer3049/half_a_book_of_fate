@@ -232,7 +232,7 @@ describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
       wu_wei_combination: null,
       qiyun_conversion: null,
       qiyun_display: null,
-      shensha_set: 'core',
+      shensha_set: 'extended',
       xuetang_method: null,
       tongzi_sha: 'off',
       xueren_method: null,
@@ -401,7 +401,7 @@ describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
       const store = await storeWithChart(176.4321);
       await store.applySettings({
         calendar_settings: { year_boundary: 'lunar_new_year' },
-        bazi_settings: { hidden_stem_order: 'book', shensha_set: 'extended' },
+        bazi_settings: { hidden_stem_order: 'book', shensha_set: 'core' },
       });
       await store.chooseSolarTime(OTHER_PLACE, 121.53);
       expect(store.isSolarPending).toBe(true);

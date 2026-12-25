@@ -113,6 +113,10 @@ EXPECTED_SCENARIOS: Final = {
     "fr-058-absent-ten-gods": "bazi-fr058-absent-ten-gods.json",
     "spec-us10-6-zhongqi-in-window": "bazi-us10-6-zhongqi-in-window.json",
     "spec-us10-6-commander-in-window": "bazi-us10-6-commander-in-window.json",
+    "spec-us2-15": "bazi-us2-15-extended-shensha.json",
+    "spec-us2-16": "bazi-us2-16-tianguan.json",
+    "spec-us7-3": "bazi-us7-3-self-seat-include.json",
+    "spec-us2-1": "bazi-us2-1-core-shensha.json",
 }
 
 
@@ -505,6 +509,70 @@ def test_absent_ten_gods_fixture_has_exactly_two_without_any_count() -> None:
         if item["weighted"] == 0 and item["count"] == 0
     ]
     assert sorted(absent) == ["zhengguan", "zhengyin"]
+
+
+def _new_shensha(case_id: str) -> list[tuple[str, str]]:
+    hits = _settings_fixture(case_id)["chart"]["shensha"]["hits"]
+    return [(h["code"], h["position"]) for h in hits if h["code"] in ROUND_19_CODES]
+
+
+ROUND_19_CODES: Final = frozenset(
+    """
+    fuxing_guiren dexiu_guiren feiren taiji_guiren liujia_kongwang hongyan_sha
+    tianguan_guiren bazhuan_ri goujiao_sha liue
+    """.split()
+)
+
+
+def test_round_19_fixtures_have_the_scenario_shensha() -> None:
+    """US2 #15 and #16 word by word (T295a); each void is that of §11.3."""
+    assert _new_shensha("spec-us2-15") == [
+        ("fuxing_guiren", "year"),
+        ("fuxing_guiren", "day"),
+        ("dexiu_guiren", "hour"),
+        ("feiren", "month"),
+        ("taiji_guiren", "year"),
+        ("taiji_guiren", "hour"),
+        ("liujia_kongwang", "year"),
+        ("hongyan_sha", "hour"),
+        ("bazhuan_ri", "day"),
+        ("goujiao_sha", "month"),
+        ("liue", "month"),
+    ]
+    pillars = _settings_fixture("spec-us2-15")["chart"]["pillars"]
+    assert [
+        pillars[position]["pillar_void"]["void_branches"]
+        for position in ("year", "month", "day", "hour")
+    ] == [[10, 11], [10, 11], [0, 1], [10, 11]]
+    hits = _settings_fixture("spec-us2-16")["chart"]["shensha"]["hits"]
+    tianguan = [hit for hit in hits if hit["code"] == "tianguan_guiren"]
+    assert [
+        (hit["position"], hit["year_day_both"], hit["note_codes"]) for hit in tianguan
+    ] == [("hour", True, ["TIANGUAN_COMMON_TABLE"])]
+
+
+def test_self_seat_fixture_lists_the_two_self_seats_as_hits() -> None:
+    """US7 #3: 將星 on the year and 華蓋 on the day become hits; the flags stay."""
+    document = _settings_fixture("spec-us7-3")
+    assert document["meta"]["settings_applied"]["shensha_self_seat"] == "include"
+    shensha = document["chart"]["shensha"]
+    assert [
+        (hit["code"], hit["position"]) for hit in shensha["hits"] if hit["is_self_seat"]
+    ] == [("huagai", "day"), ("jiangxing", "year")]
+    assert [flag["code"] for flag in shensha["self_seat_flags"]] == [
+        "huagai",
+        "jiangxing",
+    ]
+
+
+def test_core_fixture_has_the_eight_core_shensha_only() -> None:
+    """US2 #1 and #18: the core set gives none of the extended items."""
+    document = _settings_fixture("spec-us2-1")
+    assert document["meta"]["settings_applied"]["shensha_set"] == "core"
+    shensha = document["chart"]["shensha"]
+    assert shensha["set"] == "core"
+    assert {hit["set"] for hit in shensha["hits"]} == {"core"}
+    assert len({hit["code"] for hit in shensha["hits"]}) == 8
 
 
 # --- Hand-written error responses ---------------------------------------------------

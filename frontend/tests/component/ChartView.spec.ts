@@ -66,6 +66,7 @@ import {
   must,
   section,
   setToday,
+  squash,
   type FoldName,
   type Scope,
 } from './us5-support';
@@ -199,6 +200,86 @@ describe('ChartView（T118）', () => {
 const DIGEST = '[data-testid="chart-digest"]';
 const MORE = '[data-testid="chart-more"]';
 
+/** contracts/ui-content.md §8、§9 的全部文字。 */
+const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
+  [
+    '四柱名詞說明',
+    [
+      ['四柱', '年、月、日、時各一柱。每柱上方是天干，下方是地支，合起來共八個字。'],
+      ['日主與月令', '日柱的天干稱為日主，也叫日干。月柱的地支稱為月令，也叫月支。'],
+      [
+        '十神',
+        '以日主為準，按五行生剋和陰陽異同分成十種關係。第一列看天干，藏干的十神另列在「藏干」列。',
+      ],
+      [
+        '藏干',
+        '地支中所含的天干。展開細項後會標出本氣、中氣、餘氣，這是藏干的層次，旁邊的數字是計算用的權重。',
+      ],
+      [
+        '十二長生',
+        '「長生」列標示日主在各地支對應的階段。沐浴、帝旺、養等都是階段名稱。「自坐」列的說明在表下。',
+      ],
+      ['納音', '每組干支都有傳統的五行名稱，最後一字表示納音五行。'],
+      [
+        '空亡',
+        '每十組干支為一旬，這一旬沒排到的兩個地支稱為空亡。日旬以日柱為準，年旬以年柱為準。',
+      ],
+      ['落空亡', '這一柱的地支，是不是日旬或年旬的空亡地支。'],
+      ['柱空亡', '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。'],
+      [
+        '神煞',
+        '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。',
+      ],
+    ],
+  ],
+  [
+    '十神的五組關係與別名',
+    [
+      ['比劫', '與日主同五行。陰陽相同為比肩，相異為劫財。'],
+      ['食傷', '日主所生的五行。陰陽相同為食神，相異為傷官。'],
+      ['財星', '日主所剋的五行。陰陽相同為偏財，相異為正財。'],
+      ['官殺', '剋制日主的五行。陰陽相同為七殺（偏官），相異為正官。'],
+      ['印星', '生助日主的五行。陰陽相同為偏印（梟神），相異為正印。'],
+    ],
+  ],
+  [
+    '合、會與虛拱的差別',
+    [
+      ['五合與六合', '五合看兩個天干，六合看兩個地支。「化五行候選」只列出可能轉化的五行。'],
+      [
+        '三合與三會',
+        '三合取同一五行的長生、帝旺、墓三個地支，例如申、子、辰。三會取同一季節的三個地支，例如春季的寅、卯、辰。',
+      ],
+      ['半合', '三合中只出現兩支，且含帝旺那一支。以申、子、辰為例，申子是生半合，子辰是墓半合。'],
+      [
+        '拱合',
+        '三合中缺了帝旺那一支。例如只有申和辰，就稱為拱合。缺少的子標為「虛拱」，不算入原局。',
+      ],
+    ],
+  ],
+  [
+    '流年與干支關係說明',
+    [
+      ['流年', '每年一組干支，分別和出生四柱（原局）、當步大運比對。'],
+      ['行運伏吟', '流年與原局某一柱的天干、地支都相同。'],
+      ['歲運並臨', '流年與大運的天干、地支都相同。'],
+      ['反吟', '兩組干支的天干相沖，地支也相沖。'],
+      [
+        '天剋地沖',
+        '流年與日柱的天干相剋、地支相沖。「歲剋日」是流年天干剋日干，「日剋歲」則相反。',
+      ],
+    ],
+  ],
+];
+const FIXED_NOTES: readonly string[] = [
+  '地支的藏干中有與日主相同的五行，就稱為通根。本氣根稱為強根，中氣根和餘氣根稱為弱根。',
+  '大運每十年一步。第一步開始時稱為起運，出生到起運前稱為童限。交運時間標示每一步從何時開始。',
+  '「加權」欄中，天干每次計 1，藏干按權重計。「次數」欄中，每出現一次就計 1。日干不計入這兩欄。',
+  '十神出現在年干、月干或時干，稱為透干。地支藏干中有相同五行，稱為通根。透干而沒有通根稱為虛浮，只出現在藏干則稱為藏而不透。',
+  '出生時的四柱稱為原局。兩柱的天干和地支都相同，稱為原局伏吟。地支相同、天干不同，則稱為支伏吟。',
+  '月令是月柱的地支。依月令等條件為命盤分類，稱為取格。分類時採用的藏干列在「取格藏干」。',
+];
+
 describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', () => {
   const ADVANCED = 'details[data-testid="advanced-data"]';
   const NOTICE = '[role="note"][aria-label="傳統文化提示"]';
@@ -227,6 +308,70 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     const notice = must(wrapper, '[data-testid="partial-notice"]');
     expectBefore(notice, section(wrapper, 'boundary-title'));
     expectBefore(notice, section(wrapper, 'birth-summary-title'));
+  });
+
+  it('欄位說明可按需查閱，與實際盤面和流年事件分開（FR-047、FR-058、FR-074）', () => {
+    const chart = mountChart(DEFAULT);
+    const terms = [
+      [
+        'pillars-title',
+        '日柱的天干',
+        '月令',
+        '藏干',
+        '十二長生',
+        '納音',
+        '空亡',
+        '落空亡',
+        '柱空亡',
+        '日上見',
+        '落在本柱',
+      ],
+      ['ten-god-counts-title', '比劫', '食傷', '財星', '七殺（偏官）', '偏印（梟神）'],
+      ['liunian-title', '伏吟', '反吟', '歲運並臨', '天剋地沖'],
+      ['relations-title', '三合', '三會', '半合', '拱合', '虛拱'],
+    ] as const;
+    for (const [title, ...names] of terms) {
+      const guide = must(section(chart, title), 'details');
+      expect((guide.element as HTMLDetailsElement).open).toBe(false);
+      for (const term of names) expectText(guide, term);
+      expect(guide.find('table, [data-testid="liunian-detail"]').exists()).toBe(false);
+    }
+    expectText(section(chart, 'ten-god-counts-title'), '日干不計入');
+    expectText(section(chart, 'five-elements-title'), '包含日干');
+    expectText(section(chart, 'ten-god-status-title'), '透干而沒有通根');
+    expectText(section(chart, 'day-master-roots-title'), '與日主相同的五行');
+    expectText(section(chart, 'relations-title'), '地支相同、天干不同');
+    expectText(section(chart, 'geju-title'), '月柱的地支');
+  });
+
+  it('名詞說明與固定說明逐字符合契約，名詞說明預設收合（T306；FR-088；ui-content §8、§9）', () => {
+    const chart = mountChart(DEFAULT);
+    const guides = chart.findAll('details.term-guide');
+    const shown = guides.map((guide) => [
+      squash(guide.get('summary').text()),
+      guide
+        .findAll('dl > div')
+        .map((term) => [squash(term.get('dt').text()), squash(term.get('dd').text())]),
+    ]);
+    const byTitle = (a: readonly unknown[], b: readonly unknown[]) =>
+      String(a[0]).localeCompare(String(b[0]));
+    expect(shown.sort(byTitle)).toEqual(
+      TERM_GUIDES.map(([title, terms]) => [
+        title,
+        terms.map(([term, text]) => [term, squash(text)]),
+      ]).sort(byTitle),
+    );
+    for (const guide of guides) {
+      expect((guide.element as HTMLDetailsElement).open).toBe(false);
+    }
+
+    const notes = chart.findAll('.chart-note').map((note) => squash(note.text()));
+    expect(notes.sort()).toEqual(FIXED_NOTES.map(squash).sort());
+    expectText(section(chart, 'dayun-title'), '左右捲動可查看歲數、年份和交運時間。');
+    expectText(
+      section(chart, 'five-elements-title'),
+      '天干每個計 10 分，包含日干。藏干的權重先乘 10，月支藏干的分數再乘 1.5。',
+    );
   });
 
   it('基本資料含造別、國曆、農曆、節氣、起運與空亡', () => {

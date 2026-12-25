@@ -293,6 +293,14 @@ class InVoid:
 
 
 @dataclass(frozen=True, slots=True)
+class PillarVoid:
+    """Void of the xun of the pillar's own ganzhi (FR-085)."""
+
+    xun_head_index: int
+    void_branches: tuple[int, int]
+
+
+@dataclass(frozen=True, slots=True)
 class PillarDetail:
     position: PillarPosition
     ganzhi: GanZhi
@@ -307,6 +315,7 @@ class PillarDetail:
     own_growth_stage: GrowthStage
     nayin: Nayin
     in_void: InVoid
+    pillar_void: PillarVoid
 
 
 @dataclass(frozen=True, slots=True)

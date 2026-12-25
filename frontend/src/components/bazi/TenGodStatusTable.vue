@@ -51,6 +51,9 @@ function statusSummary(item: TenGodStatus): string {
 
     <template v-if="tenGodCounts">
       <BasisNote :partial-basis="partialBasis" />
+      <p class="chart-note">
+        十神出現在年干、月干或時干，稱為透干。地支藏干中有相同五行，稱為通根。透干而沒有通根稱為虛浮，只出現在藏干則稱為藏而不透。
+      </p>
       <table class="tengod-table">
         <caption class="sr-only">
           十神透干與藏干狀態

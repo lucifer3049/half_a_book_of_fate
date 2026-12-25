@@ -125,6 +125,10 @@ def test_chart_is_byte_identical_over_1000_runs(
     service = build_bazi_service(calendar_service)
     first = service.chart(INPUTS[name])
     assert _serialize(first) == reference[name]
+    # T289: the round 19 field and the default extended Shensha are covered.
+    if name == "demo-male":
+        assert b'"pillar_void"' in reference[name]
+        assert b'"fuxing_guiren"' in reference[name]
     for _ in range(REPEATS - 1):
         again = service.chart(INPUTS[name])
         assert again == first

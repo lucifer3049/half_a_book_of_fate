@@ -47,7 +47,14 @@ from hbof.bazi import (
     UndeterminedReason,
     build_bazi_service,
 )
-from hbof.bazi.domain.codes import DayunDirection, PillarPosition, YinYang
+from hbof.bazi.domain.codes import (
+    DayunDirection,
+    GrowthStage,
+    PillarPosition,
+    ShenshaCode,
+    ShenshaNoteCode,
+    YinYang,
+)
 from hbof.calendar import (
     BirthMomentInput,
     CalendarRuleSettingsInput,
@@ -198,6 +205,56 @@ def test_us5_2_lichun_day_candidates_default_lichun_boundary(
     assert _pillar_tuple(after, "month") == BING_YIN
     assert _pillar_tuple(after, "day") == WU_XU
     assert _pillar_tuple(after, "hour") is None
+
+    # --- Round 19 (T288): own stage, pillar void and Shensha per candidate ---
+    assert before.pillars.year is not None and before.pillars.month is not None
+    assert before.pillars.day is not None
+    assert (
+        before.pillars.year.own_growth_stage,
+        before.pillars.month.own_growth_stage,
+        before.pillars.day.own_growth_stage,
+    ) == (GrowthStage.CHANGSHENG, GrowthStage.SHUAI, GrowthStage.MU)
+    assert (
+        before.pillars.year.pillar_void.void_branches,
+        before.pillars.month.pillar_void.void_branches,
+        before.pillars.day.pillar_void.void_branches,
+    ) == ((4, 5), (10, 11), (4, 5))
+    before_fuxing = [
+        (h.position, h.note_codes)
+        for h in before.shensha.hits
+        if h.code is ShenshaCode.FUXING_GUIREN
+    ]
+    assert before_fuxing == [
+        (PillarPosition.YEAR, (ShenshaNoteCode.FUXING_MAO_COMMON_TABLE,)),
+        (PillarPosition.MONTH, ()),
+    ]
+    before_dexiu = [
+        h.position for h in before.shensha.hits if h.code is ShenshaCode.DEXIU_GUIREN
+    ]
+    assert before_dexiu == [PillarPosition.MONTH]
+
+    assert after.pillars.year is not None and after.pillars.month is not None
+    assert after.pillars.day is not None
+    assert (
+        after.pillars.year.own_growth_stage,
+        after.pillars.month.own_growth_stage,
+        after.pillars.day.own_growth_stage,
+    ) == (GrowthStage.SHUAI, GrowthStage.CHANGSHENG, GrowthStage.MU)
+    assert (
+        after.pillars.year.pillar_void.void_branches,
+        after.pillars.month.pillar_void.void_branches,
+        after.pillars.day.pillar_void.void_branches,
+    ) == ((2, 3), (10, 11), (4, 5))
+    after_dexiu = [
+        h.position for h in after.shensha.hits if h.code is ShenshaCode.DEXIU_GUIREN
+    ]
+    assert after_dexiu == [PillarPosition.MONTH, PillarPosition.DAY]
+    after_fuxing = [
+        (h.position, h.note_codes)
+        for h in after.shensha.hits
+        if h.code is ShenshaCode.FUXING_GUIREN
+    ]
+    assert after_fuxing == [(PillarPosition.MONTH, ())]  # 甲年見寅
 
     # --- Shared structural invariants for both Grade-C partial candidates ---
     three_pillars = (PillarPosition.YEAR, PillarPosition.MONTH, PillarPosition.DAY)

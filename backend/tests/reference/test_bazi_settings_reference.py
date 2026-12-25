@@ -212,7 +212,9 @@ LATE_ZI_EXPECTED: Final = {
         },
     ),
     # 乙日：天乙子申、文昌午、祿卯、羊刃辰、金輿巳、國印亥 → 時子天乙、年辰羊刃、
-    # 日巳金輿。
+    # 日巳金輿。第十九輪（素材 2.7.0 §11.4）：乙日天官辰 → 年辰；年干甲查未，不併入。
+    # 飛刃戌、福星卯丑、太極子午（時子由年干甲、日干乙同見，主欄為年干）、紅艷午，
+    # 都不另增以日干為主欄的項目。
     # 透干：年甲劫財、月丙時丙傷官。辰（戊1.0 乙0.5 癸0.3）、寅（甲1.0 丙0.5 戊0.3）、
     # 巳（丙1.0 庚0.5 戊0.3）、子（癸1.2）：劫財 1＋1.0、比肩 0.5、傷官 2＋0.5＋1.0、
     # 正財 1.0＋0.3＋0.3、正官 0.5、偏印 0.3＋1.2。月支寅本氣甲為劫財且非祿位：月劫格。
@@ -221,7 +223,14 @@ LATE_ZI_EXPECTED: Final = {
         day_master="乙",
         month_order="yuejie_ge",
         growth="guandai diwang muyu bing",
-        day_stem_hits=frozenset({"tianyi_guiren@hour", "yangren@year", "jinyu@day"}),
+        day_stem_hits=frozenset(
+            {
+                "tianyi_guiren@hour",
+                "yangren@year",
+                "jinyu@day",
+                "tianguan_guiren@year",
+            }
+        ),
         weighted={
             "bijian": 0.5,
             "jiecai": 2.0,

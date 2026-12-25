@@ -922,8 +922,17 @@ def test_bazi_canary_forms_recognise_a_rendered_request(
             "time": {"precision": "unknown"},
         },
         {"bazi_settings": {"shensha_set": "extended", "tongzi_sha": "on"}},
+        {"bazi_settings": {"shensha_set": "core"}},
     ],
-    ids=["grade-a", "true-solar-time", "grade-b", "grade-c", "candidates", "extended"],
+    ids=[
+        "grade-a",
+        "true-solar-time",
+        "grade-b",
+        "grade-c",
+        "candidates",
+        "extended",
+        "core",
+    ],
 )
 def test_bazi_success_keeps_the_canary_out_of_logs_and_headers(
     changes: dict[str, Any],
@@ -938,9 +947,12 @@ def test_bazi_success_keeps_the_canary_out_of_logs_and_headers(
         params={"at": log_canary.date_time, "tz": log_canary.timezone},
     )
     assert response.status_code == 200, response.text
-    assert response.json()["meta"]["gender"] == CANARY_GENDER  # body not inspected
+    body = response.json()
+    assert body["meta"]["gender"] == CANARY_GENDER  # body not inspected
     if changes.get("gregorian_date"):
-        assert response.json()["result_kind"] == "candidates"
+        assert body["result_kind"] == "candidates"
+    else:
+        assert "pillar_void" in body["chart"]["pillars"]["year"]
     _assert_no_canary_outside_body(_bazi_canary(log_canary), captured, response)
 
 

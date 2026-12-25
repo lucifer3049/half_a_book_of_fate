@@ -205,7 +205,7 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
         wu_wei_combination: null,
         qiyun_conversion: null,
         qiyun_display: null,
-        shensha_set: 'core',
+        shensha_set: 'extended',
         xuetang_method: null,
         tongzi_sha: 'off',
         xueren_method: null,
@@ -359,7 +359,8 @@ describe('BirthForm (T113 / FR-056, FR-057, FR-067)', () => {
     expect(wrapper.find('#bazi-earth-growth').exists()).toBe(true);
     expect(wrapper.find('#bazi-yangren-method').exists()).toBe(true);
 
-    await chooseOption(wrapper, 'shensha_set', 'extended');
+    // The extended set is the default, so 童子煞 is offered right away (FR-020).
+    expect(isChecked(wrapper, option('shensha_set', 'extended'))).toBe(true);
     await must(wrapper, '#bazi-tongzi-sha').setValue('on');
 
     await fillBirth(wrapper);

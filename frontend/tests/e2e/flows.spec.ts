@@ -122,7 +122,18 @@ test.describe('八字命盤頁流程（T120）', () => {
     const view = chartView(page);
     const pillars = view.locator('section.pillars-panel');
     await pillarDetailsButton(view).click();
-    for (const header of ['十神', '天干', '地支', '藏干', '長生', '納音', '空亡']) {
+    for (const header of [
+      '十神',
+      '天干',
+      '地支',
+      '藏干',
+      '長生',
+      '自坐',
+      '納音',
+      '落空亡',
+      '柱空亡',
+      '神煞',
+    ]) {
       await expect(pillars.getByRole('rowheader', { name: header, exact: true })).toBeVisible();
     }
     const fiveElements = view.locator('section[aria-labelledby="five-elements-title"]');
@@ -147,8 +158,13 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(view.locator('#version-title')).not.toBeVisible();
     await openFolds(view, 'advanced');
     const shensha = view.locator('section[aria-labelledby="shensha-title"]');
-    // US2 #1：成立的神煞恰為 8 項（同一項落在兩柱時逐柱列出）。
-    expect(await distinctShenshaNames(shensha)).toEqual(CORE_SHENSHA);
+    // US4 #1：核心恰為 8 項（US2 #1），擴充恰為 6 項（US2 #9）；同一項落在兩柱時逐柱列出。
+    expect(await distinctShenshaNames(shensha.locator('[data-shensha-group="core"]'))).toEqual(
+      CORE_SHENSHA,
+    );
+    expect(await distinctShenshaNames(shensha.locator('[data-shensha-group="extended"]'))).toEqual(
+      ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人'].sort(),
+    );
     await expect(shensha.locator('[data-shensha-flag]')).toHaveCount(2);
     await expect(
       shensha.locator('[data-shensha-item]', { hasText: '月德貴人' }).filter({ hasText: '日上見' }),
@@ -290,11 +306,11 @@ test.describe('八字命盤頁流程（T120）', () => {
 
   test('US4 #11：擴充集＋童子煞，擴充項目附中性說明，童子煞標「民間說法」', async ({ page }) => {
     await openBaziPage(page);
-    await fillBirthForm(page, { ...CASE_18_1, extendedShensha: true, tongziSha: true });
+    await fillBirthForm(page, { ...CASE_18_1, tongziSha: true });
     await submitAndWaitForChart(page);
     await expandAll(page);
     const shensha = page.locator('section[aria-labelledby="shensha-title"]');
-    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '童子煞']) {
+    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人', '童子煞']) {
       const items = shensha.locator('[data-shensha-item]', {
         has: page.locator('[data-shensha-name]', { hasText: name }),
       });
@@ -310,9 +326,18 @@ test.describe('八字命盤頁流程（T120）', () => {
     for (const item of await tongzi.all()) {
       await expect(item).toContainText('民間說法');
     }
-    // 擴充集另成立 4 項＋童子煞，核心 8 項不變（US2 #9、#10）。
+    // 擴充集另成立 6 項＋童子煞，核心 8 項不變（US2 #9、#10）。
     expect(await distinctShenshaNames(shensha)).toEqual(
-      [...CORE_SHENSHA, '學堂', '十惡大敗', '流霞', '弔客', '童子煞'].sort(),
+      [
+        ...CORE_SHENSHA,
+        '學堂',
+        '十惡大敗',
+        '流霞',
+        '弔客',
+        '福星貴人',
+        '德秀貴人',
+        '童子煞',
+      ].sort(),
     );
   });
 });

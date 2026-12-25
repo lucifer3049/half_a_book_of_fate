@@ -379,7 +379,7 @@ describe('缺柱時「沒有」不寫成確定沒有（FR-037；2026-12-22 裁�
     ]);
     expectNoText(scope, '四柱未落空');
     // 「—」只表示已判定且未落空：年支子、日支戌都不在午未、申酉之內。
-    const row = pillarCells(scope, '空亡').map((cell) => squash(cell.text()));
+    const row = pillarCells(scope, '落空亡').map((cell) => squash(cell.text()));
     expect(row).toEqual(['—', '日旬空亡', '—']);
   });
 
@@ -446,21 +446,21 @@ describe('缺柱時「沒有」不寫成確定沒有（FR-037；2026-12-22 裁�
       },
     },
     {
-      name: '擴充集（複本改開擴充集）',
+      name: '擴充集（複本移除擴充命中）',
       testCase: HOUR_UNKNOWN,
       selector: '[data-shensha-group="extended"]',
       text: '已知的柱沒有擴充集命中',
       original: '無擴充集命中',
       edit: (chart) => {
-        chart.shensha.set = 'extended';
+        chart.shensha.hits = chart.shensha.hits.filter((hit) => hit.set !== 'extended');
       },
     },
     {
-      name: '神煞自坐旗標（複本清空）',
+      name: '落在本柱（複本清空）',
       testCase: HOUR_UNKNOWN,
       selector: '[data-shensha-self-seat]',
-      text: '已知的柱沒有神煞自坐旗標',
-      original: '無神煞自坐旗標',
+      text: '已知的柱沒有落在本柱的神煞',
+      original: '無落在本柱的神煞',
       edit: (chart) => {
         chart.shensha.self_seat_flags = [];
       },
