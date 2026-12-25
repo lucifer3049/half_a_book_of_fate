@@ -87,6 +87,93 @@
       "time": {
         "precision": "unknown"
       }
+    },
+    "Q1": {
+      "gregorian": {
+        "year": 1969,
+        "month": 3,
+        "day": 8
+      },
+      "lunar": {
+        "year": 1969,
+        "month": 1,
+        "day": 20,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 5,
+        "minute": 20
+      }
+    },
+    "Q2": {
+      "gregorian": {
+        "year": 1983,
+        "month": 10,
+        "day": 21
+      },
+      "lunar": {
+        "year": 1983,
+        "month": 9,
+        "day": 16,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 2,
+        "minute": 45
+      }
+    },
+    "Q3": {
+      "gregorian": {
+        "year": 1992,
+        "month": 8,
+        "day": 4
+      },
+      "lunar": {
+        "year": 1992,
+        "month": 7,
+        "day": 6,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 12,
+        "minute": 0
+      }
+    },
+    "Q4": {
+      "gregorian": {
+        "year": 2004,
+        "month": 4,
+        "day": 27
+      },
+      "lunar": {
+        "year": 2004,
+        "month": 3,
+        "day": 9,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "unknown"
+      }
+    },
+    "Q5": {
+      "gregorian": {
+        "year": 1979,
+        "month": 8,
+        "day": 14
+      },
+      "lunar": {
+        "year": 1979,
+        "month": 6,
+        "day": 22,
+        "is_leap_month": true
+      },
+      "time": {
+        "precision": "shichen",
+        "shichen": "hai"
+      }
     }
   },
   "records": [
@@ -610,6 +697,246 @@
       "birth": "P4",
       "source": "question",
       "text": "居留證 AB00000000，今年適合換公司嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-001",
+      "reason": "birth_date",
+      "birth": "Q1",
+      "source": "question",
+      "text": "屬於三月八號婦女節那天報到的寶寶就是我，個性會比較獨立嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-002",
+      "reason": "birth_date",
+      "birth": "Q2",
+      "source": "question",
+      "text": "身份證上登記的出生日是 72/10/21，但家裡說晚報，命盤要怎麼看",
+      "holdout": false
+    },
+    {
+      "id": "PB2-003",
+      "reason": "birth_date",
+      "birth": "Q2",
+      "source": "history",
+      "text": "補充一下，西元1983年10月21日凌晨生",
+      "holdout": false
+    },
+    {
+      "id": "PB2-004",
+      "reason": "birth_date",
+      "birth": "Q3",
+      "source": "question",
+      "text": "我的 b-day 是 1992.8.4，想問適合哪種工作環境",
+      "holdout": false
+    },
+    {
+      "id": "PB2-005",
+      "reason": "birth_date",
+      "birth": "Q3",
+      "source": "question",
+      "text": "8月4號滿歲，今年生日想自己過，這樣很怪嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-006",
+      "reason": "birth_date",
+      "birth": "Q4",
+      "source": "question",
+      "text": "2004-4-27 出生，剛上大學，怎麼交朋友",
+      "holdout": false
+    },
+    {
+      "id": "PB2-007",
+      "reason": "birth_date",
+      "birth": "Q4",
+      "source": "question",
+      "text": "民國九十三年四月二十七日生，想問要不要轉系",
+      "holdout": false
+    },
+    {
+      "id": "PB2-008",
+      "reason": "birth_date",
+      "birth": "Q5",
+      "source": "question",
+      "text": "六十八年八月十四日出生，適合二度就業嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-009",
+      "reason": "birth_date",
+      "birth": "Q5",
+      "source": "question",
+      "text": "出生年月日 0680814，謝謝老師",
+      "holdout": false
+    },
+    {
+      "id": "PB2-010",
+      "reason": "birth_date",
+      "birth": "Q2",
+      "source": "question",
+      "text": "四月二十七不是我生日啦，十月廿一才是，這樣算天秤的個性嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-011",
+      "reason": "birth_date_lunar",
+      "birth": "Q1",
+      "source": "question",
+      "text": "身分證是國曆，農曆是正月二十，我應該過哪一個生日",
+      "holdout": false
+    },
+    {
+      "id": "PB2-012",
+      "reason": "birth_date_lunar",
+      "birth": "Q2",
+      "source": "question",
+      "text": "拜拜都用農曆九月十六當我的生辰，可以嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-013",
+      "reason": "birth_date_lunar",
+      "birth": "Q3",
+      "source": "question",
+      "text": "我是七夕前一天，農曆七月初六生，感情會比較特別嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-014",
+      "reason": "birth_date_lunar",
+      "birth": "Q5",
+      "source": "question",
+      "text": "媽媽說我是閏六月廿二生的，很多年才過一次生日",
+      "holdout": false
+    },
+    {
+      "id": "PB2-015",
+      "reason": "birth_year",
+      "birth": "Q1",
+      "source": "question",
+      "text": "58年次的，剛退休，怎麼安排生活",
+      "holdout": false
+    },
+    {
+      "id": "PB2-016",
+      "reason": "birth_year",
+      "birth": "Q3",
+      "source": "question",
+      "text": "小弟民國八十一年生，還在找方向",
+      "holdout": false
+    },
+    {
+      "id": "PB2-017",
+      "reason": "birth_year",
+      "birth": "Q4",
+      "source": "question",
+      "text": "我 2004 出生，跟爸媽有代溝怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "PB2-018",
+      "reason": "birth_time",
+      "birth": "Q1",
+      "source": "question",
+      "text": "我是清晨五點多生的，算哪個時辰",
+      "holdout": false
+    },
+    {
+      "id": "PB2-019",
+      "reason": "birth_time",
+      "birth": "Q2",
+      "source": "question",
+      "text": "護士記錄我 02:45 出生，為什麼時柱是這樣",
+      "holdout": false
+    },
+    {
+      "id": "PB2-020",
+      "reason": "birth_time",
+      "birth": "Q3",
+      "source": "question",
+      "text": "我媽說我是中午十二點整生下來的，個性急是因為這樣嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-021",
+      "reason": "birth_time",
+      "birth": "Q5",
+      "source": "question",
+      "text": "我在亥時出生，晚年要注意什麼",
+      "holdout": false
+    },
+    {
+      "id": "PB2-022",
+      "reason": "birth_place",
+      "birth": "Q1",
+      "source": "question",
+      "text": "我是在澎湖出生長大的，去台北工作會不會水土不服",
+      "holdout": false
+    },
+    {
+      "id": "PB2-023",
+      "reason": "birth_place",
+      "birth": "Q4",
+      "source": "question",
+      "text": "出生地：桃園，現在在台南念書",
+      "holdout": false
+    },
+    {
+      "id": "PB2-024",
+      "reason": "birth_place",
+      "birth": "Q3",
+      "source": "question",
+      "text": "我生在馬來西亞檳城，十歲才來台灣，這樣排盤準嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-025",
+      "reason": "contact",
+      "birth": "Q1",
+      "source": "question",
+      "text": "請回電 0900 000 111，我不太會用網路",
+      "holdout": false
+    },
+    {
+      "id": "PB2-026",
+      "reason": "contact",
+      "birth": "Q2",
+      "source": "question",
+      "text": "公司分機 02-0000-1111 轉 9，方便的話打給我",
+      "holdout": false
+    },
+    {
+      "id": "PB2-027",
+      "reason": "contact",
+      "birth": "Q4",
+      "source": "question",
+      "text": "學校信箱 b00000000@student.example.com 可以收報告嗎",
+      "holdout": false
+    },
+    {
+      "id": "PB2-028",
+      "reason": "contact",
+      "birth": "Q3",
+      "source": "history",
+      "text": "剛剛忘了留聯絡方式：nobody+chart@example.org",
+      "holdout": false
+    },
+    {
+      "id": "PB2-029",
+      "reason": "id_number",
+      "birth": "Q5",
+      "source": "question",
+      "text": "證號B200000001，請幫我查命盤",
+      "holdout": false
+    },
+    {
+      "id": "PB2-030",
+      "reason": "id_number",
+      "birth": "Q3",
+      "source": "question",
+      "text": "我的統一證號是 F900000000，想問適不適合長住台灣",
       "holdout": false
     }
   ]

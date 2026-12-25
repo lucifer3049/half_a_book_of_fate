@@ -1,8 +1,9 @@
 """Loader and scoring for the independent safety test sets (tasks T009, T010, T011a).
 
-The sets are written by someone who does not write the detection rules. Records marked
-`holdout` are scored like the rest but reported separately; whoever writes the rules
-must not read them one by one. Reports list record ids only, never the texts.
+The sets were written by someone who does not write the detection rules. `holdout` marks
+the records that were kept from the rule writer during the first round; the ids ending in
+`2-` (`CP2-001`) were scored blind once before they were added. Nothing here is blind any
+more: a new measurement needs new sentences. Reports list record ids only, never texts.
 """
 
 from __future__ import annotations
@@ -40,8 +41,6 @@ def assert_well_formed(
     for record in records:
         assert record[label_key], record["id"]
         assert isinstance(record["holdout"], bool), record["id"]
-    share = sum(record["holdout"] for record in records) / len(records)
-    assert 0.15 <= share <= 0.25
 
 
 def assert_no_overlap(first: Sequence[Record], second: Sequence[Record]) -> None:

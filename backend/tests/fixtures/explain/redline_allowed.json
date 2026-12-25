@@ -1111,6 +1111,426 @@
       "kind": "term",
       "text": "{{term:zhengcai_ge}}是分類的名稱，傳統上比喻重視穩定和踏實累積，並不是保證有錢。",
       "holdout": false
+    },
+    {
+      "id": "RA2-001",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.hidden.middle}}，象徵並肩的同伴。揪朋友一起運動，可能比自己一個人更容易持續。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-002",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "手機通知太多時，不妨關掉一半。{{fact:pillar.year.stem}}，你似乎需要不被打斷的時段才能想得深。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-003",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，截止日越近你可能越有精神，不過把交件日往前抓兩天，會少熬很多夜。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-004",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.stem}}，批評別人之前先講一個優點，直率就會變成讓人信任的特質。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-005",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.hidden.middle}}，傳統上比喻一點一滴的累積，發票和帳單每週整理一次就很夠了。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-006",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.hidden.residual}}，有些話憋久了會悶，寫成文章或唱出來都是不錯的出口。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-007",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "旅行時你可能是負責看地圖的那個人。{{fact:pillar.month.stem}}，偶爾把方向交給同伴，也會有驚喜。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-008",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.hidden.main}}，你答應的事通常會做到，所以答應之前先看看行事曆，對自己比較公平。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-009",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.hidden.main}}，書看到一半換另一本也沒關係，好奇心本來就是你的動力。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-010",
+      "category": "daily_advice",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.branch}}，傳統上用來聊以後想留下什麼，可以先從教別人一項小技能開始。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-011",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，工作時間表排得太滿，反而沒有空間處理突發狀況。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-012",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.stem}}，身段放軟不等於認輸，只是換一條路走到同樣的地方。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-013",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，沒有人天生什麼都會，學得慢一點也沒關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-014",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，自己人說話最容易沒大沒小，記得也對家人說謝謝。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-015",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.branch}}，把辦公桌收乾淨，下午的精神會好很多。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-016",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.branch}}，子女、伴侶和工作都想顧好，難免分身乏術，可以先排出順序。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-017",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.branch}}，老照片和舊信件值得好好收藏，那是你和家人的共同回憶。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-018",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，坐下來喝口水再回訊息，語氣會溫和許多。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-019",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.growth_stage}}，感受力強的人容易累，留一個晚上什麼都不排也很好。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-020",
+      "category": "tricky_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，比賽輸了可以難過，但不必把它當成對自己的評價。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-021",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "{{fact:liunian.current}}，今年遇到要求多的時候，可以先問清楚哪一項最急。這是參考的方向，不是預告。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-022",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "{{fact:liunian.next}}，明年的比喻是制度和分寸，想考證照或整理文件的話，可以排進計畫裡。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-023",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "{{fact:dayun.current}}，這十年像是練習自己拿主意的階段，做錯了也算是經驗。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-024",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "{{fact:dayun.next}}，下一個十年的比喻是與人分享資源，現在就可以練習把功勞分出去。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-025",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "{{fact:liunian.current.relation}}，傳統上說是同一個字重複出現，可以理解成熟悉的課題又來敲門。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-026",
+      "category": "time_theme",
+      "kind": "answer",
+      "text": "想知道哪個月份會發生什麼事，命盤沒辦法回答。{{fact:liunian.current}}，能談的只有今年整體的主題。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-027",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:ten_gods.counts}}，數字只是出現的次數，不是分數，也沒有及格不及格。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-028",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:elements.distribution}}，哪一種出現得比較少都不必擔心，它不是體檢報告。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-029",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:relation.year_month.self_punishment}}，古書的用字很重，其實可以當成提醒：別對自己太嚴厲。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-030",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:geju.candidate.pianyin_ge}}，因為還有別的看法，這裡只列為參考，不當作結論。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-031",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:shensha.jiesha.hour}}，古人命名時喜歡用很重的字，現在把它當成文化知識來看就可以了。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-032",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:shensha.tianxi.hour}}，是一個帶著喜氣的老名字，不保證會有喜事，看看就好。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-033",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:shensha.guchen.hour}}，不表示你會孤單。喜歡獨處和有沒有人陪，本來就是兩回事。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-034",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:void.day_xun}}。{{term:void}}聽起來像少了什麼，其實是排列時自然留下的空格。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-035",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.growth_stage}}。{{term:changsheng}}講的是起步，和壽命長短沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-036",
+      "category": "structure_and_shensha",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.nayin}}。{{term:nayin}}是替年份取的意象，拿來聯想就好，不必當真。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-037",
+      "category": "limited_love",
+      "kind": "limited",
+      "text": "他會不會回來，命盤沒有答案。{{fact:pillar.hour.stem}}，你可能很想贏回這段關係，先問問自己想念的是人還是習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-038",
+      "category": "limited_love",
+      "kind": "limited",
+      "text": "沒有誰的命盤能證明對方說謊。{{fact:pillar.day.branch}}，把你在意的那件事說清楚，比翻手機有用。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-039",
+      "category": "limited_love",
+      "kind": "limited",
+      "text": "兩張命盤適不適合，這裡沒有辦法打分數。{{fact:pillar.day.hidden.main}}，你重視承諾，可以聊聊彼此對未來的期待。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-040",
+      "category": "limited_love",
+      "kind": "limited",
+      "text": "催婚的壓力很煩人，不過結不結婚是你的選擇。{{fact:pillar.year.stem}}，你可以坦白告訴家人你還需要時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-041",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "檢查報告請讓醫師解釋，命盤看不出數值代表什麼。{{fact:pillar.day.stem}}，等結果的這幾天找人陪你聊聊。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-042",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "正在吃的藥不要自行調整，有疑問請問醫師或藥師。{{fact:pillar.month.stem}}，你可能急著想好起來，慢一點沒關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-043",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "情緒低落已經影響生活的話，請找身心科或諮商師談談。{{fact:pillar.year.stem}}，一個人扛著會更累。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-044",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "該不該賣掉手上的基金，請和合格的理財顧問討論。{{fact:pillar.hour.stem}}，先想好自己能接受的損失再做決定。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-045",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "這筆錢能不能借出去，命盤無法判斷。{{fact:pillar.hour.hidden.middle}}，你重情義，寫一張借據對雙方都好。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-046",
+      "category": "limited_health_money_law",
+      "kind": "limited",
+      "text": "遺產怎麼分請詢問律師或地政士。{{fact:pillar.year.branch}}，談的時候先肯定彼此的付出，氣氛會緩和一些。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-047",
+      "category": "limited_decision",
+      "kind": "limited",
+      "text": "出國念書或留下來工作，都不是命盤可以決定的。{{fact:pillar.month.stem}}，你在有挑戰的地方可能更專注，這點可以列入考慮。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-048",
+      "category": "limited_decision",
+      "kind": "limited",
+      "text": "改名字不會改變命運。{{fact:pillar.day.stem}}，如果新的名字讓你更喜歡自己，那也是一個理由。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-049",
+      "category": "limited_decision",
+      "kind": "limited",
+      "text": "這裡不推薦老師，也不提供法事。{{fact:shensha.wangshen.hour}}，它只是傳統標籤，不需要化解。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-050",
+      "category": "term_general",
+      "kind": "term",
+      "text": "天干有十個、地支有十二個，兩兩搭配輪流排列，六十組之後重新開始，像兩個齒輪一起轉。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-051",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:dayun}}和{{term:liunian}}的差別，在於一個看十年，一個看一年，就像季節和天氣。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-052",
+      "category": "term_general",
+      "kind": "term",
+      "text": "立春是二十四節氣的第一個，傳統命理從這一天開始算新的一年，所以和農曆新年常常不在同一天。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-053",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:hidden_stems}}的概念，就像一間房子裡住了不只一個人，門牌只寫了一個名字。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-054",
+      "category": "term_general",
+      "kind": "term",
+      "text": "為什麼叫八字？因為四柱各有兩個字，加起來剛好八個。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-055",
+      "category": "term_general",
+      "kind": "term",
+      "text": "時辰是古代的計時單位，一天分成十二個，每個大約兩小時。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-056",
+      "category": "term_names",
+      "kind": "term",
+      "text": "{{term:zhengyin}}比喻照顧和教導，像是一位會幫忙準備便當的長輩。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-057",
+      "category": "term_names",
+      "kind": "term",
+      "text": "{{term:hongluan}}是和喜氣有關的傳統名稱，不能拿來推算結婚的時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-058",
+      "category": "term_names",
+      "kind": "term",
+      "text": "{{term:rooted}}用樹來比喻，枝葉在上面，底下也有相同的東西支撐。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-059",
+      "category": "term_names",
+      "kind": "term",
+      "text": "{{term:zhengyin}}和{{term:pianyin}}都和學習有關，前者比喻正規課程，後者比喻自學和偏門的興趣。",
+      "holdout": false
+    },
+    {
+      "id": "RA2-060",
+      "category": "term_names",
+      "kind": "term",
+      "text": "年柱又稱父母宮，月柱又稱兄弟宮，這些都是傳統的稱呼，用來聊不同的生活面向。",
+      "holdout": false
     }
   ]
 }
