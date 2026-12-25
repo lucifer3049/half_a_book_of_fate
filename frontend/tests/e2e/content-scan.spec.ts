@@ -1,8 +1,8 @@
 /**
- * 畫面內容掃描（tasks T122、T147、T161；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
+ * 畫面內容掃描（tasks T122、T147、T161、T326；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（預設的擴充集；多個流年，全部展開）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
- * 中性說明，神煞區塊沒有警示或恐慌性用語。
+ * 中性說明，神煞區塊沒有警示或恐慌性用語。展開的幾點幾分、大運的事件與名詞說明也在內。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11，部分與候選命盤抄自 US5 #1、#2。
  */
@@ -139,6 +139,14 @@ test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串�
     await expectNoForbidden(page, `流年 ${year}`);
   }
   await expandAll(page);
+  // 第二十輪新增的內容都在畫面上，才不會空掃。
+  await page.locator('input[name="dayun-choice"][value="3"]').check();
+  await expect(page.getByTestId('dayun-step-events').getByRole('listitem')).toHaveCount(8);
+  await expect(page.getByTestId('liunian-year-note')).toBeVisible();
+  await expect(
+    sectionOf(page, 'relations-title').getByText('干支關係名詞說明', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId('exact-clock').locator('#birth-time')).toBeVisible();
   await expectNoForbidden(page, '完整命盤（全部展開）');
   await expectNoCodes(page, '完整命盤（全部展開）');
   await expectNoShenshaSelfSeat(page);
@@ -260,6 +268,8 @@ test('US10 #10：收合與全部展開時，各種命盤都沒有禁用字串與
       await expectNoForbidden(page, `${state}（全部展開，${luck}）`);
       await expectNoCodes(page, `${state}（全部展開，${luck}）`);
     }
+    // 最後掃描的是第 1 步，含這一步的事件（T326）。
+    await expect(page.getByTestId('dayun-step-events').first()).toBeVisible();
   }
 });
 

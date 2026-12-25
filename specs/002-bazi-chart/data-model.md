@@ -4,7 +4,7 @@
 
 本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
 
-依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.7.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，其餘與 2.4.6 相同）。
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.7.1`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，其餘與 2.4.6 相同）。
 
 ## 0. 通用約定
 
@@ -269,6 +269,8 @@
 
 涉及原局兩柱的三支事件（`ARCH_FILLED`、`COMPLETES_THREE_HARMONY`、`COMPLETES_THREE_MEETING`、`BRANCH_PUNISHMENT_FULL`）的 `target.position` 為 `null`；原局柱位依年、月、日、時順序列在 `members`，行運支（流年或大運）放最後。這類事件的柱位 `MUST` 從 `members` 讀取，不讀 `target.position`（2026-12-20 裁決，不改契約）。
 
+流年對當步大運的事件（`dayun_events`，`target.kind = dayun_step`）沒有原局柱位，`members` 的 `position` 都是 `null`，次序固定為大運、流年；整柱事件的四個成員依序是大運干、大運支、流年干、流年支。讀者只能由次序分辨哪一個是大運（既有行為，第二十輪補寫；不改契約）。
+
 ### 1.15 不可判定原因 `UndeterminedReason`（FR-037–FR-039）
 
 | code | 意義 |
@@ -369,9 +371,9 @@
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
-| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`） | FR-042 |
+| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`） | FR-042 |
 | `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
-| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`） | FR-041 |
+| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
 | `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |
@@ -472,7 +474,7 @@
 | `transparent_positions` | `[PillarPosition]` | |
 | `roots` | `[{position, stem, qi_position, weight, strength}]` | 該十神在地支藏干的位置（通根） |
 | `is_floating` | `bool` | 透干而無根（虛浮） |
-| `is_hidden_only` | `bool` | 有根不透（藏而不透） |
+| `is_hidden_only` | `bool` | 藏而不透：`count` 大於 0 而且沒有透干（第二十輪改；以前是有根而沒有透干，沒有出現的十神也會成立，R-42） |
 
 ### 2.11 `VoidResult`（空亡，FR-012）
 
@@ -1147,7 +1149,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 第十六輪起，`true_solar_time`、`calendar_settings`、`bazi_settings` 移到 `chart` store 的 `formSettings`，全頁只有這一份；變更一律經 `applySettings`，由它送出一次請求（research R-27）。其餘欄位仍屬表單，按送出才生效；經度也是，唯一例外是選「換成太陽時間」時，表單的出生資料與上次送出的相同，才把經度一起送出（第十七輪）。還沒生效的太陽時間選擇以 `solar_pending`（`bool`）記錄，不寫入 `formSettings`；規則見 contracts/ui-easy-input.md §6.1。
 
-第十七輪起，生日的原始文字 `date_text`、所選的時辰與選填的幾點幾分也屬表單狀態；`date`、`time` 由它們讀出，讀不出來或還沒選為 `null`（FR-076；contracts/ui-easy-input.md §2、§3）。
+第十七輪起，生日的原始文字 `date_text`、所選的時辰與選填的幾點幾分也屬表單狀態（第二十輪起，幾點幾分在出生時間組，那一行是否展開不保存）；`date`、`time` 由它們讀出，讀不出來或還沒選為 `null`（FR-076；contracts/ui-easy-input.md §2、§3）。
 
 只存在頁面記憶體（Pinia store，無持久化），`MUST NOT` 寫入網址、任何瀏覽器儲存或日誌；重新整理即清空。
 
@@ -1332,6 +1334,7 @@ L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（U
 | FR-070–FR-072 | §2.30 `AuxiliaryPillars` |
 | FR-073 | §1.15、§2.30、§2.31 |
 | FR-074、FR-075 | §2.29；contracts/ui-simplified-page.md |
+| FR-076、FR-077 | §2.28；contracts/ui-easy-input.md |
 | FR-078、FR-083 | 無新實體；§2.23、§2.29；contracts/ui-content.md |
 | FR-079 | §2.33 |
 | FR-080 | §2.7 `own_growth_stage`；§2.34 `SeasonalStates` |
@@ -1341,6 +1344,10 @@ L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（U
 | FR-085 | §2.7 `pillar_void` |
 | FR-086 | contracts/ui-content.md §3、§8；contracts/ui-easy-input.md §6 |
 | FR-087 | §1.8；§2.15；§2.27 |
+| FR-088 | 無實體；contracts/ui-content.md §9、§10（固定文字） |
+| FR-089 | §2.22 `events`；§2.23；contracts/ui-content.md §10 |
+| FR-090 | §2.7 `stem_yin_yang`；§2.22 `year_range`；contracts/ui-content.md §10 |
+| FR-091 | §2.6；§2.10；§2.18–§2.20；contracts/ui-content.md §10 |
 
 ## 6. 區間與驗證規則（2026-12-19 修訂）
 

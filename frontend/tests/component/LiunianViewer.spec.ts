@@ -21,6 +21,10 @@
  * 2003 年、交接後首步 1993 年，所以 2025 年各是第 3 步與第 4 步。
  *
  * T272（FR-062；US10 #1）：選童限時的預選。18.1 在 1990 年 5 月出生，虛歲 1 是 1990 年。
+ *
+ * T322（FR-037、FR-089；US4 #2、US10 #12；contracts/ui-content.md §10）：事件寫成「流年…、年干…」與
+ * 「流年…、大運…」，另加一句年份說明。2025 乙巳手算：乙庚五合（年干、日干）、乙辛相沖（月干、時干）；
+ * 對第 3 步甲申是巳申六合、三刑、六破，後端把大運列在前面，畫面先寫流年。
  */
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -35,6 +39,7 @@ import {
   candidateChart,
   chooseLuck,
   chooseYear,
+  expectBefore,
   expectNoText,
   expectText,
   factOf,
@@ -100,7 +105,7 @@ describe('LiunianViewer（T117）', () => {
     expect(detail.text()).toContain('丙戌');
     expect(detail.text()).toContain('七殺');
     const natal = natalSection(wrapper).text();
-    expect(natal).toContain('天剋地沖（歲剋日）');
+    expect(squash(natal)).toContain('天剋地沖（歲剋日）：流年丙戌、日柱庚辰');
     expect(natal).not.toContain('天剋地沖（日剋歲）');
     expect(natal).not.toContain('反吟');
     expect(detail.text()).toContain('第 1 步大運');
@@ -115,9 +120,9 @@ describe('LiunianViewer（T117）', () => {
     expect(detail.text()).toContain('偏財');
     expect(detail.text()).toContain('童限');
     const natal = natalSection(wrapper).text();
-    expect(natal).toContain('天剋地沖（日剋歲）');
+    expect(squash(natal)).toContain('天剋地沖（日剋歲）：流年甲戌、日柱庚辰');
     expect(natal).not.toContain('天剋地沖（歲剋日）');
-    expect(natal).toContain('反吟');
+    expect(squash(natal)).toContain('反吟：流年甲戌、日柱庚辰');
   });
 
   it('天剋地沖兩向分欄：各自成為獨立的事件項目', async () => {
@@ -129,7 +134,7 @@ describe('LiunianViewer（T117）', () => {
     expect(tkdc[0]!.text()).toContain('日剋歲');
   });
 
-  it('US3 #7：2024 甲辰偏財；天干相沖對年柱、日柱，辰辰自刑對日柱，每筆附參與干支與柱位', async () => {
+  it('US3 #7：2024 甲辰偏財；天干相沖對年干、日干，辰辰自刑對日支，每筆附參與干支與位置', async () => {
     const wrapper = mountViewer();
     await selectYear(wrapper, 2024);
     const detail = wrapper.find('[data-testid="liunian-detail"]');
@@ -138,14 +143,11 @@ describe('LiunianViewer（T117）', () => {
     const items = natalSection(wrapper).findAll('li');
     const clashes = items.filter((li) => li.text().includes('天干相沖'));
     expect(clashes).toHaveLength(2);
-    expect(clashes[0]!.text()).toContain('庚');
-    expect(clashes[0]!.text()).toContain('甲');
-    expect(clashes[0]!.text()).toContain('年柱');
-    expect(clashes[1]!.text()).toContain('日柱');
+    expect(squash(clashes[0]!.text())).toBe('天干相沖：流年甲、年干庚');
+    expect(squash(clashes[1]!.text())).toBe('天干相沖：流年甲、日干庚');
     const self = items.filter((li) => li.text().includes('自刑'));
     expect(self).toHaveLength(1);
-    expect(self[0]!.text()).toContain('辰');
-    expect(self[0]!.text()).toContain('日柱');
+    expect(squash(self[0]!.text())).toBe('自刑：流年辰、日支辰');
   });
 
   it('US3 #13：換運年 1997 分兩段，各標所屬大運與起訖時刻；原局事件整年只列一次', async () => {
@@ -161,12 +163,14 @@ describe('LiunianViewer（T117）', () => {
     expect(segments[1]!.text()).toContain('1997-08-26 18:00');
     expect(segments[1]!.text()).toContain('1998-01-01 00:00');
     expect(segments[1]!.text()).toContain('第 1 步大運');
-    expect(segments[1]!.text()).toContain('天干五合');
-    expect(segments[1]!.text()).toContain('六害');
+    expectText(segments[1]!, '天干五合：流年丁、大運壬');
+    expectText(segments[1]!, '六害：流年丑、大運午');
     for (const segment of segments) expect(segment.text()).not.toContain('六破');
     const natal = natalSection(wrapper);
-    expect(natal.findAll('li').filter((li) => li.text().includes('六害'))).toHaveLength(1);
-    expect(natal.findAll('li').filter((li) => li.text().includes('六破'))).toHaveLength(1);
+    expect(natal.findAll('li').map((li) => squash(li.text()))).toEqual([
+      '六害：流年丑、年支午',
+      '六破：流年丑、日支辰',
+    ]);
   });
 
   it('依裝置日期預選當年；預選只影響顯示，不觸發請求', async () => {
@@ -246,7 +250,7 @@ describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
     expectText(undetermined, '2002-07-09 01:00 至 2002-11-07 00:00');
     expectText(last, '2002-11-07 00:00 至 2003-01-01 00:00');
     expectText(last, '第 1 步大運（乙未）');
-    expectText(last, '地支六合');
+    expectText(last, '地支六合：流年午、大運未');
   });
 
   it('未定段標「歸屬未定」、原因與會改變的內容；已定段不標', async () => {
@@ -272,7 +276,7 @@ describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
     expectText(already, '若已交運');
     expectText(already, '所屬大運：第 1 步大運（乙未）');
     expectText(already, '大運事件：');
-    expectText(already, '地支六合：未、午');
+    expectText(already, '地支六合：流年午、大運未');
     expectNoText(already, '大運事件：沒有');
     expect(squash(undetermined.text())).toContain(
       `${squash(notYet.text())}或${squash(already.text())}`,
@@ -319,7 +323,7 @@ describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
     expect(options).toHaveLength(2);
     expectText(options[0]!, '若第 10 步大運尚未結束');
     expectText(options[0]!, '所屬大運：第 10 步大運（甲辰）');
-    expectText(options[0]!, '六沖');
+    expectText(options[0]!, '六沖：流年戌、大運辰');
     expectText(options[1]!, '若第 10 步大運已結束');
     expectText(options[1]!, '所屬大運：已超出第 10 步大運');
     expectText(options[1]!, '大運事件：沒有');
@@ -349,6 +353,39 @@ describe('流年歸屬未定段（T146；FR-062；US5 #1、#6）', () => {
     ).toBe('十神無法判定（夏令時間使日期不唯一）');
     for (const name of ['甲', '丙', '戊']) expectText(hidden, name);
     expect(hidden.text().split('無法判定')).toHaveLength(2);
+  });
+});
+
+describe('事件的寫法與年份說明（T322；FR-089；US10 #12）', () => {
+  it('2025 乙巳：與原局四筆、與第 3 步甲申三筆，次序照後端，都先寫流年', async () => {
+    const wrapper = mountViewer();
+    await selectYear(wrapper, 2025);
+    const natal = natalSection(wrapper).findAll('li');
+    expect(natal.map((li) => squash(li.text()))).toEqual([
+      '天干五合：流年乙、年干庚',
+      '天干五合：流年乙、日干庚',
+      '天干相沖：流年乙、月干辛',
+      '天干相沖：流年乙、時干辛',
+    ]);
+    const segments = wrapper.findAll('[data-testid="liunian-segment"]');
+    expect(segments.map((segment) => squash(segment.text()))).toEqual([
+      squash(`2025-01-01 00:00 至 2026-01-01 00:00 第 3 步大運（甲申）
+        地支六合：流年巳、大運申
+        三刑（兩兩）：流年巳、大運申
+        六破：流年巳、大運申`),
+    ]);
+  });
+
+  it('標題之下說明年份、干支與所屬大運各從何時算起', async () => {
+    const wrapper = mountViewer();
+    await selectYear(wrapper, 2024);
+    const detail = must(wrapper, '[data-testid="liunian-detail"]');
+    const note = must(detail, '[data-testid="liunian-year-note"]');
+    expect(squash(note.text())).toBe(
+      '年份按西元年列出；干支從當年立春起算，立春前仍屬前一年的干支。所屬大運以交運時刻分段。',
+    );
+    expectBefore(must(detail, 'h3'), note);
+    expectBefore(note, must(detail, 'dl'));
   });
 });
 
@@ -444,13 +481,17 @@ describe('選擇大運（T211；FR-062；US4 #2；US3 #10）', () => {
     setToday(2025, 6, 1);
     const wrapper = mountViewer();
     // 第 3 步甲申偏財，申藏庚壬戊；2025 乙巳正財，巳藏丙庚戊（日主庚）。
-    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲\|申\|庚.*比肩.*壬.*食神.*戊.*偏印/);
-    expect(luckColumn(wrapper, 'liunian')).toMatch(/^正財\|乙\|巳\|丙.*七殺.*庚.*比肩.*戊.*偏印/);
+    expect(luckColumn(wrapper, 'dayun')).toMatch(
+      /^偏財\|甲陽木\|申陽金\|庚.*比肩.*壬.*食神.*戊.*偏印/,
+    );
+    expect(luckColumn(wrapper, 'liunian')).toMatch(
+      /^正財\|乙陰木\|巳陰火\|丙.*七殺.*庚.*比肩.*戊.*偏印/,
+    );
     await chooseLuck(wrapper, 'childhood');
     expect(luckColumn(wrapper, 'dayun')).toBe('童限');
-    expect(luckColumn(wrapper, 'liunian')).toMatch(/^比肩\|庚\|午/);
+    expect(luckColumn(wrapper, 'liunian')).toMatch(/^比肩\|庚陽金\|午陽火/);
     await chooseYear(wrapper, 2025);
-    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲\|申/);
+    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲陽木\|申陽金/);
     await chooseYear(wrapper, 2027);
     expect(luckColumn(wrapper, 'dayun')).toBe('此年換運');
   });

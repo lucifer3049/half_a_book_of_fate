@@ -4,13 +4,17 @@
  */
 import {
   AFFECTED_FIELD_LABELS,
+  BRANCH_ELEMENTS,
   BRANCH_NAMES,
+  BRANCH_YIN_YANG,
   ELEMENT_NAMES,
   GEJU_NAME_LABELS,
   OTHER_AFFECTED_FIELD_LABEL,
   STEM_ELEMENTS,
   STEM_NAMES,
+  STEM_YIN_YANG,
   SUN_SIGN_NAMES,
+  YIN_YANG_LABELS,
   ZODIAC_NAMES,
   type AffectedFieldPointer,
 } from './codes';
@@ -36,6 +40,24 @@ export function branchName(branch: number): string {
 /** 五行名稱（契約：木=0、火=1、土=2、金=3、水=4）。 */
 export function elementName(element: number): string {
   return ELEMENT_NAMES[element] ?? UNKNOWN_CODE;
+}
+
+/** 天干固定的陰陽與五行，例如「陽木」；後端只給干支的大運、流年用（FR-090）。 */
+export function stemTraits(stem: number): string {
+  return traitsText(STEM_YIN_YANG[stem], STEM_ELEMENTS[stem]);
+}
+
+/** 地支固定的陰陽與五行，例如「陰火」。 */
+export function branchTraits(branch: number): string {
+  return traitsText(BRANCH_YIN_YANG[branch], BRANCH_ELEMENTS[branch]);
+}
+
+function traitsText(
+  yinYang: keyof typeof YIN_YANG_LABELS | undefined,
+  element: number | undefined,
+): string {
+  if (yinYang === undefined || element === undefined) return UNKNOWN_CODE;
+  return YIN_YANG_LABELS[yinYang] + elementName(element);
 }
 
 /** 干支名稱：只把後端給的天干與地支代碼並列，不由甲子序號推算。 */

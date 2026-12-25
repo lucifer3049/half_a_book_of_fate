@@ -1,9 +1,10 @@
 /**
- * 端對端流程（tasks T120、T147、T161；FR-055、FR-060～FR-063；SC-016；US4 #1–#3、#6、#7、#11；
- * US5 #1、#2、#6–#8；US7 #4、#9、#10）。
+ * 端對端流程（tasks T120、T147、T161、T326；FR-055、FR-060～FR-063、FR-089～FR-091；SC-016、SC-032；
+ * US4 #1–#3、#6、#7、#11、#13、#14；US5 #1、#2、#6–#8；US7 #4、#9、#10）。
  * 對真實後端執行：`vite preview` 代理 `/api` 到 FastAPI（playwright.config.ts 的 webServer）。
- * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11，US1 #3（晚子時），US2 #1、#9、#10，US3 #11、#12，
- * US5 #1、#2、#6，US7 #4、#9；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
+ * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11、#13、#14，US1 #3（晚子時），US2 #1、#9、#10，
+ * US3 #11、#12，US5 #1、#2、#6，US7 #4、#9；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
+ * 事件、固定說明與閘門名稱的文字抄自 contracts/ui-content.md §10。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -200,18 +201,26 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(years.last()).toHaveAttribute('value', '2027');
     await expect(pillars.locator('td[data-luck="dayun"] .ganzhi-char')).toHaveText(['甲', '申']);
     expect(await readPillars(page)).toEqual(['庚午', '辛巳', '庚辰', '辛巳']);
+    await expectText(
+      page.getByTestId('dayun-step-events'),
+      '第 3 步大運（甲申）與原局的事件',
+      '天干相沖：大運甲、年干庚',
+    );
 
     // US4 #3：流年 2006 丙戌（歲剋日）與 1994 甲戌（日剋歲＋反吟）。
     await chooseYear(page, '2006');
     await expect(liunianDetail(page)).toContainText('2006 年・丙戌');
     await expect(liunianDetail(page)).toContainText('七殺');
-    await expect(liunianDetail(page)).toContainText('天剋地沖（歲剋日）');
+    await expectText(liunianDetail(page), '天剋地沖（歲剋日）：流年丙戌、日柱庚辰');
     await expect(liunianDetail(page)).not.toContainText('天剋地沖（日剋歲）');
     await chooseYear(page, '1994');
     await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
     await expect(liunianDetail(page)).toContainText('偏財');
-    await expect(liunianDetail(page)).toContainText('天剋地沖（日剋歲）');
-    await expect(liunianDetail(page)).toContainText('反吟');
+    await expectText(
+      liunianDetail(page),
+      '天剋地沖（日剋歲）：流年甲戌、日柱庚辰',
+      '反吟：流年甲戌、日柱庚辰',
+    );
     await expect(liunianDetail(page)).not.toContainText('天剋地沖（歲剋日）');
     for (const forbidden of ['吉', '凶', '喜忌', '用神']) {
       await expect(liunianDetail(page)).not.toContainText(forbidden);
@@ -342,6 +351,162 @@ test.describe('八字命盤頁流程（T120）', () => {
   });
 });
 
+/** 頁面上某個顏色變數的實際顏色，寫法與 `getComputedStyle` 相同。 */
+async function tokenColor(page: Page, token: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, token);
+}
+
+/** 四柱表「天干」或「地支」列，含大運、流年兩欄：每格的文字，以及大字與陰陽五行文字的實際顏色。 */
+async function ganzhiColors(page: Page, heading: '天干' | '地支') {
+  const row = page
+    .locator('table.pillars-table tbody tr')
+    .filter({ has: page.getByRole('rowheader', { name: heading, exact: true }) });
+  return row.locator('td').evaluateAll((cells) =>
+    cells.map((cell) => {
+      const colorOf = (el: Element | null | undefined) => el && getComputedStyle(el).color;
+      const label = Array.from(cell.querySelectorAll('*'))
+        .filter((el) => /^\s*[陰陽][木火土金水]\s*$/.test(el.textContent))
+        .at(-1);
+      return {
+        text: cell.textContent.replace(/\s+/g, ''),
+        char: colorOf(cell.querySelector('.ganzhi-char')),
+        label: colorOf(label),
+      };
+    }),
+  );
+}
+
+/** 表格每一列的文字，以及整列用到的文字顏色與透明度。 */
+async function rowStyles(table: Locator) {
+  return table.locator('tbody tr').evaluateAll((rows) =>
+    rows.map((row) => {
+      const cells = Array.from(row.querySelectorAll('*'), (el) => getComputedStyle(el));
+      return {
+        text: row.textContent.replace(/\s+/g, ''),
+        colors: [...new Set(cells.map(({ color }) => color))],
+        opacities: [...new Set([getComputedStyle(row), ...cells].map(({ opacity }) => opacity))],
+      };
+    }),
+  );
+}
+
+test.describe('命盤標示（T326；FR-088、FR-090、FR-091）', () => {
+  test('US4 #13：大字與五行文字同色，運年兩欄寫陰陽五行與年份，造別寫陽男', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await openFolds(page, 'luck', 'basics');
+    await page.locator('input[name="dayun-choice"][value="3"]').check();
+    await page.getByLabel('選擇流年').selectOption('2025');
+    const table = page.locator('table.pillars-table');
+    await expect(table.locator('td[data-luck="liunian"] .ganzhi-char')).toHaveText(['乙', '巳']);
+
+    const colors: Record<string, string> = {
+      木: await tokenColor(page, '--wood'),
+      火: await tokenColor(page, '--fire'),
+      土: await tokenColor(page, '--earth'),
+      金: await tokenColor(page, '--metal'),
+    };
+    expect(new Set(Object.values(colors)).size, '各行的顏色不同').toBe(4);
+    const inElementColor = (text: string) => {
+      const color = colors[text.slice(-1)];
+      return { text, char: color, label: color };
+    };
+    // 依序是年、月、日、時柱，以及大運甲申、流年乙巳。
+    expect(await ganzhiColors(page, '天干')).toEqual(
+      '庚陽金 辛陰金 庚陽金 辛陰金 甲陽木 乙陰木'.split(' ').map(inElementColor),
+    );
+    expect(await ganzhiColors(page, '地支')).toEqual(
+      '午陽火 巳陰火 辰陽土 巳陰火 申陽金 巳陰火'.split(' ').map(inElementColor),
+    );
+
+    const headers = table.locator('thead th');
+    await expect(headers).toHaveCount(7);
+    await expectText(headers.nth(5), '大運 2017 起');
+    await expectText(headers.nth(6), '流年 2025');
+
+    // 整格只有這幾個字，不附生肖。
+    const gender = page
+      .locator('section.birth-summary dl > div')
+      .filter({ has: page.locator('dt').getByText('造別', { exact: true }) })
+      .locator('dd');
+    await expect(gender).toHaveText('陽男（乾造）');
+  });
+
+  test('US4 #14：日主所屬的五行、沒有出現的十神、通根、閘門名稱與沖刑害破的說明', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+
+    const elements = sectionOf(page, 'five-elements-title');
+    const marked = elements.locator('ul.bars > li', { hasText: '日主' });
+    await expect(marked).toHaveCount(1);
+    await expectText(marked, '金日主52.5');
+    await expectText(
+      elements,
+      '這只是盤面組成的比例。某一行偏少或是 0，不代表好壞，也不表示需要補。',
+    );
+
+    // 只有沒有出現的兩列有淡色的字，而且整列都是；不用透明度。
+    const muted = await tokenColor(page, '--muted');
+    const counts = await rowStyles(sectionOf(page, 'ten-god-counts-title').locator('table'));
+    expect(counts).toHaveLength(10);
+    const mutedRows = counts.filter(({ colors }) => colors.includes(muted));
+    expect(mutedRows.map(({ text }) => text)).toEqual(['食神0.00沒有出現', '偏財0.00沒有出現']);
+    for (const { text, colors } of mutedRows) expect(colors, text).toEqual([muted]);
+    for (const { text, opacities } of counts) expect(opacities, text).toEqual(['1']);
+
+    const status = sectionOf(page, 'ten-god-status-title');
+    await expect(status.getByRole('columnheader', { name: '通根', exact: true })).toBeVisible();
+    const statusRow = (tenGod: string) =>
+      status
+        .getByRole('row')
+        .filter({ has: page.getByRole('rowheader', { name: tenGod, exact: true }) });
+    await expectText(statusRow('七殺'), '年支丁・本氣、月支丙・本氣、時支丙・本氣');
+    for (const tenGod of ['食神', '偏財']) {
+      await expect(statusRow(tenGod).getByRole('cell').last()).toHaveText('—');
+    }
+
+    // US6 #1：(a)(b)(e) 通過，其餘未通過。
+    const gates = page.getByTestId('cong-evaluation').locator('[data-gate]');
+    expect((await gates.allInnerTexts()).map((text) => text.replace(/\s+/g, ''))).toEqual([
+      '(a)日主在年、日、時支無本氣根，也無祿刃根：通過',
+      '(b)所從得月令或成局：通過',
+      '(c)所從透干或成局：未通過',
+      '(d)無透干且根達門檻的印比：未通過',
+      '(e)所從五行分達門檻：通過',
+      '(f)所從占比達門檻：未通過',
+      '(g)年、日、時支的扶助分不超過門檻：未通過',
+    ]);
+
+    const guide = sectionOf(page, 'relations-title').locator('details', {
+      hasText: '干支關係名詞說明',
+    });
+    await expect(guide.locator('dt')).toHaveText([
+      '五合與六合',
+      '三合與三會',
+      '半合',
+      '拱合',
+      '沖、刑、害、破',
+      '天干相沖',
+      '六沖',
+      '三刑、子卯刑、自刑',
+      '六害',
+      '六破',
+    ]);
+  });
+});
+
 test.describe('資料不完整的命盤（T147）', () => {
   // 裝置時區刻意與出生地不同：時刻依後端給的偏移改寫，不得跟著裝置走（約定 §4.6）。
   test.use({ timezoneId: 'America/New_York' });
@@ -441,7 +606,7 @@ test.describe('資料不完整的命盤（T147）', () => {
     const already = segments.nth(1).locator('[data-condition="already_changed"]');
     await expectText(notYet, '若尚未交運', '所屬大運：童限', '大運事件：沒有');
     await expectText(already, '若已交運', '所屬大運：第 1 步大運（乙未）');
-    await expect(already).toContainText(/地支六合：(午、未|未、午)，對第 1 步大運/);
+    await expectText(already, '地支六合：流年午、大運未');
     await expect(notYet).not.toContainText('地支六合');
     expect(await emphasisOf(notYet)).toEqual(await emphasisOf(already));
 
@@ -449,6 +614,7 @@ test.describe('資料不完整的命盤（T147）', () => {
     const natalEvents = detail.getByTestId('liunian-natal-events');
     await expectText(natalEvents, '僅依已知的柱判定，未含時柱。');
     await expect(natalEvents.locator('li', { hasText: '反吟' })).toHaveCount(1);
+    await expectText(natalEvents, '反吟：流年壬午、年柱丙子');
     await expect(segments.filter({ hasText: '反吟' })).toHaveCount(0);
 
     expect(chartRequests.count()).toBe(0);

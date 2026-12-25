@@ -18,6 +18,9 @@
  *   清明 18:37Z 抄自獨立參考 `solar_terms.csv`；美國 1993 年 4 月第一個星期日 02:00 起為 UTC-04:00，
  *   所以當地鐘錶是 14:37。
  * - 負偏移、帶秒偏移、邊界旗標與年柱不明：fixture 複本改值，於各測試內註明。
+ *
+ * T322（FR-060、FR-062、FR-089；contracts/ui-content.md §10）：兩張各自列出選定的那一步與原局的事件。依素材
+ * 的合沖刑害破對照手算，見測試內註解；兩張都沒有時柱，所以先寫只依已知的柱。
  */
 import { mount, type DOMWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -56,6 +59,7 @@ import {
 const LICHUN = '2024-02-04 16:27（UTC+08:00）';
 const YEAR_SELECT = 'select[id$="liunian-year"]';
 const OUT_OF_RANGE = '[data-testid="liunian-out-of-range"]';
+const STEP_EVENTS = '[data-testid="dayun-step-events"]';
 
 let pinia: Pinia;
 
@@ -422,6 +426,58 @@ describe('選定流年由兩張共用、大運各自選擇（FR-062；data-model
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {
+      name: '2024 立春',
+      fixture: BEFORE_LICHUN.fixture,
+      // 癸卯、乙丑、戊戌對甲子：子丑六合、子卯刑。
+      beforeText: `第 1 步大運（甲子）與原局的事件
+        僅依已知的柱判定，未含時柱。
+        地支六合：大運子、月支丑
+        子卯刑：大運子、年支卯`,
+      // 甲辰、丙寅、戊戌對丁卯：卯戌六合、卯辰六害，寅卯辰補成三會。
+      afterText: `第 1 步大運（丁卯）與原局的事件
+        僅依已知的柱判定，未含時柱。
+        地支六合：大運卯、日支戌
+        六害：大運卯、年支辰
+        與原局兩支補成三會局：大運卯、年支辰、月支寅`,
+    },
+    {
+      name: '1993 清明',
+      fixture: CLOCK_CHANGE_DAY.fixture,
+      // 癸酉、乙卯、乙卯對甲寅：沒有合沖刑害破。
+      beforeText: `第 1 步大運（甲寅）與原局的事件
+        僅依已知的柱判定，未含時柱。
+        已知的柱沒有與這一步大運的事件。`,
+      // 癸酉、丙辰、乙卯對乙卯：卯酉六沖、卯辰六害，與日柱伏吟。
+      afterText: `第 1 步大運（乙卯）與原局的事件
+        僅依已知的柱判定，未含時柱。
+        六沖：大運卯、年支酉
+        六害：大運卯、月支辰
+        行運伏吟：大運乙卯、日柱乙卯`,
+    },
+  ])(
+    '$name：兩張各自列出自己那一步與原局的事件（T322；FR-060、FR-089）',
+    async ({ fixture, beforeText, afterText }) => {
+      const { before, after } = mountCandidates(undefined, fixture);
+      await chooseLuck(before, '1');
+      await chooseLuck(after, '1');
+      expect(squash(must(before, STEP_EVENTS).text())).toBe(squash(beforeText));
+      expect(squash(must(after, STEP_EVENTS).text())).toBe(squash(afterText));
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it('在一張改選童限，另一張的大運事件不變（T322；FR-062）', async () => {
+    const { before, after } = mountCandidates();
+    await chooseLuck(before, '1');
+    await chooseLuck(after, '1');
+    const shown = must(after, STEP_EVENTS).text();
+    await chooseLuck(before, 'childhood');
+    expect(before.findAll(STEP_EVENTS)).toHaveLength(0);
+    expect(must(after, STEP_EVENTS).text()).toBe(shown);
+  });
+
   it('選擇流年：在任一張選，兩張都切到那一年，不送出請求', async () => {
     const submit = vi.spyOn(useChartStore(), 'submit');
     const { before, after } = mountCandidates();
@@ -524,6 +580,15 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
       .join(' ');
   }
 
+  /** 區塊、可捲動表格與註記的名稱。 */
+  function blockNames(page: Scope): string[] {
+    return page
+      .findAll(
+        'section[aria-labelledby], [data-testid="candidate-chart"], [role="region"], [role="note"]',
+      )
+      .map((element) => squash(nameOf(page, element)));
+  }
+
   it('id 全頁不重複；兩張的 id 各加前綴', async () => {
     const page = await mountCandidatePage();
     const ids = idsOf(page);
@@ -568,11 +633,7 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
 
   it('區塊、可捲動表格與註記的名稱不重複，聽得出是哪一張', async () => {
     const page = await mountCandidatePage();
-    const names = page
-      .findAll(
-        'section[aria-labelledby], [data-testid="candidate-chart"], [role="region"], [role="note"]',
-      )
-      .map((element) => squash(nameOf(page, element)));
+    const names = blockNames(page);
     for (const title of ['交接前', '交接後']) {
       expect(names).toContain(title);
       for (const { heading } of CHART_SECTIONS) expect(names).toContain(`${title}${heading}`);
@@ -582,6 +643,17 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
       expect(names).toContain(`${title}部分判定說明`);
     }
     expect(duplicates(names)).toEqual([]);
+  });
+
+  it('兩張都列出大運的事件時，id 與名稱仍不重複（T322；FR-089）', async () => {
+    const page = await mountCandidatePage();
+    const charts = (['before_transition', 'after_transition'] as const).map((condition) =>
+      candidateChart(page, condition),
+    );
+    for (const chart of charts) await chooseLuck(chart, '1');
+    for (const chart of charts) must(chart, STEP_EVENTS);
+    expect(duplicates(idsOf(page))).toEqual([]);
+    expect(duplicates(blockNames(page))).toEqual([]);
   });
 
   it('「全部展開」與四柱表細項按鈕的名稱說出是哪一張，含看得到的文字（QA18-003）', async () => {

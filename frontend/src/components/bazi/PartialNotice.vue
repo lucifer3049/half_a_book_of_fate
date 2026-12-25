@@ -23,7 +23,7 @@ export interface PartialNoticeProps {
   undeterminedFields: readonly UndeterminedField[];
 }
 
-const CLOCK_HINT = '知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。';
+const CLOCK_HINT = '知道幾點幾分的話，在「出生時間」填好，就能確定。';
 
 const props = defineProps<PartialNoticeProps>();
 const scope = useChartScope();

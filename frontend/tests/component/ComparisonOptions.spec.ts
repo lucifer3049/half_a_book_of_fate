@@ -1,6 +1,7 @@
 /**
  * T237（ComparisonOptions）：「想和其他網站對照？」（FR-063、FR-073、FR-077；US7 #9；US9 #9、#10；
  * SC-026；contracts/ui-easy-input.md §6）。與 ExpertSettings.spec.ts 一起取代 AdvancedSettings.spec.ts。
+ * T325（第二十輪；US9 #11；SC-032）：這裡只有四題，幾點幾分在出生時間組。
  *
  * 文案逐字抄自契約 §6.1、§6.2。以 BaziPage 掛載，後端是只記錄請求的替身：回應固定用 §18.1 的
  * fixture，與送出的出生資料無關，這裡只看何時送出、送出什麼。合成案例 1988-04-25、台中市
@@ -14,6 +15,7 @@ import BaziPage from '../../src/pages/BaziPage.vue';
 import {
   chooseOption,
   chooseTime,
+  clickSummary,
   fillBirth,
   isChecked,
   isOpen,
@@ -195,6 +197,21 @@ describe('四題（契約 §6、§6.1）', () => {
     ).toEqual(['true_solar_time', 'late_zi_day', 'year_boundary', 'shensha_set']);
   });
 
+  it('流派細項之外只有四題的欄位，沒有時間欄位（US9 #11）', async () => {
+    // 填了幾點幾分，四題的選項才都在畫面上。
+    await chooseTime(wrapper, '0030');
+    const controls = must(wrapper, '[data-testid="pro-settings"]')
+      .findAll('input, select')
+      .filter(({ element }) => !element.closest('[data-testid="expert-settings"]'));
+    const names = controls.map(({ element }) => element.getAttribute('name') ?? element.id);
+    expect([...new Set(names)]).toEqual([
+      'true_solar_time',
+      'late_zi_day',
+      'year_boundary',
+      'shensha_set',
+    ]);
+  });
+
   it('改動神煞集合：排盤後立刻重排，只送一次', async () => {
     await submitBirth(TAICHUNG);
     await choose('shensha_set', 'core');
@@ -204,7 +221,7 @@ describe('四題（契約 §6、§6.1）', () => {
 });
 
 describe('太陽時間需要幾點幾分（契約 §6.1）', () => {
-  const NEEDS_TIME = '要先填上面的幾點幾分，才能換成太陽時間。';
+  const NEEDS_TIME = '要先在「出生時間」填好幾點幾分，才能換成太陽時間。';
 
   it('只有時辰時只說明；填了幾點幾分才能選', async () => {
     expect(skipText('true_solar_time')).toBe(NEEDS_TIME);
@@ -242,6 +259,15 @@ describe('太陽時間需要幾點幾分（契約 §6.1）', () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ time: { precision: 'shichen', branch: 4 }, longitude: null });
   });
+});
+
+it('有命盤時展開或收起出生時間組的幾點幾分：不送出請求（契約 §3；SC-032）', async () => {
+  await submitBirth(TAICHUNG);
+  for (const isShown of [true, false]) {
+    await clickSummary(wrapper, 'exact-clock');
+    expect(isOpen(wrapper, 'exact-clock')).toBe(isShown);
+  }
+  expect(bodies).toHaveLength(1);
 });
 
 describe('「這題不用選」（契約 §6.2）', () => {

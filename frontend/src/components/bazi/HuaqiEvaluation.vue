@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 化氣判定（tasks T131、T149；FR-027、FR-058、FR-059、FR-060；US6 #11）。
- * 每筆列判定標籤（「候選、非定論」）、閘門 (1)–(7) 四態、閘門證據值與正格備選；
+ * 化氣判定（tasks T131、T149、T329；FR-027、FR-058、FR-059、FR-060、FR-091；US6 #11）。
+ * 每筆列判定標籤（「候選、非定論」）、閘門 (1)–(7) 的名稱與四態、閘門證據值與正格備選；
  * 不改判干支關係的成化狀態，也不以日主強弱的名稱、量表或圖表呈現。缺柱時標籤只是上限，
  * 清單也可能不完整：不明的天干仍可能與日干相合。
  */
@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
 import {
   GATE_STATE_LABELS,
+  HUAQI_GATE_LABELS,
   HUAQI_LABEL_LABELS,
   LABEL_CODE_LABELS,
   PILLAR_POSITION_LABELS,
@@ -80,10 +81,9 @@ function decimal(value: number): string {
         </p>
 
         <h5 class="huaqi__sub">閘門</h5>
-        <ul class="huaqi__gates">
+        <ul class="huaqi__gates wrap-by-clause">
           <li v-for="key in GATE_KEYS" :key="key" :data-gate="key">
-            ({{ key }})
-            <Undetermined
+            ({{ key }}) {{ HUAQI_GATE_LABELS[key] }}：<Undetermined
               v-if="evaluation.gates[key].state === 'undeterminable'"
               :fields="undeterminedFields"
               :path="`${LIST_PATH}/${index}/gates/${key}`"
@@ -172,15 +172,8 @@ function decimal(value: number): string {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-/* 附原因的項目長短差很多，改排成欄才對得齊。 */
-.huaqi__gates:has([data-undetermined]) {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
 }
 
 .huaqi__partner,

@@ -343,8 +343,8 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
   }
 
   /*
-   * 大運與流年內部分成標題、選擇與十年、流年明細、大運總表四列，任一張展開時兩張都照這四列排，
-   * 兩張選的大運不同，流年明細也同高。不支援的瀏覽器只是不對齊。
+   * 大運與流年內部分成四列：標題；選擇、這一步的事件與十年；流年明細；大運總表。任一張展開時兩張都
+   * 照這四列排，兩張選的大運不同，流年明細也同高。不支援的瀏覽器只是不對齊。
    */
   @supports selector(::details-content) {
     .candidates__charts:has(> .candidate > [data-section='luck'][open]) {

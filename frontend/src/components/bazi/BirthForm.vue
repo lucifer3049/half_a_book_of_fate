@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 出生資料表單（tasks T113、T208、T217、T240；FR-056、FR-057、FR-067、FR-069、FR-076；US9 #1～#5、#8；
- * contracts/ui-easy-input.md §1～§5）：平常只看得到生日、出生時間、出生地、性別四組，其餘收在
- * 「想和其他網站對照？」。只檢查有沒有填完整，日期、時刻是否成立由後端判定。
- * 設定存在 chart store，由對照選項改動；其他欄位按送出才生效。
+ * 出生資料表單（tasks T113、T208、T217、T240、T330；FR-056、FR-057、FR-067、FR-069、FR-076；US9 #1～#5、
+ * #8、#11；contracts/ui-easy-input.md §1～§5）：平常只看得到生日、出生時間、出生地、性別四組；選填的
+ * 幾點幾分收在出生時間組的一行裡，其餘收在「想和其他網站對照？」。只檢查有沒有填完整，日期、時刻是否
+ * 成立由後端判定。設定存在 chart store，由對照選項改動；其他欄位按送出才生效。
  */
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -12,6 +12,7 @@ import { timezoneOptions } from '../../labels';
 import { toRequestSettings, useChartStore, type BirthData } from '../../stores/chart';
 import ComparisonOptions, { type OptionsField } from './ComparisonOptions.vue';
 import DateFields from './DateFields.vue';
+import ExactClock from './ExactClock.vue';
 import PlacePicker from './PlacePicker.vue';
 import TimeFields from './TimeFields.vue';
 import { birthDateStatus, readBirthDate } from './birthDate';
@@ -20,18 +21,21 @@ import { parseLongitude } from './longitude';
 import { useTypingPause } from './useTypingPause';
 
 export type BirthFormField =
-  'calendar' | 'date' | 'shichen' | 'zi_part' | 'occurrence' | 'place' | 'gender' | OptionsField;
+  | 'calendar'
+  | 'date'
+  | 'shichen'
+  | 'time'
+  | 'zi_part'
+  | 'occurrence'
+  | 'place'
+  | 'gender'
+  | OptionsField;
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 type AmbiguousTimeCandidate = components['schemas']['AmbiguousTimeCandidate'];
 
 /** 收在對照選項裡的欄位。 */
-const OPTIONS_FIELDS: readonly OptionsField[] = [
-  'time',
-  'longitude',
-  'calendar_settings',
-  'bazi_settings',
-];
+const OPTIONS_FIELDS: readonly OptionsField[] = ['longitude', 'calendar_settings', 'bazi_settings'];
 
 const props = withDefaults(
   defineProps<{
@@ -75,6 +79,7 @@ const submittedKey = ref<string | null>(null);
 
 const localErrors = reactive<Partial<Record<BirthFormField, string>>>({});
 
+const exactClock = useTemplateRef<InstanceType<typeof ExactClock>>('exactClock');
 const placePicker = useTemplateRef<InstanceType<typeof PlacePicker>>('placePicker');
 const comparisonOptions = useTemplateRef<InstanceType<typeof ComparisonOptions>>('options');
 
@@ -181,7 +186,7 @@ watch(
 // 只看哪些欄位有錯：說明文字會隨表單內容改變，那時不能把焦點從使用者手上移走。
 watch(
   () => Object.keys(props.fieldErrors).join(),
-  () => revealOptionsError(props.fieldErrors),
+  () => revealErrors(props.fieldErrors),
 );
 
 function errorOf(field: BirthFormField): string | undefined {
@@ -194,8 +199,10 @@ const timeError = computed(
   () =>
     errorOf('shichen') ?? errorOf('zi_part') ?? (clock.value ? undefined : props.fieldErrors.time),
 );
+const clockError = computed(
+  () => localErrors.time ?? (clock.value ? props.fieldErrors.time : undefined),
+);
 const optionsErrors = computed(() => ({
-  time: localErrors.time ?? (clock.value ? props.fieldErrors.time : undefined),
   longitude: errorOf('longitude'),
   calendar_settings: errorOf('calendar_settings'),
   bazi_settings: errorOf('bazi_settings'),
@@ -205,7 +212,7 @@ const optionsErrors = computed(() => ({
 function chooseShichen(value: string): void {
   shichen.value = value;
   clockText.value = '';
-  comparisonOptions.value?.clearClock();
+  exactClock.value?.clear();
   delete localErrors.time;
 }
 
@@ -230,10 +237,15 @@ function onPlaceRestore(restored: Place): void {
   if (longitudeText.value.trim() === '') setLongitude(restored.longitude);
 }
 
-/** 錯誤在收起的對照選項裡時，展開並把焦點移到那一欄。 */
-function revealOptionsError(errors: Partial<Record<BirthFormField, string>>): void {
-  const field = OPTIONS_FIELDS.find((name) => errors[name] && optionsErrors.value[name]);
-  if (field) void comparisonOptions.value?.reveal(field);
+/** 錯誤在收起的地方時，展開並把焦點移到那一欄；兩處都有時，焦點只移到前面的幾點幾分（契約 §6.4）。 */
+function revealErrors(errors: Partial<Record<BirthFormField, string>>): void {
+  const optionsField = OPTIONS_FIELDS.find((name) => errors[name] && optionsErrors.value[name]);
+  if (errors.time && clockError.value) {
+    if (optionsField) comparisonOptions.value?.expand(optionsField);
+    void exactClock.value?.reveal();
+  } else if (optionsField) {
+    void comparisonOptions.value?.reveal(optionsField);
+  }
 }
 
 function candidateLabel(candidate: AmbiguousTimeCandidate): string {
@@ -265,7 +277,7 @@ function showLongitudeError(): void {
 function findErrors(): Partial<Record<BirthFormField, string>> {
   const errors: Partial<Record<BirthFormField, string>> = {};
   if (!date.value) errors.date = '請填寫生日，例如 19880425 或 77/4/25。';
-  if (comparisonOptions.value?.isClockIncomplete()) {
+  if (exactClock.value?.isIncomplete()) {
     errors.time = '幾點幾分還沒填完，請把上午或下午、時、分都填好，或清空。';
   } else if (!time.value) {
     errors.shichen = '請選擇出生時間；不清楚就選「不知道」。';
@@ -285,7 +297,7 @@ function onSubmit(): void {
   for (const field of Object.keys(localErrors) as BirthFormField[]) delete localErrors[field];
   Object.assign(localErrors, errors);
   if (!birth.value || Object.keys(errors).length > 0) {
-    revealOptionsError(errors);
+    revealErrors(errors);
     return;
   }
 
@@ -332,6 +344,14 @@ defineExpose({ longitude, isBirthDataChanged });
       :disabled="props.submitting"
       @update:shichen="chooseShichen"
     >
+      <ExactClock
+        ref="exactClock"
+        v-model="clockText"
+        :error="clockError"
+        :disabled="props.submitting"
+        @settled="delete localErrors.time"
+      />
+
       <fieldset
         v-if="shownCandidates.length > 0"
         class="occurrence"
@@ -412,15 +432,12 @@ defineExpose({ longitude, isBirthDataChanged });
 
     <ComparisonOptions
       ref="options"
-      v-model:clock-text="clockText"
       v-model:longitude-text="longitudeText"
       :birth="birth"
       :facts="facts"
       :place="place"
       :errors="optionsErrors"
-      :submitting="props.submitting"
       @invalid-longitude="showLongitudeError"
-      @clock-settled="delete localErrors.time"
     />
 
     <p class="privacy">出生資料僅用於本次排盤計算，不會被保存、記錄或寫入網址。</p>

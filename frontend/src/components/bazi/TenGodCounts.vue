@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * 十神計數（tasks T129、T149、T219；FR-055、FR-058、FR-060、FR-067、FR-074）。
- * 依後端回傳順序分欄顯示加權與不加權次數，不做前端重算；無法判定時寫明原因。透藏狀態另在進階
- * 資料的 `TenGodStatusTable`。
+ * 十神計數（tasks T129、T149、T219、T329；FR-055、FR-058、FR-060、FR-067、FR-074、FR-091）。
+ * 依後端回傳順序分欄顯示加權與不加權次數，不做前端重算；沒有出現的十神整列淡化，無法判定時寫明原因。
+ * 透藏狀態另在進階資料的 `TenGodStatusTable`。
  */
 import type { components } from '../../api/schema.gen';
 import { TEN_GOD_LABELS } from '../../labels';
@@ -77,7 +77,11 @@ const scope = useChartScope();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in tenGodCounts.items" :key="item.ten_god">
+            <tr
+              v-for="item in tenGodCounts.items"
+              :key="item.ten_god"
+              :class="{ 'is-absent': item.count === 0 }"
+            >
               <th scope="row">{{ TEN_GOD_LABELS[item.ten_god] }}</th>
               <td class="num">{{ item.weighted.toFixed(1) }}</td>
               <td class="num">
@@ -130,6 +134,10 @@ const scope = useChartScope();
   word-break: keep-all;
 }
 
+.tengod-table tbody .is-absent :is(th, td) {
+  color: var(--muted);
+}
+
 .tengod-table thead th:not(:first-child),
 .tengod-table .num {
   text-align: right;
@@ -141,6 +149,5 @@ const scope = useChartScope();
   float: left;
   margin-right: 8px;
   font-size: 13px;
-  color: var(--muted);
 }
 </style>
