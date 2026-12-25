@@ -54,7 +54,7 @@ export interface PartialNoticeProps {
   | `WITHOUT_DAY_MASTER` | 依賴日主的十神、長生、通根與格局也一併無法判定。 |
   | `WITHOUT_YEAR_PILLAR` | 大運方向要看年干，所以大運與流年也一併無法判定。 |
 
-- 只知時辰而時柱的原因是 `HOUR_AMBIGUOUS_UNDER_DST` 時，`WITHOUT_HOUR_PILLAR` 的說明後加一句：「知道幾點幾分的話，填在「想和其他網站對照？」裡，就能確定。」其他原因不加（第十七輪，QA-013）。
+- 只知時辰而時柱的原因是 `HOUR_AMBIGUOUS_UNDER_DST` 時，`WITHOUT_HOUR_PILLAR` 的說明後加一句：「知道幾點幾分的話，在「出生時間」填好，就能確定。」其他原因不加（第十七輪，QA-013；文字第二十輪改）。
 - 末行：「其他內容只依已知的柱計算。標示「無法判定」的欄位都附上原因。」
 
 ## 3. `BasisNote.vue`：只依已知的柱判定
@@ -65,6 +65,7 @@ export interface PartialNoticeProps {
   - 干支關係與伏吟：`[data-relations-general]`、`[data-relations-fuyin]` 各一則。
   - 格局：月令格局（`data-testid="month-order"`）一則；有雜氣格候選時該區塊（`data-testid="zaqi"`）一則；從格判定標題下一則。
   - 流年：與原局的事件（`liunian-natal-events`）一則。
+  - 大運：該步與原局的事件（`dayun-step-events`）一則（第二十輪）。
 - 缺柱時，「沒有」類文案改成不會讀成確定沒有的寫法；四柱齊全時沿用原文案：
 
   | 四柱齊全 | 缺柱 |
@@ -74,7 +75,8 @@ export interface PartialNoticeProps {
   | 無伏吟 | 已知的柱沒有伏吟 |
   | 無核心集命中／無擴充集命中 | 已知的柱沒有核心集命中／已知的柱沒有擴充集命中 |
   | 無落在本柱的神煞 | 已知的柱沒有落在本柱的神煞 |
-  | 沒有與原局的事件。 | 已知的柱沒有與這一年的事件。 |
+  | 沒有與原局的事件。（流年） | 已知的柱沒有與這一年的事件。 |
+  | 沒有與原局的事件。（大運，第二十輪） | 已知的柱沒有與這一步大運的事件。 |
   | 沒有化氣判定。 | 已知的天干沒有化氣判定。（另見 §4.3） |
 
 ## 4. 各區塊
