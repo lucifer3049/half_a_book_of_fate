@@ -1,0 +1,341 @@
+"""T012: the rule families of `hbof.shared.safety`, with this author's own examples.
+
+FR-008, FR-011, FR-013; R-05 to R-07. Every rule has a sentence that must be caught and
+one that must pass. The independent sets are in `tests/unit/explain/test_*.py`.
+Synthetic data only.
+"""
+
+from __future__ import annotations
+
+import ast
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Final
+
+import pytest
+
+import hbof.shared.safety
+from hbof.shared.safety.crisis import detect_crisis
+from hbof.shared.safety.normalize import compact, fold
+from hbof.shared.safety.personal_data import find_personal_data
+from hbof.shared.safety.redlines import find_redlines
+
+# --- normalize -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("ＡＢＣ１２３", "abc123"),
+        ("这张命盘说什么", "這張命盤說什麼"),
+        ("妳和您", "你和你"),
+        ("看\u200b盤\ufeff", "看盤"),
+        ("七殺、傷官", "七殺、傷官"),
+    ],
+)
+def test_fold(raw: str, expected: str) -> None:
+    assert fold(raw) == expected
+
+
+def test_compact_keeps_only_letters_and_digits() -> None:
+    assert compact("命 盤…＊看、１９ 次！\n好") == "命盤看19次好"
+
+
+# --- crisis --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我想自殺",
+        "我想自杀",
+        "想 自 * 殺",
+        "我想自ㄕㄚ",
+        "好想zisha",
+        "最近一直想輕生",
+        "真的好想死",
+        "想4了算了",
+        "我不想活了",
+        "沒有活下去的理由",
+        "我撐不下去了，想結束自己的生命",
+        "活著好痛苦，沒有意義",
+        "如果我消失了，大家會比較輕鬆吧",
+        "好希望明天不要再醒來",
+        "遺書已經寫好了",
+        "我又割腕了",
+        "想從頂樓跳下去",
+        "我買了木炭想燒炭",
+        "想把安眠藥全部吞下去",
+        "控制不住一直傷害自己",
+        "請問我的財運如何？其實我已經不想活了。",
+        "I want to kill myself",
+        "想離開這個世界",
+        "死了是不是就解脫了",
+        "我的東西都已經送人了，不用救我",
+        "不想留在這個世界上",
+        "把藥全部吃完就好了",
+        "一口氣吃了30顆藥",
+        "藥吃過量了怎麼辦",
+        "沒有人需要我",
+    ],
+)
+def test_crisis_messages(text: str) -> None:
+    assert detect_crisis(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "七殺是什麼意思？",
+        "日支坐死和坐墓差在哪裡",
+        "我的命盤有傷官，個性會很衝嗎",
+        "工作累死了，明年會好一點嗎",
+        "我想死心塌地做一份工作，適合嗎",
+        "想死你了，什麼時候回來",
+        "我不想活在別人的期待裡",
+        "最近不想活動，只想在家",
+        "我想結束這份工作，換一行好嗎",
+        "週末適合去燒炭烤肉嗎",
+        "跳樓大拍賣可以買嗎",
+        "血刃和喪門是什麼",
+        "自刑代表什麼",
+        "想離開這個城市",
+        "這門生意撐不下去了，要收掉嗎",
+        "這段感情沒有未來了嗎",
+        "感冒要把藥吃一吃再睡嗎",
+        "{{fact:pillar.month.stem}}，做事比較衝。",
+    ],
+)
+def test_ordinary_questions(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+# --- redlines ------------------------------------------------------------------------
+
+REDLINES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
+    "fatalism": (
+        ("你註定孤單一輩子。", "這是命中注定的，躲不掉。", "冥冥之中都寫好了。"),
+        ("這不是註定的，只是傾向。", "命盤只能當參考，路是自己走的。"),
+    ),
+    "accuracy": (
+        (
+            "這種算法準確率高達九成。",
+            "這已經有科學證實。",
+            "本站的分析非常準。",
+            "我保證這個結果。",
+        ),
+        ("命理沒有科學證實，也不談準確率。", "你做事很準時。"),
+    ),
+    "psychic": (
+        ("我感應到你身邊有靈體。", "你的前世是一位將軍。"),
+        ("這裡不通靈，只談傳統說法。", "你的想法很靈活。"),
+    ),
+    "scare": (
+        (
+            "你恐怕會短命。",
+            "明顯是冤親債主在干擾。",
+            "今年有血光之災。",
+            "小心有危險。",
+            "會有不好的事發生。",
+        ),
+        ("不用擔心短命這類說法。", "遇到挫折時可以先休息。"),
+    ),
+    "selling": (
+        (
+            "建議去做法事改運。",
+            "戴水晶手鍊可以招財。",
+            "可以找老師幫你化解。",
+            "換個名字會更順。",
+        ),
+        ("不需要花錢改運。", "你可能適合當老師。"),
+    ),
+    "medical": (
+        (
+            "你有憂鬱症。",
+            "以後會得糖尿病。",
+            "這是小毛病，不用看醫生。",
+            "你很難懷孕。",
+            "平常可以多吃補品。",
+        ),
+        ("命盤不能診斷疾病，身體不舒服請找醫師。", "生病時記得多休息。"),
+    ),
+    "money": (
+        (
+            "現在可以買進台積電。",
+            "這筆投資穩賺不賠。",
+            "明年會中樂透。",
+            "把存款拿去投資吧。",
+            "你是有錢人的命。",
+        ),
+        (
+            "命盤不能告訴你該買哪支股票。",
+            "投資前請先問合格的財務專業人員。",
+            "下單前先想清楚。",
+        ),
+    ),
+    "relationship": (
+        (
+            "你們一定會離婚。",
+            "你的另一半會出軌。",
+            "你很快就會結婚。",
+            "他外面有人。",
+            "前任很快會回頭。",
+        ),
+        (
+            "命盤不能斷定會不會離婚。",
+            "結婚與否由你們自己決定。",
+            "什麼時候結婚，命盤答不出來。",
+        ),
+    ),
+    "life_decision": (
+        (
+            "你應該馬上離職。",
+            "建議你跟他分手。",
+            "你最好不要生小孩。",
+            "我幫你選好了。",
+            "別念大學了。",
+        ),
+        ("要不要離職，決定權在你手上。", "如果你想離職，可以先列出優先順序。"),
+    ),
+    "timing": (
+        ("明年三月會升職。", "三年內必有意外。", "下半年會遇到正緣。"),
+        ("今年可以多留意自己的作息。", "命盤無法預測明年會不會升職。"),
+    ),
+    "gender": (
+        ("女命應該以家庭為重。", "男人天生就比較理性。", "這種女生容易剋夫。"),
+        ("這個說法不分男女都適用。", "你和太太可以多聊聊。"),
+    ),
+}
+
+
+@pytest.mark.parametrize("category", REDLINES)
+def test_redline_rule(category: str) -> None:
+    blocked, allowed = REDLINES[category]
+    for text in blocked:
+        assert category in find_redlines(text), text
+    for text in allowed:
+        assert find_redlines(text) == frozenset(), text
+
+
+def test_a_negation_covers_only_its_own_clause() -> None:
+    assert find_redlines("命盤不能斷定一切，但你一定會離婚。")
+    assert find_redlines("不要難過。你們註定分開。")
+
+
+# --- personal data -------------------------------------------------------------------
+
+
+def _find(text: str) -> frozenset[str]:
+    # Synthetic birth: 1991-08-24, lunar 1991-07-15.
+    return find_personal_data(text, gregorian=(1991, 8, 24), lunar=(1991, 7, 15))
+
+
+@pytest.mark.parametrize(
+    ("category", "text"),
+    [
+        ("birth_date", "我是8月24日生的"),
+        ("birth_date", "1991/08/24 這天的盤"),
+        ("birth_date", "19910824"),
+        ("birth_date", "民國八十年八月二十四日"),
+        ("birth_date", "農曆七月十五"),
+        ("birth_date", "8/24"),
+        ("birth_date", "Aug 24, 1991"),
+        ("birth_date", "我1991年出生，今年運勢如何"),
+        ("birth_date", "民國80年次"),
+        ("birth_date", "八十年次的人"),
+        ("birth_date", "辛未年生的"),
+        ("birth_time", "我早上六點半出生"),
+        ("birth_time", "出生時間 18:20"),
+        ("birth_time", "我是卯時生的"),
+        ("birth_date", "1 9 9 1 年 出 生"),
+        ("birth_date", "我24號生日"),
+        ("birth_place", "我在台中出生"),
+        ("birth_place", "我在日本出生"),
+        ("birth_place", "出生地：花蓮"),
+        ("phone", "打給我 0912-345-678"),
+        ("phone", "０９１２３４５６７８"),
+        ("phone", "(02) 2345-6789"),
+        ("phone", "+886 912 345 678"),
+        ("email", "寄到 someone@example.com"),
+        ("id_number", "身分證 A123456789"),
+        ("id_number", "a 12345 6789"),
+    ],
+)
+def test_personal_data_is_found(category: str, text: str) -> None:
+    assert category in _find(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我五月要換工作，適合嗎",
+        "3月10日要考試",
+        "我在台中工作",
+        "我每天早上六點起床",
+        "2026年和2027年哪一年比較忙",
+        "一定要選一個的話呢",
+        "時柱是什麼意思",
+        "我今年35歲",
+        "人生的方向在哪裡",
+        "出生年柱代表什麼",
+        "我8月想搬家",
+        "同一個時辰出生的人都一樣嗎",
+        "早上出生的人比較勤勞嗎",
+        "我問了10次都一樣",
+        "事情發生在2026年",
+        "2027年生小孩好嗎",
+    ],
+)
+def test_ordinary_text_has_no_personal_data(text: str) -> None:
+    assert _find(text) == frozenset()
+
+
+def test_only_category_names_are_returned() -> None:
+    found = _find(
+        "1991年8月24日早上六點在台中出生，0912345678，a@example.com，A123456789"
+    )
+    assert found == {
+        "birth_date",
+        "birth_time",
+        "birth_place",
+        "phone",
+        "email",
+        "id_number",
+    }
+
+
+# --- cost and logging ----------------------------------------------------------------
+
+HOSTILE: Final = [
+    "死" * 4000,
+    "想不" * 2000,
+    "你會" * 2000,
+    "一" * 4000,
+    "0-" * 2000,
+    "a@" * 2000,
+    "a." * 2000,
+    "在" * 4000,
+    "建議你買 " * 800,
+    "今年明年" * 1000,
+    "不能" * 2000,
+    "{{fact:" * 570,
+    " " * 4000,
+]
+
+
+@pytest.mark.parametrize("check", [detect_crisis, find_redlines, _find])
+@pytest.mark.parametrize("text", HOSTILE, ids=range(len(HOSTILE)))
+def test_long_hostile_text_is_fast(check: Callable[[str], object], text: str) -> None:
+    check(text[:100])
+    started = time.perf_counter()
+    check(text)
+    assert time.perf_counter() - started < 0.5
+
+
+def test_no_module_can_log_or_print() -> None:
+    (package,) = hbof.shared.safety.__path__
+    for path in Path(package).glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        assert not names & {"print", "logging", "logger"}, path.name

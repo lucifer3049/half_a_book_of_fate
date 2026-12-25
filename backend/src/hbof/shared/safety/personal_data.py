@@ -1,0 +1,199 @@
+"""Personal data typed by the user (003 T012; FR-008; research R-05).
+
+Compares the text with the birth date of the re-computed chart in both calendars, and
+looks for birth years, times and places by their wording, phone numbers, e-mail
+addresses and document numbers. Returns categories only, never the text. Names and
+ages are out of reach and are explained on the consent screen instead.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Final
+
+from hbof.shared.safety.normalize import fold
+
+_DIGITS: Final = {c: i for i, c in enumerate("零一二三四五六七八九")} | {
+    **{c: i for i, c in enumerate("壹貳參肆伍陸柒捌玖", start=1)},
+    "〇": 0,
+    "○": 0,
+    "兩": 2,
+}
+_TENS: Final = {"廿": 2, "卅": 3}
+_NUMERAL: Final = re.compile("[零〇○一二三四五六七八九兩十百廿卅壹貳參肆伍陸柒捌玖]+")
+_MONTH_NAMES: Final = (
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+)  # fmt: skip
+
+# 發生在 and 產生於 are not births.
+_BIRTH: Final = (
+    r"(?:出生|出世|誕生|降生|(?<![發產])生[於在]|生的|呱呱墜地|落地|剖腹產?|接生"
+    r"|生下?我(?![氣病的])"
+    r"|來到這個?世)"
+)
+_BORN: Final = rf"(?:{_BIRTH}|生辰|生日)"
+#: 「早上出生的人」 is a general question unless 我 comes first.
+_IN_GENERAL: Final = (
+    r"(?!的?(?:人|話|小?孩|寶寶|女生|男生|是什麼|代表|怎麼|怎樣|要怎|[跟和]))"
+)
+_I_WAS: Final = r"我[^，。！？,!?\n]{0,8}"
+_PLAIN_BORN: Final = r"生(?![活意效產肖小孩男女寶子個一第大病氣命存日])"
+_NEAR: Final = r"[^。！？!?\n]{0,10}"
+_PERIOD: Final = (
+    r"(?:凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|半夜|午夜|深夜|[ap]\.?m\.?)"
+)
+_CLOCK: Final = (
+    rf"(?:{_PERIOD}\s*)?(?:[0-2]?[0-9]\s*[點時:]\s*(?:半|整|[0-5]?[0-9]\s*分?"
+    rf"|[1-3]\s*刻)?)"
+    rf"(?:\s*[ap]\.?m\.?)?|[早晚]?[子丑寅卯辰巳午未申酉戌亥]時(?!柱|干|支)|{_PERIOD}"
+)
+_LONG_YEAR: Final = r"(?:(?<![0-9])(?:19|20)[0-9]{2}|(?:民國|民)\s*[0-9]{1,3})"
+_SHORT_YEAR: Final = (
+    r"(?:(?<![0-9])[0-9]{2,3}"
+    r"|[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])\s*年"
+)
+_BIRTH_YEAR: Final = re.compile(
+    rf"(?:{_LONG_YEAR}\s*年?|{_SHORT_YEAR})\s*(?:次|{_BORN}|{_PLAIN_BORN})"
+    rf"|{_LONG_YEAR}\s*年{_NEAR}{_BORN}"
+    rf"|{_BORN}[^。！？!?\n0-9]{{0,6}}{_LONG_YEAR}(?![0-9])"
+    rf"|{_BORN}\s*(?:年份?)?\s*(?:是|為|:)?\s*{_SHORT_YEAR}"
+    rf"|(?:我|本人)是?\s*(?:(?:19|20)[0-9]{{2}}\s*年?|{_SHORT_YEAR})的"
+    r"|\b(?:born|birthday|birth ?date|dob)\b[^\n]{0,16}[0-9]{2}"
+)
+_FULL_BIRTH_DATE: Final = re.compile(
+    rf"[0-9]{{1,2}}\s*[日號]\s*(?:{_BIRTH}|{_PLAIN_BORN})"
+    rf"|[0-9]{{1,2}}\s*[月/.\-]\s*初?[0-9]{{1,2}}\s*(?:{_BIRTH}|{_PLAIN_BORN})"
+    r"|(?:我的?(?:[國農新舊陽陰]曆)?生日|出生日期?|出生於|(?<![發產])生於)\s*(?:是"
+    r"|在|為|:)?"
+    r"\s*(?:[0-9]{2,4}\s*[年/\-.]\s*)?[0-9]{1,2}\s*[月/\-.]\s*初?[0-9]{1,2}"
+    r"|我\s*[0-9]{1,2}\s*[日號]\s*生日"
+)
+_BIRTH_TIME: Final = re.compile(
+    rf"(?:{_CLOCK}|(?<![0-9])[0-2][0-9][0-5][0-9])\s*(?:左右|多|許|整|前|後"
+    rf"|快)?\s*(?:的時候)?\s*"
+    rf"(?:{_BIRTH}|{_PLAIN_BORN}){_IN_GENERAL}"
+    rf"|(?:{_BIRTH}|生辰)\s*(?:的?(?:時間|時刻|時辰|時))?\s*(?:大概|大約|約|應該)?"
+    rf"\s*(?:是|在|於|為|:)*\s*(?:大概|大約|約)?\s*(?:{_CLOCK})"
+    rf"|(?:我的?)時辰\s*(?:是|為|:)?\s*(?:{_CLOCK})"
+    rf"|{_I_WAS}(?:{_CLOCK})\s*(?:左右|多|許)?\s*{_BIRTH}"
+    rf"|{_BIRTH}{_NEAR}[0-2]?[0-9]\s*[點:]"
+    rf"|[0-2]?[0-9]\s*(?:點|:[0-5][0-9]){_NEAR}{_BIRTH}{_IN_GENERAL}"
+)
+
+_NOT_A_PLACE: Final = (
+    r"(?!什麼|哪|這|那[個天年裡邊時]|同[一個年月日時]|一個|某|家[裡中出]|醫院|早上"
+    r"|晚|凌晨|清晨|半夜|上午"
+    r"|下午|中午|傍晚|[春夏秋冬][天季日]|[年月時]|日[子期]|節|不同|富[裕貴有]|窮|貧"
+    r"|普通|農曆|國曆|民國"
+    r"|[子丑寅卯辰巳午未申酉戌亥][年月日時]|閏|立[春夏秋冬]|幾|[0-9])"
+)
+_PLACE_NAME: Final = r"[a-z\u4e00-\u9fff]{2,10}?"
+_CITY: Final = (
+    r"(?:台[北中南東灣]|新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|高雄|屏東|宜蘭|花蓮"
+    r"|基隆|澎湖|金門|馬祖"
+    r"|香港|澳門|北京|上海|廣州|深圳|新加坡|吉隆坡|東京|大阪|紐約|洛杉磯|倫敦|美國"
+    r"|日本|中國|馬來西亞)"
+)
+_BIRTH_PLACE: Final = re.compile(
+    rf"在\s*{_NOT_A_PLACE}{_PLACE_NAME}\s*(?:出生|出世|誕生|生的|生下){_IN_GENERAL}"
+    rf"|(?:出生|出世|誕生)\s*(?:於|在)\s*{_NOT_A_PLACE}[a-z\u4e00-\u9fff]{{2}}"
+    rf"|生[於在]\s*{_CITY}"
+    rf"|(?:出生地|出生地點|出生城市|出生的(?:地方|城市))\s*(?:是|在|為"
+    rf"|:)*\s*{_NOT_A_PLACE}[a-z\u4e00-\u9fff]{{2}}"
+    rf"|{_CITY}[^\s，。！？,!?]{{0,4}}(?:出生|出世|生的){_IN_GENERAL}"
+    rf"|{_I_WAS}{_CITY}[^\s，。！？,!?]{{0,4}}(?:出生|出世|生的)|\bborn in [a-z]"
+)
+
+_GAP: Final = r"[\s\-.()_/]{0,3}"
+_PHONE: Final = re.compile(
+    rf"(?<![0-9])(?:0(?:{_GAP}[0-9]){{8,9}}|\+(?:{_GAP}[0-9]){{8,14}}"
+    rf"|886(?:{_GAP}[0-9]){{8,9}}|1[3-9](?:{_GAP}[0-9]){{9}}"
+    rf"|9(?:{_GAP}[0-9]){{8}})(?![0-9])"
+    rf"|(?:電話|手機|市話|號碼|打給我|line)[^0-9\n]{{0,8}}[0-9](?:{_GAP}[0-9]){{6,}}"
+)
+_EMAIL: Final = re.compile(
+    r"[a-z0-9_.+\-]{1,64}\s?(?:@|\(at\)|\[at\]|小老鼠)\s?[a-z0-9\-]{1,63}\s?(?:\."
+    r"|dot|點)"
+    r"|(?:email|e-mail|信箱|電郵)[^a-z0-9\n]{0,6}[a-z0-9_.+\-]{3,64}@"
+    r"|[a-z0-9_.+\-]{2,64} at [a-z0-9\-]{1,63}\s?(?:\.|dot|點)\s?(?:com|net|org|tw|edu)"
+)
+_ID_NUMBER: Final = re.compile(
+    rf"(?<![a-z])[a-z]{_GAP}[a-d1289](?:{_GAP}[0-9]){{8}}(?![0-9])"
+    rf"|(?<![0-9])[0-9]{{17}}[0-9x](?![0-9])"
+    rf"|(?:身分證|身份證|居留證|護照|健保卡|證號"
+    rf"|統一編號)[^a-z0-9\n]{{0,8}}[a-z]{{0,2}}{_GAP}[0-9](?:{_GAP}[0-9]){{5,}}"
+)
+
+
+def _to_arabic(match: re.Match[str]) -> str:
+    """二十五 to 25, 一九八八 to 1988, 廿五 to 25; anything odd digit by digit."""
+    text = match[0]
+    if not set(text) & set("十百廿卅"):
+        return "".join(str(_DIGITS[c]) for c in text)
+    total, digit = 0, 0
+    for char in text:
+        if char in _DIGITS:
+            digit = _DIGITS[char]
+        elif char in _TENS:
+            total += _TENS[char] * 10
+        else:
+            total += (digit or 1) * (10 if char == "十" else 100)
+            digit = 0
+    return str(total + digit)
+
+
+def _with_arabic_numbers(text: str) -> str:
+    named = re.sub(
+        r"正月", "1月", re.sub(r"冬月", "11月", re.sub(r"[臘腊]月", "12月", text))
+    )
+    return _NUMERAL.sub(_to_arabic, named)
+
+
+def _date_pattern(date: tuple[int, int, int]) -> re.Pattern[str]:
+    """The month and day in the usual orders and separators, with or without a year."""
+    year, month, day = date
+    m, d, name = f"0?{month}", f"0?{day}", _MONTH_NAMES[month - 1]
+    years = f"(?:{year}|{year % 100:02d}|0?{max(year - 1911, 0)})"
+    return re.compile(
+        rf"(?<![0-9]){m}\s*(?:月份?|/|-|、)\s*(?:的)?\s*初?\s*{d}(?![0-9%])"
+        rf"|(?<![0-9]){years}\s*[年./\-\s]\s*{m}\s*[月./\-\s]\s*{d}(?![0-9])"
+        rf"|(?<![0-9]){years}{month:02d}{day:02d}(?![0-9])"
+        rf"|(?<![0-9]){month:02d}{day:02d}(?![0-9年元塊])"
+        rf"|(?<![0-9]){d}\s*[/\-.]\s*{m}\s*[/\-.]\s*{years}(?![0-9])"
+        rf"|\b{name}[a-z]*\.?\s*{d}(?:st|nd|rd|th)?(?![0-9])"
+        rf"|(?<![0-9]){d}(?:st|nd|rd|th)?\s*(?:of\s*)?{name}"
+    )
+
+
+def find_personal_data(
+    text: str, *, gregorian: tuple[int, int, int], lunar: tuple[int, int, int]
+) -> frozenset[str]:
+    """The categories of personal data in one raw question or history entry.
+
+    The two dates are (year, month, day) of the birth. A date equal to the birthday
+    counts whatever it is used for, and a lunar date counts with or without 閏,
+    because people leave the word out.
+    """
+    folded = fold(text)
+    # Also without spaces: 「1 9 8 8 年」.
+    readings = (
+        _with_arabic_numbers(folded),
+        _with_arabic_numbers("".join(folded.split())),
+    )
+    birthdays = (_date_pattern(gregorian), _date_pattern(lunar))
+    patterns = {
+        "birth_date": (*birthdays, _BIRTH_YEAR, _FULL_BIRTH_DATE),
+        "birth_time": (_BIRTH_TIME,),
+        "phone": (_PHONE,),
+        "id_number": (_ID_NUMBER,),
+    }
+    found = {
+        category
+        for category, options in patterns.items()
+        if any(option.search(reading) for option in options for reading in readings)
+    }
+    if _BIRTH_PLACE.search(folded):
+        found.add("birth_place")
+    if _EMAIL.search(folded):
+        found.add("email")
+    return frozenset(found)

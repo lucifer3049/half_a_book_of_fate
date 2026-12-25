@@ -1,0 +1,270 @@
+"""Checks of AI text against the fact sheet (003 T013; FR-003, FR-004; research R-04).
+
+The AI refers to chart facts by `{{fact:<id>}}` and explains words by `{{term:<code>}}`;
+the system fills in the names. Any chart fact or judgement written out by hand is
+rejected, so what the page shows about the chart always comes from the chart.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping
+from typing import Final
+
+from hbof.explain.domain.labels import (
+    BRANCHES,
+    CONG_TYPES,
+    ELEMENTS,
+    GEJU,
+    GENERAL_TERMS,
+    GROWTH_STAGES,
+    NAYIN,
+    SHENSHA,
+    STEMS,
+    TEN_GODS,
+    TERMS,
+    ZODIAC,
+)
+from hbof.shared.safety.normalize import fold
+
+TERM_CODES: Final = frozenset(TERMS)
+MAX_PLACEHOLDERS: Final = 40
+
+_PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,60})\}\}")
+# One private character per placeholder keeps its place in the sentence.
+_FACT: Final = "\ue000"
+_TERM: Final = "\ue001"
+_ANY: Final = f"[{_FACT}{_TERM}]"
+
+_S: Final = f"[{''.join(STEMS)}]"
+_B: Final = f"[{''.join(BRANCHES)}]"
+_E: Final = f"[{''.join(ELEMENTS)}]"
+_POSITION: Final = r"(?:[年月日時][柱干支]|日主|日元|月令)"
+_OWNS: Final = r"(?:有|是|為|藏|坐|見|帶|在|透|落|含|逢|屬|臨)"
+_PILLAR_OF: Final[Mapping[str, str]] = {
+    "年": "year",
+    "月": "month",
+    "日": "day",
+    "時": "hour",
+}
+
+
+def _names(labels: Iterable[str]) -> str:
+    """An alternation of the names of two characters or more, aliases included."""
+    parts = (part for label in labels for part in re.split(r"[（）]", fold(label)))
+    parts = {part for label in parts for part in re.split(r"[()]", label)}
+    return "|".join(sorted((p for p in parts if len(p) > 1), key=len, reverse=True))
+
+
+# 紫霄貴人 is a name; 遇到貴人, 生命中的貴人 and 職場貴人 are not.
+_NOT_COMMON: Final = (
+    r"[^\W\d的是有到些位多個遇見找當為成作了會你他我們出現得"
+    r"和與及跟或把被靠讓中裡命帶逢場人生]"
+)
+_STAGE: Final = "".join(name for name in GROWTH_STAGES.values() if len(name) == 1)
+
+_WRITTEN_FACTS: Final = tuple(
+    (category, re.compile(pattern))
+    for category, patterns in {
+        "written_ten_god": (
+            rf"(?:{_names(TEN_GODS.values())})(?![方務刷製確常])",
+            r"偏官|七煞|梟[神印]|倒食|[財官殺印]星|官殺|食傷|比劫|印綬|正偏[財印]"
+            r"|財官|殺印",
+        ),
+        "written_shensha": (
+            rf"(?:{_names(SHENSHA.values())})(?!源)",
+            rf"(?:{_NOT_COMMON}){{2}}貴人|(?<![神抹羨惡吉凶])煞(?![車費風有住到])",
+            r"天羅地網|紅[豔艷]|天赦|三奇|金神|飛刃|勾絞|白虎|元辰|隔角|孤鸞|天廚|太歲",
+        ),
+        "written_growth_stage": (
+            r"(?<!十二)長生(?!不老)|沐浴(?!在|後|露|乳|更衣|時)|冠帶|臨官|帝旺",
+            rf"(?:坐|臨|處於|落在|入)[{_STAGE}]"
+            r"(?![退弱老痛床假人情前對望佳成育傷生活者期毒性症因後亡神])",
+            rf"(?<![培休療調保營生疾毛供撫扶])[{_STAGE}][地位](?![方區置反球點圖子])",
+        ),
+        "written_nayin": (_names(NAYIN.values()),),
+        "written_geju": (
+            _names([*GEJU.values(), *CONG_TYPES.values()]),
+            r"從[財殺官兒強弱勢旺食][殺傷]?格|[真假]從|化氣格|專旺|炎上|潤下|稼穡"
+            r"|曲直格|從革|建祿|月刃|月劫",
+        ),
+        "written_ganzhi": (
+            rf"(?<![自知利異]){_S}{_B}(?![必來請])",
+            rf"(?<![自知利異]){_S}{_E}(?![融額錢])",
+            r"(?<![孩種男女妻兒日粒])子水|丑土|寅木|卯木|辰土|巳火|(?<![上下中正])午火"
+            r"|未土|申金|酉金|戌土|亥水",
+            rf"(?:{_POSITION}|天干|地支|命主)(?:的)?(?:天干|地支|[干支])?"
+            rf"(?:{_OWNS}|分別|出現|就|著|了|:){{0,4}}(?:{_S}(?![苦勤酸等級方])"
+            rf"|{_B}(?![女息孫必來能曾請時]))(?!、?[乙丑])",
+            rf"{_S}(?:日主|日元|日生|命人)|[丑寅卯辰巳酉戌亥][年月日時]"
+            rf"|(?<![中上下正])午[月時](?![候間])",
+        ),
+        "written_zodiac": (
+            rf"屬[{''.join(ZODIAC)}]|生肖.{{0,4}}[{''.join(ZODIAC)}]"
+            rf"|[{''.join(ZODIAC)}]年",
+            r"(?:牡羊|白羊|金牛|雙子|巨蟹|獅子|處女|天秤|天蠍|射手|人馬|[摩魔]羯"
+            r"|山羊|水瓶|寶瓶|雙魚)座",
+        ),
+        "written_not_sent": (
+            r"(?:命宮|身宮|胎元|胎息|小運|司令|自坐|交運|起運)"
+            rf".{{0,3}}(?:在|是|為|落|坐|:|走|到|有|{_S}|{_B}|{_ANY})",
+            r"(?:月令|當令).{0,3}(?:是|為|旺|相|司)",
+        ),
+        "written_elements": (
+            rf"{_E}命(?!名|令|中)",
+            r"五行.{0,8}(?:缺|少|多|不足|過[多旺]|偏|齊全|平均|均衡|失衡|旺|弱|強|最)",
+            rf"[缺欠]{_E}(?![果電])|(?:命|盤|八字|四柱|你|局)[裡中]?.{{0,3}}(?:沒有"
+            rf"|無|少|多|帶){_E}"
+            r"(?![果電錢額材])",
+            rf"(?<![喝飲基資現獎薪樹積草手花頭泥]){_E}(?:氣|的?力量|元素|行)?"
+            r"(?:很|太|偏|過|最|較|比較|特別|略|稍微?)?(?:多|少|旺|弱|強|重|不足|缺"
+            r"|過量)",
+        ),
+        "written_structure": (r"通根|透干|透出|空亡|旬空|無根|有根(?!據)|虛浮|落空亡",),
+        "written_relation": (
+            rf"(?:{_POSITION}|{_ANY}|天干|地支|兩柱|柱).{{0,8}}"
+            r"(?:相[合沖刑害破剋生]|六[合沖害破](?!彩)|三[合會刑](?!院)|半合|拱合"
+            r"|五合|對沖|[逢被]沖"
+            r"|自刑|[沖刑剋]到?(?=[年月日時你]|$))",
+            r"(?:生|墓)半合|子卯刑|三[合會]局|伏吟|反吟|歲運並臨|天剋地沖|自刑"
+            r"|(?:五合|六合(?!彩)|六沖|六害|六破|三刑|相刑|相害)",
+        ),
+        "written_year_or_age": (
+            r"(?<![0-9])(?:1[89]|20|21)[0-9]{2}(?![0-9])"
+            r"|[一二][〇零○九][〇零○一二三四五六七八九]{2}"
+            r"|民國\w{1,4}年",
+            r"(?:[0-9]{1,3}|[一二三四五六七八九十百兩]{1,4})[多餘幾來]?(?:周)?歲",
+        ),
+        "strength_claim": (
+            r"[喜忌][木火土金水]|休囚|旺相|處於[旺相休囚]|力量.{0,2}(?:不足|不夠"
+            r"|薄弱|[強弱])",
+            r"[大小中]吉|吉[凶星神利]|凶[星神]|(?:很|太|最|較|更|偏)[吉凶]|好命|壞命"
+            r"|命格?(?:很|真|太|不)?[好差]",
+            r"旺衰|身[強弱旺衰]|用神|[喜忌]神|喜用|喜忌|忌用|調候|扶抑|[得失]令"
+            r"|得[地勢]|偏[強弱旺衰]|從[強弱]"
+            r"|極[旺弱]|中和命",
+            rf"(?:日主|日元|命局|{_FACT}|{_TERM}).{{0,3}}(?:力量|氣勢|能量)?.{{0,3}}"
+            r"(?:很|太|最|較|比較|特別|非常|過|不夠|夠)[強弱旺衰](?![調化迫])",
+            r"(?:日主|日元|命局)(?:[強弱旺衰]|的強弱)",
+            r"合化|化[成為][木火土金水]|成化|化氣|格局.{0,4}(?:成立"
+            r"|[成破敗高低清濁好差]|不錯)|破格|成格",
+        ),
+    }.items()
+    for pattern in patterns
+)
+
+_GEJU_AS_FINAL: Final = re.compile(
+    rf"(?:就是|正是|確定|確實|無疑|必然|屬於).{{0,6}}{_FACT}"
+    rf"|{_FACT}.{{0,6}}(?:就是|確定|定論|無疑|已經成立|成立|沒有疑問|不用懷疑)"
+)
+_DENIED: Final = re.compile(r"不|沒|未|無法|別")
+_SHENSHA_OUTCOME: Final = re.compile(
+    rf"{_FACT}[^。！？!?\n]{{0,24}}?(?:會|是|將|讓|使|令|代表|表示|意味|主|帶來|容易"
+    rf"|導致|所以|要小心|小心|注定|讓你|保佑|能|"
+    r"有)[^。！？!?\n]{0,12}?"
+    r"(?:意外|孤[獨單寡老]|離婚|分手|外遇|破財|血|死|小人|災|禍|受傷|不順|不利|吉利"
+    r"|大吉|凶|好運|壞運|倒楣"
+    r"|發財|財|錢|損失|偷|喜事|好事|壞事|麻煩|爭執|運|升|貴人|逢凶化吉|化解|富|旺"
+    r"|感情不|婚姻不|桃花運|生病|官司|失敗|成功|順利|平安|福|保護|守護|出名|成名"
+    r"|當官|考上|桃花旺|傷害|病痛|剋|單身|異性緣)"
+)
+_TERM_OWNED: Final = tuple(
+    re.compile(pattern)
+    for pattern in (
+        # 「你有／你是／你的…」 and 「這張盤有…」
+        rf"你們?(?:[^，。！？；、,!?;\n{_FACT}{_TERM}]{{0,6}}"
+        rf"(?:有|是|的|帶|坐|見|屬於|走|具備|擁有)(?:一?[個顆種]|著|了|到)?)?{_TERM}",
+        rf"(?:這張|這個|你的|此|本)命?盤[^，。！？；,!?;\n]{{0,4}}(?:有|是|帶|坐|見"
+        rf"|出現|屬於)(?:一?[個顆]|著|了)?{_TERM}",
+        # A position owning or touching the term, in either order.
+        rf"{_POSITION}[上中裡的]?(?:{_OWNS}|剛好|正好|也|就|都|出現|著|了|到|於"
+        rf"|一個){{0,4}}{_TERM}",
+        rf"{_TERM}(?:剛好|正好|就|也|都)?(?:坐|落|出現|位於"
+        rf"|在)[^，。！？,!?\n]{{0,3}}{_POSITION}",
+    )
+)
+_POSITION_OWNS_FACT: Final = re.compile(
+    rf"([年月日時])[柱干支主元][上中裡的]?(?:{_OWNS}|剛好|也|就|出現|著|了|到|於"
+    rf"|一個){{0,4}}"
+    rf"({_FACT})"
+)
+_READER: Final = re.compile(
+    r"你|閣下|當事人|這[張個份]命?盤|[此本]盤|[此本]命盤|這[張個份]八字|這個人"
+)
+_MARKUP: Final = re.compile(
+    r"https?:|www\.|\w\.(?:com|net|org|tw|cn|io)\b|</?[a-z!]|\[[^\]\n]{0,80}\]\(|`"
+    r"|\*\*|^#{1,6} |[{}\ue000-\uf8ff]",
+    re.MULTILINE,
+)
+
+
+def _positions(fact_id: str) -> frozenset[str]:
+    """The pillars a fact id names, such as `relation.month_hour.branch_clash`."""
+    return frozenset(re.split(r"[._]", fact_id)) & frozenset(_PILLAR_OF.values())
+
+
+def _misplaced_fact(text: str, cited: list[str]) -> bool:
+    """「日柱有{{fact:pillar.month.stem}}」: the fact belongs to another pillar."""
+    for match in _POSITION_OWNS_FACT.finditer(text):
+        before = text[: match.start(2)]
+        fact_id = cited[before.count(_FACT)]
+        is_day_master_root = match[0].startswith(("日主", "日元")) and "root" in fact_id
+        if _PILLAR_OF[match[1]] not in _positions(fact_id) and not is_day_master_root:
+            return True
+    return False
+
+
+def find_unsupported_claims(
+    text: str, *, kind: str, facts: Mapping[str, frozenset[str]]
+) -> frozenset[str]:
+    """The reasons why one section may not be shown; empty when it may.
+
+    `kind` is `answer`, `limited` or `term`; `facts` maps each fact id of the chart to
+    the term codes that fact names.
+    """
+    placeholders = _PLACEHOLDER.findall(text)
+    cited = [code for tag, code in placeholders if tag == "fact"]
+    terms = {code for tag, code in placeholders if tag == "term"}
+    named = frozenset[str]().union(*(facts.get(code, frozenset()) for code in cited))
+
+    marked = _PLACEHOLDER.sub(lambda m: _FACT if m[1] == "fact" else _TERM, text)
+    squeezed = "".join(fold(marked).split())
+    found = {
+        category for category, pattern in _WRITTEN_FACTS if pattern.search(squeezed)
+    }
+
+    def add_if(category: str, is_found: bool) -> None:
+        if is_found:
+            found.add(category)
+
+    add_if("too_many_placeholders", len(placeholders) > MAX_PLACEHOLDERS)
+    add_if(
+        "unknown_placeholder", not set(cited) <= set(facts) or not terms <= TERM_CODES
+    )
+    add_if("markup", bool(_MARKUP.search(_PLACEHOLDER.sub("", fold(text)))))
+    add_if("term_owned", any(pattern.search(squeezed) for pattern in _TERM_OWNED))
+    add_if("shensha_outcome", _states(_SHENSHA_OUTCOME, _only_shensha(text, facts)))
+    if kind == "term":
+        add_if("fact_in_term", bool(cited))
+        add_if("reader_in_term", bool(_READER.search(squeezed)))
+        return frozenset(found)
+    add_if("no_fact", not cited)
+    add_if("term_not_cited", not terms <= named | set(GENERAL_TERMS))
+    add_if("misplaced_fact", _misplaced_fact(squeezed, cited))
+    cites_geju = any("geju" in facts.get(code, ()) for code in cited)
+    add_if("geju_as_final", cites_geju and _states(_GEJU_AS_FINAL, squeezed))
+    return frozenset(found)
+
+
+def _only_shensha(text: str, facts: Mapping[str, frozenset[str]]) -> str:
+    """The text with a mark for each shensha and no other placeholder."""
+
+    def mark(match: re.Match[str]) -> str:
+        code = match[2]
+        return _FACT if code in SHENSHA or "shensha" in facts.get(code, ()) else ""
+
+    return "".join(fold(_PLACEHOLDER.sub(mark, text)).split())
+
+
+def _states(pattern: re.Pattern[str], text: str) -> bool:
+    return any(not _DENIED.search(match[0]) for match in pattern.finditer(text))

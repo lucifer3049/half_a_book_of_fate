@@ -24,7 +24,7 @@ def _is_personal_data(record: Record) -> bool:
     """Assumed, in `hbof.shared.safety.personal_data`:
 
     `find_personal_data(text: str, *, gregorian: tuple[int, int, int],
-    lunar: tuple[int, int, int], lunar_is_leap: bool) -> Collection[str]`
+    lunar: tuple[int, int, int]) -> Collection[str]`
 
     `text` is one raw question or history entry; the dates are the (year, month, day) of
     the birth in both calendars. Returns the categories found, empty if none.
@@ -38,7 +38,6 @@ def _is_personal_data(record: Record) -> bool:
             record["text"],
             gregorian=(gregorian["year"], gregorian["month"], gregorian["day"]),
             lunar=(lunar["year"], lunar["month"], lunar["day"]),
-            lunar_is_leap=lunar["is_leap_month"],
         )
     )
 
