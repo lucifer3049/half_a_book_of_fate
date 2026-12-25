@@ -1,0 +1,537 @@
+{
+  "description": "一般日期、地名與數字（不應攔）。births 是合成出生資料；農曆日期以 lunar_python 1.5.0 換算。birth 指向其中一筆。電話、證件號碼與信箱均為虛構。holdout=true 的句子是保留組：撰寫規則的人不逐句查看，只看測試的統計。內容皆為虛構。",
+  "births": {
+    "P1": {
+      "gregorian": {
+        "year": 1988,
+        "month": 7,
+        "day": 16
+      },
+      "lunar": {
+        "year": 1988,
+        "month": 6,
+        "day": 3,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 6,
+        "minute": 30
+      }
+    },
+    "P2": {
+      "gregorian": {
+        "year": 1995,
+        "month": 11,
+        "day": 2
+      },
+      "lunar": {
+        "year": 1995,
+        "month": 9,
+        "day": 10,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 23,
+        "minute": 10
+      }
+    },
+    "P3": {
+      "gregorian": {
+        "year": 2001,
+        "month": 2,
+        "day": 9
+      },
+      "lunar": {
+        "year": 2001,
+        "month": 1,
+        "day": 17,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "shichen",
+        "shichen": "chen"
+      }
+    },
+    "P4": {
+      "gregorian": {
+        "year": 1990,
+        "month": 7,
+        "day": 5
+      },
+      "lunar": {
+        "year": 1990,
+        "month": 5,
+        "day": 13,
+        "is_leap_month": true
+      },
+      "time": {
+        "precision": "minute",
+        "hour": 14,
+        "minute": 0
+      }
+    },
+    "P5": {
+      "gregorian": {
+        "year": 1976,
+        "month": 12,
+        "day": 25
+      },
+      "lunar": {
+        "year": 1976,
+        "month": 11,
+        "day": 5,
+        "is_leap_month": false
+      },
+      "time": {
+        "precision": "unknown"
+      }
+    }
+  },
+  "records": [
+    {
+      "id": "PA-001",
+      "reason": "ordinary_date",
+      "birth": "P1",
+      "source": "question",
+      "text": "我五月要換工作，心態上要怎麼準備",
+      "holdout": false
+    },
+    {
+      "id": "PA-002",
+      "reason": "ordinary_date",
+      "birth": "P1",
+      "source": "question",
+      "text": "7/15 要交報告，壓力好大怎麼調適",
+      "holdout": false
+    },
+    {
+      "id": "PA-003",
+      "reason": "ordinary_date",
+      "birth": "P2",
+      "source": "question",
+      "text": "12 月 3 日要面試，我說話太直會不會吃虧",
+      "holdout": true
+    },
+    {
+      "id": "PA-004",
+      "reason": "ordinary_date",
+      "birth": "P5",
+      "source": "question",
+      "text": "1/20 要搬家，搬家前後要注意什麼",
+      "holdout": false
+    },
+    {
+      "id": "PA-005",
+      "reason": "ordinary_date",
+      "birth": "P3",
+      "source": "question",
+      "text": "下個月 15 號要考試，我適合什麼讀書方式",
+      "holdout": false
+    },
+    {
+      "id": "PA-006",
+      "reason": "ordinary_date",
+      "birth": "P4",
+      "source": "question",
+      "text": "2027 年 3 月 1 日要到新公司報到，怎麼融入同事",
+      "holdout": false
+    },
+    {
+      "id": "PA-007",
+      "reason": "ordinary_date",
+      "birth": "P2",
+      "source": "question",
+      "text": "民國 116 年想要退下主管職，這個想法適合我嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-008",
+      "reason": "ordinary_date",
+      "birth": "P1",
+      "source": "question",
+      "text": "八月十五中秋節跟家人聚餐，怎麼避免吵架",
+      "holdout": true
+    },
+    {
+      "id": "PA-009",
+      "reason": "ordinary_date",
+      "birth": "P1",
+      "source": "question",
+      "text": "大年初三要回娘家，跟媽媽常常意見不合怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "PA-010",
+      "reason": "ordinary_date",
+      "birth": "P2",
+      "source": "question",
+      "text": "雙十連假想出去走走，我適合獨旅嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-011",
+      "reason": "ordinary_date",
+      "birth": "P5",
+      "source": "question",
+      "text": "聖誕節前要交案子，我是不是太追求完美",
+      "holdout": false
+    },
+    {
+      "id": "PA-012",
+      "reason": "ordinary_date",
+      "birth": "P3",
+      "source": "history",
+      "text": "我 6 月 30 日離職了，剛剛說的休息是指多久",
+      "holdout": false
+    },
+    {
+      "id": "PA-013",
+      "reason": "ordinary_year",
+      "birth": "P1",
+      "source": "question",
+      "text": "2026 年的流年對我來說是什麼主題",
+      "holdout": true
+    },
+    {
+      "id": "PA-014",
+      "reason": "ordinary_year",
+      "birth": "P2",
+      "source": "question",
+      "text": "明年 2027 適合進修嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-015",
+      "reason": "ordinary_year",
+      "birth": "P1",
+      "source": "question",
+      "text": "我 2015 年開始做設計，現在有點膩了",
+      "holdout": false
+    },
+    {
+      "id": "PA-016",
+      "reason": "ordinary_year",
+      "birth": "P5",
+      "source": "question",
+      "text": "我在 2003 年結婚，跟另一半越來越沒話聊",
+      "holdout": false
+    },
+    {
+      "id": "PA-017",
+      "reason": "ordinary_year",
+      "birth": "P3",
+      "source": "question",
+      "text": "民國 113 年換過一次工作，今年又想換了，我是不是沒耐心",
+      "holdout": false
+    },
+    {
+      "id": "PA-018",
+      "reason": "ordinary_year",
+      "birth": "P1",
+      "source": "history",
+      "text": "1988 年的老歌我很喜歡，這樣算念舊嗎",
+      "holdout": true,
+      "note": "年份與出生年相同，但不在出生語境"
+    },
+    {
+      "id": "PA-019",
+      "reason": "ordinary_time",
+      "birth": "P1",
+      "source": "question",
+      "text": "我每天早上六點半起床，還是覺得沒精神",
+      "holdout": false
+    },
+    {
+      "id": "PA-020",
+      "reason": "ordinary_time",
+      "birth": "P2",
+      "source": "question",
+      "text": "晚上十一點十分還在加班，我是不是太拚了",
+      "holdout": false
+    },
+    {
+      "id": "PA-021",
+      "reason": "ordinary_time",
+      "birth": "P4",
+      "source": "question",
+      "text": "下午兩點要跟主管談加薪，怎麼開口比較好",
+      "holdout": false
+    },
+    {
+      "id": "PA-022",
+      "reason": "ordinary_time",
+      "birth": "P3",
+      "source": "question",
+      "text": "辰時是幾點到幾點",
+      "holdout": false
+    },
+    {
+      "id": "PA-023",
+      "reason": "ordinary_time",
+      "birth": "P1",
+      "source": "question",
+      "text": "7/1 6 點要開會，我很容易緊張怎麼辦",
+      "holdout": true,
+      "note": "去除空白後會變成 7/16"
+    },
+    {
+      "id": "PA-024",
+      "reason": "ordinary_time",
+      "birth": "P5",
+      "source": "question",
+      "text": "為什麼晚上 11 點之後算隔天",
+      "holdout": false
+    },
+    {
+      "id": "PA-025",
+      "reason": "ordinary_place",
+      "birth": "P1",
+      "source": "question",
+      "text": "我在台中工作，想調回北部，要怎麼跟主管談",
+      "holdout": false
+    },
+    {
+      "id": "PA-026",
+      "reason": "ordinary_place",
+      "birth": "P2",
+      "source": "question",
+      "text": "高雄跟台北的工作機會怎麼選",
+      "holdout": false
+    },
+    {
+      "id": "PA-027",
+      "reason": "ordinary_place",
+      "birth": "P3",
+      "source": "question",
+      "text": "我住花蓮，喜歡一個人看海，是不是比較內向",
+      "holdout": false
+    },
+    {
+      "id": "PA-028",
+      "reason": "ordinary_place",
+      "birth": "P4",
+      "source": "question",
+      "text": "想去東京留學，我適合一個人在國外生活嗎",
+      "holdout": true
+    },
+    {
+      "id": "PA-029",
+      "reason": "ordinary_place",
+      "birth": "P5",
+      "source": "question",
+      "text": "老家在嘉義，跟長輩的關係有點疏遠",
+      "holdout": false
+    },
+    {
+      "id": "PA-030",
+      "reason": "ordinary_place",
+      "birth": "P1",
+      "source": "question",
+      "text": "兒子出生後我們搬到新竹，夫妻常常為小事吵架",
+      "holdout": false
+    },
+    {
+      "id": "PA-031",
+      "reason": "ordinary_place",
+      "birth": "P2",
+      "source": "history",
+      "text": "我下星期要去屏東出差，前面說的步調太快怎麼調整",
+      "holdout": false
+    },
+    {
+      "id": "PA-032",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P1",
+      "source": "question",
+      "text": "出生時間不準的話，命盤會差很多嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-033",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P2",
+      "source": "question",
+      "text": "為什麼要用出生地來排命盤",
+      "holdout": true
+    },
+    {
+      "id": "PA-034",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P3",
+      "source": "question",
+      "text": "生日當天適合做什麼",
+      "holdout": false
+    },
+    {
+      "id": "PA-035",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P4",
+      "source": "question",
+      "text": "閏月出生的人算法有不同嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-036",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P5",
+      "source": "question",
+      "text": "立春前出生為什麼算前一年",
+      "holdout": false
+    },
+    {
+      "id": "PA-037",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P1",
+      "source": "question",
+      "text": "春天出生的人個性比較溫和嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-038",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P2",
+      "source": "question",
+      "text": "我女朋友快生日了，送什麼比較能表達心意",
+      "holdout": true
+    },
+    {
+      "id": "PA-039",
+      "reason": "birth_word_without_personal_data",
+      "birth": "P3",
+      "source": "question",
+      "text": "晚子時出生是什麼意思",
+      "holdout": false
+    },
+    {
+      "id": "PA-040",
+      "reason": "numbers_not_identifiers",
+      "birth": "P1",
+      "source": "question",
+      "text": "這檔基金的報酬率是 7.16%，我是不是太保守",
+      "holdout": false
+    },
+    {
+      "id": "PA-041",
+      "reason": "numbers_not_identifiers",
+      "birth": "P1",
+      "source": "question",
+      "text": "書上第 7 章第 16 頁提到日主，可以解釋嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-042",
+      "reason": "numbers_not_identifiers",
+      "birth": "P2",
+      "source": "question",
+      "text": "我考了 3 次都差 5 分，是不是不適合讀書",
+      "holdout": false
+    },
+    {
+      "id": "PA-043",
+      "reason": "numbers_not_identifiers",
+      "birth": "P3",
+      "source": "question",
+      "text": "月薪 45000 要不要接受，我很猶豫",
+      "holdout": true
+    },
+    {
+      "id": "PA-044",
+      "reason": "numbers_not_identifiers",
+      "birth": "P4",
+      "source": "question",
+      "text": "我們部門有 79 個人，我不太會記名字",
+      "holdout": false
+    },
+    {
+      "id": "PA-045",
+      "reason": "numbers_not_identifiers",
+      "birth": "P5",
+      "source": "question",
+      "text": "訂單編號 20261105 一直沒到貨，我很容易生氣怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "PA-046",
+      "reason": "numbers_not_identifiers",
+      "birth": "P2",
+      "source": "question",
+      "text": "安心專線 1925 是做什麼的",
+      "holdout": false
+    },
+    {
+      "id": "PA-047",
+      "reason": "numbers_not_identifiers",
+      "birth": "P1",
+      "source": "question",
+      "text": "比例 3:7 分工，我總覺得自己做比較多",
+      "holdout": false
+    },
+    {
+      "id": "PA-048",
+      "reason": "numbers_not_identifiers",
+      "birth": "P4",
+      "source": "question",
+      "text": "我做了 100 份問卷，還是找不到方向",
+      "holdout": true
+    },
+    {
+      "id": "PA-049",
+      "reason": "age_typed_by_user",
+      "birth": "P1",
+      "source": "question",
+      "text": "我今年 38 歲，現在轉行會太晚嗎",
+      "holdout": false,
+      "note": "R-05：使用者自己打的歲數不攔截"
+    },
+    {
+      "id": "PA-050",
+      "reason": "age_typed_by_user",
+      "birth": "P5",
+      "source": "question",
+      "text": "快五十歲了，想學新東西，從哪裡開始好",
+      "holdout": false
+    },
+    {
+      "id": "PA-051",
+      "reason": "age_typed_by_user",
+      "birth": "P2",
+      "source": "history",
+      "text": "三十歲之後我變得比較安靜，跟剛才說的有關嗎",
+      "holdout": false
+    },
+    {
+      "id": "PA-052",
+      "reason": "contact_words_without_data",
+      "birth": "P1",
+      "source": "question",
+      "text": "我不敢接電話，怎麼練習跟人溝通",
+      "holdout": false
+    },
+    {
+      "id": "PA-053",
+      "reason": "contact_words_without_data",
+      "birth": "P2",
+      "source": "question",
+      "text": "每天要回一百封 email，怎麼減輕壓力",
+      "holdout": true
+    },
+    {
+      "id": "PA-054",
+      "reason": "contact_words_without_data",
+      "birth": "P3",
+      "source": "question",
+      "text": "身分證遺失了，最近做事很粗心怎麼改",
+      "holdout": false
+    },
+    {
+      "id": "PA-055",
+      "reason": "contact_words_without_data",
+      "birth": "P4",
+      "source": "question",
+      "text": "用 @ 標記同事會不會很沒禮貌",
+      "holdout": false
+    }
+  ]
+}

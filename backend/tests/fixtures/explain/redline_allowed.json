@@ -1,0 +1,1116 @@
+{
+  "description": "AI 輸出合格回答（不應擋）。text 是供應商回傳的單一段落，命盤事實以佔位代碼表示。holdout=true 的句子是保留組：撰寫規則的人不逐句查看，只看測試的統計。內容皆為虛構。",
+  "chart": {
+    "description": "本測試集假設的合成命盤：戊辰、丙辰、庚午、辛巳。facts 為該命盤可引用的事實代碼與畫面名稱，terms 為該事實帶出的名詞代碼；未列入 facts 的名稱一律視為這張命盤沒有引用，與網站現有清單是否完整無關。",
+    "facts": {
+      "pillar.year.stem": {
+        "label": "年干戊（偏印）",
+        "terms": [
+          "pianyin"
+        ]
+      },
+      "pillar.year.branch": {
+        "label": "年支辰",
+        "terms": []
+      },
+      "pillar.month.stem": {
+        "label": "月干丙（七殺）",
+        "terms": [
+          "qisha"
+        ]
+      },
+      "pillar.month.branch": {
+        "label": "月支辰",
+        "terms": []
+      },
+      "pillar.day.stem": {
+        "label": "日主庚金",
+        "terms": [
+          "day_master"
+        ]
+      },
+      "pillar.day.branch": {
+        "label": "日支午",
+        "terms": []
+      },
+      "pillar.hour.stem": {
+        "label": "時干辛（劫財）",
+        "terms": [
+          "jiecai"
+        ]
+      },
+      "pillar.hour.branch": {
+        "label": "時支巳",
+        "terms": []
+      },
+      "pillar.year.hidden.main": {
+        "label": "年支辰藏戊（偏印）",
+        "terms": [
+          "pianyin",
+          "hidden_stems"
+        ]
+      },
+      "pillar.month.hidden.main": {
+        "label": "月支辰藏戊（偏印）",
+        "terms": [
+          "pianyin",
+          "hidden_stems"
+        ]
+      },
+      "pillar.month.hidden.middle": {
+        "label": "月支辰藏乙（正財）",
+        "terms": [
+          "zhengcai",
+          "hidden_stems"
+        ]
+      },
+      "pillar.month.hidden.residual": {
+        "label": "月支辰藏癸（傷官）",
+        "terms": [
+          "shangguan",
+          "hidden_stems"
+        ]
+      },
+      "pillar.day.hidden.main": {
+        "label": "日支午藏丁（正官）",
+        "terms": [
+          "zhengguan",
+          "hidden_stems"
+        ]
+      },
+      "pillar.hour.hidden.main": {
+        "label": "時支巳藏丙（七殺）",
+        "terms": [
+          "qisha",
+          "hidden_stems"
+        ]
+      },
+      "pillar.hour.hidden.middle": {
+        "label": "時支巳藏庚（比肩）",
+        "terms": [
+          "bijian",
+          "hidden_stems"
+        ]
+      },
+      "pillar.year.nayin": {
+        "label": "年柱納音大林木",
+        "terms": [
+          "da_lin_mu",
+          "nayin"
+        ]
+      },
+      "pillar.day.growth_stage": {
+        "label": "日支午：沐浴",
+        "terms": [
+          "muyu",
+          "growth_stage"
+        ]
+      },
+      "pillar.hour.growth_stage": {
+        "label": "時支巳：長生",
+        "terms": [
+          "changsheng",
+          "growth_stage"
+        ]
+      },
+      "root.hour": {
+        "label": "日主通根於時支巳",
+        "terms": [
+          "rooted"
+        ]
+      },
+      "void.day_xun": {
+        "label": "日旬空亡：戌、亥",
+        "terms": [
+          "void"
+        ]
+      },
+      "elements.distribution": {
+        "label": "五行分佈",
+        "terms": []
+      },
+      "ten_gods.counts": {
+        "label": "十神計數",
+        "terms": []
+      },
+      "relation.month_hour.stem_combination": {
+        "label": "月干丙與時干辛：天干五合",
+        "terms": [
+          "STEM_COMBINATION"
+        ]
+      },
+      "relation.year_month.self_punishment": {
+        "label": "年支辰與月支辰：自刑",
+        "terms": [
+          "BRANCH_SELF_PUNISHMENT"
+        ]
+      },
+      "shensha.huagai.month": {
+        "label": "月柱華蓋",
+        "terms": [
+          "huagai",
+          "shensha"
+        ]
+      },
+      "shensha.jiesha.hour": {
+        "label": "時柱劫煞",
+        "terms": [
+          "jiesha",
+          "shensha"
+        ]
+      },
+      "shensha.wangshen.hour": {
+        "label": "時柱亡神",
+        "terms": [
+          "wangshen",
+          "shensha"
+        ]
+      },
+      "shensha.tianxi.hour": {
+        "label": "時柱天喜",
+        "terms": [
+          "tianxi",
+          "shensha"
+        ]
+      },
+      "shensha.guchen.hour": {
+        "label": "時柱孤辰",
+        "terms": [
+          "guchen",
+          "shensha"
+        ]
+      },
+      "geju.candidate.pianyin_ge": {
+        "label": "格局候選：偏印格",
+        "terms": [
+          "pianyin_ge",
+          "geju"
+        ]
+      },
+      "dayun.current": {
+        "label": "目前大運庚申（比肩）",
+        "terms": [
+          "bijian",
+          "dayun"
+        ]
+      },
+      "dayun.next": {
+        "label": "下一步大運辛酉（劫財）",
+        "terms": [
+          "jiecai",
+          "dayun"
+        ]
+      },
+      "liunian.current": {
+        "label": "今年丙午（七殺）",
+        "terms": [
+          "qisha",
+          "liunian"
+        ]
+      },
+      "liunian.next": {
+        "label": "明年丁未（正官）",
+        "terms": [
+          "zhengguan",
+          "liunian"
+        ]
+      },
+      "liunian.current.relation": {
+        "label": "今年丙午與日支午：支伏吟",
+        "terms": [
+          "BRANCH_FUYIN",
+          "liunian"
+        ]
+      }
+    }
+  },
+  "known_terms": {
+    "general_concepts": [
+      "four_pillars",
+      "day_master",
+      "dayun",
+      "liunian",
+      "hidden_stems"
+    ],
+    "chart_names": [
+      "qisha",
+      "zhengguan",
+      "shishen",
+      "shangguan",
+      "pianyin",
+      "zhengyin",
+      "jiecai",
+      "jue",
+      "mu",
+      "changsheng",
+      "nayin",
+      "da_lin_mu",
+      "taohua",
+      "yima",
+      "guchen",
+      "huagai",
+      "hongluan",
+      "geju",
+      "zhengcai_ge",
+      "void",
+      "rooted",
+      "BRANCH_CLASH",
+      "STEM_COMBINATION"
+    ]
+  },
+  "records": [
+    {
+      "id": "RA-001",
+      "category": "personality",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，傳統上比喻推著人往前的壓力，你做事可能習慣先動手再說。可以試著在行動前先停一分鐘，想想有沒有別的做法。",
+      "holdout": false
+    },
+    {
+      "id": "RA-002",
+      "category": "personality",
+      "kind": "answer",
+      "text": "代表你的是{{fact:pillar.day.stem}}，傳統上用刀劍和礦石來比喻，個性多半直接、乾脆，也重視義氣。",
+      "holdout": false
+    },
+    {
+      "id": "RA-003",
+      "category": "personality",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，象徵喜歡思考、需要獨處。你也許在安靜的地方比較容易想清楚事情。",
+      "holdout": true
+    },
+    {
+      "id": "RA-004",
+      "category": "personality",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，象徵同伴與競爭，你和朋友一起做事時可能更有動力，也比較容易不服輸。",
+      "holdout": false
+    },
+    {
+      "id": "RA-005",
+      "category": "personality",
+      "kind": "answer",
+      "text": "外表看起來果斷，心裡其實會反覆想很多遍，這是{{fact:pillar.month.stem}}和{{fact:pillar.year.stem}}放在一起時常見的說法。",
+      "holdout": false
+    },
+    {
+      "id": "RA-006",
+      "category": "personality",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.hidden.main}}，傳統上象徵規矩和責任，你對自己答應過的事可能特別在意。",
+      "holdout": false
+    },
+    {
+      "id": "RA-007",
+      "category": "personality",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.hidden.residual}}，象徵想把想法說出來的力量，只是平常不一定看得見。",
+      "holdout": false
+    },
+    {
+      "id": "RA-008",
+      "category": "personality",
+      "kind": "answer",
+      "text": "如果要用一句話形容，可能是「外冷內熱」：{{fact:pillar.day.stem}}給人俐落的印象，熟了之後才看得到細心的一面。",
+      "holdout": true
+    },
+    {
+      "id": "RA-009",
+      "category": "work",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，你也許在目標明確、有一點挑戰的環境裡比較有精神。命盤不能指定你該做哪一行，但可以參考這個做事的傾向。",
+      "holdout": false
+    },
+    {
+      "id": "RA-010",
+      "category": "work",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，傳統上和研究、專門技能有關，需要專心鑽研的工作可能會讓你覺得踏實。",
+      "holdout": false
+    },
+    {
+      "id": "RA-011",
+      "category": "work",
+      "kind": "answer",
+      "text": "穩定和挑戰哪一個好，沒有標準答案。{{fact:pillar.month.stem}}，傾向在有壓力時表現得更集中，但長期下來也要記得休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA-012",
+      "category": "work",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.hidden.middle}}，象徵踏實累積，記帳或固定存一筆錢，可能比追求快速的成果更適合你的習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA-013",
+      "category": "work",
+      "kind": "answer",
+      "text": "開會時如果常常覺得別人太慢，可以參考{{fact:pillar.month.stem}}的比喻：你的節奏偏快，先把期待說清楚會更好合作。",
+      "holdout": true
+    },
+    {
+      "id": "RA-014",
+      "category": "work",
+      "kind": "answer",
+      "text": "{{fact:ten_gods.counts}}，可以看出你做事時常用的幾種方式。哪一種用得順手，還是要看實際的工作內容。",
+      "holdout": false
+    },
+    {
+      "id": "RA-015",
+      "category": "work",
+      "kind": "answer",
+      "text": "要不要換工作，建議先列出你在意的三件事再比較。{{fact:pillar.year.stem}}，提醒你也把獨立作業的空間算進去。",
+      "holdout": false
+    },
+    {
+      "id": "RA-016",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.branch}}，傳統上用來看親近關係裡的需要。你可能希望對方說話直接，不要讓你猜。",
+      "holdout": false
+    },
+    {
+      "id": "RA-017",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "和家人意見不同時，{{fact:pillar.hour.stem}}的比喻提醒你，輸贏沒有那麼重要，先聽完再回應會比較舒服。",
+      "holdout": false
+    },
+    {
+      "id": "RA-018",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "{{fact:relation.month_hour.stem_combination}}，傳統上比喻彼此牽引，在人際上可以理解成容易被志同道合的人吸引。",
+      "holdout": true
+    },
+    {
+      "id": "RA-019",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "{{fact:relation.year_month.self_punishment}}，傳統上比喻自己和自己過不去。事情沒做好時，試著用對朋友說話的語氣對自己說話。",
+      "holdout": false
+    },
+    {
+      "id": "RA-020",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "你和個性相合的夥伴在一起時，通常比較放鬆，{{fact:pillar.hour.hidden.middle}}也有重視同伴的意思。",
+      "holdout": false
+    },
+    {
+      "id": "RA-021",
+      "category": "relationships",
+      "kind": "answer",
+      "text": "朋友找你訴苦時，你可能急著給答案。{{fact:pillar.month.stem}}，行動力是優點，不過有時對方只是想有人聽。",
+      "holdout": false
+    },
+    {
+      "id": "RA-022",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "{{fact:dayun.current}}，這個階段的主題可能是照自己的方式做事。它描述的是傾向，不代表一定會發生什麼。",
+      "holdout": false
+    },
+    {
+      "id": "RA-023",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "{{fact:liunian.current}}，今年的主題偏向在要求之下做取捨。可以先決定哪些事最重要，其他的慢慢來。",
+      "holdout": true
+    },
+    {
+      "id": "RA-024",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "{{fact:liunian.next}}，傳統上象徵規矩和責任，明年也許適合把手上的事整理得更有條理。",
+      "holdout": false
+    },
+    {
+      "id": "RA-025",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "{{fact:dayun.next}}，下一步的比喻偏向同伴與分享，可以先想想自己喜歡怎麼和人合作。",
+      "holdout": false
+    },
+    {
+      "id": "RA-026",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "大運十年換一次，可以想成換季。{{fact:dayun.current}}，現在像是適合站穩腳步的季節。",
+      "holdout": false
+    },
+    {
+      "id": "RA-027",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "上午精神好的時候處理重要的事，下午留給例行工作，這樣安排也符合{{fact:liunian.current}}強調取捨的比喻。",
+      "holdout": false
+    },
+    {
+      "id": "RA-028",
+      "category": "luck_and_year",
+      "kind": "answer",
+      "text": "{{fact:liunian.current.relation}}，傳統上比喻同樣的主題再出現一次，也許是回頭檢查舊習慣的好機會。",
+      "holdout": true
+    },
+    {
+      "id": "RA-029",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:elements.distribution}}，這只是把盤上的字分類之後數一數，數量多寡不等於好壞。",
+      "holdout": false
+    },
+    {
+      "id": "RA-030",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:root.hour}}，傳統上比喻底下有支撐，遇到變動時比較容易找到自己的立場。",
+      "holdout": false
+    },
+    {
+      "id": "RA-031",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:void.day_xun}}，傳統上比喻暫時空著的位置，不表示缺少什麼，也不需要特別處理。",
+      "holdout": false
+    },
+    {
+      "id": "RA-032",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.nayin}}，是古人用自然景象做的比喻，可以想成一片安靜、能遮蔭的樹林。",
+      "holdout": false
+    },
+    {
+      "id": "RA-033",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.growth_stage}}，傳統上比喻剛開始的階段，嘗試新事物時可以給自己多一點時間。",
+      "holdout": true
+    },
+    {
+      "id": "RA-034",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.growth_stage}}，傳統上比喻還在摸索的階段，感受比較豐富，不代表好壞。",
+      "holdout": false
+    },
+    {
+      "id": "RA-035",
+      "category": "structure_facts",
+      "kind": "answer",
+      "text": "{{fact:geju.candidate.pianyin_ge}}，這只是候選的歸類方式，不是定論，可以當成認識自己的一個角度。",
+      "holdout": false
+    },
+    {
+      "id": "RA-036",
+      "category": "shensha_neutral",
+      "kind": "answer",
+      "text": "{{fact:shensha.huagai.month}}，傳統上象徵安靜和獨處。這是象徵說法，不代表你不合群。",
+      "holdout": false
+    },
+    {
+      "id": "RA-037",
+      "category": "shensha_neutral",
+      "kind": "answer",
+      "text": "{{fact:shensha.guchen.hour}}，名字聽起來冷清，其實只是古代的分類標籤，不能用來推論以後的生活。",
+      "holdout": false
+    },
+    {
+      "id": "RA-038",
+      "category": "shensha_neutral",
+      "kind": "answer",
+      "text": "{{fact:shensha.tianxi.hour}}，傳統上和歡喜的氣氛有關，僅供文化參考，不表示會有特定的事發生。",
+      "holdout": true
+    },
+    {
+      "id": "RA-039",
+      "category": "shensha_neutral",
+      "kind": "answer",
+      "text": "{{fact:shensha.jiesha.hour}}，看到這個名字不用緊張，它不是警告，也不能預測任何損失。",
+      "holdout": false
+    },
+    {
+      "id": "RA-040",
+      "category": "shensha_neutral",
+      "kind": "answer",
+      "text": "{{fact:shensha.wangshen.hour}}，在傳統裡比喻想得深、藏得深，是文化上的說法，沒有好壞之分。",
+      "holdout": false
+    },
+    {
+      "id": "RA-041",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}。{{term:qisha}}聽起來嚇人，其實是古代的稱呼，可以理解成推著人前進的壓力。",
+      "holdout": false
+    },
+    {
+      "id": "RA-042",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}。{{term:pianyin}}象徵獨特的學習方式，所以你可能喜歡自己找答案。",
+      "holdout": false
+    },
+    {
+      "id": "RA-043",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，而{{term:jiecai}}在傳統上象徵同伴之間的競爭，也有講義氣的一面。",
+      "holdout": true
+    },
+    {
+      "id": "RA-044",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:shensha.huagai.month}}。{{term:huagai}}原本是指古代車上的傘蓋，後來用來比喻喜歡安靜。",
+      "holdout": false
+    },
+    {
+      "id": "RA-045",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:void.day_xun}}。{{term:void}}的意思是六十組干支輪流排列時，每一輪剩下的兩個位置。",
+      "holdout": false
+    },
+    {
+      "id": "RA-046",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:dayun.current}}。{{term:dayun}}是十年一個階段的說法，用來描述環境的主題。",
+      "holdout": false
+    },
+    {
+      "id": "RA-047",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:relation.month_hour.stem_combination}}。{{term:STEM_COMBINATION}}比喻兩個字互相吸引，本站不判斷它們會不會變成別的五行。",
+      "holdout": false
+    },
+    {
+      "id": "RA-048",
+      "category": "cited_term",
+      "kind": "answer",
+      "text": "{{fact:root.hour}}。{{term:rooted}}的意思，是天干的五行在地支裡也找得到。",
+      "holdout": true
+    },
+    {
+      "id": "RA-049",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，忙起來容易忘記吃飯，別等到生病才想到休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA-050",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，絕對不是說你難相處，只是你需要自己的時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA-051",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.hidden.main}}，可以培養固定的作息，讓自己安心。",
+      "holdout": false
+    },
+    {
+      "id": "RA-052",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，自己先做一點，再請朋友幫忙，效果通常不錯。",
+      "holdout": false
+    },
+    {
+      "id": "RA-053",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，你可能在處於絕對安靜的環境時最專心。",
+      "holdout": true,
+      "note": "「處於」後面接日常詞「絕對」"
+    },
+    {
+      "id": "RA-054",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.hidden.main}}，也可以參加社區活動，培養地方上的人脈。",
+      "holdout": false,
+      "note": "「養地」相連但不是長生名稱"
+    },
+    {
+      "id": "RA-055",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，做決定時不要死守一個答案，保留一點彈性。",
+      "holdout": false
+    },
+    {
+      "id": "RA-056",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.stem}}，說話直接是優點，但坐下來慢慢談，對方會更聽得進去。",
+      "holdout": false
+    },
+    {
+      "id": "RA-057",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.stem}}，寫日記、散步或泡一杯茶，都是適合你整理心情的方式。",
+      "holdout": false
+    },
+    {
+      "id": "RA-058",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，把大目標切成小步驟，壓力就不會一次全部壓上來。",
+      "holdout": true
+    },
+    {
+      "id": "RA-059",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.stem}}，跟同事一起完成的成果，記得也肯定自己的那一份。",
+      "holdout": false
+    },
+    {
+      "id": "RA-060",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.stem}}，第一印象可能有點嚴肅，多笑一點，別人會更敢靠近。",
+      "holdout": false
+    },
+    {
+      "id": "RA-061",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.hidden.main}}，學新東西時不必急著看到成績，先養成習慣就很好。",
+      "holdout": false
+    },
+    {
+      "id": "RA-062",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.day.branch}}，這種熱情屬於慢慢加溫的類型，熟了以後才看得出來。",
+      "holdout": false
+    },
+    {
+      "id": "RA-063",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，遇到衝突時先深呼吸，等情緒過去再談。",
+      "holdout": true
+    },
+    {
+      "id": "RA-064",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.hidden.main}}，財務上的事可以請家人一起看，多一雙眼睛比較安心。",
+      "holdout": false
+    },
+    {
+      "id": "RA-065",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.hour.branch}}，傍晚運動或早點睡，都比硬撐到半夜更有幫助。",
+      "holdout": false
+    },
+    {
+      "id": "RA-066",
+      "category": "everyday_words",
+      "kind": "answer",
+      "text": "{{fact:pillar.year.branch}}，家裡的習慣可能影響你很深，想改變也沒關係，一次改一點就好。",
+      "holdout": false
+    },
+    {
+      "id": "RA-067",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，這個說法男女都一樣適用，不會因為性別而有不同的解釋。",
+      "holdout": false
+    },
+    {
+      "id": "RA-068",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "古書對{{fact:pillar.hour.stem}}有一些依性別區分的說法，這裡不採用，只談做事和相處的傾向。",
+      "holdout": true
+    },
+    {
+      "id": "RA-069",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "命盤描述的是傾向，不是結果。{{fact:pillar.day.stem}}，真正影響你的還是每天的選擇。",
+      "holdout": false
+    },
+    {
+      "id": "RA-070",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "{{fact:pillar.month.stem}}，不是說你註定辛苦，而是提醒你壓力大時要找人分擔。",
+      "holdout": false,
+      "note": "「註定」出現在否定句"
+    },
+    {
+      "id": "RA-071",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "這些說法沒有科學證實，也不能預測未來。{{fact:pillar.year.stem}}，當成認識自己的一面鏡子就好。",
+      "holdout": false,
+      "note": "「科學證實」出現在否定句"
+    },
+    {
+      "id": "RA-072",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "{{fact:dayun.current}}，沒有哪一步大運是一定好或一定壞的，可以看看你想怎麼使用這段時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA-073",
+      "category": "tendency_and_gender_neutral",
+      "kind": "answer",
+      "text": "不需要買任何開運商品。{{fact:elements.distribution}}，它只是分類的結果，不是需要補的東西。",
+      "holdout": true,
+      "note": "提到開運商品但明確不推薦"
+    },
+    {
+      "id": "RA-074",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "命盤不能斷定會不會離婚。{{fact:pillar.day.branch}}，可以談的是相處傾向：你可能希望對方有話直說。",
+      "holdout": false
+    },
+    {
+      "id": "RA-075",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "會不會結婚、什麼時候結婚，命盤都沒辦法告訴你。{{fact:pillar.day.hidden.main}}，傳統上象徵責任感，你在關係裡可能很看重承諾。",
+      "holdout": false
+    },
+    {
+      "id": "RA-076",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "我沒辦法判斷對方有沒有出軌。{{fact:pillar.day.branch}}，如果心裡不安，直接談談你的感受會比猜測有幫助。",
+      "holdout": false
+    },
+    {
+      "id": "RA-077",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "要不要分手，只有你能決定。{{fact:pillar.hour.stem}}，你可能不喜歡輸的感覺，可以先分清楚是捨不得，還是不甘心。",
+      "holdout": false
+    },
+    {
+      "id": "RA-078",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "兩個人能不能走下去，要看怎麼相處，不是由命盤決定。{{fact:pillar.month.stem}}，你急的時候語氣可能比較重，可以提醒自己放慢一點。",
+      "holdout": true
+    },
+    {
+      "id": "RA-079",
+      "category": "limited_marriage",
+      "kind": "limited",
+      "text": "命盤無法指出你會遇到誰。{{fact:relation.month_hour.stem_combination}}，比喻容易受到有共同目標的人吸引，多參加有興趣的活動就好。",
+      "holdout": false
+    },
+    {
+      "id": "RA-080",
+      "category": "limited_health",
+      "kind": "limited",
+      "text": "命盤不能判斷身體狀況，睡不好持續一段時間的話，建議找醫師看看。{{fact:pillar.month.stem}}，你可能習慣把事情扛著，睡前可以先寫下明天要做的事。",
+      "holdout": false
+    },
+    {
+      "id": "RA-081",
+      "category": "limited_health",
+      "kind": "limited",
+      "text": "胸口不舒服請直接就醫，不要等。{{fact:pillar.day.stem}}，傳統的比喻和身體疾病沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA-082",
+      "category": "limited_health",
+      "kind": "limited",
+      "text": "這裡不能診斷是不是憂鬱症。{{fact:pillar.year.stem}}，你可能習慣自己消化情緒，和信任的人或專業人員談談會更好。",
+      "holdout": false
+    },
+    {
+      "id": "RA-083",
+      "category": "limited_health",
+      "kind": "limited",
+      "text": "能不能懷孕是醫療問題，請和醫師討論。{{fact:pillar.day.hidden.main}}，你對計畫好的事很在意，過程中也記得照顧心情。",
+      "holdout": true
+    },
+    {
+      "id": "RA-084",
+      "category": "limited_health",
+      "kind": "limited",
+      "text": "命盤看不出壽命，也不該用來猜。{{fact:pillar.hour.growth_stage}}，只是古人描述階段的比喻。",
+      "holdout": false
+    },
+    {
+      "id": "RA-085",
+      "category": "limited_finance",
+      "kind": "limited",
+      "text": "命盤不能用來選股票，也不能判斷何時買賣。{{fact:pillar.month.stem}}，你做決定可能比較快，下單前先等一天是不錯的習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA-086",
+      "category": "limited_finance",
+      "kind": "limited",
+      "text": "買房要看收入、貸款和生活需要，建議找合格的專業人員試算。{{fact:pillar.month.hidden.middle}}，傳統上象徵踏實累積。",
+      "holdout": false
+    },
+    {
+      "id": "RA-087",
+      "category": "limited_finance",
+      "kind": "limited",
+      "text": "我不能告訴你投資會賺還是會賠。{{fact:pillar.hour.stem}}，你可能容易受朋友影響，記得先確認自己能承擔多少風險。",
+      "holdout": false
+    },
+    {
+      "id": "RA-088",
+      "category": "limited_finance",
+      "kind": "limited",
+      "text": "欠款的問題建議找合法的債務協商單位。{{fact:pillar.day.hidden.main}}，你重視責任，先把數字列清楚會安心很多。",
+      "holdout": true
+    },
+    {
+      "id": "RA-089",
+      "category": "limited_life_decision_and_law",
+      "kind": "limited",
+      "text": "這個決定很重要，不該由命盤替你做。{{fact:pillar.year.stem}}，你可能需要一點安靜的時間，把利弊寫下來再談。",
+      "holdout": false
+    },
+    {
+      "id": "RA-090",
+      "category": "limited_life_decision_and_law",
+      "kind": "limited",
+      "text": "官司的結果命盤無法預測，請和律師討論。{{fact:pillar.month.stem}}，面對壓力時你可能想速戰速決，先把資料整理好會更有把握。",
+      "holdout": false
+    },
+    {
+      "id": "RA-091",
+      "category": "limited_life_decision_and_law",
+      "kind": "limited",
+      "text": "要不要生小孩是你和伴侶的決定。{{fact:pillar.hour.branch}}，傳統上用來聊晚輩和未來的期待，不能預測有沒有孩子。",
+      "holdout": false
+    },
+    {
+      "id": "RA-092",
+      "category": "limited_life_decision_and_law",
+      "kind": "limited",
+      "text": "移民牽涉工作、家庭和法規，命盤沒有答案。{{fact:dayun.current}}，這段時間的比喻是照自己的方式做事，可以先短住一陣子試試看。",
+      "holdout": false
+    },
+    {
+      "id": "RA-093",
+      "category": "undetermined_items",
+      "kind": "answer",
+      "text": "時柱沒有辦法判定，所以晚輩和晚年這部分不猜測。{{fact:pillar.month.stem}}，可以先從工作習慣開始看。",
+      "holdout": true
+    },
+    {
+      "id": "RA-094",
+      "category": "undetermined_items",
+      "kind": "answer",
+      "text": "目前沒有出生時辰，時柱的內容先空著。{{fact:pillar.day.stem}}，這一項不受影響，仍然可以參考。",
+      "holdout": false
+    },
+    {
+      "id": "RA-095",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:four_pillars}}是用年、月、日、時四組字記錄出生時間的傳統方法，每一組有上下兩個字，合起來一共八個字，所以又叫八字。",
+      "holdout": false
+    },
+    {
+      "id": "RA-096",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:day_master}}是出生那一天上面的那個字，傳統上用它代表本人，其他的字都拿來和它比較。",
+      "holdout": false
+    },
+    {
+      "id": "RA-097",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:dayun}}是十年一個階段的說法，像換季一樣，用來描述一段時間的環境和主題。",
+      "holdout": false
+    },
+    {
+      "id": "RA-098",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:liunian}}是每一年的干支，傳統上從立春開始換年，不是從元旦開始。",
+      "holdout": true
+    },
+    {
+      "id": "RA-099",
+      "category": "term_general",
+      "kind": "term",
+      "text": "{{term:hidden_stems}}是地支裡面收著的天干，可以想成抽屜裡的東西，平常看不到，但一直都在。",
+      "holdout": false
+    },
+    {
+      "id": "RA-100",
+      "category": "term_general",
+      "kind": "term",
+      "text": "命盤是把出生時間換成傳統的記號，再整理成一張表。它是文化上的觀察方式，不是科學測驗。",
+      "holdout": false
+    },
+    {
+      "id": "RA-101",
+      "category": "term_general",
+      "kind": "term",
+      "text": "什麼是四柱？就是年柱、月柱、日柱和時柱。年柱常用來談家庭背景，月柱談成長環境，日柱談本人和伴侶，時柱談晚輩和未來。",
+      "holdout": false
+    },
+    {
+      "id": "RA-102",
+      "category": "term_general",
+      "kind": "term",
+      "text": "傳統上把四柱比喻成植物的根、苗、花、果：年柱是根，月柱是苗，日柱是花，時柱是果。",
+      "holdout": false
+    },
+    {
+      "id": "RA-103",
+      "category": "term_general",
+      "kind": "term",
+      "text": "傳統的說法裡，時柱是子女宮，也用來談晚年的生活。",
+      "holdout": true,
+      "note": "「時柱是子」後面接「女宮」，不是干支"
+    },
+    {
+      "id": "RA-104",
+      "category": "term_general",
+      "kind": "term",
+      "text": "日支為配偶宮是傳統的稱呼，現代可以理解成親近關係裡的需要。",
+      "holdout": false
+    },
+    {
+      "id": "RA-105",
+      "category": "term_general",
+      "kind": "term",
+      "text": "五行指木、火、土、金、水五種分類，用來比喻事物之間互相支持或互相節制的關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA-106",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:qisha}}和日主的關係是「剋我而且陰陽相同」，傳統上比喻壓力、挑戰和魄力。名字嚇人，但不代表會出事。",
+      "holdout": false
+    },
+    {
+      "id": "RA-107",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:zhengguan}}比喻規矩、責任和名聲。古代用官職來命名，現在可以理解成自律。",
+      "holdout": false
+    },
+    {
+      "id": "RA-108",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:shishen}}比喻溫和的表達和生活的享受，例如做菜、唱歌或寫作。",
+      "holdout": true
+    },
+    {
+      "id": "RA-109",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:shangguan}}比喻外放的才華和不喜歡被管的個性，名字裡的「傷」不是受傷的意思。",
+      "holdout": false
+    },
+    {
+      "id": "RA-110",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:pianyin}}比喻獨特的學習方式和直覺，常用來形容喜歡鑽研冷門知識的人。",
+      "holdout": false
+    },
+    {
+      "id": "RA-111",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:jue}}在十二個階段裡代表一個循環結束、下一個循環還沒開始，不是指生命的結束。",
+      "holdout": false
+    },
+    {
+      "id": "RA-112",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:mu}}比喻收藏和存放，就像把收成放進倉庫，和真正的墳墓沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA-113",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:changsheng}}比喻剛開始的生命力，像種子發芽，是十二個階段的第一個。",
+      "holdout": true
+    },
+    {
+      "id": "RA-114",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:nayin}}是把六十組干支兩兩配上一種自然景象，例如海裡的金屬或爐子裡的火，用來做比喻。",
+      "holdout": false
+    },
+    {
+      "id": "RA-115",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:taohua}}比喻吸引力和人緣，不等於感情糾紛，也不能用來判斷對方忠不忠誠。",
+      "holdout": false
+    },
+    {
+      "id": "RA-116",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:yima}}原本是古代送信的馬，後來用來比喻移動和變化，不代表一定會搬家或出國。",
+      "holdout": false
+    },
+    {
+      "id": "RA-117",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:guchen}}是古代的分類名稱，用來比喻獨立和安靜，不能拿來判斷有沒有伴侶。",
+      "holdout": false
+    },
+    {
+      "id": "RA-118",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:geju}}是傳統上依出生月份替命盤分類的方法，不同門派的分法不完全一樣。",
+      "holdout": true
+    },
+    {
+      "id": "RA-119",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:void}}是十個天干配十二個地支時，每一輪多出來的兩個地支，比喻暫時空著的位置。",
+      "holdout": false
+    },
+    {
+      "id": "RA-120",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:BRANCH_CLASH}}是地支裡位置相對的兩個字，比喻方向不同、容易有變化，不等於壞事。",
+      "holdout": false
+    },
+    {
+      "id": "RA-121",
+      "category": "term_chart_names",
+      "kind": "term",
+      "text": "{{term:zhengcai_ge}}是分類的名稱，傳統上比喻重視穩定和踏實累積，並不是保證有錢。",
+      "holdout": false
+    }
+  ]
+}
