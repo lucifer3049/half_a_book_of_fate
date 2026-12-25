@@ -2642,8 +2642,8 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 18：設計定案關卡（第十八輪）
 
-- [ ] T252 以 `sdd-review` 的 spec 角色獨立審查第十八輪的素材草稿、spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round18-spec-review.md`。審查員不得是撰寫者。
-- [ ] T253 依 T252 修正文件並由同一角色複審，直到沒有阻擋項。
+- [x] T252 以 `sdd-review` 的 spec 角色獨立審查第十八輪的素材草稿、spec、plan、research、data-model、contracts、quickstart 與本節，報告寫入 `specs/002-bazi-chart/reviews/<YYYYMMDD>-round18-spec-review.md`。審查員不得是撰寫者。
+- [x] T253 依 T252 修正文件並由同一角色複審，直到沒有阻擋項。
 - [ ] T254 🔒 專案負責人核定素材 2.6.0 的文字（OD-16）。核定後寫入 `專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md`，附錄 B 記錄裁決。⛔ 未核定不得修改素材。
 - [ ] T255 🔒 專案負責人核准設計定案，連同 OD-17～OD-19。⛔ 未核准不得開始 Phase 19。
 
@@ -2657,7 +2657,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 - [ ] T256 [P] 列出素材 2.5.0 → 2.6.0、規則 1.1.0 → 1.2.0、設定 17 → 20 項、`xiaoyun` 由 `not_shown` 改值、旗標詞彙 41 → 46 項影響的測試與 fixture，寫入「第十八輪紀錄」。已知含 `backend/tests/contract/test_contract_bazi_{content,errors,settings}.py`、`backend/tests/integration/test_bazi_ui_fixtures_drift.py`（`EXPECTED_SCENARIOS` 與兩份新 fixture 的手寫案例）、`backend/tests/unit/bazi/test_{chart_invariants,chart_meta,codes,public_interface,rule_version,settings,boundary_flag_extensions}.py`、`frontend/tests/component/ExpertSettings.spec.ts`、`DayunTimeline.spec.ts`（斷言不含「小運」）與 `frontend/tests/fixtures/`。不得順便改動其他預期值。〔FR-040～FR-042〕
 - [ ] T257 [P] 新增 `backend/tests/reference/tools/build_bazi_xiaoyun.py`，以 `lunar_python` 產生 `backend/tests/reference/fixtures/bazi_xiaoyun_lunar_python.csv`（≥200 組）與 provenance，並更新 `THIRD_PARTY_NOTICES.md`。
   - 工具不得 import `hbof`；固定種子；兩個性別、順逆行、跨癸亥與甲子都要有；排除晚子時；選例規則在比對前寫定，剔除數寫入 provenance。
-  - 另以 `build_bazi_auxiliary_shouxing.py` 比照 1996 年的做法，加上 1988 年穀雨的交接時刻與 provenance（案例 Q7 用；`solar_terms.csv` 沒有這一筆）。
+  - 另以 `build_bazi_auxiliary_shouxing.py` 比照 1996 年的做法，加上 1988 年穀雨的交接時刻與 provenance（案例 Q7 用；`solar_terms.csv` 沒有這一筆）。修改工具會使它既有 fixture 的腳本雜湊過期，所以要重跑工具並更新 provenance；既有 CSV 內容不得改變。
   - 〔SC-027；R-35〕
 
 ### 測試（先寫，確認 Red）⚠️
@@ -2746,4 +2746,5 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 ## 第十八輪紀錄（實作時填寫；不得捏造）
 
 - 實作尚未開始。
-- T252 第一次審查（`reviews/20261225-round18-spec-review.md`）結論為 FAIL：2 項 P1、6 項 P2、7 項 P3。15 項都已修改文件或原型，待同一角色複審（T253）。
+- T252 第一次審查（`reviews/20261225-round18-spec-review.md`）結論為 FAIL：2 項 P1、6 項 P2、7 項 P3。15 項都已修改文件或原型。
+- T253 同一角色於 2026-12-25 複審 `379b2f5`（同一份報告第 7 節），結論為 PASS WITH WARNINGS，沒有阻擋項。另列四項 P3（SPEC-016～019），文件已修正，這四項的修正沒有再送複審。

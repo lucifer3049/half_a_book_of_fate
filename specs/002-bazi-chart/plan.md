@@ -10,7 +10,7 @@
 
 > **第十七輪修訂（plan v1.3.0，2026-12-25）**　只改表單的輸入與呈現，內容在文末「第十七輪增補」。**待獨立設計審查與專案負責人核准。**
 
-> **第十八輪修訂（plan v1.4.0，2026-12-25）**　補上摘要卡、生肖、星座、旺相休囚死、自坐、司令、小運與十個流年，內容在文末「第十八輪增補」。**待獨立設計審查與專案負責人核准。**
+> **第十八輪修訂（plan v1.4.0，2026-12-25）**　補上摘要卡、生肖、星座、旺相休囚死、自坐、司令、小運與十個流年，內容在文末「第十八輪增補」。**獨立設計審查已通過，待專案負責人核准。**
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
@@ -456,7 +456,7 @@ backend/tests/integration/test_bazi_option_relevance.py  # 新增；只有測試
 
 ## 第十八輪增補（plan v1.4.0，2026-12-25）
 
-**狀態**　第一次獨立審查為 FAIL（2 P1、6 P2、7 P3），文件與原型已修正，待複審與設計定案核准（T252～T255）。基準 commit：`739c4ed`。依據：spec 第十八輪、素材草稿 2.6.0。
+**狀態**　獨立審查複審為 PASS WITH WARNINGS，沒有阻擋項（T252、T253）；待專案負責人核定素材與設計定案（T254、T255）。基準 commit：`739c4ed`。依據：spec 第十八輪、素材草稿 2.6.0。
 
 ### 摘要
 
