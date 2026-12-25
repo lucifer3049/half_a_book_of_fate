@@ -333,6 +333,18 @@ describe('落在本柱 (T298 / FR-086; US7 #3; ui-content §8)', () => {
     expect(flagTexts(wrapper)).toEqual(['華蓋日柱']);
   });
 
+  it('drops flags of pillars that already list the hit without self-seat (CODE-001)', () => {
+    // 甲子 己巳 丙子 己丑: year and day branches are equal and find 將星 on each other.
+    const { shensha } = loadFixture('bazi-us6-17-undetermined-main').chart!;
+    expect(shensha.self_seat_flags).toHaveLength(2);
+    const wrapper = mount(ShenshaList, { props: { shensha } });
+    const heads = wrapper
+      .findAll('[data-shensha-item] .shensha-head')
+      .map((head) => squash(head.text()));
+    expect(heads).toEqual(expect.arrayContaining(['將星年柱', '將星日柱']));
+    expect(wrapper.find('[data-shensha-self-seat]').exists()).toBe(false);
+  });
+
   it('writes the empty text when the backend sent no flag', () => {
     const wrapper = mountIncluded((shensha) => {
       shensha.self_seat_flags = [];

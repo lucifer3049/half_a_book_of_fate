@@ -454,7 +454,7 @@ def test_every_case_matches_shouxing(
 def test_pillar_void_matches_shouxing_for_all_60_ganzhi(
     cases: tuple[dict[str, str], ...], charts: dict[str, BaziChart]
 ) -> None:
-    """T285（FR-085；SC-003、SC-030）：四柱各自的旬空對照來源的 `day_xunkong`。
+    """T285（FR-085；SC-003）：四柱各自的旬空對照來源的 `day_xunkong`。
 
     旬空只看干支，故以 520 列的日柱建立 60 甲子對照。不加入 `FIELDS`：provenance 記錄
     的是既有欄位，fixture 不重產。

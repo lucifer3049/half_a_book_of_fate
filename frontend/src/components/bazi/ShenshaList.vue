@@ -3,7 +3,7 @@
  * 神煞清單（tasks T130、T149、T301；FR-037、FR-058、FR-064、FR-065、FR-086；SC-021；
  * contracts/ui-content.md §8）。
  * 核心集與擴充集分組呈現，視覺樣式完全一致、無警示色與警告圖示；
- * 落在本柱而不算命中的另列一區，全部已算命中時整區不出現；每項固定附「傳統象徵說法，僅供文化參考」。
+ * 落在本柱而不算命中的另列一區，該柱已有同一命中者不列，全部如此時整區不出現；每項固定附「傳統象徵說法，僅供文化參考」。
  */
 import { computed } from 'vue';
 import type { components } from '../../api/schema.gen';
@@ -64,7 +64,7 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
 });
 
 const uncountedFlags = computed(() => uncountedSelfSeatFlags(props.shensha));
-/** 後端沒有給旗標時寫空清單；有旗標但都已算命中時不寫，避免說成沒有。 */
+/** 後端沒有給旗標時寫空清單；有旗標但各柱都已有同一命中時不寫，避免說成沒有。 */
 const showsSelfSeat = computed(
   () => uncountedFlags.value.length > 0 || props.shensha.self_seat_flags.length === 0,
 );

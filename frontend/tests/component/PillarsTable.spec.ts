@@ -28,6 +28,7 @@ import {
   DAY_UNDETERMINED,
   DIGEST_CASE,
   HOUR_UNKNOWN,
+  COMPLETE_TRUE_CONG,
   SELF_SEAT_INCLUDED,
   chooseYear,
   expectBefore,
@@ -508,7 +509,7 @@ describe('落空亡, 柱空亡 and the term guide (T298 / FR-085, FR-086; ui-con
       '每十組干支為一旬，這一旬沒排到的兩個地支稱為空亡。日旬以日柱為準，年旬以年柱為準。',
       '這一柱的地支，是不是日旬或年旬的空亡地支。',
       '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。',
-      '按干支組合查得的傳統名稱。「日上見」指在日干查到，「落在本柱」指查到的位置就在作為依據的那一柱。',
+      '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。',
     ]);
   });
 });
@@ -544,15 +545,20 @@ describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)',
     expect(selfSeatLine(scope)).toBe(`${NOT_COUNTED}華蓋（日柱）`);
   });
 
-  it.each([
-    ['another pillar', { position: 'hour' as const }],
-    ['a hit that is not self-seated', { is_self_seat: false }],
-  ])('does not match a flag with %s', (_, change) => {
+  it('does not list a pillar whose hit comes from the other basis pillar (CODE-001)', () => {
+    // 甲子 己巳 丙子 己丑, self-seat excluded: year and day find 將星 on each other.
+    const { chart, scope } = mountCase(COMPLETE_TRUE_CONG, pinia);
+    expect(chart.shensha.self_seat_flags).toHaveLength(2);
+    const [year, , day] = pillarCells(scope, '神煞');
+    expectText(year!, '將星');
+    expectText(day!, '將星');
+    expect(selfSeatLine(scope)).toBeNull();
+    for (const text of ['不算命中', '未計為命中']) expectNoText(scope, text);
+  });
+
+  it('does not match a flag with a hit on another pillar', () => {
     const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia, (chart) => {
-      Object.assign(
-        chart.shensha.hits.find((hit) => hit.code === 'jiangxing')!,
-        change,
-      );
+      chart.shensha.hits.find((hit) => hit.code === 'jiangxing')!.position = 'hour';
     });
     expect(selfSeatLine(scope)).toBe(`${NOT_COUNTED}將星（年柱）`);
   });

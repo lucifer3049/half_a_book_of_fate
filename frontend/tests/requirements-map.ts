@@ -90,6 +90,13 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     status: '已涵蓋',
   },
   {
+    id: 'term-guides',
+    sc015: '其他展示區塊與互動',
+    item: '名詞說明與固定說明（FR-074、FR-088；US10 #10）',
+    tests: ['tests/component/ChartView.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
     id: 'geju',
     sc015: '格局與候選',
     item: '格局名稱與候選、同分候選、未定主從各筆標籤、從格與化氣閘門狀態與證據值（FR-058、FR-059）',

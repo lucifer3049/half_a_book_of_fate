@@ -34,7 +34,7 @@ CHART_PATH: Final = "/api/v1/bazi/chart"
 INPUT_ECHOES: Final = ("1990-05-15", "10:30", "Asia/Taipei")
 
 # data-model §1.18: 13 switchable settings and 7 fixed ones, in enum order.
-# The default is the first value, except that of `shensha_set` (OD-21).
+# The default is the first value, except that of `shensha_set` (OD-20).
 ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "earth_growth": ["fire_earth", "water_earth"],
     "yangren_method": ["lu_next", "diwang", "yang_stem_only"],

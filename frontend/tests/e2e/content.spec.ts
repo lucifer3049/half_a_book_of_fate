@@ -146,6 +146,9 @@ for (const width of [360, 1280]) {
         '地支',
         '藏干',
       ]);
+      // 名詞說明只看得到四柱的標題，內容收合（FR-074、FR-088）。
+      expect(await visibleTexts(view.locator('.term-guide > summary'))).toEqual(['四柱名詞說明']);
+      expect(await visibleTexts(view.locator('.term-guide dt'))).toEqual([]);
       await expect(view.getByRole('note', { name: '傳統文化提示' })).toBeVisible();
       await expect(view.getByRole('navigation', { name: '接著看' })).toBeVisible();
       // 只知時辰、沒有未定內容：不多出提示卡，也沒有短字（US10 #5、#6）。
