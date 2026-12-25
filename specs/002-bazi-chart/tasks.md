@@ -2928,7 +2928,7 @@ T187：PR #5 於 2026-12-23 23:15（UTC+8）由專案負責人的 GitHub 帳號�
 
 ## Phase 25：驗證與合併關卡（第十九輪）
 
-- [ ] T302 依 quickstart §5.8 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001～SC-003、SC-006、SC-011、SC-015～SC-021、SC-023、SC-029、SC-031）。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
+- [x] T302 依 quickstart §5.8 以真實後端走查並看過 360 px 與 1280 px 截圖；重跑全部測試；更新 `verification-report.md`（SC-001～SC-003、SC-006、SC-011、SC-015～SC-021、SC-023、SC-029、SC-031）。再以 `sdd-review` 的 code、qa 角色獨立審查；修正後複審，直到沒有阻擋項。
 - [x] T305 [US4] 修正實作審查 CODE-001（OD-28）：先改 FR-086 與 `contracts/ui-content.md` §8，再於 `PillarsTable.spec.ts`、`ShenshaList.spec.ts` 以合成命盤甲子 己巳 丙子 己丑（`bazi-us6-17-undetermined-main.json`）寫失敗測試，最後改 `shenshaSelfSeat.ts`。〔FR-086〕
 - [x] T306 [US4] 追認名詞說明（CODE-003；OD-29）：補 FR-088、FR-074、US10 #10 與 `contracts/ui-content.md` §1、§9；`ChartView.spec.ts` 逐字核對全部文字，`content.spec.ts` 核對首次顯示只有收合的標題。實作為 `a8bfe27`，本任務沒有改行為。〔FR-074、FR-088；US10 #10〕
 - [x] T307 [US4] 修正 CODE-002（格局說明只在有「取格藏干」時提到它）、CODE-004（「日上見」「落在本柱」的說明）與 CODE-005（過時的文件與註解）。前兩項先寫失敗測試。〔FR-058、FR-086、FR-088〕

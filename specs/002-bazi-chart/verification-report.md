@@ -344,7 +344,7 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 | `corepack pnpm run typecheck`、`build` | exit 0 |
 | `corepack pnpm run lint` | exit 0 |
 | `corepack pnpm run format:check` | exit 1，只有不進版控的暫時檔 `frontend/tmp/reading.config.ts` 格式不符；排除 `tmp` 後（`prettier --check . '!tmp'`）全部通過 |
-| 元件測試（`vitest run`） | 1,346 passed（41 檔） |
+| 元件測試（`vitest run`） | 1,349 passed（修正審查意見後）（41 檔） |
 | E2E（Chromium，對最後的 `dist`） | 144 passed；以 `tmp/reading.config.ts` 在 18123、14173 埠執行 |
 
 ### 15.2 成功標準
