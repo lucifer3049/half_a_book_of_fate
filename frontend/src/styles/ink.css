@@ -574,13 +574,13 @@ button:disabled {
 }
 
 /*
- * 資料格裡的日期時間與年齡：比格子寬一點時伸進右側內距（留 2px），整個寫在一行；只放大文字而仍然放不下時，
- * 才在裡面換行。表格裡的不適用，維持不斷行（RangeText）。
+ * 資料格裡的日期時間與年齡：整格（含右側 16px 內距）放得下時寫在一行；只放大文字而仍然放不下時，才在
+ * 裡面換行，不會被切掉。表格裡的不適用，維持不斷行（RangeText）。
  */
 .facts dd :is(.range-bound, .fact-instant) {
   display: inline-block;
   width: max-content;
-  max-width: calc(100% + 14px);
+  max-width: calc(100% + 16px);
   white-space: normal;
 }
 

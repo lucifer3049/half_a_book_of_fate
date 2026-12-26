@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 流年檢視（tasks T132、T149、T220、T328；FR-035、FR-058、FR-060、FR-062、FR-089；US3 #7、#11–#14；
- * US4 #3；US5 #1、#6）。
+ * 流年檢視（tasks T132、T149、T220、T328、T345；FR-035、FR-058、FR-060、FR-062、FR-068、FR-089；
+ * US3 #7、#11–#14；US4 #3；US5 #1、#6）。
  * 年份清單由選擇的大運限定（`selectableYears`），選「全部」時是後端的整個流年範圍。
  * 選擇其中一年，顯示干支、十神、所屬大運分段（起訖時刻與歸屬）與事件；
  * 與原局的事件整年另列一次。天剋地沖的「歲剋日」「日剋歲」是不同的事件項目。
@@ -347,8 +347,13 @@ function attributionName(attribution: Attribution): string {
   gap: 2px 12px;
 }
 
+/*
+ * 每個時刻放得下時寫在一行；只放大文字而放不下時，才在裡面換行，頁面不會左右捲動。
+ * 換行時清單的編號仍對齊第一行。
+ */
 .open-segment__instant {
-  white-space: nowrap;
+  display: inline-block;
+  vertical-align: top;
 }
 
 .open-segment__head strong {

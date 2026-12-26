@@ -11,11 +11,12 @@
  * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面；
  * 候選命盤並列時，兩張四柱表的標頭同高，每一列才對得齊。
  * 候選命盤並列時，兩張四柱表都有的列一樣高，內容變矮時跟著變矮；依序排列時各列維持自己的高度。
+ * 從候選命盤改排另一個生日時，沒有頁面錯誤。
  * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）；
- * 320～1280 px 放大到 1.5、2 倍時，資料格的文字也不超出格子、不被裁掉；日期時間與年齡在格子占滿一整列、
- * 仍然放不下時才換行。
+ * 320～1280 px 選了交運年，文字 1、1.5、2 倍時，資料格的文字不超出格子、不被裁掉，也沒有整頁水平捲動；
+ * 日期時間與年齡占滿一整列、仍然放不下時才換行。平常字級、格子最窄時，較寬的日期也寫在一行。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
- * 兩個合成日期，不同行數的列用 US5 #10 的兩個日期。
+ * 兩個合成日期，不同行數的列用 US5 #10 的兩個日期，較寬的日期另用一個合成的出生時刻。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -425,9 +426,12 @@ async function scaleText(page: Page, factor: number): Promise<void> {
   }, factor);
 }
 
-/** 資料格還沒占滿一整列，就在中間換行的日期時間與年齡（約定 ui-partial-candidates §6）。 */
+/**
+ * 還沒占滿一整列，就在中間換行的日期時間與年齡（約定 ui-partial-candidates §6）；資料格看整格的寬度，流年
+ * 未定段看起訖時刻自己的。
+ */
 async function splitTooEarly(page: Page): Promise<string[]> {
-  const values = page.locator('.facts dd :is(.range-bound, .fact-instant)');
+  const values = page.locator('.facts dd :is(.range-bound, .fact-instant), .open-segment__instant');
   await expect(values.first()).toBeVisible();
   return values.evaluateAll((all) =>
     all
@@ -435,9 +439,9 @@ async function splitTooEarly(page: Page): Promise<string[]> {
         const range = document.createRange();
         range.selectNodeContents(value);
         const lines = new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top)));
-        const cell = value.closest('.facts > div')!;
-        const row = value.closest('.facts')!;
-        return lines.size > 1 && cell.getBoundingClientRect().width < row.clientWidth - 1;
+        const box = value.closest('.facts > div') ?? value;
+        const row = value.closest('.facts, .open-segment__head')!;
+        return lines.size > 1 && box.getBoundingClientRect().width < row.clientWidth - 1;
       })
       .map((value) => value.textContent!.trim()),
   );
@@ -739,6 +743,18 @@ test.describe('候選命盤：兩張四柱表逐列同高（T340；US5 #10；SC-
     await expectStacked(before, after);
     expect(await rowHeights(), '縮窄後各列的高度').toEqual(own);
   });
+
+  test('從候選命盤改排另一個生日時，沒有頁面錯誤（QA21-003）', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', ({ message }) => errors.push(message));
+    await showCandidateCharts(page, VOID_ROW_DIFFERS);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await expect(page.getByTestId('candidate-chart')).toHaveCount(0);
+    // 調整列高排在下一次畫面更新：候選命盤移除後還在執行的話，過幾個畫面才會出錯。
+    await settledRows(page);
+    expect(errors).toEqual([]);
+  });
 });
 
 /** 大運表最寬的兩種單張命盤；合成的出生日期，時辰不詳。 */
@@ -903,12 +919,21 @@ test.describe('360 px 完整命盤（T147）', () => {
   });
 });
 
-for (const [name, birth] of [
-  ['§18.1', CASE_18_1],
-  ['時辰不詳', CASE_HOUR_UNKNOWN],
-  ['2024-02-04 候選', CASE_LICHUN_DAY],
-] as const) {
-  test(`只把文字放大到 1.5、2 倍時，資料格的文字不超出格子，也不被裁掉：${name}（T341；US4 #15；SC-033）`, async ({
+/**
+ * 選第一步大運與交運的那一年：流年的起訖時刻最多，逐年的表與大運事件也都顯示，而且不隨執行的日期改變。
+ * 出生時刻確定時，交運時刻也確定，沒有歸屬未定段；候選命盤的兩張各有一段。
+ */
+for (const { name, birth, transitionYear, undeterminedSegments } of [
+  { name: '§18.1', birth: CASE_18_1, transitionYear: '1997', undeterminedSegments: 0 },
+  { name: '時辰不詳', birth: CASE_HOUR_UNKNOWN, transitionYear: '2002', undeterminedSegments: 1 },
+  {
+    name: '2024-02-04 候選',
+    birth: CASE_LICHUN_DAY,
+    transitionYear: '2033',
+    undeterminedSegments: 2,
+  },
+]) {
+  test(`選了交運年，只把文字改成 1、1.5、2 倍時，資料格的文字不超出格子，也不被裁掉，整頁不左右捲動：${name}（T341；US4 #15；FR-068；SC-033）`, async ({
     page,
   }) => {
     await openBaziPage(page);
@@ -916,9 +941,16 @@ for (const [name, birth] of [
     await submitAndWaitForChart(page);
     await expandAll(page);
     await expect(page.locator('.facts > div').filter({ hasText: '國曆時刻' })).toBeVisible();
+    const firstSteps = page.locator('input[name$="dayun-choice"][value="1"]');
+    for (const firstStep of await firstSteps.all()) await firstStep.check();
+    // 流年由候選命盤的兩張共用，選一次就好。
+    await page.getByLabel('選擇流年').first().selectOption(transitionYear);
+    await expect(
+      page.locator('[data-testid="liunian-segment"][data-status="undetermined"]'),
+    ).toHaveCount(undeterminedSegments);
     for (const width of [320, 360, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const factor of [1.5, 2]) {
+      for (const factor of [1, 1.5, 2]) {
         await scaleText(page, factor);
         const state = `${width} px，文字 ${factor} 倍`;
         expect.soft(await cutTexts(page), `${state}：被切掉的文字`).toEqual([]);
@@ -929,6 +961,27 @@ for (const [name, birth] of [
     }
   });
 }
+
+test('平常字級、格子最窄時，較寬的日期也寫在一行（T341；CODE21-001；FR-067）', async ({ page }) => {
+  await openBaziPage(page);
+  // 首步交運是 2009-05-20 00:00：沒有最窄的數字「1」，是較寬的日期。
+  await fillBirthForm(page, {
+    ...CASE_18_1,
+    year: '2006',
+    month: '11',
+    day: '15',
+    gender: 'female',
+  });
+  await submitAndWaitForChart(page);
+  await expandAll(page);
+  await expect(page.locator('.facts > div').filter({ hasText: '2009-05-20 00:00' })).toBeVisible();
+  // 這兩個寬度的格子最窄，約 140 px：視窗再窄一點就少一欄，格子反而變寬。
+  for (const width of [346, 1212]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect.soft(await splitTooEarly(page), `${width} px：斷開的日期時間與年齡`).toEqual([]);
+    expect.soft(await cutTexts(page), `${width} px：被切掉的文字`).toEqual([]);
+  }
+});
 
 for (const width of [360, 1280]) {
   test.describe(`${width} px 流派設定（T161）`, () => {
