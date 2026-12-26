@@ -3244,3 +3244,73 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
 - **CI（2026-12-26，PR #12，`dd6ded2`）**：全部通過（`exhaustive` 與 `frontend-ci` 的 `deps` 略過）。Linux 上 unit 5,254、contract 485、reference 1,678、integration 430、元件測試 1,446、E2E 158，沒有重試。
 - **T333（2026-12-26）**：T310、T331 已完成，最後的 `e4634da` 在 CI 全部通過，測試數量與上一項相同。依專案負責人 2026-12-25 的指示合併，合併 commit `3bbbbb2`。
 - **T334（2026-12-26）**：先確認 T332 的兩份報告已在 `main`，再刪除本機分支 `002-round18-pillar-shensha`。刪除時最後的 commit 是 `85da153`；遠端沒有這個分支。
+
+---
+
+# 第二十一輪任務（2026-12-26）
+
+依據 plan v1.7.0「第二十一輪增補」、research R-45、[contracts/ui-easy-input.md](./contracts/ui-easy-input.md) §3、[contracts/ui-partial-candidates.md](./contracts/ui-partial-candidates.md) §6。格式、Red 認定與 🔒⛔ 規則沿用第十六輪。
+
+- 只改頁面的呈現。後端、契約、型別、頁面 fixture 與命盤數值不變。
+- 預期值取自 spec 的情境與合約；`MUST NOT` 執行程式後抄結果。
+- 測試只用素材 §18.1、spec 既有案例與合成日期（1982-02-04、1984-01-06，時辰不詳、台北）。
+- 不改 003 的分支改過的檔案（`BaziPage.vue`、`main.ts`、`playwright.config.ts`、`eslint.config.ts` 等）；確有必要時先記錄原因。
+
+## Phase 30：設計審查（第二十一輪）
+
+- [x] T338 以 `sdd-review` 的 spec 角色獨立審查第二十一輪的文件。重點：三項是否只改呈現；和已核准的條文（標題固定、收起不清值、日期時間不拆開、區塊對齊）有沒有衝突；情境能不能測。報告寫入 `reviews/<YYYYMMDD>-round21-spec-review.md`。有阻擋項就修正後複審。⛔ 未通過不得開始 Phase 31。
+
+## Phase 31：US4、US5、US9 - 頁面呈現（Priority: P4、P5、P9）
+
+**Goal**: 收合時看得到已填的時刻；並列的四柱表逐列同高；放大文字時不切字。
+**Independent Test**: T339～T341 全綠，既有測試不改斷言也全綠。
+
+### 測試（先寫，確認 Red）⚠️
+
+- [ ] T339 [P] [US9] 已填的時刻（`frontend/tests/component/birthTime.spec.ts`、`frontend/tests/e2e/simplified.spec.ts`）：填 14:35 後收起，標題旁寫「已填 14:35」；再展開、改選時辰後不寫；沒有填時標題只有「知道幾點幾分？（選填）」。只填一部分時不寫，在真實瀏覽器測（jsdom 存不住填到一半的時間欄）。展開或收合不發請求。〔FR-076；US9 #12；ui-easy-input §3〕
+- [ ] T340 [US5] 逐列同高（`frontend/tests/e2e/responsive.spec.ts`）：1982-02-04 與 1984-01-06、時辰不詳、台北、男。〔FR-060；US5 #10；ui-partial-candidates §6〕
+  - 並列（880、1265、1535 px）：都收合、只展開一張、都展開時，兩張都有的列上緣與高度相差不到 1 px。
+  - 只打開一張的「四柱名詞說明」：各列高度仍相同（上緣不比）。
+  - 內容變矮：收起細項、關掉兩張的「顯示大運與流年」、文字放大到 200% 再縮回，表高都和重新排列（視窗寬度改變再改回）的結果相同；收起細項與文字縮回後，也和操作前相同。
+  - 依序排列（600 px）：1982-02-04 兩張的「落空亡」維持各自的高度；由並列縮窄而來時也是。
+- [ ] T341 [US4] 放大文字（`frontend/tests/e2e/responsive.spec.ts`）：§18.1、時辰不詳、2024-02-04 候選三種命盤展開全部區塊，文字放大到 1.5 與 2 倍，寬度 320、360、768、1280 px：資料格的文字不超出自己的格子，也不被外框裁掉；整頁沒有水平捲動。〔FR-067；US4 #15〕
+
+T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
+
+- [ ] T342 確認 Red：執行 T339～T341，記錄失敗數與原因。⛔
+
+### 實作
+
+- [ ] T343 [US9] `ExactClock.vue`：收合而且填好時，標題旁加「已填 {HH:MM}」。〔FR-076〕
+- [ ] T344 [US5] 新增 `useEqualRows.ts`，`CandidateCharts.vue` 使用它；`frontend/tests/component/setup.ts` 補上 jsdom 沒有的 `ResizeObserver`，由 `frontend/vite.config.ts` 載入。〔FR-060〕
+- [ ] T345 [US4] 資料格的換行與欄寬：`ink.css`、`DayunTimeline.vue`、`BirthSummary.vue`、`RangeText.vue`、`VersionSummary.vue`。更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green。〔FR-067〕
+
+## Phase 32：驗證與合併關卡（第二十一輪）
+
+- [ ] T346 驗證：依 quickstart §5.10 走查並看過截圖；以改前與改後的建置比對平常字級的版面（並列時四柱表的列高，以及因此下移的內容除外）；重跑全部前端測試；更新 `verification-report.md`，並更正 §16.4 對放大文字範圍的說明。再以 `sdd-review` 的 code、qa 角色獨立審查；有阻擋項就修正後複審。
+- [ ] T347 🔒 專案負責人確認 OD-34～OD-36 並核准合併。T346 完成且 CI 全部通過後才合併。⛔
+
+依賴：T338 → T339～T341 → T342 → T343、T344、T345 → T346 → T347。
+
+## 第二十一輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-060（改寫） | T340、T344 |
+| FR-067（改寫） | T341、T345 |
+| FR-076（改寫） | T339、T343 |
+| SC-033 | T339～T341 |
+| SC-015、SC-017～SC-019（回歸） | T345、T346 |
+| OD-34～OD-36 | T347 |
+| US4 #15 | T341 |
+| US5 #10 | T340 |
+| US9 #12 | T339 |
+
+## 第二十一輪紀錄（實作時填寫；不得捏造）
+
+- **範圍（2026-12-26）**：專案負責人看過第二十輪留下的三個小問題後，要求一起處理（原文「3個問題憶起處理吧」）。QA20-003 當時記為「須由專案負責人決定」，這次的要求就是決定。
+- **T338（2026-12-26）**：獨立審查 PASS WITH WARNINGS，P2 三項、P3 三項、待確認一項，沒有阻擋項（`reviews/20261226-round21-spec-review.md`）。主對話逐項核對後的處理：
+  - SPEC21-001：屬實。兩列都設高度時，內容變矮不會重新量。改為只撐高較矮的列、逐列觀察（R-45），T340 加三種變矮的情況。改後的做法在 6 組命盤與寬度試做，每組 14 個操作都同高，沒有留下舊的高度。
+  - SPEC21-002：屬實。改以兩張命盤的上緣判斷並列；US5 #10 與 T340 加上只打開一張名詞說明的情況。
+  - SPEC21-003～006：照建議修正。
+  - SPEC21-007：專案負責人看到的說明只有問題，沒有做法。三條新條文就是「不再有這三個問題」，依專案負責人的要求寫入；做法在分支上實作後，連同實際畫面於 T347 確認，確認前不合併。
