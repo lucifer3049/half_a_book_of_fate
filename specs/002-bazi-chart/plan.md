@@ -16,7 +16,7 @@
 
 > **第二十輪修訂（plan v1.6.0，2026-12-25）**　修正藏而不透、幾點幾分移到出生時間、列出大運事件，並補四柱表、五行、十神、閘門與關係的標示，內容在文末「第二十輪增補」，與前文不同時以該節為準。**獨立設計審查已通過，專案負責人 2026-12-25 核准；已實作並合併（PR #12）。**
 
-> **第二十一輪修訂（plan v1.7.0，2026-12-26）**　只改頁面呈現三處：收合時顯示已填的時刻、並列的四柱表逐列同高、放大文字時不切字。內容在文末「第二十一輪增補」。**獨立設計審查已通過（2026-12-26），實作中；做法待合併前由專案負責人確認。**
+> **第二十一輪修訂（plan v1.7.0，2026-12-26）**　只改頁面呈現三處：收合時顯示已填的時刻、並列的四柱表逐列同高、放大文字時不切字。內容在文末「第二十一輪增補」。**獨立設計審查已通過，實作與驗證已完成（2026-12-26）；合併前的獨立審查進行中，做法待專案負責人確認。**
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
@@ -700,7 +700,7 @@ specs/002-bazi-chart/reviews/…                                     # 移入舊
 
 ## 第二十一輪增補（plan v1.7.0，2026-12-26）
 
-**狀態**　獨立設計審查已通過（PASS WITH WARNINGS，問題均已修正；T338），實作中；做法待專案負責人確認（T347）。基準 commit：`dc832db`（`main` 的 PR #13）。依據：spec 第二十一輪。
+**狀態**　獨立設計審查已通過（PASS WITH WARNINGS，問題均已修正；T338），實作與驗證已完成；合併前的獨立審查進行中（T346），做法待專案負責人確認（T347）。基準 commit：`dc832db`（`main` 的 PR #13）。依據：spec 第二十一輪。
 
 **由來**　第二十輪的驗證報告 §16.4 留下三個沒處理的小問題。專案負責人 2026-12-26 看過說明後要求一起處理（原文「3個問題憶起處理吧」）。專案負責人看到的說明只有三個問題，沒有做法。FR-060、FR-067、FR-076 的新條文就是「不再有這三個問題」，依這次的要求寫入；怎麼做到（OD-34～OD-36）是本輪的設計，先在分支上實作，合併前連同實際畫面請專案負責人確認，不接受就在同一個分支修改（SPEC21-007）。
 
@@ -709,7 +709,7 @@ specs/002-bazi-chart/reviews/…                                     # 移入舊
 - **已填的時刻**：`ExactClock.vue` 收合時，在標題旁寫「已填 14:35」。
 - **逐列同高**：新增 `useEqualRows.ts`，由 `CandidateCharts.vue` 使用。左右並列時，把兩張四柱表的同名列設成一樣高。
 - **放大文字不切字**：資料格裡的日期時間與設定名稱，放不下才換行；大運的欄寬跟著字級變。
-- **不變**：後端、契約、型別、頁面 fixture、依賴、設定、送出的內容，以及平常字級下的版面。唯一的例外是左右並列時，四柱表較矮的列會補高，下方的內容跟著下移；細項收合時也是。
+- **不變**：後端、契約、型別、頁面 fixture、依賴、設定、送出的內容，以及平常字級下的版面。例外有兩個：左右並列時，四柱表較矮的列會補高，下方的內容跟著下移，細項收合時也是；選了「另外標出整數歲」時，「（整歲簡法，只作標籤）」不再從中間斷開（63 種命盤與寬度的組合中有 5 種）。
 
 量測與取捨見 research R-45；要求寫在 [contracts/ui-easy-input.md](./contracts/ui-easy-input.md) §3 與 [contracts/ui-partial-candidates.md](./contracts/ui-partial-candidates.md) §6。需求總數：91 項 FR、33 項 SC、127 個驗收情境。
 
@@ -719,6 +719,7 @@ specs/002-bazi-chart/reviews/…                                     # 移入舊
 frontend/src/components/bazi/ExactClock.vue                        # 已填的時刻
 frontend/src/components/bazi/useEqualRows.ts                       # 新增：量測並設定列高
 frontend/src/components/bazi/CandidateCharts.vue                   # 使用它
+frontend/src/components/bazi/ChartSections.vue                     # 「全部展開」「全部收起」捲動之前先調整列高
 frontend/src/components/bazi/{DayunTimeline,BirthSummary,RangeText,VersionSummary}.vue
 frontend/src/styles/ink.css                                        # 資料格的換行與寬度上限
 frontend/vite.config.ts  frontend/tests/component/setup.ts         # jsdom 沒有 ResizeObserver，測試時補上空的
@@ -755,5 +756,6 @@ frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 |---|---|
 | 設定列高又觸發量測，反覆不停 | 每次先清掉再量，結果相同就不再變；測試確認列高停下來後不再變 |
 | 內容變矮後（收起細項、關掉兩欄、文字縮回），表格留著原來的高度 | 只撐高較矮的列，較高的那一列維持自然高度，變矮時才偵測得到（R-45）；測試比對變矮後的表高 |
+| 列高晚一步才調整，「全部收起」後按鈕被推到固定的標題底下 | 捲動之前先調整一次（R-45）；既有的 `content.spec.ts` 會檢查 |
 | 改到共用的資料格樣式，影響其他區塊 | 改前與改後的建置，在 7 種命盤、21 種寬度逐一比對每個區塊的位置與大小 |
 | 003 的分支同時修改頁面 | 不動 003 改過的檔案（`BaziPage.vue`、`main.ts`、`playwright.config.ts` 等）；合併後由 003 併入 `main` |

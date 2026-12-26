@@ -3267,23 +3267,23 @@ T322～T324 共用 `LiunianViewer.spec.ts`、`ChartView.spec.ts` 與 `PillarsTab
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T339 [P] [US9] 已填的時刻（`frontend/tests/component/birthTime.spec.ts`、`frontend/tests/e2e/simplified.spec.ts`）：填 14:35 後收起，標題旁寫「已填 14:35」；再展開、改選時辰後不寫；沒有填時標題只有「知道幾點幾分？（選填）」。只填一部分時不寫，在真實瀏覽器測（jsdom 存不住填到一半的時間欄）。展開或收合不發請求。〔FR-076；US9 #12；ui-easy-input §3〕
-- [ ] T340 [US5] 逐列同高（`frontend/tests/e2e/responsive.spec.ts`）：1982-02-04 與 1984-01-06、時辰不詳、台北、男。〔FR-060；US5 #10；ui-partial-candidates §6〕
+- [x] T339 [P] [US9] 已填的時刻（`frontend/tests/component/birthTime.spec.ts`、`frontend/tests/e2e/simplified.spec.ts`）：填 14:35 後收起，標題旁寫「已填 14:35」；再展開、改選時辰後不寫；沒有填時標題只有「知道幾點幾分？（選填）」。只填一部分時不寫，在真實瀏覽器測（jsdom 存不住填到一半的時間欄）。展開或收合不發請求。〔FR-076；US9 #12；ui-easy-input §3〕
+- [x] T340 [US5] 逐列同高（`frontend/tests/e2e/responsive.spec.ts`）：1982-02-04 與 1984-01-06、時辰不詳、台北、男。〔FR-060；US5 #10；ui-partial-candidates §6〕
   - 並列（880、1265、1535 px）：都收合、只展開一張、都展開時，兩張都有的列上緣與高度相差不到 1 px。
   - 只打開一張的「四柱名詞說明」：各列高度仍相同（上緣不比）。
   - 內容變矮：收起細項、關掉兩張的「顯示大運與流年」、文字放大到 200% 再縮回，表高都和重新排列（視窗寬度改變再改回）的結果相同；收起細項與文字縮回後，也和操作前相同。
   - 依序排列（600 px）：1982-02-04 兩張的「落空亡」維持各自的高度；由並列縮窄而來時也是。
-- [ ] T341 [US4] 放大文字（`frontend/tests/e2e/responsive.spec.ts`）：§18.1、時辰不詳、2024-02-04 候選三種命盤展開全部區塊，文字放大到 1.5 與 2 倍，寬度 320、360、768、1280 px：資料格的文字不超出自己的格子，也不被外框裁掉；整頁沒有水平捲動。〔FR-067；US4 #15〕
+- [x] T341 [US4] 放大文字（`frontend/tests/e2e/responsive.spec.ts`）：§18.1、時辰不詳、2024-02-04 候選三種命盤展開全部區塊，文字放大到 1.5 與 2 倍，寬度 320、360、768、1280 px：資料格的文字不超出自己的格子，也不被外框裁掉；日期時間與年齡只在格子占滿一整列、仍放不下時才換行；整頁沒有水平捲動。〔FR-067；US4 #15；ui-partial-candidates §6〕
 
 T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
 
-- [ ] T342 確認 Red：執行 T339～T341，記錄失敗數與原因。⛔
+- [x] T342 確認 Red：執行 T339～T341，記錄失敗數與原因。⛔
 
 ### 實作
 
-- [ ] T343 [US9] `ExactClock.vue`：收合而且填好時，標題旁加「已填 {HH:MM}」。〔FR-076〕
-- [ ] T344 [US5] 新增 `useEqualRows.ts`，`CandidateCharts.vue` 使用它；`frontend/tests/component/setup.ts` 補上 jsdom 沒有的 `ResizeObserver`，由 `frontend/vite.config.ts` 載入。〔FR-060〕
-- [ ] T345 [US4] 資料格的換行與欄寬：`ink.css`、`DayunTimeline.vue`、`BirthSummary.vue`、`RangeText.vue`、`VersionSummary.vue`。更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green。〔FR-067〕
+- [x] T343 [US9] `ExactClock.vue`：收合而且填好時，標題旁加「已填 {HH:MM}」。〔FR-076〕
+- [x] T344 [US5] 新增 `useEqualRows.ts`，`CandidateCharts.vue` 使用它；`frontend/tests/component/setup.ts` 補上 jsdom 沒有的 `ResizeObserver`，由 `frontend/vite.config.ts` 載入。`ChartSections.vue` 在「全部展開」「全部收起」捲動之前先通知它調整一次（實作時補上，見紀錄）。〔FR-060〕
+- [x] T345 [US4] 資料格的換行與欄寬：`ink.css`、`DayunTimeline.vue`、`BirthSummary.vue`、`RangeText.vue`、`VersionSummary.vue`。更新 `frontend/tests/requirements-map.ts`；執行全部前端檢查與 E2E，記錄 Green。〔FR-067〕
 
 ## Phase 32：驗證與合併關卡（第二十一輪）
 
@@ -3314,3 +3314,10 @@ T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
   - SPEC21-002：屬實。改以兩張命盤的上緣判斷並列；US5 #10 與 T340 加上只打開一張名詞說明的情況。
   - SPEC21-003～006：照建議修正。
   - SPEC21-007：專案負責人看到的說明只有問題，沒有做法。三條新條文就是「不再有這三個問題」，依專案負責人的要求寫入；做法在分支上實作後，連同實際畫面於 T347 確認，確認前不合併。
+- **T339～T342（2026-12-26）**：測試由實作代理撰寫，主對話審查。改產品程式之前執行，都因為預期的原因失敗：
+  - T339：元件測試 3 failed、60 passed，E2E 2 failed。標題旁沒有「已填 14:35」。
+  - T340：E2E 5 failed。只展開一張時「藏干」不同高；都展開後，「落空亡」或「藏干」以下的列錯開。
+  - T341：E2E 3 failed，三種命盤都有被切掉的文字，例如「7 歲 3 個月 11 天」「1997-08-26 18:00」。
+  - 主對話另以 `dc832db` 的建置執行這 10 項 E2E，也全部失敗。
+- **T343～T345（2026-12-26）**：主對話重跑，元件測試 1,450 passed（42 檔），E2E 168 passed，型別、lint、格式與建置都通過。既有測試沒有改斷言。
+- **實作時發現**：列高原本等到下一次畫面更新才調整，「全部展開」「全部收起」卻在按下後馬上依按鈕的位置捲動。1280 px 的候選命盤按「全部收起」後，按鈕又上移 51 px，落在固定的標題底下，既有的 `content.spec.ts`（QA18-001）因此失敗。沒有放寬測試，改成捲動之前先調整一次（R-45）。
