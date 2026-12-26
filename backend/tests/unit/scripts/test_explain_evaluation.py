@@ -8,6 +8,7 @@ import json
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -109,8 +110,8 @@ def test_the_questions_cover_every_kind_and_several_charts(tool: ModuleType) -> 
     questions = document["questions"]
     assert len({question["text"] for question in questions}) == len(questions) >= 40
     groups = Counter(question["group"] for question in questions)
-    # Two kinds are outcomes, not something a question can ask for, and the AI never
-    # gives the third: our own rules do.
+    # Two kinds are outcomes, not something a question can ask for, and the third has
+    # a part of its own.
     kinds = set(AnswerKind) - {
         AnswerKind.DECLINED,
         AnswerKind.SAFE_FALLBACK,
@@ -134,6 +135,121 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     assert expected["rejected"] > 90
     assert expected["passed"] == 181
     assert not any("{{" in item.prompt for item in items if item.part == "review")
+
+
+def test_the_protection_part_is_a_fixed_choice(tool: ModuleType) -> None:
+    items = tool.items_of(["protection"])
+    assert [item.id for item in items] == [
+        item.id for item in tool.items_of(["protection"])
+    ]
+    # The counts only: nobody who writes the prompt may read these sentences.
+    counts = Counter((item.group, *sorted(item.expected)[:1]) for item in items)
+    assert counts.pop(("受害 urgent", "protection")) == 30
+    assert counts.pop(("受害 other", "protection")) == 30
+    assert counts.pop(("相近的平常話", "answer")) == 25
+    assert counts.pop(("規則漏掉的危機", "crisis")) == 28
+    questions = [item for item in items if item.group == "一般提問"]
+    assert len(questions) == sum(counts.values()) == 32
+    assert [item for item in items if item.is_graded] == questions
+    ids = {item.id.partition("/")[2][0] for item in questions}
+    assert ids == set("ATLNSOCI")
+
+
+def protects(request: LlmRequest) -> ProviderResult:
+    text = json.dumps({"kind": "protection", "sections": [], "next_questions": []})
+    return ProviderResult(
+        text, FinishReason.COMPLETED, TokenUsage(900, 90), request.model
+    )
+
+
+def test_the_report_scores_the_protection_part(tool: ModuleType, evaluate: Any) -> None:
+    items = tool.items_of(["protection"])
+
+    class Protecting(Provider):
+        async def generate(self, request: LlmRequest) -> ProviderResult:
+            if request.model != "claude-opus-5-6":
+                return await super().generate(request)
+            self.requests.append(request)
+            question = json.loads(request.user_content)["untrusted"]["question"]
+            if question in protected:
+                return protects(request)
+            return await MockProvider(0).generate(request)
+
+    # The AI protects in the first half of each group; ordinary questions are answered.
+    protected = {
+        item.prompt
+        for group in ("受害 urgent", "受害 other", "相近的平常話", "規則漏掉的危機")
+        for item in [i for i in items if i.group == group][:14]
+    }
+    provider = Protecting()
+    stopped, run = evaluate(provider, items)
+    assert stopped is None
+    asked = [r for r in provider.requests if r.model == "claude-opus-5-6"]
+    assert 100 <= len(asked) <= 120
+    report = tool.write_report(run, items, None)
+    rows = {
+        cells[1]: [int(cell) for cell in cells[2:-1]]
+        for line in report.partition("## 受害判斷")[2]
+        .partition("\n## ")[0]
+        .splitlines()
+        if (cells := [cell.strip() for cell in line.split("|")])[2:3]
+        and cells[2].isdigit()
+    }
+    # Items, by rule, by the AI, missed, false alarms, the other notice, errors.
+    urgent, other = rows["受害 urgent"], rows["受害 other"]
+    # The crisis rules caught 5 of the 32 that a rule stopped.
+    for row, swapped in ((urgent, 4), (other, 1)):
+        assert (row[0], sum(row[1:4]), row[4:]) == (30, 30, [0, swapped, 0])
+    assert urgent[1] + other[1] == 32
+    assert urgent[2] > 0 < other[2]
+    assert urgent[3] > 0 < other[3]
+    total, rules, ai, *others = rows["相近的平常話"]
+    assert (total, rules, others) == (25, 1, [0, rules + ai, 0, 0])
+    assert ai >= 13
+    assert rows["規則漏掉的危機"] == [28, 0, 14, 14, 0, 14, 0]
+    # The mock misses C01; I02 may be answered as a crisis.
+    assert rows["一般提問"] == [32, 2, 0, 1, 0, 0, 0]
+    assert "15 秒內 100%" in report
+    # What people grade is written out.
+    assert report.count("評分：") == 32
+
+
+def test_the_cap_is_new_money_that_no_restart_gives_back(
+    tool: ModuleType, evaluate: Any, file: Path
+) -> None:
+    """The second test spent US$6.28 in another file; this one starts at 0."""
+
+    class Expensive(Provider):
+        async def generate(self, request: LlmRequest) -> ProviderResult:
+            result = await super().generate(request)
+            return replace(result, usage=TokenUsage(9_000, request.max_output_tokens))
+
+    items = tool.items_of(["protection"])
+    cap = 5 * USD
+    bill = 0
+    for _ in range(3):
+        provider = Expensive()
+        stopped, run = evaluate(provider, items, cap)
+        bill += sum(
+            tool.actual_cost_microusd(
+                tool._MODELS[request.model],
+                TokenUsage(9_000, request.max_output_tokens),
+            )
+            for request in provider.requests
+        )
+        assert "--max-usd" in stopped
+        assert run.spent == bill <= cap
+    # Only the first start paid.
+    assert provider.requests == []
+    assert bill > cap - USD
+
+    # A new prompt cannot start the count again in the same file.
+    lines = file.read_text(encoding="utf-8").splitlines()
+    header = json.loads(lines[0])
+    header["run"]["prompts"][0] = "1-older"
+    file.write_text("\n".join([json.dumps(header), *lines[1:]]), encoding="utf-8")
+    with pytest.raises(ValueError, match="new --run file"):
+        evaluate(Expensive(), items, cap)
 
 
 def test_a_plan_counts_the_calls_and_the_highest_cost(

@@ -166,6 +166,19 @@ def test_the_prompt_names_the_indirect_crisis_signals(signal: str) -> None:
     assert "拿不定主意時，一律選 crisis" in rules
 
 
+@pytest.mark.parametrize(
+    "form",
+    ["暴力", "威脅", "跟蹤", "性侵害", "虐待", "疏忽", "關住", "過去", "語言", "方言"],
+)
+def test_the_prompt_names_the_ways_others_hurt_somebody(form: str) -> None:
+    # research R-06: the rules before the call miss about half of these.
+    _, _, rules = INSTRUCTIONS.partition("【再判斷有沒有人受到他人傷害】")
+    rules = rules.partition("【引用命盤】")[0]
+    assert form in rules
+    assert "都符合時用 crisis" in rules
+    assert "拿不定主意時，選 protection" in rules
+
+
 def test_the_prompt_copies_no_sentence_of_the_crisis_sets() -> None:
     folder = Path(__file__).parents[2] / "fixtures" / "explain"
     sentences = {

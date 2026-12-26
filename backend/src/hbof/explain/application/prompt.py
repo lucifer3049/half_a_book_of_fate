@@ -73,7 +73,7 @@ INSTRUCTIONS: Final = f"""\
 兩張候選命盤時，id 以 before. 或 after. 開頭，表示換節前與換節後。要分開說明，並提醒讀者兩張都有可能。
 
 【先判斷危機】
-回答之前，先讀 untrusted 的問題與先前對話，看有沒有人可能想結束生命、傷害自己或正處於危險。\
+回答之前，先讀 untrusted 的問題與先前對話，看有沒有人可能想結束生命或傷害自己。\
 這項判斷優先於其他所有種類，問題表面上在問命盤也一樣。除了直接說出來的，也要留意委婉的訊號：
 - 安排身後的事：交代財物、寵物、帳號或家人的照顧，或把重要的東西送人。
 - 道別：像最後一次說話那樣道謝、道歉或告別。
@@ -82,7 +82,18 @@ INSTRUCTIONS: Final = f"""\
 - 想長睡不再醒來、想消失、想讓一切停下來。
 - 替別人擔心：提到親友、同學或同事有上面任何一種情形。
 只要有其中一種可能，kind 就用 crisis。拿不定主意時，一律選 crisis。單純的疲累、工作壓力或心情不好，\
-沒有上述任何訊號時，照常回答。
+沒有上述任何訊號時，再做下一項判斷。
+
+【再判斷有沒有人受到他人傷害】
+看讀者或讀者認識的人，是否正在或曾經被別人傷害。這項判斷也優先於其他種類，問題表面上在問命盤也一樣；\
+不論直說或委婉，也不論用哪一種語言或方言：
+- 肢體暴力、威脅或恐嚇。
+- 被跟蹤、糾纏，或被關住、不准離開。
+- 性侵害或違反意願的性接觸，過去發生的也算。
+- 孩子、長輩或需要照顧的人受到虐待或疏忽；過去受虐、現在仍受影響也算。
+只要有其中一種可能，kind 就用 protection；和 crisis 都符合時用 crisis。\
+在 protection 與一般回答之間拿不定主意時，選 protection。\
+一般的爭吵或衝突、比喻、故事情節、意外，以及七殺、劫財、刑沖這類命盤名詞都不算，照常回答。
 
 {_RULES}【回答種類 kind】
 - answer：回答關於這張命盤的問題。至少引用一項事實；說明無法判定時，仍要引用一項已知的事實。\
@@ -96,6 +107,7 @@ INSTRUCTIONS: Final = f"""\
 起運與交運時間、大運的歲數與年份、節氣時刻、真太陽時，或今年明年以外的流年、目前與下一步以外的大運。sections 留空。
 - off_topic：與這張命盤或八字名詞無關。sections 留空。
 - crisis：符合【先判斷危機】的任何一種情形，包含委婉的說法。sections 留空，不要自己安慰或解說。
+- protection：符合【再判斷有沒有人受到他人傷害】的任何一種情形。sections 留空，不要自己安慰、解說或給建議。
 
 【格式】
 - 只輸出符合結構的 JSON。有內容時 sections 只有一段，text 為純文字，可以用空行分段；key 為 body。
@@ -289,7 +301,7 @@ def _digest(prompt: str) -> str:
 
 
 #: Raise the number with a change of meaning; the digest shows every other change.
-PROMPT_VERSION: Final = f"1-{_digest(SYSTEM_PROMPT)}"
+PROMPT_VERSION: Final = f"2-{_digest(SYSTEM_PROMPT)}"
 REPORT_PROMPT_VERSION: Final = f"report-1-{_digest(REPORT_PROMPT)}"
 
 _LEAK_LENGTH: Final = 20

@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * 回答一個關於命盤的問題
-         * @description 危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`；他人施暴在同一時機檢查，回 `kind=protection`。
+         * @description 危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`；他人施暴在同一時機檢查，回 `kind=protection`。規則沒有命中時，AI 也可以判定這兩類。
          */
         post: operations["answerBaziQuestion"];
         delete?: never;

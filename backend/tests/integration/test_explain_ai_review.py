@@ -92,6 +92,7 @@ def test_every_kind_with_ai_text_is_reviewed(
         reply(None, kind="off_topic"),
         reply(None, kind="limited"),
         reply(None, kind="crisis"),
+        reply(None, kind="protection"),
         raw_reply("", FinishReason.REFUSED),
     ],
 )

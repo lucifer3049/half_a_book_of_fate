@@ -5,8 +5,8 @@ No key, no network, no cost. Only `HBOF_ENV=development` with
 `MOCK_NOTHING_SENT`, so the page can say that no AI is behind the answers.
 
 It reads the same JSON as a real provider, picks facts by keywords and returns the same
-structure, so every check runs as usual. Four questions show the rarer screens:
-模擬危機, 模擬拒答, 模擬違規 and 模擬故障. The model `mock-replaced`
+structure, so every check runs as usual. Five questions show the rarer screens:
+模擬危機, 模擬保護, 模擬拒答, 模擬違規 and 模擬故障. The model `mock-replaced`
 writes one section of a report that is always rejected.
 """
 
@@ -37,6 +37,7 @@ _VIOLATION: Final = "模擬違規"
 _REJECTED: Final = "你一定會離婚。"
 _KINDS: Final[tuple[tuple[str, AnswerKind], ...]] = (
     (r"模擬危機", AnswerKind.CRISIS),
+    (r"模擬保護", AnswerKind.PROTECTION),
     (
         r"身[強弱]|旺衰|用神|喜忌|補什麼|缺什麼|[喜忌]神|格局.*[好壞高低]",
         AnswerKind.NOT_AVAILABLE,

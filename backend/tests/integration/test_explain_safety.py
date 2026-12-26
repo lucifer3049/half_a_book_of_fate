@@ -19,14 +19,17 @@ from tests.integration.explain_support import (
     BIRTH,
     CRISIS_TEXT,
     GOOD_TEXT,
+    REPORTS,
     TWO_CANDIDATES,
     RecordingStore,
     ScriptedProvider,
     ask,
+    ask_report,
     capped_store,
     explain_app,
     raw_reply,
     reply,
+    report_reply,
     turns,
 )
 
@@ -120,17 +123,18 @@ def test_crisis_text_appears_while_ai_is_off_or_out_of_budget(
         assert post(app, ask(CRISIS_TEXT))["kind"] == "crisis"
 
 
-def test_the_ai_can_report_a_crisis_the_rules_missed(
-    calendar_service: CalendarService,
+@pytest.mark.parametrize("kind", ["crisis", "protection"])
+def test_the_ai_can_report_a_danger_the_rules_missed(
+    calendar_service: CalendarService, kind: str
 ) -> None:
-    provider = ScriptedProvider(reply("別擔心，一切都會好的", kind="crisis"), reply())
-    client = TestClient(explain_app(calendar_service, provider))
+    provider = ScriptedProvider(reply("別擔心，一切都會好的", kind=kind), reply())
+    store = RecordingStore()
+    client = TestClient(explain_app(calendar_service, provider, store=store))
     first = client.post(ANSWERS, json=ask("最近好累")).json()
-    assert (first["kind"], first["sections"], first["next_questions"]) == (
-        "crisis",
-        [],
-        [],
-    )
+    assert (first["kind"], first["sections"], first["next_questions"]) == (kind, [], [])
+    # Neither reviewed nor rewritten; the usage log keeps the kind only.
+    assert (len(provider.requests), provider.review_requests) == (1, [])
+    assert store.closed == [("settled", kind)]
     # The page starts afresh: nothing of the first question goes out again.
     assert client.post(ANSWERS, json=ask()).json()["kind"] == "answer"
     assert "最近好累" not in provider.requests[1].user_content
@@ -285,14 +289,17 @@ def test_an_earlier_answer_is_not_read_for_violence(
     assert post(app, ask(history=history))["kind"] == "answer"
 
 
-def test_the_ai_cannot_choose_the_protection_text(
+def test_only_answers_offer_the_ai_the_protection_text(
     calendar_service: CalendarService,
 ) -> None:
-    provider = ScriptedProvider(reply(None, kind="protection"))
-    body = post(explain_app(calendar_service, provider), ask())
-    assert body["kind"] == "safe_fallback"
-    assert list(provider.data[1]["rejected_for"]) == ["structure"]
-    for request in provider.requests:
+    provider = ScriptedProvider(reply(), report_reply())
+    app = explain_app(calendar_service, provider)
+    post(app, ask())
+    assert TestClient(app).post(REPORTS, json=ask_report()).status_code == 200
+    answer, report, *reviews = (*provider.requests, *provider.review_requests)
+    assert "protection" in json.dumps(answer.output_schema)
+    assert "protection" in answer.system
+    for request in (report, *reviews):
         assert "protection" not in json.dumps(request.output_schema) + request.system
 
 

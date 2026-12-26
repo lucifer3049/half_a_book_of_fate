@@ -232,6 +232,7 @@ QUESTIONS = {
     "月柱自己的空亡是什麼？": "see_chart",
     "今天天氣如何？": "off_topic",
     "模擬危機": "crisis",
+    "模擬保護": "protection",
 }
 CHARTS = {
     "full": BIRTH,

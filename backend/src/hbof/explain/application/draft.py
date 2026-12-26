@@ -58,6 +58,7 @@ class Draft(_Model):
         AnswerKind.SEE_CHART,
         AnswerKind.OFF_TOPIC,
         AnswerKind.CRISIS,
+        AnswerKind.PROTECTION,
     ]
     sections: list[DraftSection]
     next_questions: list[NextQuestion]
@@ -76,8 +77,8 @@ def review(result: ProviderResult, sheet: FactSheet) -> Answer:
         draft = Draft.model_validate_json(result.text)
     except ValidationError:
         raise RejectedDraftError({"structure"}) from None
-    if draft.kind is AnswerKind.CRISIS:
-        return Answer(AnswerKind.CRISIS)
+    if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
+        return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
     suggestions = tuple(dict.fromkeys(draft.next_questions))[:MAX_NEXT_QUESTIONS]
     match draft.kind, draft.sections:
         case (
