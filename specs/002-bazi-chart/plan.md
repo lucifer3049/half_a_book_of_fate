@@ -709,7 +709,12 @@ specs/002-bazi-chart/reviews/…                                     # 移入舊
 - **已填的時刻**：`ExactClock.vue` 收合時，在標題旁寫「已填 14:35」。
 - **逐列同高**：新增 `useEqualRows.ts`，由 `CandidateCharts.vue` 使用。左右並列時，把兩張四柱表的同名列設成一樣高。
 - **放大文字不切字**：資料格裡的日期時間與設定名稱，放不下才換行；大運的欄寬跟著字級變。流年未定段的起訖時刻也改為放不下才換行，整頁不再左右捲動（FR-068；實作審查 QA21-002，改前就有）。
-- **不變**：後端、契約、型別、頁面 fixture、依賴、設定、送出的內容，以及平常字級下的版面。例外有兩個：左右並列時，四柱表較矮的列會補高，下方的內容跟著下移，細項收合時也是；選了「另外標出整數歲」時，「（整歲簡法，只作標籤）」不再從中間斷開（63 種命盤與寬度的組合中有 5 種）。
+- **日期不從中間斷開**：寫在文字裡的日期時間都用同一個類別 `instant`，放得下就寫在一行，放不下才斷在日期與時刻之間。包含原本會拆開日期的三處：候選命盤的說明句、命宮的節氣標題、歸屬已確定的流年時段（CODE21-002，改前就有）。
+- **不變**：後端、契約、型別、頁面 fixture、依賴、設定、送出的內容，以及平常字級下的版面。例外有四個：
+  - 左右並列時，四柱表較矮的列會補高，下方的內容跟著下移，細項收合時也是。
+  - 選了「另外標出整數歲」時，「（整歲簡法，只作標籤）」在少數寬度不再從中間斷開（驗證報告 §17.4）。
+  - 上面三處的日期原本會被拆開的寬度，改成整個移到下一行。
+  - 在 Linux，資料格最窄時放不下較寬的日期時間，原本蓋到格線，現在換行（R-45）。
 
 量測與取捨見 research R-45；要求寫在 [contracts/ui-easy-input.md](./contracts/ui-easy-input.md) §3 與 [contracts/ui-partial-candidates.md](./contracts/ui-partial-candidates.md) §6。需求總數：91 項 FR、33 項 SC、127 個驗收情境。
 
@@ -718,11 +723,11 @@ specs/002-bazi-chart/reviews/…                                     # 移入舊
 ```text
 frontend/src/components/bazi/ExactClock.vue                        # 已填的時刻
 frontend/src/components/bazi/useEqualRows.ts                       # 新增：量測並設定列高
-frontend/src/components/bazi/CandidateCharts.vue                   # 使用它
+frontend/src/components/bazi/CandidateCharts.vue                   # 使用它；說明句的日期時間
 frontend/src/components/bazi/ChartSections.vue                     # 「全部展開」「全部收起」捲動之前先調整列高
 frontend/src/components/bazi/{DayunTimeline,BirthSummary,RangeText,VersionSummary}.vue
-frontend/src/components/bazi/LiunianViewer.vue                     # 流年未定段的起訖時刻
-frontend/src/styles/ink.css                                        # 資料格的換行與寬度上限
+frontend/src/components/bazi/{LiunianViewer,AuxiliaryPillars}.vue  # 流年的起訖時刻；命宮標題的日期時間
+frontend/src/styles/ink.css                                        # 日期時間與資料格的換行、寬度上限
 frontend/vite.config.ts  frontend/tests/component/setup.ts         # jsdom 沒有 ResizeObserver，測試時補上空的
 frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 ```
@@ -749,7 +754,7 @@ frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 |---|---|---|
 | OD-34 | 幾點幾分收合時，標題旁寫「已填 14:35」（24 小時制）；展開時不寫 | 2026-12-26 要求處理；做法待 T347 確認 |
 | OD-35 | 左右並列時，兩張四柱表的同名列一樣高，矮的那一列在文字下方留白，細項收合時也是；依序排列時不變 | 同上 |
-| OD-36 | 使用者只放大文字時，資料格放不下的日期時間、年齡與設定名稱，以及流年未定段放不下的起訖時刻，才換行；平常字級的版面不變 | 同上 |
+| OD-36 | 日期時間、年齡與設定名稱，一整行（資料格則是整格）放不下時才換行；日期時間斷在日期與時刻之間。平常字級時，只有原本把日期拆開的三處，以及 Linux 上最窄的資料格會和以前不同 | 同上 |
 
 ### 風險
 
@@ -758,5 +763,6 @@ frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 | 設定列高又觸發量測，反覆不停 | 每次先清掉再量，結果相同就不再變；測試確認列高停下來後不再變 |
 | 內容變矮後（收起細項、關掉兩欄、文字縮回），表格留著原來的高度 | 只撐高較矮的列，較高的那一列維持自然高度，變矮時才偵測得到（R-45）；測試比對變矮後的表高 |
 | 列高晚一步才調整，「全部收起」後按鈕被推到固定的標題底下 | 捲動之前先調整一次（R-45）；既有的 `content.spec.ts` 會檢查 |
-| 改到共用的資料格樣式，影響其他區塊 | 改前與改後的建置，在 7 種命盤、21 種寬度逐一比對每個區塊的位置與大小 |
+| 改到共用的資料格樣式，影響其他區塊 | 改前與改後的建置，在 40 種命盤、19 種寬度、兩種系統逐一比對每個區塊與每行文字的位置 |
+| 各系統的字寬不同，在一種系統量到的結果到另一種不成立 | 測試當場量字寬，只檢查「放得下就寫在一行」；CI 在 Linux 執行，本機在 Windows 與 Linux 都執行 |
 | 003 的分支同時修改頁面 | 不動 003 改過的檔案（`BaziPage.vue`、`main.ts`、`playwright.config.ts` 等）；合併後由 003 併入 `main` |
