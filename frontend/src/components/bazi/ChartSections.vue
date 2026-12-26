@@ -54,6 +54,10 @@ const props = withDefaults(defineProps<ChartSectionsProps>(), {
   comparison: null,
   condition: null,
 });
+const emit = defineEmits<{
+  /** 「全部展開」「全部收起」已經生效，還沒捲動：會移動按鈕的調整要在這時做完。 */
+  toggledAll: [];
+}>();
 defineSlots<{
   /** 基本資料。 */
   basics(): unknown;
@@ -76,6 +80,7 @@ async function toggleAll(event: MouseEvent): Promise<void> {
   const button = event.currentTarget as HTMLElement;
   prefs.setAllOpen(key, !isAllOpen.value);
   await nextTick();
+  emit('toggledAll');
   // jsdom 沒有 scrollIntoView。
   button.scrollIntoView?.({ block: 'nearest' });
 }

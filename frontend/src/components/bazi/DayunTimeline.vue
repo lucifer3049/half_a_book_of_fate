@@ -313,14 +313,18 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 </template>
 
 <style scoped>
-/* 日期時間不斷行，比手機上的半欄略寬：各欄維持等寬，日期伸進右側內距。 */
+/*
+ * 欄寬跟著字級（16px 時是 140px），文字放大時減少欄數。日期時間比手機上的半欄略寬：各欄維持等寬，
+ * 日期伸進右側內距。
+ */
 .dayun__facts div {
+  flex-basis: 8.75em;
   min-width: 0;
 }
 
-/* 上下界較長，每欄加寬；放不下時減少欄數。 */
+/* 上下界較長，每欄加寬（16px 時是 195px）；放不下時減少欄數。 */
 .dayun__facts.is-range div {
-  flex-basis: 195px;
+  flex-basis: 12.1875em;
 }
 
 /* 各行長度平均，「男（乾造）」不會從中間斷開。 */

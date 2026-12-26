@@ -212,10 +212,6 @@ const trueSolarTimeDisplay = computed(() => {
 </template>
 
 <style scoped>
-.fact-instant {
-  white-space: nowrap;
-}
-
 /* 原因整段換行；比欄寬長時折成等長的幾行。 */
 .cause {
   display: inline-block;

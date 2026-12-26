@@ -2,6 +2,7 @@
  * T248（birthTime）：以一個時辰選單填出生時間，幾點幾分選填（FR-056、FR-076；SC-025；US4 #5、
  * US9 #8；contracts/ui-easy-input.md §3）。
  * T325（第二十輪）：幾點幾分是同一組內、選單下方預設收合的一行（US9 #1、#8、#11）。
+ * T339（第二十一輪）：那一行收合時，標題旁寫已填的時刻（US9 #12）。
  *
  * 透過表單操作，比對畫面文字與送出的值。選項與整點的對應逐列抄自契約 §3，不由受測程式產生。
  */
@@ -18,7 +19,7 @@ import {
   submitForm,
   valueOf,
 } from './birth-form-support';
-import { expectBefore, must } from './us5-support';
+import { expectBefore, must, squash } from './us5-support';
 
 type BaziChartRequest = components['schemas']['BaziChartRequest'];
 
@@ -225,6 +226,43 @@ describe('幾點幾分（選填；US9 #8）', () => {
     expect(must(wrapper, EXACT).attributes('disabled')).toBeDefined();
     await wrapper.setProps({ submitting: false });
     expect(must(wrapper, EXACT).attributes('disabled')).toBeUndefined();
+  });
+});
+
+describe('收合時的已填時刻（US9 #12）', () => {
+  const TITLE = '知道幾點幾分？（選填）';
+  const WITH_CLOCK = `${TITLE}已填14:35`;
+
+  /** 那一行的標題，連同旁邊的字。 */
+  function titleText(): string {
+    return squash(must(wrapper, 'details[data-testid="exact-clock"] > summary').text());
+  }
+
+  it('填 14:35 後收起：標題旁寫「已填 14:35」；再展開就不寫', async () => {
+    await clickSummary(wrapper, 'exact-clock');
+    await must(wrapper, EXACT).setValue('14:35');
+    expect(titleText()).toBe(TITLE);
+    await clickSummary(wrapper, 'exact-clock');
+    expect(titleText()).toBe(WITH_CLOCK);
+    await clickSummary(wrapper, 'exact-clock');
+    expect(titleText()).toBe(TITLE);
+  });
+
+  it.each([YOU, '不知道'])('收合時改選「%s」：幾點幾分清掉了，這句跟著消失', async (label) => {
+    await must(wrapper, EXACT).setValue('14:35');
+    expect(titleText()).toBe(WITH_CLOCK);
+    await choose(label);
+    expect(titleText()).toBe(TITLE);
+  });
+
+  it('沒有填，或填了又清空：收起後標題不變', async () => {
+    for (const typed of [[], ['14:35', '']]) {
+      await clickSummary(wrapper, 'exact-clock');
+      for (const value of typed) await must(wrapper, EXACT).setValue(value);
+      await clickSummary(wrapper, 'exact-clock');
+      expect(isOpen(wrapper, 'exact-clock')).toBe(false);
+      expect(titleText()).toBe(TITLE);
+    }
   });
 });
 

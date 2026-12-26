@@ -555,6 +555,8 @@ button:disabled {
 
 .facts div {
   flex: 1 1 140px;
+  /* 內容比整列還寬時在格子裡換行，不撐破外框。 */
+  max-width: 100%;
   background: var(--panel);
   padding: 10px 16px;
 }
@@ -569,6 +571,17 @@ button:disabled {
   margin: 2px 0 0;
   font: 600 15px / 1.5 var(--serif);
   color: var(--heading);
+}
+
+/*
+ * 資料格裡的日期時間與年齡：比格子寬一點時伸進右側內距（留 2px），整個寫在一行；只放大文字而仍然放不下時，
+ * 才在裡面換行。表格裡的不適用，維持不斷行（RangeText）。
+ */
+.facts dd :is(.range-bound, .fact-instant) {
+  display: inline-block;
+  width: max-content;
+  max-width: calc(100% + 14px);
+  white-space: normal;
 }
 
 /* Pills listing the chart fields a notice affects */

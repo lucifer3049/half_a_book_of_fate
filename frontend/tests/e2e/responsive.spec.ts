@@ -1,6 +1,6 @@
 /**
- * 響應式版面（tasks T121、T147、T149、T161、T326、T335、T336；FR-067、FR-068；SC-018、SC-032；
- * US4 #9、#13，US5 #8）。
+ * 響應式版面（tasks T121、T147、T149、T161、T326、T335、T336、T340、T341；FR-060、FR-067、FR-068；
+ * SC-018、SC-032、SC-033；US4 #9、#13、#15，US5 #8、#10）。
  * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
  * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
@@ -10,14 +10,18 @@
  * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
  * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面；
  * 候選命盤並列時，兩張四柱表的標頭同高，每一列才對得齊。
- * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）。
+ * 候選命盤並列時，兩張四柱表都有的列一樣高，內容變矮時跟著變矮；依序排列時各列維持自己的高度。
+ * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）；
+ * 320～1280 px 放大到 1.5、2 倍時，資料格的文字也不超出格子、不被裁掉；日期時間與年齡在格子占滿一整列、
+ * 仍然放不下時才換行。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
- * 兩個合成日期。
+ * 兩個合成日期，不同行數的列用 US5 #10 的兩個日期。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_HOUR_UNKNOWN,
+  CASE_LICHUN_DAY,
   CASE_US2_15,
   CASE_YEAR_BOUNDARY,
   CHART_PATH,
@@ -254,6 +258,108 @@ async function headerHeight(chart: Locator): Promise<number> {
   return bottom - top;
 }
 
+/** 四柱表看得到的一列。 */
+interface PillarRow {
+  name: string;
+  top: number;
+  height: number;
+}
+
+/** 四柱表一開始看得到的列，以及展開細項後多出的列（US4 #12）。 */
+const BASE_ROWS = ['項目', '十神', '天干', '地支', '藏干'];
+const DETAIL_ROWS = ['長生', '自坐', '納音', '落空亡', '柱空亡', '神煞'];
+
+/**
+ * 每張四柱表看得到的各列。列高在下一次畫面更新才設定，所以等到字型載入、連續幾個畫面都沒有再變才讀；
+ * 一直在變就失敗。
+ */
+async function settledRows(page: Page): Promise<PillarRow[][]> {
+  return page.evaluate(async () => {
+    const UNCHANGED_FRAMES = 5;
+    const MAX_FRAMES = 600;
+    const read = () =>
+      Array.from(document.querySelectorAll<HTMLTableElement>('table.pillars-table'), (table) =>
+        Array.from(table.rows, (row) => {
+          const { top, height } = row.getBoundingClientRect();
+          return { name: row.cells[0]!.textContent.trim(), top, height };
+        }).filter(({ height }) => height > 0),
+      );
+    let rows = read();
+    let unchangedFrames = 0;
+    for (let frame = 0; frame < MAX_FRAMES; frame += 1) {
+      await new Promise(requestAnimationFrame);
+      const next = read();
+      const isUnchanged =
+        document.fonts.status === 'loaded' && JSON.stringify(next) === JSON.stringify(rows);
+      unchangedFrames = isUnchanged ? unchangedFrames + 1 : 0;
+      rows = next;
+      if (unchangedFrames === UNCHANGED_FRAMES) return rows;
+    }
+    throw new Error('四柱表的列高一直在變');
+  });
+}
+
+/** 兩張四柱表都看得到的列，上緣與高度各差多少 px。 */
+async function rowGaps(page: Page): Promise<PillarRow[]> {
+  const [first, second] = await settledRows(page);
+  return first!.flatMap(({ name, top, height }) => {
+    const twin = second!.find((row) => row.name === name);
+    if (!twin) return [];
+    return [{ name, top: Math.abs(top - twin.top), height: Math.abs(height - twin.height) }];
+  });
+}
+
+/** 兩張都有的列恰為 `names`，而且一樣高；傳回各列的差距，上緣由呼叫的一方檢查。 */
+async function expectSameRowHeights(
+  page: Page,
+  names: string[],
+  state: string,
+): Promise<PillarRow[]> {
+  const gaps = await rowGaps(page);
+  expect(
+    gaps.map(({ name }) => name),
+    `${state}：兩張都有的列`,
+  ).toEqual(names);
+  expect
+    .soft(
+      gaps.filter(({ height }) => height >= 1),
+      `${state}：不同高的列`,
+    )
+    .toEqual([]);
+  return gaps;
+}
+
+/** 兩張都有的列恰為 `names`，每一列一樣高，也從同一個高度開始（US5 #10）。 */
+async function expectEqualRows(page: Page, names: string[], state: string): Promise<void> {
+  const gaps = await expectSameRowHeights(page, names, state);
+  const shifted = gaps.filter(({ top }) => top >= 1);
+  expect.soft(shifted, `${state}：上緣錯開的列`).toEqual([]);
+}
+
+/** 每張四柱表從第一列到最後一列的高度。 */
+async function tableHeights(page: Page): Promise<number[]> {
+  const tables = await settledRows(page);
+  return tables.map((rows) => {
+    const last = rows.at(-1)!;
+    return last.top + last.height - rows[0]!.top;
+  });
+}
+
+/** 表格沒有留著先前的高度：與視窗寬度改變再改回、重新排列的結果相同。 */
+async function expectFreshHeights(page: Page, state: string): Promise<void> {
+  const heights = await tableHeights(page);
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ ...viewport, width: 600 });
+  await settledRows(page);
+  await page.setViewportSize(viewport);
+  expectSameHeights(heights, await tableHeights(page), `${state}：和重新排列的表高相同`);
+}
+
+function expectSameHeights(actual: number[], expected: number[], state: string): void {
+  const differences = actual.map((height, i) => Math.abs(height - expected[i]!));
+  expect.soft(Math.max(...differences), `${state}（${actual}；${expected}）`).toBeLessThan(1);
+}
+
 /** 四柱表不必水平捲動就能全部看到（約定 §6），格子裡的字也不超出格子、互相重疊。 */
 async function expectPillarsFit(page: Page, tables: number): Promise<void> {
   const scrollers = page.locator('section.pillars-panel .table-scroll');
@@ -303,14 +409,70 @@ async function expectEqualTracks(page: Page, charts: number): Promise<void> {
   }
 }
 
-/** 只放大文字、不放大版面，像瀏覽器的「只縮放文字」；全部讀完才改，字級不會隨上層重複放大。 */
-async function doubleTextSize(page: Page): Promise<void> {
-  await page.evaluate(() => {
+/**
+ * 只放大文字、不放大版面，像瀏覽器的「只縮放文字」；`factor` 為 1 時縮回原本的大小。
+ * 全部讀完才改，字級不會隨上層重複放大。
+ */
+async function scaleText(page: Page, factor: number): Promise<void> {
+  await page.evaluate((factor) => {
     const elements = Array.from(document.body.querySelectorAll<HTMLElement>('*'));
-    const doubled = elements.map(
-      (el) => [el, 2 * parseFloat(getComputedStyle(el).fontSize)] as const,
+    for (const el of elements) el.style.fontSize = '';
+    if (factor === 1) return;
+    const scaled = elements.map(
+      (el) => [el, factor * parseFloat(getComputedStyle(el).fontSize)] as const,
     );
-    for (const [el, size] of doubled) el.style.fontSize = `${size}px`;
+    for (const [el, size] of scaled) el.style.fontSize = `${size}px`;
+  }, factor);
+}
+
+/** 資料格還沒占滿一整列，就在中間換行的日期時間與年齡（約定 ui-partial-candidates §6）。 */
+async function splitTooEarly(page: Page): Promise<string[]> {
+  const values = page.locator('.facts dd :is(.range-bound, .fact-instant)');
+  await expect(values.first()).toBeVisible();
+  return values.evaluateAll((all) =>
+    all
+      .filter((value) => {
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const lines = new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top)));
+        const cell = value.closest('.facts > div')!;
+        const row = value.closest('.facts')!;
+        return lines.size > 1 && cell.getBoundingClientRect().width < row.clientWidth - 1;
+      })
+      .map((value) => value.textContent!.trim()),
+  );
+}
+
+/** 超出自己的資料格，或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
+async function cutTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const isOutside = (text: DOMRect, box: DOMRect) =>
+      text.left < box.left - 1 ||
+      text.right > box.right + 1 ||
+      text.top < box.top - 1 ||
+      text.bottom > box.bottom + 1;
+    const cut: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement!;
+      const isShown = parent.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      if (!node.textContent!.trim() || !isShown || parent.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      for (let box = parent; box !== document.body; box = box.parentElement!) {
+        const { overflowX } = getComputedStyle(box);
+        if (overflowX === 'auto' || overflowX === 'scroll') break;
+        const isBound =
+          box.matches('.facts > div') || overflowX === 'hidden' || overflowX === 'clip';
+        if (isBound && isOutside(text, box.getBoundingClientRect())) {
+          cut.push(`${node.textContent!.trim()}（${box.className || box.tagName}）`);
+          break;
+        }
+      }
+    }
+    return cut;
   });
 }
 
@@ -472,6 +634,113 @@ test('候選命盤並列：只有一張的年份寫「約」，兩張四柱表�
   }
 });
 
+test.describe('候選命盤：兩張四柱表逐列同高（T340；US5 #10；SC-033）', () => {
+  const ALL_ROWS = [...BASE_ROWS, ...DETAIL_ROWS];
+  /** 合成的出生日期，時辰不詳。 */
+  const VOID_ROW_DIFFERS = { ...CASE_LICHUN_DAY, year: '1982' };
+  const HIDDEN_STEM_ROW_DIFFERS = { ...CASE_LICHUN_DAY, year: '1984', month: '1', day: '6' };
+
+  async function toggleBothDetails(page: Page): Promise<void> {
+    for (const button of await pillarDetailsButton(page).all()) await button.click();
+  }
+
+  for (const [name, birth] of [
+    ['1982-02-04，「落空亡」行數不同', VOID_ROW_DIFFERS],
+    ['1984-01-06，「藏干」行數不同', HIDDEN_STEM_ROW_DIFFERS],
+  ] as const) {
+    test(`${name}：並列時，收合、只展開一張、都展開、只打開一張的名詞說明都同高`, async ({
+      page,
+    }) => {
+      await showCandidateCharts(page, birth);
+      const before = candidateChart(page, 'before_transition');
+      const after = candidateChart(page, 'after_transition');
+      const guide = before.getByText('四柱名詞說明', { exact: true });
+      for (const width of [880, 1265, 1535]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expectSideBySide(before, after);
+        await expectEqualRows(page, BASE_ROWS, `${width} px，都收合`);
+        await pillarDetailsButton(after).click();
+        await expectEqualRows(page, BASE_ROWS, `${width} px，只展開一張`);
+        await pillarDetailsButton(before).click();
+        await expectEqualRows(page, ALL_ROWS, `${width} px，都展開`);
+        await toggleBothDetails(page);
+
+        // 名詞說明開著時才展開細項：列的大小有變，才會重新量高度。
+        await guide.click();
+        await toggleBothDetails(page);
+        const gaps = await expectSameRowHeights(
+          page,
+          ALL_ROWS,
+          `${width} px，只打開一張的名詞說明`,
+        );
+        const shift = Math.min(...gaps.map(({ top }) => top));
+        expect(shift, '名詞說明把整張表往下推').toBeGreaterThan(1);
+        await guide.click();
+        await toggleBothDetails(page);
+      }
+    });
+
+    test(`${name}：內容變矮時，表格跟著變矮`, async ({ page }) => {
+      await showCandidateCharts(page, birth);
+      const luckToggles = page.getByRole('checkbox', { name: '顯示大運與流年' });
+      for (const width of [1265, 1535]) {
+        await page.setViewportSize({ width, height: 900 });
+        const collapsed = await tableHeights(page);
+        await toggleBothDetails(page);
+        const expanded = await tableHeights(page);
+
+        await scaleText(page, 2);
+        await expectEqualRows(page, ALL_ROWS, `${width} px，文字兩倍`);
+        await scaleText(page, 1);
+        await expectEqualRows(page, ALL_ROWS, `${width} px，文字縮回`);
+        expectSameHeights(
+          await tableHeights(page),
+          expanded,
+          `${width} px，文字縮回：和放大前相同`,
+        );
+        await expectFreshHeights(page, `${width} px，文字縮回`);
+
+        for (const toggle of await luckToggles.all()) await toggle.uncheck();
+        await expectEqualRows(page, ALL_ROWS, `${width} px，關掉大運與流年`);
+        await expectFreshHeights(page, `${width} px，關掉大運與流年`);
+        for (const toggle of await luckToggles.all()) await toggle.check();
+
+        await toggleBothDetails(page);
+        await expectEqualRows(page, BASE_ROWS, `${width} px，收起細項`);
+        expectSameHeights(
+          await tableHeights(page),
+          collapsed,
+          `${width} px，收起細項：和展開前相同`,
+        );
+        await expectFreshHeights(page, `${width} px，收起細項`);
+      }
+    });
+  }
+
+  test('1982-02-04：依序排列時，兩張的「落空亡」維持各自的高度；由並列縮窄而來時也是', async ({
+    page,
+  }) => {
+    const rowHeights = async () =>
+      (await settledRows(page)).map((rows) => rows.map(({ name, height }) => ({ name, height })));
+    await page.setViewportSize({ width: 600, height: 900 });
+    await showCandidateCharts(page, VOID_ROW_DIFFERS);
+    await toggleBothDetails(page);
+    const before = candidateChart(page, 'before_transition');
+    const after = candidateChart(page, 'after_transition');
+    await expectStacked(before, after);
+    const own = await rowHeights();
+    const [first, second] = own.map((rows) => rows.find(({ name }) => name === '落空亡')!.height);
+    expect(Math.abs(first! - second!), '「落空亡」的高度差').toBeGreaterThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1265, height: 900 });
+    await expectSideBySide(before, after);
+    await expectEqualRows(page, ALL_ROWS, '並列');
+    await page.setViewportSize({ width: 600, height: 900 });
+    await expectStacked(before, after);
+    expect(await rowHeights(), '縮窄後各列的高度').toEqual(own);
+  });
+});
+
 /** 大運表最寬的兩種單張命盤；合成的出生日期，時辰不詳。 */
 test.describe('1280 px 最寬的大運表（T149）', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
@@ -616,7 +885,7 @@ test.describe('360 px 完整命盤（T147）', () => {
     await fillBirthForm(page, CASE_18_1);
     await submitAndWaitForChart(page);
     await expandAll(page);
-    await doubleTextSize(page);
+    await scaleText(page, 2);
     // 360 px 時，分數與「日主」只要有一個換行就放得下；320 px 時兩個都要換行。
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -633,6 +902,33 @@ test.describe('360 px 完整命盤（T147）', () => {
     }
   });
 });
+
+for (const [name, birth] of [
+  ['§18.1', CASE_18_1],
+  ['時辰不詳', CASE_HOUR_UNKNOWN],
+  ['2024-02-04 候選', CASE_LICHUN_DAY],
+] as const) {
+  test(`只把文字放大到 1.5、2 倍時，資料格的文字不超出格子，也不被裁掉：${name}（T341；US4 #15；SC-033）`, async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, birth);
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    await expect(page.locator('.facts > div').filter({ hasText: '國曆時刻' })).toBeVisible();
+    for (const width of [320, 360, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const factor of [1.5, 2]) {
+        await scaleText(page, factor);
+        const state = `${width} px，文字 ${factor} 倍`;
+        expect.soft(await cutTexts(page), `${state}：被切掉的文字`).toEqual([]);
+        expect.soft(await splitTooEarly(page), `${state}：太早換行的日期時間與年齡`).toEqual([]);
+        const { pageScrollWidth, viewportWidth } = await layoutReport(page);
+        expect.soft(pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
+      }
+    }
+  });
+}
 
 for (const width of [360, 1280]) {
   test.describe(`${width} px 流派設定（T161）`, () => {
