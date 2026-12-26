@@ -73,9 +73,10 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     <div class="panel candidates__intro wrap-by-clause">
       <h2 id="candidates-title">兩張候選命盤</h2>
       <p v-if="transition">
-        出生的可能時段跨過「{{ SOLAR_TERM_LABELS[transition.term_code] }}」交接時刻（{{
-          transitionTime(transition)
-        }}），交接前後的月柱不同，所以並列兩張完整的命盤。
+        出生的可能時段跨過「{{ SOLAR_TERM_LABELS[transition.term_code] }}」交接時刻<span
+          class="instant"
+          v-text="`（${localDateTime(transition.clock_local)}`"
+        />（UTC{{ transition.utc_offset }}）），交接前後的月柱不同，所以並列兩張完整的命盤。
       </p>
       <p>頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。</p>
       <p>

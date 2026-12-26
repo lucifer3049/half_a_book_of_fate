@@ -123,7 +123,9 @@ function hiddenStems(items: readonly HiddenStem[]): string {
           </div>
           <div>
             <dt>首步交運</dt>
-            <dd><RangeText :bounds="bounds(dayun.qiyun.first_jiaoyun, localDateTime)" /></dd>
+            <dd class="dayun__instant">
+              <RangeText :bounds="bounds(dayun.qiyun.first_jiaoyun, localDateTime)" />
+            </dd>
           </div>
           <div>
             <dt>虛歲</dt>
@@ -330,6 +332,15 @@ function hiddenStems(items: readonly HiddenStem[]): string {
 /* 各行長度平均，「男（乾造）」不會從中間斷開。 */
 .dayun__facts dd {
   text-wrap: balance;
+}
+
+/* 日期時間斷在日期與時刻之間；只知範圍時，前一個的「～」不單獨落在末行（同 ink.css 的 `.instant`）。 */
+.dayun__facts .dayun__instant {
+  text-wrap: pretty;
+}
+
+.dayun__instant :deep(.range-bound:last-child) {
+  text-wrap: wrap;
 }
 
 .dayun__suffix {

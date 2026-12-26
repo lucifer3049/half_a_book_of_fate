@@ -14,9 +14,11 @@
  * 從候選命盤改排另一個生日時，沒有頁面錯誤。
  * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）；
  * 320～1280 px 選了交運年，文字 1、1.5、2 倍時，資料格的文字不超出格子、不被裁掉，也沒有整頁水平捲動；
- * 日期時間與年齡占滿一整列、仍然放不下時才換行。平常字級、格子最窄時，較寬的日期也寫在一行。
+ * 日期時間與年齡占滿一整列、仍然放不下時才換行。整頁的日期時間，一整行放得下就寫在一行，放不下時斷在
+ * 日期與時刻之間；平常字級另外檢查格子最窄的一段寬度，以及句子與標題裡的日期時間。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1，部分與候選命盤抄自 US5 #1、#2；最寬的大運表另用
- * 兩個合成日期，不同行數的列用 US5 #10 的兩個日期，較寬的日期另用一個合成的出生時刻。
+ * 兩個合成日期，不同行數的列用 US5 #10 的兩個日期，較寬的日期另用一個合成的出生時刻；時辰內遇到中氣
+ * 交接的是 2024 雨水當天（US3 #15 的參考時刻 12:13）。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -431,7 +433,9 @@ async function scaleText(page: Page, factor: number): Promise<void> {
  * 未定段看起訖時刻自己的。
  */
 async function splitTooEarly(page: Page): Promise<string[]> {
-  const values = page.locator('.facts dd :is(.range-bound, .fact-instant), .open-segment__instant');
+  const values = page.locator(
+    '.facts dd :is(.range-bound, .instant), .open-segment__head .instant',
+  );
   await expect(values.first()).toBeVisible();
   return values.evaluateAll((all) =>
     all
@@ -445,6 +449,101 @@ async function splitTooEarly(page: Page): Promise<string[]> {
       })
       .map((value) => value.textContent!.trim()),
   );
+}
+
+/** 畫面上的一個日期時間，連同同一段文字裡緊接的括號、「～」或「至」。 */
+interface ShownDateTime {
+  /** 每一行寫了什麼。 */
+  lines: string[];
+  /** 寫在一行要多寬。 */
+  width: number;
+  /** 只有日期（連同前面的「（」）、寫在一行要多寬。 */
+  dateWidth: number;
+  /** 一整行有多寬；資料格算到格子的右緣，含右側內距。 */
+  room: number;
+}
+
+/**
+ * 區塊裡看得到的日期時間。寬度用暫時放進同一個元素的文字來量：和版面一樣進位到 1/64 px，剛好放得下時才
+ * 不會誤判。
+ */
+async function dateTimesIn(scope: Locator): Promise<ShownDateTime[]> {
+  return scope.evaluate((root) => {
+    const range = document.createRange();
+
+    const widthOnOneLine = (text: string, parent: Element): number => {
+      const probe = document.createElement('span');
+      probe.textContent = text;
+      probe.style.cssText = 'position: absolute; white-space: nowrap';
+      parent.append(probe);
+      const { width } = probe.getBoundingClientRect();
+      probe.remove();
+      return width;
+    };
+
+    const linesOf = (node: Text, start: number, end: number): string[] => {
+      const lines: string[] = [];
+      let lineTop: number | undefined;
+      for (let i = start; i < end; i += 1) {
+        const char = node.data[i]!;
+        // 行末的空格沒有位置可量，算在前一個字的那一行。
+        if (char !== ' ') {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const top = Math.round(range.getBoundingClientRect().top);
+          if (top !== lineTop) lines.push('');
+          lineTop = top;
+        }
+        lines[lines.length - 1] += char;
+      }
+      return lines.map((line) => line.trim());
+    };
+
+    const roomFor = (node: Text, start: number, end: number): number => {
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const line = node.parentElement!.closest('.facts > div, p, h3, td')!;
+      return line.getBoundingClientRect().right - range.getBoundingClientRect().left;
+    };
+
+    const found: ShownDateTime[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      const parent = node.parentElement!;
+      const isShown = parent.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      if (!isShown || parent.closest('.sr-only, option')) continue;
+      for (const match of node.data.matchAll(/(（?\d{4}-\d\d-\d\d) \d\d:\d\d(?: ?[～至]|）)?/g)) {
+        const [whole, date] = match;
+        const end = match.index + whole.length;
+        found.push({
+          lines: linesOf(node, match.index, end),
+          room: roomFor(node, match.index, end),
+          width: widthOnOneLine(whole, parent),
+          dateWidth: widthOnOneLine(date!, parent),
+        });
+      }
+    }
+    return found;
+  });
+}
+
+/**
+ * 拆開的日期時間：一整行放得下卻換行，或放不下時沒有斷在日期與時刻之間；連日期都放不下的不算（約定
+ * ui-partial-candidates §6）。不反過來要求「放不下就換行」：只多出約 1/64 px 時，瀏覽器仍寫在一行。
+ */
+async function splitDateTimes(page: Page): Promise<string[]> {
+  const dateTimes = await dateTimesIn(page.locator('body'));
+  return dateTimes
+    .filter(({ lines, width, dateWidth, room }) => {
+      if (lines.length === 1) return false;
+      const isSplitAfterDate = lines.length === 2 && /^（?\d{4}-\d\d-\d\d$/.test(lines[0]!);
+      return width <= room || (dateWidth <= room && !isSplitAfterDate);
+    })
+    .map(
+      ({ lines, width, room }) =>
+        `${lines.join('｜')}（一行要 ${width.toFixed(2)} px，有 ${room.toFixed(2)} px）`,
+    );
 }
 
 /** 超出自己的資料格，或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
@@ -948,13 +1047,15 @@ for (const { name, birth, transitionYear, undeterminedSegments } of [
     await expect(
       page.locator('[data-testid="liunian-segment"][data-status="undetermined"]'),
     ).toHaveCount(undeterminedSegments);
-    for (const width of [320, 360, 768, 1280]) {
+    // 文字兩倍時，340 px 放得下首步交運的日期時間，放不下後面的「～」；375 px 的未定段剛好放不下一個日期時間。
+    for (const width of [320, 340, 360, 375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       for (const factor of [1, 1.5, 2]) {
         await scaleText(page, factor);
         const state = `${width} px，文字 ${factor} 倍`;
         expect.soft(await cutTexts(page), `${state}：被切掉的文字`).toEqual([]);
         expect.soft(await splitTooEarly(page), `${state}：太早換行的日期時間與年齡`).toEqual([]);
+        expect.soft(await splitDateTimes(page), `${state}：拆開的日期時間`).toEqual([]);
         const { pageScrollWidth, viewportWidth } = await layoutReport(page);
         expect.soft(pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
       }
@@ -962,7 +1063,9 @@ for (const { name, birth, transitionYear, undeterminedSegments } of [
   });
 }
 
-test('平常字級、格子最窄時，較寬的日期也寫在一行（T341；CODE21-001；FR-067）', async ({ page }) => {
+test('平常字級、格子最窄時，日期時間放得下就寫在一行（T341；CODE21-001、QA21-005；FR-067）', async ({
+  page,
+}) => {
   await openBaziPage(page);
   // 首步交運是 2009-05-20 00:00：沒有最窄的數字「1」，是較寬的日期。
   await fillBirthForm(page, {
@@ -974,14 +1077,55 @@ test('平常字級、格子最窄時，較寬的日期也寫在一行（T341；C
   });
   await submitAndWaitForChart(page);
   await expandAll(page);
-  await expect(page.locator('.facts > div').filter({ hasText: '2009-05-20 00:00' })).toBeVisible();
-  // 這兩個寬度的格子最窄，約 140 px：視窗再窄一點就少一欄，格子反而變寬。
-  for (const width of [346, 1212]) {
+  const qiyun = page.getByTestId('dayun-qiyun');
+  await expectText(qiyun, '2009-05-20 00:00');
+  // 345、1209 px 起多一欄，格子最窄，約 140 px。字寬隨平台而不同，所以逐一檢查；視窗每寬 1 px，格子寬 0.5 px。
+  const widths = [...Array.from({ length: 12 }, (_, i) => 345 + i), 1212];
+  const spares: number[] = [];
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    expect.soft(await splitTooEarly(page), `${width} px：斷開的日期時間與年齡`).toEqual([]);
+    expect.soft(await splitDateTimes(page), `${width} px：拆開的日期時間`).toEqual([]);
     expect.soft(await cutTexts(page), `${width} px：被切掉的文字`).toEqual([]);
+    const [firstTransition] = await dateTimesIn(qiyun);
+    spares.push(firstTransition!.room - firstTransition!.width);
   }
+  // 有一種寬度剛好放得下，才檢查得出寬度上限少了 2 px。
+  const smallestSpare = Math.min(...spares.filter((spare) => spare >= 0));
+  expect(smallestSpare, `放得下時最少剩幾 px（${spares.join('、')}）`).toBeLessThan(2);
 });
+
+for (const { name, birth, shown, dateTime, widths } of [
+  {
+    name: '候選命盤的說明句',
+    birth: CASE_LICHUN_DAY,
+    shown: '「立春」交接時刻（2024-02-04 16:27（UTC+08:00））',
+    dateTime: '（2024-02-04 16:27',
+    widths: [375, 393, 412, 430, 450],
+  },
+  {
+    name: '時辰內遇到中氣交接的標題',
+    birth: { ...CASE_LICHUN_DAY, day: '19', unknownTime: false, shichen: 'wu' },
+    shown: '雨水交接（2024-02-19 12:13）',
+    dateTime: '（2024-02-19 12:13）',
+    widths: [360, 375],
+  },
+]) {
+  test(`平常字級：${name}不拆開日期時間，行末不留單獨的「（」（T341；CODE21-002；FR-067）`, async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, birth);
+    await submitAndWaitForChart(page);
+    await expandAll(page);
+    await expect(page.getByText(shown)).toBeVisible();
+    // 括號和日期時間在同一個元素裡，才不會被拆到兩行；寫在外面的括號，下面的檢查看不到。
+    await expect(page.getByText(dateTime, { exact: true })).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await splitDateTimes(page), `${width} px：拆開的日期時間`).toEqual([]);
+    }
+  });
+}
 
 for (const width of [360, 1280]) {
   test.describe(`${width} px 流派設定（T161）`, () => {

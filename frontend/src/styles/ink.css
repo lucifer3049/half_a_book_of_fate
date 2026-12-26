@@ -89,6 +89,23 @@ button:disabled {
   text-wrap: wrap;
 }
 
+/*
+ * 內文、標題與資料格裡的一個日期時間，連同緊接的括號、「～」或「至」：一整行放得下就寫在一行，放不下時斷在
+ * 日期與時刻之間。前面的「（」也要寫在元素裡，否則會單獨留在上一行的行末。換行時，清單的編號仍對齊第一行。
+ */
+.instant {
+  display: inline-block;
+  vertical-align: top;
+}
+
+/*
+ * 沿用命盤的 `text-wrap: pretty`，會為了讓末行長一點，從日期中間斷開。後面還接著一個的例外：排滿一行才換行
+ * 時，它的「～」或「至」會單獨落在末行。
+ */
+.instant:not(:has(+ .instant)) {
+  text-wrap: wrap;
+}
+
 /* Ink page shell & header */
 .ink {
   background: var(--paper);
@@ -574,10 +591,11 @@ button:disabled {
 }
 
 /*
- * 資料格裡的日期時間與年齡：整格（含右側 16px 內距）放得下時寫在一行；只放大文字而仍然放不下時，才在
- * 裡面換行，不會被切掉。表格裡的不適用，維持不斷行（RangeText）。
+ * 資料格裡的日期時間與年齡：整格（含右側 16px 內距）放得下時寫在一行，放不下時才在裡面換行，不會被切掉。
+ * 字寬隨系統而不同：平常字級時，較寬的日期在最窄的格子裡也可能放不下。表格裡的不適用，維持不斷行
+ * （RangeText）。
  */
-.facts dd :is(.range-bound, .fact-instant) {
+.facts dd :is(.range-bound, .instant) {
   display: inline-block;
   width: max-content;
   max-width: calc(100% + 16px);

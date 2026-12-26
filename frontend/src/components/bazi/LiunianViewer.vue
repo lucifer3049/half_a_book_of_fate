@@ -200,8 +200,8 @@ function attributionName(attribution: Attribution): string {
           <div v-if="segment.boundary" class="open-segment">
             <p class="open-segment__head">
               <span>
-                <span class="open-segment__instant">{{ localDateTime(segment.start) }} 至</span>
-                {{ ' ' }}<span class="open-segment__instant">{{ localDateTime(segment.end) }}</span>
+                <span class="instant">{{ localDateTime(segment.start) }} 至</span>
+                {{ ' ' }}<span class="instant">{{ localDateTime(segment.end) }}</span>
               </span>
               <strong>{{ SEGMENT_STATUS_LABELS[segment.status] }}</strong>
             </p>
@@ -234,7 +234,10 @@ function attributionName(attribution: Attribution): string {
             </div>
           </div>
           <template v-else>
-            <p>{{ localDateTime(segment.start) }} 至 {{ localDateTime(segment.end) }}</p>
+            <p>
+              <span class="instant">{{ localDateTime(segment.start) }} 至</span>
+              {{ ' ' }}<span class="instant">{{ localDateTime(segment.end) }}</span>
+            </p>
             <ul class="liunian__attributions">
               <li v-for="(item, j) in segment.attributions" :key="j">
                 {{ attributionName(item.attribution) }}
@@ -345,15 +348,6 @@ function attributionName(attribution: Attribution): string {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-}
-
-/*
- * 每個時刻放得下時寫在一行；只放大文字而放不下時，才在裡面換行，頁面不會左右捲動。
- * 換行時清單的編號仍對齊第一行。
- */
-.open-segment__instant {
-  display: inline-block;
-  vertical-align: top;
 }
 
 .open-segment__head strong {
