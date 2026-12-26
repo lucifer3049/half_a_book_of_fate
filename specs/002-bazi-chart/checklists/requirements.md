@@ -141,4 +141,4 @@
 - 驗證第二十一輪（2026-12-26；專案負責人要求把第二十輪留下的三個小問題一起處理；只改頁面呈現）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 新增 SC-033、US4 #15、US5 #10、US9 #12；修改 FR-060、FR-067、FR-076。
   - 共 91 項 FR、33 項 SC、10 個故事、127 個驗收情境。
-  - plan（v1.7.0）、research R-45、contracts、quickstart 與 tasks（T338～T347）已同步；獨立設計審查通過（T338）。做法（plan OD-34～OD-36）待合併前由專案負責人確認（T347）。
+  - plan（v1.7.0）、research R-45、contracts、quickstart 與 tasks（T338～T347）已同步；獨立設計審查（T338）與實作審查（T346）通過。做法（plan OD-34～OD-36）與合併待專案負責人確認（T347）。
