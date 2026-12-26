@@ -104,7 +104,10 @@ const nearZhongqiLead = computed(() => {
         <h3 class="aux-transition-title">
           這個時辰內遇到{{
             SOLAR_TERM_LABELS[auxiliary.palace_candidates.transition.term_code]
-          }}交接（{{ localDateTime(auxiliary.palace_candidates.transition.clock_local) }}）
+          }}交接<span
+            class="instant"
+            v-text="`（${localDateTime(auxiliary.palace_candidates.transition.clock_local)}）`"
+          />
         </h3>
         <div class="aux-transitions">
           <div class="aux-transition" data-transition="before">

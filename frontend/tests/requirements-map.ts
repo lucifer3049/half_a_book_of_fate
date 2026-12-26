@@ -50,7 +50,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'form',
     sc015: '表單',
-    item: '出生資料表單：生日直接打字，出生時間用一個選單，選填的幾點幾分收在同一組的一行（FR-056、FR-057、FR-076；US4 #5、#6；US9 #1、#4、#8、#11）',
+    item: '出生資料表單：生日直接打字，出生時間用一個選單，選填的幾點幾分收在同一組的一行，收合時標題旁寫已填的時刻（FR-056、FR-057、FR-076；US4 #5、#6；US9 #1、#4、#8、#11、#12）',
     tests: [
       'tests/component/BirthForm.spec.ts',
       'tests/component/birthDate.spec.ts',
@@ -193,7 +193,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'candidates',
     sc015: '候選命盤',
-    item: '候選命盤並列、各自標明分歧條件與交接時刻，不預選、不合併（FR-060；US5 #8）',
+    item: '候選命盤並列、各自標明分歧條件與交接時刻，不預選、不合併；並列時四柱表逐列同高，由 E2E `responsive.spec.ts` 檢查（FR-060；US5 #8、#10）',
     tests: [
       'tests/component/CandidateCharts.spec.ts',
       'tests/component/PartialNotice.spec.ts',
@@ -312,7 +312,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'chart-view',
     sc015: '其他展示區塊與互動',
-    item: '命盤總覽、aria-live 宣告、無判斷層內容（FR-058、FR-059、FR-067；US4 #4）',
+    item: '命盤總覽、aria-live 宣告、無判斷層內容；只放大文字時資料格不切字，由 E2E `responsive.spec.ts` 檢查（FR-058、FR-059、FR-067；US4 #4、#15）',
     tests: ['tests/component/ChartView.spec.ts'],
     status: '已涵蓋',
   },

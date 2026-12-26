@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 流年檢視（tasks T132、T149、T220、T328；FR-035、FR-058、FR-060、FR-062、FR-089；US3 #7、#11–#14；
- * US4 #3；US5 #1、#6）。
+ * 流年檢視（tasks T132、T149、T220、T328、T345；FR-035、FR-058、FR-060、FR-062、FR-068、FR-089；
+ * US3 #7、#11–#14；US4 #3；US5 #1、#6）。
  * 年份清單由選擇的大運限定（`selectableYears`），選「全部」時是後端的整個流年範圍。
  * 選擇其中一年，顯示干支、十神、所屬大運分段（起訖時刻與歸屬）與事件；
  * 與原局的事件整年另列一次。天剋地沖的「歲剋日」「日剋歲」是不同的事件項目。
@@ -200,8 +200,8 @@ function attributionName(attribution: Attribution): string {
           <div v-if="segment.boundary" class="open-segment">
             <p class="open-segment__head">
               <span>
-                <span class="open-segment__instant">{{ localDateTime(segment.start) }} 至</span>
-                {{ ' ' }}<span class="open-segment__instant">{{ localDateTime(segment.end) }}</span>
+                <span class="instant">{{ localDateTime(segment.start) }} 至</span>
+                {{ ' ' }}<span class="instant">{{ localDateTime(segment.end) }}</span>
               </span>
               <strong>{{ SEGMENT_STATUS_LABELS[segment.status] }}</strong>
             </p>
@@ -234,7 +234,10 @@ function attributionName(attribution: Attribution): string {
             </div>
           </div>
           <template v-else>
-            <p>{{ localDateTime(segment.start) }} 至 {{ localDateTime(segment.end) }}</p>
+            <p>
+              <span class="instant">{{ localDateTime(segment.start) }} 至</span>
+              {{ ' ' }}<span class="instant">{{ localDateTime(segment.end) }}</span>
+            </p>
             <ul class="liunian__attributions">
               <li v-for="(item, j) in segment.attributions" :key="j">
                 {{ attributionName(item.attribution) }}
@@ -345,10 +348,6 @@ function attributionName(attribution: Attribution): string {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-}
-
-.open-segment__instant {
-  white-space: nowrap;
 }
 
 .open-segment__head strong {

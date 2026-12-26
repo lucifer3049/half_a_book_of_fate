@@ -4,11 +4,12 @@
  * T238（第十七輪）：直接打字的生日與時間、國外城市、四題與流派細項、太陽時間何時送出（US9 #4、
  * #5、#8～#10；FR-076、FR-077；SC-025；contracts/ui-easy-input.md）。
  * T326（第二十輪）：幾點幾分是出生時間組內預設收合的一行（US9 #1、#8、#11；SC-032）。
+ * T339（第二十一輪）：那一行收合時，標題旁寫已填的時刻（US9 #12；SC-033）。
  *
  * 合成案例 1988-04-25、台中市、男；預期值抄自素材 §19.0 的 P1（胎元丁未、胎息乙卯、命宮辛酉、
  * 身宮今法辛酉與古法乙卯）與 spec 的 US9 #3（06:58 是卯時，換成太陽時間是辰時）。
  */
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import {
   type BirthInput,
   CHART_PATH,
@@ -212,6 +213,36 @@ test('US9 #8：填好幾點幾分再收起，值還在，照樣送出；展開�
   await expect(page.getByTestId('exact-clock')).not.toHaveAttribute('open');
 });
 
+const CLOCK_TITLE = '知道幾點幾分？（選填）';
+
+/** 幾點幾分收合時，標題旁寫的已填時刻。 */
+function filledClock(page: Page): Locator {
+  return page.locator(EXACT_CLOCK_SUMMARY).getByText('已填 14:35', { exact: true });
+}
+
+test('US9 #12：填 14:35 後收起，標題旁寫「已填 14:35」；展開或改選時辰就不寫，都不送出請求（SC-033）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, { ...TAICHUNG_CASE, time: undefined, shichen: 'mao' });
+  await submitAndWaitForChart(page);
+  const requests = watchChartRequests(page);
+  const summary = page.locator(EXACT_CLOCK_SUMMARY);
+  await openExactClock(page);
+  await page.locator('#birth-time').fill('14:35');
+  await expect(summary).toHaveText(CLOCK_TITLE);
+  await summary.click();
+  await expect(filledClock(page)).toBeVisible();
+  await summary.click();
+  await expect(summary).toHaveText(CLOCK_TITLE);
+
+  await summary.click();
+  await expect(filledClock(page)).toBeVisible();
+  await page.locator('#birth-hour').selectOption('you');
+  await expect(summary).toHaveText(CLOCK_TITLE);
+  expect(requests.count()).toBe(0);
+});
+
 // 焦點進入欄位時在第一格。這個 Chromium 的 zh-TW 依序是時、分、上午／下午；各測試都以欄位的值
 // 確認改到的是哪一格，次序不同時會失敗，不會誤測別的格子（CODE17-017）。
 test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄位）', () => {
@@ -256,6 +287,33 @@ test.describe('幾點幾分沒填完（CODE17-012、QA-012；真實的分格欄�
     expect((await submitAndWaitForChart(page)).postDataJSON()).toMatchObject({
       time: { precision: 'minute', hour: 6, minute: 30 },
     });
+  });
+
+  test('US9 #12：只填了一部分就收起，標題旁不寫；填完整才寫，再刪掉「時」又不寫', async ({
+    page,
+  }) => {
+    const summary = page.locator(EXACT_CLOCK_SUMMARY);
+    const clock = page.locator('#birth-time');
+    await openExactClock(page);
+    await clock.focus();
+    await page.keyboard.type('0630');
+    expect(await isIncomplete(page)).toBe(true);
+    await summary.click();
+    await expect(clock).toBeHidden();
+    await expect(summary).toHaveText(CLOCK_TITLE);
+
+    await summary.click();
+    await clock.fill('14:35');
+    await summary.click();
+    await expect(filledClock(page)).toBeVisible();
+
+    await summary.click();
+    await clock.focus();
+    await page.keyboard.press('Backspace');
+    expect(await isIncomplete(page)).toBe(true);
+    await summary.click();
+    await expect(clock).toBeHidden();
+    await expect(summary).toHaveText(CLOCK_TITLE);
   });
 
   test('刪掉完整時間的「時」：不送出；改選時辰會清掉剩下的部分', async ({ page }) => {
