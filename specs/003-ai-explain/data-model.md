@@ -63,9 +63,16 @@
   - `signal.money.pattern`：`steady`、`swinging`、`mixed`、`unclear`。
   - `work.officer_seal`：`officer`（官印）、`killings`（殺印）、`both`。`love.partner_type`：002 的十神代碼。`health.controlled`：日主的五行 `wood`、`fire`、`earth`、`metal`、`water`。
 - `evidence` 只列命盤本身的事實代碼；年份依據列觸發它的命盤那一半，年份另由 `year` 表示，因為後年以後的流年不外送。`none` 與 `unclear` 的項目可以沒有 `evidence`。
+  - `evidence` 不列其他解讀依據的代碼；候選命盤的 `evidence` 同樣加 `before.`、`after.`。
+  - 地支的本氣或專氣列 `pillar.<柱>.hidden.benqi` 或 `.zhuanqi`；和流年的沖合列 `pillar.<柱>.branch`；命盤內的沖合刑害列 `relation.*`。
+  - 緩和只有命盤本身的三條規則才有，年份依據沒有。
 - 契約的 `params` 含 `direction`、`origin`、`level`、`value`、`relief`、`year`、`evidence`、`partial`；沒有值的不送。無法判定的健康只有 `reason`（002 的原因代碼）。
 - 規則版本 `reading_version` 放在 `FactSheet` 與回應，不放在每項依據。
-- **無法判定**以規則為單位：`undetermined` 增加 `signal.<主題>.<規則>`，年份為 `signal.<主題>.years`；原因代碼沿用 002（缺時柱、日柱未定、沒有流年、超出範圍）。
+- **無法判定**以規則為單位：`undetermined` 增加 `signal.<主題>.<規則>`，年份為 `signal.<主題>.years`；原因代碼沿用 002（缺時柱、日柱未定、沒有流年），超出流年範圍沿用 003 既有的 `LIUNIAN_OUT_OF_RANGE`。
+  - 缺時柱時，看「有沒有」的規則只要不符合就是無法判定，不逐條推敲補上時辰會不會成立；只看年柱與月柱的 `family.early_*` 除外。
+  - 工作與金錢的年份：找到的照常送，另外標 `signal.<主題>.years` 無法判定，因為時干可能帶來更多年份。感情只看日支，不受影響。
+  - 缺時柱時 `work.officer_seal` 不標 `partial`：補上時辰只可能多一種，原來的結論不變。
+  - 日柱未定時，健康標 `signal.health.controlled` 無法判定。
 - **沒有依據**分兩種，都是可以引用的事實：
   - `signal.<主題>.natal.none`：命盤本身沒有任何有利、不利或好壞都有的依據，而且沒有缺資料。類型說明（`neutral`）不算依據。
   - `signal.<主題>.years.none`：十年內沒有該主題的年份依據，而且沒有缺資料。只有 `work`、`money`、`love`。
