@@ -2,7 +2,7 @@
  * T118（VersionSummary）：版本摘要列出素材版本、八字與曆法規則版本，以及採用設定（FR-061；SC-015）。
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
- * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.7.1 與八字規則版本 1.4.0
+ * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.8.0 與八字規則版本 1.4.0
  * 取自 FR-041；八字版本摘要代碼是後端 `test_rule_version.py` 手寫的正規化 JSON（預設設定）的 SHA-256，
  * 不抄 fixture；其餘是曆法規則版本 1.0.1、tzdb 2026f 與設定代碼的繁中名稱。
  */
@@ -39,7 +39,7 @@ function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): s
 describe('VersionSummary（T118）', () => {
   it('列出素材版本、八字規則版本與曆法規則版本', () => {
     const wrapper = mountSummary(DEFAULT);
-    expect(settingValue(wrapper, '素材版本')).toContain('2.7.1');
+    expect(settingValue(wrapper, '素材版本')).toContain('2.8.0');
     expect(settingValue(wrapper, '八字規則版本')).toContain('1.4.0');
     expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');

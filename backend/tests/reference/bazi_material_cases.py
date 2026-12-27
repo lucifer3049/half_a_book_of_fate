@@ -38,7 +38,7 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.7.1"
+BAZI_MATERIAL_VERSION: Final = "2.8.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 BAZI_SPEC_ROUND_19: Final = "第十九輪（2026-12-25 核准）"
