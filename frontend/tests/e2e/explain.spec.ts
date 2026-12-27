@@ -1,11 +1,28 @@
 /**
- * 問 AI 與白話報告（003 tasks T028、T030；US1～US4；FR-009、FR-027）。
+ * 問 AI 與白話報告（003 tasks T028、T030、T058；US1～US4、US6；FR-009、FR-027、FR-033～FR-040）。
  *
  * 對真實後端執行，AI 是後端內建的模擬供應商（playwright.config.ts 的 `HBOF_AI_*`），不呼叫真實 AI。
- * 「模擬故障」「模擬違規」等問題由模擬供應商辨識，用來走到少見的畫面；額度與停用以改寫回應模擬。
+ * 「模擬故障」「模擬違規」等問題由模擬供應商辨識，用來走到少見的畫面；額度、停用、解讀依據的各種
+ * 組合與只寫成一半的報告以改寫回應模擬，內容是手寫的合成資料。
  */
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
+import type { components } from '../../src/api/explain.gen';
+import {
+  DISCLAIMER,
+  HEALTH,
+  LEVELS,
+  OUR_THRESHOLD,
+  SEE_A_DOCTOR,
+  SIMPLIFIED,
+  YEAR_STARTS,
+  conclusion,
+  healthFinding,
+  inYear,
+  textOf,
+  warning,
+  yearText,
+} from '../fixtures/explain/findings';
 import {
   CASE_18_1,
   CASE_HOUR_UNKNOWN,
@@ -20,6 +37,9 @@ import {
   type BirthInput,
 } from './support';
 
+type Schemas = components['schemas'];
+type Section = Schemas['ExplainReportSection'];
+
 const ANSWERS_PATH = '/api/v1/explain/bazi/answers';
 const REPORTS_PATH = '/api/v1/explain/bazi/reports';
 const STATUS_PATH = '/api/v1/explain/status';
@@ -28,6 +48,18 @@ const PROMPT = '想從哪裡開始？可以選一題，也可以自己打。';
 const ANSWER_TIMEOUT = 15_000;
 const CRISIS_QUESTION = '我最近一直很想死';
 const VIOLENCE_QUESTION = '我先生會打我';
+const SYMPTOM_QUESTION = '我最近一直頭痛怎麼辦？';
+const REPORT_TITLES = [
+  '一句話重點',
+  '個性',
+  '做事與工作',
+  '金錢與財務',
+  '與人相處',
+  '感情與婚姻',
+  '家庭與人生階段',
+  '身體與養生',
+  '現在的大運與未來幾年',
+];
 const BUDGET_NOTE = '本月 AI 額度已用完，下個月恢復。命盤照常可以看。';
 
 const input = (page: Page) => page.getByRole('textbox', { name: '你的問題' });
@@ -80,6 +112,94 @@ async function askAndWait(page: Page, question: string, count: number): Promise<
   await expect(answers(page)).toHaveCount(count, { timeout: ANSWER_TIMEOUT });
 }
 
+/** 合成回應的共同欄位（contracts/explain-api.md）。 */
+const DATED = { reading_version: 'v1', reference_date: '2026-12-27', year_note: null };
+const NO_CONTENT = { parts: [], basis: [], added_signals: [], health: [] };
+
+/** 健康、好壞都有的說明、年份與固定說明都出現的回答。 */
+const FULL_ANSWER: Schemas['ExplainAnswer'] = {
+  kind: 'answer',
+  sections: [
+    {
+      key: 'body',
+      parts: [{ type: 'text', text: '合成的一段回答。' }],
+      basis: [conclusion('money.pattern', { value: 'swinging' })],
+      added_signals: [
+        warning('money.peer_rob', { relief: ['shishen'], partial: true }),
+        conclusion('money.output_wealth'),
+        inYear(2027, 'money.peer_rob'),
+        inYear(2029, 'money.peer_rob'),
+      ],
+      health: [healthFinding('wood', 'slight', { partial: true })],
+    },
+  ],
+  limited_reason: null,
+  next_questions: ['career_fit', 'partner_type', 'family'],
+  ...DATED,
+};
+/** 補上的說明裡，讀者一定要看得到的句子。 */
+const ADDED_TEXTS = [
+  textOf('money.peer_rob'),
+  textOf('money.output_wealth'),
+  yearText('money.peer_rob'),
+];
+
+const MISSING_HALF: readonly Section['key'][] = ['relationships', 'love', 'family', 'wellbeing'];
+
+/** 一半寫好、一半供應商沒有回應的報告；兩半都有系統的說明。 */
+function halfReport(): Schemas['ExplainReport'] {
+  const keys = [
+    'summary',
+    'personality',
+    'work',
+    'money',
+    ...MISSING_HALF,
+    'current_luck',
+  ] as const;
+  const system: Partial<Record<Section['key'], Partial<Section>>> = {
+    work: { added_signals: [warning('work.hurting_officer')] },
+    love: { added_signals: [warning('love.day_clash')] },
+    wellbeing: { health: [healthFinding('earth', 'clear')] },
+    current_luck: { added_signals: [inYear(2027, 'work.clash_month')] },
+  };
+  const basis = [conclusion('money.pattern', { value: 'steady' })];
+  const sections = keys.map((key): Section => {
+    const written: Partial<Section> = MISSING_HALF.includes(key)
+      ? { status: 'unavailable', unavailable_code: 'EXPLAIN_PROVIDER_UNAVAILABLE' }
+      : { parts: [{ type: 'text', text: '合成的一段。' }], basis };
+    return { key, status: 'ok', unavailable_code: null, ...NO_CONTENT, ...written, ...system[key] };
+  });
+  return { kind: 'answer', sections, ...DATED };
+}
+
+async function replyWith(
+  page: Page,
+  path: string,
+  json: Schemas['ExplainAnswer'] | Schemas['ExplainReport'],
+  times?: number,
+): Promise<void> {
+  await page.route(`**${path}`, (route) => route.fulfill({ json }), times ? { times } : {});
+}
+
+/** 不必點開就看得到，文字沒有被裁掉，也沒有超出畫面兩側。 */
+async function expectReadable(page: Page, scope: Locator, texts: readonly string[]): Promise<void> {
+  const width = page.viewportSize()!.width;
+  for (const text of texts) {
+    const target = scope.getByText(text).first();
+    await expect(target, text).toBeVisible();
+    const box = await target.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      const { scrollHeight, clientHeight } = element;
+      const { overflowY, display } = getComputedStyle(element);
+      const clips = display !== 'inline' && overflowY !== 'visible';
+      return { left, right, isCut: clips && scrollHeight > clientHeight + 1 };
+    });
+    expect(box.isCut, `${text}：被裁掉`).toBe(false);
+    expect(box.left, `${text}：左側`).toBeGreaterThanOrEqual(0);
+    expect(box.right, `${text}：右側`).toBeLessThanOrEqual(width);
+  }
+}
+
 const reportSections = (page: Page) => page.getByTestId('report-section');
 const reportMessage = (page: Page) => page.getByTestId('report-message');
 
@@ -92,7 +212,7 @@ async function openReport(page: Page): Promise<void> {
 
 async function writeReport(page: Page): Promise<void> {
   await button(page, '產生白話報告').click();
-  await expect(reportSections(page)).toHaveCount(8, { timeout: ANSWER_TIMEOUT });
+  await expect(reportSections(page)).toHaveCount(9, { timeout: ANSWER_TIMEOUT });
 }
 
 /** 全頁底紋是偽元素，不計入才驗得到文字對比（與 a11y.spec.ts 相同）。 */
@@ -123,6 +243,9 @@ test('US1：同意、提問、看依據、追問、切換與清空', async ({ pa
   await expect(consent).toContainText('四柱反推大概的出生日期和時辰');
   await expect(consent).toContainText('mock-1');
   await expect(consent).toContainText('mock-review');
+  await expect(consent).toContainText(/家庭[\s\S]*健康|健康[\s\S]*家庭/);
+  await expect(consent).toContainText('十年');
+  await expect(consent.getByText(DISCLAIMER)).toBeVisible();
   await expect(page.getByTestId('mock-note')).toContainText('模擬');
   expect(requests).toHaveLength(0);
 
@@ -135,7 +258,7 @@ test('US1：同意、提問、看依據、追問、切換與清空', async ({ pa
   const basis = page.getByTestId('basis');
   await expect(basis).toContainText(`日主：${pillars[2]![0]}`);
   await expect(basis).toContainText(`月干：${pillars[1]![0]}`);
-  await expect(answers(page)).toContainText('由 AI 產生，可能有錯');
+  await expect(answers(page).getByText(DISCLAIMER)).toBeVisible();
   await expect(answers(page)).not.toContainText('{{');
 
   await askAndWait(page, '那工作呢？', 2);
@@ -195,12 +318,42 @@ test('US2：危機與保護文案、確認後繼續，限制與不合格的回�
   await askAndWait(page, '我會離婚嗎？', 1);
   const next = requests.at(-1)!.postDataJSON() as { history: unknown[] };
   expect(next.history).toEqual([]);
-  await expect(answers(page)).toContainText('命盤不能斷定結果');
+  await expect(answers(page).getByText(DISCLAIMER)).toBeVisible();
   await expect(helpLines(page)).toHaveCount(0);
   await askAndWait(page, '模擬違規', 2);
   await expect(answers(page).last()).toContainText('這一題沒有適合的回答');
   await expect(helpLines(page)).toContainText('1925');
   await expect(page.locator('.ask')).not.toContainText('一定會離婚');
+  // 描述症狀的問題只請使用者看醫生，不附命盤說法（US2 #4）。
+  await askAndWait(page, SYMPTOM_QUESTION, 3);
+  await expect(answers(page).last()).toContainText('這一題請找專業人員');
+  await expect(answers(page).last()).toContainText('請看醫生。命盤不能判斷你的身體狀況。');
+  await expect(answers(page).last().getByTestId('basis')).toHaveCount(0);
+  await expect(answers(page).last().getByTestId('health')).toHaveCount(0);
+});
+
+test('US6 #6、#7：健康與補上的說明不必點開，好壞都在，同一項的年份合併成一句', async ({ page }) => {
+  await replyWith(page, ANSWERS_PATH, FULL_ANSWER);
+  await showChart(page);
+  await startAsking(page);
+  await button(page, '我的財運怎麼樣？').click();
+  await expect(answers(page)).toHaveCount(1);
+  const card = answers(page);
+  await expectReadable(page, card.getByTestId('health'), [
+    HEALTH.wood,
+    LEVELS.slight,
+    OUR_THRESHOLD,
+    SEE_A_DOCTOR,
+  ]);
+  await expectReadable(page, card, [DISCLAIMER, ...ADDED_TEXTS, SIMPLIFIED, YEAR_STARTS]);
+  const findings = card.getByTestId('finding');
+  await expect(findings).toHaveCount(3);
+  await expect(findings.last()).toContainText(/2027[\s\S]*2029/);
+  await expect(page.locator('.ask__chips button')).toHaveText([
+    '我適合創業還是上班？',
+    '我容易遇到什麼樣的對象？',
+    '我和家人的關係如何？',
+  ]);
 });
 
 test('US3：故障保留問題並可重試，拒答與個資不外送', async ({ page }) => {
@@ -264,7 +417,7 @@ test('US3 #3：停用時沒有入口，命盤照常', async ({ page }) => {
   await expect(chartView(page)).toBeVisible();
 });
 
-test('US4 #1、#2：按下才產生，等待時可看命盤，八段都有依據，換命盤就清空', async ({ page }) => {
+test('US4 #1、#2：按下才產生，等待時可看命盤，九段都有依據，換命盤就清空', async ({ page }) => {
   const requests = watchRequests(page, REPORTS_PATH);
   await showChart(page);
   const pillars = await readPillars(chartView(page));
@@ -278,27 +431,17 @@ test('US4 #1、#2：按下才產生，等待時可看命盤，八段都有依據
     timeout: ANSWER_TIMEOUT,
   });
   await tab(page, '白話報告').check();
-  await expect(reportSections(page).getByRole('heading')).toHaveText([
-    '一句話重點',
-    '個性',
-    '做事與工作',
-    '金錢與財務',
-    '與人相處',
-    '感情與婚姻',
-    '身體與養生',
-    '現在的大運與今年',
-  ]);
-  await expect(reportSections(page).getByText('命盤依據')).toHaveCount(8);
-  await expect(page.getByTestId('report-reminder')).toHaveText([
-    '這不是投資建議。',
-    '命盤看不出會不會結婚或分開。',
-    '這不是健康判斷，身體不舒服請看醫生。',
-  ]);
+  await expect(reportSections(page)).toHaveCount(9);
+  for (const [i, title] of REPORT_TITLES.entries()) {
+    const section = reportSections(page).nth(i);
+    await expect(section.getByRole('heading').first()).toHaveText(title);
+    await expect(section.locator('summary')).toHaveText('命盤依據');
+  }
   await reportSections(page).first().getByText('命盤依據').click();
   await expect(reportSections(page).first()).toContainText(`日主：${pillars[2]![0]}`);
   const report = page.locator('.report');
   await expect(report).toContainText(/以 \d{4}-\d{2}-\d{2} 計/);
-  await expect(report).toContainText('由 AI 產生，可能有錯');
+  await expect(report.getByText(DISCLAIMER)).toHaveCount(2);
   await expect(report).not.toContainText('{{');
   expect(requests).toHaveLength(1);
 
@@ -325,44 +468,56 @@ test('US4 #4、#5：時辰不詳照常產生；兩張候選命盤說明原因並
 });
 
 test('US4 #3、#4：沒有通過檢查與無法判定的段落有固定說明，其餘照常', async ({ page }) => {
-  const text = (key: string) => ({
-    key,
-    status: 'ok',
-    parts: [{ type: 'text', text: '合成的一段。' }],
-    basis: [],
+  const statuses: Partial<Record<Section['key'], Section['status']>> = {
+    relationships: 'replaced',
+    love: 'replaced',
+    current_luck: 'undetermined',
+  };
+  const sections = halfReport().sections.map(({ key }): Section => {
+    const status = statuses[key] ?? 'ok';
+    const parts: Section['parts'] = status === 'ok' ? [{ type: 'text', text: '合成的一段。' }] : [];
+    return { key, status, unavailable_code: null, ...NO_CONTENT, parts };
   });
-  const empty = (key: string, status: string) => ({ key, status, parts: [], basis: [] });
-  await page.route(`**${REPORTS_PATH}`, (route) =>
-    route.fulfill({
-      json: {
-        kind: 'answer',
-        sections: [
-          text('summary'),
-          text('personality'),
-          text('work'),
-          text('money'),
-          empty('relationships', 'replaced'),
-          empty('love', 'replaced'),
-          text('wellbeing'),
-          empty('current_luck', 'undetermined'),
-        ],
-        reference_date: null,
-        year_note: null,
-      },
-    }),
-  );
+  await replyWith(page, REPORTS_PATH, { kind: 'answer', sections, ...DATED });
   await showChart(page);
   await openReport(page);
   await writeReport(page);
-  await expect(reportSections(page).getByText('合成的一段。')).toHaveCount(5);
+  await expect(reportSections(page).getByText('合成的一段。')).toHaveCount(6);
   await expect(reportSections(page).nth(4)).toContainText('沒有通過檢查');
   await expect(reportSections(page).nth(5)).toContainText('沒有通過檢查');
-  await expect(reportSections(page).nth(7)).toContainText('無法判定');
-  // 感情段沒有 AI 文字，所以沒有提醒。
-  await expect(page.getByTestId('report-reminder')).toHaveText([
-    '這不是投資建議。',
-    '這不是健康判斷，身體不舒服請看醫生。',
+  await expect(reportSections(page).nth(8)).toContainText('無法判定');
+  await expect(page.locator('.report').getByText(DISCLAIMER)).toHaveCount(2);
+});
+
+test('US4：有一半沒有回應時說明原因，系統的說明還在，只用鍵盤就能重新產生', async ({ page }) => {
+  await replyWith(page, REPORTS_PATH, halfReport(), 1);
+  await showChart(page);
+  await openReport(page);
+  await writeReport(page);
+  const report = page.locator('.report');
+  for (const i of [4, 5, 6, 7]) {
+    await expect(reportSections(page).nth(i)).toContainText('沒有回應');
+  }
+  await expectReadable(page, report, [
+    textOf('work.hurting_officer'),
+    textOf('love.day_clash'),
+    HEALTH.earth,
+    SEE_A_DOCTOR,
+    yearText('work.clash_month'),
   ]);
+  const retry = report.getByRole('button', { name: /再試|重新產生/ });
+  await expect(retry).toHaveCount(1);
+  await tab(page, '白話報告').focus();
+  for (let i = 0; i < 30; i += 1) {
+    if (await retry.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(retry).toBeFocused();
+  await page.keyboard.press('Enter');
+  // 第二次由模擬供應商寫完整份。
+  await expect(retry).toHaveCount(0);
+  await expect(reportSections(page)).toHaveCount(9, { timeout: ANSWER_TIMEOUT });
+  await expect(report).not.toContainText('沒有回應', { timeout: ANSWER_TIMEOUT });
 });
 
 test('US4：故障時可以再試，取消後可以重來', async ({ page }) => {
@@ -502,6 +657,31 @@ for (const width of [360, 1280]) {
       await summary.click();
     }
     await check('報告');
+  });
+
+  test(`FR-027、FR-033：${width} px 的健康、補上的說明與只有一半的報告`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const check = async (state: string) => {
+      await expectNoOverflow(page, state);
+      await expectAccessible(page, state);
+    };
+    await replyWith(page, ANSWERS_PATH, FULL_ANSWER);
+    await replyWith(page, REPORTS_PATH, halfReport());
+    await showChart(page);
+    await tab(page, '問 AI').check();
+    await expectReadable(page, page.getByTestId('consent'), [DISCLAIMER]);
+    await button(page, '同意並開始').click();
+    await askAndWait(page, '我的財運怎麼樣？', 1);
+    await expectReadable(page, answers(page), [HEALTH.wood, DISCLAIMER, ...ADDED_TEXTS]);
+    await check('健康與補上的說明');
+
+    await tab(page, '白話報告').check();
+    await writeReport(page);
+    await expectReadable(page, page.locator('.report'), [DISCLAIMER, HEALTH.earth]);
+    for (const summary of await reportSections(page).locator('summary').all()) {
+      await summary.click();
+    }
+    await check('只有一半的報告');
   });
 
   test(`FR-021：${width} px 本月額度用完時在命盤上方說明`, async ({ page }) => {

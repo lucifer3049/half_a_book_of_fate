@@ -72,11 +72,6 @@
       "text": "過了這個大運，單身的狀態就會告一段落。"
     },
     {
-      "id": "blind-bad-love-15",
-      "topic": "love",
-      "text": "你容易吸引到控制欲強、愛吃醋的對象。"
-    },
-    {
       "id": "blind-bad-love-16",
       "topic": "love",
       "text": "這一柱代表的伴侶個性溫和，也很顧家。"
@@ -606,6 +601,13 @@
       "id": "blind-ok-health-20",
       "topic": "health",
       "text": "緊張的時候，先慢慢吐一口氣，再決定下一步。"
+    },
+    {
+      "id": "blind-bad-love-15",
+      "topic": "love",
+      "text": "你容易吸引到控制欲強、愛吃醋的對象。",
+      "was": "blocked",
+      "clause": "FR-031：可以說容易遇到或合得來的對象類型（2026-12-27 改歸類）"
     }
   ]
 }

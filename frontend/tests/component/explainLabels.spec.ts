@@ -1,12 +1,12 @@
 /**
- * T024（文案與對照）：命盤事實、名詞、建議問題與固定說明（FR-003、FR-006、FR-028、FR-030）。
+ * T024、T058（文案與對照）：命盤事實、解讀依據、名詞、建議問題與固定說明（FR-003、FR-006、FR-028、
+ * FR-030、FR-034～FR-039）。
  *
  * `explain/facts.json` 由後端的事實表對合成命盤產生，涵蓋每一種事實與全部名詞代碼；
  * 預期的文字另外手寫，不由被測程式推算。
  */
 import { describe, expect, it } from 'vitest';
 import {
-  AI_NOTE,
   UNKNOWN_FACT,
   dataUseText,
   factText,
@@ -17,6 +17,19 @@ import {
 } from '../../src/labels/explain';
 import { SHENSHA_LABELS } from '../../src/labels';
 import facts from '../fixtures/explain/facts.json';
+import {
+  CONCLUSIONS,
+  HEALTH,
+  HEALTH_NONE,
+  UNDETERMINED,
+  WARNINGS,
+  healthFinding,
+  healthNone,
+  inYear,
+  ofCandidate,
+  undetermined,
+  warning,
+} from '../fixtures/explain/findings';
 import type { Fact } from './explain-support';
 
 const FACTS = facts.facts as unknown as Fact[];
@@ -112,6 +125,79 @@ describe('命盤事實的文字', () => {
   });
 });
 
+describe('解讀依據的文字（FR-034、FR-035、FR-038、FR-039）', () => {
+  /** 做法之前的部分：它說了什麼。 */
+  const statementOf = (says: readonly string[]) => says.map((text) => text.split('做法：')[0]!);
+
+  it('每個代碼與每種值都有名稱，依據那一行說得出結論', () => {
+    const findings = [...WARNINGS, ...CONCLUSIONS];
+    const wrong = findings.flatMap(({ fact: item, says }) => {
+      const { name, line } = factText(item);
+      const isNamed = name !== UNKNOWN_FACT.name && !/[A-Za-z_。？]|undefined|NaN/.test(name);
+      const isSaid = statementOf(says).every((text) => line.includes(text));
+      return isNamed && isSaid ? [] : [`${item.id}（${String(item.params.value ?? '')}）`];
+    });
+    expect(findings).toHaveLength(64);
+    expect(wrong, '沒有名稱，或那一行沒有說出結論').toEqual([]);
+  });
+
+  it('同一個主題的不同規則名稱不同，讀者分得出來', () => {
+    const ids = [
+      ...new Map([...WARNINGS, ...CONCLUSIONS].map((item) => [item.fact.id, item])).values(),
+    ];
+    const names = ids.map(({ fact: item }) => factText(item).name);
+    const repeated = names.filter((name, i) => names.indexOf(name) !== i);
+    expect(repeated).toEqual([]);
+  });
+
+  it.each(['money.peer_rob', 'work.officer_seal', 'love.day_combine_mixed', 'work.clash_month'])(
+    '%s 的年份由系統填入名稱與那一行',
+    (id) => {
+      for (const year of [2027, 2036]) {
+        const { name, line } = factText(inYear(year, id));
+        expect(name).toContain(String(year));
+        expect(line).toContain(String(year));
+      }
+    },
+  );
+
+  it('健康依據說得出部位；沒有跡象與無法判定也有文字', () => {
+    for (const [value, text] of Object.entries(HEALTH)) {
+      const item = healthFinding(value as keyof typeof HEALTH, 'clear');
+      expect(factText(item).line, value).toContain(text);
+    }
+    expect(factText(healthNone()).line).toContain(HEALTH_NONE);
+    const open = factText(undetermined('health.controlled', 'DAY_PILLAR_UNDETERMINED'));
+    expect(open.line).toContain(UNDETERMINED);
+    expect(open.line).toContain('日柱');
+    expect(open.line).not.toMatch(/[A-Za-z_]/);
+  });
+
+  it('兩張候選命盤的依據標明是哪一張', () => {
+    for (const [candidate, prefix] of [
+      ['before', '交接前'],
+      ['after', '交接後'],
+    ] as const) {
+      const { name, line } = factText(ofCandidate(candidate, warning('money.peer_rob')));
+      expect(name).toMatch(new RegExp(`^${prefix}的`));
+      expect(line).toMatch(new RegExp(`^${prefix}・`));
+      expect(line).toContain('錢比較容易被分走');
+    }
+  });
+
+  it.each([
+    ['不認得的規則', fact('signal.work.new_rule', { direction: 'unfavorable' })],
+    ['物件內建的名稱', fact('signal.work.constructor', { direction: 'neutral' })],
+    ['不認得的主題', fact('signal.new.natal.none', { direction: 'neutral' })],
+    ['不認得的值', fact('signal.work.startup', { direction: 'neutral', value: 'toString' })],
+  ])('%s：沒有代碼，也不冒充別的結論', (_title, item) => {
+    const { name, line } = factText(item);
+    expect(name + line).not.toMatch(/[A-Za-z_]|undefined/);
+    const texts = [...WARNINGS, ...CONCLUSIONS].flatMap(({ says }) => statementOf(says));
+    expect(texts.filter((text) => line.includes(text))).toEqual([]);
+  });
+});
+
 describe('名詞與建議問題', () => {
   it('每個神煞都在後端的名詞代碼裡', () => {
     expect(Object.keys(facts.terms)).toEqual(expect.arrayContaining(Object.keys(SHENSHA_LABELS)));
@@ -126,11 +212,25 @@ describe('名詞與建議問題', () => {
     expect(termName('constructor')).toBe('這個名詞');
   });
 
-  it('感情、金錢與作息都能當作下一題；十神仍可由 AI 建議（R-15）', () => {
-    expect(suggestedQuestions(['wellbeing', 'love', 'money'])).toEqual([
-      '生活作息上可以留意什麼？',
-      '我在感情裡可以留意什麼？',
-      '我和錢相處的習慣是什麼？',
+  it('開放的主題都有建議問題；十神仍可由 AI 建議（R-15、R-16）', () => {
+    expect(
+      suggestedQuestions([
+        'career_fit',
+        'career_timing',
+        'money',
+        'love',
+        'partner_type',
+        'family',
+        'wellbeing',
+      ]),
+    ).toEqual([
+      '我適合創業還是上班？',
+      '哪幾年工作容易變動？',
+      '我的財運怎麼樣？',
+      '我的感情要注意什麼？',
+      '我容易遇到什麼樣的對象？',
+      '我和家人的關係如何？',
+      '我要注意哪裡的健康？',
     ]);
     expect(suggestedQuestions(['ten_gods'])).toEqual(['十神是什麼意思？']);
   });
@@ -139,10 +239,10 @@ describe('名詞與建議問題', () => {
     expect(suggestedQuestions(['new', 'this_year'])).toEqual(['今年可以留意什麼？']);
     expect(suggestedQuestions([])).toEqual([
       '這張盤的重點是什麼？',
-      '我在感情裡可以留意什麼？',
-      '我和錢相處的習慣是什麼？',
-      '生活作息上可以留意什麼？',
-      '我適合什麼樣的工作方式？',
+      '我適合創業還是上班？',
+      '我的財運怎麼樣？',
+      '我的感情要注意什麼？',
+      '我要注意哪裡的健康？',
       '今年可以留意什麼？',
     ]);
     expect(suggestedQuestions(['new'])).toEqual(suggestedQuestions([]));
@@ -150,11 +250,6 @@ describe('名詞與建議問題', () => {
 });
 
 describe('固定說明', () => {
-  it('傳統說法的標示與神煞的中性說明一致', () => {
-    expect(AI_NOTE).toContain('由 AI 產生');
-    expect(AI_NOTE).toContain('傳統象徵說法，僅供文化參考');
-  });
-
   it('立春前說明今年仍是前一個干支年', () => {
     const note = {
       current_year: 2026,

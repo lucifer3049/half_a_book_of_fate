@@ -1,21 +1,40 @@
 /**
- * T029、T048：白話報告（US4；FR-006、FR-009、FR-021、FR-023、FR-027、FR-028、FR-030、FR-033）。
+ * T029、T048、T058：白話報告（US4、US6；FR-006、FR-009、FR-021、FR-023、FR-027、FR-028、FR-030、
+ * FR-033～FR-035、FR-038、FR-039）。免責聲明與健康另見 ExplainDisclaimer、ExplainHealth。
  */
 import { flushPromises } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useExplainStore } from '../../src/stores/explain';
 import {
+  COMPILED,
+  HOUR_OPEN,
+  SIMPLIFIED,
+  UNDETERMINED,
+  YEAR_STARTS,
+  conclusion,
+  inYear,
+  textOf,
+  undetermined,
+  warning,
+  yearText,
+} from '../fixtures/explain/findings';
+import {
   CHART_REQUEST,
   ENABLED,
   NEW_TERMS,
   TERMS,
+  addedItems,
   announcement,
   answer,
   ask,
   chooseView,
   clickButton,
   emptySection,
+  expectHeadingOrder,
+  expectInOrder,
+  expectInTheOpen,
+  expectNoCodes,
   hasButton,
   openConversation,
   openPage,
@@ -25,9 +44,11 @@ import {
   sent,
   showChart,
   status,
+  timesSaid,
   useExplainBackend,
   writeReport,
   type Report,
+  type ReportSection,
   type SentQuestion,
 } from './explain-support';
 import { must } from './us5-support';
@@ -101,7 +122,7 @@ describe('入口與同意（FR-006、FR-023）', () => {
 });
 
 describe('報告內容（US4 #1、#3、#4、#6）', () => {
-  it('八段依序，各有標題、文字與命盤依據', async () => {
+  it('九段依序，各有標題、文字與命盤依據', async () => {
     const wrapper = await openWritten();
     expect(sections(wrapper).map((item) => must(item, 'h3').text())).toEqual([
       '一句話重點',
@@ -110,55 +131,46 @@ describe('報告內容（US4 #1、#3、#4、#6）', () => {
       '金錢與財務',
       '與人相處',
       '感情與婚姻',
+      '家庭與人生階段',
       '身體與養生',
-      '現在的大運與今年',
+      '現在的大運與未來幾年',
     ]);
-    expect(sections(wrapper).map((item) => item.findAll('p').map((p) => p.text()))).toEqual([
+    const texts = [
       ['月干辛（劫財），先想再做。'],
       ['個性的第一段。', '個性的第二段。'],
       ['工作的一段。'],
-      ['金錢的一段。', '這不是投資建議。'],
+      ['金錢的一段。'],
       ['相處的一段。'],
-      ['感情的一段。', '命盤看不出會不會結婚或分開。'],
-      ['養生的一段。', '這不是健康判斷，身體不舒服請看醫生。'],
+      ['感情的一段。'],
+      ['家庭的一段。'],
+      ['養生的一段。'],
       ['大運的一段。'],
-    ]);
+    ];
+    for (const [i, item] of sections(wrapper).entries()) {
+      const paragraphs = item.findAll('p').map((p) => p.text());
+      expect(paragraphs).toEqual(expect.arrayContaining(texts[i]!));
+      expectInOrder(item.text(), [...texts[i]!, '月干：辛（劫財）']);
+    }
     for (const item of sections(wrapper)) {
       expect(must(item, 'summary').text()).toBe('命盤依據');
       expect(must(item, 'details li').text()).toBe('月干：辛（劫財）');
     }
-    expect(panel(wrapper).text()).toContain('由 AI 產生，可能有錯。傳統象徵說法，僅供文化參考。');
+    expectHeadingOrder(panel(wrapper));
     expect(hasButton(wrapper, WRITE)).toBe(false);
   });
 
-  it('固定提醒接在 AI 文字之後、命盤依據之前，螢幕閱讀器讀得到（FR-033）', async () => {
+  it('原來三段的固定提醒由免責聲明取代（R-16）', async () => {
     const wrapper = await openWritten();
-    const notes = panel(wrapper).findAll('[data-testid="report-reminder"]');
-    expect(notes).toHaveLength(3);
-    for (const note of notes) {
-      expect(note.element.previousElementSibling?.tagName).toBe('P');
-      expect(note.element.nextElementSibling?.tagName).toBe('DETAILS');
-      expect(note.element.closest('[aria-hidden], [hidden]')).toBeNull();
-    }
+    expect(sections(wrapper)).toHaveLength(9);
+    expect(panel(wrapper).text()).not.toMatch(
+      /這不是投資建議|看不出會不會結婚或分開|這不是健康判斷/,
+    );
   });
 
-  it.each(['replaced', 'undetermined'] as const)(
-    '%s 的段落沒有 AI 文字，不附固定提醒（FR-033）',
-    async (state) => {
-      const wrapper = await openWritten(
-        report({
-          sections: [
-            section('summary', '重點。'),
-            emptySection('money', state),
-            emptySection('love', state),
-            emptySection('wellbeing', state),
-          ],
-        }),
-      );
-      expect(sections(wrapper)).toHaveLength(4);
-      expect(panel(wrapper).text()).not.toMatch(/投資建議|結婚或分開|健康判斷/);
-    },
-  );
+  it('現在的大運一段註明其他年份請用提問（FR-038）', async () => {
+    const wrapper = await openWritten();
+    expect(sections(wrapper).at(-1)!.text()).toMatch(/其他年份[^。]*問/);
+  });
 
   it('AI 文字只是純文字', async () => {
     const text = '<b>粗體</b> [連結](https://example.com)';
@@ -196,7 +208,7 @@ describe('報告內容（US4 #1、#3、#4、#6）', () => {
     const wrapper = await openWritten(
       report({ sections: [emptySection('summary', 'undetermined')] }),
     );
-    expect(panel(wrapper).text()).not.toContain('由 AI 產生');
+    expect(panel(wrapper).text()).not.toMatch(/由 AI 產生|免責聲明/);
   });
 
   it('顯示基準日期與立春前的說明；沒有用到時不顯示', async () => {
@@ -217,6 +229,157 @@ describe('報告內容（US4 #1、#3、#4、#6）', () => {
     await showChart();
     await (await writeReport(wrapper)).reply(report());
     expect(panel(wrapper).text()).not.toMatch(/計。|立春前/);
+  });
+});
+
+describe('系統補上的依據與結論（FR-034、FR-035、FR-038、FR-039；US6 #7）', () => {
+  const openWith = (...parts: ReportSection[]) =>
+    openWritten(report({ sections: [section('summary', '重點。'), ...parts] }));
+
+  it('接在該段 AI 文字之後，不必點開；好壞都在，次序照後端的', async () => {
+    const added_signals = [warning('money.peer_rob'), conclusion('money.output_wealth')];
+    const wrapper = await openWith(
+      section('money', '錢的一段。', { added_signals }),
+      section('love', '感情的一段。'),
+    );
+    const [, money, love] = sections(wrapper);
+    const texts = [textOf('money.peer_rob'), textOf('money.output_wealth')];
+    expectInTheOpen(money!, texts);
+    expectInOrder(money!.text(), ['錢的一段。', ...texts]);
+    expect(addedItems(money!)).toHaveLength(2);
+    expect(addedItems(love!)).toHaveLength(0);
+    for (const item of addedItems(money!)) expect(item.element.closest('details')).toBeNull();
+    expectHeadingOrder(panel(wrapper));
+    expectNoCodes(money!.text());
+  });
+
+  it.each([
+    ['replaced', null, '沒有通過檢查'],
+    ['unavailable', 'EXPLAIN_PROVIDER_UNAVAILABLE', '沒有回應'],
+  ] as const)('%s 的段落仍顯示系統的說明', async (state, unavailable_code, text) => {
+    const added_signals = [warning('family.early_clash')];
+    const wrapper = await openWith(
+      emptySection('family', state, { unavailable_code, added_signals }),
+    );
+    expect(sections(wrapper).map((item) => must(item, 'h3').text())).toEqual([
+      '一句話重點',
+      '家庭與人生階段',
+    ]);
+    const family = sections(wrapper)[1]!;
+    expect(family.text()).toContain(text);
+    expectInTheOpen(family, [textOf('family.early_clash')]);
+  });
+
+  it('大運一段的年份依據：同一項合併成一句，並說明從立春開始', async () => {
+    const added_signals = [
+      inYear(2027, 'work.clash_month'),
+      inYear(2028, 'work.clash_month'),
+      inYear(2028, 'love.day_clash'),
+    ];
+    const wrapper = await openWith(section('current_luck', '大運的一段。', { added_signals }));
+    const luck = sections(wrapper)[1]!;
+    const items = addedItems(luck);
+    expect(items).toHaveLength(2);
+    expect(timesSaid(luck.text(), yearText('work.clash_month'))).toBe(1);
+    expect(items.map((item) => item.text().match(/\d{4}/g))).toEqual([['2027', '2028'], ['2028']]);
+    expectInTheOpen(panel(wrapper), [YEAR_STARTS, SIMPLIFIED]);
+  });
+
+  it('整理的、時辰不詳的與無法判定的各自標明', async () => {
+    const wrapper = await openWith(
+      section('money', '錢的一段。', {
+        added_signals: [conclusion('money.pattern', { value: 'steady', partial: true })],
+      }),
+      section('work', '工作的一段。', {
+        added_signals: [undetermined('work.style', 'DAY_PILLAR_UNDETERMINED')],
+      }),
+    );
+    const [, money, work] = sections(wrapper);
+    expectInTheOpen(money!, [textOf('money.pattern', 'steady'), COMPILED, HOUR_OPEN]);
+    expectInTheOpen(work!, [UNDETERMINED]);
+    expect(work!.text()).toMatch(/日柱/);
+    expectNoCodes(panel(wrapper).text());
+  });
+
+  it('AI 引用解讀依據時，報告也有固定說明；只用命盤的事實時沒有', async () => {
+    const wrapper = await openWith(
+      section('love', '感情的一段。', { basis: [inYear(2028, 'love.day_clash')] }),
+    );
+    expect(timesSaid(panel(wrapper).text(), SIMPLIFIED)).toBeGreaterThan(0);
+    expect(timesSaid(panel(wrapper).text(), YEAR_STARTS)).toBeGreaterThan(0);
+    await showChart();
+    await (await writeReport(wrapper)).reply(report());
+    expect(sections(wrapper)).toHaveLength(9);
+    expect(timesSaid(panel(wrapper).text(), SIMPLIFIED)).toBe(0);
+    expect(timesSaid(panel(wrapper).text(), YEAR_STARTS)).toBe(0);
+  });
+});
+
+describe('有一半沒有產生（contracts「結果」；FR-021）', () => {
+  type UnavailableCode = ReportSection['unavailable_code'];
+  /** 產生的檔案還沒有這個代碼；契約「結果」一節有。 */
+  const DISABLED = 'EXPLAIN_DISABLED' as unknown as UnavailableCode;
+  const MISSING = ['relationships', 'love', 'family', 'wellbeing'] as const;
+
+  function halfReport(unavailable_code: UnavailableCode): Report {
+    const written = report().sections.filter(({ key }) => !MISSING.some((name) => name === key));
+    const missing = MISSING.map((key) => emptySection(key, 'unavailable', { unavailable_code }));
+    const luck = written.pop()!;
+    return report({ sections: [...written, ...missing, luck] });
+  }
+  const retries = (wrapper: VueWrapper) =>
+    panel(wrapper)
+      .findAll('button')
+      .filter((item) => /再試|重新產生/.test(item.text()));
+
+  it.each([
+    ['EXPLAIN_PROVIDER_UNAVAILABLE' as const, /沒有回應/],
+    ['EXPLAIN_HOURLY_BUDGET_REACHED' as const, /使用的人較多|整點/],
+    ['EXPLAIN_BUDGET_REACHED' as const, /本月[^。]*(?:額度|暫停)/],
+    [DISABLED, /暫停服務/],
+    ['declined' as const, /不寫|不回答|拒/],
+  ])('%s：失敗的段落各自說明原因，寫好的照常顯示', async (code, reason) => {
+    const wrapper = await openWritten(halfReport(code));
+    expect(sections(wrapper)).toHaveLength(9);
+    for (const item of sections(wrapper).slice(4, 8)) {
+      expect(item.text()).toMatch(reason);
+      expect(item.text()).not.toContain('沒有通過檢查');
+      expect(item.find('details').exists()).toBe(false);
+    }
+    expect(sections(wrapper)[2]!.text()).toContain('工作的一段。');
+    expect(sections(wrapper)[8]!.text()).toContain('大運的一段。');
+    expectNoCodes(panel(wrapper).text());
+  });
+
+  it.each(['EXPLAIN_PROVIDER_UNAVAILABLE', 'EXPLAIN_HOURLY_BUDGET_REACHED'] as const)(
+    '%s：有一個按鈕可以重新產生整份',
+    async (code) => {
+      const wrapper = await openWritten(halfReport(code));
+      expect(retries(wrapper)).toHaveLength(1);
+      await retries(wrapper)[0]!.trigger('click');
+      expect(sent).toHaveLength(2);
+      expect(sent[1]!.body).toEqual(sent[0]!.body);
+      await sent[1]!.reply(report());
+      expect(sections(wrapper)[5]!.text()).toContain('感情的一段。');
+      expect(retries(wrapper)).toHaveLength(0);
+    },
+  );
+
+  it.each([DISABLED, 'EXPLAIN_BUDGET_REACHED' as const, 'declined' as const])(
+    '%s：不給無效的重試',
+    async (code) => {
+      const wrapper = await openWritten(halfReport(code));
+      expect(sections(wrapper)[5]!.text()).not.toContain('沒有通過檢查');
+      expect(retries(wrapper)).toHaveLength(0);
+    },
+  );
+
+  it('不認得的原因仍說明沒有產生，不漏出代碼', async () => {
+    const wrapper = await openWritten(halfReport('NEW_CODE' as 'declined'));
+    expect(sections(wrapper)).toHaveLength(9);
+    expect(sections(wrapper)[5]!.text()).not.toContain('沒有通過檢查');
+    expect(sections(wrapper)[5]!.text()).not.toBe('感情與婚姻');
+    expectNoCodes(panel(wrapper).text());
   });
 });
 
@@ -250,7 +413,7 @@ describe('等待（US4 #2；FR-027）', () => {
     await request.reply(report());
     expect(announcement(wrapper)).toContain('切到「白話報告」');
     await chooseView(wrapper, 'report');
-    expect(sections(wrapper)).toHaveLength(8);
+    expect(sections(wrapper)).toHaveLength(9);
     expect(sent).toHaveLength(1);
   });
 
@@ -285,7 +448,7 @@ describe('等待（US4 #2；FR-027）', () => {
     await (await ask(wrapper, '工作呢？')).reply(answer());
     await clickButton(wrapper, '清除對話');
     await chooseView(wrapper, 'report');
-    expect(sections(wrapper)).toHaveLength(8);
+    expect(sections(wrapper)).toHaveLength(9);
   });
 });
 
@@ -357,7 +520,7 @@ describe('不提供報告的情形', () => {
     const wrapper = await openWritten(report({ kind: 'safe_fallback', sections: [] }));
     expect(message(wrapper).text()).toContain('沒有通過檢查');
     await (await writeReport(wrapper, RETRY)).reply(report());
-    expect(sections(wrapper)).toHaveLength(8);
+    expect(sections(wrapper)).toHaveLength(9);
   });
 });
 
@@ -382,7 +545,7 @@ describe('錯誤（FR-021；contracts「錯誤碼」）', () => {
     expect(again.body).toEqual(sent[0]?.body);
     expect(wrapper.find('[data-testid="report-message"]').exists()).toBe(false);
     await again.reply(report());
-    expect(sections(wrapper)).toHaveLength(8);
+    expect(sections(wrapper)).toHaveLength(9);
   });
 
   it('連線中斷，或收到看不懂的成功回應', async () => {

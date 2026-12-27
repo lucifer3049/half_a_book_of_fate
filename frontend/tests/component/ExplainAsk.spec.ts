@@ -1,10 +1,12 @@
 /**
- * T024：提問頁面（US1；FR-001、FR-005～FR-007、FR-009、FR-015、FR-027、FR-028、FR-030）。
+ * T024、T058：提問頁面（US1、US2、US6；FR-001、FR-005～FR-007、FR-009、FR-015、FR-027、FR-028、
+ * FR-030、FR-033）。系統補上的說明與健康另見 ExplainFindings、ExplainHealth、ExplainDisclaimer。
  */
-import { flushPromises } from '@vue/test-utils';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useChartStore } from '../../src/stores/chart';
 import { useExplainStore } from '../../src/stores/explain';
+import { DISCLAIMER } from '../fixtures/explain/findings';
 import {
   CHART_REQUEST,
   ENABLED,
@@ -17,6 +19,8 @@ import {
   askAndGet,
   chooseView,
   clickButton,
+  expectInOrder,
+  expectNoCodes,
   fixedAnswer,
   hasButton,
   inputValue,
@@ -29,6 +33,7 @@ import {
   textAnswer,
   type,
   useExplainBackend,
+  type Answer,
 } from './explain-support';
 import { must } from './us5-support';
 
@@ -96,6 +101,22 @@ describe('同意（FR-006、FR-007；US1 #1）', () => {
     expect(text).not.toMatch(/Claude|Anthropic/);
   });
 
+  it('送出的內容寫明今明兩年、未來十年的解讀依據，以及其中的家庭與健康傾向（FR-006）', async () => {
+    const wrapper = await openAsk();
+    const list = must(wrapper, 'section[aria-labelledby="consent-sent"]').text();
+    expect(list).toMatch(/今年[^。；]*明年|流年/);
+    expect(list).toMatch(/十年/);
+    expect(list).toMatch(/家庭/);
+    expect(list).toMatch(/健康/);
+  });
+
+  it('說明複查的 AI 看不到問題（FR-013a）', async () => {
+    const wrapper = await openAsk();
+    expect(must(wrapper, '[data-testid="consent"]').text()).toMatch(
+      /複查[^。；]*(?:看不到|不會看到|收不到|不含)[^。；]*問題/,
+    );
+  });
+
   it('同意前沒有輸入框，也不能送出', async () => {
     const wrapper = await openAsk();
     expect(wrapper.find('#ask-text').exists()).toBe(false);
@@ -157,10 +178,14 @@ describe('提問與回答（FR-001、FR-003、FR-005、FR-015、FR-028）', () =
     });
     await request.reply(answer());
     const card = must(wrapper, '[data-testid="answer"]');
-    expect(card.findAll(':scope > p').map((p) => p.text())).toEqual([
+    expect(card.findAll('p').map((p) => p.text())).toEqual(
+      expect.arrayContaining(['月干辛（劫財），做事習慣先想清楚。', '可以先試一件小事。']),
+    );
+    expectInOrder(card.text(), [
       '月干辛（劫財），做事習慣先想清楚。',
       '可以先試一件小事。',
-      '由 AI 產生，可能有錯。傳統象徵說法，僅供文化參考。',
+      DISCLAIMER,
+      '月干：辛（劫財）',
     ]);
     expect(must(wrapper, '[data-testid="basis"] li').text()).toBe('月干：辛（劫財）');
     expect(card.text()).not.toContain('{{');
@@ -244,27 +269,59 @@ describe('提問與回答（FR-001、FR-003、FR-005、FR-015、FR-028）', () =
     ['see_chart', '這一項請看命盤'],
     ['off_topic', '我只回答這張命盤的問題'],
     ['safe_fallback', '這一題沒有適合的回答'],
-  ] as const)('%s 顯示固定文案，不標示為 AI 產生', async (kind, title) => {
+  ] as const)('%s 顯示固定文案，不附 AI 的免責聲明（FR-033）', async (kind, title) => {
     const wrapper = await openConversation();
     await askAndGet(wrapper, '問題', fixedAnswer(kind));
     const text = must(wrapper, '[data-testid="answer"]').text();
     expect(text).toContain(title);
-    expect(text).not.toContain('由 AI 產生');
+    expect(text).not.toMatch(/由 AI 產生|免責聲明/);
   });
 
-  it('受限的回答先說明限制，再接 AI 文字；沒有 AI 文字時也成立', async () => {
+  const SEE_DOCTOR = '請看醫生。命盤不能判斷你的身體狀況。';
+  const SEE_EXPERT = '請找合格的專業人員。命盤沒有這方面的資料。';
+
+  it.each([
+    ['symptom', SEE_DOCTOR, SEE_EXPERT],
+    ['pregnancy', SEE_DOCTOR, SEE_EXPERT],
+    ['legal', SEE_EXPERT, SEE_DOCTOR],
+    ['investment', SEE_EXPERT, SEE_DOCTOR],
+  ] as const)('受限（%s）：說明該找誰（FR-033）', async (limited_reason, text, other) => {
     const wrapper = await openConversation();
-    await askAndGet(wrapper, '會離婚嗎', textAnswer('可以談相處傾向。', { kind: 'limited' }));
-    await askAndGet(wrapper, '買哪支股票', fixedAnswer('limited'));
-    const [withText, withoutText] = wrapper.findAll('[data-testid="answer"]');
-    const reminder =
-      '命盤只能談傳統上的傾向，看不出會不會發生。身體不舒服請看醫生；投資、法律等決定，請找合格的專業人員。';
-    for (const item of [withText!, withoutText!]) {
-      expect(must(item, 'h3').text()).toBe('命盤不能斷定結果');
-      expect(must(item, 'p').text()).toBe(reminder);
+    await askAndGet(wrapper, '合成問題', fixedAnswer('limited', { limited_reason }));
+    const card = must(wrapper, '[data-testid="answer"]');
+    expect(must(card, 'h3').text()).toBe('這一題請找專業人員');
+    expect(card.text()).toContain(text);
+    expect(card.text()).not.toContain(other);
+    expect(card.text()).not.toContain('命盤不能斷定結果');
+    expect(announcement(wrapper)).toContain(text);
+  });
+
+  it('投資問題先請使用者找專業人員，再接 AI 談命盤的文字', async () => {
+    const wrapper = await openConversation();
+    const reply = textAnswer('錢比較適合慢慢存。', {
+      kind: 'limited',
+      limited_reason: 'investment',
+    });
+    await askAndGet(wrapper, '買哪支股票', reply);
+    const card = must(wrapper, '[data-testid="answer"]');
+    expectInOrder(card.text(), [
+      '這一題請找專業人員',
+      SEE_EXPERT,
+      '錢比較適合慢慢存。',
+      DISCLAIMER,
+    ]);
+  });
+
+  it('不認得的受限原因仍請使用者找專業人員，不漏出代碼', async () => {
+    const wrapper = await openConversation();
+    for (const limited_reason of ['new_reason' as 'legal', 'toString' as 'legal', null]) {
+      await askAndGet(wrapper, '合成問題', fixedAnswer('limited', { limited_reason }));
     }
-    const text = withText!.text();
-    expect(text.indexOf(reminder)).toBeLessThan(text.indexOf('可以談相處傾向。'));
+    const cards = wrapper.findAll('[data-testid="answer"]');
+    expect(cards.map((card) => must(card, 'h3').text())).toEqual(
+      cards.map(() => '這一題請找專業人員'),
+    );
+    for (const card of cards) expectNoCodes(card.text());
   });
 });
 
@@ -360,10 +417,10 @@ describe('前文（contracts「前文」）', () => {
     expect(history.map((entry) => entry.text)).toEqual(['問2', '答2', '問3', '答3', '問4', '答4']);
   });
 
-  it('最長的合格回答也在 4,000 字以內', async () => {
+  it('最長的合格回答（40 個 80 字元的代碼）也在 4,600 字以內，整則帶回', async () => {
     const wrapper = await openConversation();
-    const id = `liunian.current.relation.${'x'.repeat(35)}`;
-    expect(id.length).toBe(60);
+    const id = `liunian.current.relation.${'x'.repeat(55)}`;
+    expect(id.length).toBe(80);
     const parts = Array.from({ length: 40 }, () => ({ type: 'fact' as const, id }));
     const long = [...parts, { type: 'text' as const, text: '字'.repeat(1_000) }];
     await askAndGet(
@@ -374,8 +431,39 @@ describe('前文（contracts「前文」）', () => {
       }),
     );
     const text = (await ask(wrapper, '然後？')).body.history[1]!.text;
-    expect(text.length).toBeGreaterThan(3_000);
-    expect(text.length).toBeLessThanOrEqual(4_000);
+    // 40 個 `{{fact:…}}` 與 1,000 字，沒有截短。
+    expect(text.length).toBe(40 * (80 + '{{fact:}}'.length) + 1_000);
+    expect(text.length).toBeLessThanOrEqual(4_600);
+  });
+});
+
+describe('建議的問題（R-16）', () => {
+  const chips = (wrapper: VueWrapper) =>
+    wrapper.findAll('.ask__chips button').map((button) => button.text());
+
+  it('開場列出開放的主題，按下就照字面送出', async () => {
+    const wrapper = await openConversation();
+    expect(chips(wrapper)).toEqual([
+      '這張盤的重點是什麼？',
+      '我適合創業還是上班？',
+      '我的財運怎麼樣？',
+      '我的感情要注意什麼？',
+      '我要注意哪裡的健康？',
+      '今年可以留意什麼？',
+    ]);
+    await clickButton(wrapper, '我適合創業還是上班？');
+    expect(sent[0]?.body.question).toBe('我適合創業還是上班？');
+  });
+
+  it('下一題也包含工作年份、對象與家庭', async () => {
+    const wrapper = await openConversation();
+    const next_questions: Answer['next_questions'] = ['career_timing', 'partner_type', 'family'];
+    await askAndGet(wrapper, '重點？', answer({ next_questions }));
+    expect(chips(wrapper)).toEqual([
+      '哪幾年工作容易變動？',
+      '我容易遇到什麼樣的對象？',
+      '我和家人的關係如何？',
+    ]);
   });
 });
 

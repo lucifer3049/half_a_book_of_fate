@@ -47,7 +47,7 @@
 - `safe_fallback`、`declined`：談到健康時帶 `health[]`。
 - `not_available`：問題的主題屬於 FR-031 時，帶該主題結論的 `added_signals[]`，談到健康時帶 `health[]`；頁面先顯示固定文案，再顯示系統的內容。
 
-`sections` 不為空的回答與報告，頁面 `MUST` 依 FR-033 顯示免責聲明；用到年份依據或解讀依據時，另附 FR-034、FR-035 的固定說明。
+有 AI 文字或系統內容（`added_signals[]`、`health[]`）的回答與報告，頁面 `MUST` 依 FR-033 顯示免責聲明；用到年份依據或解讀依據時，另附 FR-034、FR-035 的固定說明。
 
 ## `POST /api/v1/explain/bazi/reports`
 
@@ -58,7 +58,7 @@
 | 兩次呼叫的結果 | 回應 |
 |---|---|
 | 都完成 | 200、`answer` |
-| 一次完成，一次逾時、錯誤或額度不足 | 200、`answer`；失敗的段落為 `unavailable`，附 `EXPLAIN_PROVIDER_UNAVAILABLE`、額度的代碼，或用量資料庫故障時的 `EXPLAIN_DISABLED`；頁面說明原因，除 `EXPLAIN_DISABLED` 外可重新產生整份 |
+| 一次完成，一次逾時、錯誤或額度不足 | 200、`answer`；失敗的段落為 `unavailable`，附 `EXPLAIN_PROVIDER_UNAVAILABLE`、額度的代碼，或用量資料庫故障時的 `EXPLAIN_DISABLED`；頁面說明原因，並可重新產生整份；`EXPLAIN_DISABLED` 與 `EXPLAIN_BUDGET_REACHED`（本月用完）除外，因為重試也不會成功 |
 | 一次完成，一次被供應商拒答 | 200、`answer`；失敗的段落為 `unavailable`，附 `declined`，頁面不提供重試 |
 | 完成的部分全部是 `replaced`，另一次沒有完成或也全部是 `replaced` | 200、`safe_fallback` |
 | 都被拒答 | 200、`declined` |
