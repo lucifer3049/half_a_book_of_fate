@@ -1,27 +1,33 @@
 <script setup lang="ts">
 /**
- * 「白話報告」分頁（003 tasks T030、T050；US4；FR-021、FR-023、FR-027、FR-028、FR-030、FR-033）。
+ * 「白話報告」分頁（003 tasks T030、T050、T060；US4、US6；FR-021、FR-023、FR-027、FR-028、FR-030、
+ * FR-033～FR-035、FR-038～FR-040）。
  *
- * 只有按下按鈕才產生。第一段「一句話重點」當作開頭，命盤依據收在每一段下面。
+ * 只有按下按鈕才產生。第一段「一句話重點」當作開頭，命盤依據收在每一段下面；系統補上的說明不收合。
+ * 有一半沒有寫成時可以重新產生整份，新的寫好以前舊的留在畫面上。
  * 按鈕隨畫面消失時，焦點移到這一頁的標題。
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import {
-  AI_NOTE,
+  DISCLAIMER,
+  OTHER_YEARS_NOTE,
   REPORT_NOT_SUPPORTED,
-  REPORT_REMINDERS,
   REPORT_TITLES,
   emptySectionText,
+  missingHalfMessage,
   reportFailureMessage,
   reportKindMessage,
-  yearNoteText,
+  withKeptReport,
 } from '../../labels/explain';
 import { useChartStore } from '../../stores/chart';
 import { useExplainStore } from '../../stores/explain';
 import BasisList from './BasisList.vue';
 import ExplainGate from './ExplainGate.vue';
+import FindingList from './FindingList.vue';
+import FixedNotes from './FixedNotes.vue';
+import HealthNote from './HealthNote.vue';
 import WaitingNote from './WaitingNote.vue';
-import { paragraphsOf } from './answerText';
+import { healthOf, needsDisclaimer, paragraphsOf } from './answerText';
 
 defineEmits<{ ask: [] }>();
 
@@ -30,15 +36,9 @@ const explain = useExplainStore();
 const heading = useTemplateRef<HTMLElement>('heading');
 
 const hasCandidates = computed(() => chart.response?.result_kind === 'candidates');
-const message = computed(() => {
-  if (hasCandidates.value) return REPORT_NOT_SUPPORTED;
-  const { report, reportFailure: failure } = explain;
-  if (failure) return reportFailureMessage(failure, failure.at);
-  return report && reportKindMessage(report.kind);
-});
 const written = computed(() => {
-  const { report } = explain;
-  if (report?.kind !== 'answer') return null;
+  const report = explain.writtenReport;
+  if (!report) return null;
   const sections = report.sections
     .filter((section) => Object.hasOwn(REPORT_TITLES, section.key))
     .map((section) => ({
@@ -46,8 +46,29 @@ const written = computed(() => {
       title: REPORT_TITLES[section.key],
       paragraphs: paragraphsOf([section]),
     }));
-  return { ...report, sections, hasAiText: sections.some((item) => item.paragraphs.length > 0) };
+  return { ...report, sections, hasDisclaimer: needsDisclaimer(sections) };
 });
+const message = computed(() => {
+  if (hasCandidates.value) return REPORT_NOT_SUPPORTED;
+  const { report, reportFailure: failure } = explain;
+  const failed = failure
+    ? reportFailureMessage(failure, failure.at)
+    : report && reportKindMessage(report.kind);
+  if (!written.value) return failed;
+  return failed ? withKeptReport(failed) : missingHalfMessage(written.value.sections);
+});
+/** 整份都沒有寫成時，健康說明仍要顯示（FR-040）。 */
+const unwritten = computed(() => {
+  const { report } = explain;
+  return report && !written.value && healthOf(report.sections).length > 0 ? report : null;
+});
+/** 等待與看報告不需要同意；要再寫一次時才需要。 */
+const isOpen = computed(
+  () =>
+    hasCandidates.value ||
+    explain.isReportPending ||
+    (written.value !== null && message.value?.action !== 'write'),
+);
 
 async function focusHeading(): Promise<void> {
   await nextTick();
@@ -60,7 +81,7 @@ function write(): void {
 }
 
 function cancel(): void {
-  explain.clearReport();
+  explain.cancelReport();
   void focusHeading();
 }
 
@@ -76,45 +97,10 @@ watch(
 <template>
   <section class="report" aria-labelledby="report-title">
     <h2 id="report-title" ref="heading" class="sr-only" tabindex="-1">白話報告</h2>
-    <ExplainGate
-      :open="hasCandidates || explain.isReportPending || written !== null"
-      @passed="focusHeading"
-    >
+    <ExplainGate :open="isOpen" @passed="focusHeading">
       <WaitingNote v-if="explain.isReportPending" class="panel" @cancel="cancel">
         正在寫報告，最久約兩分鐘。可以先去看命盤，寫好會留在這裡。
       </WaitingNote>
-
-      <article v-else-if="written" class="panel report__body">
-        <section
-          v-for="item in written.sections"
-          :key="item.key"
-          class="report__section"
-          :class="{ 'report__section--lead': item.key === 'summary' }"
-          data-testid="report-section"
-        >
-          <h3>{{ item.title }}</h3>
-          <p v-for="(paragraph, index) in item.paragraphs" :key="index">{{ paragraph }}</p>
-          <p v-if="item.paragraphs.length === 0" class="report__empty">
-            {{ emptySectionText(item.status) }}
-          </p>
-          <p
-            v-else-if="REPORT_REMINDERS[item.key]"
-            class="report__reminder"
-            data-testid="report-reminder"
-          >
-            {{ REPORT_REMINDERS[item.key] }}
-          </p>
-          <details v-if="item.basis.length > 0">
-            <summary>命盤依據</summary>
-            <BasisList :facts="item.basis" />
-          </details>
-        </section>
-        <footer class="report__foot">
-          <p v-if="written.reference_date">以 {{ written.reference_date }} 計。</p>
-          <p v-if="written.year_note">{{ yearNoteText(written.year_note) }}</p>
-          <p v-if="written.hasAiText">{{ AI_NOTE }}</p>
-        </footer>
-      </article>
 
       <div
         v-else-if="message"
@@ -132,10 +118,54 @@ watch(
         </button>
       </div>
 
-      <div v-else class="panel report__start">
+      <div v-else-if="!written" class="panel report__start">
         <p>讓 AI 用白話，把這張命盤從頭說一遍。</p>
         <button type="button" class="action" @click="write">產生白話報告</button>
       </div>
+
+      <div v-if="unwritten" class="panel report__body">
+        <HealthNote :facts="healthOf(unwritten.sections)" heading="h3" />
+        <FixedNotes
+          :sections="unwritten.sections"
+          :reference-date="unwritten.reference_date"
+          :year-note="unwritten.year_note"
+        />
+        <p class="report__disclaimer">{{ DISCLAIMER }}</p>
+      </div>
+
+      <template v-if="written" #written>
+        <article class="panel report__body">
+          <p v-if="written.hasDisclaimer" class="report__disclaimer">{{ DISCLAIMER }}</p>
+          <section
+            v-for="item in written.sections"
+            :key="item.key"
+            class="report__section"
+            :class="{ 'report__section--lead': item.key === 'summary' }"
+            data-testid="report-section"
+          >
+            <h3>{{ item.title }}</h3>
+            <HealthNote :facts="item.health" heading="h4" />
+            <p v-for="(paragraph, index) in item.paragraphs" :key="index" class="report__text">
+              {{ paragraph }}
+            </p>
+            <p v-if="item.paragraphs.length === 0" class="report__empty">
+              {{ emptySectionText(item) }}
+            </p>
+            <FindingList :facts="item.added_signals" heading="h4" />
+            <p v-if="item.key === 'current_luck'">{{ OTHER_YEARS_NOTE }}</p>
+            <details v-if="item.basis.length > 0">
+              <summary>命盤依據</summary>
+              <BasisList :facts="item.basis" />
+            </details>
+          </section>
+          <FixedNotes
+            :sections="written.sections"
+            :reference-date="written.reference_date"
+            :year-note="written.year_note"
+          />
+          <p v-if="written.hasDisclaimer" class="report__disclaimer">{{ DISCLAIMER }}</p>
+        </article>
+      </template>
     </ExplainGate>
   </section>
 </template>
@@ -186,27 +216,22 @@ watch(
   color: var(--accent);
 }
 
-.report__section--lead > p:not(.report__empty) {
+.report__section--lead > .report__text {
   font: 600 20px / 1.75 var(--serif);
   color: var(--heading);
 }
 
-.report__empty,
-.report__reminder {
+.report__empty {
   color: var(--muted);
-}
-
-.report__reminder {
-  font-size: 14.5px;
 }
 
 .report details {
   font-size: 14.5px;
 }
 
-.report__foot {
-  font-size: 13px;
-  line-height: 1.6;
+.report__disclaimer {
+  font-size: 13.5px;
+  line-height: 1.7;
   color: var(--muted);
 }
 </style>

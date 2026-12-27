@@ -188,11 +188,11 @@ def test_the_material_holds_the_approved_texts(texts: dict[str, str]) -> None:
 
 @_GROUPS
 def test_the_page_shows_the_approved_texts(texts: dict[str, str]) -> None:
-    """Red until T060 adds the texts, each in one piece, to the labels of the page.
+    """Each text stands in one piece in the labels of the page.
 
     Only a gap divides a text: the page puts its own variable there.
     """
-    path = ROOT / "frontend" / "src" / "labels" / "explain.ts"
+    path = ROOT / "frontend" / "src" / "labels" / "findings.ts"
     labels = path.read_text(encoding="utf-8")
     missing = [
         name

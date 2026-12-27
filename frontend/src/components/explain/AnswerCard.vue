@@ -1,19 +1,27 @@
 <script setup lang="ts">
 /**
- * 一則回答（003 tasks T027；FR-003～FR-005、FR-015、FR-028、FR-030）。
+ * 一則回答（003 tasks T027、T060；FR-003～FR-005、FR-015、FR-028、FR-030、FR-033～FR-035、FR-038～FR-040）。
  * AI 文字只以純文字放進畫面，不解析標記，也不產生連結。
  */
 import { computed } from 'vue';
 import type { ExplainAnswer } from '../../api/explain';
-import { AI_NOTE, fixedText, yearNoteText } from '../../labels/explain';
+import { DISCLAIMER } from '../../labels/explain';
 import BasisList from './BasisList.vue';
-import { basisOf, paragraphsOf } from './answerText';
+import FindingList from './FindingList.vue';
+import FixedNotes from './FixedNotes.vue';
+import HealthNote from './HealthNote.vue';
+import { addedOf, basisOf, fixedOf, healthOf, needsDisclaimer, paragraphsOf } from './answerText';
 
 const props = defineProps<{ answer: ExplainAnswer }>();
 
-const fixed = computed(() => fixedText(props.answer.kind));
+const fixed = computed(() => fixedOf(props.answer));
 const paragraphs = computed(() => paragraphsOf(props.answer.sections));
 const basis = computed(() => basisOf(props.answer.sections));
+const notes = computed(() => ({
+  sections: props.answer.sections,
+  referenceDate: props.answer.reference_date,
+  yearNote: props.answer.year_note,
+}));
 </script>
 
 <template>
@@ -22,14 +30,23 @@ const basis = computed(() => basisOf(props.answer.sections));
       <h3>{{ fixed.title }}</h3>
       <p>{{ fixed.text }}</p>
     </template>
+    <HealthNote :facts="healthOf(answer.sections)" heading="h3" />
     <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
+    <!-- 有 AI 文字時緊接在後（FR-033）；只有系統的說明時放在最後。 -->
+    <p v-if="paragraphs.length > 0" class="answer__disclaimer">{{ DISCLAIMER }}</p>
+    <FindingList :facts="addedOf(answer.sections)" heading="h3" />
     <div v-if="basis.length > 0" class="answer__basis" data-testid="basis">
       <h3>命盤依據</h3>
       <BasisList :facts="basis" />
-      <p v-if="answer.reference_date">以 {{ answer.reference_date }} 計。</p>
-      <p v-if="answer.year_note">{{ yearNoteText(answer.year_note) }}</p>
+      <FixedNotes v-bind="notes" />
     </div>
-    <p v-if="paragraphs.length > 0" class="answer__note">{{ AI_NOTE }}</p>
+    <FixedNotes v-else v-bind="notes" />
+    <p
+      v-if="paragraphs.length === 0 && needsDisclaimer(answer.sections)"
+      class="answer__disclaimer"
+    >
+      {{ DISCLAIMER }}
+    </p>
   </div>
 </template>
 
@@ -53,7 +70,7 @@ const basis = computed(() => basisOf(props.answer.sections));
   background: var(--tag-bg);
 }
 
-.answer h3 {
+.answer > h3 {
   font-size: 17px;
 }
 
@@ -67,7 +84,7 @@ const basis = computed(() => basisOf(props.answer.sections));
   font-size: 15px;
 }
 
-.answer__note {
+.answer__disclaimer {
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);

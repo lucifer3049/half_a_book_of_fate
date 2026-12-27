@@ -1,5 +1,6 @@
 /**
- * AI 解說的固定文案與代碼名稱（003 tasks T027、T030、T050；FR-004～FR-006、FR-012、FR-021、FR-028、FR-030、FR-033）。
+ * AI 解說的固定文案與代碼名稱（003 tasks T027、T030、T050、T060；FR-004～FR-006、FR-012、FR-021、FR-028、
+ * FR-030、FR-033）。解讀依據的文字在 `findings.ts`。
  *
  * API 只回代碼與 AI 文字，其餘文字都在這裡。命盤的名稱沿用 `codes.ts`，不另寫一份。
  * 不認得的代碼一律有替代文字，不讓頁面中斷。
@@ -25,17 +26,16 @@ import {
   RELATION_TYPE_LABELS,
   SEGMENT_CONDITION_LABELS,
   SHENSHA_LABELS,
-  SHENSHA_NEUTRAL_NOTE,
   TEN_GOD_LABELS,
-  TRANSITION_CONDITION_LABELS,
   XUN_LABELS,
   branchName,
   elementName,
   ganzhiName,
+  nameIn,
   stemName,
+  type Names,
 } from './index';
-
-type Names = Readonly<Record<string, string>>;
+import { CANDIDATES, RELATION_NAMES, citedFinding, isFinding } from './findings';
 
 export interface FixedText {
   readonly title: string;
@@ -110,18 +110,22 @@ const QUESTION_TEXTS = {
   current_decade: '現在這十年的主題是什麼？',
   work_style: '我適合什麼樣的工作方式？',
   relationships: '我和人相處時要注意什麼？',
-  love: '我在感情裡可以留意什麼？',
-  money: '我和錢相處的習慣是什麼？',
-  wellbeing: '生活作息上可以留意什麼？',
+  career_fit: '我適合創業還是上班？',
+  career_timing: '哪幾年工作容易變動？',
+  money: '我的財運怎麼樣？',
+  love: '我的感情要注意什麼？',
+  partner_type: '我容易遇到什麼樣的對象？',
+  family: '我和家人的關係如何？',
+  wellbeing: '我要注意哪裡的健康？',
   decision_style: '我做決定時有什麼習慣？',
   ten_gods: '十神是什麼意思？',
 } as const satisfies Partial<Record<ExplainAnswer['next_questions'][number], string>>;
 const STARTERS = [
   'chart_highlights',
-  'love',
+  'career_fit',
   'money',
+  'love',
   'wellbeing',
-  'work_style',
   'this_year',
 ] as const;
 
@@ -131,7 +135,9 @@ export function suggestedQuestions(codes: readonly string[]): readonly string[] 
   return texts.length > 0 ? texts : STARTERS.map((code) => QUESTION_TEXTS[code]);
 }
 
-export const AI_NOTE = `由 AI 產生，可能有錯。${SHENSHA_NEUTRAL_NOTE}。`;
+/** 免責聲明（FR-033，逐字核定）：有 AI 文字或系統補上的內容時一定附上，不收合。 */
+export const DISCLAIMER =
+  '免責聲明：本內容由 AI 依傳統八字說法整理，可能有錯，僅供參考與建議，不保證結果，也不能代替專業意見。工作、金錢、感情等決定，請依實際情況自行判斷；健康、法律、投資問題，請找合格的專業人員。';
 
 const SAFE_FALLBACK: FixedText = {
   title: '這一題沒有適合的回答',
@@ -141,11 +147,17 @@ const DECLINED: FixedText = {
   title: 'AI 不回答這一題',
   text: '可以改問別的，或選下面的問題。',
 };
+/** `limited` 依類別說明該找誰（FR-033，逐字核定）。 */
+const LIMITED_TITLE = '這一題請找專業人員';
+const SEE_AN_EXPERT = '請找合格的專業人員。命盤沒有這方面的資料。';
+const SEE_YOUR_DOCTOR = '請看醫生。命盤不能判斷你的身體狀況。';
+const LIMITED_TEXTS: Names = {
+  symptom: SEE_YOUR_DOCTOR,
+  pregnancy: SEE_YOUR_DOCTOR,
+  legal: SEE_AN_EXPERT,
+  investment: SEE_AN_EXPERT,
+};
 const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
-  limited: {
-    title: '命盤不能斷定結果',
-    text: '命盤只能談傳統上的傾向，看不出會不會發生。身體不舒服請看醫生；投資、法律等決定，請找合格的專業人員。',
-  },
   not_available: {
     title: '本站沒有這項判定',
     text: '這類判斷各家說法不同，本站沒有提供，AI 也不會自己推算。',
@@ -157,10 +169,19 @@ const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
 };
 
 /** 這種回答固定要說的話；一般回答與名詞解釋沒有，為 null。 */
-export function fixedText(kind: string): FixedText | null {
+export function fixedText(kind: string, limitedReason: string | null = null): FixedText | null {
   if (kind === 'answer' || kind === 'term') return null;
+  if (kind === 'limited') {
+    return {
+      title: LIMITED_TITLE,
+      text: nameIn(LIMITED_TEXTS, limitedReason ?? '') ?? SEE_AN_EXPERT,
+    };
+  }
   return Object.hasOwn(FIXED_TEXTS, kind) ? FIXED_TEXTS[kind]! : SAFE_FALLBACK;
 }
+
+/** 固定文案之後還有系統的說明時加上，兩者才不會看起來矛盾。 */
+export const FINDINGS_BELOW = '和這一題有關的命盤說明列在下面。';
 
 /** 沒有得到 AI 的回答，也就沒有人判斷過內容是否有危機，要附上求助管道（FR-012b）。 */
 export function lacksAiAnswer(kind: string): boolean {
@@ -265,27 +286,71 @@ export const REPORT_TITLES: Readonly<Partial<Record<ExplainReportSection['key'],
   money: '金錢與財務',
   relationships: '與人相處',
   love: '感情與婚姻',
+  family: '家庭與人生階段',
   wellbeing: '身體與養生',
-  current_luck: '現在的大運與今年',
+  current_luck: '現在的大運與未來幾年',
 };
+/** 「現在的大運與未來幾年」只檢查今年起三年（FR-038）。 */
+export const OTHER_YEARS_NOTE = '這一段看的是今年起三年。其他年份可以改用提問。';
 
-/** 有 AI 文字時，附在這一段後面的固定提醒（FR-033）。 */
-export const REPORT_REMINDERS: Readonly<Partial<Record<ExplainReportSection['key'], string>>> = {
-  money: '這不是投資建議。',
-  love: '命盤看不出會不會結婚或分開。',
-  wellbeing: '這不是健康判斷，身體不舒服請看醫生。',
+const UNAVAILABLE_TEXTS: Names = {
+  EXPLAIN_PROVIDER_UNAVAILABLE: 'AI 沒有回應，這一段沒有寫成。',
+  EXPLAIN_HOURLY_BUDGET_REACHED: '現在使用的人較多，這一段沒有寫成。',
+  EXPLAIN_BUDGET_REACHED: '本月 AI 額度已用完，這一段沒有寫成。',
+  EXPLAIN_DISABLED: 'AI 暫停服務，這一段沒有寫成。',
+  declined: 'AI 不寫這一段。',
 };
 
 /** 沒有 AI 文字的一段要說的話。 */
-export function emptySectionText(status: ExplainReportSection['status']): string {
-  return status === 'undetermined'
-    ? '命盤的資料不夠，這一段無法判定。'
-    : '這一段沒有通過檢查，所以不顯示。';
+export function emptySectionText({ key, status, unavailable_code }: ExplainReportSection): string {
+  if (status === 'unavailable') {
+    return nameIn(UNAVAILABLE_TEXTS, unavailable_code ?? '') ?? '這一段沒有寫成。';
+  }
+  if (status !== 'undetermined') {
+    return '這一段沒有通過檢查，所以不顯示。想知道這方面的事，可以改用提問。';
+  }
+  // 大運與流年無法判定不一定是時間的問題，也可能還沒起運或超出範圍。
+  const next =
+    key === 'current_luck'
+      ? '可以切到「命盤」看大運與流年。'
+      : '知道更準的出生時間後，可以重新排盤再寫一次。';
+  return `命盤的資料不夠，這一段無法判定。${next}`;
 }
 
 export interface ReportMessage extends FixedText {
   /** 使用者可以做的事：再寫一次、改用提問，或沒有。 */
   readonly action: 'write' | 'ask' | null;
+}
+
+/** 有一半沒有產生時，在報告開頭說明原因與可以做的事；都有產生時為 null。 */
+export function missingHalfMessage(
+  sections: readonly ExplainReportSection[],
+): ReportMessage | null {
+  const missing = sections.find(({ status }) => status === 'unavailable');
+  if (!missing) return null;
+  const title = '有幾段沒有寫成';
+  const code = missing.unavailable_code as string | null;
+  if (code === 'declined') {
+    return { title, text: 'AI 不寫這幾段。可以改用提問，問你想知道的事。', action: 'ask' };
+  }
+  if (code === 'EXPLAIN_BUDGET_REACHED') {
+    const text = '本月 AI 額度已用完，下個月恢復。寫好的段落照常可以看。';
+    return { title, text, action: null };
+  }
+  if (code === 'EXPLAIN_DISABLED') {
+    const text = 'AI 暫停服務，請晚一點再來。寫好的段落照常可以看。';
+    return { title, text, action: null };
+  }
+  const when =
+    code === 'EXPLAIN_HOURLY_BUDGET_REACHED'
+      ? '現在使用的人較多，請在下一個整點以後再試。'
+      : 'AI 沒有回應，可以再試一次。';
+  return { title, text: `${when}新的報告寫好以前，這一份會留著。`, action: 'write' };
+}
+
+/** 重新產生沒有成功，而前一份還有寫好的段落。 */
+export function withKeptReport(message: ReportMessage): ReportMessage {
+  return { ...message, text: `新的報告沒有寫成，先前寫好的段落還在下面。${message.text}` };
 }
 
 export const REPORT_NOT_SUPPORTED: ReportMessage = {
@@ -362,19 +427,10 @@ export interface FactText {
 
 export const UNKNOWN_FACT: FactText = { name: '命盤的這一項', line: '命盤的其中一項' };
 
-const RELATION_NAMES: Names = {
-  ...RELATION_TYPE_LABELS,
-  ...FUYIN_TYPE_LABELS,
-  ...EVENT_TYPE_LABELS,
-};
 const GEJU_NAMES: Names = { ...GEJU_NAME_LABELS, ...CONG_TYPE_LABELS, ...HUAQI_LABEL_LABELS };
 const GEJU_NOTES: Names = CONG_LABEL_LABELS;
 const YEARS: Names = { current: '今年', next: '明年' };
 const STEPS: Names = { current: '目前的大運', next: '下一步大運' };
-
-function nameIn(names: Names, code: string): string | undefined {
-  return Object.hasOwn(names, code) ? names[code] : undefined;
-}
 
 /** 讀事實的內容；缺少或不認得時丟出例外，由 `factText` 換成替代文字。 */
 class Params {
@@ -548,13 +604,9 @@ const FACT_TEXTS: readonly (readonly [RegExp, (p: Params) => FactText])[] = [
   [/^liunian\./, liunian],
 ];
 
-const CANDIDATES: Names = {
-  before: TRANSITION_CONDITION_LABELS.before_transition,
-  after: TRANSITION_CONDITION_LABELS.after_transition,
-};
-
 /** 事實的名稱；不認得的種類、代碼或缺少的內容都換成固定的替代文字。 */
 export function factText(fact: ExplainFact): FactText {
+  if (isFinding(fact.id)) return citedFinding(fact) ?? UNKNOWN_FACT;
   const id = fact.id.replace(/^(?:before|after)\./, '');
   const describe = FACT_TEXTS.find(([pattern]) => pattern.test(id))?.[1];
   if (!describe) return UNKNOWN_FACT;

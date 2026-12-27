@@ -1,10 +1,11 @@
 /**
- * AI 提問與白話報告的狀態（003 tasks T027、T030；FR-001、FR-006、FR-007、FR-009、FR-012、FR-021、
+ * AI 提問與白話報告的狀態（003 tasks T027、T030、T060；FR-001、FR-006、FR-007、FR-009、FR-012、FR-021、
  * FR-023；data-model §4）。
  *
  * - 只存在頁面記憶體，不寫瀏覽器儲存空間、網址或 log；重新整理即清空。
  * - 命盤換了（或排盤失敗），對話與報告全部清空，並丟棄進行中的回答；同意不受影響。
  * - 對話與報告各自進行，取消或清除其中一個不影響另一個。
+ * - 重新產生報告時，先前寫好的留到新的寫好為止；取消或失敗都不會弄丟。
  * - 沒有回答成功時，問題放回輸入框；出現危機或保護文案時整段對話與輸入都清空，由使用者確認後才能繼續。
  */
 import { defineStore } from 'pinia';
@@ -59,6 +60,26 @@ function withPlaceholders(answer: ExplainAnswer): string {
     .join('\n\n');
 }
 
+/** 這次沒有寫成的段落，沿用前一份已經寫好的；基準日期不同時不混用。 */
+function keepWritten(next: ExplainReport, previous: ExplainReport | null): ExplainReport {
+  const dates = [next, previous].map((report) => report?.reference_date ?? null);
+  const date = dates[0] ?? dates[1] ?? null;
+  if (!previous || dates.some((item) => item !== null && item !== date)) return next;
+  const written = new Map(
+    previous.sections
+      .filter(({ status }) => status !== 'unavailable')
+      .map((section) => [section.key, section]),
+  );
+  return {
+    ...next,
+    sections: next.sections.map((section) =>
+      section.status === 'unavailable' ? (written.get(section.key) ?? section) : section,
+    ),
+    reference_date: date,
+    year_note: next.year_note ?? previous.year_note,
+  };
+}
+
 export const useExplainStore = defineStore('explain', () => {
   const chart = useChartStore();
 
@@ -75,7 +96,10 @@ export const useExplainStore = defineStore('explain', () => {
   const stopped = ref<StopKind | null>(null);
   let controller: AbortController | null = null;
 
+  /** 最近一次的結果；等待、取消或失敗時為 null。 */
   const report = shallowRef<ExplainReport | null>(null);
+  /** 最近一份有段落的報告，也就是頁面上看得到的那一份。 */
+  const writtenReport = shallowRef<ExplainReport | null>(null);
   const isReportPending = ref(false);
   const reportFailure = shallowRef<FailedReport | null>(null);
   let reportController: AbortController | null = null;
@@ -186,7 +210,7 @@ export const useExplainStore = defineStore('explain', () => {
   async function writeReport(): Promise<void> {
     const chartRequest = chart.request;
     if (!chartRequest || !isAgreed.value || isReportPending.value || stopped.value) return;
-    clearReport();
+    cancelReport();
     const current = new AbortController();
     reportController = current;
     isReportPending.value = true;
@@ -199,6 +223,9 @@ export const useExplainStore = defineStore('explain', () => {
     isReportPending.value = false;
     if (outcome.kind === 'answer') {
       report.value = outcome.answer;
+      if (outcome.answer.kind === 'answer') {
+        writtenReport.value = keepWritten(outcome.answer, writtenReport.value);
+      }
     } else if (outcome.failure.code === 'EXPLAIN_CONSENT_REQUIRED') {
       await askConsentAgain();
     } else {
@@ -206,8 +233,8 @@ export const useExplainStore = defineStore('explain', () => {
     }
   }
 
-  /** 也用來取消進行中的報告。 */
-  function clearReport(): void {
+  /** 取消進行中的報告；先前寫好的還在。 */
+  function cancelReport(): void {
     reportController?.abort();
     report.value = null;
     isReportPending.value = false;
@@ -218,7 +245,8 @@ export const useExplainStore = defineStore('explain', () => {
     () => chart.response,
     () => {
       clear();
-      clearReport();
+      cancelReport();
+      writtenReport.value = null;
     },
     { flush: 'sync' },
   );
@@ -238,6 +266,7 @@ export const useExplainStore = defineStore('explain', () => {
     isAgreed,
     isHistoryCut,
     report,
+    writtenReport,
     isReportPending,
     reportFailure,
     loadStatus,
@@ -247,6 +276,6 @@ export const useExplainStore = defineStore('explain', () => {
     clear,
     resume,
     writeReport,
-    clearReport,
+    cancelReport,
   };
 });

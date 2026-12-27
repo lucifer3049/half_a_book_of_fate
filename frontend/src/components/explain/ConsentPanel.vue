@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * 送出前的同意（003 tasks T027；FR-006、FR-007、FR-008）。
+ * 送出前的同意（003 tasks T027、T060；FR-006、FR-007、FR-008、FR-033）。
  * 供應商、模型、保留期間與訓練說明都取自條款；有不認得的代碼時不能同意。
  */
 import { computed, onMounted, useTemplateRef } from 'vue';
 import type { ExplainTerms } from '../../api/explain';
-import { dataUseText, HELP_LINES } from '../../labels/explain';
+import { DISCLAIMER, dataUseText, HELP_LINES } from '../../labels/explain';
 
 const props = defineProps<{ terms: ExplainTerms; changed: boolean }>();
 defineEmits<{ agree: [] }>();
@@ -33,6 +33,8 @@ onMounted(() => {
         <ul>
           <li>你打的字，原樣送出</li>
           <li>命盤結果，例如日主、十神、大運</li>
+          <li>今年與明年的流年</li>
+          <li>命盤與未來十年的解讀依據，包括家庭與健康的傾向</li>
           <li>追問時，也會送出前面最多三組問答</li>
         </ul>
       </section>
@@ -49,11 +51,12 @@ onMounted(() => {
       <li>請不要寫姓名、電話、地址；系統不一定認得出來。</li>
       <li>
         AI 由 {{ terms.provider_name }} 提供：{{ terms.model }} 回答，{{ terms.review_model }}
-        複查。
+        複查。複查的 AI 看不到你的問題。
       </li>
       <li v-if="dataUse">{{ dataUse }}</li>
       <li>本站不保存對話，關掉頁面就清空。</li>
     </ul>
+    <p class="consent__disclaimer">{{ DISCLAIMER }}</p>
     <template v-if="dataUse">
       <button type="button" class="action" @click="$emit('agree')">同意並開始</button>
       <p class="consent__decline">不同意也沒關係，命盤照常可以看。</p>
@@ -100,6 +103,7 @@ onMounted(() => {
 }
 
 .consent__notes,
+.consent__disclaimer,
 .consent__decline {
   font-size: 14.5px;
   overflow-wrap: anywhere;

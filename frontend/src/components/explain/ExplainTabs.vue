@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 命盤頁的「命盤／白話報告／問 AI」切換（003 tasks T027、T030；FR-001、FR-021、FR-023、FR-027）。
+ * 命盤頁的「命盤／白話報告／問 AI」切換（003 tasks T027、T030、T060；FR-001、FR-021、FR-023、FR-027）。
  * 預設插槽是命盤。AI 沒有啟用時只輸出插槽，頁面與沒有這項功能時相同；本月額度用完時多一行說明。
  * 朗讀區放在這裡：使用者等待時可能切回命盤，回答好了也要聽得到。
  */
@@ -47,14 +47,17 @@ watch(
     if (explain.stopped) return;
     if (isPending) {
       announcement.value = '正在寫報告，最久約兩分鐘。';
-    } else if (view.value === 'report') {
-      // 錯誤畫面自己會宣告。
-      announcement.value = explain.report ? '報告寫好了。' : '';
-    } else if (explain.report) {
-      announcement.value = '報告寫好了，請切到「白話報告」查看。';
-    } else {
-      announcement.value = explain.reportFailure ? '報告沒有寫成，請切到「白話報告」查看。' : '';
+      return;
     }
+    const { report, reportFailure } = explain;
+    const isReading = view.value === 'report';
+    // 取消時不必說；錯誤畫面自己會宣告。
+    if (isReading ? !report : !report && !reportFailure) {
+      announcement.value = '';
+      return;
+    }
+    const result = report?.kind === 'answer' ? '報告寫好了' : '報告沒有寫成';
+    announcement.value = isReading ? `${result}。` : `${result}，請切到「白話報告」查看。`;
   },
 );
 

@@ -27,6 +27,13 @@ export * from './timezones';
 
 const UNKNOWN_CODE = '？';
 
+export type Names = Readonly<Record<string, string>>;
+
+/** 查名稱；不認得的代碼為 undefined，物件內建的名稱（例如 `toString`）也不算。 */
+export function nameIn(names: Names, code: string): string | undefined {
+  return Object.hasOwn(names, code) ? names[code] : undefined;
+}
+
 /** 天干名稱（契約：甲=0）。 */
 export function stemName(stem: number): string {
   return STEM_NAMES[stem] ?? UNKNOWN_CODE;

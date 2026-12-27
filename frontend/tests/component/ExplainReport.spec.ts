@@ -374,6 +374,135 @@ describe('有一半沒有產生（contracts「結果」；FR-021）', () => {
     },
   );
 
+  describe('重新產生沒有成功時，先前寫好的一半還在', () => {
+    /** 只有一半的報告，按下重試後的請求。 */
+    async function openRetry() {
+      const wrapper = await openWritten(halfReport('EXPLAIN_PROVIDER_UNAVAILABLE'));
+      expect(retries(wrapper)).toHaveLength(1);
+      await retries(wrapper)[0]!.trigger('click');
+      return { wrapper, request: sent[1]! };
+    }
+    function expectKept(wrapper: VueWrapper): void {
+      expect(sections(wrapper)).toHaveLength(9);
+      expectInTheOpen(panel(wrapper), ['工作的一段。', '大運的一段。']);
+    }
+
+    it('等待時看得到；失敗時說明這次沒有寫成，可以再試，成功才換成新的', async () => {
+      const { wrapper, request } = await openRetry();
+      expect(hasButton(wrapper, '取消')).toBe(true);
+      expect(retries(wrapper)).toHaveLength(0);
+      expectKept(wrapper);
+
+      await request.fail('EXPLAIN_PROVIDER_UNAVAILABLE', 503);
+      expectKept(wrapper);
+      expect(message(wrapper).attributes('role')).toBe('alert');
+      expect(message(wrapper).text()).toContain('沒有回應');
+      expect(message(wrapper).text()).toMatch(/新的報告沒有寫成[^。]*還在/);
+      expect(announcement(wrapper)).toBe('');
+      expect(retries(wrapper)).toHaveLength(1);
+
+      await retries(wrapper)[0]!.trigger('click');
+      expect(wrapper.find('[data-testid="report-message"]').exists()).toBe(false);
+      await sent[2]!.reply(report());
+      expect(sections(wrapper)[5]!.text()).toContain('感情的一段。');
+      expect(announcement(wrapper)).toBe('報告寫好了。');
+      expect(retries(wrapper)).toHaveLength(0);
+    });
+
+    it('這時額度用完就不能再試，寫好的照常可以看', async () => {
+      const { wrapper, request } = await openRetry();
+      await request.fail('EXPLAIN_BUDGET_REACHED', 503);
+      expectKept(wrapper);
+      expect(message(wrapper).text()).toContain('下個月恢復');
+      expect(retries(wrapper)).toHaveLength(0);
+    });
+
+    it.each([
+      ['safe_fallback', '沒有通過檢查', 1],
+      ['declined', 'AI 不寫這份報告', 0],
+    ] as const)('新的整份為 %s 時不蓋掉寫好的', async (kind, text, retryCount) => {
+      const { wrapper, request } = await openRetry();
+      await request.reply(report({ kind, sections: [] }));
+      expectKept(wrapper);
+      expect(message(wrapper).text()).toContain(text);
+      expect(message(wrapper).text()).toMatch(/新的報告沒有寫成[^。]*還在/);
+      expect(announcement(wrapper)).toBe('報告沒有寫成。');
+      expect(retries(wrapper)).toHaveLength(retryCount);
+    });
+
+    it('取消後回到原來的報告，不朗讀成寫好了', async () => {
+      const { wrapper, request } = await openRetry();
+      await clickButton(wrapper, '取消');
+      expect(request.signal.aborted).toBe(true);
+      expectKept(wrapper);
+      expect(announcement(wrapper)).toBe('');
+      expect(retries(wrapper)).toHaveLength(1);
+    });
+
+    it('人在別的分頁時朗讀的是沒有寫成', async () => {
+      const { wrapper, request } = await openRetry();
+      await chooseView(wrapper, 'chart');
+      await request.fail('EXPLAIN_PROVIDER_UNAVAILABLE', 503);
+      expect(announcement(wrapper)).toContain('報告沒有寫成');
+      await chooseView(wrapper, 'report');
+      expectKept(wrapper);
+    });
+
+    it('條款改變時重新同意，寫好的還看得到；同意後自己再按一次', async () => {
+      const { wrapper, request } = await openRetry();
+      status.next = { ...ENABLED, terms: NEW_TERMS };
+      await request.fail('EXPLAIN_CONSENT_REQUIRED', 409);
+      expect(must(wrapper, '[data-testid="consent"]').text()).toContain('條款更新了');
+      expectKept(wrapper);
+      expect(retries(wrapper)).toHaveLength(0);
+      await clickButton(wrapper, '同意並開始');
+      expect(sent).toHaveLength(2);
+      await retries(wrapper)[0]!.trigger('click');
+      expect(sent[2]!.body.terms_id).toBe(NEW_TERMS.id);
+    });
+
+    it('這次換成另一半沒有寫成時，兩次寫好的都留著', async () => {
+      const { wrapper, request } = await openRetry();
+      const written = report().sections;
+      const missing = written
+        .filter(({ key }) => !MISSING.some((name) => name === key))
+        .map(({ key }) =>
+          emptySection(key, 'unavailable', { unavailable_code: 'EXPLAIN_PROVIDER_UNAVAILABLE' }),
+        );
+      const replied = written.map((item) => missing.find(({ key }) => key === item.key) ?? item);
+      await request.reply(report({ sections: replied }));
+      expectKept(wrapper);
+      expectInTheOpen(panel(wrapper), ['感情的一段。', '家庭的一段。']);
+      expect(panel(wrapper).text()).not.toContain('沒有回應');
+      expect(retries(wrapper)).toHaveLength(0);
+    });
+
+    it('兩次的基準日期不同時不混在一起', async () => {
+      const first = { ...halfReport('EXPLAIN_PROVIDER_UNAVAILABLE'), reference_date: '2026-12-31' };
+      const wrapper = await openWritten(first);
+      await retries(wrapper)[0]!.trigger('click');
+      const second = { ...halfReport('EXPLAIN_BUDGET_REACHED'), reference_date: '2027-01-01' };
+      const [summary, ...rest] = second.sections;
+      const sectionsNow = [
+        emptySection(summary!.key, 'unavailable', { unavailable_code: 'EXPLAIN_BUDGET_REACHED' }),
+        ...rest,
+      ];
+      await sent[1]!.reply({ ...second, sections: sectionsNow });
+      expect(sections(wrapper)[0]!.text()).toContain('沒有寫成');
+      expect(panel(wrapper).text()).toContain('以 2027-01-01 計');
+      expect(panel(wrapper).text()).not.toContain('2026-12-31');
+    });
+
+    it('換了命盤就清空，遲到的結果不顯示', async () => {
+      const { wrapper, request } = await openRetry();
+      await showChart();
+      expect(request.signal.aborted).toBe(true);
+      await request.reply(report());
+      expect(sections(wrapper)).toHaveLength(0);
+      expect(hasButton(wrapper, WRITE)).toBe(true);
+    });
+  });
+
   it('不認得的原因仍說明沒有產生，不漏出代碼', async () => {
     const wrapper = await openWritten(halfReport('NEW_CODE' as 'declined'));
     expect(sections(wrapper)).toHaveLength(9);

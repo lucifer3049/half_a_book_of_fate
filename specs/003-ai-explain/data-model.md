@@ -123,4 +123,4 @@
 
 ## 4. 前端狀態
 
-`explain` store：`status`、`agreed_terms_id`、`turns`、`pending`、`report`、`stopped`。只存在記憶體。命盤的回應改變時全部清空，並丟棄進行中的回答。例外：危機文案不因換命盤而消失，須由使用者確認（FR-012）；同意不受換命盤影響。
+`explain` store：`status`、`agreed_terms_id`、`turns`、`pending`、`report`、`written_report`、`stopped`。只存在記憶體。`report` 是最近一次的結果，`written_report` 是頁面上看得到的那一份：重新產生時留著，取消、失敗、`safe_fallback` 與 `declined` 都不蓋掉；新的 `answer` 到達才換成新的，其中 `unavailable` 的段落沿用前一份寫好的，兩份的 `reference_date` 不同時不混用。命盤的回應改變時全部清空，並丟棄進行中的回答。例外：危機文案不因換命盤而消失，須由使用者確認（FR-012）；同意不受換命盤影響。

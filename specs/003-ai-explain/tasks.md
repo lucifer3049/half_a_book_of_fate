@@ -101,7 +101,7 @@
 - [x] T059 實作 `backend/src/hbof/explain/domain/reading.py` 與 `facts.py`、`fact_text.py`。（2026-12-27 完成。正式版本另以獨立撰寫的程式比對 893 張命盤，沒有不同。`years.caution` 由 `service.py` 附上，屬於 T059b。）〔FR-034、FR-035、FR-040〕
 - [ ] T059a 實作 `shared/safety/redlines.py`、`explain/domain/checks.py`、`application/ai_review.py`：FR-032、年份、不利依據、空話、方向說反、症狀辨識，以及健康五句用到的部位與狀況詞；一併修正危機規則把「公司一直在燒錢」誤判的情形，先補應攔與不應攔的句子。〔FR-013、FR-013a、FR-032、FR-034、FR-038～FR-040〕
 - [ ] T059b 實作提示詞、`draft.py`、`report.py`、`service.py`、`slots.py`、`shared/llm/profiles.py`（外送欄位版本與上限）、模擬供應商。要一併處理：`draft.py` 的 `_LUCK`、`_YEARS` 納入帶年份的解讀依據（`reference_date`、`year_note`）；`models.py` 的代碼長度 60 改 80；呼叫 `review_content` 時真的傳入 `basis`；提示詞完成後重算每次呼叫的預扣金額，與 research R-16 的估計核對；`REASONS` 補上 `reversed`、空話與新的紅線代碼（目前複查回 `reversed` 會變成 500）；排隊不插隊與名額下限先補測試。〔FR-019～FR-021、FR-031、FR-036、FR-037〕
-- [ ] T060 實作前端 `labels/explain.ts`、`components/explain/`。〔FR-033、FR-035、FR-038、FR-040〕
+- [x] T060 實作前端 `labels/explain.ts`、`labels/findings.ts`、`components/explain/`。（2026-12-27：元件測試全部通過；E2E 等 T059b 之後執行。文件沒有規定的新文案，例如依據的名稱、報告只寫成一半時的說明，留到 T037 由負責人驗收時確認。）〔FR-033、FR-035、FR-038、FR-040〕
 - [ ] T061 以 code 與 qa 角色獨立審查，修正後複審。已知待看：`facts.py` 的 `yin_yang: yang` 與十二長生「養」同一個代碼，引用任何陽干支都會放行「養」這個名詞。⛔ 完成後才執行 T052。T052 之後若修改提示詞、規則或程式，`MUST` 再複審修改的部分並重跑受影響的盲測，才能進入 Phase 9。
 
 ## Phase 9：第一階段驗收

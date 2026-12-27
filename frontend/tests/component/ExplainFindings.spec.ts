@@ -272,6 +272,7 @@ describe('AI 沒有給結論時由系統補上（FR-039；§16.10.6）', () => {
     const { wrapper, card } = await openAnswer({ added_signals }, { kind: 'not_available' });
     expectInOrder(card.text(), [
       '本站沒有這項判定',
+      '和這一題有關的命盤說明列在下面',
       textOf('money.pattern', 'unclear'),
       textOf('money.peer_rob'),
     ]);
