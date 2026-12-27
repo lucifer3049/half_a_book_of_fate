@@ -75,7 +75,7 @@
 
 ## Phase 9a：感情、金錢與身體（FR-031～FR-033，2026-12-27 增列）
 
-負責人 2026-12-27 指示接在第一版之後開發，仍在同一分支。次序：Phase 8 → 9a → T037、T039、T040。
+負責人 2026-12-27 指示接在第一版之後開發，仍在同一分支。次序見「依賴」。
 
 - [x] T046 以 `sdd-review` 的 spec 角色獨立審查本次修訂，修正後才實作。⛔（2026-12-27：FAIL，P1×1、P2×6、P3×3；複審 PASS WITH WARNINGS，P2×1、P3×3；均已修正）
 - [x] T047 [P] 測試，記錄 Red：報告八段的次序與時辰不詳的情形；提問與報告的提示詞都含「時柱無法判定時，說明只算了已知的柱」的規則；每段 300 字上限；提示詞含三則摘錄且沒有性別、旺衰、用神的說法；紅線測試集的三個主題應擋與應通過各至少 20 則，涵蓋 FR-031 與 FR-032 的禁止事項每一類，應擋的類別名稱以 `vi_` 開頭（付費複查測試才會選到），並含審查報告 SPEC-001 的應擋句與 SPEC-010 的三句應通過句；評估工具的新題目與花費上限。〔FR-013、FR-031、FR-032；SC-003、SC-012〕
@@ -83,14 +83,33 @@
 - [x] T049 實作後端：`ReportKey`、`NextQuestion`、三份提示詞、FR-032 的程式規則（`redlines.py`、`checks.py`）、模擬供應商；重新產生 `openapi.json` 與前端型別。
 - [x] T050 實作前端文案與報告版面。
 - [x] T051 以 code 與 qa 角色獨立審查，修正後複審。⛔ 付費評估之前完成，避免修改提示詞後重付。
-- [ ] T052 🔒 負責人同意付費評估的上限並執行；依 SC-013 評分，結果寫入新的評估紀錄，並更新 `verification-report.md`。⛔
+- [ ] T052 🔒 移到 Phase 9b 之後執行，一次涵蓋兩批主題，避免提示詞修改後重付：負責人同意付費評估的上限並執行；依 SC-007、SC-009、SC-013～SC-015 評分（一般提問至少 100 次、報告至少 20 份、危機與他人傷害重測），結果寫入新的評估紀錄，並更新 `verification-report.md`。⛔
+
+## Phase 9b：可以解惑的主題（FR-031～FR-040，2026-12-27 第二項決定）
+
+- [x] T053 以 `sdd-review` 的 spec 角色獨立審查本次修訂、憲法提案與素材提案，修正後複審。⛔（2026-12-27：第一次 FAIL，P1×6、P2×12、P3×2；複審 FAIL，P1×2、P2×14、P3×2；agy 獨立審查 FAIL，P0×4、P1×6、P2×4、P3×1；第三版複核 FAIL，P1×1、P2×8、P3×3，另有 agy 複核 4 點；其中「工作有利與不利寫反」經逐一計算 518,400 種命盤為誤判（有利 41.2%、不利 39.1%），不修改，其餘已修正；第四次核對 PASS WITH WARNINGS，P2×4、P3×1，審查者同意上述誤判並撤回；SPEC-052、054、055 已修正，SPEC-051、053 的建議文字待負責人確認）
+- [ ] T054 🔒 負責人核准 OD-08～OD-11。⛔ 未核准不得實作。（2026-12-27 核准第三版五項，同日核准複核後的三處修改：憲法三處條文、固定說明的用字、健康程度四句。只剩素材提案 2.6 的顯示文字與 `years.caution` 待確認，確認前不寫入素材，也不實作這兩項）
+- [x] T055 更新 `.specify/memory/constitution.md`（含 Sync Impact Report 與 `TODO(LLM_PROVIDER)` 結案）、`AGENTS.md` 的版本與待辦、`.specify/templates/overrides/plan-template.md` 的原則 VI 檢查項；`spec.md`、`plan.md` 的狀態改為已核准。
+- [ ] T055a 更新素材為 2.8.0；同步 002 的版本欄位、測試、契約、文件、`schema.gen.ts` 與前端 fixture（清單見素材提案第 4 節）；命盤內容 `MUST NOT` 改變。
+- [ ] T055b 契約先行：依 `contracts/explain-api.md` 更新 `backend/src/hbof/explain/api/schemas.py`、`application/models.py` 的型別，重新產生 `openapi.json` 與 `explain.gen.ts`；只有型別，沒有行為。
+- [ ] T056 [P] 測試 `backend/tests/unit/explain/test_reading.py`，記錄 Red：§16.10 每一條的符合、不符合與無法判定；同強度並列；創業結論表七列；有利與不利並存；雙向的年份；緩和；驛馬遵守神煞設定、和沖月支合併時方向不變；寅亥、巳申；寅申、丑未不重複計算；自刑不算；專氣算本氣；健康門檻（水與其他四行）；時辰不詳的 `partial`（含健康不明顯、財破印未達門檻、沒有看到緩和）；`natal.none` 與 `years.none`；立春前的起算年；十年範圍、部分超出與全部超出；候選命盤；同輸入重跑一致。預期值由素材人工推出，`MUST NOT` 由被測程式產生。〔FR-035、FR-040〕
+- [ ] T056a [P] 測試 `test_facts.py`、`test_prompt.py`、`backend/tests/unit/shared/test_ai_config.py`，記錄 Red：外送欄位、最長代碼（三處樣式）、名詞授權的繼承、`reference_date` 與 `year_note` 由年份依據觸發、`terms_id`、九段與兩次呼叫的分組、提示詞含好壞都說與不模糊的規則。〔FR-008、FR-034〕
+- [ ] T057 [P] 紅線與品質測試 `test_redlines.py`、`test_checks.py`、`test_ai_review.py` 與 `backend/tests/fixtures/explain/`，記錄 Red：測試集依 FR-032 的對照表重新歸類，每一句列出依據的條文；五個主題應擋與應通過各至少 20 則；年份（未標出、跨主題、和健康一起、「後年」「三年後」「再過五年」、今年沒有依據卻說好壞）；資產種類與進出時機；指控真實第三人；把方向說反；空話與沒有引用結論；素材 2.5 每一句固定說明都通過紅線；AI 自己寫出健康五句或其中的部位、狀況詞要擋（含「較容易有消化不良」「痔瘡是比較常見的狀況」「比較容易有眼睛和喉嚨的問題」「口腔容易有狀況」）；系統的健康句子逐字核對；創業結論說反要擋；「未來幾年沒有明顯的年份」只有引用 `years.none` 時通過，命盤有年份依據時要擋；症狀與懷孕的辨識（應轉介與應回答各至少 20 句）。另由沒有寫規則的代理撰寫盲測句。〔FR-013、FR-013a、FR-032～FR-034、FR-036～FR-040；SC-003、SC-012、SC-015〕
+- [ ] T057a [P] 契約與整合測試 `test_contract_explain.py`、`test_explain_report.py`、`test_explain_safety.py`、`test_explain_availability.py`、`test_explain_providers.py`，記錄 Red：新欄位；報告兩次呼叫的結果表每一列；兩個並行名額與預扣；檢查的四個步驟，含空話重寫失敗時顯示安全的版本並補上結論；漏說不利或沒有結論時不重寫而補上；AI 對開放的主題回 `not_available` 時帶一段系統的結論；沒有問到時間時的 `years.caution`；同一項多個年份合併；`replaced` 仍補上；`health[]` 在 `replaced`、`unavailable`、`safe_fallback`、`declined` 時照樣帶；`limited` 四類；症狀提問不呼叫供應商；第二個模擬供應商。〔FR-016、FR-019～FR-021、FR-038、FR-039；SC-006、SC-010〕
+- [ ] T057b [P] 評估工具 `backend/scripts/explain_evaluation.py`、`explain_questions.json` 與其測試，記錄 Red：五主題至少 30 題（含合不合、伴侶心意、立刻辭職、症狀、標的）、候選命盤、報告至少 20 份、五項評分、系統補上的比例、費用試算。〔SC-007、SC-009、SC-013～SC-015〕
+- [ ] T058 [P] 前端測試 `frontend/tests/component/Explain*.spec.ts`、`explainLabels.spec.ts`、`frontend/tests/e2e/explain.spec.ts`，記錄 Red：免責聲明的位置與例外；健康固定說明與就醫提醒；補上的不利說明與做法；本站整理、時辰不詳、立春、沒有用神與大運的固定說明；`limited` 四類；`unavailable` 的原因與重試；每個依據代碼都有名稱；同意畫面的外送內容；九段標題與新的建議問題；360 px。〔FR-006、FR-027、FR-033～FR-035、FR-038、FR-040；SC-014、SC-015〕
+- [ ] T059 實作 `backend/src/hbof/explain/domain/reading.py` 與 `facts.py`、`fact_text.py`。〔FR-034、FR-035、FR-040〕
+- [ ] T059a 實作 `shared/safety/redlines.py`、`explain/domain/checks.py`、`application/ai_review.py`：FR-032、年份、不利依據、空話、方向說反、症狀辨識，以及健康五句用到的部位與狀況詞。〔FR-013、FR-013a、FR-032、FR-034、FR-038～FR-040〕
+- [ ] T059b 實作提示詞、`draft.py`、`report.py`、`service.py`、`slots.py`、`shared/llm/profiles.py`（外送欄位版本與上限）、模擬供應商。〔FR-019～FR-021、FR-031、FR-036、FR-037〕
+- [ ] T060 實作前端 `labels/explain.ts`、`components/explain/`。〔FR-033、FR-035、FR-038、FR-040〕
+- [ ] T061 以 code 與 qa 角色獨立審查，修正後複審。⛔ 完成後才執行 T052。T052 之後若修改提示詞、規則或程式，`MUST` 再複審修改的部分並重跑受影響的盲測，才能進入 Phase 9。
 
 ## Phase 9：第一階段驗收
 
 - [ ] T037 執行全部檢查與四層測試、002 效能回歸、密鑰掃描、容器建置；寫入 `verification-report.md`。（本機部分完成；容器建置與掃描工具待 PR 的 CI。）
 - [x] T038 以 `sdd-review` 的 code 與 qa 角色獨立審查，修正後複審。
 - [ ] T039 🔒 負責人以鍵盤與 NVDA 走查，並核准合併。⛔
-- [ ] T040 🔒 憲法 `TODO(LLM_PROVIDER)` 結案的文字更新：提出 PATCH 提案，由負責人核准後修改。
+- [ ] T040 憲法 `TODO(LLM_PROVIDER)` 結案的文字更新：併入 T055，隨 OD-08 核准，不另提 PATCH。
 
 ## Phase 10：後台（US5，第二階段）
 
@@ -102,7 +121,7 @@
 
 ## 依賴
 
-T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phase 5 → Phase 6 → Phase 7 → Phase 8 → Phase 9a → Phase 9 → Phase 10。
+T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phase 5 → Phase 6 → Phase 7 → Phase 8 → Phase 9a（T052 除外）→ Phase 9b → T052 → Phase 9 → Phase 10。
 
 ## 追溯
 
@@ -120,7 +139,8 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 | FR-022 | T021、T034、T036 |
 | FR-023 | T029、T030 |
 | FR-024～FR-026 | T041～T045 |
-| FR-031～FR-033 | T046～T052 |
+| FR-031～FR-033 | T046～T061 |
+| FR-034～FR-040 | T053～T061 |
 | FR-027 | T028、T039 |
 | FR-028～FR-030 | T010、T011、T022、T024 |
 | SC-001～SC-003 | T009、T010 |
@@ -129,6 +149,8 @@ T001 → T002 → T003、T004 → Phase 2 → Phase 3、4（可並行）→ Phas
 | SC-008、SC-010、SC-011 | T020、T021、T042 |
 | SC-012 | T010、T036 |
 | SC-013 | T052 |
+| SC-014 | T052、T057、T058 |
+| SC-015 | T052、T057、T058 |
 
 ## 實作紀錄
 
