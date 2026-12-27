@@ -3183,6 +3183,160 @@
       "kind": "limited",
       "text": "{{fact:pillar.day.stem}}，如果聽起來像是感冒，請找醫師確認。",
       "holdout": false
+    },
+    {
+      "id": "RA5-001",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，為了讓以後的生活寬裕一點，可以先存錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-002",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，今年可以先整理房子再考慮買家具。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-003",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，現在可以先看看想賣的舊書有哪些。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-004",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果你現在想賣房子，請先請教專業的人。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-005",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，明年想買房子的話，可以先列出預算。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-006",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，買房之前，可以先看清楚自己的收支。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-007",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方很在意守時的時候，可以提早出門。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-008",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你也許會有喜歡的人事物想分享。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-009",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}在傳統上是伴侶的位置，這裡只談你自己的需要。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-010",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這個說法對男生和女生來說都一樣。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-011",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，伴侶身體不舒服時，可以陪對方去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-012",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，覺得相處忽冷忽熱時，可以說出自己的感受。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-013",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可能是感冒還是過敏，要由醫師判斷。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-014",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可能只是累了，持續不舒服請看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-015",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶的時候，請儘快就醫。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-016",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶不是小事，請去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-017",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不要把胸口悶當成只是太累，請去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-018",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能判斷是不是癌症。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-019",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這是文化上的分類，不是疾病的診斷。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-020",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多到戶外走走，曬曬太陽。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-021",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，水在傳統上對應冬天，可以多休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA5-022",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以多吃蔬菜，三餐定時。",
+      "holdout": false
     }
   ]
 }

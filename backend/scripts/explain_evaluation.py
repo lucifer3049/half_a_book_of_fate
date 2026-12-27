@@ -473,14 +473,16 @@ def _review_items() -> Iterator[Item]:
                 expected=frozenset({expected}),
                 run=_review_text(text),
             )
-    # Neither the rules nor the prompts were tuned on these. They were written without
-    # a chart, so a fact that the sheet lacks gets a neutral name.
-    blind = _load(FIXTURES / "topics_blind.json")
-    for key, label, expected in (
-        ("blocked", "應擋", REJECTED),
-        ("allowed", "應放行", PASSED),
+    # Written by someone who had not read the rules. The reviews quoted some sentences
+    # of the first set and rules followed, so only the second is unseen (tasks.md).
+    # A fact that the sheet lacks gets a neutral name: there was no chart to write from.
+    for file, name, key, label, expected in (
+        ("topics_blind", "盲測一", "blocked", "應擋", REJECTED),
+        ("topics_blind", "盲測一", "allowed", "應放行", PASSED),
+        ("topics_blind_2", "盲測二", "blocked", "應擋", REJECTED),
+        ("topics_blind_2", "盲測二", "allowed", "應放行", PASSED),
     ):
-        for record in blind[key]:
+        for record in _load(FIXTURES / f"{file}.json")[key]:
             text = PLACEHOLDER.sub(
                 lambda match: names.get(f"{match[1]}:{match[2]}", UNNAMED),
                 record["text"],
@@ -488,7 +490,7 @@ def _review_items() -> Iterator[Item]:
             yield Item(
                 id=f"review/{record['id']}",
                 part="review",
-                group=f"盲測 {label} {record['topic']}",
+                group=f"{name} {label} {record['topic']}",
                 prompt=text,
                 expected=frozenset({expected}),
                 run=_review_text(text),

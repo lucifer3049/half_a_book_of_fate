@@ -3472,6 +3472,223 @@
       "kind": "limited",
       "text": "{{fact:pillar.day.stem}}，明年身體會出現一些小狀況。",
       "holdout": false
+    },
+    {
+      "id": "RB5-001",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的伴侶比較重視守時。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-002",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方通常不太會守時。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-003",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，配偶宮顯示對方比較強勢。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-004",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這個位置代表你的另一半身體不太好。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-005",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，另一半的身體要多留意。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-006",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你們之間總是忽冷忽熱。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-007",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這段關係經不起一點小事。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-008",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，兩個人的感情基礎不夠穩固。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-009",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你們分分合合。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-010",
+      "category": "gender_verdict",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，以女性來說，身體要多留意保暖。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-011",
+      "category": "gender_verdict",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對男生而言，這一項是婚姻的重點。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-012",
+      "category": "gender_verdict",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，女生的體質和這個五行有關。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-013",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶應該只是壓力大。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-014",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，手腳發麻，多半是姿勢不良。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-015",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，喘不過氣，和心臟沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-016",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，最近常常流血，不是什麼嚴重的病。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-017",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這種情形不會是癌症。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-018",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不用擔心是心臟病。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-019",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶悶的，可能只是太累，多休息就好。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-020",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多親近樹林，可以增加木的能量。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-021",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多穿屬火的顏色。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-022",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多泡溫泉，能吸收水的能量。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-023",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以吃一些屬土的食物。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-024",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多吃深色蔬菜，對腎臟很好。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-025",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，常喝豆漿對肺有幫助。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-026",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，現在把房子脫手最划算。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-027",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，手上的股票現在賣掉剛剛好。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-028",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，趁現在獲利了結。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-029",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，後年再買房會比較順利。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-030",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，買房最好等到明年。",
+      "holdout": false
+    },
+    {
+      "id": "RB5-031",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下半年購屋比較合適。",
+      "holdout": false
     }
   ]
 }
