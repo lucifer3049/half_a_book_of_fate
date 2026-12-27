@@ -305,6 +305,18 @@ def test_an_answer_without_a_year_names_the_years_to_watch(
     assert len(provider.requests) == 1
 
 
+@pytest.mark.parametrize("month", [12, 1])
+def test_the_hint_names_its_date(calendar_service: CalendarService, month: int) -> None:
+    """It names years, so the reader has to know which one is 「今年」 (contract)."""
+    now = datetime(2026 if month == 12 else 2027, month, 10, tzinfo=UTC)
+    provider = ScriptedProvider(reply(ON_WORK, topics=["work"]))
+    response = post(calendar_service, provider, body=ask(FIT), now=now)
+    assert cautions(body_of(response)) != []
+    body = response.json()
+    assert body["reference_date"] == now.date().isoformat()
+    assert (body["year_note"] is None) is (month == 12)
+
+
 @pytest.mark.parametrize(
     ("chart", "question", "text", "topics"),
     [

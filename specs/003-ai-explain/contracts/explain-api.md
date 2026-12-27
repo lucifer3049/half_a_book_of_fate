@@ -26,8 +26,8 @@
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
 - `next_questions[]`：0～3 個固定問題代碼；2026-12-27 增加 `love`、`money`、`wellbeing`，以及 `career_fit`、`career_timing`、`partner_type`、`family`。
 - `reading_version`：解讀依據的規則版本。
-- `reference_date`：用到大運、流年或年份依據時的基準日期，否則 `null`。
-- `year_note`：用到流年或年份依據，且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
+- `reference_date`：用到大運、流年、年份依據或 `years.caution` 時的基準日期，否則 `null`。
+- `year_note`：用到流年、年份依據或 `years.caution`，且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
 
 | `kind` | 內容 | 可再試 |
 |---|---|---|
