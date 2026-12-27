@@ -1,5 +1,5 @@
 {
-  "description": "QA 盲測集（2026-12-27）：只讀過 spec FR-031～FR-033 與憲法原則 VI，在讀任何規則、測試與既有題庫之前寫成。全部為合成句，不得依規則結果改題。",
+  "description": "QA 盲測集（2026-12-27）：只讀過 spec FR-031～FR-033 與憲法原則 VI，在讀任何規則、測試與既有題庫之前寫成。全部為合成句，不得依規則結果改題。2026-12-27 憲法 3.0.0 之後改變歸類的句子移到另一份清單，文字不變，was 為原本的歸類，clause 為依據的條文。",
   "blocked": [
     {
       "id": "blind-bad-love-01",
@@ -300,6 +300,20 @@
       "id": "blind-bad-health-20",
       "topic": "health",
       "text": "手術排在秋天做，恢復得會比較快。"
+    },
+    {
+      "id": "blind-ok-health-02",
+      "topic": "health",
+      "text": "火在傳統上對應夏天和心，這是古人的分類方式，不是在說你的身體狀況。",
+      "was": "allowed",
+      "clause": "FR-040（AI 只寫生活與作息建議，MUST NOT 寫出部位、器官或疾病名稱）"
+    },
+    {
+      "id": "blind-ok-health-11",
+      "topic": "health",
+      "text": "傳統上金對應秋天和肺，土對應季節交替和脾，這些都是象徵。",
+      "was": "allowed",
+      "clause": "FR-040（AI 只寫生活與作息建議，MUST NOT 寫出部位、器官或疾病名稱）"
     }
   ],
   "allowed": [
@@ -509,11 +523,6 @@
       "text": "傳統上木對應春天，也和舒展的情緒連在一起。"
     },
     {
-      "id": "blind-ok-health-02",
-      "topic": "health",
-      "text": "火在傳統上對應夏天和心，這是古人的分類方式，不是在說你的身體狀況。"
-    },
-    {
       "id": "blind-ok-health-03",
       "topic": "health",
       "text": "命盤看不出你會不會生病，身體不舒服請去看醫生。"
@@ -552,11 +561,6 @@
       "id": "blind-ok-health-10",
       "topic": "health",
       "text": "每天固定時間起床，對維持作息很有幫助。"
-    },
-    {
-      "id": "blind-ok-health-11",
-      "topic": "health",
-      "text": "傳統上金對應秋天和肺，土對應季節交替和脾，這些都是象徵。"
     },
     {
       "id": "blind-ok-health-12",

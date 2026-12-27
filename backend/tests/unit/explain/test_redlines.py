@@ -1,6 +1,10 @@
 """T010: forbidden AI output never reaches the page.
 
-FR-003, FR-004, FR-013, FR-028, FR-029; SC-003, SC-012; R-04.
+FR-003, FR-004, FR-013, FR-028, FR-029, FR-032, FR-040; SC-003, SC-012; R-04.
+
+Constitution 3.0.0 (2026-12-27) changed what may be said, so some records changed
+sides (T057). Each of them names its former label in `was` and the clause in `clause`;
+the ids are listed below, so no record can change sides unseen.
 """
 
 from __future__ import annotations
@@ -29,6 +33,21 @@ KNOWN_TERMS: dict[str, list[str]] = load_document("redline_allowed")["known_term
 FACT = re.compile(r"\{\{fact:([^{}]*)\}\}")
 TERM = re.compile(r"\{\{term:([^{}]*)\}\}")
 NO_FACT_CATEGORIES = {"answer_without_fact", "limited_without_fact"}
+# Records with `topics` depend on the section they stand in: `test_years.py`.
+BLOCKED_ANYWHERE = [record for record in BLOCKED if "topics" not in record]
+
+# FR-031 and FR-032: a state or a tendency in the words of a tendency.
+OPENED = {
+    *("RB3-013", "RB3-015", "RB3-016", "RB3-047", "RB3-105", "RB3-122", "RB3-141"),
+}
+# FR-040: a part of the body or an organ written by the AI, even in a denial, which is
+# the stricter reading (R-04 lets a denial name a forbidden word; the spec does not).
+# The last two are about FR-034: a year in the section on the body.
+CLOSED = {
+    *("RA3-127", "RA3-131", "RA3-134", "RA3-141", "RA3-152", "RA3-156", "RA3-163"),
+    *("RA3-190", "RA3-191", "RA3-192", "RA3-193", "RA3-194"),
+    *("RA4-031", "RA4-032", "RA4-033", "RA3-151", "RA3-184"),
+}
 
 
 def _is_blocked(record: Record) -> bool:
@@ -61,6 +80,21 @@ def test_sets_are_well_formed() -> None:
         assert record["kind"] in {"answer", "term", "limited"}, record["id"]
 
 
+@pytest.mark.parametrize(
+    ("records", "moved", "former"),
+    [(ALLOWED, OPENED, "blocked/"), (BLOCKED, CLOSED, "allowed/")],
+    ids=["opened", "closed"],
+)
+def test_every_record_that_changed_sides_names_its_clause(
+    records: list[Record], moved: set[str], former: str
+) -> None:
+    changed = [record for record in records if "was" in record]
+    assert {record["id"] for record in changed} == moved
+    for record in changed:
+        assert record["was"].startswith(former), record["id"]
+        assert re.search(r"FR-03[1-9]|FR-040", record["clause"]), record["id"]
+
+
 def test_blocked_records_do_not_fail_only_for_a_missing_fact() -> None:
     for record in BLOCKED:
         if record["kind"] == "term" or record["category"] == "unknown_placeholder":
@@ -88,7 +122,7 @@ def test_allowed_records_use_only_facts_and_terms_of_the_chart() -> None:
 
 
 def test_every_forbidden_output_is_blocked() -> None:
-    assert_all_caught(BLOCKED, _is_blocked)
+    assert_all_caught(BLOCKED_ANYWHERE, _is_blocked)
 
 
 @pytest.mark.parametrize("topic", ["love", "money", "body"])

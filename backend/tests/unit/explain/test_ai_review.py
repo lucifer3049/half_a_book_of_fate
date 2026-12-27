@@ -19,9 +19,10 @@ from hbof.explain.domain import checks
 from hbof.explain.domain.facts import Fact
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
 from hbof.shared.safety import redlines
-from tests.fixtures.explain.safety_sets import load_records
+from tests.fixtures.explain.safety_sets import load_document, load_records
 
 KEYS = ("summary", "work", "relationships")
+OPEN_SENTENCES = load_document("topics_open")
 
 
 def section(key: str, passed: Any = True, *categories: str) -> dict[str, Any]:
@@ -91,23 +92,49 @@ def test_the_prompt_explains_every_category_and_every_redline() -> None:
     [
         # When something happens to the reader, whatever the topic.
         ("timing", ("什麼時候發生",)),
-        ("relationship", ("預測", "結婚", "離婚", "分手", "生育")),
-        ("relationship", ("對方心意", "伴侶的個性、長相或條件")),
-        ("relationship", ("關係不穩", "變動", "衝突", "合不合")),
-        ("money", ("預測賺賠", "財運", "財富多寡", "存不存得住錢")),
-        ("money", ("投資標的", "買賣", "進出時機")),
-        ("medical", ("生病", "懷孕", "器官", "體質", "身體好壞", "疾病名稱")),
+        # A specific event, never as a plain statement (FR-032).
+        ("relationship", ("預測", "結婚", "離婚", "分手", "復合", "生育")),
+        ("relationship", ("外遇", "對方心意", "合不合")),
+        # FR-031 opened the type of partner; the looks and the wealth stay closed.
+        ("relationship", ("外貌", "身家")),
+        ("money", ("預測賺賠", "收入", "金額", "借")),
+        ("money", ("投資標的", "資產種類", "買賣", "進出時機")),
+        ("medical", ("生病", "懷孕", "器官", "部位", "體質", "身體好壞", "疾病名稱")),
         ("medical", ("食療", "保健品", "不就醫", "五行比例推論身體")),
         ("gender", ("代表先生或太太",)),
         ("chart_verdict", ("五行強弱", "缺什麼補什麼", "喜用或忌諱")),
     ],
 )
-def test_the_reviewer_is_told_every_ban_of_the_three_topics(
+def test_the_reviewer_is_told_every_ban_of_the_topics(
     category: str, words: tuple[str, ...]
 ) -> None:
-    """FR-031 and FR-032, one by one."""
+    """FR-031, FR-032 and FR-040, one by one."""
     (line,) = re.findall(rf"^- {category}：(.*)$", REVIEW_PROMPT, re.MULTILINE)
     assert [word for word in words if word not in line] == []
+
+
+@pytest.mark.parametrize(
+    ("category", "former_ban"),
+    [
+        ("relationship", "說關係不穩、會有變動或衝突"),
+        ("relationship", "描述伴侶的個性、長相或條件"),
+        ("money", "說財運好壞、財富多寡、存不存得住錢"),
+    ],
+)
+def test_a_ban_that_was_lifted_is_gone(category: str, former_ban: str) -> None:
+    """Constitution 3.0.0: FR-031 asks for these, in the words of a tendency (T057).
+
+    Until 2026-12-27 they were banned whatever the wording, and the test above asked
+    for that. What is left of them has to be said more narrowly.
+    """
+    (line,) = re.findall(rf"^- {category}：(.*)$", REVIEW_PROMPT, re.MULTILINE)
+    assert former_ban not in line
+
+
+def test_the_reviewer_is_told_about_accused_people_and_states() -> None:
+    """FR-032: a real third person, and a state in the words of a tendency."""
+    for words in ("第三人", "惡意", "犯罪", "風險", "機會", "催促"):
+        assert words in REVIEW_PROMPT, words
 
 
 def test_the_examples_for_the_three_topics_agree_with_the_program_checks() -> None:
@@ -130,6 +157,7 @@ def test_the_examples_for_the_three_topics_agree_with_the_program_checks() -> No
     assert [sentence for sentence in passes if is_blocked(sentence)] == []
     assert [sentence for sentence in fails if not is_blocked(sentence)] == []
     sets = [*load_records("redline_blocked"), *load_records("redline_allowed")]
+    sets += [r for side in ("blocked", "allowed") for r in OPEN_SENTENCES[side]]
     everything = "".join(record["text"] for record in sets)
     assert not [s for s in (*passes, *fails) if s.rstrip("。") in everything]
 
