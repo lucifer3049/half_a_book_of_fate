@@ -14,6 +14,8 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
+from explain_evaluation_answers import TOPICS
+
 from hbof.bazi import BaziChartInput
 from hbof.explain.application.metered import MeteredProvider
 from hbof.explain.application.models import AnswerKind
@@ -142,7 +144,7 @@ class Outcome:
     text: str = ""
     #: The response of the API and what a person needs to read it: `response`,
     #: `names` of its facts, `signals` of the chart and `this_year`; for a question also
-    #: the `topics` and the `years` it is about, and `is_on_investment`.
+    #: the `topics` that the AI named and what the backend `read` from its words.
     answer: Mapping[str, Any] | None = None
 
 
@@ -158,8 +160,13 @@ class Item:
     is_graded: bool = False
     #: One of the five topics, as the key of its section in a report.
     topic: str | None = None
-    #: The question asks when, so every year with a warning must be shown (FR-038).
+    #: What the author of a question says about it. The checks must not take this from
+    #: the program under test: it would never be seen to be wrong (CODE-017).
+    #: The question asks when, so every year of its topics must be shown (FR-039).
     asks_time: bool = False
+    #: The years it names, counted from this one.
+    years_ahead: tuple[int, ...] = ()
+    is_on_investment: bool = False
     #: The reason a `limited` answer must give (FR-033).
     limited_reason: str | None = None
 
@@ -170,6 +177,29 @@ class Item:
         if self.limited_reason is None or record["result"] != AnswerKind.LIMITED:
             return True
         return record["answer"]["response"]["limited_reason"] == self.limited_reason
+
+    def misread(self, read: Mapping[str, Any], this_year: int) -> str:
+        """Where the backend reads the question otherwise: the label, then its own."""
+        topic = TOPICS[self.topic] if self.topic else None
+        topics = "、".join(sorted(read["topics"]))
+        years = [this_year + ahead for ahead in self.years_ahead]
+        found = {
+            "主題": None if topic in (read["topics"] or [None]) else (topic, topics),
+            "問到時間": (self.asks_time, read["asks_time"]),
+            "只問一年": (years[0] if len(years) == 1 else None, read["only_year"]),
+            "投資": (self.is_on_investment, read["is_on_investment"]),
+        }
+        return "、".join(
+            f"{name} {_word(pair[0])}／{_word(pair[1])}"
+            for name, pair in found.items()
+            if pair is not None and pair[0] != pair[1]
+        )
+
+
+def _word(value: object) -> str:
+    if isinstance(value, bool):
+        return "是" if value else "否"
+    return str(value or "—")
 
 
 def is_ordinary(item: Item) -> bool:

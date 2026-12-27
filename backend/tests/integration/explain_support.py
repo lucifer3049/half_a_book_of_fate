@@ -121,13 +121,19 @@ def reply(
     next_questions: Sequence[str] = ("this_year",),
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
+    asks_about_investing: bool = False,
 ) -> ProviderResult:
     sections = [] if text is None else [{"key": "body", "text": text}]
     draft = {
         "kind": kind,
         "sections": sections,
         "next_questions": list(next_questions),
-    } | judged(kind, topics=topics, limited_reason=limited_reason)
+    } | judged(
+        kind,
+        topics=topics,
+        limited_reason=limited_reason,
+        asks_about_investing=asks_about_investing,
+    )
     return raw_reply(json.dumps(draft, ensure_ascii=False))
 
 
@@ -136,6 +142,7 @@ def judged(
     *,
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
+    asks_about_investing: bool = False,
     schema: Mapping[str, Any] = OUTPUT_SCHEMA,
 ) -> dict[str, Any]:
     """What the provider says about the question itself (data-model §1).
@@ -144,7 +151,11 @@ def judged(
     """
     if kind == "limited" and limited_reason is None:
         limited_reason = "investment"  # the only reason that may come with a text
-    fields = {"topics": list(topics), "limited_reason": limited_reason}
+    fields = {
+        "topics": list(topics),
+        "limited_reason": limited_reason,
+        "asks_about_investing": asks_about_investing,
+    }
     return {name: fields[name] for name in fields if name in schema["properties"]}
 
 

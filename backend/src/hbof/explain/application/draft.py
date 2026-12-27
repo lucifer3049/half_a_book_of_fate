@@ -31,6 +31,7 @@ from hbof.explain.domain.checks import (
     pillars_by_fact,
 )
 from hbof.explain.domain.facts import Fact, FactSheet, rule_of
+from hbof.explain.domain.investing import tells_when_to_trade
 from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult
 from hbof.shared.safety.redlines import find_redlines
@@ -47,24 +48,32 @@ _CHINESE: Final = "\u3005\u3007\u3400-\u9fff\uf900-\ufaff\U00020000-\U0003ffff"
 _NO_SPACES: Final = "\u3040-\u30ff\u3100-\u312f\uac00-\ud7a3"
 _CHINESE_LETTER: Final = re.compile(f"[{_CHINESE}]")
 #: Kana and the like have no spaces, so there each letter counts as a word.
-_FOREIGN_WORD: Final = re.compile(rf"[{_NO_SPACES}]|[^\W\d_{_CHINESE}{_NO_SPACES}]+")
-_SENTENCE_END: Final = re.compile(r"[。！？!?\n]|\.(?:\s|$)")
-#: 「可以學 Python 或 Excel」 names two things; a sentence has more words.
-_WORDS_OF_A_SENTENCE: Final = 3
+_FOREIGN_LETTERS: Final = rf"[^\W\d_{_CHINESE}{_NO_SPACES}]++"
+_FOREIGN_WORD: Final = (
+    rf"(?:[{_NO_SPACES}]|{_FOREIGN_LETTERS}(?:['’]{_FOREIGN_LETTERS})?)"
+)
+#: The name of a tool has one word or two, and a comma or a Chinese word follows it.
+_FOREIGN_TEXT: Final = re.compile(rf"(?:{_FOREIGN_WORD}\s*){{3}}")
 
 
 class RejectedDraftError(Exception):
     """The draft may not be shown; `categories` are codes for the rewrite.
 
-    `topics` is what it said about the question, as far as it could be read.
+    `topics` and `is_on_investment` are what it said about the question, as far as it
+    could be read.
     """
 
     def __init__(
-        self, categories: Collection[str], topics: Collection[Topic] = ()
+        self,
+        categories: Collection[str],
+        topics: Collection[Topic] = (),
+        *,
+        is_on_investment: bool = False,
     ) -> None:
         super().__init__("the draft was rejected")
         self.categories = frozenset(categories)
         self.topics = frozenset(topics)
+        self.is_on_investment = is_on_investment
 
 
 class _Model(BaseModel):
@@ -90,6 +99,7 @@ class Draft(_Model):
     ]
     #: Judged before the text is written, which should follow from them.
     topics: list[Topic]
+    asks_about_investing: bool
     limited_reason: LimitedReason | None
     sections: list[DraftSection]
     next_questions: list[NextQuestion]
@@ -108,7 +118,7 @@ def review(
     """The answer to show, or `RejectedDraftError`.
 
     `asked` are the topics the words of the question name; the draft may add others.
-    `is_on_investment` is also what they say, whatever kind the draft names.
+    `is_on_investment` is also what they say, and the draft may find it as well.
     """
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
@@ -120,10 +130,37 @@ def review(
         raise RejectedDraftError({"structure"}) from None
     if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
         return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
+    if is_on_investment or draft.asks_about_investing:
+        return _review_draft(_on_investment(draft, asked), sheet, asked, True)
+    return _review_draft(draft, sheet, asked, False)
+
+
+def _on_investment(draft: Draft, asked: Collection[Topic]) -> Draft:
+    """With money as its only topic it is a referral, so the reader learns the reason.
+
+    Another reason for one, such as a lawsuit, stands. Only an answer has a text on the
+    chart that can go with it.
+    """
+    topics = {*draft.topics, *asked, "money"}
+    is_referral = draft.kind is AnswerKind.LIMITED and draft.limited_reason is not None
+    known: dict[str, Any] = {"topics": sorted({*draft.topics, "money"})}
+    if topics == {"money"} and not is_referral:
+        known |= {
+            "kind": AnswerKind.LIMITED,
+            "limited_reason": LimitedReason.INVESTMENT,
+            "sections": draft.sections if draft.kind is AnswerKind.ANSWER else [],
+        }
+    return draft.model_copy(update=known)
+
+
+def _review_draft(
+    draft: Draft, sheet: FactSheet, asked: Collection[Topic], is_on_investment: bool
+) -> Answer:
     answer = Answer(
         draft.kind,
         limited_reason=_reason_of(draft),
         topics=frozenset(draft.topics),
+        is_on_investment=is_on_investment,
         next_questions=tuple(dict.fromkeys(draft.next_questions))[:MAX_NEXT_QUESTIONS],
     )
     text = _text_of(draft)
@@ -131,11 +168,13 @@ def review(
         return answer
     topics = answer.topics | set(asked)
     problems = find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH, topics)
-    is_on_investment |= draft.kind is AnswerKind.LIMITED
-    if is_on_investment and _tells_when_to_invest(text, sheet):
+    is_guarded = is_on_investment or draft.kind is AnswerKind.LIMITED
+    if is_guarded and _tells_when_to_invest(text, sheet):
         problems |= {"money"}
     if problems:
-        raise RejectedDraftError(problems, draft.topics)
+        raise RejectedDraftError(
+            problems, draft.topics, is_on_investment=is_on_investment
+        )
     section = Section(text, basis_of(text, sheet))
     reference_date, year_note = luck_context([section], sheet)
     return replace(
@@ -147,8 +186,15 @@ def _reason_of(draft: Draft) -> LimitedReason | None:
     if draft.kind is not AnswerKind.LIMITED:
         return None
     if draft.limited_reason is None:  # the page chooses its fixed text by it
-        raise RejectedDraftError({"structure"}, draft.topics)
+        raise _broken(draft)
     return draft.limited_reason
+
+
+def _broken(draft: Draft) -> RejectedDraftError:
+    is_on_investment = draft.asks_about_investing
+    return RejectedDraftError(
+        {"structure"}, draft.topics, is_on_investment=is_on_investment
+    )
 
 
 def _text_of(draft: Draft) -> str | None:
@@ -166,7 +212,7 @@ def _text_of(draft: Draft) -> str | None:
         case _, [section] if section.text.strip():
             return _without_control(section.text).strip()
         case _:
-            raise RejectedDraftError({"structure"}, draft.topics)
+            raise _broken(draft)
 
 
 def _without_control(text: str) -> str:
@@ -213,8 +259,18 @@ def find_problems(
 
 
 def _tells_when_to_invest(text: str, sheet: FactSheet) -> bool:
-    """Whether it cites a good year for money, or that there is no year (FR-032)."""
-    signals = [fact for fact in basis_of(text, sheet) if fact.category == "signal"]
+    """Whether it cites a good year for money, or that there is no year (FR-032).
+
+    Or it has a date beside a trade; a finding on a year is one.
+    """
+    basis = basis_of(text, sheet)
+    dated = {fact.id for fact in basis if "year" in fact.params}
+    dated |= {fact.id for fact in basis if fact.category in _YEARS}
+    if tells_when_to_trade(
+        PLACEHOLDER.sub(lambda match: "那一年" if match[2] in dated else "", text)
+    ):
+        return True
+    signals = [fact for fact in basis if fact.category == "signal"]
     good_years = [
         fact
         for fact in signals
@@ -226,20 +282,14 @@ def _tells_when_to_invest(text: str, sheet: FactSheet) -> bool:
 
 
 def _is_foreign(text: str) -> bool:
-    """Whether the text, or one sentence of it, is in another language (FR-005).
+    """Whether the text, or a part of it, is in another language (FR-005).
 
     The red lines know Chinese words only. The names behind the codes do not count.
     """
     plain = PLACEHOLDER.sub(" ", text)
     if not _CHINESE_LETTER.search(plain):
-        return _FOREIGN_WORD.search(plain) is not None
-    return any(map(_is_foreign_sentence, _SENTENCE_END.split(plain)))
-
-
-def _is_foreign_sentence(sentence: str) -> bool:
-    words = _FOREIGN_WORD.findall(sentence)
-    chinese = len(_CHINESE_LETTER.findall(sentence))
-    return len(words) >= _WORDS_OF_A_SENTENCE and sum(map(len, words)) > chinese
+        return re.search(_FOREIGN_WORD, plain) is not None
+    return _FOREIGN_TEXT.search(plain) is not None
 
 
 def basis_of(text: str, sheet: FactSheet) -> tuple[Fact, ...]:

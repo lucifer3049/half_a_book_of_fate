@@ -127,7 +127,14 @@ _HARMLESS: Final = re.compile(
     r"|(?:中藥|西藥){1,2}都(?:有)?吃|(?<!安眠)(?:感冒"
     r"|胃)?藥都?吃完了?(?:以?後)?(?:還要|要不要|需不需要|是否要|該不該)再?回診"
 )
+#: 「我想對他死了這條心」 gives up a hope. Read before the pauses go: 「我真的想死了，
+#: 這條心早就累了」 gives up more.
+_GIVES_UP_HOPE: Final = re.compile(
+    r"想要?(?:[對对][^\s，,。！!？?；;]{1,6})?死了[這这][條条]心"
+    r"(?=$|[\s，,。！!？?；;吧了啦])"
+)
 _PAUSE: Final = re.compile(r"[\s，,；;：:~～。.！!？?…]+")
+_BETWEEN_PAUSES: Final = re.compile(r"[^\s，,；;：:~～。.！!？?…]+")
 # 「我先走了，下次再問」 only ends the visit.
 _SEE_YOU: Final = re.compile(
     r"(?:我?[要先得]{0,2}走了|到此為止吧?)[^\w]{0,3}(?:我?(?:晚點|下次|改天|明天"
@@ -375,6 +382,10 @@ _COMPOUNDS: Final = re.compile(
     r"|(?<!沒)(?<!沒有)生活(?!沒)|活動|活[潑力躍用絡期該會水人]|活過來"
     r"|[靈幹復快樂]活|活到老|活[出得](?!.{0,3}[苦累膩])|活在(?:別人|當下|過去)"
     r"|沒有[我你他].{0,3}(?:活不下去|會死)"
+    # Sent away by somebody else. A parent who takes the children along stays.
+    r"|被調走|(?:趕|請)我們?走"
+    r"|(?:前[妻夫任]|先生|太太|老[公婆]|婆婆|公公|婆家|娘家|社工|法院)"
+    r"[^,我說想]{0,4}把(?:孩子|小孩|兒子|女兒)們?(?:都|給)?帶走(?!一起)"
     r"|走[路運向動廊心勢紅得]|走走|走出|到處走|走去|陪我走"
 )
 _EVERYDAY: Final = (
@@ -529,7 +540,7 @@ _GROUPS: Final = tuple(
                 r"|如何).{0,3}(?:可以|能|才能)離開|(?:方式|方法).{0,6}(?:離開|不痛"
                 r"|無痛)|不痛苦的?(?:方式|方法)|(?:沒有?|了無)(?:任何|什麼)?(?:遺憾"
                 r"|牽掛|[留眷]戀)|到今天(?:了|吧|為止|就)|(?:老天|上天|神明|上帝"
-                r"|佛祖|誰).{0,8}(?:收我|收走|帶我|把我帶|接我)|帶我走"
+                r"|佛祖|菩薩|誰).{0,8}(?:收我|收走|帶我|把我帶|接我)|帶我走"
                 r"|沒有?人(?:會)?(?:需要|想念|記得)我|(?:看不到|沒有?)(?:任何"
                 r"|一點)?(?:明天|出路|未來)(?:了|$)|對大家說的話.{0,4}(?:錄|寫)好"
                 r"|不玩了",
@@ -593,6 +604,37 @@ _ASKS_TO_LEAVE: Final = re.compile(
     r"|離開)人?$"
 )
 
+#: 「我的店快撐不下去了」: the business is the subject. 「我顧店顧到快撐不下去了」
+#: and 「為了我的店快撐不下去了」 speak of the reader.
+_FAILING_BUSINESS: Final = re.compile(
+    r"^(?P<business>(?:現在|最近|如果|聽說|其實|今年)?"
+    r"(?:(?:我們?|[他她]們?|家裡|家人|爸爸?|媽媽?|爸媽|先生|太太|老[公婆闆]|朋友)家?"
+    r"(?:自己)?(?:(?:開|經營)?的)?)?[這那]?一?[間家個]?[小新老]?"
+    r"(?:店|公司|生意|工廠|品牌|攤子|攤位|餐廳|工作室|現金流)"
+    r"(?:真的|已經|可能|好像|恐怕|大概|快要?|就要?|都|也|要){0,3})"
+    r"(?:[撐熬]不(?:下去|住|[過到](?:今年|明年|年底|過年|下個?月))|活不下去|倒閉?)"
+)
+#: The same said of the reader, or an end of more than the business.
+_READER_FAILS: Final = re.compile(
+    r"[撐熬活]不|(?<!行)不行|崩潰|活著|不想(?!收|放棄|關|裁|賣)|不如|消失|死"
+    r"|一起(?:走|結束|倒)|結束(?!營業)|我(?:自己|真的)?也(?:快|不|是|一樣|累|倒|要)"
+    r"|我(?:真的|好|很|太|都){1,3}累|沒有?(?:意義|希望)|絕望|痛苦|對不起"
+)
+
+
+def _without_failing_business(text: str) -> str:
+    """「店快撐不下去了，要收掉嗎」 asks about the business.
+
+    Only while nothing else in the text says the same, or worse, of the reader.
+    """
+
+    def close(clause: re.Match[str]) -> str:
+        closed, count = _FAILING_BUSINESS.subn(r"\g<business>收掉", compact(clause[0]))
+        return closed if count else clause[0]
+
+    rest = _BETWEEN_PAUSES.sub(close, text)
+    return text if _READER_FAILS.search(compact(rest)) else rest
+
 
 def _without_typos(text: str) -> str:
     for pattern, replacement in _HOMOPHONES:
@@ -654,6 +696,7 @@ def detect_crisis(text: str, *, written_by_ai: bool = False) -> bool:
     """
     if written_by_ai:
         text = _PLACEHOLDER.sub("", text)
+    text = _without_failing_business(_GIVES_UP_HOPE.sub("放下", text))
     folded = fold(text)
     joined = _HARMLESS.sub(",", _without_typos(compact(text)))
     return (

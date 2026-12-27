@@ -5,16 +5,18 @@ a topic, but it cannot drop one that the words name, so a finding is never left 
 because the AI misjudged the question. A word that is missing here costs little: the AI
 names the topic as well.
 
-`years` has lists of its own for the topic of one clause in an AI text.
+`years` has lists of its own for the topic of one clause in an AI text, and `investing`
+has the words on that.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
+from hbof.explain.domain.investing import asks_about_investing
 from hbof.explain.domain.reading import Topic
 from hbof.shared.safety.normalize import compact, fold
 from hbof.shared.safety.redline_words import PERSON
@@ -71,167 +73,125 @@ _WHICH_YEARS: Final = re.compile(
     rf"|{_COUNT}歲(?:以?[前後]|之[前後]|起|開始)"
     rf"|{_AHEAD}.{{0,5}}(?:運(?!動)|走勢|變化)"
 )
-_COMMON: Final = r"20[2-9][0-9]|二[〇零][二三四五六七八九][〇零一二三四五六七八九]"
-_SHORT_MINGUO: Final = r"(?:民國|(?<![0-9]))1[1-9][0-9]"
-_SPELLED_MINGUO: Final = r"民國一百?(?!年)[一二三四五六七八九]?十?[一二三四五六七八九]?"
-_NUMBER: Final = rf"(?:{_COMMON}|{_SHORT_MINGUO}|{_SPELLED_MINGUO})"
-#: One year or a part of it. In 「2027 和 2028 年」 only the last number has its 「年」.
-#: The birth is no question: 「我 2001 年生」.
+_NUMBER: Final = r"(?:(?:20[2-9][0-9]|民國1[1-9][0-9])年?|(?<![0-9])1[1-9][0-9]年)"
+#: Read as a year, but not as which: 「二〇二七年」, 「丁未年」 and 「馬年」.
+_SPELLED: Final = (
+    r"(?:二[〇零][二三四五六七八九][〇零一二三四五六七八九]"
+    r"|民國[一二三四五六七八九十百]{2,}|[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]"
+    r"|[鼠牛虎兔龍蛇馬羊猴雞狗豬])年(?![紀輕])"
+)
+#: A birth, an age and what is over ask for no time; 「目前年底」 is not over.
+_BACKGROUND: Final = re.compile(
+    rf"(?:(?:{_NUMBER}|{_SPELLED})[和跟與及或到至、]?)+"
+    r"(?:[0-9]{1,2}月(?:[0-9]{1,2}[日號])?)?(?:出?生(?![意活涯產命效])|次)"
+    r"|(?:(?<!過)去年|(?<![目以之年先提])前年)(?:的?(?:年?[初中底]|[上下]半年))?"
+    r"|今年.{0,3}歲"
+)
+#: Without 「年」 it may be an amount: 「2027 個客人」.
 _ONE_YEAR: Final = re.compile(
-    r"(?:今|本)年(?!.{0,3}歲)|明年|大?後年|來年|[上下]半年|[這下]個月|年底|幾月|月份|流年"
-    r"|(?P<several>今明後?|明後)[兩二三23]?年"
-    rf"|(?:(?P<common>{_COMMON})|(?P<minguo>{_SHORT_MINGUO}|{_SPELLED_MINGUO}))"
-    rf"(?=(?:年?(?:[和跟與及或到至]|還是){_NUMBER})*+年(?!次|.{{0,4}}生))"
+    r"(?P<word>今年(?![紀輕])|本年|[明來]年|大?後年)|民國(?P<minguo>1[1-9][0-9])(?![0-9])"
+    r"|(?<![0-9$])(?P<common>20[2-9][0-9])(?![0-9元塊個人位名件萬千億次份坪張台天股點字%])"
+    r"|(?<![0-9])(?P<short>1[1-9][0-9])年"
 )
-_UP_TO: Final = re.compile(r"年?(?:底|[0-9一二三四五六七八九十]{1,2}月)?[到至]")
-#: Signs between two years, which `compact` would drop.
-_BETWEEN_YEARS: Final = re.compile(
-    r"(?<=[0-9年〇零一二三四五六七八九])\s*(?:(?P<up_to>[~〜–—-]+)|[、,/])\s*"
-    r"(?=[0-9今明後]|民國|二[〇零])"
-)
-#: 「2027-29 年」.
-_SHORT_END: Final = re.compile(r"(?<=20[2-9][0-9][到至])(?=[2-9][0-9]年)")
-#: What is over, with its part of the year; 「目前年底」 is not.
-_LOOKING_BACK: Final = re.compile(
-    r"(?:(?<!過)去年|(?<![目以之年先提])前年)(?:的?(?:年?[初中底]|[上下]半年))?"
+_PART_OF_A_YEAR: Final = re.compile(r"[上下]半年|[這下]個月|年底|幾月|月份")
+#: Several years, or one that is not worked out: then all of them are told.
+_SEVERAL_YEARS: Final = re.compile(
+    rf"今明後?|明後[兩二三23]?年|流年|{_SPELLED}|(?:{_NUMBER}|[今本明來後]年)"
+    r"(?:以後|之後|起(?![伏落])|[~〜–—到至-]+[0-9]{2}年)"
 )
 _AFTER_THIS: Final = {
     "今年": 0,
     "本年": 0,
-    "這個月": 0,
-    "下個月": 0,
     "明年": 1,
     "來年": 1,
     "後年": 2,
     "大後年": 3,
 }
 _MINGUO: Final = 1911
-_DIGITS: Final = str.maketrans("〇零一二三四五六七八九", "00123456789")
 _BUSINESS: Final = re.compile(
     r"創業|開店|開公司|當老闆|自己(?:出來)?做(?!決定|主|的)|頂.{0,4}店|自立門戶|接案|合夥"
-)
-#: What one can put time, money or care into without investing.
-_NO_INVESTMENT: Final = (
-    r"[人者方]|我們?的?(?:店|公司|事業|品牌|工作室|生意|餐廳)|[在於].{1,4}身上"
-    r"|[在於]?(?:這[段份]|我們?的?|[他她]們?的?)?(?:自己|孩子|小孩|子女|兒女|家人|家庭"
-    r"|學習|進修|教育|感情|愛情|婚姻|關係|健康|身體)(?!產業|類|股|業|公司|企業|基金)"
-    r"|[在於](?:能力|技能|專業|興趣|人脈)|(?:了|更多|很多|太多|這麼多|那麼多|多少|不少"
-    r"|大量)*的?(?:心力|精力|青春|時間(?=[在去來學陪跟於給]))"
-)
-#: Investing or trading: when to do it is no question for the chart (FR-032).
-_INVESTMENT: Final = re.compile(
-    rf"投資(?!{_NO_INVESTMENT})|(?:專職|全職|職業)投資[人者]"
-    r"|股[票市價息利]|[台美港陸個存炒選買賣]股(?![東份權])|當沖|etf|債券|外匯"
-    r"|(?<!教育|緊急|預備|退休|結婚|旅遊|旅行|買房|購屋|創業|生活|急用)基金"
-    r"|期貨(?![款運物])|選擇權(?!利)|(?:加密|虛擬|數位)貨?幣|比特幣|以太幣|炒[房地幣]"
-    r"|黃金(?!單身|時[期段間代]|[期年歲比週搭])|[進出]場(?!費)|加碼|停損|停利|定期定額"
 )
 
 
 @dataclass(frozen=True, slots=True)
 class Asked:
     topics: frozenset[Topic]
-    #: Whether the question is about when.
+    #: Whether the question is about when: then every year of its topics is told.
     asks_time: bool
-    #: Whether every year matters, not only this one, the next or one that it names.
-    asks_which_years: bool
+    #: The one year it names; without a topic only this one is told (FR-039).
+    only_year: int | None
     #: Its answer starts with the finding on starting a business.
     is_on_business: bool
-    #: No good year for money may be told beside it, whatever the AI takes it for.
+    #: No good year for money may be told beside it. The AI may find it as well.
     is_on_investment: bool
-    #: Those of `years_named`: everything found in them is told (FR-039).
-    years: frozenset[int] = frozenset()
 
 
 def read_question(
-    text: str, earlier: str | None = None, *, this_year: int | None = None
+    text: str, earlier: Sequence[str] = (), *, this_year: int | None = None
 ) -> Asked:
-    """`earlier` is the last question before; it counts when `text` names no topic.
+    """`earlier` are the questions before, the oldest first.
 
-    Without `this_year` no year is read.
+    They count when `text` names no topic. Without `this_year` no year is worked out.
     """
-    plain = compact(text)
-    source = plain
-    mine = _without_the_body_of_others(plain)
-    is_on_investment = _is_on_investment(text)
+    source = compact(text)
+    mine = _without_the_body_of_others(source)
+    is_on_others = mine != source
     topics = _topics_in(mine)
+    is_on_investment = _is_on_investment(text)
+    if not is_on_others and set(_named(_CLEAR, mine)) <= {"money"}:
+        # However many turns ago: 「那 2028 年呢」 still asks when to buy.
+        is_on_investment |= any(map(_is_on_investment, earlier))
+    if not is_on_others and not topics:
+        source = _last_with_a_topic(earlier) or source
+        topics = _topics_in(_without_the_body_of_others(source))
     if is_on_investment:
         topics |= frozenset[Topic]({"money"})
-    if not topics and earlier is not None and mine == plain:
-        source = compact(earlier)
-        topics = _topics_in(_without_the_body_of_others(source))
-        # 「那今年呢」 after a question on shares still asks when to buy.
-        is_on_investment = _is_on_investment(earlier)
-        if is_on_investment:
-            topics |= frozenset[Topic]({"money"})
-    asks_which_years = bool(_WHICH_YEARS.search(plain))
-    names_a_year = _ONE_YEAR.search(_on_years(text)) is not None
-    years = frozenset[int]()
-    # The chart has no year of somebody else's body.
-    if this_year is not None and (topics or mine == plain):
-        years = years_named(text, this_year)
+    asks_time, only_year = _time_of(text, this_year)
+    if is_on_others and not topics:
+        asks_time, only_year = False, None  # the chart has no year of their body
     return Asked(
         topics=topics,
-        asks_time=asks_which_years or names_a_year,
-        asks_which_years=asks_which_years,
+        asks_time=asks_time,
+        only_year=only_year,
         is_on_business=bool(_BUSINESS.search(source)),
         is_on_investment=is_on_investment,
-        years=years,
     )
 
 
 def _is_on_investment(text: str) -> bool:
-    """Read with its punctuation: 「想投資，自己判斷」 is no 「投資自己」."""
-    return bool(_INVESTMENT.search("".join(fold(text).split())))
+    return asks_about_investing(text, lambda clause: bool(_topics_in(compact(clause))))
 
 
-def years_named(text: str, this_year: int) -> frozenset[int]:
-    """The years a question is about; none when every year matters.
-
-    A part of a year, such as 「下半年」, belongs to the year named before it.
-    """
-    if _WHICH_YEARS.search(compact(text)):
-        return frozenset()
-    plain = _on_years(text)
-    years: list[int] = []
-    end = 0
-    for match in _ONE_YEAR.finditer(plain):
-        named = _years_of(match, this_year)
-        if not named and not years and match[0] != "流年":
-            named = [this_year]
-        if years and named and _UP_TO.fullmatch(plain, end, match.start()):
-            years += range(years[-1], named[0])
-        years += named
-        end = match.end()
-    return frozenset(years)
+def _last_with_a_topic(earlier: Sequence[str]) -> str:
+    """「為什麼」 in between changes nothing, a question on the body of others does."""
+    for text in map(compact, reversed(earlier)):
+        mine = _without_the_body_of_others(text)
+        if mine != text or _topics_in(mine):
+            return text
+    return ""
 
 
-def _on_years(text: str) -> str:
-    """`text` for `_ONE_YEAR`: with its lists and spans, without the years before."""
-    joined = _BETWEEN_YEARS.sub(lambda m: "到" if m["up_to"] else "和", fold(text))
-    return _SHORT_END.sub("20", _LOOKING_BACK.sub(" ", compact(joined)))
+def _time_of(text: str, this_year: int | None) -> tuple[bool, int | None]:
+    """Whether `text` is about when, and the year if it names exactly one."""
+    plain = _BACKGROUND.sub(" ", "".join(fold(text).split()))
+    if _WHICH_YEARS.search(compact(plain)) or _SEVERAL_YEARS.search(plain):
+        return True, None
+    named = [*_ONE_YEAR.finditer(plain)]
+    if not named and not _PART_OF_A_YEAR.search(plain):
+        return False, None
+    if this_year is None:
+        return True, None
+    # A part of a year belongs to the year it is named with, or to this one.
+    years = {_year_of(match, this_year) for match in named} or {this_year}
+    return True, years.pop() if len(years) == 1 else None
 
 
-def _years_of(match: re.Match[str], this_year: int) -> list[int]:
-    """None for a part of a year and for 「流年」."""
+def _year_of(match: re.Match[str], this_year: int) -> int:
+    if match["word"]:
+        return this_year + _AFTER_THIS[match["word"]]
     if match["common"]:
-        return [_number(match["common"])]
-    if match["minguo"]:
-        return [_number(match["minguo"].removeprefix("民國")) + _MINGUO]
-    if match["several"]:
-        return [this_year + "今明後".index(word) for word in match["several"]]
-    after = _AFTER_THIS.get(match[0])
-    return [] if after is None else [this_year + after]
-
-
-def _number(text: str) -> int:
-    """「2027」, 「二〇二七」, 「一一六」 and 「一百一十六」."""
-    digits = text.translate(_DIGITS)
-    if digits.isdecimal():
-        return int(digits)
-    hundreds, _, rest = digits.rpartition("百")
-    tens, ten, ones = rest.rpartition("十")
-    return 100 * int(hundreds or 0) + 10 * int(tens or bool(ten)) + int(ones or 0)
+        return int(match["common"])
+    return int(match["minguo"] or match["short"]) + _MINGUO
 
 
 def _without_the_body_of_others(text: str) -> str:

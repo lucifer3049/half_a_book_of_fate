@@ -14,7 +14,7 @@ from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
 from typing import Final
 
-from hbof.explain.domain import quality, years
+from hbof.explain.domain import investing, quality, question, years
 from hbof.shared.safety import redlines, redlines_health, redlines_people, referral
 from hbof.shared.safety.redline_words import PERSON
 from tests.unit.shared._speed import seconds_of
@@ -38,9 +38,18 @@ def _year_claims(text: str) -> object:
     ]
 
 
+def _on_investing(text: str) -> object:
+    return [
+        investing.asks_about_investing(text, lambda _: False),
+        investing.tells_when_to_trade(text),
+    ]
+
+
 CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     years: _year_claims,
     quality: quality.find_platitudes,
+    question: partial(question.read_question, this_year=2026),
+    investing: _on_investing,
     referral: referral.find_referral,
     redlines_health: redlines.find_redlines,
 }
@@ -61,7 +70,7 @@ def _slowest() -> float:
             taken = seconds_of(partial(check, text))
             slowest = max(slowest, taken)
             if taken > LIMIT_SECONDS:
-                sys.exit(f"{taken:.2f} s: {module.__name__} {text[:40]!a}")
+                sys.exit(f"{taken!r}: {module.__name__} {text[:40]!a}")
     return slowest
 
 

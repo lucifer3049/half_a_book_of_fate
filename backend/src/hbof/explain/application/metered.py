@@ -13,7 +13,7 @@ import time
 from collections.abc import Awaitable, Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
 from hbof.explain.application.draft import RejectedDraftError
 from hbof.explain.domain.budget import (
@@ -161,16 +161,13 @@ class MeteredProvider:
             )
 
     async def _reserve(self, call: PaidCall, request: LlmRequest) -> int:
-        reserving = asyncio.ensure_future(
-            asyncio.get_running_loop().run_in_executor(
-                self._threads,
-                lambda: self._store.reserve(
-                    provider=self._ai.provider.code,
-                    model=call.model.id,
-                    prompt_version=call.prompt_version,
-                    purpose=call.purpose,
-                    amount_microusd=max_cost_microusd(call.model, request),
-                ),
+        reserving = self._start(
+            lambda: self._store.reserve(
+                provider=self._ai.provider.code,
+                model=call.model.id,
+                prompt_version=call.prompt_version,
+                purpose=call.purpose,
+                amount_microusd=max_cost_microusd(call.model, request),
             )
         )
         try:
@@ -209,12 +206,24 @@ class MeteredProvider:
 
     async def _in_store[T](self, work: Callable[[], T]) -> T:
         """Runs to the end even when the caller is cancelled meanwhile."""
-        running = asyncio.ensure_future(
-            asyncio.get_running_loop().run_in_executor(self._threads, work)
-        )
+        running = self._start(work)
         try:
             return await asyncio.shield(running)
         except asyncio.CancelledError:
             await asyncio.wait([running])
-            running.exception()  # nobody else asks, and asyncio would log its text
             raise
+
+    def _start[T](self, work: Callable[[], T]) -> asyncio.Future[T]:
+        loop = asyncio.get_running_loop()
+        running = asyncio.ensure_future(loop.run_in_executor(self._threads, work))
+        running.add_done_callback(_ask_for_the_error)
+        return running
+
+
+def _ask_for_the_error(running: asyncio.Future[Any]) -> None:
+    """asyncio logs the text of an error that nobody asks for.
+
+    Nobody may be left to: a caller who is cancelled twice stops waiting.
+    """
+    if not running.cancelled():
+        running.exception()

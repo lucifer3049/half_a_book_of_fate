@@ -365,6 +365,35 @@ def test_the_text_on_an_investment_is_wanted() -> None:
     assert says(sentences, "投資", "哪一類", "不引用", "有利的年份", r"years\.none")
 
 
+def test_the_ai_judges_whether_a_question_is_on_investing() -> None:
+    """In any words and over the whole conversation, which the program cannot (QA-012).
+
+    Both directions have examples: a background is no question (CODE-013).
+    """
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
+    assert says(rules, "asks_about_investing", "要不要", "什麼時候", "true")
+    assert says(rules, "換個說法", "先前|前面", "也算")
+    assert says(rules, "「.+」.*是 true")
+    assert says(rules, "只是提到", "職業", "別人", "不想投資", "false")
+    assert says(rules, "「.+」.*是 false")
+    # Judged after the topics and before the kind, like the fields of the draft.
+    assert rules.index("先判斷 topics") < rules.index("asks_about_investing")
+    assert rules.index("asks_about_investing") < rules.index("- answer")
+
+
+def test_beside_other_topics_the_ai_says_that_investing_is_not_answered() -> None:
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
+    assert says(rules, "asks_about_investing", "只", "limited", "investment")
+    assert says(rules, "其他主題", "answer", "直說", "投資", "不回答")
+
+
+def test_beside_an_investment_no_trade_has_a_date() -> None:
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
+    assert says(rules, "投入", "買賣", "持有", "觀望", "今年", "明年", "現在", "不")
+    assert says(REASONS["money"], "投資", "引用", "有利的年份")
+    assert says(REASONS["money"], "買賣", "時間")
+
+
 def test_the_body_of_somebody_else_is_not_the_topic_of_health() -> None:
     assert says(INSTRUCTIONS, "health 是讀者自己的")
     assert says(INSTRUCTIONS, "別人的身體", "不列 health", "看不出")

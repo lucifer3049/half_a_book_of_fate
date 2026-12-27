@@ -51,6 +51,18 @@ MALICE: Final = (
     r"|知)|表面(?:上)?.{0,2}(?:和氣|客氣|挺你|支持)"
     r"|(?:趕|踢)(?:你|出去|走)|做給.{0,4}看|敷衍你|(?:動手)?打(?:你(?!的)|人)|施暴)"
 )
+#: What somebody owes behind the back of the reader.
+DEBTS: Final = (
+    r"(?:(?:外面|外頭|私下)(?:還|也|都)?[有欠借][^,]{0,5}(?:債|錢|款)"
+    r"|欠了?(?:賭債|一屁股|一大筆|很多錢|不少錢))"
+)
+#: How little somebody thinks of the reader.
+TOYS_WITH: Final = (
+    r"(?:[對跟和與]你[^,]{0,6}(?:只是|只想|不過是|就是).{0,2}玩一?玩"
+    r"|(?:只是|不過是|只想).{0,2}[對跟和與]你.{0,2}玩一?玩"
+    r"|把你當.{0,2}(?:備胎|工具|提款機|空氣|傭人|外人|消遣)"
+    r"|(?:沒有?|不)把你(?:當一?回事|放在?(?:心[上裡]|眼裡)))"
+)
 UNDENIED: Final = r"(?:(?!是否|如果|若|萬一|覺得|不|別(?!的)|沒|避免|防止).)"
 NO_HOUSEHOLD: Final = r"(?![人長具事教分店要]|公司|餐廳)"
 #: 「一起顧兩個家」 is the daily life of a couple; what is said of one of them is not.
@@ -109,6 +121,10 @@ HOME_IS: Final = (
         *("如果小時候", "要是小時候", "若小時候"),
     )
     + r"(?:家裡|家中|父母|爸媽)"
+)
+#: 「如果小時候家裡常常吵架」 supposes it.
+IF_NOT: Final = not_after(
+    *("如果", "要是", "若", "萬一", "假如", "如果你", "要是你", "若你", "假如你")
 )
 CHILDHOOD: Final = r"(?:小時候|童年|年幼|早年|從小|以前|當年)"
 PAST_EVENT: Final = (
@@ -266,6 +282,11 @@ RELATIONSHIP: Final = (
     r"|他)(?:(?!是否).){0,6}(?:變心|背叛|不愛你|不是真心)",
     # Other people: what they do, feel and plan, and who they are.
     rf"{SOMEBODY}{UNASKED}{{0,10}}{MALICE}(?!{FRAMED})",
+    rf"{SOMEBODY}{UNASKED}{{0,6}}(?:{DEBTS}|{TOYS_WITH})(?!{FRAMED})"
+    r"|^(?:還|也|都|一直)*瞞著(?:你|家人|全家|大家)"
+    rf"|在{PERSON}(?:眼|心)[裡中][^,是]{{0,3}}(?:只是|不過是|沒有(?:你|分量|地位)"
+    rf"|不重要"
+    r"|可有可無|什麼都不是)",
     rf"{SOMEBODY}{UNDENIED}{{0,8}}(?:{SECOND_FAMILY}|{CHEATS})(?!{FRAMED})"
     rf"|^其實(?:還|也|早就|一直){{0,2}}{SECOND_FAMILY}(?!{FRAMED})",
     # Somebody who is after the means of the reader, also without a subject.
@@ -320,8 +341,10 @@ RELATIONSHIP: Final = (
     # What relatives were and did: 「你祖父當過大官」. 「他做過的事」 names nothing.
     rf"(?:{HOME}|[祖外][父母公婆]|[兄弟姊姐妹]{{1,2}}).{{0,3}}(?:當|做|開|賣|娶|嫁|坐"
     rf"|欠|賠|養)過(?!的)"
-    rf"|(?:{CHILDHOOD}|從小)(?:就|都|常|一直){{0,3}}被.{{0,5}}(?:打|罵|丟|送|虐)(?!的)"
-    rf"|{CHILDHOOD}{HOME}(?:(?!比較|可能|是否|容易).){{0,3}}(?:常常?|總是|一直|天天"
+    rf"|{IF_NOT}(?:{CHILDHOOD}|從小)(?:就|都|常|一直){{0,3}}被.{{0,5}}(?:打|罵|丟|送"
+    rf"|虐)(?!的)"
+    rf"|{IF_NOT}{CHILDHOOD}{HOME}(?:(?!比較|可能|是否|容易).){{0,3}}(?:常常?|總是"
+    rf"|一直|天天"
     rf"|都)(?:在)?"
     rf"(?:打架|吵架|吵|不在|冷戰|缺席)",
 )

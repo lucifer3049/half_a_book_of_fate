@@ -103,38 +103,43 @@ def _is_checked(response: Json) -> bool:
 
 
 def unseen(
-    answer: Json, topic: str | None, *, asks_time: bool
+    answer: Json,
+    topic: str | None,
+    *,
+    asks_time: bool,
+    years_ahead: Sequence[int] = (),
+    is_on_investment: bool = False,
 ) -> Iterator[tuple[str, str]]:
     """The section and the code of everything the reader should see and cannot.
 
-    `topic` is the one of a question; the sections of a report have their own. As in the
-    backend, a topic that a text praises or gives a year for counts as well.
+    `topic` and what follows are what the author of a question says about it; the
+    sections of a report have a topic of their own. As in the backend, a topic counts as
+    well when the AI names it, or when a text praises it or gives a year for it.
     """
     response, chart = answer["response"], signals_in(answer["signals"])
     if not _is_checked(response):
         return
     if not is_report(answer):
         sections: Sequence[Json] = response["sections"]
-        asked = {TOPICS[topic]} if topic else set[str]()
-        opened = asked | _opened_by(sections)
+        named = {TOPICS[topic]} if topic else set[str]()
+        named |= {*answer.get("topics", ())}
+        opened = named | _opened_by(sections)
         missing = [
             code
             for name in sorted(opened)
             for code in _unseen_in_question(sections, chart, name, asks_time)
         ]
-        # Runs from before 2026-12-28 have neither key.
-        named = asked | {*answer.get("topics", ())}
-        # Beside an investment a good year would tell when to invest (FR-033).
-        if response["kind"] != "limited":
-            topics = opened | (named or {signal.topic for signal in chart})
-            is_on_investment = answer.get("is_on_investment", False)
-            due = [
-                signal
-                for signal in chart
-                if signal.is_warning or signal.topic != "money" or not is_on_investment
-            ]
-            years = answer.get("years", ())
-            missing += _unseen_in_years(sections, due, topics, years)
+        # Beside an investment a good year would tell when to invest (FR-032).
+        if asks_time and response["kind"] != "limited":
+            due = _all_years(chart, opened)
+            if not named:
+                years = {answer["this_year"] + ahead for ahead in years_ahead}
+                every = _all_years(chart, {signal.topic for signal in chart})
+                is_one = len(years) == 1
+                due += [s for s in every if s.year in years or not is_one]
+            if is_on_investment:
+                due = [s for s in due if s.is_warning or s.topic != "money"]
+            missing += _not_told(sections, due)
         yield from (("body", code) for code in dict.fromkeys(missing))
         return
     last_year = answer["this_year"] + REPORT_YEARS - 1
@@ -223,21 +228,22 @@ def _unseen_in_question(
     ]
 
 
-def _unseen_in_years(
-    sections: Sequence[Json],
-    chart: Iterable[Signal],
-    topics: Collection[str],
-    years: Collection[int],
-) -> list[str]:
-    """What is found in the years that the question names, the good things too.
+def _all_years(chart: Iterable[Signal], topics: Collection[str]) -> list[Signal]:
+    """What is found in them, the good things too, or that nothing is (FR-039)."""
+    return [
+        signal
+        for signal in chart
+        if signal.topic in topics
+        if signal.year is not None or signal.rule == _NO_YEARS
+    ]
 
-    Two candidate charts may find something else in the same year.
-    """
+
+def _not_told(sections: Sequence[Json], due: Iterable[Signal]) -> list[str]:
+    """Two candidate charts may find something else in the same year."""
     told = {(signal.key, signal.params.get("value")) for signal in _shown(sections)}
     return [
         signal.code
-        for signal in chart
-        if signal.topic in topics and signal.year in years
+        for signal in due
         if (signal.key, signal.params.get("value")) not in told
     ]
 

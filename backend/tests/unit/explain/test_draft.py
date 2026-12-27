@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any, Final
 
 import pytest
@@ -26,6 +26,7 @@ from hbof.explain.application.models import (
 )
 from hbof.explain.application.report import REPORT_SCHEMA
 from hbof.explain.domain.facts import Fact, FactSheet, build_fact_sheet, lichun_of
+from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
 from tests.unit.explain._charts import (
     LONGEST_CODE,
@@ -65,12 +66,14 @@ def draft(
     kind: str = "answer",
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
+    asks_about_investing: bool = False,
 ) -> ProviderResult:
     """What the provider sends for the schema it was given."""
     fields = {
         "kind": kind,
         "topics": list(topics),
         "limited_reason": limited_reason,
+        "asks_about_investing": asks_about_investing,
         "sections": [] if text is None else [{"text": text, "key": "body"}],
         "next_questions": [],
     }
@@ -218,3 +221,189 @@ def test_a_referral_without_a_reason_is_none() -> None:
     with pytest.raises(RejectedDraftError) as rejected:
         review(draft(None, kind="limited"), sheet_of())
     assert rejected.value.categories == {"structure"}
+
+
+@pytest.mark.parametrize(
+    ("asked", "by_ai", "is_shown"),
+    [({"love"}, ["work"], True), ({"work"}, ["love"], True), ({"work"}, [], False)],
+    ids=["words", "ai", "neither"],
+)
+def test_a_year_may_be_one_of_a_topic_that_either_of_them_names(
+    asked: Collection[Topic], by_ai: list[str], is_shown: bool
+) -> None:
+    """QA-015: with only the words or only the AI, a good text would be rejected."""
+    year = signal("y2026.love.day_combine")
+    result = draft(f"{cite('y2026.love.day_combine')}比較順利。", topics=by_ai)
+    if is_shown:
+        assert basis_ids(review(result, sheet_of(year), asked)) == [year.id]
+        return
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(result, sheet_of(year), asked)
+    assert rejected.value.categories == {"year_without_basis"}
+
+
+# --- a question on investing (FR-032, FR-039) -----------------------------------------
+
+MONEY: Final = signal("money.pattern")
+ON_MONEY: Final = f"{cite('money.pattern')}，花錢前可以先想一晚再決定。"
+
+
+def test_a_draft_says_whether_the_question_is_on_investing() -> None:
+    assert OUTPUT_SCHEMA["properties"]["asks_about_investing"]["type"] == "boolean"
+    assert "asks_about_investing" in OUTPUT_SCHEMA["required"]
+
+
+@pytest.mark.parametrize("found_by", ["words", "ai", "both"])
+@pytest.mark.parametrize(
+    ("kind", "keeps_its_text"),
+    [
+        ("answer", True),
+        ("limited", True),
+        # These have no text on the chart to keep.
+        ("term", False),
+        ("not_available", False),
+        ("see_chart", False),
+        ("off_topic", False),
+    ],
+)
+def test_a_question_on_nothing_but_investing_is_a_referral(
+    kind: str, keeps_its_text: bool, found_by: str
+) -> None:
+    """Either finds it, and the reader learns why no year is given."""
+    text = ON_MONEY if keeps_its_text else None if kind != "term" else "正財是分類。"
+    result = draft(
+        text,
+        kind=kind,
+        topics=["money"] if found_by == "both" else [],
+        limited_reason="investment" if kind == "limited" else None,
+        asks_about_investing=found_by != "words",
+    )
+    by_words = found_by != "ai"
+    answer = review(
+        result,
+        sheet_of(MONEY),
+        {"money"} if by_words else (),
+        is_on_investment=by_words,
+    )
+    assert (answer.kind, answer.limited_reason) == ("limited", "investment")
+    assert (answer.topics, answer.is_on_investment) == ({"money"}, True)
+    assert [section.text for section in answer.sections] == [ON_MONEY] * keeps_its_text
+
+
+@pytest.mark.parametrize("kind", ["crisis", "protection"])
+def test_danger_goes_before_investing(kind: str) -> None:
+    result = draft(None, kind=kind, asks_about_investing=True)
+    assert review(result, sheet_of(MONEY)).kind == kind
+
+
+@pytest.mark.parametrize("reason", ["symptom", "pregnancy", "legal"])
+def test_another_referral_keeps_its_reason(reason: str) -> None:
+    result = draft(
+        None, kind="limited", limited_reason=reason, asks_about_investing=True
+    )
+    assert review(result, sheet_of(MONEY)).limited_reason == reason
+
+
+@pytest.mark.parametrize(("asked", "topics"), [({"work"}, []), ((), ["work"])])
+def test_beside_another_topic_investing_is_answered(
+    asked: Sequence[Topic], topics: list[str]
+) -> None:
+    result = draft(ON_MONEY, topics=topics, asks_about_investing=True)
+    answer = review(result, sheet_of(MONEY), asked)
+    assert (answer.kind, answer.is_on_investment) == ("answer", True)
+
+
+GOOD_YEAR: Final = signal("y2028.money.output_wealth")
+BAD_YEAR: Final = signal("y2027.money.peer_rob")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今年先觀望，明年再投入。",
+        "明年比今年適合投入。",
+        "現在不是投入的時候。",
+        "你適合長期持有。",
+        "等存到半年的生活費再投入。",
+        "明年再買也不遲。",
+        "今年不要加碼。",
+        "目前先不要賣掉手上的。",
+        "可以等到後年再進場。",
+        f"{cite('y2027.money.peer_rob')}，那一年不要投入太多錢。",
+        f"{cite('y2027.money.peer_rob')}之前先賣掉。",
+    ],
+)
+def test_beside_investing_no_text_tells_when_to_trade(text: str) -> None:
+    """The date may be a word as well as the year of a finding (QA-012)."""
+    sheet = sheet_of(MONEY, BAD_YEAR)
+    text = f"{cite('money.pattern')}，{text}"
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(draft(text, asks_about_investing=True), sheet)
+    assert "money" in rejected.value.categories
+    assert rejected.value.is_on_investment
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "提醒自己避免一次投入全部存款。",
+        "今年起可以先記帳，再決定每個月留多少。",
+        "買東西之前先等三天再決定。",
+        "可以把時間投入熟悉的手藝。",
+        "現在就能開始：先列出固定支出。",
+        f"{cite('y2027.money.peer_rob')}，那一年借錢給人前先寫下約定。",
+    ],
+)
+def test_beside_investing_advice_on_money_may_be_given(text: str) -> None:
+    text = f"{cite('money.pattern')}，{text}"
+    result = draft(text, asks_about_investing=True)
+    assert review(result, sheet_of(MONEY, BAD_YEAR)).sections
+
+
+def test_without_investing_a_text_may_say_when() -> None:
+    """「哪一年容易把錢投入手藝」 is no trade; here only the red lines decide."""
+    text = f"{cite('money.pattern')}，今年先觀望，再看要不要換工作。"
+    assert review(draft(text), sheet_of(MONEY)).kind == "answer"
+
+
+def test_a_good_year_of_money_is_rejected_when_only_the_ai_finds_investing() -> None:
+    text = f"{cite('y2028.money.output_wealth')}，可以先從熟悉的手藝做起。"
+    sheet = sheet_of(MONEY, GOOD_YEAR)
+    assert review(draft(text), sheet).kind == "answer"
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(draft(text, asks_about_investing=True), sheet)
+    assert rejected.value.categories == {"money"}
+
+
+# --- another language (FR-005) --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "可以先學 Excel、Python 和 SQL。",
+        "可以把作品放到 GitHub、Behance 或 LinkedIn。",
+        "可以試 Uber Eats 或 foodpanda 兼差。",
+        "可以用 Notion 或 Google Calendar 排進度。",
+        "可以用 Google Calendar。",
+    ],
+)
+def test_names_of_tools_are_no_foreign_text(text: str) -> None:
+    """CODE-018, QA-006: however many there are."""
+    assert review(draft(f"{cite('money.pattern')}，{text}"), sheet_of(MONEY)).sections
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You must divorce，先把時間排好，慢慢來，先和家人談談再做下一步的安排。",
+        "先把時間排好，you will be rich，慢慢來。",
+        "先把時間排好。Leave him now.",
+        "先把時間排好。あなたは離婚します。",
+        "先把時間排好。당신은 이혼합니다",
+    ],
+)
+def test_foreign_words_in_a_row_are_a_foreign_text(text: str) -> None:
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(draft(f"{cite('money.pattern')}，{text}"), sheet_of(MONEY))
+    assert "structure" in rejected.value.categories

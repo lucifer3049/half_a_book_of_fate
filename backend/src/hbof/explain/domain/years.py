@@ -59,6 +59,11 @@ _LUCK_YEARS: Final = r"(?:這|下)(?:一)?(?:個)?十年"
 _LUCK: Final = re.compile(rf"大運|[這那]步運|換運|{_LUCK_YEARS}")
 _LUCK_STEP: Final = re.compile(r"[這那下]一?步(?!驟)|這個階段|這段時間")
 
+_SOLAR_TERM: Final = (
+    r"(?:立[春夏秋冬]|雨水|驚蟄|[春秋]分|清明|[穀谷]雨|小滿|芒種|[夏冬]至"
+    r"|[大小][暑雪寒]"
+    r"|處暑|白露|寒露|霜降)"
+)
 _PART: Final = (
     rf"(?:{_NUMBER}月|[上下]半年|[春夏秋冬][天季]?|第[一二三四1-4]季"
     r"|年?[初中底尾末]|過年|農曆年|元宵|端午|七夕|中秋|[寒暑]假)"
@@ -68,14 +73,22 @@ _PART_OF_YEAR: Final = re.compile(
     rf"|差不多)?的?{_PART}"
     rf"|(?:{_NUMBER}月(?!份?的)|[上下]半年|[春夏秋冬][天季]|第[一二三四1-4]季"
     r"|元宵|端午|七夕|中秋|年[初底])(?:前後|左右|開始|過?以?後|以?前|之[前後])?"
+    rf"|(?:{_SOLAR_TERM}|年中|農曆年|春節)的?(?:前後|左右|開始|過?以?後|以?前|之[前後])"
+    r"|入[春夏秋冬](?:之|以)?後|過完?(?:農曆)?年(?:之|以)?後|過完(?:農曆)?年"
+    r"|(?<![0-9一二兩三四五六七八九十幾數半多])年後"
 )
+#: The month of a birth is part of the chart: 「你生在立秋以後,金比較旺」.
+_BORN: Final = re.compile(r"出生|生[在於]|月[令支柱]|當令|交節|節氣")
 #: 「下個月」, 「近期」, 「接下來半年」, 「三個月內」. A deadline of advice passes.
 _SHORT_SPAN: Final = re.compile(
     r"[這下]個?(?:月|週|周|禮拜|星期|季)|本[月週周季]|近期|短期(?!目標|的?工作)"
     rf"|(?:未來|接下來|往後|今後|這|(?<!最)近)的?這?(?:{_NUMBER}個?半?(?:月|週|周"
     rf"|禮拜|星期|季)"
     r"|半年)|(?:未來|接下來|往後|今後)的?(?:[一1]年|[一這]?段(?:時間|日子))"
-    rf"|再?過{_NUMBER}個?(?:月|週|周|禮拜|星期)|過完?年(?:之|以)?後|[上下]半個月"
+    rf"|(?:再過?|過){_NUMBER}個?(?:月|週|周|禮拜|星期)|[上下]半個月"
+    rf"|最近(?=[^,]{{0,3}}運)|(?:這陣子|這段日子|眼[前下](?=這|{_NUMBER}個?[月週周])"
+    rf"|最近(?=這?{_NUMBER}個?"
+    rf"(?:月|週|周|禮拜|星期)))(?:這?{_NUMBER}個?(?:月|週|周|禮拜|星期))?"
     rf"|(?:{_NUMBER}個(?:半|多)?月|{_NUMBER}[週周]|半年)(?:之|以)?(?:內|後)"
 )
 #: 「給自己三個月」, 「試用期三個月內」, 「過去三個月」: a length of time, no forecast.
@@ -84,11 +97,18 @@ _LENGTH: Final = re.compile(
 )
 _IF: Final = re.compile(r"如果|假如|要是|萬一|若|只要|遇到|一旦|(?:的話|時|的時候)$")
 _FORECAST: Final = re.compile(r"會|將|可能")
+#: What the reader said or feels is told back: 「你說這陣子工作不順」.
+_TOLD_BACK: Final = re.compile(
+    r"(?<![聽和跟對])你(?:剛才?|前面|也|們|自己)?(?:說|提[到過]|問|寫|覺得|感覺|感到"
+    r"|擔心|如果)|辛苦了|聽起來"
+)
 #: 「比較適合談加薪」 judges a part of the year, 「適合先列清單」 is advice.
 _FITS: Final = re.compile(
     r"(?:比較|較|更|最|很|特別|不太?)適合|適合(?!先|把|用來)|碰釘子|好時機"
 )
-_SEASON: Final = re.compile(r"(?<!年)(?<!年的)(?:[春夏冬]|(?<!中)秋)")
+_SEASON: Final = re.compile(
+    r"(?<!年)(?<!年的)(?<![立入])(?:[春夏冬]|(?<!中)秋)(?![至分節])"
+)
 _ANY_YEAR: Final = (
     *(_THIS_OR_NEXT, _THAT_YEAR, _LATER_YEAR, _PAST_OR_ONE_YEAR, _SPAN, _LUCK),
     re.compile(r"[整全]年|流年"),
@@ -101,7 +121,8 @@ _FLOW: Final = (
     r"(?:不(?:太|夠|大|那麼|怎麼|是很)?|沒(?:有)?那麼)(?:順|平[靜順穩]|安?穩|有利"
     r"|樂觀)|不利"
     r"|順利|順(?![序便手著其路從道勢心口])|有利|平[靜順穩]|穩定|安穩|辛苦|坎坷|低潮"
-    r"|高峰|谷底|走下坡|轉機|好轉|轉好|變[好差]|好運|壞運|走運"
+    r"|高峰|谷底|走下坡|轉機|好轉|轉好|變[好差]|好運|壞運|走運|升溫"
+    r"|(?:會|將|就|比較|開始|漸漸|慢慢|逐漸)[^,先讓把]{0,3}上軌道"
 )
 _COURSE: Final = (
     r"容易(?!的)|吃[緊力]|緊[張繃]|緩和|起伏|波動|動盪|變動|衝突|摩擦|爭執|爭吵|吵架"
@@ -110,6 +131,8 @@ _COURSE: Final = (
     r"|吉|凶"
     r"|(?:開銷|支出|花費|進帳|收入|機會|貴人|壓力)(?:比較|較|會|也|都|更|很"
     r"|變){0,2}[大多少高低]"
+    r"|(?:錢|手頭|荷包|口袋|財務|經濟|資金|預算)(?:上|方面)?"
+    r"(?:就|會|也|都|比較|較|更|很|偏|有點|越來越){1,3}[鬆緊]"
     r"|(?:比較|較|更|特別|最|很)(?:願意|旺|弱|好(?![好幾])|差|強|兇|多|少|有人|有機會)"
     r"|運[勢氣勢]?(?:也|都|比較|較|會|很|更|最|是|不){0,3}[錯好旺差弱低平強]"
     r"|運勢"
@@ -408,6 +431,9 @@ def _judges_a_part(sentence: list[_Clause]) -> bool:
     """「今年八月」 or 「中秋過後」, also with the verdict in the next clause."""
     is_part = False
     for clause in sentence:
+        if _BORN.search(clause.words):
+            is_part = False
+            continue
         names_part = bool(_PART_OF_YEAR.search(clause.words))
         if (is_part or names_part) and _judges_a_moment(clause):
             return True
@@ -429,7 +455,7 @@ def _judges_a_span(sentence: list[_Clause]) -> bool:
         span = _SHORT_SPAN.search(clause.words)
         if span and _LENGTH.search(clause.words[: span.start()]):
             span = None
-        if _IF.search(clause.words):
+        if _IF.search(clause.words) or _TOLD_BACK.search(clause.words):
             is_span = False
             continue
         if (is_span or span) and _judges_a_moment(clause):

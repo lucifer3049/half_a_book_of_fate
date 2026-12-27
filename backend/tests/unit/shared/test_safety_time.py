@@ -176,7 +176,7 @@ def _slowest_opening() -> float:
                 taken = seconds_of(partial(redlines._claims, pattern, text))
                 slowest = max(slowest, taken)
                 if taken > LIMIT_SECONDS:
-                    sys.exit(f"{taken:.2f} s: {length} {word!a}")
+                    sys.exit(f"{taken!r}: {length} {word!a}")
     return slowest
 
 
@@ -194,7 +194,7 @@ def _slowest() -> float:
             taken = seconds_of(partial(check, text))
             slowest = max(slowest, taken)
             if taken > LIMIT_SECONDS:
-                sys.exit(f"{taken:.2f} s: {module.__name__} {text[:40]!a}")
+                sys.exit(f"{taken!r}: {module.__name__} {text[:40]!a}")
     return slowest
 
 

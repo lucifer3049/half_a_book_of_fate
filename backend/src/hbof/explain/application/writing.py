@@ -134,6 +134,7 @@ class Writer:
             return await self._write_answer_again(question, asked, error)
         if not _is_vague(answer.sections) or not self._has_time_for_an_answer():
             return answer
+        asked = _with_investment(asked, answer.is_on_investment)
         try:
             rewritten = await self._attempt_answer(question, asked, {"platitude"})
         except RejectedDraftError, ExplainError:
@@ -153,6 +154,7 @@ class Writer:
         fallback = Answer(AnswerKind.SAFE_FALLBACK, topics=rejected.topics)
         if not self._has_time_for_an_answer():
             return fallback
+        asked = _with_investment(asked, rejected.is_on_investment)
         try:
             answer = await self._attempt_answer(question, asked, rejected.categories)
         except RejectedDraftError as error:
@@ -196,7 +198,11 @@ class Writer:
                 return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
             raise
         if rejected:
-            raise RejectedDraftError(rejected["body"], answer.topics)
+            raise RejectedDraftError(
+                rejected["body"],
+                answer.topics,
+                is_on_investment=answer.is_on_investment,
+            )
         return answer
 
     def _has_time_for_an_answer(self) -> bool:
@@ -302,9 +308,12 @@ class Writer:
 
 def _read(question: Question, this_year: int) -> Asked:
     earlier = [turn.text for turn in question.history if turn.role == "user"]
-    return read_question(
-        question.text, earlier[-1] if earlier else None, this_year=this_year
-    )
+    return read_question(question.text, earlier, this_year=this_year)
+
+
+def _with_investment(asked: Asked, is_found: bool) -> Asked:
+    """The rewrite may miss what the first draft found about the question."""
+    return replace(asked, is_on_investment=asked.is_on_investment or is_found)
 
 
 def _is_vague(sections: Collection[Section]) -> bool:

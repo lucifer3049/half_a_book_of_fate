@@ -335,14 +335,29 @@ def _checks(done: Done) -> list[str]:
     missing = [
         f"  - {item.id}（{key}）：{code}"
         for item, answer in answered
-        for key, code in unseen(answer, item.topic, asks_time=item.asks_time)
+        for key, code in unseen(
+            answer,
+            item.topic,
+            asks_time=item.asks_time,
+            years_ahead=item.years_ahead,
+            is_on_investment=item.is_on_investment,
+        )
+    ]
+    misread = [
+        f"  - {item.id}：{difference}"
+        for item, answer in answered
+        if "read" in answer
+        if (difference := item.misread(answer["read"], answer["this_year"]))
     ]
     return [
         *lines,
         f"- SC-015：看不到的依據 {len(missing)} 項"
-        "（目標 0；核對題目標明的主題、AI 說到有利或年份依據的主題、題目指名的年份，"
-        "以及報告）",
+        "（目標 0；核對題目標明的主題、AI 列出或說到有利、年份依據的主題、"
+        "問到時間時的全部年份，以及報告）",
         *missing,
+        f"- 後端判讀和題目的標示不同：{len(misread)} 題"
+        "（標示／後端；上一項依標示核對）",
+        *misread,
     ]
 
 

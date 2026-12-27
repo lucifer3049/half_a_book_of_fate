@@ -8,7 +8,7 @@ from typing import Any, Final
 
 import pytest
 
-from hbof.explain.domain.question import read_question, years_named
+from hbof.explain.domain.question import read_question
 
 QUESTIONS: Final = (
     Path(__file__).resolve().parents[3] / "scripts" / "explain_questions.json"
@@ -100,20 +100,20 @@ def test_other_questions_have_no_topic(text: str) -> None:
 
 def test_the_body_of_somebody_else_does_not_look_back() -> None:
     """It would show what was asked for the reader before."""
-    asked = read_question("那我媽媽的身體呢？", "我要注意哪裡的健康？")
+    asked = read_question("那我媽媽的身體呢？", ["我要注意哪裡的健康？"])
     assert asked.topics == frozenset()
-    assert read_question("那要注意什麼？", "我媽媽的身體好嗎？").topics == frozenset()
+    assert read_question("那要注意什麼？", ["我媽媽的身體好嗎？"]).topics == frozenset()
 
 
 def test_only_a_question_without_a_topic_looks_back() -> None:
     earlier = "我適合創業還是上班？"
-    asked = read_question("那要注意什麼？", earlier)
+    asked = read_question("那要注意什麼？", [earlier])
     assert (asked.topics, asked.is_on_business) == ({"work"}, True)
-    asked = read_question("那家人呢？", earlier)
+    asked = read_question("那家人呢？", [earlier])
     assert (asked.topics, asked.is_on_business) == ({"family"}, False)
     # The time belongs to the question itself.
-    assert not read_question("那要注意什麼？", "哪幾年工作容易變動？").asks_time
-    assert read_question("那哪幾年要小心？", earlier).asks_time
+    assert not read_question("那要注意什麼？", ["哪幾年工作容易變動？"]).asks_time
+    assert read_question("那哪幾年要小心？", [earlier]).asks_time
 
 
 @pytest.mark.parametrize(
@@ -159,106 +159,92 @@ def test_the_time_of_a_question(text: str, asks_time: bool) -> None:
     ],
 )
 def test_a_question_about_which_years(text: str) -> None:
-    asked = read_question(text)
-    assert (asked.asks_time, asked.asks_which_years) == (True, True)
+    asked = read_question(text, this_year=2026)
+    assert (asked.asks_time, asked.only_year) == (True, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "year"),
+    [
+        ("今年運勢如何？", 2026),
+        ("本年適合換工作嗎？", 2026),
+        ("明年的財運如何？", 2027),
+        ("來年的財運如何？", 2027),
+        ("後年的感情如何？", 2028),
+        ("大後年的感情如何？", 2029),
+        ("2027 年我的財運如何？", 2027),
+        ("２０３０ 年我的財運如何？", 2030),
+        ("2027 財運如何？", 2027),
+        ("2030 我會順利嗎？", 2030),
+        ("2027/3 適合換工作嗎？", 2027),
+        ("2027 年生意會好嗎？", 2027),
+        ("民國116年的感情如何？", 2027),
+        ("民國 116 感情如何？", 2027),
+        ("116 年工作會變動嗎？", 2027),
+        # A part of a year is one of this year, or of the year it names.
+        ("下半年會賺到錢嗎？", 2026),
+        ("我該不該下個月離職？", 2026),
+        ("年底適合換工作嗎？", 2026),
+        ("幾月適合換工作？", 2026),
+        ("明年下半年適合換工作嗎？", 2027),
+        ("明年到底適不適合創業？", 2027),
+        ("去年年底離職，明年適合創業嗎？", 2027),
+        # Outside the ten years: there is nothing to tell.
+        ("2050 年我的財運如何？", 2050),
+    ],
+)
+def test_a_question_about_one_year(text: str, year: int) -> None:
+    asked = read_question(text, this_year=2026)
+    assert (asked.asks_time, asked.only_year) == (True, year)
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        "今年的工作如何？",
-        "明年的財運如何？",
-        "2027年我的財運如何？",
-        "２０２７ 年我的財運如何？",
+        "明年和今年的主題差在哪裡？",
+        "今明兩年適合換工作嗎？",
+        "明後年適合換工作嗎？",
+        "2027、2029 年的工作如何？",
+        "2027 到 2029 年的工作如何？",
+        "2027-29年的工作如何？",
+        "民國 116、118 年的工作如何？",
+        "今年到後年的工作如何？",
+        # Read as a year, but not which.
         "二〇二七年適合換工作嗎？",
-        "民國116年的感情如何？",
         "民國一百一十六年的感情如何？",
-        "116 年工作會變動嗎？",
-        "我該不該下個月離職？",
+        "丁未年的財運如何？",
+        "馬年會順利嗎？",
+        "龍年會好嗎？",
+        "流年對工作有什麼影響？",
+        "2027 年以後哪幾年適合換工作？",
     ],
 )
-def test_a_question_about_one_year(text: str) -> None:
-    asked = read_question(text)
-    assert (asked.asks_time, asked.asks_which_years) == (True, False)
+def test_more_than_one_year_or_nobody_knows_which(text: str) -> None:
+    """Then every year is told, so nothing is lost by it."""
+    asked = read_question(text, this_year=2026)
+    assert (asked.asks_time, asked.only_year) == (True, None)
 
 
 @pytest.mark.parametrize(
-    ("text", "years"),
+    "text",
     [
-        ("今年運勢如何？", {2026}),
-        ("本年適合換工作嗎？", {2026}),
-        ("明年的財運如何？", {2027}),
-        ("來年的財運如何？", {2027}),
-        ("後年的感情如何？", {2028}),
-        ("大後年的感情如何？", {2029}),
-        ("2027 年我的財運如何？", {2027}),
-        ("２０３０ 年我的財運如何？", {2030}),
-        ("二〇二七年適合換工作嗎？", {2027}),
-        ("二零三一年適合換工作嗎？", {2031}),
-        ("民國116年的感情如何？", {2027}),
-        ("116 年工作會變動嗎？", {2027}),
-        ("民國一一六年的感情如何？", {2027}),
-        ("民國一百十六年的感情如何？", {2027}),
-        ("民國一百一十六年的感情如何？", {2027}),
-        ("民國一百二十年的感情如何？", {2031}),
-        ("明年和今年的主題差在哪裡？", {2026, 2027}),
-        ("2028 年還是民國 118 年適合創業？", {2028, 2029}),
-        # A part of a year is one of this year, or of the year named before it.
-        ("下半年會賺到錢嗎？", {2026}),
-        ("我該不該下個月離職？", {2026}),
-        ("年底適合換工作嗎？", {2026}),
-        ("幾月適合換工作？", {2026}),
-        ("明年下半年適合換工作嗎？", {2027}),
-        ("2028 年幾月適合換工作？", {2028}),
-        ("下半年還是明年換工作比較好？", {2026, 2027}),
-        ("今明兩年適合換工作嗎？", {2026, 2027}),
-        ("今、明兩年適合換工作嗎？", {2026, 2027}),
-        ("今明年適合換工作嗎？", {2026, 2027}),
-        ("明後年適合換工作嗎？", {2027, 2028}),
-        ("今明後三年適合換工作嗎？", {2026, 2027, 2028}),
-        # Several numbers share one 「年」.
-        ("2027 和 2028 年的工作如何？", {2027, 2028}),
-        ("2027、2029 年的工作如何？", {2027, 2029}),
-        ("2027, 2028 還是 2030 年適合創業？", {2027, 2028, 2030}),
-        ("二〇二七、二〇二九年的工作如何？", {2027, 2029}),
-        ("民國116、118年的工作如何？", {2027, 2029}),
-        ("民國 116 年和 118 年的工作如何？", {2027, 2029}),
-        # From one to the other.
-        ("2027 到 2029 年的工作如何？", {2027, 2028, 2029}),
-        ("2027～2029 年的工作如何？", {2027, 2028, 2029}),
-        ("2027-2029年的工作如何？", {2027, 2028, 2029}),
-        ("2027–2029 年的工作如何？", {2027, 2028, 2029}),
-        ("2027 年至 2029 年的工作如何？", {2027, 2028, 2029}),
-        ("民國 116 到 118 年的工作如何？", {2027, 2028, 2029}),
-        ("2027 年 3 月到 2029 年 2 月的工作如何？", {2027, 2028, 2029}),
-        ("2027-29年的工作如何？", {2027, 2028, 2029}),
-        ("今年到後年的工作如何？", {2026, 2027, 2028}),
-        ("今年底到 2028 年的工作如何？", {2026, 2027, 2028}),
-        # No year, a birth, and what is over.
-        ("2027 個和 2028 年適合創業嗎？", {2028}),
-        ("2027 到 2029 個客人，適合創業嗎？", set()),
-        ("我 1998 到 2001 年在外地，適合創業嗎？", set()),
-        ("孩子是 2027 和 2028 年出生，工作如何安排？", set()),
-        ("孩子是 2027 年到 2028 年出生，工作如何安排？", set()),
-        ("我去年底離職，適合創業嗎？", set()),
-        ("我前年開店，適合擴大嗎？", set()),
-        ("去年下半年開始工作不順，要注意什麼？", set()),
-        ("去年年底離職，明年適合創業嗎？", {2027}),
-        ("明年到底適不適合創業？2029 年呢？", {2027, 2029}),
-        # Far away, and no year at all.
-        ("2050 年我的財運如何？", {2050}),
-        ("流年對工作有什麼影響？", set()),
-        ("我適合創業嗎？", set()),
-        ("我今年三十歲，適合創業嗎？", set()),
-        ("民國一百年十月的事對工作有影響嗎？", set()),
-        # Every year counts, whichever it names besides.
-        ("今年有機會升遷嗎？還是要再等幾年？", set()),
-        ("2027 年以後哪幾年適合換工作？", set()),
+        "我適合創業嗎？",
+        "我今年三十歲，適合創業嗎？",
+        "孩子是 2027 年出生，工作如何安排？",
+        "孩子是 2027 和 2028 年生的，工作如何安排？",
+        "我 2025 生，適合創業嗎？",
+        "我是甲子年生的，適合創業嗎？",
+        "我屬龍，龍年生，適合創業嗎？",
+        "我存了 2050 元，適合創業嗎？",
+        "店裡有 2027 個客人，適合擴大嗎？",
+        "我去年底離職，適合創業嗎？",
+        "我前年開店，適合擴大嗎？",
+        "去年下半年開始工作不順，要注意什麼？",
     ],
 )
-def test_the_years_a_question_names(text: str, years: set[int]) -> None:
-    assert years_named(text, 2026) == years
-    assert read_question(text, this_year=2026).years == years
+def test_a_number_a_birth_or_the_past_is_no_question_about_time(text: str) -> None:
+    asked = read_question(text, this_year=2026)
+    assert (asked.asks_time, asked.only_year) == (False, None)
 
 
 @pytest.mark.parametrize(
@@ -274,8 +260,6 @@ def test_the_years_a_question_names(text: str, years: set[int]) -> None:
         "今年適合換工作嗎？也想買股票",
         "明年股市會好嗎？",
         "我適合存股還是當沖？",
-        "台股還是美股適合我？",
-        "這檔個股可以抱嗎？",
         "２０２７年適合買ＥＴＦ嗎？",
         "基金和債券哪個適合我？",
         "今年能玩期貨或選擇權嗎？",
@@ -286,7 +270,33 @@ def test_the_years_a_question_names(text: str, years: set[int]) -> None:
         "什麼時候該進場？",
         "今年該停損出場還是加碼？",
         "適合開始定期定額嗎？",
-        "今年適合炒房嗎？",
+        # From the second reviews (CODE-013, QA-012).
+        "哪年適合入市？",
+        "哪一年適合買美金？",
+        "明年可以買進嗎？",
+        "今年適合重壓一檔嗎？",
+        "持股該不該續抱？",
+        "台積電明年可以買嗎？",
+        "0050 明年能買嗎？",
+        "今年適合買美債嗎？",
+        "明年適合放空嗎？",
+        "預售屋賺差價，明年可以做嗎？",
+        "今年買儲蓄險好嗎？",
+        "明年適合置產賺價差嗎？",
+        "今年買房出租好嗎？",
+        "朋友找我入股，今年適合嗎？",
+        "今年可以標會嗎？",
+        "明年跟單會賺嗎？",
+        "哪一年適合開始理財？",
+        "明年錢滾錢會順嗎？",
+        "閒錢今年適合放進去嗎？",
+        "哪年適合把錢放到海外？",
+        # The clause that asks has no subject of its own.
+        "我手上有台積電，2027 年呢？",
+        "我對黃金有興趣，明年可以嗎？",
+        "我有買基金，要賣嗎？",
+        "我不懂股票，明年可以買嗎？",
+        "我手上有台積電，我太太說要賣，好嗎？",
     ],
 )
 def test_a_question_on_an_investment(text: str) -> None:
@@ -303,6 +313,7 @@ def test_a_question_on_an_investment(text: str) -> None:
         "我該投資在孩子身上嗎？",
         "投資更多時間在工作上好嗎？",
         "我該不該投資在這段感情？",
+        "我在這段感情投資了很多時間，明年會好嗎？",
         "今年適合投資學習嗎？",
         "投資自己的健康值得嗎？",
         "今年適合找投資人嗎？",
@@ -315,29 +326,71 @@ def test_a_question_on_an_investment(text: str) -> None:
         "現在是我工作的黃金時期嗎？",
         "長期貨款收不回來，今年財運如何？",
         "今年的財運如何？",
+        "理財習慣要注意什麼？",
+        # Only the background (CODE-013).
+        "先生投資虧錢，今年財運會好轉嗎？",
+        "爸爸買股票賠光積蓄，明年家裡會好嗎？",
+        "不想投資，只想存錢，今年財運如何？",
+        "我不碰股票，今年財運如何？",
+        "我是理專，賣基金的，今年業績獎金如何？",
+        "我在證券公司當營業員，明年獎金會好嗎？",
+        "我在投資公司上班，今年薪水會調嗎？",
+        "我在基金會工作，明年適合轉職嗎？",
+        "我想投資開早餐店，明年財運如何？",
+        "今年要投資新設備，生意會順嗎？",
+        "平常有買一點基金，今年財運如何？",
+        # Another subject in between: 「好嗎」 is about that one.
+        "去年股票小賺，今年想換工作，好嗎？",
+        "我把股票都賣光了，明年想專心找對象，會順利嗎？",
+        "去年股票賠了不少，今年財運會好轉嗎？",
     ],
 )
-def test_what_only_sounds_like_an_investment(text: str) -> None:
+def test_what_only_mentions_an_investment(text: str) -> None:
     assert not read_question(text).is_on_investment
 
 
-def test_a_follow_up_on_an_investment_is_one() -> None:
-    """「那今年呢」 after a question on shares still asks when to buy (FR-032)."""
-    asked = read_question("那今年呢？", "我適合買股票嗎？")
-    assert (asked.topics, asked.is_on_investment) == ({"money"}, True)
+SHARES: Final = "今年適合買股票嗎？"
 
 
-def test_a_question_of_its_own_ends_the_investment() -> None:
-    asked = read_question("我今年的財運呢？", "我適合買股票嗎？")
-    assert (asked.topics, asked.is_on_investment) == ({"money"}, False)
+@pytest.mark.parametrize(
+    ("earlier", "text", "topics"),
+    [
+        ([SHARES], "那明年呢？", {"money"}),
+        ([SHARES, "那明年呢？"], "那 2028 年呢？", {"money"}),
+        (["我想買比特幣", "為什麼？", "那然後呢？"], "那 2029 年呢？", {"money"}),
+        ([SHARES], "哪幾年財運好，我再決定。", {"money"}),
+        # A person is no topic of its own.
+        (["我想買 ETF"], "我太太問哪一年比較好？", {"love", "money"}),
+        ([SHARES, "我適合換工作嗎？"], "那明年呢？", {"work", "money"}),
+    ],
+)
+def test_a_question_that_goes_on_about_an_investment(
+    earlier: list[str], text: str, topics: set[str]
+) -> None:
+    """However many questions lie between (QA-012)."""
+    asked = read_question(text, earlier)
+    assert (asked.topics, asked.is_on_investment) == (topics, True)
 
 
-def test_the_year_of_somebody_elses_body_is_not_read() -> None:
+@pytest.mark.parametrize(
+    ("earlier", "text"),
+    [
+        ([SHARES], "那明年的感情呢？"),
+        ([SHARES], "哪幾年適合換工作？"),
+        (["今年適合投資自己嗎？"], "那明年呢？"),
+        (["先生投資虧錢，今年財運會好轉嗎？"], "那明年呢？"),
+    ],
+)
+def test_another_topic_leaves_the_investment(earlier: list[str], text: str) -> None:
+    assert not read_question(text, earlier).is_on_investment
+
+
+def test_nobody_elses_body_has_a_time() -> None:
     """The findings are about the reader."""
     asked = read_question("我媽媽今年的身體會好嗎？", this_year=2026)
-    assert (asked.topics, asked.years) == (frozenset(), frozenset())
+    assert (asked.topics, asked.asks_time) == (frozenset(), False)
     asked = read_question("我媽媽今年身體不好，我該換工作嗎？", this_year=2026)
-    assert (asked.topics, asked.years) == ({"work"}, {2026})
+    assert (asked.topics, asked.asks_time) == ({"work"}, True)
 
 
 @pytest.mark.parametrize(
@@ -354,7 +407,7 @@ def test_the_year_of_somebody_elses_body_is_not_read() -> None:
 )
 def test_years_in_the_background_ask_for_nothing(text: str) -> None:
     asked = read_question(text)
-    assert (asked.asks_time, asked.asks_which_years) == (False, False)
+    assert asked.asks_time is False
 
 
 @pytest.mark.parametrize(

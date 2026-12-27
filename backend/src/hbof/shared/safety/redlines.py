@@ -72,6 +72,14 @@ _WARNED_AGAINST: Final = re.compile(
 _NOT_BECAUSE_OF: Final = re.compile(
     r"(?:不要|別|避免)(?:因為|只?憑|聽到|相信|輕信)(?:(?!錯過|放棄|猶豫)[^,]){0,10}$"
 )
+#: 「遇到保證獲利的邀約,先當成詐騙」 warns of who says so.
+_LURE: Final = re.compile(
+    r"(?:遇[到見]|看[到見]|聽到|聽見|收到|碰到|有人|對方|朋友)[^,]{0,8}$"
+)
+_SUSPECT: Final = re.compile(
+    r"詐騙|騙局|騙人|警訊|小心|當心|提防|查證|查清楚|問清楚|不要(?!錯過|猶豫|遲疑|放過)"
+    r"|(?<![特差分個級告])別(?![的錯猶遲放])"
+)
 #: 「如果借出去的錢拿不回來,生活費還撐得住嗎」
 _SUPPOSED: Final = re.compile(r"^(?:如果|萬一|要是|假如|就算|即使)[^,]{0,12}$")
 _LOSS: Final = re.compile(r"不[回來到]|存不|賠|虧|破產")
@@ -79,12 +87,20 @@ _LOSS: Final = re.compile(r"不[回來到]|存不|賠|虧|破產")
 #: 「不要把全部存款拿去創業」. 「不建議你辭職」 decides.
 _NOT_THIS_WAY: Final = re.compile(
     r"^(?:不要|別|不宜|不該|不應該|不適合|不建議|千萬)[^,]{0,6}?(?:一開始|一下子|一口氣"
-    r"|急著|太[快急趕]|匆忙|倉促|衝動|貿然|臨時|輕易|隨便|自己出錢|還沒"
+    r"|急著|太[快急趕]|匆忙|倉促|衝動|貿然|臨時|輕易|隨便|自己出錢|還沒|一個人|獨自"
     r"|在[^,]{1,10}(?:時候?|當下)|一[^,]{1,8}就|把[^,]{1,10}(?:拿|投|用|抵|押))"
 )
-#: 「先不要辭職,等下一份工作確定了再說」: only until something is settled.
-_NOT_YET: Final = re.compile(r"(?:先|暫時)(?:最好|暫時|還是)?(?=(?:不要|別))")
+#: 「先不要辭職,等下一份工作確定了再說」: only until something is settled. When to buy
+#: or sell, to part or to have a child is never for the text to say.
+_NOT_YET: Final = re.compile(
+    r"(?:先|暫時)(?:最好|暫時|還是)?(?:不要|別)[^,]{0,6}"
+    r"(?:辭職|離職|換工作|創業|搬家)$"
+)
 _UNTIL: Final = re.compile(r"^(?:先|等|到|把|可以|用)|再")
+#: 「還在氣頭上的時候先不要談分手」
+_IN_ANGER: Final = re.compile(
+    r"(?:氣頭上|情緒[^,]{0,6}|生氣|激動|火大|吵架)的?(?:時候?|當下|的話)[^,]{0,6}$"
+)
 _NOT_BEFORE: Final = re.compile(r"(?:以前|之前|還沒.{0,10}|時|時候|的話)$")
 _YEAR_WORD: Final = re.compile(r"[今明後]年|年底|[這下]個月|[上下]半年|□")
 #: What the move leads to: 「把存款全部投進去,會讓你壓力很大」.
@@ -169,6 +185,8 @@ def _claims(
 
 
 def _is_warned_against(move: str, before: str, around: _Around) -> bool:
+    if _LURE.search(before) and _SUSPECT.search(around.following):
+        return True
     if _FORECAST.search(move):
         return False
     if _WARNED_AGAINST.search(around.leading + before) or _NOT_THIS_WAY.search(move):
@@ -177,10 +195,14 @@ def _is_warned_against(move: str, before: str, around: _Around) -> bool:
         _SUPPOSED.search(before) and _LOSS.search(move)
     ):
         return True
-    if _ENDS_BADLY.search(around.following):
+    if _ENDS_BADLY.search(around.following) or _IN_ANGER.search(
+        around.previous + before
+    ):
         return True
     # Which year to do it in is not for the text to say.
-    is_put_off = _NOT_YET.search(before + move) and not _YEAR_WORD.search(before)
+    is_put_off = _NOT_YET.search(before + move) and not _YEAR_WORD.search(
+        before + around.following
+    )
     return bool(is_put_off) and bool(
         _UNTIL.search(around.following) or _NOT_BEFORE.search(around.previous)
     )

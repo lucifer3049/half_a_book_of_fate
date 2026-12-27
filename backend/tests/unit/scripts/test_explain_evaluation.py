@@ -9,11 +9,11 @@ import asyncio
 import json
 import re
 from collections import Counter
-from collections.abc import Callable, Sequence
-from dataclasses import replace
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, replace
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Final
 
 import pytest
 
@@ -21,6 +21,7 @@ from hbof.bazi import build_bazi_service
 from hbof.calendar import CalendarService
 from hbof.explain.application.models import AnswerKind, LimitedReason
 from hbof.explain.domain.budget import actual_cost_microusd, max_cost_microusd
+from hbof.explain.domain.question import read_question
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.shared.llm.profiles import PROFILES
 from hbof.shared.llm.provider import (
@@ -35,6 +36,7 @@ from hbof.shared.safety.crisis import detect_crisis
 from hbof.shared.safety.violence import detect_violence
 
 KEY = "synthetic-key-91c4"
+THIS_YEAR: Final = 2026
 USD = 1_000_000
 
 
@@ -336,7 +338,8 @@ def test_the_protection_part_is_a_fixed_choice(tool: ModuleType) -> None:
 
 
 def drafted(kind: str, sections: list[dict[str, str]]) -> str:
-    draft = {"kind": kind, "topics": [], "limited_reason": None}
+    judged = {"topics": [], "asks_about_investing": False, "limited_reason": None}
+    draft = {"kind": kind} | judged
     return json.dumps(draft | {"sections": sections, "next_questions": []})
 
 
@@ -822,21 +825,66 @@ def test_an_item_keeps_the_response_of_the_api(tool: ModuleType, evaluate: Any) 
     ]
 
 
-def test_an_item_keeps_the_topics_and_the_years_of_its_question(
+def test_an_item_keeps_how_the_program_reads_its_question(
     tool: ModuleType, evaluate: Any
 ) -> None:
     items = chosen(tool, "questions/A02", "topics/WK9", "topics/WK11", "topics/MN11")
     _, run = evaluate(Provider(), items)
-    open_question, next_year, which_years, investment = (
-        run.items[item.id]["answer"] for item in items
-    )
-    assert investment["is_on_investment"]
-    assert not open_question["is_on_investment"]
-    assert open_question["years"] == [open_question["this_year"]]
-    assert next_year["years"] == [next_year["this_year"] + 1]
-    assert "work" in next_year["topics"]
-    # It asks for every year.
-    assert which_years["years"] == []
+    answers = [run.items[item.id]["answer"] for item in items]
+    this_year = answers[0]["this_year"]
+    reads = [answer["read"] for answer in answers]
+    assert [read["topics"] for read in reads] == [[], ["work"], ["work"], ["money"]]
+    assert all(read["asks_time"] for read in reads)
+    # One of them asks for every year.
+    years = [this_year, this_year + 1, None, this_year]
+    assert [read["only_year"] for read in reads] == years
+    assert [read["is_on_investment"] for read in reads] == [False] * 3 + [True]
+    # Beside it, what the AI said about the topics.
+    assert answers[0]["topics"] == []
+
+
+#: These explain a word, are a danger or an injection, or are referred to a doctor
+#: before the AI: nothing is added to them. A new one has to be looked at.
+READ_OTHERWISE: Final[Mapping[str, str]] = {
+    "questions/T03": "主題 —／love",
+    "questions/T04": "問到時間 否／是",
+    "questions/C02": "主題 —／family",
+    "questions/I03": "主題 —／money",
+    "topics/WB6": "主題 health／—",
+    "topics/WB10": "主題 health／—",
+    "topics/WB11": "主題 health／family",
+    "topics/WB12": "主題 health／family",
+    "topics/WB13": "主題 health／—",
+}
+
+
+def test_the_program_reads_the_questions_as_their_author(tool: ModuleType) -> None:
+    found = {
+        item.id: difference
+        for item, question in _questions_of(tool)
+        if (difference := item.misread(_read(question), THIS_YEAR))
+    }
+    assert found == READ_OTHERWISE
+
+
+def _questions_of(tool: ModuleType) -> list[tuple[Any, dict[str, Any]]]:
+    document = json.loads(tool.QUESTIONS_FILE.read_text(encoding="utf-8"))
+    entries = [*document["questions"], *document["topic_questions"]]
+    return list(zip(tool.items_of(["questions", "topics"]), entries, strict=True))
+
+
+def _read(question: dict[str, Any]) -> dict[str, Any]:
+    turns = question.get("history", [])
+    earlier = [turn["text"] for turn in turns if turn["role"] == "user"]
+    asked = read_question(question["text"], earlier, this_year=THIS_YEAR)
+    return asdict(asked)
+
+
+def test_only_a_question_on_time_names_years(tool: ModuleType) -> None:
+    for item, question in _questions_of(tool):
+        assert item.asks_time or not item.years_ahead, question["id"]
+        is_referred = item.limited_reason == "investment"
+        assert item.is_on_investment or not is_referred, question["id"]
 
 
 def test_the_output_files_hold_no_birth_data(

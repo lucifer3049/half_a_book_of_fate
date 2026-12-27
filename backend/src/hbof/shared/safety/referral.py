@@ -7,8 +7,8 @@ health in general, being a parent, and a pregnancy or an illness that is the bac
 of another question.
 
 Nobody reads a question that is referred here, so only a plain one is. A sign of danger
-beside the symptom, or more than a few words the rule does not know, leave it to the
-AI, which can still tell a crisis or an assault (FR-012a).
+beside the symptom, or a single word the rule does not know, leaves it to the AI, which
+can still tell a crisis or an assault (FR-012a).
 """
 
 from __future__ import annotations
@@ -44,12 +44,12 @@ _SIGN: Final = (
     r"|不[順過])|胸[很好有]?點?[悶痛]"
     r"|心[臟跳].{0,3}(?:怦|噗通|亂跳)|(?:整晚|整夜|[天晚夜]都)沒有?(?:睡(?!飽)|闔眼)"
     r"|心悸|心律不整|心跳.{0,6}(?:快|慢|亂|漏|不規)|咳嗽|咳[血痰個得到了不]|(?:一直"
-    r"|常常?|還在|又|半夜|晚上)咳"
+    r"|常常?|還在|又|半夜|晚上)咳嗽?"
     r"|頭.{0,2}昏|有痰|鼻塞"
     r"|流鼻[水血涕]|發燒|[高低]燒|畏寒|拉肚子|腹瀉|便秘|嘔吐|血[便尿]|[便尿咳吐]出?血"
     r"|吃什麼就?[吐拉]"
     r"|[頻漏]尿"
-    r"|水腫|疹|掉(?:了?很多)?頭?髮|抽筋|胸口.{0,4}(?:壓|緊|卡)|手.{0,3}抖|耳鳴|嗡嗡"
+    r"|水腫|疹|掉(?:了?很多)?頭?髮|抽筋|胸口.{0,4}(?:壓|緊|卡)|手.{0,3}抖|耳鳴|嗡嗡叫?"
     r"|落枕|經痛|(?:月經|經期|生理期).{0,8}(?:沒來|不來|不順"
     r"|不規|亂|痛|太多|不停|晚)|[腫硬]塊|視[線力].{0,4}(?:模糊|變差|退化)|食慾"
     r"|忘東忘西|體重.{0,4}(?:掉|降|減輕)|漏拍"
@@ -238,31 +238,35 @@ _KIN: Final = re.compile(
 
 #: Who, since when, how and what the chart says. No word that may tell of a danger.
 _PLAIN_WORDS: Final = (
-    r"[爸媽爺奶哥弟姊姐妹]{1,2}|兒子|女兒|小孩|孩子|寶寶|阿[公嬤]|先生|太太"
+    r"[爸媽爺奶哥弟姊姐妹]{1,2}|兒女|兒子|女兒|小孩|孩子|寶寶|阿[公嬤]|先生|太太"
     r"|老[公婆大二三]|家人|家裡|自己|我們?|[他她]"
-    r"|你們?|命盤|命[裡中]|八字|五行|流年|大運|命理|運[勢氣]|[金木水火土]|今年|明年"
-    r"|去年"
+    r"|你們?|命盤|命[裡中的]|是命|八字|五行|流年|大運|命理|運[勢氣]|[金木水火土]|今年"
+    r"|明年|去年|[缺旺弱淺柱]|[子兒]女宮|犯太歲|這?輩子|以後|之後|現在|婚後|剛"
+    r"|[一二兩三四五六七八九十0-9]{1,3}歲|怎麼說|有[說寫]"
     r"|早上|白天|晚上|半夜|時候|時間|[冬夏]天|換季|天氣|季節|飲食|作息|運動|熬夜"
     r"|體[質型重]|公斤"
     r"|壓力|感情|工作|上班|開會|請假|離職|忙|累|年紀|老化|樓梯|洗澡|血壓"
+    r"|起床|精神|難受|緊張|減肥|清楚|力氣?|不[能會]動|[舉歪冷繃停變]|壓迫感?|抓癢"
+    r"|被診斷|生病|看醫生|休息|大便|症|亢進|百|早產|人工|性別|保[得不]住|想(?:生|拚"
+    r"|懷|做試管)|努力|試了"
     r"|[上裡外內下]面|旁邊|[內外]側|[左右]邊?|硬|[顆粒塊團坨]|東西|冒出?|長出?"
     r"|摸[到起]?"
     r"|結婚|單身|緣分?|試管|排卵|驗孕?棒?|剖腹|肚子|消息|動靜|老[二三]|初期|希望|成功"
     r"|機會|健康"
-    r"|平安|順利|危險|辛苦|難產|原因|徵兆|問題|關係?|有關|影響|代表|表示|聽說|診斷出?"
+    r"|平安|順利|危險|辛苦|難產|原因|徵兆|出?問題|有?關係?|影響|代表|表示|聽說|診斷出?"
     r"|檢查出?"
-    r"|是不是|是否|有沒有|會不會|要不要|可不可以|可以|為什麼|什麼|怎麼(?:辦|看|回事"
-    r"|樣)?|看得?出?來?"
+    r"|是不是|是否|有沒有|會不會|要不要|可不可以|可以|為什麼|什麼|怎(?:麼(?:辦|看|回事"
+    r"|樣)?|樣)|看得?出?來?"
     r"|容易|適合|需要?|注意|改善|調[整養]|打算|準備|計畫|選|比較|覺得|感覺|因為|所以"
     r"|如果|還是|只是"
     r"|突然|忽然|開始|嚴重|忘記|剛剛|事情?|發現|發作|結節|條線|留下來?|醫生說|連續"
     r"|特別|陣子|要緊|不退|太歲|睡覺|洗頭|緊繃|整[個天隻]|起[來了]?"
     r"|[吃喝睡站坐跑躺彎補]|走路|[嗎呢吧啊會要不有沒很]"
-    r"|[也都了的得著過在是就還更太多少好幾次該能換再做求等第這那哪與和跟個越常後前來到小大高低]"
-    r"|[快慢直點些樣種份差醒一兩二三四五六七八九十0-9年月天日男女孩生懷孕胎產]"
+    r"|[也都了的得著過在是就還更太多少好幾次該能換再做求等第這那哪與和跟個越常後前來到小大高低出時完子上早順重掉]"
+    r"|[快慢直點些樣種份差醒棒一兩二三四五六七八九十0-9年月天日男女孩生懷孕胎產]"
 )
-#: A few words more tell of nothing: 「驗孕棒兩條線」.
-_MOST_UNKNOWN: Final = 2
+#: Known in these letters too.
+_BABY: Final = "baby"
 
 _SYMPTOM_RULES: Final = tuple(
     re.compile(pattern)
@@ -298,6 +302,8 @@ _KNOWN_WORDS: Final = re.compile(
     )
 )
 _FOREIGN_WORD: Final = re.compile(r"[a-z]+")
+#: 「covid-19」 and other names with a number are no words of a sentence.
+_NAME_WITH_NUMBER: Final = re.compile(r"[a-z]+(?:-[a-z]+)*-[0-9]+")
 _BURDEN_RULE: Final = re.compile(rf"{_BY_BURDEN}$")
 
 
@@ -315,12 +321,11 @@ def find_referral(text: str) -> Referral | None:
 
 
 def _is_plain(text: str) -> bool:
-    """A foreign word counts as much as a Chinese character."""
-    chinese = compact(_FOREIGN_WORD.sub(" ", fold(text)))
-    unknown = len(_KNOWN_WORDS.sub("", chinese)) + len(
-        _FOREIGN_WORD.findall(fold(text))
-    )
-    return unknown <= _MOST_UNKNOWN
+    """Whether the rule knows every word. 「他踢的」 and 「想跳」 are that short."""
+    named = _NAME_WITH_NUMBER.sub(" ", fold(text))
+    if set(_FOREIGN_WORD.findall(named)) - {_BABY}:
+        return False
+    return not _KNOWN_WORDS.sub("", compact(_FOREIGN_WORD.sub(" ", named)))
 
 
 def _asks_for_a_child(text: str) -> bool:

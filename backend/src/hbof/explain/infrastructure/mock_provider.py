@@ -191,9 +191,9 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
         AnswerKind.ANSWER,
     )
     asked = read_question(question)
-    if kind is AnswerKind.ANSWER and asked.is_on_investment:
-        kind = AnswerKind.LIMITED
     topics = _in_order(asked.topics)
+    if kind is AnswerKind.ANSWER and asked.is_on_investment and topics == ["money"]:
+        kind = AnswerKind.LIMITED
     subject = _subject_of(question, topics)
     text, reason = "", None
     if _VIOLATION in question:
@@ -219,6 +219,7 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
     return {
         "kind": kind,
         "topics": topics,
+        "asks_about_investing": asked.is_on_investment,
         "limited_reason": reason,
         "sections": [{"text": text, "key": "body"}] if text else [],
         "next_questions": [other for other in NextQuestion if other is not subject][:3],

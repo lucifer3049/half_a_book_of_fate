@@ -407,6 +407,17 @@ describe('前文（contracts「前文」）', () => {
     expect(history.map((entry) => entry.text)).toEqual(['一', '甲', '四', '乙', '六', '丙']);
   });
 
+  it('投資的提醒沒有 AI 文字時也帶回，後面的追問才看得出在問投資（FR-032）', async () => {
+    const wrapper = await openConversation();
+    const reminder = fixedAnswer('limited', { limited_reason: 'investment' });
+    await askAndGet(wrapper, '哪一年適合買美金？', reminder);
+    const { history } = (await ask(wrapper, '那明年呢？')).body;
+    expect(history).toEqual([
+      { role: 'user', text: '哪一年適合買美金？' },
+      { role: 'assistant', text: '請找合格的專業人員。命盤沒有這方面的資料。' },
+    ]);
+  });
+
   it('最多 6 則，並告知較早的內容不再參考', async () => {
     const wrapper = await openConversation();
     for (const n of ['1', '2', '3']) await askAndGet(wrapper, `問${n}`, textAnswer(`答${n}`));

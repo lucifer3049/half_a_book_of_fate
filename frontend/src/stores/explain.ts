@@ -20,7 +20,7 @@ import {
   type ExplainStatus,
 } from '../api/explain';
 import type { components } from '../api/explain.gen';
-import { isStopKind, type StopKind } from '../labels/explain';
+import { fixedText, isStopKind, type StopKind } from '../labels/explain';
 import { useChartStore } from './chart';
 
 type HistoryEntry = components['schemas']['ExplainTurn'];
@@ -58,6 +58,16 @@ function withPlaceholders(answer: ExplainAnswer): string {
         .join(''),
     )
     .join('\n\n');
+}
+
+/** 這一題的回答在前文中的文字；空字串表示不帶回。 */
+function inHistory(answer: ExplainAnswer): string {
+  const { kind, limited_reason } = answer;
+  if (!KINDS_IN_HISTORY.includes(kind)) return '';
+  const text = withPlaceholders(answer);
+  if (text !== '' || kind !== 'limited' || limited_reason !== 'investment') return text;
+  // 少了這一題，後面的「那明年呢」就看不出在問投資（FR-032）。
+  return fixedText(kind, limited_reason)?.text ?? '';
 }
 
 /** 這次沒有寫成的段落，沿用前一份已經寫好的；基準日期不同時不混用。 */
@@ -112,17 +122,13 @@ export const useExplainStore = defineStore('explain', () => {
   const isAgreed = computed(
     () => agreedTermsId.value !== null && agreedTermsId.value === terms.value?.id,
   );
-  const usableTurns = computed(() =>
-    turns.value.filter(
-      ({ answer }) => KINDS_IN_HISTORY.includes(answer.kind) && withPlaceholders(answer) !== '',
-    ),
-  );
+  const usableTurns = computed(() => turns.value.filter(({ answer }) => inHistory(answer) !== ''));
   const isHistoryCut = computed(() => usableTurns.value.length > HISTORY_TURNS);
 
   function history(): HistoryEntry[] {
     return usableTurns.value.slice(-HISTORY_TURNS).flatMap(({ question, answer }) => [
       { role: 'user' as const, text: question },
-      { role: 'assistant' as const, text: withPlaceholders(answer) },
+      { role: 'assistant' as const, text: inHistory(answer) },
     ]);
   }
 

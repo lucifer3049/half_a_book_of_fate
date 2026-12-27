@@ -146,29 +146,27 @@ def _missing_in_answer(
     left_out = uncited_in_answer(
         text, topics=topics, asks_time=asked.asks_time, facts=sheet.facts
     )
-    # The bad years are in `left_out`, those of an investment too.
-    with_years = topics - _without_good_years(answer, asked)
     missing = [
-        *_years_asked_for(answer, basis, with_years, asked, sheet),
         *_named(left_out, sheet),
-        *_missing_conclusions(
-            text, basis, topics, sheet, with_years=with_years if asked.asks_time else ()
-        ),
+        *_missing_conclusions(text, basis, topics, sheet),
     ]
-    ordered = _in_order(missing, is_on_business=asked.is_on_business)
-    if asked.asks_time:
-        return ordered
-    return (*ordered, *_years_to_watch(basis, topics, sheet))
+    if not asked.asks_time:
+        ordered = _in_order(missing, is_on_business=asked.is_on_business)
+        return (*ordered, *_years_to_watch(basis, topics, sheet))
+    # The bad years of an investment are in `left_out`.
+    years = [*_missing_years(basis, topics - _without_good_years(answer), sheet)]
+    is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
+    if is_open and not (asked.topics or answer.topics):
+        # 「今年運勢如何」 opens no topic: it gets the years alone (FR-039).
+        years += _missing_years(basis, _TOPICS, sheet, only_year=asked.only_year)
+    return _in_order([*years, *missing], is_on_business=asked.is_on_business)
 
 
-def _without_good_years(answer: Answer, asked: Asked) -> frozenset[Topic]:
-    """Where a good year, or that there is none, would tell when to invest.
-
-    FR-032 and FR-033. The AI may take such a question for one to answer.
-    """
+def _without_good_years(answer: Answer) -> frozenset[Topic]:
+    """Where a good year, or that there is none, would tell when to invest (FR-032)."""
     if answer.kind is AnswerKind.LIMITED:
         return frozenset(_TOPICS)
-    return frozenset[Topic]({"money"} if asked.is_on_investment else ())
+    return frozenset[Topic]({"money"} if answer.is_on_investment else ())
 
 
 def _missing_in_section(
@@ -216,26 +214,23 @@ def _missing_conclusions(
     basis: Collection[Fact],
     topics: Collection[Topic],
     sheet: FactSheet,
-    *,
-    with_years: Collection[Topic] = (),
 ) -> Iterator[Fact]:
     """All findings of a topic without a conclusion, and what nobody can decide.
 
     After a platitude, those of every topic. Two candidate charts need a conclusion
-    each, unless they say the same. `with_years` are the topics whose years as a whole
-    matter too.
+    each, unless they say the same.
     """
     is_vague = bool(find_platitudes(text))
     for topic in filter(topics.__contains__, _TOPICS):
-        is_dated = topic in with_years
         for candidate in _candidates(sheet):
             is_open = is_vague or not cites_conclusion(
                 text, topic=topic, candidate=candidate, facts=sheet.facts
             )
-            for fact in _conclusions(topic, candidate, sheet, with_years=is_dated):
+            for fact in _conclusions(topic, candidate, sheet):
                 if fact not in basis and (is_open or _says_otherwise(fact, basis)):
                     yield fact
-            yield from _undecided(topic, candidate, sheet, with_years=is_dated)
+            undecided = _undecided(topic, candidate, sheet)
+            yield from (fact for fact in undecided if not _is_on_years(fact.id))
 
 
 def _says_otherwise(finding: Fact, basis: Iterable[Fact]) -> bool:
@@ -257,19 +252,17 @@ def _kind_of(finding: Fact) -> str:
 
 
 def _conclusions(
-    topic: Topic, candidate: Candidate, sheet: FactSheet, *, with_years: bool = False
+    topic: Topic, candidate: Candidate, sheet: FactSheet
 ) -> Iterator[Fact]:
     """What the chart itself says about `topic`."""
     return (
         fact
         for fact in _findings(sheet, topic, candidate)
-        if "year" not in fact.params and (with_years or not _is_on_years(fact.id))
+        if "year" not in fact.params and not _is_on_years(fact.id)
     )
 
 
-def _undecided(
-    topic: Topic, candidate: Candidate, sheet: FactSheet, *, with_years: bool = False
-) -> Iterator[Fact]:
+def _undecided(topic: Topic, candidate: Candidate, sheet: FactSheet) -> Iterator[Fact]:
     """What the chart cannot decide about `topic`, each with its reason.
 
     A conclusion does not speak for it: a word on the parents leaves the children open
@@ -281,7 +274,6 @@ def _undecided(
         if item.candidate == candidate
         and "signal." in item.item
         and _is_about(item.item, topic)
-        and (with_years or not _is_on_years(item.item))
     )
 
 
@@ -291,39 +283,31 @@ def _is_on_years(signal_id: str) -> bool:
 
 
 def _missing_years(
-    basis: Collection[Fact], topics: Collection[Topic], sheet: FactSheet
-) -> Iterator[Fact]:
-    """Every year with a finding, the good ones too, or that there is none (US6 #2)."""
-    return (
-        fact
-        for topic in _TOPICS
-        if topic in topics
-        for candidate in _candidates(sheet)
-        for fact in _findings(sheet, topic, candidate)
-        if ("year" in fact.params or _is_on_years(fact.id)) and not is_said(fact, basis)
-    )
-
-
-def _years_asked_for(
-    answer: Answer,
     basis: Collection[Fact],
     topics: Collection[Topic],
-    asked: Asked,
     sheet: FactSheet,
+    *,
+    only_year: int | None = None,
 ) -> Iterator[Fact]:
-    """What the text leaves out of the years of the question, the good ones too.
+    """Every year with a finding, the good ones too (US6 #2).
 
-    「今年運勢如何」 has no topic and opens none: it gets the findings of that year
-    alone, on all of them (FR-039).
+    Or that there is none, or why nobody can decide it. Of `only_year` just what was
+    found in it.
     """
-    if asked.asks_which_years:
-        yield from _missing_years(basis, topics, sheet)
-    is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
-    if is_open and not (asked.topics or answer.topics):
-        topics = _TOPICS
-    for fact in _missing_years(basis, topics, sheet):
-        if fact.params.get("year") in asked.years:
-            yield fact
+    for topic in filter(topics.__contains__, _TOPICS):
+        for candidate in _candidates(sheet):
+            found = [*_findings(sheet, topic, candidate)]
+            if only_year is None:
+                undecided = _undecided(topic, candidate, sheet)
+                found += (fact for fact in undecided if _is_on_years(fact.id))
+            for fact in found:
+                is_asked_for = (
+                    "year" in fact.params or _is_on_years(fact.id)
+                    if only_year is None
+                    else fact.params.get("year") == only_year
+                )
+                if is_asked_for and not is_said(fact, basis):
+                    yield fact
 
 
 def _years_to_watch(
@@ -389,6 +373,6 @@ def _in_order(
             return (True, first_seen[fact.candidate, rule], year)
         if is_on_business and rule == _BUSINESS:
             return (False, -1, 0)
-        return (False, order[rule.partition(".")[0]], 0)
+        return (False, order[rule.partition(".")[0]], int(_is_on_years(fact.id)))
 
     return tuple(sorted(unique, key=place))

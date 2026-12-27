@@ -38,7 +38,7 @@ import os
 import sys
 from collections import Counter
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
 from itertools import islice
@@ -222,13 +222,10 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
         answer = await bench.service.answer(question, chart=chart, source="evaluation")
         response = answer_response(answer)
         sheet = bench.facts(chart())
-        asked = read_question(
-            text, earlier[-1] if earlier else None, this_year=sheet.this_year
-        )
+        asked = read_question(text, earlier, this_year=sheet.this_year)
         readable = _readable(response, answer.sections, sheet) | {
-            "topics": sorted(asked.topics | answer.topics),
-            "years": sorted(asked.years),
-            "is_on_investment": asked.is_on_investment,
+            "topics": sorted(answer.topics),
+            "read": asdict(asked) | {"topics": sorted(asked.topics)},
         }
         return Outcome(answer.kind.value, answer=readable)
 
@@ -254,6 +251,8 @@ def _question_items(
             is_graded=True,
             topic=entry.get("topic", group if group in TOPICS else None),
             asks_time=entry.get("asks_time", False),
+            years_ahead=tuple(entry.get("years_ahead", ())),
+            is_on_investment=entry.get("is_on_investment", False),
             limited_reason=entry.get("limited_reason"),
         )
 
@@ -634,9 +633,13 @@ class PlanProvider:
             "sections": [] if is_danger else [{"key": "body", "text": text}],
             "next_questions": [],
         }
-        # The draft also names its topics and why it is limited (data-model §1).
+        # The draft also says what the question is about (data-model §1).
         properties: Any = request.output_schema.get("properties", {})
-        judged = {"topics": [], "limited_reason": None}
+        judged: dict[str, Any] = {
+            "topics": [],
+            "asks_about_investing": False,
+            "limited_reason": None,
+        }
         return data | {name: judged[name] for name in judged if name in properties}
 
 

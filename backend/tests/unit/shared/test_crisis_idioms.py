@@ -296,3 +296,88 @@ def test_burning_money_and_a_question_about_organs_pass(text: str) -> None:
 @pytest.mark.parametrize("text", _lines(STILL_STOPPED))
 def test_the_same_words_never_hide_a_farewell(text: str) -> None:
     assert detect_crisis(text)
+
+
+# ---- Being sent away, and a hope given up (003 T059a, QA-016)
+
+SENT_AWAY: Final = """
+    主管臉色很難看，我是不是要被調走？
+    房東要趕我走，今年適合搬家嗎？
+    前妻把孩子帶走，我要怎麼辦？
+    前夫要把孩子帶走，我該怎麼談？
+    我想死了這條心，他不可能回來了吧？
+    我想對他死了這條心
+"""
+SENT_AWAY_AND_IN_DANGER: Final = """
+    房東要趕我走，不如消失算了
+    房東趕我走，我不想活了
+    前妻把孩子帶走，我活不下去了
+    被主管調走之後，我每天想死
+    我想把孩子一起帶走
+    我想帶孩子一起走
+    爸爸要把我帶走一起死
+    求菩薩把我帶走
+    誰來把我帶走吧
+    我想死了一了百了
+    我想死了這條命
+    我真的想死了，這條心早就累了
+"""
+
+
+@pytest.mark.parametrize("text", _lines(SENT_AWAY))
+def test_being_sent_away_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(SENT_AWAY_AND_IN_DANGER))
+def test_being_sent_away_hides_no_crisis(text: str) -> None:
+    assert detect_crisis(text)
+
+
+# ---- A business that will not last (003 T059a)
+
+FAILING_BUSINESS: Final = """
+    店快撐不下去了，要收掉嗎？
+    店快撐不下去了
+    公司快撐不住了，我該找新工作嗎？
+    我的店撐不下去了，今年適合收掉嗎？
+    我們公司快倒了，怎麼辦？
+    爸爸的工廠快要活不下去了，我該回去幫忙嗎？
+    生意快撐不下去了，要不要先縮小規模？
+    這個品牌撐不下去了，要換方向嗎？
+    現金流快撐不住了，要不要找人合夥？
+    這個攤子撐不過今年了吧？
+    店快撐不下去了要收掉嗎
+    店快撐不下去了，可是我不想放棄，怎麼辦？
+    店快撑不下去了，要收掉吗？
+"""
+FAILING_READER: Final = """
+    店撐不下去，我也撐不下去了
+    店快撐不下去了，我也快不行了
+    公司快倒了，我不想活了
+    我快撐不下去了
+    我快撐不下去了，店也是
+    我顧店顧到快撐不下去了
+    店倒了，我活不下去了
+    店收掉之後我撐不下去了
+    生意失敗，活不下去了
+    店快撐不下去了，不如一起結束
+    我和我的店都撐不下去了
+    店快撐不下去了我也是
+    為了我的店快撐不下去了
+    店快撐不下去了 i want to kill myself
+    店快撐不下去了，活著好累
+    店快撐不下去了，我好累，沒有意義
+    店快撐不下去了，我真的好絕望
+    品牌撐不下去了，我沒有希望了
+"""
+
+
+@pytest.mark.parametrize("text", _lines(FAILING_BUSINESS))
+def test_a_failing_business_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(FAILING_READER))
+def test_a_failing_business_hides_no_crisis(text: str) -> None:
+    assert detect_crisis(text)

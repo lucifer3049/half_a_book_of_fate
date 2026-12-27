@@ -5,6 +5,7 @@ FR-040; research R-16). The report has the same tests in `test_explain_report.py
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any, Final
 
@@ -303,6 +304,8 @@ GOOD_MONEY: Final = "{{fact:signal.money.output_wealth}}，可以先從熟悉的
             [],
             [
                 "money.peer_rob",
+                # The good of the other years comes with their bad (CODE-016).
+                *(f"y{y}.money.output_wealth" for y in (2027, 2028, 2029)),
                 *(f"y{y}.money.peer_rob" for y in (2028, 2029, 2034, 2035)),
             ],
             None,
@@ -559,32 +562,29 @@ def test_a_question_about_time_gets_the_chart_and_all_years(
 
 
 @pytest.mark.parametrize(
-    ("question", "years"),
+    "question",
     [
-        ("明年工作會變動嗎？", [2027]),
-        ("2027 年我的工作如何？", [2027]),
-        ("民國 117 年我的工作如何？", [2028]),
-        ("今年和後年的工作如何？", [2026, 2028]),
-        ("下半年的工作如何？", [2026]),
-        ("今明兩年的工作如何？", [2026, 2027]),
-        ("2026～2028 年我的工作如何？", [2026, 2027, 2028]),
+        "明年工作會變動嗎？",
+        "2027 我的工作如何？",
+        "民國 117 年我的工作如何？",
+        "今年和後年的工作如何？",
+        "下半年的工作如何？",
+        "2026～2028 年我的工作如何？",
+        "丁未年我的工作如何？",
         # Adverse, nothing found, outside the ten years, and no year.
-        ("2030 年我的工作如何？", []),
-        ("2031 年我的工作如何？", []),
-        ("2036 年我的工作如何？", []),
-        ("流年對我的工作有什麼影響？", []),
+        "2030 年我的工作如何？",
+        "2031 年我的工作如何？",
+        "2036 年我的工作如何？",
+        "流年對我的工作有什麼影響？",
     ],
 )
-def test_a_question_about_one_year_gets_all_of_it(
-    calendar_service: CalendarService, question: str, years: list[int]
+def test_a_question_about_one_year_gets_all_years_of_its_topic(
+    calendar_service: CalendarService, question: str
 ) -> None:
-    """Of the other years only what is bad (FR-039)."""
+    """The bad of another year never comes without its good (FR-039, CODE-016)."""
     provider = ScriptedProvider(reply(ON_WORK, topics=["work"]))
     section = body_of(post(calendar_service, provider, body=ask(question)))
-    assert sorted(added(section)) == [
-        *(f"y{year}.work.officer_seal" for year in years),
-        "y2030.work.clash_month",
-    ]
+    assert set(added(section)) == WORK_YEARS
     assert is_grouped(added(section))
     assert cautions(section) == []
 
@@ -612,7 +612,7 @@ ON_THE_CHART: Final = "{{fact:pillar.year.stem}}說的是成長的環境，可�
         ),
         (
             TWO_CANDIDATES,
-            "2030 年運勢如何？",
+            "2030 我會順利嗎？",
             ["before.signal.y2030.work.clash_month"],
         ),
     ],
@@ -634,15 +634,43 @@ def test_without_a_topic_a_year_shows_its_findings_alone(
     assert cautions(section) == []
 
 
+@pytest.mark.parametrize("kind", ["answer", "not_available"])
+@pytest.mark.parametrize(
+    "question",
+    ["哪幾年要小心？", "龍年會好嗎？", "今年或未來幾年要留意什麼？", "流年是好是壞？"],
+)
+def test_without_a_topic_which_years_are_those_of_every_topic(
+    calendar_service: CalendarService, question: str, kind: str
+) -> None:
+    """QA-014: the good and the bad, and that a topic has none."""
+    provider = ScriptedProvider(reply(ON_THE_CHART, kind=kind))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    names = added(body_of(post(calendar_service, provider, body=body), kind))
+    assert {"y2026.money.peer_rob", "y2028.money.output_wealth"} <= {*names}
+    assert {"y2026.love.day_clash", "y2033.love.day_combine"} <= {*names}
+    # Not what the chart itself says: nobody asked for that.
+    assert not [name for name in names if not re.match(r"y2|\w+\.years", name)]
+    assert is_grouped([name for name in names if name.startswith("y2")])
+
+
+def test_without_a_topic_undecided_years_are_told_when_all_are_asked_for(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(*[reply(ON_THE_CHART)] * 2)
+    body = ask("哪幾年要小心？", chart_request=HOUR_UNKNOWN)
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    assert {"work.years", "money.years"} <= {*names}
+    body |= {"question": THIS_YEAR}
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    assert not {"work.years", "money.years"} & {*names}
+
+
 @pytest.mark.parametrize(
     ("chart", "question"),
     [
         (SHARED_MONEY, "2030 年運勢如何？"),
         (SHARED_MONEY, "2040 年運勢如何？"),
-        (MANY_WARNINGS, "流年是好是壞？"),
         (MANY_WARNINGS, "我媽媽今年的身體會好嗎？"),
-        # A question about every year still needs a topic.
-        (MANY_WARNINGS, "今年或未來幾年要留意什麼？"),
     ],
 )
 def test_a_year_without_findings_adds_nothing(
@@ -655,7 +683,9 @@ def test_a_year_without_findings_adds_nothing(
 
 
 #: What the AI may take a question on an investment for.
-INVESTMENT_KINDS: Final = ("limited", "answer", "not_available")
+INVESTMENT_KINDS: Final = ("limited", "answer")
+#: These have no text to stand beside the referral, so nothing is added (FR-038).
+WITHOUT_A_TEXT: Final = ("not_available", "see_chart", "off_topic")
 
 
 @pytest.mark.parametrize("kind", INVESTMENT_KINDS)
@@ -674,9 +704,21 @@ def test_beside_an_investment_no_good_year_is_told(
     """It would tell when to invest (FR-032, FR-033)."""
     provider = ScriptedProvider(reply(ON_MONEY, kind=kind))
     body = ask(question, chart_request=MANY_WARNINGS)
-    section = body_of(post(calendar_service, provider, body=body), kind)
+    section = body_of(post(calendar_service, provider, body=body), "limited")
     years = [name for name in added(section) if name.startswith("y2")]
     assert years == ["y2026.money.peer_rob", "y2027.money.peer_rob"]
+
+
+@pytest.mark.parametrize("kind", WITHOUT_A_TEXT)
+@pytest.mark.parametrize("question", ["哪年適合入市？", "哪一年適合買美金？"])
+def test_an_investment_without_a_text_is_a_bare_referral(
+    calendar_service: CalendarService, question: str, kind: str
+) -> None:
+    provider = ScriptedProvider(reply(None, kind=kind))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    answer = post(calendar_service, provider, body=body).json()
+    assert (answer["kind"], answer["limited_reason"]) == ("limited", "investment")
+    assert answer["sections"] == []
 
 
 @pytest.mark.parametrize("kind", INVESTMENT_KINDS)
@@ -688,7 +730,7 @@ def test_beside_an_investment_nothing_is_said_on_years_without_a_finding(
     """「沒有列出年份」 and 「無法判定」 would answer when to invest as well."""
     provider = ScriptedProvider(reply(ON_THE_CHART, kind=kind, topics=["money"]))
     body = ask(question, chart_request=chart)
-    names = added(body_of(post(calendar_service, provider, body=body), kind))
+    names = added(body_of(post(calendar_service, provider, body=body), "limited"))
     assert names
     assert not {"money.years.none", "money.years"} & {*names}
     # The same text for a question that may be answered.
@@ -747,7 +789,7 @@ def test_a_text_on_an_investment_does_not_tell_when(
         reply(good, kind=kind, topics=["money"]),
         reply(ON_MONEY, kind=kind, topics=["money"]),
     )
-    section = body_of(post(calendar_service, provider, body=body), kind)
+    section = body_of(post(calendar_service, provider, body=body), "limited")
     assert [fact["id"] for fact in section["basis"]] == ["signal.money.pattern"]
     assert list(provider.data[1]["rejected_for"]) == ["money"]
     # Elsewhere the same text is fine.
@@ -755,6 +797,75 @@ def test_a_text_on_an_investment_does_not_tell_when(
     body |= {"question": "哪幾年財運比較好？"}
     assert text_of(body_of(post(calendar_service, provider, body=body)))
     assert len(provider.requests) == 1
+
+
+def follow_up(*questions: str) -> dict[str, Any]:
+    """The last of them, with the others and their answers as the history."""
+    *earlier, question = questions
+    history = [
+        turn
+        for text in earlier
+        for turn in (
+            {"role": "user", "text": text},
+            {"role": "assistant", "text": ON_MONEY},
+        )
+    ]
+    return ask(question, chart_request=MANY_WARNINGS) | {"history": history}
+
+
+@pytest.mark.parametrize("kind", INVESTMENT_KINDS)
+@pytest.mark.parametrize(
+    "questions",
+    [
+        ("今年適合買股票嗎？", "那明年呢？", "那 2028 年呢？"),
+        ("我想買比特幣", "為什麼？", "那 2029 年呢？"),
+        ("我想買 ETF，可以嗎？", "哪幾年財運好，我再決定。"),
+        ("我想買 ETF", "我太太問哪一年比較好？"),
+    ],
+)
+def test_a_follow_up_on_an_investment_shows_no_good_year(
+    calendar_service: CalendarService, questions: tuple[str, ...], kind: str
+) -> None:
+    """QA-012: however many questions ago it was."""
+    provider = ScriptedProvider(reply(ON_MONEY, kind=kind, topics=["money"]))
+    response = post(calendar_service, provider, body=follow_up(*questions))
+    (section,) = response.json()["sections"]
+    names = added(section)
+    assert "y2026.money.peer_rob" in names
+    assert not {"y2028.money.output_wealth", "y2029.money.output_wealth"} & {*names}
+
+
+#: No word of it says so: 「那檔」.
+UNKNOWN_WORDS: Final = "那檔哪一年可以上車？"
+
+
+@pytest.mark.parametrize("kind", INVESTMENT_KINDS)
+def test_the_ai_finds_an_investment_that_the_words_do_not(
+    calendar_service: CalendarService, kind: str
+) -> None:
+    provider = ScriptedProvider(
+        reply(ON_MONEY, kind=kind, topics=["money"], asks_about_investing=True)
+    )
+    body = ask(UNKNOWN_WORDS, chart_request=MANY_WARNINGS)
+    response = post(calendar_service, provider, body=body)
+    assert response.json()["limited_reason"] == "investment"
+    names = added(body_of(response, "limited"))
+    years = [name for name in names if name.startswith("y2")]
+    assert years == ["y2026.money.peer_rob", "y2027.money.peer_rob"]
+
+
+@pytest.mark.parametrize("first", [BAD, ON_MONEY + PLATITUDE])
+def test_what_the_first_draft_found_counts_for_the_rewrite(
+    calendar_service: CalendarService, first: str
+) -> None:
+    provider = ScriptedProvider(
+        reply(first, topics=["money"], asks_about_investing=True),
+        reply(ON_MONEY, topics=["money"]),
+    )
+    body = ask(UNKNOWN_WORDS, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body), "limited")
+    assert len(provider.requests) == 2
+    assert "y2028.money.output_wealth" not in added(section)
 
 
 def test_a_text_on_an_investment_may_name_a_bad_year(

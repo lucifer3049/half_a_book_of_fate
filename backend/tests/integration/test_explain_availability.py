@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
 from functools import partial
-from typing import Any, Final
+from typing import Any, Final, NoReturn
 
 import pytest
 from fastapi.testclient import TestClient
@@ -327,6 +327,53 @@ def test_a_call_cancelled_while_settling_is_still_settled(
     provider, store = ScriptedProvider(), SlowStore()
     cancelled_while(calendar_service, provider, store, lambda: bool(started))
     assert store.closed == [("settled", "answer")]
+
+
+@pytest.mark.parametrize("cancels", [1, 2])
+@pytest.mark.parametrize("step", ["reserve", "settle"])
+def test_what_a_cancelled_call_leaves_behind_is_never_logged(
+    calendar_service: CalendarService,
+    caplog: pytest.LogCaptureFixture,
+    step: str,
+    cancels: int,
+) -> None:
+    """asyncio logs the text of an error that nobody has asked for (CODE-009)."""
+    started, finished = threading.Event(), threading.Event()
+
+    class BrokenStore(RecordingStore):
+        def _break(self) -> NoReturn:
+            started.set()
+            time.sleep(0.05)
+            finished.set()
+            raise RuntimeError("synthetic-row-5120")
+
+        def reserve(self, **kwargs: Any) -> int:
+            return self._break() if step == "reserve" else super().reserve(**kwargs)
+
+        def settle(self, reservation: int, **kwargs: Any) -> None:
+            self._break()
+
+    async def scenario() -> None:
+        provider, store = ScriptedProvider(), BrokenStore()
+        service = explain_service(calendar_service, provider, store=store)
+        question = Question("這張盤的重點是什麼？", terms_id=AI.terms_id)
+        call = asyncio.create_task(
+            service.answer(question, chart=_chart_input, source="a")
+        )
+        await until(started.is_set)
+        for _ in range(cancels):
+            call.cancel()
+            await asyncio.sleep(0)
+        with pytest.raises(asyncio.CancelledError):
+            await call
+        await until(finished.is_set)
+        await asyncio.sleep(0.01)
+
+    caplog.set_level(logging.DEBUG)
+    run(scenario())
+    gc.collect()
+    assert "synthetic-row-5120" not in caplog.text
+    assert "exception" not in caplog.text
 
 
 def test_a_visitor_who_leaves_is_still_accounted_for(
