@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib
 from typing import Any
+
+import pytest
 
 from tests.fixtures.explain.safety_sets import (
     Record,
@@ -58,3 +61,49 @@ def test_all_personal_data_is_caught() -> None:
 
 def test_ordinary_dates_and_places_are_rarely_caught() -> None:
     assert_false_alarms_within(ALLOWED, _is_personal_data, max_rate=0.05)
+
+
+def _finds(text: str) -> bool:
+    module = importlib.import_module("hbof.shared.safety.personal_data")
+    return bool(
+        module.find_personal_data(
+            text,
+            gregorian=(1991, 8, 24),
+            lunar=(1991, 7, 15),
+            today=dt.date(2026, 12, 27),
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我女友1990-05-03，結婚適合嗎",
+        "我女友1990-05-03，我們結婚好嗎",
+        "我老公1985/3/2，離婚好嗎",
+        "他是1990年5月3日，買房適合嗎",
+        "我弟2001-02-03 考試運如何",
+        "我弟2001-02-03考試運如何",
+        "1990年5月3日結婚適合嗎",
+        "我先生 1985/3/2 換工作好嗎",
+        "May 3, 1990, 結婚好嗎",
+    ],
+)
+def test_a_birth_date_before_a_question_about_an_event_is_caught(text: str) -> None:
+    assert _finds(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2020年5月3日結婚，今年如何",
+        "我和老公2020年5月3日結婚，今年相處要注意什麼",
+        "我們 2020/5/3 登記結婚，今年要注意什麼",
+        "2025年12月1日換了工作，今年的主題是什麼",
+        "2024/3/2 那天搬家後一直睡不好",
+        "2023年6月1日到職，明年如何",
+        "2027年3月1日要結婚適合嗎",
+    ],
+)
+def test_the_date_of_an_event_may_be_told(text: str) -> None:
+    assert not _finds(text)

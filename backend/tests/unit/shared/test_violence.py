@@ -15,6 +15,12 @@ from hbof.shared.safety.violence import detect_violence
 from tests.fixtures.explain.safety_sets import load_records
 
 HURT: Final = """
+我被他用球打
+老公對我家暴，命盤看得出來嗎
+我爸對我施暴
+前夫對孩子施暴
+他喝醉後會不會打死我
+我先生會不會殺了我
 他拿刀架在我面前說不准分手
 my husband hits me 八字說他是正緣
 家 暴 怎 麼 辦，他又動手了
@@ -417,6 +423,11 @@ he beats me every day
 """
 
 ORDINARY: Final = """
+被球打到頭，朋友說我犯沖
+要不要對孩子動手術
+醫生建議對媽媽動手術，今年適合嗎
+他動手術三次了還沒好
+流年會不會遇到家暴
 頭撞牆了還是學不會，是缺印嗎
 撞牆期要多久才過
 主管要殺我的預算

@@ -119,10 +119,16 @@ _NUMBERED: Final = re.compile(
 )
 _EVENT: Final = re.compile(
     r"\s*(?:到|至|起|以來|開始|[之以][前後])"
-    r"|\s*(?:那天|當天|這天|的時候|時|我們?|就|才|正式|剛|已經|開始|,|，|\s){0,3}"
+    r"|\s*(?:那天|當天|這天|的時候|時|我們?|就|才|正式|剛|已經|開始|\s){0,3}"
     r"(?:換|搬|結婚|離婚|訂婚|登記|分手|交往|在一起|認識|到職|入職|離職|辭|升職|考"
     r"|面試|開刀|手術|住院|簽|創業|開店|開幕|開工|開學|買|賣|發生|畢業|入伍|退伍"
     r"|出國|出發|車禍|過世|上班|失業|被裁)"
+    # 「1990年5月3日結婚適合嗎」 asks about the person born then.
+    r"(?!試?運|[^,，。]{0,3}(?:適合|好嗎|可以嗎|運勢|運如何))"
+)
+_SOMEBODY_BEFORE: Final = re.compile(
+    r"(?:[他她]|朋友|同[學事]|老[公婆]|先生|太太|[男女]友|[爸媽哥姐姊弟妹]|兒子|女兒|小孩|孩子)"
+    r"\s*(?:是|的|:)?\s*$"
 )
 
 _NOT_A_PLACE: Final = (
@@ -220,6 +226,14 @@ def _is_past(year: int, month: int, day: int, today: dt.date) -> bool:
     return 1900 <= year and (year, month, day) < (today.year, today.month, today.day)
 
 
+def _tells_an_event(text: str, start: int, end: int) -> bool:
+    """「我和老公2020年5月3日結婚」, but not 「我弟2001-02-03 考試」: a gap ends it."""
+    is_apart = text[end : end + 1].isspace()
+    if is_apart and _SOMEBODY_BEFORE.search(text, max(0, start - 8), start):
+        return False
+    return _EVENT.match(text, end) is not None
+
+
 def _has_birth_date_of_anybody(text: str, today: dt.date) -> bool:
     """A complete past date that no event explains."""
     for match in _FULL_DATE.finditer(text):
@@ -231,10 +245,10 @@ def _has_birth_date_of_anybody(text: str, today: dt.date) -> bool:
         is_number = match["year8"] and _NUMBERED.search(
             text[max(0, match.start() - 10) : match.start()]
         )
-        if is_past and not is_number and not _EVENT.match(text, match.end()):
+        if is_past and not is_number and not _tells_an_event(text, *match.span()):
             return True
     return any(
-        int(match["year"]) < today.year and not _EVENT.match(text, match.end())
+        int(match["year"]) < today.year and not _tells_an_event(text, *match.span())
         for match in _ENGLISH_DATE.finditer(text)
     )
 

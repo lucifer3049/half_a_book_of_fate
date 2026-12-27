@@ -133,6 +133,8 @@ describe('同意（FR-006、FR-007；US1 #1）', () => {
     await first.fail('EXPLAIN_CONSENT_REQUIRED', 409);
     const consent = must(wrapper, '[data-testid="consent"]');
     expect(consent.text()).toContain('條款更新了');
+    expect(consent.text()).toContain('1925');
+    expect(consent.text()).toContain('113');
     expect(consent.text()).toContain('乙公司');
     expect(document.activeElement?.textContent).toContain('條款更新了');
     await clickButton(wrapper, '同意並開始');

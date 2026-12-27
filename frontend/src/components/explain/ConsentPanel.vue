@@ -5,7 +5,7 @@
  */
 import { computed, onMounted, useTemplateRef } from 'vue';
 import type { ExplainTerms } from '../../api/explain';
-import { dataUseText } from '../../labels/explain';
+import { dataUseText, HELP_LINES } from '../../labels/explain';
 
 const props = defineProps<{ terms: ExplainTerms; changed: boolean }>();
 defineEmits<{ agree: [] }>();
@@ -24,6 +24,8 @@ onMounted(() => {
     <h3 ref="heading" tabindex="-1">
       {{ changed ? '條款更新了，請再看一次' : '看不懂的地方，直接問' }}
     </h3>
+    <!-- 問題被退回，沒有得到 AI 的回答（FR-012b）。 -->
+    <p v-if="changed">{{ HELP_LINES }}</p>
     <p>AI 會看著這張命盤，用白話回答你。先看一下會送出什麼：</p>
     <div class="consent__data">
       <section aria-labelledby="consent-sent">

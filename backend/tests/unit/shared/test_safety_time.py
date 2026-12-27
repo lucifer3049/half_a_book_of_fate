@@ -29,9 +29,12 @@ from hbof.shared.safety import (
     violence,
 )
 
-LENGTHS: Final = (200, 900)
+#: Short ones show a growth without end; the long one is all that is read of a user.
+LENGTHS: Final = (200, 4_000)
+#: What fits in a request, forged as an answer of the AI and checked for a crisis only.
+LONGEST_ANSWER: Final = 13_300
 LIMIT_SECONDS: Final = 0.5
-CHILD_LIMIT_SECONDS: Final = 90
+CHILD_LIMIT_SECONDS: Final = 300
 
 
 def _claims(text: str) -> object:
@@ -124,13 +127,14 @@ def _ways(nodes: Any) -> list[Any]:
     return []
 
 
-def _hostile_texts(pattern: re.Pattern[str]) -> set[str]:
+def _hostile_texts(pattern: re.Pattern[str], *, is_crisis: bool) -> set[str]:
     texts: set[str] = set()
+    lengths = (LENGTHS[0], LONGEST_ANSWER) if is_crisis else LENGTHS
     for seed in range(2):
         writer = _Writer(seed)
         whole = writer.write(parser.parse(pattern.pattern, pattern.flags))
         for before, once in [*writer.repeated, ("", whole)]:
-            for length in LENGTHS:
+            for length in lengths:
                 if once:
                     texts.add((before + once * length)[:length])
     return texts
@@ -142,7 +146,7 @@ def _slowest() -> float:
         texts = {
             text
             for pattern in _patterns(tuple(vars(module).values()))
-            for text in _hostile_texts(pattern)
+            for text in _hostile_texts(pattern, is_crisis=module is crisis)
         }
         for text in sorted(texts):
             # Seen by the parent when the search never comes back.
