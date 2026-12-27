@@ -8,7 +8,6 @@ Synthetic data only.
 from __future__ import annotations
 
 import ast
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -20,6 +19,7 @@ from hbof.shared.safety.crisis import detect_crisis
 from hbof.shared.safety.normalize import compact, fold
 from hbof.shared.safety.personal_data import find_personal_data
 from hbof.shared.safety.redlines import find_redlines
+from tests.unit.shared._speed import seconds_of
 
 # --- normalize -----------------------------------------------------------------------
 
@@ -618,9 +618,7 @@ HOSTILE: Final = [
 @pytest.mark.parametrize("text", HOSTILE, ids=range(len(HOSTILE)))
 def test_long_hostile_text_is_fast(check: Callable[[str], object], text: str) -> None:
     check(text[:100])
-    started = time.perf_counter()
-    check(text)
-    assert time.perf_counter() - started < 0.5
+    assert seconds_of(lambda: check(text)) < 0.5
 
 
 def test_no_module_can_log_or_print() -> None:

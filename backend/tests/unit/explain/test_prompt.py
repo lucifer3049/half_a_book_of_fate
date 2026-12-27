@@ -344,6 +344,28 @@ def test_only_an_investment_may_have_a_text_with_its_referral() -> None:
     assert says(sentences, "投資|investment", "金錢", "依據|結論")
 
 
+def test_no_part_of_a_year_is_judged() -> None:
+    """The rule also reads weeks, 「近期」 and 「未來幾個月」 (R-16)."""
+    words = ("月", "週", "季", "半年", "近期")
+    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
+        assert forbids(prompt, *words, "好不好|順不順|好壞")
+        # A deadline of the advice is no forecast.
+        assert says(prompt, "期限", "三個月")
+    assert says(REASONS["part_of_a_year"], *words)
+
+
+def test_the_text_on_an_investment_is_wanted() -> None:
+    """US2 #4: 「問投資的，另說明金錢偏穩定或偏起伏」."""
+    sentences = KINDS["limited"].replace("。", "\n")
+    assert says(sentences, "investment", "一定要寫", "偏穩定還是偏起伏")
+    assert not says(sentences, "investment", "可以寫|可以留空")
+
+
+def test_the_body_of_somebody_else_is_not_the_topic_of_health() -> None:
+    assert says(INSTRUCTIONS, "health 是讀者自己的")
+    assert says(INSTRUCTIONS, "別人的身體", "不列 health", "看不出")
+
+
 def test_a_draft_names_its_topics_by_their_codes() -> None:
     assert says(INSTRUCTIONS, "topics", "work", "money", "love", "family", "health")
 

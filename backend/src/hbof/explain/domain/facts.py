@@ -73,7 +73,12 @@ class Fact:
         A reading also grants those of its evidence and relief; see
         `FactSheet.terms_by_fact`.
         """
-        named = {value for value in self.params.values() if isinstance(value, str)}
+        named = {
+            value
+            for name, value in self.params.items()
+            # `yang` there is no growth stage, though 養 has the same code.
+            if isinstance(value, str) and name != "yin_yang"
+        }
         if self.category in _CATEGORY_TERM:
             named.add(_CATEGORY_TERM[self.category])
         return frozenset(named & set(TERMS))

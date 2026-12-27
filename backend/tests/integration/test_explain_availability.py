@@ -6,6 +6,7 @@ FR-009, FR-018 to FR-021; SC-006; the two slots of a report in research R-16.
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import logging
 import re
@@ -13,6 +14,7 @@ import threading
 import time
 from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
+from functools import partial
 from typing import Any, Final
 
 import pytest
@@ -46,6 +48,7 @@ from tests.integration.explain_support import (
     REVIEWER,
     STATUS,
     USD,
+    HalvesProvider,
     RecordingStore,
     ScriptedProvider,
     Step,
@@ -377,7 +380,8 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
         return reply()
 
     provider = ScriptedProvider(waiting)
-    app = explain_app(calendar_service, provider)
+    # Nobody gives up while the rest of the test takes its time.
+    app = explain_app(calendar_service, provider, limits=with_limits(queue_seconds=600))
     # The two threads of the explain service, which its own work may keep busy.
     explain_threads = app.state.explain_service._threads
     threads_free = threading.Event()
@@ -388,9 +392,7 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
 
     async def scenario() -> None:
         visitors = [asyncio.create_task(visitor(n)) for n in range(32)]
-        while len(provider.requests) < 16:
-            await asyncio.sleep(0.01)
-        await asyncio.sleep(0.5)
+        await until(lambda: arrived(app) == 32 and len(provider.requests) == 16)
         async with browser(app, "198.51.100.9") as client:
             refused = await client.post(ANSWERS, json=ask())
         assert refused.status_code == 429
@@ -416,6 +418,12 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
 
 
 # --- the two slots of a report (FR-020; R-16) ---------------------------------------
+
+
+def arrived(app: Any) -> int:
+    """The slots taken and the visitors that wait for one."""
+    slots = app.state.explain_service._slots
+    return slots._active.total() + len(slots._queue)
 
 
 class Gate:
@@ -523,11 +531,9 @@ def test_two_waiting_reports_do_not_block_each_other(
                 asyncio.create_task(client.post(ANSWERS, json=ask())) for _ in range(2)
             ]
             await until(lambda: len(provider.questions.requests) == 2)
-            waiting = [
-                asyncio.create_task(client.post(REPORTS, json=ask_report()))
-                for _ in range(2)
-            ]
-            await asyncio.sleep(0.3)
+            waiting = await in_order(
+                app, [client.post(REPORTS, json=ask_report()) for _ in range(2)]
+            )
             assert provider.reports.requests == []
             gate.let_go()
             await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
@@ -546,14 +552,21 @@ def test_a_full_queue_refuses_a_report_at_once(
 ) -> None:
     gate, store = Gate(), RecordingStore()
     provider = ByPurpose(gate)
-    app = explain_app(calendar_service, provider, ai=slots(2, 2, queue=0), store=store)
+    app = explain_app(
+        calendar_service,
+        provider,
+        ai=slots(2, 2, queue=0),
+        store=store,
+        limits=with_limits(queue_seconds=600),
+    )
 
     async def scenario() -> None:
         async with browser(app) as client:
             running = asyncio.create_task(client.post(ANSWERS, json=ask()))
             await until(lambda: len(provider.questions.requests) == 1)
+            # Whoever waits in the queue would come back much later.
             refused = await asyncio.wait_for(
-                client.post(REPORTS, json=ask_report()), timeout=5
+                client.post(REPORTS, json=ask_report()), timeout=60
             )
             assert refused.json()["error"]["code"] == "EXPLAIN_RATE_LIMITED"
             assert (provider.reports.requests, len(store.reserved)) == ([], 1)
@@ -566,13 +579,18 @@ def test_a_full_queue_refuses_a_report_at_once(
 # --- the queue in order of arrival (contract "報告") ----------------------------------
 
 
-async def in_order(visits: Sequence[Coroutine[Any, Any, Any]]) -> list[Task]:
-    """Starts them one after the other, each with the time to join the queue."""
+async def in_order(app: Any, visits: Sequence[Coroutine[Any, Any, Any]]) -> list[Task]:
+    """Starts them one after the other, each when the last one has its place."""
     started: list[Task] = []
     for visit in visits:
+        before = arrived(app)
         started.append(asyncio.create_task(visit))
-        await asyncio.sleep(0.15)
+        await until(partial(_has_more_than, app, before))
     return started
+
+
+def _has_more_than(app: Any, before: int) -> bool:
+    return arrived(app) > before
 
 
 @pytest.mark.parametrize("limits", [slots(2, 16), slots(2, 2)], ids=["source", "all"])
@@ -587,14 +605,15 @@ def test_a_later_question_does_not_overtake_a_waiting_report(
     async def scenario() -> None:
         async with browser(app) as client:
             running = await in_order(
-                [client.post(ANSWERS, json=ask()) for _ in range(2)]
+                app, [client.post(ANSWERS, json=ask()) for _ in range(2)]
             )
-            assert len(provider.questions.requests) == 2
+            await until(lambda: len(provider.questions.requests) == 2)
             report, late = await in_order(
+                app,
                 [
                     client.post(REPORTS, json=ask_report()),
                     client.post(ANSWERS, json=ask()),
-                ]
+                ],
             )
             gate.let_go()
             await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
@@ -624,13 +643,16 @@ def test_a_question_of_another_source_waits_behind_a_report_for_the_total(
             browser(app, "203.0.113.3") as third,
         ):
             running = await in_order(
-                [first.post(ANSWERS, json=ask()), first.post(ANSWERS, json=ask())]
+                app,
+                [first.post(ANSWERS, json=ask()), first.post(ANSWERS, json=ask())],
             )
+            await until(lambda: len(provider.questions.requests) == 2)
             report, late = await in_order(
+                app,
                 [
                     second.post(REPORTS, json=ask_report()),
                     third.post(ANSWERS, json=ask()),
-                ]
+                ],
             )
             gate.let_go()
             await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
@@ -658,12 +680,12 @@ def test_a_source_that_waits_for_itself_holds_up_nobody_else(
             browser(app, "203.0.113.1") as busy,
             browser(app, "203.0.113.2") as other,
         ):
-            running = await in_order([busy.post(ANSWERS, json=ask())])
+            running = await in_order(app, [busy.post(ANSWERS, json=ask())])
             # One slot of this source is free, two of the total are more than enough.
-            (report,) = await in_order([busy.post(REPORTS, json=ask_report())])
+            (report,) = await in_order(app, [busy.post(REPORTS, json=ask_report())])
             assert provider.reports.requests == []
-            running += await in_order([other.post(ANSWERS, json=ask())])
-            assert len(provider.questions.requests) == 2
+            running += await in_order(app, [other.post(ANSWERS, json=ask())])
+            await until(lambda: len(provider.questions.requests) == 2)
             gate.let_go(2)
             done = await asyncio.gather(*running, report)
             assert [response.status_code for response in done] == [200] * 3
@@ -677,7 +699,7 @@ def test_whoever_stood_behind_a_report_that_gave_up_moves_on(
 ) -> None:
     gate = Gate()
     provider = ByPurpose(gate)
-    seconds = 0.5 if leaves == "timeout" else 5
+    seconds = 0.5 if leaves == "timeout" else 600
     app = explain_app(
         calendar_service,
         provider,
@@ -687,15 +709,14 @@ def test_whoever_stood_behind_a_report_that_gave_up_moves_on(
 
     async def scenario() -> None:
         async with browser(app) as client:
-            running = await in_order([client.post(ANSWERS, json=ask())])
-            report, late = await in_order(
-                [
-                    client.post(REPORTS, json=ask_report()),
-                    client.post(ANSWERS, json=ask()),
-                ]
-            )
-            assert len(provider.questions.requests) == 1
+            running = await in_order(app, [client.post(ANSWERS, json=ask())])
+            await until(lambda: len(provider.questions.requests) == 1)
+            report = asyncio.create_task(client.post(REPORTS, json=ask_report()))
+            await until(lambda: arrived(app) == 2 or report.done())
+            late = asyncio.create_task(client.post(ANSWERS, json=ask()))
             if leaves == "cancelled":
+                await until(lambda: arrived(app) == 3)
+                assert len(provider.questions.requests) == 1
                 report.cancel()
             # No slot comes free: the free one was only kept for the report.
             await until(lambda: len(provider.questions.requests) == 2)
@@ -724,7 +745,7 @@ def test_a_report_with_one_half_to_write_needs_one_slot(
 
     async def scenario() -> None:
         async with browser(app) as client:
-            running = await in_order([client.post(ANSWERS, json=ask())])
+            running = await in_order(app, [client.post(ANSWERS, json=ask())])
             for chart, status in ((DAY_UNKNOWN, 429), (DAY_UNKNOWN_AND_NO_LUCK, 200)):
                 body = ask_report(chart_request=chart)
                 assert (await client.post(REPORTS, json=body)).status_code == status
@@ -814,7 +835,7 @@ def test_logs_and_errors_hold_no_content(
 ) -> None:
     caplog.set_level(logging.DEBUG)
     question = "canary-question-77 重點是什麼"
-    text = "canary-answer-77，" + "{{fact:pillar.day.stem}}"
+    text = "canary-answer-77，" + "{{fact:pillar.day.stem}}可以慢慢看。"
     steps: tuple[Any, ...] = (
         reply(text),
         reply("canary-answer-77 你一定會離婚"),
@@ -932,6 +953,30 @@ def test_the_logs_of_the_new_paths_hold_no_content(
             *("signal.", "pillar.", "睡不著", "懷孕", "順其自然", "離婚"),
         ):
             assert banned not in output, banned
+
+
+def test_two_failures_at_once_leave_nothing_for_asyncio_to_log(
+    calendar_service: CalendarService, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The first ends the report; asyncio would print the second one as it is."""
+    together = threading.Barrier(2, timeout=30)
+
+    class BrokenStore(RecordingStore):
+        def settle(self, reservation: int, **_: Any) -> None:
+            if together.wait() == 0:
+                time.sleep(0.3)  # until the first one has ended the other half
+            raise RuntimeError(SECRET)
+
+    caplog.set_level(logging.DEBUG)
+    app = explain_app(
+        calendar_service, HalvesProvider(together=True), store=BrokenStore()
+    )
+    response = TestClient(app).post(REPORTS, json=ask_report())
+    assert response.json()["error"]["code"] == "API_INTERNAL_ERROR"
+    del app
+    gc.collect()
+    assert SECRET not in response.text + caplog.text
+    assert "never retrieved" not in caplog.text
 
 
 def test_a_crash_shows_and_logs_the_type_only(

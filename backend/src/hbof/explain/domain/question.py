@@ -17,6 +17,7 @@ from typing import Final
 
 from hbof.explain.domain.reading import Topic
 from hbof.shared.safety.normalize import compact
+from hbof.shared.safety.redline_words import PERSON
 
 _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
     "work": re.compile(
@@ -47,17 +48,34 @@ _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
 _FAINT: Final[Mapping[Topic, re.Pattern[str]]] = {
     "family": re.compile(
         r"[爸媽爹娘]|父親|母親|兒子|女兒|小孩|孩子|晚輩|長輩|婆婆|公公|岳[父母]|[哥弟姊姐妹]"
-        r"|親戚|家裡"
+        r"|親戚|家裡|照顧(?!好?自己|身體)"
     ),
     "love": re.compile(
         r"先生(?!說)|太太|老公|老婆|[男女](?:朋)?友|喜歡我|愛我|合不合|親近的關係|在一起|這段關係"
     ),
 }
-_TIME: Final = re.compile(
-    r"哪[一幾]?年|什麼時候|甚麼時候|何時|啥時|幾歲|(?:今|本)年(?!.{0,3}歲)|明年|後年|來年"
-    r"|[上下]半年|[這下]個月|年底|幾月|月份|時機|流年|大運|[這下](?:一)?(?:個)?十年"
-    r"|(?:未來|接下來|往後|今後|這|再等?|等)[一二兩三四五六七八九十幾0-9]{1,2}年"
-    r"|[一二兩三四五六七八九十幾0-9]{1,2}年[後內]"
+#: Whose body it is: 「我媽媽」 and 「他」, or the reader, alone or with others.
+_SOMEBODY: Final = rf"(?:我們?的?)?(?:{PERSON}|她們?|公婆|[爸媽爹娘])+"
+_BODY: Final = re.compile(
+    rf"(?P<reader>我們?[和跟與]{_SOMEBODY})|(?P<somebody>{_SOMEBODY})|(?P<me>我|自己|本人)"
+    rf"|(?P<body>{_CLEAR['health'].pattern})(?P<behind>的{_SOMEBODY})?"
+)
+_COUNT: Final = r"[一二兩三四五六七八九十幾0-9]{1,3}"
+_AHEAD: Final = r"(?:未來|接下來|往後|今後|日後|將來)"
+#: When, or which of the years: every year with a finding is an answer (US6 #2).
+_WHICH_YEARS: Final = re.compile(
+    r"哪(?:[一幾些]|幾個|個)?年|什麼時候|甚麼時候|何時|啥時|幾歲|年份|時機|大運"
+    # 「我們在一起七年了」 and 「這幾年來」 look back.
+    r"|[這下]一?個?十年(?![了來])"
+    rf"|(?:{_AHEAD}|最近|近|這|過|等)的?{_COUNT}年(?![了來])|{_COUNT}年[後內]"
+    rf"|{_COUNT}歲(?:以?[前後]|之[前後]|起|開始)"
+    rf"|{_AHEAD}.{{0,5}}(?:運(?!動)|走勢|變化)"
+)
+#: One year or a part of it. The birth is no question: 「我 2001 年生」.
+_ONE_YEAR: Final = re.compile(
+    r"(?:今|本)年(?!.{0,3}歲)|明年|後年|來年|[上下]半年|[這下]個月|年底|幾月|月份|流年"
+    r"|(?:20[2-9][0-9]|二[〇零][二三四五六七八九][〇零一二三四五六七八九]"
+    r"|(?:民國|(?<![0-9]))1[1-9][0-9]|民國一百?[一二三四五六七八九十]{1,3})年(?!次|.{0,4}生)"
 )
 _BUSINESS: Final = re.compile(
     r"創業|開店|開公司|當老闆|自己(?:出來)?做(?!決定|主|的)|頂.{0,4}店|自立門戶|接案|合夥"
@@ -69,6 +87,8 @@ class Asked:
     topics: frozenset[Topic]
     #: Whether the question is about when.
     asks_time: bool
+    #: Whether every year matters, not only this one, the next or one that it names.
+    asks_which_years: bool
     #: Its answer starts with the finding on starting a business.
     is_on_business: bool
 
@@ -77,15 +97,37 @@ def read_question(text: str, earlier: str | None = None) -> Asked:
     """`earlier` is the last question before; it counts when `text` names no topic."""
     plain = compact(text)
     source = plain
-    topics = _topics_in(plain)
-    if not topics and earlier is not None:
+    mine = _without_the_body_of_others(plain)
+    topics = _topics_in(mine)
+    if not topics and earlier is not None and mine == plain:
         source = compact(earlier)
-        topics = _topics_in(source)
+        topics = _topics_in(_without_the_body_of_others(source))
+    asks_which_years = bool(_WHICH_YEARS.search(plain))
     return Asked(
         topics=topics,
-        asks_time=bool(_TIME.search(plain)),
+        asks_time=asks_which_years or bool(_ONE_YEAR.search(plain)),
+        asks_which_years=asks_which_years,
         is_on_business=bool(_BUSINESS.search(source)),
     )
+
+
+def _without_the_body_of_others(text: str) -> str:
+    """The chart has nothing on it, and would show what it says about the reader.
+
+    「我媽媽的身體」 names no topic, and 「照顧生病的媽媽」 leaves the family.
+    """
+    cuts: list[tuple[int, int]] = []
+    owner: re.Match[str] | None = None
+    for match in _BODY.finditer(text):
+        if match["body"] is None:
+            owner = match if match["somebody"] else None
+        elif match["behind"]:
+            cuts.append(match.span())
+        elif owner is not None:
+            cuts += [owner.span(), match.span()]
+    for start, end in sorted(set(cuts), reverse=True):
+        text = f"{text[:start]} {text[end:]}"
+    return text
 
 
 def _topics_in(text: str) -> frozenset[Topic]:

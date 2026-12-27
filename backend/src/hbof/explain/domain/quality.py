@@ -10,7 +10,7 @@ import re
 from collections.abc import Collection, Iterable, Mapping
 from typing import Final
 
-from hbof.explain.domain.facts import Fact
+from hbof.explain.domain.facts import Candidate, Fact
 from hbof.shared.safety.normalize import fold
 
 _CITED: Final = re.compile(r"\{\{fact:([A-Za-z0-9_.]{1,80})\}\}")
@@ -46,7 +46,10 @@ _FOUND_WANTING: Final = re.compile(
     r"(?:不夠|不是(?:辦法|答案|重點)|不會|幫不|解決不|沒有?(?:用|幫助))"
 )
 #: 「有好有壞：好的是…」 goes on to say what is good and what is bad.
-_SPELLED_OUT: Final = re.compile(r"^[,:;。]?(?:有利|好|順)的(?:是|部分|一?[面半]|地方)")
+_SPELLED_OUT: Final = re.compile(
+    r"^(?:的?[兩這]?個?(?:一?面向?|方面|部分|地方))?[,:;。]?"
+    r"(?:有利|好|順)(?:處|的(?:是|部分|一?[面半]|地方))"
+)
 
 
 def find_platitudes(text: str) -> frozenset[str]:
@@ -60,7 +63,7 @@ def find_platitudes(text: str) -> frozenset[str]:
         and not _FOUND_WANTING.search(plain[match.end() : match.end() + 12])
         and not (
             phrase == "有好有壞"
-            and _SPELLED_OUT.search(plain[match.end() : match.end() + 8])
+            and _SPELLED_OUT.search(plain[match.end() : match.end() + 16])
         )
     )
 
@@ -68,9 +71,29 @@ def find_platitudes(text: str) -> frozenset[str]:
 # --- conclusions a text cites or leaves out ------------------------------------------
 
 
-def cites_conclusion(text: str, *, topic: str) -> bool:
-    """Whether the text cites a finding of `topic`, or that there is none."""
-    return any(_topic_of(code) == topic for code in _cited(text))
+def cites_conclusion(
+    text: str, *, topic: str, candidate: Candidate = None, facts: Iterable[Fact] = ()
+) -> bool:
+    """Whether the text cites a finding of `topic`, or that there is none.
+
+    With `candidate`, one of that chart: what the text says about the other one counts
+    only where `facts` have the same for both.
+    """
+    if candidate is None:
+        return any(_topic_of(code) == topic for code in _cited(text))
+    written = set(_CITED.findall(text))
+    findings = [fact for fact in facts if _topic_of(fact.id) == topic]
+    cited = [fact for fact in findings if fact.id in written]
+    return any(is_said(f, cited) for f in findings if f.candidate == candidate)
+
+
+def is_said(finding: Fact, cited: Iterable[Fact]) -> bool:
+    """Whether `finding` is among the `cited`, or the same of the other chart is."""
+    return any(
+        _shared_id(fact.id) == _shared_id(finding.id)
+        and fact.params.get("value") == finding.params.get("value")
+        for fact in cited
+    )
 
 
 def uncited_in_section(

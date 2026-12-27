@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import time
 from collections.abc import Callable
+from functools import partial
 from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
 from typing import Final
@@ -17,6 +17,7 @@ from typing import Final
 from hbof.explain.domain import quality, years
 from hbof.shared.safety import redlines, redlines_health, redlines_people, referral
 from hbof.shared.safety.redline_words import PERSON
+from tests.unit.shared._speed import seconds_of
 from tests.unit.shared.test_safety_time import (
     CHILD_LIMIT_SECONDS,
     LIMIT_SECONDS,
@@ -57,9 +58,7 @@ def _slowest() -> float:
         for text in sorted(texts):
             # Seen by the parent when the search never comes back.
             print(f"{module.__name__} {text[:40]!a}", flush=True)
-            started = time.perf_counter()
-            check(text)
-            taken = time.perf_counter() - started
+            taken = seconds_of(partial(check, text))
             slowest = max(slowest, taken)
             if taken > LIMIT_SECONDS:
                 sys.exit(f"{taken:.2f} s: {module.__name__} {text[:40]!a}")

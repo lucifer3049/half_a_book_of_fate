@@ -5,7 +5,6 @@ The independent set is in `test_redlines.py`.
 
 from __future__ import annotations
 
-import time
 from typing import Final
 
 import pytest
@@ -20,6 +19,7 @@ from hbof.explain.domain.labels import (
     SHENSHA,
     TEN_GODS,
 )
+from tests.unit.shared._speed import seconds_of
 
 FACTS: Final = {
     "pillar.month.stem": frozenset({"zhengcai"}),
@@ -285,6 +285,4 @@ def test_general_terms_are_term_codes() -> None:
 )
 def test_long_hostile_text_is_fast(text: str) -> None:
     _claims(text[:100])
-    started = time.perf_counter()
-    _claims(text)
-    assert time.perf_counter() - started < 0.5
+    assert seconds_of(lambda: _claims(text)) < 0.5

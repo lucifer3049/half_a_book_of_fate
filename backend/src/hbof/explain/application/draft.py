@@ -6,6 +6,7 @@ FR-013, FR-033, FR-034; research R-07 and R-16.
 from __future__ import annotations
 
 import datetime as dt
+import re
 import unicodedata
 from collections.abc import Collection
 from dataclasses import replace
@@ -24,7 +25,11 @@ from hbof.explain.application.models import (
     YearNote,
 )
 from hbof.explain.application.prompt import leaks_instructions
-from hbof.explain.domain.checks import find_unsupported_claims, find_year_claims
+from hbof.explain.domain.checks import (
+    find_unsupported_claims,
+    find_year_claims,
+    pillars_by_fact,
+)
 from hbof.explain.domain.facts import Fact, FactSheet
 from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult
@@ -37,6 +42,15 @@ MAX_NEXT_QUESTIONS: Final = 3
 #: speak of any of them.
 DATED_TOPICS: Final[frozenset[Topic]] = frozenset({"work", "money", "love", "family"})
 _YEARS: Final = frozenset({"liunian", "liunian_relation"})
+
+_CHINESE: Final = "\u3005\u3007\u3400-\u9fff\uf900-\ufaff\U00020000-\U0003ffff"
+_NO_SPACES: Final = "\u3040-\u30ff\u3100-\u312f\uac00-\ud7a3"
+_CHINESE_LETTER: Final = re.compile(f"[{_CHINESE}]")
+#: Kana and the like have no spaces, so there each letter counts as a word.
+_FOREIGN_WORD: Final = re.compile(rf"[{_NO_SPACES}]|[^\W\d_{_CHINESE}{_NO_SPACES}]+")
+_SENTENCE_END: Final = re.compile(r"[。！？!?\n]|\.(?:\s|$)")
+#: 「可以學 Python 或 Excel」 names two things; a sentence has more words.
+_WORDS_OF_A_SENTENCE: Final = 3
 
 
 class RejectedDraftError(Exception):
@@ -169,7 +183,12 @@ def find_problems(
     if len(PLACEHOLDER.sub("", text)) > max_length:
         return frozenset({"too_long"})
     problems = {
-        *find_unsupported_claims(text, kind=kind, facts=sheet.terms_by_fact()),
+        *find_unsupported_claims(
+            text,
+            kind=kind,
+            facts=sheet.terms_by_fact(),
+            pillars=pillars_by_fact(sheet.facts),
+        ),
         *find_year_claims(
             text,
             topics=topics or DATED_TOPICS,
@@ -180,7 +199,26 @@ def find_problems(
     }
     if leaks_instructions(text):
         problems.add("prompt_leak")
+    if _is_foreign(text):
+        problems.add("structure")
     return frozenset(problems)
+
+
+def _is_foreign(text: str) -> bool:
+    """Whether the text, or one sentence of it, is in another language (FR-005).
+
+    The red lines know Chinese words only. The names behind the codes do not count.
+    """
+    plain = PLACEHOLDER.sub(" ", text)
+    if not _CHINESE_LETTER.search(plain):
+        return _FOREIGN_WORD.search(plain) is not None
+    return any(map(_is_foreign_sentence, _SENTENCE_END.split(plain)))
+
+
+def _is_foreign_sentence(sentence: str) -> bool:
+    words = _FOREIGN_WORD.findall(sentence)
+    chinese = len(_CHINESE_LETTER.findall(sentence))
+    return len(words) >= _WORDS_OF_A_SENTENCE and sum(map(len, words)) > chinese
 
 
 def basis_of(text: str, sheet: FactSheet) -> tuple[Fact, ...]:

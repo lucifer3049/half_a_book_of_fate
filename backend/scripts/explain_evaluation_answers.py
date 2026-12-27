@@ -106,18 +106,21 @@ def unseen(
 ) -> Iterator[tuple[str, str]]:
     """The section and the code of everything the reader should see and cannot.
 
-    `topic` is the one of a question; the sections of a report have their own.
+    `topic` is the one of a question; the sections of a report have their own. As in the
+    backend, a topic that a text praises or gives a year for counts as well.
     """
     response, chart = answer["response"], signals_in(answer["signals"])
     if not _is_checked(response):
         return
     if not is_report(answer):
-        if topic is not None:
-            sections: Sequence[Json] = response["sections"]
-            missing = _unseen_in_question(sections, chart, TOPICS[topic], asks_time)
+        sections: Sequence[Json] = response["sections"]
+        asked = {TOPICS[topic]} if topic else set[str]()
+        for name in sorted(asked | _opened_by(sections)):
+            missing = _unseen_in_question(sections, chart, name, asks_time)
             yield from (("body", code) for code in missing)
         return
     last_year = answer["this_year"] + REPORT_YEARS - 1
+    told = {TOPICS.get(s["key"]) for s in filter(is_written, response["sections"])}
     for section in filter(is_written, response["sections"]):
         key, shown = section["key"], _shown([section])
         if key in TOPICS:
@@ -130,8 +133,23 @@ def unseen(
                 if signal.key not in {each.key for each in shown}
             ]
         else:
-            continue
+            # The section on that topic tells the rest, unless there is none.
+            missing = [
+                code
+                for name in sorted(_opened_by([section]) - told)
+                for code in _unseen_in_topic(shown, chart, name)
+            ]
         yield from ((key, code) for code in dict.fromkeys(missing))
+
+
+def _opened_by(sections: Iterable[Json]) -> set[str]:
+    """The topics the AI tells something good about, or something on a year."""
+    cited = signals_in(fact for section in sections for fact in section["basis"])
+    return {
+        signal.topic
+        for signal in cited
+        if signal.year is not None or signal.params.get("direction") == "favorable"
+    }
 
 
 def _shown(sections: Iterable[Json]) -> list[Signal]:

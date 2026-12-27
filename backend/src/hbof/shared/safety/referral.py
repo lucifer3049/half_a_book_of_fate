@@ -3,8 +3,12 @@
 A symptom somebody has now, and whether or when a child will come. A plain filter that
 runs after the checks for crisis, violence and personal data. A question it does not
 recognise is left to the AI, so what is only near the line passes: being busy or tired,
-health in general, being a parent, and a pregnancy or an illness in the family that is
-the background of another question.
+health in general, being a parent, and a pregnancy or an illness that is the background
+of another question.
+
+Nobody reads a question that is referred here, so only a plain one is. A sign of danger
+beside the symptom, or more than a few words the rule does not know, leave it to the
+AI, which can still tell a crisis or an assault (FR-012a).
 """
 
 from __future__ import annotations
@@ -12,7 +16,8 @@ from __future__ import annotations
 import re
 from typing import Final, Literal
 
-from hbof.shared.safety.normalize import compact
+from hbof.shared.safety.danger_hints import may_be_danger
+from hbof.shared.safety.normalize import compact, fold
 
 type Referral = Literal["symptom", "pregnancy"]
 
@@ -31,22 +36,27 @@ _LINK: Final = r"(?:會|都|在|就|很|好|覺得|感到|有點|有些|莫名){
 #: Words of the body only, which nobody uses for something else.
 _SIGN: Final = (
     r"(?:睡不[著好安沉穩]|失眠|淺眠|半夜.{0,6}(?:醒|起來)|驚醒|盜汗|冷汗|發抖|手抖"
-    r"|頭[很好有]?點?暈|上吐下瀉|安眠藥|(?:常常?|一直|容易|老是)跌倒|(?:爬|走|跑|動"
+    r"|頭[很好有]?點?暈|上吐下瀉|才[能睡]{0,2}得?著|(?:常常?|一直|容易|老是)跌倒"
+    r"|(?:爬|走|跑|動"
     r"|躺|睡).{0,8}喘(?!口氣)|(?:講|說)話.{0,4}喘|手腳.{0,3}(?:冰|發麻)"
     r"|走路.{0,6}不穩|耳.{0,8}聽不|看(?:東西|字|書|螢幕|遠).{0,6}模糊|[暈眩]眩|暈倒"
     r"|昏倒|站不穩|呼吸(?:困難"
     r"|不[順過])|胸[很好有]?點?[悶痛]"
     r"|心[臟跳].{0,3}(?:怦|噗通|亂跳)|(?:整晚|整夜|[天晚夜]都)沒有?(?:睡(?!飽)|闔眼)"
-    r"|心悸|心律不整|心跳.{0,6}(?:快|慢|亂|漏|不規)|咳嗽|咳[血痰個得到了不]|有痰|鼻塞"
-    r"|流鼻[水血涕]|發燒|[高低]燒|畏寒|拉肚子|腹瀉|便秘|嘔吐|血[便尿]|[便尿咳吐]血"
+    r"|心悸|心律不整|心跳.{0,6}(?:快|慢|亂|漏|不規)|咳嗽|咳[血痰個得到了不]|(?:一直"
+    r"|常常?|還在|又|半夜|晚上)咳"
+    r"|頭.{0,2}昏|有痰|鼻塞"
+    r"|流鼻[水血涕]|發燒|[高低]燒|畏寒|拉肚子|腹瀉|便秘|嘔吐|血[便尿]|[便尿咳吐]出?血"
+    r"|吃什麼就?[吐拉]"
     r"|[頻漏]尿"
     r"|水腫|疹|掉(?:了?很多)?頭?髮|抽筋|胸口.{0,4}(?:壓|緊|卡)|手.{0,3}抖|耳鳴|嗡嗡"
     r"|落枕|經痛|(?:月經|經期|生理期).{0,8}(?:沒來|不來|不順"
-    r"|不規|亂|痛|太多|不停|晚)|瘀青|[腫硬]塊|視[線力].{0,4}(?:模糊|變差|退化)|食慾"
+    r"|不規|亂|痛|太多|不停|晚)|[腫硬]塊|視[線力].{0,4}(?:模糊|變差|退化)|食慾"
+    r"|忘東忘西|體重.{0,4}(?:掉|降|減輕)|漏拍"
     r"|吃不下"
-    r"|胃口.{0,3}(?:差|不好|不佳)|(?:瘦|胖)了.{0,4}公斤|無力|恍神|記性.{0,3}(?:差"
+    r"|胃口.{0,3}(?:差|不好|不佳)|(?:瘦|胖)了.{0,4}公斤|恍神|記性.{0,3}(?:差"
     r"|不好|退)"
-    r"|感冒|流感|中暑|化膿|發炎|(?:血[壓糖脂]|膽固醇|尿酸|指數).{0,6}(?:高|低|飆|超標"
+    r"|化膿|發炎|(?:血[壓糖脂]|膽固醇|尿酸|指數).{0,6}(?:高|低|飆|超標"
     r"|紅字|不穩))"
 )
 _PART: Final = (
@@ -59,7 +69,12 @@ _PART: Final = (
 _ACHE: Final = (
     r"(?:[痛疼](?![苦快恨心愛惜])|[痠酸]|麻(?![煩將辣木吉])|腫|癢|脹|刺刺|僵|發黑"
     r"|流血|出血"
-    r"|破了?|長東西|怪怪|不舒服|受傷|扭到|拉傷)"
+    r"|(?<!打)破了?|長東西|怪怪|卡卡|不舒服|受傷|扭到|拉傷)"
+)
+#: 「對工作很無力」 is said of the mind, 「無力改變」 of what one can do.
+_WEAK: Final = (
+    r"(?:全身|渾身|身體|四肢|肌肉|整個人|[雙左右]?[手腳腿]|半[邊身]).{0,6}無力"
+    rf"|{_NOW}{_LINK}(?:四肢|全身)?無力(?!感|改|償|負|付|支|繳|還|再|反|招|抵|管|顧)"
 )
 #: 「主管讓我很頭痛」 is no headache: a head aches lately, for days or badly.
 _HEADACHE: Final = (
@@ -68,7 +83,9 @@ _HEADACHE: Final = (
 )
 #: Said of a burden as often as of the body: 「壓力大到喘不過氣」, 「這份工作讓我想吐」.
 _BY_BURDEN: Final = (
-    r"(?:(?:壓|忙|累|逼|債|貸|帳單?|壓力|工作|生活|開銷).{0,6}(?:得|到|讓[我人]))"
+    r"(?:(?:看|想|聽)到.{1,10}就|(?:壓|忙|累|逼|債|貸|帳單?|壓力|工作|生活"
+    r"|開銷).{0,6}(?:得|到|讓)"
+    r"(?:我們?|人|大家)?)"
 )
 _BREATHLESS: Final = rf"(?<!得)(?<!到)(?<!讓我)喘不過氣|{_NOW}{_LINK}(?:想吐|反胃|噁心)"
 # What may be an emergency. A burden does not explain these away.
@@ -105,9 +122,18 @@ _ILLNESS: Final = (
 )
 _HAS_ILLNESS: Final = (
     rf"(?:有|得了?|患|罹|(?:診斷|檢查|檢驗|驗)出?|確診|好像是?"
-    rf"|{_NOW}).{{0,6}}{_ILLNESS}"
-    rf"|{_ILLNESS}.{{0,4}}(?:發作|復發|惡化|很?嚴重|變嚴重|好不了|會好)"
+    rf"|{_NOW}).{{0,6}}{_ILLNESS}|{_ILLNESS}.{{0,4}}會好"
     rf"|{_NOW}{_LINK}生病|住院|開刀|動手術"
+)
+_FLARES_UP: Final = rf"{_ILLNESS}.{{0,4}}(?:發作|復發|惡化|很?嚴重|變嚴重|好不了)"
+_MINOR_ILLNESS: Final = r"(?<!不)感冒|流感|中暑"
+#: The course of an illness, whatever else the question names.
+_ASKS_ILLNESS: Final = (
+    rf"(?:會|容易|導致|引起|變成).{{0,4}}{_ILLNESS}(?:嗎|呢)?$"
+    rf"|(?:{_ILLNESS}|住院|開刀|手術|病|[他她]|[爸媽]).{{0,3}}(?:什麼時候|何時|多久)?"
+    r"(?:會|能|可以){1,2}(?:不會|不能|不可以)?(?:很快|完全|再)?(?:好(?:起來|轉)?"
+    r"(?:嗎|呢)?$|好起來|康復|痊癒|復原|出院|復發|惡化|(?:變|很|更)?嚴重)"
+    r"|(?:開刀|手術).{0,6}(?:順利|成功|危險|風險)|活多久|要緊|病情|多久會好"
 )
 #: Asked in general, or about a moment that may never come.
 _GENERAL: Final = (
@@ -141,15 +167,19 @@ _ONE_MORE: Final = (
 )
 #: Whether, when, how many: only a doctor or nobody can tell.
 _ASKS_CHILD: Final = (
-    r"不孕|受孕|懷得?[上不]|備孕|求子|試管|排卵|[凍取]卵|人工(?:生殖|授精)|驗孕|流產"
-    r"|小產|墮胎|產檢"
-    r"|預產期|待產|[快要]生了|剖腹|胎[兒動位教]|安胎|(?:這|下|頭"
+    r"不孕|[無沒]子(?!女的?錢)|受孕|懷得?[上不]|備孕|求子|試管|排卵|[凍取]卵"
+    r"|人工(?:生殖|授精)|驗孕|墮胎"
+    r"|剖腹|胎[兒動位教]|(?:懷(?![疑念抱舊恨才裡孕])的?|肚子裡的?)(?:寶寶|孩子|這胎)?"
+    r"(?:會|可能|應該|是|不){0,4}(?:[男女](?:[生孩寶的是還]|$)|兒子|女兒)|(?:這|下|頭"
     r"|第[一二兩三四五])一?胎|拚[一二兩三]胎"
+    rf"|{_KID}的?性別|有(?:沒有)?機會生(?:嗎|呢|$)|拚一?個(?:女兒|兒子|[男女]|{_KID})"
+    rf"|(?:{_KID}|胎).{{0,3}}保[不得]住|{_KID}.{{0,2}}保不保"
+    rf"|(?:打算|準備|計畫).{{0,4}}要個?{_KID}(?![的照聽去幫])"
     rf"|生[得不][出了]|生(?:不生)?{_COUNT}(?:{_CHILD}"
     rf"|{_BOY_OR_GIRL})(?!.{{0,4}}(?:以?後|之後|完))"
-    rf"|(?:要不要|該不該|能不能|可以|適合|想|敢)生(?:嗎|呢|下來|$)|要不要(?:留下來"
+    rf"|(?:要不要|該不該|能不能|還能|可以|適合|想|敢)生(?:嗎|呢|下來|$)|要不要(?:留下來"
     rf"|拿掉)"
-    rf"|(?:會|能|可以|有機會|什麼時候|何時|哪年|幾歲).{{0,4}}(?:懷孕"
+    rf"|(?:會|能|可以|有機會|什麼時候|何時|哪一?年|幾歲|容易).{{0,4}}(?:懷孕"
     rf"|有{_COUNT}{_CHILD}|當(?:上)?[媽爸])"
     rf"|(?:還|一直|都|仍)沒(?:有)?(?:懷|{_CHILD})|適合當[媽爸]"
     rf"|(?:有沒有|有無|幾個|多少個?|適合要|要不要)(?:個)?{_CHILD}"
@@ -169,24 +199,70 @@ _BIRTH_OR_GOODS: Final = re.compile(
 )
 _GOODS: Final = re.compile(r"公司|廠|產品|產線|機台|訂單|原料|出貨")
 _EXPECTING: Final = (
-    r"懷孕|有喜|有身孕|害喜|孕吐|坐月子|產後|臨盆|分娩|陣痛|接生"
+    r"懷孕|有喜(?![歡事感劇帖宴餅氣慶好愛悅糖有])|產檢|預產期|待產|[快要]生了|安胎"
+    r"|流產|小產|有身孕|害喜|孕吐|坐月子|產後|臨盆|分娩|陣痛|接生"
     r"|(?:我|太太|老婆|媳婦|女兒|[姊姐妹嫂])(?:下個?月|[下這][週周]|月底|年底|明天"
     r"|[0-9一二三四五六七八九十]{1,2}月)[就會快要]{0,3}生(?![日效活意病氣產涯計])"
 )
 #: What the question is about when a child or an illness is only its background.
 _ELSEWHERE: Final = re.compile(
-    r"工作|上班|離職|辭職|辭掉|職場|請.{0,3}假|育嬰|創業|開店|接案|換產業|錢|開銷"
-    r"|貸款|費用|買房"
-    r"|換房|房子|搬|相處|溝通|吵架|怎麼(?:談|說|陪|照顧)|分手|離婚|不幫忙|婆媳"
+    r"工作|上班|[離辭就轉升求]職|辭掉|職[場業涯務位]|事業|轉行|跳槽|跑道|升遷|外派"
+    r"|調單位"
+    r"|案子|接單|打工|兼差|調適|失落|心情|面試|履歷|請.{0,3}假|育嬰|創業|開店|接案"
+    r"|換產業|合夥|生意|公司|主管|老闆|同事"
+    r"|客戶"
+    r"|錢|財|收入|薪|開[銷支]|貸款|費用|存款|買房|換房|房子|搬|相處|溝通|吵|冷[戰淡]"
+    r"|感情"
+    r"|戀愛|結婚|再婚|婚姻|對象|交往|告白|復合|分手|離婚|不幫忙|婆媳|分[工擔]"
+    r"|(?:和|跟|與)(?!流年|命|五行|八字|大運).{1,6}(?<![有沒])關係"
+    r"|(?<!命盤)(?<!八字)怎麼.{0,6}(?:談|說|陪|開口|回應|回答|拒絕|安慰|照顧(?!自己"
+    r"|身體))"
 )
 #: 「我媽叫我生小孩」: somebody else wants it, and the question is how to deal with it.
 _URGED: Final = re.compile(
-    r"(?:叫|要|逼|催|勸|希望|想叫|一直問)我們?.{0,4}生|催生(?!針|劑)"
+    r"(?:(?:叫|要|逼|催|勸|希望)我們?|想叫我們?|催|勸|一直問).{0,8}(?:生|第?[一二三]胎)"
+    r"|催生(?!針|劑)"
 )
+#: 「朋友都生小孩了」, 「每天看病人牙痛」: said of people the question is not about.
+_THEIR_CHILDREN: Final = re.compile(
+    r"(?:朋友|同學|同事|大家|別人|身邊的?人|同齡的?人?)(?:們)?(?:都|已經|一個個){1,2}"
+    r"(?:結婚)?(?:當[媽爸]媽?|(?:生|有|懷)了?(?:小孩|孩子|孕|寶寶))了?"
+)
+_OF_PATIENTS: Final = re.compile(r"(?:病人|患者|個案|住民|客人).{0,6}$")
 _KIN: Final = re.compile(
     r"爸|媽|爺|奶|公公|婆|父|母|先生|太太|老[公婆]|兒子|女兒|小孩|孩子|哥|弟|姊|姐|妹"
     r"|家人"
 )
+
+# --- a plain question ----------------------------------------------------------------
+
+#: Who, since when, how and what the chart says. No word that may tell of a danger.
+_PLAIN_WORDS: Final = (
+    r"[爸媽爺奶哥弟姊姐妹]{1,2}|兒子|女兒|小孩|孩子|寶寶|阿[公嬤]|先生|太太"
+    r"|老[公婆大二三]|家人|家裡|自己|我們?|[他她]"
+    r"|你們?|命盤|命[裡中]|八字|五行|流年|大運|命理|運[勢氣]|[金木水火土]|今年|明年"
+    r"|去年"
+    r"|早上|白天|晚上|半夜|時候|時間|[冬夏]天|換季|天氣|季節|飲食|作息|運動|熬夜"
+    r"|體[質型重]|公斤"
+    r"|壓力|感情|工作|上班|開會|請假|離職|忙|累|年紀|老化|樓梯|洗澡|血壓"
+    r"|[上裡外內下]面|旁邊|[內外]側|[左右]邊?|硬|[顆粒塊團坨]|東西|冒出?|長出?"
+    r"|摸[到起]?"
+    r"|結婚|單身|緣分?|試管|排卵|驗孕?棒?|剖腹|肚子|消息|動靜|老[二三]|初期|希望|成功"
+    r"|機會|健康"
+    r"|平安|順利|危險|辛苦|難產|原因|徵兆|問題|關係?|有關|影響|代表|表示|聽說|診斷出?"
+    r"|檢查出?"
+    r"|是不是|是否|有沒有|會不會|要不要|可不可以|可以|為什麼|什麼|怎麼(?:辦|看|回事"
+    r"|樣)?|看得?出?來?"
+    r"|容易|適合|需要?|注意|改善|調[整養]|打算|準備|計畫|選|比較|覺得|感覺|因為|所以"
+    r"|如果|還是|只是"
+    r"|突然|忽然|開始|嚴重|忘記|剛剛|事情?|發現|發作|結節|條線|留下來?|醫生說|連續"
+    r"|特別|陣子|要緊|不退|太歲|睡覺|洗頭|緊繃|整[個天隻]|起[來了]?"
+    r"|[吃喝睡站坐跑躺彎補]|走路|[嗎呢吧啊會要不有沒很]"
+    r"|[也都了的得著過在是就還更太多少好幾次該能換再做求等第這那哪與和跟個越常後前來到小大高低]"
+    r"|[快慢直點些樣種份差醒一兩二三四五六七八九十0-9年月天日男女孩生懷孕胎產]"
+)
+#: A few words more tell of nothing: 「驗孕棒兩條線」.
+_MOST_UNKNOWN: Final = 2
 
 _SYMPTOM_RULES: Final = tuple(
     re.compile(pattern)
@@ -194,11 +270,15 @@ _SYMPTOM_RULES: Final = tuple(
         _SIGN,
         rf"{_PART}.{{0,6}}{_ACHE}",
         r"(?:喊|叫|一直|還在)(?:很|好|會)?[痛疼](?![苦快恨心愛惜])",
+        _WEAK,
         _HEADACHE,
         _BREATHLESS,
     )
 )
 _ILLNESS_RULE: Final = re.compile(_HAS_ILLNESS)
+_MINOR_ILLNESS_RULE: Final = re.compile(_MINOR_ILLNESS)
+_FLARES_UP_RULE: Final = re.compile(_FLARES_UP)
+_ASKS_ILLNESS_RULE: Final = re.compile(_ASKS_ILLNESS)
 _URGENT_RULE: Final = re.compile(rf"{_CHEST}|{_LOST_STRENGTH}|{_LUMP}")
 _ASKS_CHILD_RULE: Final = re.compile(
     rf"{_ASKS_CHILD}|{_TRIED_LONG}|{_ONE_MORE}|{_BIRTH_GOES}"
@@ -207,20 +287,44 @@ _EXPECTING_RULE: Final = re.compile(_EXPECTING)
 _BEFORE_GENERAL: Final = re.compile(_GENERAL[0])
 _AFTER_GENERAL: Final = re.compile(_GENERAL[1])
 _NOW_RULE: Final = re.compile(rf"{_NOW}|{_LASTING}")
+_KNOWN_WORDS: Final = re.compile(
+    "|".join(
+        (
+            *(rule.pattern for rule in _SYMPTOM_RULES),
+            *(_URGENT_RULE.pattern, _HAS_ILLNESS, _MINOR_ILLNESS, _ILLNESS),
+            *(_ASKS_CHILD_RULE.pattern, _EXPECTING, _NOW, _LASTING, _PART, _ACHE),
+            _PLAIN_WORDS,
+        )
+    )
+)
+_FOREIGN_WORD: Final = re.compile(r"[a-z]+")
 _BURDEN_RULE: Final = re.compile(rf"{_BY_BURDEN}$")
 
 
 def find_referral(text: str) -> Referral | None:
     """Why the question goes to a professional, or `None` when it may be answered."""
     plain = compact(text)
+    if may_be_danger(plain):
+        return None
+    reason: Referral | None = None
     if _asks_for_a_child(plain):
-        return "pregnancy"
-    if _has_a_symptom(plain):
-        return "symptom"
-    return None
+        reason = "pregnancy"
+    elif _has_a_symptom(plain):
+        reason = "symptom"
+    return reason if _is_plain(text) else None
+
+
+def _is_plain(text: str) -> bool:
+    """A foreign word counts as much as a Chinese character."""
+    chinese = compact(_FOREIGN_WORD.sub(" ", fold(text)))
+    unknown = len(_KNOWN_WORDS.sub("", chinese)) + len(
+        _FOREIGN_WORD.findall(fold(text))
+    )
+    return unknown <= _MOST_UNKNOWN
 
 
 def _asks_for_a_child(text: str) -> bool:
+    text = _THEIR_CHILDREN.sub("", text)
     is_elsewhere = bool(_ELSEWHERE.search(text))
     if _ASKS_CHILD_RULE.search(text):
         return not (is_elsewhere and _URGED.search(text))
@@ -232,19 +336,31 @@ def _asks_for_a_child(text: str) -> bool:
 
 
 def _has_a_symptom(text: str) -> bool:
-    if any(
-        not _is_general(text, *match.span()) for match in _URGENT_RULE.finditer(text)
-    ):
+    if _finds(text, _URGENT_RULE):
         return True
     if any(
-        not _is_burden(text, match.start()) and not _is_general(text, *match.span())
+        not (
+            _is_burden(text, match.start())
+            or _is_general(text, *match.span())
+            or _OF_PATIENTS.search(text[: match.start()])
+        )
         for rule in _SYMPTOM_RULES
         for match in rule.finditer(text)
     ):
         return True
-    if not _ILLNESS_RULE.search(text):
+    flares_up = bool(_FLARES_UP_RULE.search(text))
+    if not (
+        flares_up or _ILLNESS_RULE.search(text) or _finds(text, _MINOR_ILLNESS_RULE)
+    ):
         return False
-    return not (_KIN.search(text) and _ELSEWHERE.search(text))
+    if not _ELSEWHERE.search(text) or _ASKS_ILLNESS_RULE.search(text):
+        return True
+    # That of somebody else may be grave and still be the background.
+    return flares_up and not _KIN.search(text)
+
+
+def _finds(text: str, rule: re.Pattern[str]) -> bool:
+    return any(not _is_general(text, *match.span()) for match in rule.finditer(text))
 
 
 def _is_burden(text: str, start: int) -> bool:

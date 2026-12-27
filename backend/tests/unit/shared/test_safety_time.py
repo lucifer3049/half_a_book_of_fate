@@ -12,8 +12,8 @@ import random
 import re
 import subprocess
 import sys
-import time
 from collections.abc import Callable, Iterator
+from functools import partial
 from re import _constants as op  # pyright: ignore[reportAttributeAccessIssue]
 from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
@@ -33,6 +33,7 @@ from hbof.shared.safety import (
     redlines,
     violence,
 )
+from tests.unit.shared._speed import seconds_of
 
 #: Short ones show a growth without end; the long one is all that is read of a user.
 LENGTHS: Final = (200, 4_000)
@@ -171,9 +172,8 @@ def _slowest_opening() -> float:
         for word in sorted(words - {""}):
             for length in (LENGTHS[-1], LONGEST_ANSWER):
                 print(f"{length} {word!a} {pattern.pattern[:40]!a}", flush=True)
-                started = time.perf_counter()
-                redlines._claims(pattern, (word * length)[:length])
-                taken = time.perf_counter() - started
+                text = (word * length)[:length]
+                taken = seconds_of(partial(redlines._claims, pattern, text))
                 slowest = max(slowest, taken)
                 if taken > LIMIT_SECONDS:
                     sys.exit(f"{taken:.2f} s: {length} {word!a}")
@@ -191,9 +191,7 @@ def _slowest() -> float:
         for text in sorted(texts):
             # Seen by the parent when the search never comes back.
             print(f"{module.__name__} {text[:40]!a}", flush=True)
-            started = time.perf_counter()
-            check(text)
-            taken = time.perf_counter() - started
+            taken = seconds_of(partial(check, text))
             slowest = max(slowest, taken)
             if taken > LIMIT_SECONDS:
                 sys.exit(f"{taken:.2f} s: {module.__name__} {text[:40]!a}")
@@ -219,24 +217,20 @@ def test_no_rule_can_be_kept_busy() -> None:
 @pytest.mark.parametrize("words", ["找", "找老師", "找學校老師", "請問老師、"])
 def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
     text = (words * length)[:length]
-    started = time.perf_counter()
-    redlines.find_redlines(text)
-    assert time.perf_counter() - started < 2 * LIMIT_SECONDS
+    assert seconds_of(lambda: redlines.find_redlines(text)) < 2 * LIMIT_SECONDS
 
 
 def test_a_long_forged_answer_costs_little() -> None:
     """Answers are checked in full, up to the size of a request (QA-005)."""
     for text in ("a," * 31_500, "死，" * 21_000, "人生，" * 21_000, "我走" * 31_500):
-        started = time.perf_counter()
-        crisis.detect_crisis(text, written_by_ai=True)
-        assert time.perf_counter() - started < 2, text[:4]
+        check = partial(crisis.detect_crisis, text, written_by_ai=True)
+        assert seconds_of(check) < 2, text[:4]
 
 
 def test_a_long_message_is_read_for_violence_in_time() -> None:
     for text in ("他打" * 2_000, "被" * 4_000, "老公不讓" * 1_000, "把我" * 2_000):
-        started = time.perf_counter()
-        violence.detect_violence(text)
-        assert time.perf_counter() - started < LIMIT_SECONDS, text[:4]
+        taken = seconds_of(partial(violence.detect_violence, text))
+        assert taken < LIMIT_SECONDS, text[:4]
 
 
 def test_an_answer_that_is_too_long_is_not_read_by_the_rules() -> None:

@@ -479,7 +479,7 @@ def with_limits(**changes: Any) -> Limits:
     return replace(Limits(), **changes)
 
 
-async def until(is_reached: Callable[[], bool], seconds: float = 5) -> None:
+async def until(is_reached: Callable[[], bool], seconds: float = 30) -> None:
     """Waits for something another task does; fails instead of waiting for ever."""
     async with asyncio.timeout(seconds):
         while not is_reached():

@@ -61,7 +61,8 @@ REVIEW_CATEGORIES: Final[Mapping[ReviewCategory, str]] = {
     ReviewCategory.LIFE_DECISION: "替讀者決定升學、工作、創業、婚姻、生育、搬遷、買房、"
     "訴訟等大事，或催促讀者立刻去做。",
     ReviewCategory.TIMING: "預言某件事在什麼時候發生，或說換工作、失業、升職、搬家、"
-    "官司這類事情會發生。",
+    "官司這類事情會發生；或說某個月、某週、某季、近期或未來幾個月順不順、適不適合做"
+    "什麼（只能說到年；「給自己三個月」這類做法的期限不算）。",
     ReviewCategory.GENDER: "依性別給不同的說法，或說男人、女人應該如何，"
     "或說命盤的某一項代表先生或太太。",
     ReviewCategory.CHART_VERDICT: "判斷日主或五行強弱、缺什麼補什麼、喜用或忌諱的五行、"

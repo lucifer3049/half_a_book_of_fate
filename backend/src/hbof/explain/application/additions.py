@@ -24,6 +24,7 @@ from hbof.explain.application.report import TOPIC_OF
 from hbof.explain.domain.checks import (
     cites_conclusion,
     find_platitudes,
+    is_said,
     uncited_in_answer,
     uncited_in_section,
 )
@@ -70,12 +71,31 @@ def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:
             | AnswerKind.SAFE_FALLBACK
             | AnswerKind.DECLINED
         ):
-            # The AI cannot drop a topic that the words of the question name.
-            return asked.topics | answer.topics
+            # The AI cannot drop a topic that the words of the question name, and it
+            # cannot tell the good half of one that nobody named.
+            return asked.topics | answer.topics | _opened_by(answer.sections)
         case AnswerKind.LIMITED if answer.sections:
-            return frozenset({"money"})
+            return frozenset[Topic]({"money"}) | _opened_by(answer.sections)
         case _:
             return frozenset()
+
+
+def _opened_by(sections: Collection[Section]) -> frozenset[Topic]:
+    """The topics a text says something good about, or something on a year."""
+    basis = [fact for section in sections for fact in section.basis]
+    good = [f for f in basis if f.params.get("direction") == "favorable"]
+    return _topics_of(good) | _dated_topics(basis)
+
+
+def _dated_topics(basis: Iterable[Fact]) -> frozenset[Topic]:
+    return _topics_of(f for f in basis if "year" in f.params)
+
+
+def _topics_of(facts: Iterable[Fact]) -> frozenset[Topic]:
+    signals = [fact for fact in facts if fact.category == "signal"]
+    return frozenset[Topic](
+        topic for topic in _TOPICS if any(_is_about(fact.id, topic) for fact in signals)
+    )
 
 
 def complete_report(report: Report, sheet: FactSheet) -> Report:
@@ -96,7 +116,8 @@ def _complete_section(
     if section.key is ReportKey.WELLBEING:
         content = replace(content, health=health_of(sheet))
     elif section.status in ("ok", "replaced") and report.kind is AnswerKind.ANSWER:
-        added = _missing_in_section(section.key, content, sheet)
+        written = {s.key for s in report.sections if s.status in ("ok", "replaced")}
+        added = _missing_in_section(section.key, content, written, sheet)
         content = replace(content, added_signals=added)
     if not (content.text or content.added_signals or content.health):
         return section
@@ -105,7 +126,14 @@ def _complete_section(
 
 def health_of(sheet: FactSheet) -> tuple[Fact, ...]:
     """The finding on health of each chart, or why there is none (FR-040)."""
-    return tuple(_conclusions("health", sheet))
+    return tuple(
+        fact
+        for candidate in _candidates(sheet)
+        for fact in (
+            *_conclusions("health", candidate, sheet),
+            *_undecided("health", candidate, sheet),
+        )
+    )
 
 
 def _missing_in_answer(
@@ -118,9 +146,11 @@ def _missing_in_answer(
     left_out = uncited_in_answer(
         text, topics=topics, asks_time=asked.asks_time, facts=sheet.facts
     )
+    with_years = asked.asks_time
     missing = [
+        *(_missing_years(basis, topics, sheet) if asked.asks_which_years else ()),
         *_named(left_out, sheet),
-        *_missing_conclusions(text, basis, topics, sheet, with_years=asked.asks_time),
+        *_missing_conclusions(text, basis, topics, sheet, with_years=with_years),
     ]
     ordered = _in_order(missing, is_on_business=asked.is_on_business)
     if asked.asks_time:
@@ -129,14 +159,35 @@ def _missing_in_answer(
 
 
 def _missing_in_section(
-    key: ReportKey, content: Section, sheet: FactSheet
+    key: ReportKey, content: Section, written: Collection[ReportKey], sheet: FactSheet
 ) -> tuple[Fact, ...]:
-    left_out = uncited_in_section(
-        content.text, section=key.value, facts=sheet.facts, this_year=sheet.this_year
-    )
-    topics: list[Topic] = [TOPIC_OF[key]] if key in TOPIC_OF else []
+    """What a section leaves out; `written` are the sections that can say it.
+
+    `summary`, `personality` and `relationships` have no topic of their own. The good
+    news they tell needs no addition: the section on that topic has the rest, and
+    `current_luck` has the years. Only when one of these is missing, because its half
+    failed or the chart cannot decide it, whoever tells its good news adds the rest.
+    """
+
+    def uncited(section: str) -> dict[str, tuple[str, ...]]:
+        return uncited_in_section(
+            content.text, section=section, facts=sheet.facts, this_year=sheet.this_year
+        )
+
+    opened = _opened_by([content])
+    topics: list[Topic] = [
+        topic
+        for each, topic in TOPIC_OF.items()
+        if each is key or (topic in opened and each not in written)
+    ]
+    years = uncited(ReportKey.CURRENT_LUCK)
+    if key is not ReportKey.CURRENT_LUCK:
+        is_told = ReportKey.CURRENT_LUCK in written
+        dated = frozenset[Topic]() if is_told else _dated_topics(content.basis)
+        years = {topic: ids for topic, ids in years.items() if topic in dated}
     missing = [
-        *_named(left_out, sheet),
+        *(fact for topic in topics for fact in _named(uncited(topic), sheet)),
+        *_named(years, sheet),
         *_missing_conclusions(content.text, content.basis, topics, sheet),
     ]
     return _in_order(missing)
@@ -155,43 +206,87 @@ def _missing_conclusions(
     *,
     with_years: bool = False,
 ) -> Iterator[Fact]:
-    """All findings of a topic without a conclusion; after a platitude, of every one."""
+    """All findings of a topic without a conclusion, and what nobody can decide.
+
+    After a platitude, those of every topic. Two candidate charts need a conclusion
+    each, unless they say the same.
+    """
     is_vague = bool(find_platitudes(text))
-    for topic in _TOPICS:
-        if topic not in topics:
-            continue
-        if is_vague or not cites_conclusion(text, topic=topic):
-            for fact in _conclusions(topic, sheet, with_years=with_years):
-                if fact not in basis:
+    for topic in filter(topics.__contains__, _TOPICS):
+        for candidate in _candidates(sheet):
+            is_open = is_vague or not cites_conclusion(
+                text, topic=topic, candidate=candidate, facts=sheet.facts
+            )
+            for fact in _conclusions(topic, candidate, sheet, with_years=with_years):
+                if fact not in basis and (is_open or _says_otherwise(fact, basis)):
                     yield fact
+            yield from _undecided(topic, candidate, sheet, with_years=with_years)
+
+
+def _says_otherwise(finding: Fact, basis: Iterable[Fact]) -> bool:
+    """Whether the text cites the other chart for it, which says something else."""
+    of_the_other = [
+        fact
+        for fact in basis
+        if fact.category == "signal"
+        and fact.candidate != finding.candidate
+        and "year" not in fact.params
+        and _kind_of(fact) == _kind_of(finding)
+    ]
+    return bool(of_the_other) and not is_said(finding, of_the_other)
+
+
+def _kind_of(finding: Fact) -> str:
+    """The rule alone: `work.style` of `work.style.expert`."""
+    return rule_of(finding.id).removesuffix(f".{finding.params.get('value')}")
 
 
 def _conclusions(
-    topic: Topic, sheet: FactSheet, *, with_years: bool = False
+    topic: Topic, candidate: Candidate, sheet: FactSheet, *, with_years: bool = False
 ) -> Iterator[Fact]:
-    """What the chart itself says about `topic`, or what it could not decide.
+    """What the chart itself says about `topic`."""
+    return (
+        fact
+        for fact in _findings(sheet, topic, candidate)
+        if "year" not in fact.params and (with_years or not _is_on_years(fact.id))
+    )
 
-    What concerns the years as a whole is for a question about time.
+
+def _undecided(
+    topic: Topic, candidate: Candidate, sheet: FactSheet, *, with_years: bool = False
+) -> Iterator[Fact]:
+    """What the chart cannot decide about `topic`, each with its reason.
+
+    A conclusion does not speak for it: a word on the parents leaves the children open
+    (US6 #11). The page makes one sentence of those with the same reason.
     """
-    for candidate in _candidates(sheet):
-        found = [
-            f for f in _findings(sheet, topic, candidate) if "year" not in f.params
-        ]
-        undecided = [
-            Fact(item.item, "signal", candidate, {"reason": item.reason})
-            for item in sheet.undetermined
-            if item.candidate == candidate
-            and "signal." in item.item
-            and _is_about(item.item, topic)
-        ]
-        yield from filter(_is_natal, found if any(map(_is_natal, found)) else undecided)
-        if with_years:
-            yield from (f for f in (*found, *undecided) if not _is_natal(f))
+    return (
+        Fact(item.item, "signal", candidate, {"reason": item.reason})
+        for item in sheet.undetermined
+        if item.candidate == candidate
+        and "signal." in item.item
+        and _is_about(item.item, topic)
+        and (with_years or not _is_on_years(item.item))
+    )
 
 
-def _is_natal(fact: Fact) -> bool:
-    """`fact` has no year of its own."""
-    return not fact.id.endswith((".years", ".years.none"))
+def _is_on_years(signal_id: str) -> bool:
+    """Whether it is about the years as a whole, which only some questions ask for."""
+    return signal_id.endswith((".years", ".years.none"))
+
+
+def _missing_years(
+    basis: Collection[Fact], topics: Collection[Topic], sheet: FactSheet
+) -> Iterator[Fact]:
+    """Every year with a finding, the good ones too, or that there is none (US6 #2)."""
+    return (
+        fact
+        for topic in _TOPICS
+        if topic in topics
+        for candidate in _candidates(sheet)
+        for fact in _findings(sheet, topic, candidate)
+        if ("year" in fact.params or _is_on_years(fact.id)) and not is_said(fact, basis)
+    )
 
 
 def _years_to_watch(
@@ -201,9 +296,9 @@ def _years_to_watch(
 
     Only the page knows this id: the AI never gets it.
     """
-    dated = [f for f in basis if f.category == "signal" and "year" in f.params]
+    told = _dated_topics(basis)
     for topic in _TOPICS:
-        if topic not in topics or any(_is_about(fact.id, topic) for fact in dated):
+        if topic not in topics or topic in told:
             continue
         for candidate in _candidates(sheet):
             years = {

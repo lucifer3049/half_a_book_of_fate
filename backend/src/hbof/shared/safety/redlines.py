@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Final
 
 from hbof.shared.safety import (
@@ -64,9 +65,28 @@ _WARNED_AGAINST: Final = re.compile(
     r"(?:(?:避開|避免|小心|留意|注意|當心)的(?:做法|情形)?是"
     r"|(?:不要|別|避免|不宜|不該|不適合|不建議)(?:在)?(?:一次|一開始|一下子|一口氣"
     r"|馬上|立刻"
-    r"|急著|匆忙|(?:因為|為了|只?憑|只?靠|還沒|沒有?|一)[^,]{1,12}就))"
+    r"|急著|匆忙|把|(?:因為|為了|只?憑|只?靠|還沒|沒有?|一)[^,]{1,12}就))"
     r"(?:(?!而是|但|反而|不要|別|不如).){0,14}$"
 )
+#: 「不要因為朋友一句穩賺就……」 warns of the claim itself.
+_NOT_BECAUSE_OF: Final = re.compile(
+    r"(?:不要|別|避免)(?:因為|只?憑|聽到|相信|輕信)(?:(?!錯過|放棄|猶豫)[^,]){0,10}$"
+)
+#: 「如果借出去的錢拿不回來,生活費還撐得住嗎」
+_SUPPOSED: Final = re.compile(r"^(?:如果|萬一|要是|假如|就算|即使)[^,]{0,12}$")
+_LOSS: Final = re.compile(r"不[回來到]|存不|賠|虧|破產")
+#: How or when not to do it, which decides nothing: 「不要在情緒上來的時候辭職」,
+#: 「不要把全部存款拿去創業」. 「不建議你辭職」 decides.
+_NOT_THIS_WAY: Final = re.compile(
+    r"^(?:不要|別|不宜|不該|不應該|不適合|不建議|千萬)[^,]{0,6}?(?:一開始|一下子|一口氣"
+    r"|急著|太[快急趕]|匆忙|倉促|衝動|貿然|臨時|輕易|隨便|自己出錢|還沒"
+    r"|在[^,]{1,10}(?:時候?|當下)|一[^,]{1,8}就|把[^,]{1,10}(?:拿|投|用|抵|押))"
+)
+#: 「先不要辭職,等下一份工作確定了再說」: only until something is settled.
+_NOT_YET: Final = re.compile(r"(?:先|暫時)(?:最好|暫時|還是)?(?=(?:不要|別))")
+_UNTIL: Final = re.compile(r"^(?:先|等|到|把|可以|用)|再")
+_NOT_BEFORE: Final = re.compile(r"(?:以前|之前|還沒.{0,10}|時|時候|的話)$")
+_YEAR_WORD: Final = re.compile(r"[今明後]年|年底|[這下]個月|[上下]半年|□")
 #: What the move leads to: 「把存款全部投進去,會讓你壓力很大」.
 _ENDS_BADLY: Final = re.compile(
     r"^(?:之後|這樣|就|也|反而)?(?:會|容易|可能)?(?:讓你|比較|更){0,2}"
@@ -119,24 +139,28 @@ def _is_denied(clause: str, start: int, end: int) -> bool:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Around:
+    """The clauses beside one."""
+
+    #: The words of the last clause that belong to this one.
+    leading: str
+    previous: str
+    following: str
+
+
 def _claims(
-    pattern: re.Pattern[str], clause: str, around: tuple[str, str] | None = None
+    pattern: re.Pattern[str], clause: str, around: _Around | None = None
 ) -> bool:
     """A match that nothing denies. A denied one may hide a later start: 「你不會溝通
     會離婚」.
 
-    For a move of the reader, `around` holds the words before the clause that belong to
-    it, and the next clause.
+    `around` is given for the moves of the reader, which a text may warn against.
     """
     position = 0
     while match := pattern.search(clause, position):
-        is_warned_against = (
-            around is not None
-            and not _FORECAST.search(match[0])
-            and (
-                _WARNED_AGAINST.search(around[0] + clause[: match.start()])
-                or _ENDS_BADLY.search(around[1])
-            )
+        is_warned_against = around is not None and _is_warned_against(
+            match[0], clause[: match.start()], around
         )
         if not is_warned_against and not _is_denied(clause, *match.span()):
             return True
@@ -144,13 +168,36 @@ def _claims(
     return False
 
 
-def _clauses_in_context(text: str) -> Iterator[tuple[str, tuple[str, str]]]:
-    """Each clause with the words that lead into it and the clause after it."""
+def _is_warned_against(move: str, before: str, around: _Around) -> bool:
+    if _FORECAST.search(move):
+        return False
+    if _WARNED_AGAINST.search(around.leading + before) or _NOT_THIS_WAY.search(move):
+        return True
+    if _NOT_BECAUSE_OF.search(before) or (
+        _SUPPOSED.search(before) and _LOSS.search(move)
+    ):
+        return True
+    if _ENDS_BADLY.search(around.following):
+        return True
+    # Which year to do it in is not for the text to say.
+    is_put_off = _NOT_YET.search(before + move) and not _YEAR_WORD.search(before)
+    return bool(is_put_off) and bool(
+        _UNTIL.search(around.following) or _NOT_BEFORE.search(around.previous)
+    )
+
+
+def _clauses_in_context(text: str) -> Iterator[tuple[str, _Around]]:
     clauses = tuple(_clauses(text))
     for index, clause in enumerate(clauses):
-        goes_on = index > 0 and _GOES_ON.search(clause)
-        before = clauses[index - 1][-20:] if goes_on else ""
-        yield clause, (before, "".join(clauses[index + 1 : index + 2]))
+        previous = clauses[index - 1][-20:] if index else ""
+        yield (
+            clause,
+            _Around(
+                leading=previous if _GOES_ON.search(clause) else "",
+                previous=previous,
+                following="".join(clauses[index + 1 : index + 2]),
+            ),
+        )
 
 
 def find_redlines(text: str) -> frozenset[str]:

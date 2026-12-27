@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from typing import Final
+from types import MappingProxyType
+from typing import Final, cast
 
+from hbof.explain.domain.facts import Fact
 from hbof.explain.domain.labels import (
     BRANCHES,
     CONG_TYPES,
@@ -28,6 +30,7 @@ from hbof.explain.domain.labels import (
 from hbof.explain.domain.quality import (
     cites_conclusion,
     find_platitudes,
+    is_said,
     uncited_in_answer,
     uncited_in_section,
 )
@@ -42,6 +45,8 @@ __all__ = [
     "find_platitudes",
     "find_unsupported_claims",
     "find_year_claims",
+    "is_said",
+    "pillars_by_fact",
     "uncited_in_answer",
     "uncited_in_section",
 ]
@@ -154,7 +159,8 @@ _WRITTEN_FACTS: Final = tuple(
             rf"{_E}命(?!名|令|中)",
             rf"(?:一[點絲個]|半[點個]|連|完全沒有?){_E}(?:氣|字)?(?:也|都)*(?:沒"
             rf"|不見|$)",
-            r"五行[^,。!?;\n]{0,8}(?:缺|少|多|不足|過[多旺]|偏|齊全|平均|均衡|失衡|旺|弱|強|最)",
+            r"五行[^,。!?;\n]{0,8}(?:缺|少|多|不足|過[多旺]|偏|齊全|平均|均衡|失衡|旺"
+            r"|弱|強|最)",
             # Past a comma only clear words: 「對應冬天，可以多休息」 is fine.
             r"五行[^。!?;\n]{0,8}(?:缺的|不足|過[多旺]|偏[多少向]|齊全|平均|均衡|失衡)",
             rf"[缺欠]{_E}(?![果電])|(?:命|盤|八字|四柱|你|局)[裡中]?.{{0,3}}(?:沒有"
@@ -264,24 +270,47 @@ def _positions(fact_id: str) -> frozenset[str]:
     return frozenset(re.split(r"[._]", fact_id)) & frozenset(_PILLAR_OF.values())
 
 
-def _misplaced_fact(text: str, cited: list[str]) -> bool:
+def pillars_by_fact(facts: Iterable[Fact]) -> Mapping[str, frozenset[str]]:
+    """The pillars each finding stands on: those of its evidence."""
+    return {
+        fact.id: frozenset[str]().union(
+            *(
+                _positions(code)
+                for code in cast("tuple[str, ...]", fact.params.get("evidence", ()))
+            )
+        )
+        for fact in facts
+        if fact.category == "signal"
+    }
+
+
+def _misplaced_fact(
+    text: str, cited: list[str], pillars: Mapping[str, frozenset[str]]
+) -> bool:
     """「日柱有{{fact:pillar.month.stem}}」: the fact belongs to another pillar."""
     for match in _POSITION_OWNS_FACT.finditer(text):
         before = text[: match.start(2)]
         fact_id = cited[before.count(_FACT)]
         is_day_master_root = match[0].startswith(("日主", "日元")) and "root" in fact_id
-        if _PILLAR_OF[match[1]] not in _positions(fact_id) and not is_day_master_root:
+        places = pillars.get(fact_id, _positions(fact_id))
+        is_unknown = not places and "signal." in fact_id and fact_id not in pillars
+        if not (_PILLAR_OF[match[1]] in places or is_unknown or is_day_master_root):
             return True
     return False
 
 
 def find_unsupported_claims(
-    text: str, *, kind: str, facts: Mapping[str, frozenset[str]]
+    text: str,
+    *,
+    kind: str,
+    facts: Mapping[str, frozenset[str]],
+    pillars: Mapping[str, frozenset[str]] = MappingProxyType({}),
 ) -> frozenset[str]:
     """The reasons why one section may not be shown; empty when it may.
 
     `kind` is `answer`, `limited` or `term`; `facts` maps each fact id of the chart to
-    the term codes that fact names.
+    the term codes that fact names. `pillars` are those of `pillars_by_fact`; without
+    them a finding is taken to stand where the text says.
     """
     if _PRIVATE.search(text):
         # They would be taken for the marks below.
@@ -314,7 +343,7 @@ def find_unsupported_claims(
         return frozenset(found)
     add_if("no_fact", not cited)
     add_if("term_not_cited", not terms <= named | set(GENERAL_TERMS))
-    add_if("misplaced_fact", _misplaced_fact(squeezed, cited))
+    add_if("misplaced_fact", _misplaced_fact(squeezed, cited, pillars))
     cites_geju = any("geju" in facts.get(code, ()) for code in cited)
     add_if("geju_as_final", cites_geju and _is_final(squeezed))
     return frozenset(found)

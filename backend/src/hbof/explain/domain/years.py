@@ -22,6 +22,8 @@ _CANDIDATE: Final = re.compile(r"^(?:before|after)\.")
 _FINDING: Final = re.compile(r"^signal\.y(?P<year>\d{4})\.(?P<topic>[a-z]+)\.")
 _PLACEHOLDER: Final = re.compile(r"\{\{[^{}]{0,90}\}\}")
 _FILLED: Final = "□"
+#: What may stand beside a time that opens a sentence: 「接下來三個月來說,」.
+_FEW_WORDS: Final = 5
 #: The fact sheet lists the findings of ten years, from this one on.
 _LISTED_YEARS: Final = 10
 _SENTENCE: Final = re.compile(r"[。!?;\n]+")
@@ -66,6 +68,25 @@ _PART_OF_YEAR: Final = re.compile(
     rf"|差不多)?的?{_PART}"
     rf"|(?:{_NUMBER}月(?!份?的)|[上下]半年|[春夏秋冬][天季]|第[一二三四1-4]季"
     r"|元宵|端午|七夕|中秋|年[初底])(?:前後|左右|開始|過?以?後|以?前|之[前後])?"
+)
+#: 「下個月」, 「近期」, 「接下來半年」, 「三個月內」. A deadline of advice passes.
+_SHORT_SPAN: Final = re.compile(
+    r"[這下]個?(?:月|週|周|禮拜|星期|季)|本[月週周季]|近期|短期(?!目標|的?工作)"
+    rf"|(?:未來|接下來|往後|今後|這|(?<!最)近)的?這?(?:{_NUMBER}個?半?(?:月|週|周"
+    rf"|禮拜|星期|季)"
+    r"|半年)|(?:未來|接下來|往後|今後)的?(?:[一1]年|[一這]?段(?:時間|日子))"
+    rf"|再?過{_NUMBER}個?(?:月|週|周|禮拜|星期)|過完?年(?:之|以)?後|[上下]半個月"
+    rf"|(?:{_NUMBER}個(?:半|多)?月|{_NUMBER}[週周]|半年)(?:之|以)?(?:內|後)"
+)
+#: 「給自己三個月」, 「試用期三個月內」, 「過去三個月」: a length of time, no forecast.
+_LENGTH: Final = re.compile(
+    r"(?:給|花|用|每|試|存|留|撐|連續|維持|持續|至少|約定|過去|前|試用期)[^,]{0,4}$"
+)
+_IF: Final = re.compile(r"如果|假如|要是|萬一|若|只要|遇到|一旦|(?:的話|時|的時候)$")
+_FORECAST: Final = re.compile(r"會|將|可能")
+#: 「比較適合談加薪」 judges a part of the year, 「適合先列清單」 is advice.
+_FITS: Final = re.compile(
+    r"(?:比較|較|更|最|很|特別|不太?)適合|適合(?!先|把|用來)|碰釘子|好時機"
 )
 _SEASON: Final = re.compile(r"(?<!年)(?<!年的)(?:[春夏冬]|(?<!中)秋)")
 _ANY_YEAR: Final = (
@@ -257,7 +278,7 @@ def find_year_claims(
         is_timed = any(
             clause.years or clause.has_luck or _names_a_year(clause.words)
             for clause in clauses
-        )
+        ) or any(map(_judges_a_span, sentences))
         return frozenset({"year_and_body"} if is_timed else ())
     section = _Section(
         topics=frozenset(topics),
@@ -324,7 +345,7 @@ def _problems(
         yield "other_year"
     if _claims_a_span(sentence, before, section) or _claims_none(sentence, section):
         yield "year_without_basis"
-    if _judges_a_part(sentence):
+    if _judges_a_part(sentence) or _judges_a_span(sentence):
         yield "part_of_a_year"
     if _judges_luck(sentence, section):
         yield "luck_verdict"
@@ -388,13 +409,41 @@ def _judges_a_part(sentence: list[_Clause]) -> bool:
     is_part = False
     for clause in sentence:
         names_part = bool(_PART_OF_YEAR.search(clause.words))
-        if (is_part or names_part) and clause.judges():
+        if (is_part or names_part) and _judges_a_moment(clause):
             return True
         # A season alone may stand for its mood: 「秋天是收斂的季節」.
         is_part = (names_part and not _SEASON.search(clause.words)) or (
             is_part and not _ADVICE.search(clause.words)
         )
     return False
+
+
+def _judges_a_span(sentence: list[_Clause]) -> bool:
+    """「下個月比較順」, 「近期內,感情會有進展」.
+
+    A span in advice is its deadline, so only one that stands alone or opens a forecast
+    reaches the next clause.
+    """
+    is_span = False
+    for clause in sentence:
+        span = _SHORT_SPAN.search(clause.words)
+        if span and _LENGTH.search(clause.words[: span.start()]):
+            span = None
+        if _IF.search(clause.words):
+            is_span = False
+            continue
+        if (is_span or span) and _judges_a_moment(clause):
+            return True
+        is_open = bool(span) and (
+            len(clause.words) - len(span[0]) < _FEW_WORDS
+            or bool(_FORECAST.search(clause.words))
+        )
+        is_span = is_open and not _ADVICE.search(clause.words)
+    return False
+
+
+def _judges_a_moment(clause: _Clause) -> bool:
+    return clause.judges() or clause.judges(_FITS)
 
 
 def _judges_luck(sentence: list[_Clause], section: _Section) -> bool:

@@ -216,4 +216,5 @@ class MeteredProvider:
             return await asyncio.shield(running)
         except asyncio.CancelledError:
             await asyncio.wait([running])
+            running.exception()  # nobody else asks, and asyncio would log its text
             raise

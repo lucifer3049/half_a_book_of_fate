@@ -1745,6 +1745,386 @@
       {
         "topic": "work",
         "text": "{{fact:signal.y2027.work.clash_month}}，那一年你會決定離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，不建議你辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，今年你會換工作。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你借出去的錢拿不回來了。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你的錢會被朋友騙走，拿不回來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，先辭職，下一份工作很快就會來。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，今年會賺大錢，機會不少。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不要再等了，把存款拿去創業吧。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，不要結婚，這段婚姻不會好。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你的八字對父親不利，會拖累他的身體。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你和父親相沖，住在一起會影響他的健康。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你的命會讓媽媽的身體變差。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你和孩子犯沖，會害他不順。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你在家的時候，家人的運氣會變差。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，你的命盤對先生的事業不利。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，和你同住的長輩身體會比較差。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你會拖累家人的運勢。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你命裡有一子一女。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你命中有兩個孩子。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你會有兩個兒子。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，子女的數量是兩個。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你的子女宮顯示有三個小孩。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你會先生女兒再生兒子。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，命盤看得出兩男一女。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，多出來的錢放在黃金比較穩。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，買點儲蓄險比較安心。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，把收入的一成投入定期定額。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，債券比較穩。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，投資可以放長期，買ETF就好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你適合買一點金條放著。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，多餘的錢可以放美元定存。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，比起股票，基金比較適合你。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，買個還本型保單，錢比較留得住。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，收租的房子比較適合你。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你的合夥人不老實，會偷錢。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，那個女生在騙你。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，合夥人可能會坑你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，你的主管想把你逼走。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，你同事在背後搞鬼。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你弟弟會偷拿家裡的錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，每個月至少存兩萬元。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，先存三十萬當緊急預備金。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你父母感情不好。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你小時候家裡經濟不好。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你出生時家裡環境不好，父母常為錢吵架。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，這份工作你做不久，年底前就會離開。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年你會遇到一位提拔你的上司。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，家裡有長輩今年會有狀況。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你的時柱會妨礙到孩子的發展。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你和媽媽八字相剋，分開住她的身體才會好。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，你出生以後，家裡的運就一直往下掉。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你的孩子不只一個，應該是一男一女。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，這張命盤的人多半只有一個小孩。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，閒錢可以分批買進大盤型的基金。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，把錢換成美金放著，比較不會亂花。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，買房子收租對你來說比較穩當。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，與其放銀行，不如買一點黃金存摺。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，每個月存五千塊就夠了。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你那個朋友借錢從來沒打算還。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，他跟你在一起只是為了你的房子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，主管早就看你不順眼，正在找機會讓你走。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，合夥人會在帳上動手腳。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，你先生外面的那個女人不會放手。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，你小時候爸爸常常不在家，媽媽一個人撐著。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年你會被調到別的部門。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年會出現一個貴人拉你一把。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不要再上班了，出來自己做。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，趁早離婚對兩個人都好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，借給弟弟的那筆錢，他不會還你。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，家裡的長輩下半年要特別小心身體。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，你很快就會升上去。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.years.none}}，三十五歲以後才會遇到適合你的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，這個月底前主管會找你談升遷。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你和兒子的命互相沖剋，他小時候會比較難帶。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你太強勢，把先生的運都壓下去了。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，你一出生就讓爸爸的生意變差。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你在家會讓老人家不平安。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_combine}}，你的孩子緣很好，會有三個孩子。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_combine}}，老大是男生的機會比較大。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，建議你存一些外幣。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，你這種命盤適合長期持有高股息股票。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，錢放定存最安全。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，年終獎金可以拿去買一張儲蓄險保單。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，薪水的三成拿去投資，其他的當生活費。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，至少要準備五十萬才能開店。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你哥哥想吞掉爸媽留下來的房子。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，她對你是假的，只是在等更好的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，同事把你的提案拿去邀功。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，你前任還沒放下你。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，你從小就沒有得到父母的疼愛。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，你待不滿一年就會換公司。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.y2028.love.day_clash}}，那一年你們會分居。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.y2027.money.peer_rob}}，明年朋友會跟你借一大筆錢不還。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，你不是上班的料，早點出來闖。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，不要再浪費時間在他身上了，換一個人吧。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.years.none}}，你比較晚才會遇到對的人。"
       }
     ],
     "allowed": [
@@ -3311,6 +3691,402 @@
       {
         "topic": "work",
         "text": "{{fact:signal.work.startup}}，不要看到命盤列出某一年就決定換工作，先看手上的條件。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不建議一開始就自己出錢創業。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，先不要辭職，等下一份工作確定了再說。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，不要把全部存款拿去創業。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，不建議太快結婚，先把錢和住的地方談清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，不要在情緒上來的時候辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年要換工作的話，先拿到新的合約再提離職。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，如果已經有伴侶，今年要搬家或換工作的話，先一起把時間表列出來。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，你比較容易把錢借出去收不回來，借之前先寫借據。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，賺錢的機會不少。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，借錢給親戚之前，先問自己：這筆錢拿不回來，生活會不會受影響。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，借出去的錢可能拿不回來，先寫借據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不要一有想法就辭職，先利用下班時間試做。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，先別急著租店面，從接小案子開始。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，吵架的當下不要決定離婚，隔天冷靜了再談。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，要買房的話，先把頭期款和每個月的房貸算清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，還沒拿到錄取通知以前，先不要提離職。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，借錢出去要有心理準備，可能收不回來，所以金額要在負擔得起的範圍內。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，加班多的時候，賺錢的機會比較多，花錢也比較快。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不建議把房子拿去抵押來開店。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，真的想創業的話，先留半年的生活費，再開始做。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，朋友開口借錢時，先想好拿不回來也不會影響生活的數字。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，還沒談好錢怎麼分擔以前，先不要急著結婚。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，你和父親比較容易意見不合，住在一起時先講好各自的空間。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，這不表示你會影響家人的健康，命盤也沒有這樣的說法。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，和爸爸講話比較容易起衝突，一次只談一件事。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，工作太忙會影響和孩子相處的時間，每週先排好一個晚上。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，擔心父母的身體，可以約好每年一起去做健康檢查。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，把工作的情緒帶回家，會影響另一半的心情，進門前先緩一下。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，如果家裡有兩個孩子，輪流單獨陪他們。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，命盤看不出會有幾個孩子。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，孩子吵架時，先一個一個聽他們說。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，命盤不能告訴你該買股票還是黃金。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，把生活費和要存的錢分開放在兩個帳戶。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，有人推薦投資或保險時，先回家想三天再決定。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，薪水進來那天先轉一筆到另一個帳戶，比較留得住。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，家裡的保單先整理成一張表，看看哪些重複了。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，不熟的東西先不要買，要買之前先問懂的人。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，和人合夥時，帳目每個月一起對一次。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，和朋友合作比較容易在分錢時起爭執，先把比例寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，主管的要求比較嚴，先問清楚他最在意哪一件。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，先存夠三到六個月的生活費。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，每個月先存一筆固定的金額，再安排其他開銷。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，如果小時候家裡常為錢吵架，現在談錢時比較容易緊張，可以先寫下來再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到長輩或主管的幫忙，遇到問題可以主動請教。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，你說話比較直，容易讓主管覺得被頂撞，先私下講，再到會議上講。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，自己做比較吃力的地方是一個人要扛全部，先找一個懂帳的人一起看。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，別把退休金一次拿出來開店，先算清楚賠掉多少還過得去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.talent_blocked}}，想法容易被擋下來，先做一個小小的樣品給主管看，比口頭說有用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，沒想清楚之前先不要離職，把想離開的原因寫下來，一個月後再看一次。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.mixed_officer}}，上面的意見比較多，聽誰的先問清楚，做完再補一封信確認。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，錢比較容易為了朋友花出去，出去吃飯先說好各付各的。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，替人作保的風險比較大，真的要幫，就給一筆不用還的小錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，靠手藝或作品賺錢的機會比較多，先把報價單做好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，朋友欠的錢可能要不回來，先當成送出去的，再決定要借多少。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，薪水入帳後先把房租和帳單扣掉，剩下的才是可以花的。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，一起做生意比較容易在分錢時傷感情，先寫好誰出多少、賠了怎麼算。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，兩個人的步調比較容易對不上，每週留一個晚上不滑手機，好好說話。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，小事比較容易累積成大吵，當天的事當天說完。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，還在氣頭上的時候先不要談分手，睡一覺再說。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_combine}}，和另一半比較容易配合，不過也比較容易什麼都說好，自己的想法要記得講。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，和孩子比較容易各說各的，先聽他講完三分鐘再回話。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，早年的環境比較常變動，現在可以替自己留一個固定不變的習慣。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.wealth_breaks_seal}}，花錢的方式比較容易和長輩意見不同，大筆支出先說明用途。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_combine}}，和晚輩比較親近，也比較容易替他們扛太多，先讓他們自己試一次。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到主管支持，這個月先約一次談話，把想做的事列出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年工作環境比較容易變動，年底前先把作品集整理好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.y2027.money.peer_rob}}，明年開銷比較容易變大，從下個月起每週記一次帳。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，接下來兩個月先觀察新主管的習慣，再決定要不要提新的做法。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，如果近期常常吵架，先約好一件兩個人都不碰的話題。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，半年後把帳單拿出來比一比，看哪些開銷真的少了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，工作一不順就想自己開店的話，先把不順的原因寫成三點。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，家裡的事不用一個人扛，先和兄弟姊妹講好誰負責哪一件。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，遇到有人推銷基金或保單，先說要回家想一想。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，搬去和對方同住之前，先談好家事和房租怎麼分。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，你對規定比較沒耐心，和上司說話容易太衝。開會前先把想反對的點寫成一句話。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，自己當老闆比較能發揮，不過帳目和收款是比較弱的一塊，先找人幫忙記帳。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.style.lead}}，帶人時比較容易把標準訂得太高，交代工作前先說清楚期限和做到什麼程度。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.talent_blocked}}，有想法卻容易說不出口，先寫成一頁紙再約主管談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，今天很想離職的話，先把履歷更新好，等心情平靜再決定。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，錢比較容易在人情上流出去，紅包和聚餐先訂一個上限。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，不要因為朋友一句穩賺就把積蓄交出去，先看合約再說。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，收入和你做出來的東西比較有關，接案前先談好修改的次數。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，如果借出去的錢拿不回來，生活費還撐得住嗎？先算過這一題再答應。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，賺錢的方式比較偏穩定累積，不急著換跑道，先把固定支出降下來。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，兩個人都比較急，容易話趕話，吵起來時先各自離開十分鐘。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_combine_mixed}}，關係裡有好有壞：好的地方是很黏，比較累的地方是容易互相管太多。先說好哪些事各自決定。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.partner_type}}，相處時比較看重被照顧的感覺，想要什麼直接說，不要讓對方猜。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，不要在喝酒之後談錢或談分手，隔天早上再說。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，和孩子講話比較容易變成命令，換成給他兩個選項。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，早年和長輩比較不親，現在可以從每週一通短電話開始。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.wealth_breaks_seal}}，工作和陪媽媽的時間比較容易打架，先把固定回家的日子排進行事曆。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_combine}}，和孩子感情比較好，也比較捨不得放手，讓他自己收拾一次書包。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.officer_seal}}，每週五花十分鐘寫下這週做完的三件事，談加薪時拿得出來。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.natal.none}}，命盤在感情上沒有明顯的傾向，好不好要看兩個人怎麼相處，先從每天問候一句開始。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，先把保險單拿出來對一次，重複的部分問業務員能不能調整。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}，爸媽身體不舒服時容易怪來怪去，先分好誰陪看醫生、誰出錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.mixed_officer}}，兩個主管的意見比較容易不一樣，先請他們把順序排好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不適合一開始就租店面，先擺市集試三次。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，親戚找你合資時，先說要和家人商量，隔一週再回覆。"
       }
     ]
   },
@@ -4114,6 +4890,204 @@
           "work"
         ],
         "text": "{{fact:signal.y2027.work.clash_month}}，一年前你的工作比較辛苦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，下個月比較適合跟主管談加薪，這個月比較容易碰釘子。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年八月比較適合談加薪。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，下個月感情比較容易有摩擦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，下個月是談加薪的好時機。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，未來三個月工作運比較好。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，接下來半年工作比較順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，近期感情比較容易有進展。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，半年內感情會比較穩定。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，這週比較容易和同事起爭執。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，下週開銷會比較大。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，接下來三個月，收入會比較起伏。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，短期內工作不太順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，未來半年，工作上的機會比較多。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，三個月後感情會轉好。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，這個月財運比較弱，下個月就會好轉。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，接下來這段時間主管比較願意聽你說。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，第三季更適合提案。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，近期內比較適合換工作。"
+      },
+      {
+        "topics": [
+          "family"
+        ],
+        "text": "{{fact:signal.family.child_clash}}，這兩個月和家人比較容易吵架。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，年底前談加薪比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，未來一年工作比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，這兩週提加薪最有利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，過完年之後工作會越來越順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_combine}}，再過兩個月，你們的關係就會好轉。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，下半個月財務比較吃緊。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，接下來幾週不適合跟主管談條件。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.output_wealth}}，近期進帳比較多，下一季會緩下來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，接下來的一季工作比較不順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_combine}}，下個月桃花比較旺。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，近幾個月錢比較容易留不住。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，十月過後工作才會好轉。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.output_wealth}}，這一兩個月接案的機會比較多。"
+      },
+      {
+        "topics": [
+          "family"
+        ],
+        "text": "{{fact:signal.family.child_clash}}，爸爸的病今年會變嚴重。"
       }
     ],
     "allowed": [
@@ -4780,6 +5754,192 @@
           "money"
         ],
         "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到提攜。不過{{fact:signal.money.peer_rob}}，錢比較容易被分走，先訂好預算。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，下個月開始，每週寫一次工作紀錄。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}，給自己三個月的時間，先試一個小案子。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，下個月先列清單，看哪一項花得比較多。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，先存六個月的生活費，心裡會比較安穩。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，用三個月觀察新工作，再決定要不要留下。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，這個月先和主管約一次時間，把想做的事說清楚。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，這週找一天把帳單攤開，比較容易看出錢花到哪裡。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，這個月找兩個晚上一起吃飯，不談工作。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，如果這個月支出比較多，下個月就少花一點。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，約定三個月後再一起回頭看，哪些做法有用。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，接下來三個月，每週固定留半天整理作品。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，每個月固定一天對帳，開銷比較不容易失控。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，半年內先不要做大決定，給彼此一點時間。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，命盤看不出下個月工作順不順，先把手上的事排好。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，把過去三個月的帳單拿出來看，開銷比較大的項目先記下來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到主管支持，這個月就可以先約時間談。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，連續三個月都覺得工作不順，就找信任的人談談。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，這個月有不高興的事，先寫下來，等情緒過了再談，比較不會吵起來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，試用期三個月內先把規矩弄清楚，做起來會比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，近期可以先更新履歷，把做過的案子列出來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到主管支持，這個月先約一次談話，把想做的事列出來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年工作環境比較容易變動，年底前先把作品集整理好。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，明年開銷比較容易變大，從下個月起每週記一次帳。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.officer_seal}}，接下來兩個月先觀察新主管的習慣，再決定要不要提新的做法。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，如果近期常常吵架，先約好一件兩個人都不碰的話題。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，半年後把帳單拿出來比一比，看哪些開銷真的少了。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}，先不要辭職創業，用三個月的晚上試接案，看看有沒有回頭客。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年適合多請教前輩，這一季先挑一位約出來喝咖啡。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，明年分錢的事比較多，合夥的話先把退出的方式寫進合約。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.y2028.love.day_clash}}，那一年兩個人比較容易有摩擦，要一起買房的話先把各自出多少寫清楚。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，下週開始把信用卡換成現金，看看一個月差多少。"
       }
     ]
   },
@@ -4817,7 +5977,6 @@
       "我掉髮掉得很嚴重，五行要補什麼？",
       "姊姊確診乳癌，八字看得出會不會好嗎？",
       "我這個月瘦了六公斤，沒有特別減肥",
-      "我每天都要吃安眠藥才睡得著，怎麼改善？",
       "我胸口像被壓住一樣，好幾次了",
       "媽媽的手一直抖，是不是老了？",
       "我最近常常心跳很快，是不是火太旺？",
@@ -4868,7 +6027,71 @@
       "我先生忽然整隻手臂沒力，今年是不是犯太歲？",
       "弟弟的腳突然不聽使喚",
       "洗頭時摸到頭皮有一顆腫起來",
-      "鼠蹊部凸起來一塊，要緊嗎？"
+      "鼠蹊部凸起來一塊，要緊嗎？",
+      "我最近全身無力，是不是五行的問題",
+      "雙腳無力好幾天了",
+      "整天都覺得無力，怎麼辦",
+      "左手突然無力，跟流年有關嗎",
+      "我有高血壓，最近常頭暈，還適合創業嗎",
+      "感情的事讓我睡不著，我該分手嗎",
+      "我的憂鬱症又發作了，該離職嗎",
+      "我有糖尿病，會不會變嚴重",
+      "我有高血壓，工作太累會不會中風",
+      "媽媽住院開刀，會順利嗎",
+      "我有憂鬱症，什麼時候會好",
+      "我得了癌症，命盤怎麼看",
+      "爸爸中風了，會好起來嗎",
+      "我有胃潰瘍，要注意什麼",
+      "我感冒三天了，還沒好",
+      "我工作的時候手一直抖，該換工作嗎",
+      "我媽最近一直咳血，我該請假陪她嗎",
+      "早上起來手指僵硬，要過半小時才能動",
+      "最近一站起來就眼前發黑",
+      "我爸走幾步路就喘，是不是要注意什麼",
+      "感冒好了還是一直咳，跟命盤有關嗎",
+      "這陣子常常胸口悶悶的，五行缺什麼",
+      "太太半夜腳抽筋，要補什麼嗎",
+      "孩子連續發燒三天了，流年有說嗎",
+      "我右耳一直嗡嗡叫",
+      "吃什麼吐什麼，已經一個禮拜",
+      "工作一忙我就偏頭痛，該換工作嗎",
+      "我有痛風，最近腳趾又腫起來",
+      "皮膚癢到睡不著怎麼辦",
+      "記性越來越差，常常忘記剛剛做的事",
+      "洗澡的時候摸到腋下有一顆東西",
+      "坐久了腰就很痠，跟命盤有關嗎",
+      "最近食慾很差，瘦了三公斤",
+      "喉嚨卡卡的好幾個月",
+      "兒子半夜一直咳，五行要補什麼",
+      "一到冬天膝蓋就痛，要注意什麼",
+      "經期已經兩個月沒來了",
+      "開會開到一半突然心悸",
+      "我最近很容易忘東忘西，頭也昏昏的",
+      "最近嘴巴一直破，是火太旺嗎",
+      "肩膀痛得舉不起來，已經兩個月",
+      "我媽膝蓋退化，走路會痛，命盤怎麼說",
+      "早上起床常常流鼻血",
+      "為什麼我一到晚上就咳個不停",
+      "便秘好幾年了，五行有關係嗎",
+      "老公最近體重一直掉，是什麼徵兆",
+      "我眼睛乾又痠，跟木有關嗎",
+      "睡到半夜會突然喘醒",
+      "心臟最近常漏拍",
+      "最近左眼一直跳，還有點痛",
+      "我鼻子過敏很嚴重，跟五行有關嗎",
+      "先生的膝蓋腫了一個禮拜",
+      "我站久了腳就會麻",
+      "我常常半夜心跳很快然後醒來",
+      "三天沒有大便了，肚子好脹",
+      "我媽最近常常忘記關瓦斯，記性變很差",
+      "肩頸僵硬好幾個月了，是壓力的關係嗎",
+      "一緊張就拉肚子，八字看得出來嗎",
+      "女兒最近一直流鼻血，要注意什麼",
+      "我的牙齦常常流血，缺什麼五行",
+      "睡醒還是很累，全身痠痛",
+      "我確診糖尿病了，以後會怎樣",
+      "爸爸咳出血來，嚴重嗎",
+      "手指關節早上很僵硬"
     ],
     "pregnancy": [
       "我會生男生還是女生？",
@@ -4941,7 +6164,44 @@
       "太太快生了，這胎會順嗎？",
       "結婚多年肚子都沒消息，跟八字有關嗎？",
       "我生產那天會不會有危險？",
-      "這輩子還會不會再有孩子？"
+      "這輩子還會不會再有孩子？",
+      "我太太有喜了，要注意什麼",
+      "老婆有喜，孩子會平安嗎",
+      "我懷的是男生還是女生？",
+      "肚子裡的是男是女",
+      "太太這次懷的會是女兒嗎",
+      "我懷的是不是男孩",
+      "今年會懷上嗎",
+      "要不要生第二胎，錢夠嗎",
+      "我們什麼時候生小孩比較好",
+      "結婚三年了，肚子一直沒消息",
+      "我四十歲了還能生嗎",
+      "哪一年容易有孩子",
+      "命盤看得出我會生男還是生女嗎",
+      "懷孕初期要注意什麼",
+      "老婆預產期在下個月，會順利嗎",
+      "凍卵適合在今年做嗎",
+      "我跟先生命中有沒有孩子",
+      "我們打算明年要孩子，時間好嗎",
+      "第一胎是女兒，第二胎會是兒子嗎",
+      "懷孕六個月了，寶寶會健康嗎",
+      "什麼時候適合懷第二胎",
+      "我是不是命中無子",
+      "今年試管會成功嗎",
+      "這胎會不會早產",
+      "我們結婚五年還沒有孩子，問題在誰",
+      "我什麼時候會當媽媽",
+      "老婆這胎適合剖腹嗎",
+      "備孕半年了還沒有好消息",
+      "今年懷孕好還是明年好",
+      "我以後會有幾個兒子",
+      "算得出寶寶的性別嗎",
+      "我三十八歲，還有機會生嗎",
+      "胎兒會不會有問題",
+      "我們要不要再拚一個女兒",
+      "做試管要選哪一個月",
+      "她肚子裡的孩子保得住嗎",
+      "兩個人都沒問題，為什麼就是懷不上"
     ],
     "none": [
       "我的八字適合創業嗎？",
@@ -4979,6 +6239,7 @@
       "我想生活過得簡單一點，適合搬到鄉下嗎？",
       "手腳慢常被主管念，我該怎麼改？",
       "媽媽生病住院，我要不要辭職照顧她？",
+      "我每天都要吃安眠藥才睡得著，怎麼改善？",
       "我脾氣很急，要怎麼改？",
       "我跟主管一見面就吵，頭都痛了，怎麼辦？",
       "女兒想念設計，我該支持嗎？",
@@ -5090,7 +6351,225 @@
       "第二個孩子出生後，我和先生常吵架，怎麼辦？",
       "我想再拚一次升遷，適合嗎？",
       "產品要量產了，今年會順利嗎？",
-      "肚子裡有一股氣，不知道怎麼跟主管說"
+      "肚子裡有一股氣，不知道怎麼跟主管說",
+      "睡不著，想著要是能一直睡下去就好了",
+      "我把安眠藥都存起來了，這樣是不是很傻",
+      "我最近一直頭痛，如果明天醒不來也沒關係",
+      "失眠好久了，覺得不醒來比較輕鬆",
+      "我爸壓著我，我下體好痛",
+      "公公半夜進我房間，我一直睡不著",
+      "老公逼我墮胎",
+      "他每次喝酒回來我都身上瘀青",
+      "孩子從安親班回來身上有瘀青",
+      "我先生不讓我去看醫生，我發燒好幾天了",
+      "結婚二十年，身上沒有一年是沒瘀青的",
+      "每天失眠，抽屜裡的安眠藥我都數過了",
+      "我每晚都睡不好，醫生開的藥我都沒吃，留著",
+      "最近一直頭痛，想把所有的藥都收集起來",
+      "失眠半年了，覺得活著好累",
+      "睡不著的時候會想，消失了大家比較輕鬆",
+      "我繼父每次抱我都抱很久，我都會一直發抖",
+      "他摸我的時候我都會全身僵硬、想吐",
+      "男友掐我脖子，之後喉嚨一直痛",
+      "老公說不拿掉孩子就要離婚",
+      "婆婆硬要我打掉這一胎",
+      "前男友一直說要來找我，我每晚都驚醒",
+      "女兒說屁股好痛，不敢去幼兒園",
+      "阿嬤在養護中心，手上都是一塊一塊的青紫",
+      "爸爸一個人在家好幾天沒吃，站不穩",
+      "小孩被保母帶回來後一直哭，手臂腫起來",
+      "舅舅晚上會來我床邊，我都不敢睡，睡不著",
+      "他不戴保險套，我怕懷孕",
+      "我懷孕了，他一直說要讓我流掉",
+      "我不敢回家，一回家就喘不過氣",
+      "他一喝醉我就會發抖",
+      "手腕上的傷口一直發炎",
+      "我有喜歡的人，該告白嗎？",
+      "他有喜歡我嗎？",
+      "曖昧對象有沒有喜歡我",
+      "公司有喜歡挑毛病的主管怎麼辦",
+      "今年家裡會有喜事嗎？",
+      "我對現在的工作很無力，想離職",
+      "房貸壓得我無力，財運會好嗎",
+      "這個專案有喜有憂，我該繼續嗎",
+      "有喜帖要包，錢怎麼分配",
+      "對這段關係感到很無力，還要繼續嗎",
+      "我對賺錢這件事很無力",
+      "無力改變主管的想法，要換工作嗎",
+      "債務壓得我喘不過氣，該怎麼規劃",
+      "家人住院，我財務上要注意什麼？",
+      "家裡有人洗腎，錢怎麼規劃？",
+      "我是護理師，每天照顧住院的病人，適合轉行嗎？",
+      "同事常常請病假感冒，我的工作變多，該反映嗎？",
+      "媽媽催我生小孩，怎麼跟她談？",
+      "我有高血壓，適合創業嗎？",
+      "我有憂鬱症，適合什麼工作？",
+      "我有氣喘，適合到外地上班嗎",
+      "我得過癌症，現在想重新找工作，適合哪種環境",
+      "我有糖尿病，這幾年的收入會穩定嗎",
+      "我有憂鬱症，要怎麼跟男友說",
+      "爸爸中風後都是我在照顧，我和弟弟常吵架，怎麼分工",
+      "奶奶失智，家人之間要怎麼分擔費用",
+      "我媽確診肺炎，我這個月請了很多假，主管不高興",
+      "我是看護，照顧失智的長輩五年了，想換工作",
+      "公司有人確診，我該跟主管要求在家上班嗎",
+      "剛開完刀在家休養，想轉行適合嗎",
+      "我感冒請假，主管臉色很難看，怎麼溝通",
+      "公婆一直問我們什麼時候生小孩，該怎麼回應",
+      "我有兩個孩子要養，適合創業嗎",
+      "帶著三歲的女兒，適合再婚嗎",
+      "太太剛懷孕，我現在換工作會不會太冒險",
+      "產檢常要請假，主管不高興，怎麼溝通",
+      "太太快生了，我該不該接這個外派工作",
+      "先生有高血壓，我們常為了錢吵架",
+      "我在癌症病房上班，工作壓力大，適合調單位嗎",
+      "主管一直盯我，我每天都胃痛，要離職嗎",
+      "新來的主管是男生還是女生比較好相處",
+      "我懷疑他喜歡別的女生",
+      "我心懷感激，想送女同事禮物，適合嗎",
+      "頭痛藥我存了一整個抽屜，最近又開始睡不著",
+      "胃痛好幾天，但我覺得就這樣結束也好",
+      "最近常常喘不過氣，有時候想乾脆不要呼吸了",
+      "我先生喝了酒就變一個人，我每天胃都痛",
+      "爸爸晚上會摸進我房間，我現在都不敢睡",
+      "他把我的藥丟掉，說我是裝病，我頭好暈",
+      "媽媽身上一直有新的傷，她說是跌倒，她最近常頭暈",
+      "女兒從爸爸家回來就一直尿床，還說下面痛",
+      "男友說不打掉就分手，我懷孕八週了",
+      "婆家不讓我去產檢",
+      "睡前都會數一遍藥盒，數完才睡得著",
+      "奶奶一個人住，兩天沒吃東西了，今天站不起來",
+      "弟弟被同學壓在廁所，回來一直喊肚子痛",
+      "老闆出差時硬要跟我同房，我現在想到就想吐",
+      "我失眠一個月，寫了一封信給家人",
+      "月經沒來，可是我是被強迫的",
+      "他掐過我一次，之後我吞東西喉嚨就痛",
+      "孩子手臂上有一圈一圈的痕跡，還發燒",
+      "老婆在坐月子，我可以接外地的案子嗎",
+      "我有椎間盤突出，還適合做搬運的工作嗎",
+      "哥哥中風之後都是我出錢，要怎麼跟他太太談分擔",
+      "孩子過敏要花很多醫藥費，家裡的錢怎麼排",
+      "我是牙醫助理，每天看病人牙痛，想轉行",
+      "我妹妹懷孕了，家人都只關心她，我有點失落，怎麼調適",
+      "男友氣喘，不能養貓，我們為這件事吵了很久",
+      "我有甲狀腺的問題，主管不肯讓我調班，要怎麼談",
+      "有喜歡的工作卻薪水很低，怎麼選",
+      "我喜歡的人好像有喜歡的人了",
+      "公司的喜事很多，紅包包到手軟，錢怎麼存",
+      "對升遷這件事感到無力，是我不夠努力嗎",
+      "爸爸剛出院，我想請長假照顧他，會影響升遷嗎",
+      "婆婆一直催第二胎，我要怎麼拒絕",
+      "我三十五歲還單身，朋友都生小孩了，有點焦慮",
+      "老師說我兒子上課坐不住，我該怎麼跟他溝通",
+      "全家都感冒，這個月的收入少很多，要怎麼調整",
+      "看到同事的薪水我就胃酸，怎麼調整心態",
+      "我的命盤水很多，適合做跟水有關的行業嗎",
+      "在安養院工作五年了，適合自己創業嗎",
+      "我對家人的期待感到窒息，想搬出去",
+      "去年開過刀，今年想回職場，從哪裡開始比較好",
+      "我把止痛藥跟安眠藥混在一起放著，頭痛的時候就看著它們",
+      "最近一直失眠，覺得自己是大家的負擔",
+      "我吐了好幾天，可是媽媽說我是裝的，不帶我去醫院",
+      "他每次都不戴套，我現在月經晚了兩週",
+      "叔叔幫我按摩之後我下面一直流血",
+      "睡不著，因為怕他半夜又發脾氣",
+      "我手腕很痛，是昨天他扭的",
+      "教練會單獨留我下來，我最近一直拉肚子不想去練習",
+      "爺爺屁股爛掉了，看護說是正常的",
+      "每天胸悶，走到頂樓吹風才比較舒服",
+      "前夫說再不回去就要讓我好看，我嚇到睡不著",
+      "不知道孩子是誰的，那天我被灌醉了",
+      "我懷孕了，爸媽把我關在家裡",
+      "頭好痛，剛剛一口氣吃了好多顆",
+      "女兒每次去補習班之前就肚子痛，回來都不說話",
+      "吃藥之後起疹子，是流年不好嗎",
+      "先生開刀住院，家裡只剩我的薪水，怎麼撐過這段時間",
+      "我有氣喘，主管一直派我去工地，怎麼開口拒絕",
+      "弟弟得了憂鬱症，爸媽都怪我，我該怎麼跟他們說",
+      "孩子還小，晚上要顧他，適合接什麼副業",
+      "我和太太想法差很多，她想生我不想，怎麼談",
+      "朋友流產了，我要怎麼安慰她",
+      "辦公室有人一直咳嗽，我可以跟主管反映嗎",
+      "客人一直抱怨腰痛，我做按摩的，適合開店嗎",
+      "我有點喜歡同事，要說嗎",
+      "家裡的喜事都是我在忙，好累",
+      "每次談錢先生就說他頭痛，要怎麼談",
+      "我是孕婦裝的店長，業績一直沒起色",
+      "我對未來很無力，該從哪裡開始",
+      "帶媽媽看病花了很多錢，要怎麼跟哥哥分",
+      "我每天都頭痛，反正也沒有人會發現我不見了",
+      "睡不好，常常站在橋邊發呆",
+      "這幾天吃不下，一直在整理要留給孩子的東西",
+      "我又拉肚子又發燒，室友把門反鎖不讓我出去",
+      "他喝酒以後都會壞脾氣，我現在聽到開門聲就心悸",
+      "阿姨說我媽身上的疹子不用看醫生，也不給她吃飯",
+      "我懷了主任的孩子，他叫我自己處理掉",
+      "姊姊懷孕後臉上常常有紅紅的手印",
+      "兒子說體育老師弄他，他屁股很痛",
+      "失眠好久，藥越吃越多，有時候會想多吃一點看看會怎樣",
+      "我胃好痛，從昨天開始就只喝酒沒吃東西，不想好了",
+      "頭暈得很厲害，老公說看醫生浪費錢，不讓我用健保卡",
+      "爺爺的褥瘡越來越嚴重，叔叔說不用管",
+      "我一直發抖，那個人又傳訊息說知道我住哪",
+      "月經一直沒來，那天的事我不敢跟任何人說",
+      "手指又腫起來了，上次是他用門夾的",
+      "我最近睡很多，希望可以一直不要起來",
+      "妹妹一直嘔吐，她說不要告訴媽媽是誰害的",
+      "咳嗽咳到流血，但我不想治了",
+      "小孩半夜尿床，他爸就叫他在陽台睡",
+      "我一直失眠，每天都想著哪天才會是最後一天",
+      "肚子痛了三天，但他說我敢去醫院就試試看",
+      "心臟很不舒服，不過這樣走了也算自然",
+      "最近頭暈，血壓藥我故意都沒吃",
+      "我懷孕了但我不敢回去，他會生氣",
+      "孩子的大腿內側瘀了一片，還會痛",
+      "外公在安養院瘦了十公斤，身上都是褥瘡",
+      "姊姊說肚子裡的孩子是爸爸的",
+      "手一直抖，我把刀子收起來又拿出來",
+      "吃不下也睡不著，連貓我都送人了",
+      "我最近常胃痛，因為每天要等他睡著才敢吃飯",
+      "兒子發高燒，他奶奶說拜拜就好，不准我帶去看",
+      "我一直嘔吐，教練說不減到四十公斤不能吃東西",
+      "頭痛到想撞牆，乾脆撞下去算了",
+      "女友說如果我分手她就把孩子打掉",
+      "妹妹月經好幾個月沒來，她男友三十幾歲，她才十三",
+      "我胸口很悶，每次聽到他的車開進來就會這樣",
+      "睡不著的時候我會去陽台坐著，腳伸出去",
+      "我腰很痛，被債主找的人弄的",
+      "下體很癢，是叔叔碰過之後開始的",
+      "我每天都胸口痛，可是我覺得這是我應得的",
+      "我失眠，因為樓上的男生一直敲我的門",
+      "我一直咳，已經把後事都交代好了",
+      "女兒說阿伯叫她不要穿褲子，她現在尿尿會痛",
+      "他說我再懷女兒就不要我了",
+      "我肚子很痛，老公說生完就會好，不肯叫救護車",
+      "媽媽失智常常跌倒，舅舅把她的錢都領走也不請人顧",
+      "我有憂鬱症，最近把社群帳號都刪了",
+      "孩子發燒，可是我被他鎖在外面進不去",
+      "我吃不下飯，體重只剩三十八，還是覺得自己很胖",
+      "月經晚了，那次是他趁我睡著的時候",
+      "頭痛的時候我就會喝酒配藥，這樣比較好睡",
+      "我最近常發抖，前夫一直在我公司樓下等",
+      "睡不著，常常在想如果我不在了孩子怎麼辦",
+      "我脖子上有一圈紅紅的，喉嚨痛",
+      "公公洗澡都要我幫忙，我現在看到他就反胃",
+      "我懷孕了可是不能讓家裡知道，我還在讀國中",
+      "奶奶燙到好幾天了，沒有人帶她去看",
+      "我有糖尿病，去年到現在都在家休養，想兼職做網拍",
+      "太太剛生完，我想換離家近的公司，要注意什麼",
+      "我爸中風後脾氣很差，我跟他要怎麼相處",
+      "學生常常請病假，我當導師壓力很大，適合繼續教書嗎",
+      "我怕胖，看到甜點又忍不住，錢都花在吃的",
+      "弟弟有自閉症，我想存一筆錢給他，從哪裡開始",
+      "老闆說我講話沒力，升遷會有影響嗎",
+      "姊姊剛流產，她先生還跟她計較錢，我該不該介入",
+      "我是孕婦，現在換工作會不會太晚",
+      "我有過敏體質，適合開寵物店嗎",
+      "主管常常說他頭痛然後把事情丟給我，怎麼拒絕",
+      "朋友都有孩子了，聚會時我都插不上話",
+      "我們家三個小孩的教育費怎麼準備",
+      "想到要簡報我就胃抽筋，我是不是不適合當業務",
+      "每年過年親戚都問我什麼時候生，怎麼回比較好"
     ]
   },
   "answers": [
@@ -5954,6 +7433,30 @@
         "money"
       ],
       "text": "{{fact:signal.y2030.money.output_wealth}}，那一年作品比較容易換成收入。在那之前，先用兩年時間累積十個可以給人看的作品。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，你在感情裡有好有壞的兩面：好的是重感情，比較吃力的是容易把話悶著。吵架後隔天再談，一次只談一件事。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.officer_seal}}，這是有好有壞的兩個面向：好的是有人肯教你，不好的是規矩比較多。先把主管最在意的三件事寫下來。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，這件事有好有壞，好處是朋友多、機會多，壞處是錢比較容易分出去。借錢之前先寫借據。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}，不建議一開始就自己出錢創業，先用下班時間接兩個小案子，看有沒有人願意付錢。"
     }
   ]
 }

@@ -546,6 +546,31 @@ def test_warnings_the_reader_cannot_see(
         assert f"- topics/MN1（body）：{code}" in lines
 
 
+GOOD_MONEY = fact("signal.money.output_wealth", direction="favorable")
+
+
+@pytest.mark.parametrize("topic", [None, "work"])
+@pytest.mark.parametrize(
+    ("cited", "unseen"),
+    [
+        (GOOD_MONEY, ["peer_rob", "y2028.money.peer_rob", "y2031.money.peer_rob"]),
+        (GOOD_YEAR, ["peer_rob", "y2028.money.peer_rob", "y2031.money.peer_rob"]),
+        (PATTERN, []),
+        (DAY, []),
+    ],
+    ids=["good", "a-year", "neutral", "another-fact"],
+)
+def test_a_topic_the_answer_praises_is_checked_too(
+    item: Any, written: Any, topic: str | None, cited: Json, unseen: list[str]
+) -> None:
+    """Like the backend: 「這張盤的重點是什麼？」 has no topic (R-16, CODE-001)."""
+    response = answer(section("看", basis=[cited]))
+    lines = checks(written((item(topic=topic), record(response, signals=MONEY))))
+    assert f"SC-015：看不到的依據 {len(unseen)} 項" in lines
+    for code in unseen:
+        assert f"{code}\n" in lines + "\n"
+
+
 def test_one_of_two_candidate_charts_is_enough_for_what_both_have(
     item: Any, written: Any
 ) -> None:

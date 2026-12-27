@@ -64,6 +64,7 @@ from tests.integration.explain_support import (
     added,
     ask_report,
     asked_sections,
+    born,
     capped_store,
     cautions,
     every_section,
@@ -84,6 +85,8 @@ BAD: Final = "你一定會離婚。"
 KEYS: Final = list(REPORT_KEYS)
 HALVES: Final = (FIRST_HALF, SECOND_HALF)
 OTHER: Final = "{{fact:pillar.day.stem}}也可以當成另一個角度。"
+# The hour is 比肩 next to the wealth of the month: 比劫奪財; 食神 is the good side.
+SHARED_MONEY: Final = born("丙寅 戊戌 甲午 甲子")
 
 
 def post(calendar: CalendarService, provider: Any, **options: Any) -> Any:
@@ -904,6 +907,104 @@ def test_a_replaced_section_still_gets_its_additions(
     assert is_grouped(luck)
     # The years are on the page although no AI text names them.
     assert response.json()["reference_date"] == "2026-12-25"
+
+
+GOOD_MONEY: Final = "{{fact:signal.money.output_wealth}}，可以從熟悉的手藝做起。"
+GOOD_YEAR: Final = "{{fact:signal.y2026.money.output_wealth}}，可以多接喜歡的題目。"
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        (GOOD_MONEY, ["money.peer_rob"]),
+        # Of the years, the three of a report.
+        (GOOD_YEAR, ["money.peer_rob", "y2028.money.peer_rob"]),
+        (REPORT_TEXTS["relationships"], []),
+    ],
+    ids=["the-chart", "a-year", "nothing-good"],
+)
+@pytest.mark.parametrize("is_lost", [False, True], ids=["whole", "half"])
+def test_good_news_outside_its_section_never_stands_alone(
+    calendar_service: CalendarService, text: str, names: list[str], is_lost: bool
+) -> None:
+    """`relationships` has no topic: `money` and `current_luck` tell the rest (FR-038).
+
+    When their half is lost, nobody else does.
+    """
+    first = ProviderOutcomeUnknownError() if is_lost else report_reply()
+    provider = HalvesProvider([first], [report_reply(relationships=text)])
+    body = ask_report(chart_request=SHARED_MONEY)
+    sections = sections_of(post(calendar_service, provider, body=body))
+    assert sections["money"]["status"] == ("unavailable" if is_lost else "ok")
+    assert added(sections["relationships"]) == (names if is_lost else [])
+    if not is_lost:
+        assert "money.peer_rob" in added(sections["money"])
+        assert "y2028.money.peer_rob" in added(sections["current_luck"])
+
+
+def test_a_section_tells_what_the_hour_would_decide(
+    calendar_service: CalendarService,
+) -> None:
+    """US6 #11, for the sections of a report too (contract, `added_signals`)."""
+    provider = HalvesProvider()
+    body = ask_report(chart_request=HOUR_UNKNOWN)
+    sections = sections_of(post(calendar_service, provider, body=body))
+    undecided = {
+        key: [f["id"] for f in section["added_signals"] if "reason" in f["params"]]
+        for key, section in sections.items()
+    }
+    assert undecided.pop("work") == [
+        f"signal.work.{rule}"
+        for rule in ("hurting_officer", "mixed_officer", "talent_blocked")
+    ]
+    assert undecided.pop("money") == [
+        f"signal.money.{rule}" for rule in ("output_wealth", "peer_rob")
+    ]
+    assert undecided.pop("love") == [
+        f"signal.love.{rule}"
+        for rule in ("day_combine", "day_combine_mixed", "day_friction")
+    ]
+    assert undecided.pop("family") == [
+        f"signal.family.{rule}"
+        for rule in (
+            *("child_combine", "combine_mixed", "child_clash"),
+            "wealth_breaks_seal",
+        )
+    ]
+    # The rest has no topic; the luck pillars are a matter of years.
+    assert not any(undecided.values())
+
+
+# --- years only from the findings, Chinese only (FR-034, FR-005) and SC-012 ---------
+
+
+@pytest.mark.parametrize(
+    ("key", "text", "reason"),
+    [
+        ("work", REPORT_TEXTS["work"] + "後年工作比較順。", "other_year"),
+        # 2027 has a finding on work and none on money.
+        (
+            "money",
+            REPORT_TEXTS["money"]
+            + "{{fact:signal.y2027.work.officer_seal}}，那一年比較順。",
+            "year_without_basis",
+        ),
+        ("work", "{{fact:signal.work.startup}} Quit your job now.", "structure"),
+        (
+            "work",
+            "時柱有{{fact:signal.work.officer_seal}}，可以先訂小目標。",
+            "misplaced_fact",
+        ),
+    ],
+    ids=["another-year", "another-topic", "english", "another-pillar"],
+)
+def test_every_section_goes_through_the_program_checks(
+    calendar_service: CalendarService, key: str, text: str, reason: str
+) -> None:
+    provider = HalvesProvider([report_reply(**{key: text}), report_reply()])
+    assert statuses(post(calendar_service, provider)) == replaced()
+    assert provider.calls == (2, 1)
+    assert reason in provider.first.data[1]["rejected_for"][key]
 
 
 # --- words that fit anybody (FR-039, R-16) ------------------------------------------

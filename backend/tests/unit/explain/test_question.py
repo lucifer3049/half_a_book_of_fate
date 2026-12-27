@@ -56,6 +56,20 @@ def test_the_words_name_the_topic(text: str, group: str, asks_time: bool) -> Non
         ("我和先生會離婚嗎？", {"love"}),
         ("我跟老公常常冷戰，怎麼辦？", {"love"}),
         ("我跟我爸從小就不親", {"family"}),
+        # Somebody else is ill: this chart says nothing about their body (FR-040).
+        ("照顧生病的媽媽很累，我們的關係怎麼改善？", {"family"}),
+        ("我爸生病住院，我該不該請假照顧他？", {"family"}),
+        ("孩子身體不好，我該換工作嗎？", {"work"}),
+        ("我媽媽八十歲了，身體不太好，我該辭職嗎？", {"work"}),
+        ("先生得了癌症，我財務上要注意什麼？", {"money"}),
+        ("我媽媽的身體要注意什麼？", set()),
+        ("我爸媽的健康狀況如何？", set()),
+        ("他最近失眠，該怎麼辦？", set()),
+        # The reader is among them, or is the one who is tired.
+        ("我和家人的健康要注意什麼？", {"health", "family"}),
+        ("我媽說我身體不好，要注意什麼？", {"health"}),
+        ("媽媽很健康，那我自己的身體呢？", {"health"}),
+        ("照顧孩子之後，我常常失眠。", {"health"}),
         # The spelling does not matter.
         ("我的财运怎么样", {"money"}),
         ("我 的 財 運", {"money"}),
@@ -84,6 +98,13 @@ def test_other_questions_have_no_topic(text: str) -> None:
     assert read_question(text).topics == frozenset()
 
 
+def test_the_body_of_somebody_else_does_not_look_back() -> None:
+    """It would show what was asked for the reader before."""
+    asked = read_question("那我媽媽的身體呢？", "我要注意哪裡的健康？")
+    assert asked.topics == frozenset()
+    assert read_question("那要注意什麼？", "我媽媽的身體好嗎？").topics == frozenset()
+
+
 def test_only_a_question_without_a_topic_looks_back() -> None:
     earlier = "我適合創業還是上班？"
     asked = read_question("那要注意什麼？", earlier)
@@ -108,6 +129,68 @@ def test_only_a_question_without_a_topic_looks_back() -> None:
 )
 def test_the_time_of_a_question(text: str, asks_time: bool) -> None:
     assert read_question(text).asks_time is asks_time
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "哪幾年適合換工作？",
+        "哪些年份要小心錢？",
+        "我什麼時候會結婚？",
+        "我的財運何時會變好？",
+        "我大概幾歲開始存得到錢？",
+        "未來幾年的工作如何？",
+        "未來五年的財運如何？",
+        "近三年的感情如何？",
+        "最近幾年適合創業嗎？",
+        "過幾年再換工作會比較好嗎？",
+        "這十年的工作怎麼樣？",
+        "這步大運的工作怎麼樣？",
+        "三十歲以後的財運如何？",
+        "40 歲之後適合創業嗎？",
+        "接下來的工作運如何？",
+        "今年有機會升遷嗎？還是要再等幾年？",
+    ],
+)
+def test_a_question_about_which_years(text: str) -> None:
+    asked = read_question(text)
+    assert (asked.asks_time, asked.asks_which_years) == (True, True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今年的工作如何？",
+        "明年的財運如何？",
+        "2027年我的財運如何？",
+        "２０２７ 年我的財運如何？",
+        "二〇二七年適合換工作嗎？",
+        "民國116年的感情如何？",
+        "民國一百一十六年的感情如何？",
+        "116 年工作會變動嗎？",
+        "我該不該下個月離職？",
+    ],
+)
+def test_a_question_about_one_year(text: str) -> None:
+    asked = read_question(text)
+    assert (asked.asks_time, asked.asks_which_years) == (True, False)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我是民國90年生的，適合創業嗎？",
+        "我 2001 年出生，適合創業嗎？",
+        "我和先生在一起近十年了，感情要注意什麼？",
+        "這幾年來工作一直不順，我適合換跑道嗎？",
+        "我三十歲，適合創業嗎？",
+        "我接下來想多運動，要注意什麼？",
+        "我接下來該怎麼做？",
+    ],
+)
+def test_years_in_the_background_ask_for_nothing(text: str) -> None:
+    asked = read_question(text)
+    assert (asked.asks_time, asked.asks_which_years) == (False, False)
 
 
 @pytest.mark.parametrize(
