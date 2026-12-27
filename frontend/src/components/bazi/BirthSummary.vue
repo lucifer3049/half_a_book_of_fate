@@ -152,10 +152,10 @@ const trueSolarTimeDisplay = computed(() => {
         <dt>國曆時刻</dt>
         <dd>
           <template v-if="gregorianWindow">
-            <span class="fact-instant">{{ gregorianWindow.start }} ～</span>
-            {{ ' ' }}<span class="fact-instant">{{ gregorianWindow.end }}</span>
+            <span class="instant">{{ gregorianWindow.start }} ～</span>
+            {{ ' ' }}<span class="instant">{{ gregorianWindow.end }}</span>
           </template>
-          <span v-else class="fact-instant">{{ gregorianDisplay }}</span>
+          <span v-else class="instant">{{ gregorianDisplay }}</span>
           <span class="fact-sub">
             UTC{{ calendar.moment.utc_offset
             }}{{
@@ -212,10 +212,6 @@ const trueSolarTimeDisplay = computed(() => {
 </template>
 
 <style scoped>
-.fact-instant {
-  white-space: nowrap;
-}
-
 /* 原因整段換行；比欄寬長時折成等長的幾行。 */
 .cause {
   display: inline-block;

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * 兩張候選命盤並列（tasks T149、T219、T220；FR-039、FR-060～FR-062、FR-067、FR-068、FR-074；US5 #2、
- * #8；research R-25）。
+ * 兩張候選命盤並列（tasks T149、T219、T220、T344；FR-039、FR-060～FR-062、FR-067、FR-068、FR-074；
+ * US5 #2、#8、#10；research R-25、R-45）。
  * 各自標明分歧條件與交接時刻，內容與單張命盤相同；不預先選定、不合併，兩張外觀一致。
- * 寬度足夠時左右並列、同名區塊上緣對齊，否則依序排列；捲動時頂端都留著目前是哪一張。
+ * 寬度足夠時左右並列、同名區塊上緣對齊、四柱表逐列同高，否則依序排列；捲動時頂端都留著目前是哪一張。
  */
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import type { components } from '../../api/schema.gen';
 import {
   SOLAR_TERM_LABELS,
@@ -22,6 +22,7 @@ import VersionSummary from './VersionSummary.vue';
 import YearBoundaryNote from './YearBoundaryNote.vue';
 import { candidateScope, type TransitionCondition } from './chartScope';
 import { placeLimitations } from './limitationPlacement';
+import { useEqualRows } from './useEqualRows';
 
 type S = components['schemas'];
 
@@ -37,6 +38,8 @@ const props = defineProps<CandidateChartsProps>();
 useViewPrefsStore().preselectLiunianYear(
   props.candidates.flatMap(({ chart }) => chart.liunian?.map((entry) => entry.year) ?? []),
 );
+
+const equalizeRows = useEqualRows(useTemplateRef<HTMLElement>('charts'));
 
 const limitations = computed(() => placeLimitations(props.calendar.limitations, true));
 
@@ -70,9 +73,10 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     <div class="panel candidates__intro wrap-by-clause">
       <h2 id="candidates-title">兩張候選命盤</h2>
       <p v-if="transition">
-        出生的可能時段跨過「{{ SOLAR_TERM_LABELS[transition.term_code] }}」交接時刻（{{
-          transitionTime(transition)
-        }}），交接前後的月柱不同，所以並列兩張完整的命盤。
+        出生的可能時段跨過「{{ SOLAR_TERM_LABELS[transition.term_code] }}」交接時刻<span
+          class="instant"
+          v-text="`（${localDateTime(transition.clock_local)}`"
+        />（UTC{{ transition.utc_offset }}）），交接前後的月柱不同，所以並列兩張完整的命盤。
       </p>
       <p>頁面不預先選定任何一張；知道更準的出生時間後重新排盤，就能確定。</p>
       <p>
@@ -94,7 +98,7 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
         </a>
       </nav>
 
-      <div class="candidates__charts">
+      <div ref="charts" class="candidates__charts">
         <article
           v-for="candidate in candidates"
           :key="candidate.condition"
@@ -126,6 +130,7 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
             :chart="candidate.chart"
             :calendar="calendar"
             :condition="candidate.condition"
+            @toggled-all="equalizeRows"
           >
             <template #basics>
               <section

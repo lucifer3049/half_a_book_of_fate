@@ -126,9 +126,9 @@ const calendarRows = computed(() =>
   letter-spacing: 0.08em;
 }
 
-/* 設定名稱不拆開：欄寬差一點時，由那一欄自己加寬。 */
+/* 設定名稱不拆開：欄寬差一點時，由那一欄自己加寬；只放大文字而比整列還寬時，才在裡面換行。 */
 .version .facts dd {
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
 }
 
 .version__codes {

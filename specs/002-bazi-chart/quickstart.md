@@ -120,6 +120,7 @@ Set-Location ..
 | SC-026 | `backend/tests/integration/test_bazi_option_relevance.py`、`frontend/tests/component/optionRelevance.spec.ts` | 「不用選」範圍內兩種設定的四柱相同；前端界限與測試相同 |
 | SC-031 | `backend/tests/unit/bazi/test_shensha_round19.py`、`test_pillars.py`、`tests/reference/test_bazi_material_cases.py`、`frontend/tests/e2e/responsive.spec.ts` | 十項神煞全查表、US2 情境 9 與 15～18、柱空亡、版面 |
 | SC-032 | `backend/tests/unit/bazi/test_structure.py`、`tests/integration/test_bazi_round15_baseline.py`、`frontend/tests/component/eventText.spec.ts`、`labels.spec.ts`、`tests/e2e/{content,flows,simplified,responsive}.spec.ts` | 藏而不透的條件、各類事件的寫法、五行與陰陽對照、幾點幾分的位置、版面 |
+| SC-033 | `frontend/tests/component/birthTime.spec.ts`、`tests/e2e/{responsive,simplified}.spec.ts` | 已填的時刻、並列時逐列同高、放大文字時資料格不切字 |
 
 ## 5. 啟動服務並手動驗證
 
@@ -261,6 +262,17 @@ docker compose -f compose.yaml down
 9. 2024-02-04、不知道時間 → 兩張命盤各自列出所選那一步的事件；造別只寫「男（乾造）」；交接後那張的大運欄標頭寫「約」。
 10. 360 px 與 1280 px、只用鍵盤各走一次 2～5。
 
+### 5.10 第二十一輪的手動驗證
+
+1. 展開「知道幾點幾分？（選填）」填 14:35，收起 → 標題旁寫「已填 14:35」，選單為未時。再展開 → 不寫。改選酉時後收起 → 不寫。360 px 時標題與這句不超出表單。
+2. 1982-02-04、不知道時間、台北、男，1280 px 與 1535 px：兩張都按「展開細項」→「長生」到「神煞」每一列左右同高。只留一張展開 → 「項目」到「藏干」仍同高。都收起、關掉兩張的「顯示大運與流年」、文字放大再縮回 → 表格跟著變矮，沒有多出來的空白。只打開一張的「四柱名詞說明」→ 那張表往下移，各列仍同高。1984-01-06 再走一次。
+3. 同一張命盤，視窗縮到 600 px → 上下排列，沒有多出來的空白。
+4. 1990-05-15 10:30、台北、男，展開全部區塊；Firefox 選「只縮放文字」放大到 200%，或用開發者工具把字級加倍 → 起運、首步交運、國曆時刻都看得到全部文字，不蓋到旁邊的格子。
+5. 縮回 100% → 版面和原本相同。並列的候選命盤只有四柱表較矮的列補高，下方的內容跟著下移。
+6. 2006-11-15 10:30、台北、女，展開「大運與流年」；平常字級、視窗寬 1212 px → 首步交運「2009-05-20 00:00」在 Windows 寫在一行；在 Linux 分成「2009-05-20」與「00:00」，不蓋到格線。視窗寬 320 px、文字放大到 200% → 各處的日期時間放不下時，都斷在日期與時刻之間。
+7. 1996-06-18、不知道時間、台北、男，展開「大運與流年」，選「全部」與流年 2002；視窗寬 360 px、文字放大到 200% → 整頁不能左右捲動，起訖時刻放不下才換行。
+8. 平常字級：2024-02-04、不知道時間，視窗寬 393、412、430 px → 開頭說明句的「2024-02-04 16:27」在同一行。2024-02-19 午時，360 px → 命宮標題的「2024-02-19 12:13」在同一行。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -275,4 +287,4 @@ docker compose -f compose.yaml down
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-032 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-033 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

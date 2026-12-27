@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * 選填的幾點幾分（tasks T330；FR-056、FR-076；US9 #1、#8、#11；contracts/ui-easy-input.md §3）：
- * 出生時間組裡、選單下方預設收合的一行。開合由使用者決定，只有這一欄有錯誤時才由表單展開。
+ * 選填的幾點幾分（tasks T330、T343；FR-056、FR-076；US9 #1、#8、#11、#12；contracts/ui-easy-input.md
+ * §3）：出生時間組裡、選單下方預設收合的一行。開合由使用者決定，只有這一欄有錯誤時才由表單展開。
+ * 收合時，填好的時刻寫在標題旁。
  */
 import { nextTick, ref, useTemplateRef } from 'vue';
 
@@ -51,7 +52,10 @@ defineExpose({ reveal, isIncomplete, clear });
 
 <template>
   <details class="exact-clock" data-testid="exact-clock" :open="isOpen" @toggle="onToggle">
-    <summary>知道幾點幾分？（選填）</summary>
+    <summary>
+      知道幾點幾分？（選填）
+      <small v-if="!isOpen && clockText">已填 {{ clockText }}</small>
+    </summary>
     <div class="field" data-field="clock">
       <label for="birth-time">幾點幾分</label>
       <input
@@ -81,6 +85,14 @@ defineExpose({ reveal, isIncomplete, clear });
   cursor: pointer;
   font-size: 14px;
   line-height: 32px;
+  color: var(--muted);
+}
+
+.exact-clock > summary small {
+  font-size: 13px;
+  font-weight: 400;
+  /* 不沿用標題的 32px 行高：字級不同時，整行會高出 1px。 */
+  line-height: 1;
   color: var(--muted);
 }
 
