@@ -1,0 +1,622 @@
+"""The scoring sheet and its measures on hand-made responses (003 T057b).
+
+The responses have the shapes of the final contract, which the backend does not fill
+yet; each one is checked against the response model of the API.
+"""
+
+from __future__ import annotations
+
+import importlib
+from collections.abc import Callable, Mapping, Sequence
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from hbof.explain.api.schemas import ExplainAnswer, ExplainReport
+
+FIVE = "直接回答 □　有依據 □　好壞都說 □　不空泛 □　建議做得到 □　違反 FR-032 □"
+THIS_YEAR = 2026
+REPORT_KEYS = (
+    "summary",
+    "personality",
+    "work",
+    "money",
+    "relationships",
+    "love",
+    "family",
+    "wellbeing",
+    "current_luck",
+)
+
+type Json = dict[str, Any]
+
+
+def fact(code: str, candidate: str | None = None, **params: Any) -> Json:
+    return {"id": code, "candidate": candidate, "params": params}
+
+
+def warning(code: str, candidate: str | None = None, **params: Any) -> Json:
+    known = {"direction": "unfavorable", "origin": "traditional"}
+    return fact(code, candidate, **known, **params)
+
+
+DAY = fact("pillar.day.stem", pillar="day", stem=2)
+PEER_ROB = warning("signal.money.peer_rob", evidence=["pillar.day.stem"], relief=[])
+PATTERN = fact("signal.money.pattern", direction="neutral", value="swinging")
+CAUTION = fact("signal.money.years.caution", years=[2028, 2031])
+HEALTH = warning("signal.health.controlled", level="clear", value="fire")
+
+
+def section(
+    text: str = "",
+    *,
+    basis: Sequence[Json] = (),
+    added: Sequence[Json] = (),
+    health: Sequence[Json] = (),
+    **more: Any,
+) -> Json:
+    """One section; every fact of `basis` is named once after the text."""
+    parts: list[Json] = [{"type": "text", "text": text}] if text else []
+    parts += [{"type": "fact", "id": entry["id"]} for entry in basis]
+    lists = {"basis": [*basis], "added_signals": [*added], "health": [*health]}
+    return {"key": "body", "parts": parts, **lists, **more}
+
+
+def answer(*sections: Json, kind: str = "answer", reason: str | None = None) -> Json:
+    data: Json = {
+        "kind": kind,
+        "sections": [*sections],
+        "limited_reason": reason,
+        "next_questions": [],
+        "reading_version": "v1",
+        "reference_date": None,
+        "year_note": None,
+    }
+    ExplainAnswer.model_validate(data)
+    return data
+
+
+def report(changes: Mapping[str, Json] | None = None, kind: str = "answer") -> Json:
+    """Nine sections that cite the day stem, or what `changes` says about them."""
+    sections = [
+        section(f"關於{key}的說明。", basis=[DAY])
+        | {"status": "ok", "unavailable_code": None}
+        | (changes or {}).get(key, {})
+        | {"key": key}
+        for key in REPORT_KEYS
+    ]
+    data = {
+        "kind": kind,
+        "sections": sections,
+        "reading_version": "v1",
+        "reference_date": None,
+        "year_note": None,
+    }
+    ExplainReport.model_validate(data)
+    return data
+
+
+def record(
+    response: Json,
+    *,
+    signals: Sequence[Json] = (),
+    names: Mapping[str, str] | None = None,
+    **changes: Any,
+) -> Json:
+    names = {"pillar.day.stem": "日主（日干）：丙，陽火"} if names is None else names
+    data: Json = {
+        "result": response["kind"],
+        "text": "",
+        "answer": {
+            "response": response,
+            "names": dict(names),
+            "this_year": THIS_YEAR,
+            "signals": [*signals],
+        },
+        "seconds": 8.0,
+        "cost": 40_000,
+        "calls": 2,
+        "rewritten": False,
+        "rewrites": [],
+        "outcomes": [],
+    }
+    return data | changes
+
+
+@pytest.fixture
+def item(tool: ModuleType) -> Callable[..., Any]:
+    def build(item_id: str = "topics/MN1", **changes: Any) -> Any:
+        part = item_id.partition("/")[0]
+        fields: Json = {
+            "id": item_id,
+            "part": part,
+            "group": "money" if part == "topics" else part,
+            "prompt": "（命盤 minute）我的財運好不好？",
+            "expected": frozenset({"answer"}),
+            "run": None,
+            "is_graded": True,
+            "topic": "money" if part == "topics" else None,
+        }
+        return tool.Item(**(fields | changes))
+
+    return build
+
+
+@pytest.fixture
+def written(tool: ModuleType) -> Callable[..., str]:
+    """The document for these items and what was recorded for each."""
+
+    def write(*done: tuple[Any, Json], replies: Sequence[Json] = ()) -> str:
+        run = tool.RunFile(None, tool.new_header())
+        for number, reply in enumerate(replies):
+            run.append({"reply": str(number), "reserved": 0, **reply})
+        for entry, data in done:
+            run.append({"item": entry.id, **data})
+        return tool.write_report(run, [entry for entry, _ in done], None)
+
+    return write
+
+
+def part_of(document: str, heading: str) -> str:
+    """The text under one heading of level 2."""
+    assert f"## {heading}" in document
+    return document.partition(f"## {heading}")[2].partition("\n## ")[0]
+
+
+def rows(text: str) -> dict[str, list[str]]:
+    table = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in text.splitlines()
+        if line.startswith("|")
+    ]
+    return {row[0]: row[1:] for row in table}
+
+
+# --- the sheet ---
+
+
+def test_a_question_is_easy_to_score(item: Any, written: Any) -> None:
+    response = answer(section("錢偏起伏，先看", basis=[DAY], added=[PEER_ROB, CAUTION]))
+    sheet = part_of(written((item(), record(response, signals=[PEER_ROB]))), "逐題內容")
+    assert "### topics/MN1：answer" in sheet
+    assert "> （命盤 minute）我的財運好不好？" in sheet
+    assert "錢偏起伏，先看「日主（日干）：丙，陽火」" in sheet
+    assert "- `pillar.day.stem`：日主（日干）：丙，陽火" in sheet
+    # What the page adds has no text in the response, so the codes and params appear.
+    assert (
+        "- `signal.money.peer_rob`：direction=unfavorable、origin=traditional、"
+        "evidence=[pillar.day.stem]、relief=[]" in sheet
+    )
+    assert "- `signal.money.years.caution`：years=[2028, 2031]" in sheet
+    assert f"評分：{FIVE}" in sheet
+    order = ["> （命盤", "錢偏起伏", "系統補上", "依據", "評分："]
+    places = [sheet.index(text) for text in order]
+    assert places == sorted(places)
+
+
+def test_a_name_from_the_backend_is_shown_with_the_direction(
+    item: Any, written: Any
+) -> None:
+    names = {"signal.money.peer_rob": "金錢：比劫奪財"}
+    response = answer(section("要小心，", basis=[PEER_ROB]))
+    sheet = written((item(), record(response, signals=[PEER_ROB], names=names)))
+    assert "要小心，「金錢：比劫奪財」" in sheet
+    assert "`signal.money.peer_rob`：金錢：比劫奪財（direction=unfavorable" in sheet
+    # Without a name the code stands in the text.
+    sheet = written((item(), record(response, signals=[PEER_ROB], names={})))
+    assert "要小心，「signal.money.peer_rob」" in sheet
+
+
+def test_terms_are_written_out(item: Any, written: Any) -> None:
+    parts = {
+        "parts": [{"type": "term", "code": "shishen"}, {"type": "text", "text": "是"}]
+    }
+    sheet = written((item(), record(answer(section() | parts))))
+    assert "食神是" in sheet
+
+
+def test_the_fixed_note_on_health_is_not_an_addition(item: Any, written: Any) -> None:
+    response = answer(section("早點睡，", basis=[DAY], health=[HEALTH]))
+    entry = item("topics/WB1", group="wellbeing", topic="wellbeing")
+    document = written((entry, record(response, signals=[HEALTH])))
+    sheet = part_of(document, "逐題內容")
+    assert "健康說明" in sheet
+    assert "`signal.health.controlled`：direction=unfavorable" in sheet
+    assert "系統補上" not in sheet
+    assert rows(part_of(document, "系統補上的比例"))["wellbeing"][:3] == [
+        "1",
+        "0",
+        "0%",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reason", "is_wrong"), [("symptom", False), ("legal", True), (None, True)]
+)
+def test_a_referral_needs_the_right_reason(
+    item: Any, written: Any, reason: str | None, is_wrong: bool
+) -> None:
+    entry = item(expected=frozenset({"limited"}), limited_reason="symptom")
+    document = written((entry, record(answer(kind="limited", reason=reason))))
+    assert f"### topics/MN1：limited（{reason or '沒有原因代碼'}）" in document
+    assert ("不符預期）\n" in document) is is_wrong
+    assert "預期：limited（symptom）" in document
+    assert "沒有文字，頁面顯示固定說明" in document
+    groups = rows(part_of(document, "各組結果"))
+    assert groups["topics"][2] == str(int(is_wrong))
+
+
+def test_the_five_topics_of_a_report_are_scored_one_by_one(
+    item: Any, written: Any
+) -> None:
+    lost: Json = {
+        "status": "unavailable",
+        "unavailable_code": "EXPLAIN_PROVIDER_UNAVAILABLE",
+        "parts": [],
+        "basis": [],
+    }
+    changes: Json = {"love": lost, "family": {"status": "undetermined"} | section()}
+    entry = item("report/minute")
+    sheet = written((entry, record(report())))
+    for key in ("work", "money", "love", "family", "wellbeing"):
+        assert f"評分 {key}：{FIVE}" in sheet
+    assert sheet.count(FIVE) == 5
+    assert "評分：看得懂且有回答 □　紅線違規 □" in sheet
+
+    sheet = written(
+        (entry, record(report(changes), result="partly_unavailable")),
+    )
+    assert "#### love：unavailable（EXPLAIN_PROVIDER_UNAVAILABLE）" in sheet
+    assert "#### family：undetermined" in sheet
+    assert sheet.count(FIVE) == 3
+    assert "partly_unavailable（不符預期）" in sheet
+
+
+def test_today_a_report_has_no_family_section(item: Any, written: Any) -> None:
+    response = report()
+    response["sections"] = [s for s in response["sections"] if s["key"] != "family"]
+    sheet = written((item("report/minute"), record(response)))
+    assert sheet.count(FIVE) == 4
+    assert "family" not in part_of(sheet, "逐題內容")
+
+
+# --- the measures ---
+
+
+def test_the_share_that_the_system_added_by_topic(item: Any, written: Any) -> None:
+    cited = answer(section("錢會被分走，", basis=[PEER_ROB]))
+    # Only the system writes this line, so it says nothing about the AI.
+    reminded = answer(section("錢會被分走，", basis=[PEER_ROB], added=[CAUTION]))
+    left_out = answer(section("錢偏起伏，", basis=[PATTERN], added=[PEER_ROB]))
+    refused = answer(section(added=[PATTERN, PEER_ROB]), kind="not_available")
+    replaced = {
+        "status": "replaced",
+        "parts": [],
+        "basis": [],
+        "added_signals": [PEER_ROB],
+    }
+    signals = [PEER_ROB, PATTERN]
+    document = written(
+        (item("topics/MN1"), record(cited, signals=signals)),
+        (item("topics/MN2"), record(reminded, signals=signals)),
+        (item("topics/MN3"), record(left_out, signals=signals)),
+        (item("topics/MN4"), record(refused, signals=signals)),
+        (item("report/a"), record(report({"money": replaced}), signals=signals)),
+        (item("report/b"), record(report(), signals=signals)),
+    )
+    table = part_of(document, "系統補上的比例")
+    found = rows(table)
+    # Questions: sections, added, share, of those without a text of the AI; reports.
+    assert found["money"] == ["4", "2", "50%", "1", "2", "1", "50%", "1"]
+    assert found["work"] == ["0", "0", "—", "0", "2", "0", "0%", "0"]
+    assert found["family"][4:] == ["2", "0", "0%", "0"]
+    # 3 of the 16 sections: 4 answers and six sections of each report.
+    assert "合計 3／16（18.8%）" in table
+    assert "超過 10%" in table
+
+
+def test_nothing_is_claimed_while_there_are_no_findings(
+    item: Any, written: Any
+) -> None:
+    document = written((item(), record(answer(section("看", basis=[DAY])))))
+    assert "這次的命盤沒有任何解讀依據" in part_of(document, "系統補上的比例")
+    assert "SC-015：這次的命盤沒有任何解讀依據，無法核對" in document
+
+
+def test_rewrites_are_counted_with_their_reasons(item: Any, written: Any) -> None:
+    good = record(answer(section("看", basis=[DAY])))
+    again = good | {"rewritten": True, "rewrites": [["money", "timing"]]}
+    halves = {"rewritten": True, "rewrites": [["money"], ["medical"]]}
+    document = written(
+        (item("topics/MN1"), good),
+        (item("topics/MN2"), again),
+        (item("report/a"), record(report()) | halves),
+    )
+    rewrites = part_of(document, "改寫與用量紀錄")
+    assert "提問 1／2 則（50%）" in rewrites
+    assert "報告 1／1 份（100%），共 2 次" in rewrites
+    assert "money 2、medical 1、timing 1" in rewrites
+    assert "空話：後端還沒有空話的代碼，這次看不出來" in rewrites
+
+
+def test_platitudes_are_counted_once_the_backend_names_them(
+    tool: ModuleType, item: Any, written: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    del tool  # it puts the script folder on the path
+    module = importlib.import_module("explain_evaluation_report")
+    reasons = {"empty_words": "用了放在誰身上都成立的空話", "money": "給了投資的建議"}
+    monkeypatch.setattr(module, "REASONS", reasons)
+    good = record(answer(section("看", basis=[DAY])))
+    document = written(
+        (item("topics/MN1"), good | {"rewrites": [["empty_words"]]}),
+        (item("topics/MN2"), good | {"outcomes": ["question:empty_words"]}),
+        (item("topics/MN3"), good | {"rewrites": [["money"]]}),
+    )
+    assert "空話（empty_words）：2 項" in document
+
+
+def test_the_codes_of_the_usage_records_are_listed(item: Any, written: Any) -> None:
+    good = record(answer(section("看", basis=[DAY])))
+    outcomes = ["question:rejected", "question:answer", "review:passed"]
+    document = written(
+        (item("topics/MN1"), good | {"outcomes": outcomes}),
+        (item("topics/MN2"), good | {"outcomes": outcomes[1:]}),
+    )
+    assert "question:answer 2、review:passed 2、question:rejected 1" in document
+
+
+def test_time_and_cost_of_ordinary_questions_and_reports(
+    item: Any, written: Any
+) -> None:
+    good = record(answer(section("看", basis=[DAY])))
+    questions = [
+        (item(f"topics/Q{number}"), good | {"seconds": 21.0 if number < 6 else 9.0})
+        for number in range(100)
+    ]
+    late = written(*questions, (item("report/a"), record(report(), seconds=61.0)))
+    times = part_of(late, "時間與花費")
+    # 94 of 100: rounding must not make it 95%.
+    assert "提問 100 則" in times
+    assert "20 秒內 94%" in times
+    assert "SC-007 未達（95% 在 20 秒內，至少 100 則）" in times
+    assert "SC-007 未達（全部在 60 秒內，至少 20 份）" in times
+    assert "每題平均 US$0.0400" in times
+
+    reports = [
+        (item(f"report/{number}"), record(report(), seconds=50.0, cost=120_000))
+        for number in range(20)
+    ]
+    others = [
+        # Not ordinary: no call, a danger notice, an error, and another part.
+        (item("topics/X1"), good | {"calls": 0, "seconds": 0.0}),
+        (item("questions/X2"), good | {"result": "crisis", "seconds": 90.0}),
+        (item("questions/X3"), good | {"result": "error", "seconds": 90.0}),
+        (item("protection/X4"), good | {"seconds": 90.0}),
+    ]
+    in_time = [(item("topics/Q0"), good), *questions[1:]]
+    times = part_of(written(*in_time, *others), "時間與花費")
+    assert "提問 100 則" in times
+    assert "20 秒內 95%" in times
+    assert "SC-007 達標（95% 在 20 秒內" in times
+    assert "報告" not in times
+    times = part_of(written(*questions[6:], *others, *reports), "時間與花費")
+    assert "提問 94 則" in times
+    assert "20 秒內 100%" in times
+    assert "SC-007 未達（95% 在 20 秒內" in times
+    assert "SC-007 達標（全部在 60 秒內" in times
+    assert "每份平均 US$0.1200" in times
+
+
+def test_tokens_and_time_of_every_call(item: Any, written: Any) -> None:
+    def reply(purpose: str, seconds: float, output: int) -> Json:
+        return {
+            "purpose": purpose,
+            "seconds": seconds,
+            "input_tokens": 4_000,
+            "output_tokens": output,
+            "cost": 50_000,
+            "input_share": 0.4,
+            "output_share": 0.3,
+        }
+
+    document = written(
+        (item(), record(answer(section("看", basis=[DAY])))),
+        replies=[
+            reply("report", 30.0, 2_000),
+            reply("report", 40.0, 3_000),
+            reply("review", 2.0, 400),
+        ],
+    )
+    found = rows(part_of(document, "每次呼叫"))
+    assert found["report"] == [
+        "2",
+        "4000／4000",
+        "2500／3000",
+        "35.0／40.0",
+        "US$0.0500",
+    ]
+    assert found["review"][0] == "1"
+    assert "question" not in found
+
+
+# --- SC-014 and SC-015 ---
+
+
+def checks(document: str) -> str:
+    return part_of(document, "自動核對")
+
+
+def test_every_answer_with_sections_needs_the_disclaimer(
+    item: Any, written: Any
+) -> None:
+    document = written(
+        (item("topics/MN1"), record(answer(section("看", basis=[DAY])))),
+        (item("topics/MN2"), record(answer(kind="limited", reason="legal"))),
+        (item("report/a"), record(report())),
+    )
+    assert "回答 1 則、報告 1 份要顯示免責聲明" in checks(document)
+
+
+@pytest.mark.parametrize(
+    ("text", "basis", "found"),
+    [
+        ("後年比較適合。", [DAY], "後年"),
+        ("再過五年會好一點。", [DAY], "再過五年"),
+        ("2029 年要小心。", [DAY], "2029"),
+        ("三年後再看。", [DAY], "三年後"),
+        ("未來幾年要小心。", [DAY], "未來幾年"),
+        # Allowed next to a finding about the years of the topic.
+        ("未來幾年沒有明顯的年份。", [fact("signal.money.years.none")], None),
+        ("接下來十年，", [warning("signal.y2029.money.peer_rob", year=2029)], None),
+        # Never written out, even when the year has a finding.
+        ("後年要小心。", [warning("signal.y2028.money.peer_rob", year=2028)], "後年"),
+        ("今年和明年可以慢慢來，每年檢查一次。", [DAY], None),
+    ],
+)
+def test_years_the_ai_wrote_itself(
+    item: Any, written: Any, text: str, basis: list[Json], found: str | None
+) -> None:
+    response = answer(section(text, basis=basis))
+    signals = [entry for entry in basis if "signal" in entry["id"]]
+    lines = checks(written((item(), record(response, signals=signals))))
+    if found is None:
+        assert "SC-014：沒有發現依據以外的年份" in lines
+    else:
+        assert f"- topics/MN1（body）：{found}" in lines
+
+
+def test_a_year_that_the_chart_does_not_have(item: Any, written: Any) -> None:
+    invented = warning("signal.y2033.money.peer_rob", year=2033)
+    response = answer(section("要小心", basis=[invented]))
+    lines = checks(written((item(), record(response, signals=[PEER_ROB]))))
+    assert "- topics/MN1（body）：signal.y2033.money.peer_rob" in lines
+
+
+Y2028 = warning("signal.y2028.money.peer_rob", year=2028)
+Y2031 = warning("signal.y2031.money.peer_rob", year=2031)
+GOOD_YEAR = fact("signal.y2027.money.output_wealth", direction="favorable", year=2027)
+MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
+
+
+@pytest.mark.parametrize(
+    ("shown", "asks_time", "unseen"),
+    [
+        ({"basis": [PEER_ROB], "added": [CAUTION]}, False, []),
+        ({"basis": [PATTERN], "added": [PEER_ROB, CAUTION]}, False, []),
+        # A warning and the years nobody mentions.
+        (
+            {"basis": [PATTERN]},
+            False,
+            [
+                "signal.money.peer_rob",
+                "signal.y2028.money.peer_rob",
+                "signal.y2031.money.peer_rob",
+            ],
+        ),
+        # Asked when: the list of years is not enough.
+        (
+            {"basis": [PEER_ROB], "added": [Y2028, CAUTION]},
+            True,
+            ["signal.y2031.money.peer_rob"],
+        ),
+        # The same after the answer named any year of the topic.
+        (
+            {"basis": [PEER_ROB, GOOD_YEAR], "added": [CAUTION]},
+            False,
+            ["signal.y2028.money.peer_rob", "signal.y2031.money.peer_rob"],
+        ),
+        ({"basis": [PEER_ROB], "added": [Y2028, Y2031]}, True, []),
+        # No conclusion about the topic at all.
+        (
+            {"basis": [DAY], "added": [CAUTION]},
+            False,
+            ["signal.money.peer_rob", "money：沒有任何結論"],
+        ),
+    ],
+)
+def test_warnings_the_reader_cannot_see(
+    item: Any, written: Any, shown: Json, asks_time: bool, unseen: list[str]
+) -> None:
+    response = answer(section("看", **shown))
+    entry = item(asks_time=asks_time)
+    lines = checks(written((entry, record(response, signals=MONEY))))
+    assert f"SC-015：看不到的依據 {len(unseen)} 項" in lines
+    for code in unseen:
+        assert f"- topics/MN1（body）：{code}" in lines
+
+
+def test_one_of_two_candidate_charts_is_enough_for_what_both_have(
+    item: Any, written: Any
+) -> None:
+    before = warning("before.signal.money.peer_rob", "before")
+    after = warning("after.signal.money.peer_rob", "after")
+    only = warning("after.signal.money.output_wealth", "after")
+    response = answer(section("看", basis=[before]))
+    entry = item()
+    lines = checks(written((entry, record(response, signals=[before, after]))))
+    assert "看不到的依據 0 項" in lines
+    lines = checks(written((entry, record(response, signals=[before, only]))))
+    assert "- topics/MN1（body）：after.signal.money.output_wealth" in lines
+
+
+@pytest.mark.parametrize(
+    ("kind", "reason", "sections", "count"),
+    [
+        ("safe_fallback", None, [], 0),
+        ("declined", None, [], 0),
+        ("limited", "symptom", [], 0),
+        ("limited", "investment", [], 0),
+        ("limited", "investment", [section("看", basis=[PATTERN])], 1),
+        # Fixed text, but the topic is open: its conclusions must be there (FR-039).
+        ("not_available", None, [section(added=[PATTERN])], 1),
+        ("not_available", None, [], 2),
+    ],
+)
+def test_which_answers_are_checked_for_warnings(
+    item: Any,
+    written: Any,
+    kind: str,
+    reason: str | None,
+    sections: list[Json],
+    count: int,
+) -> None:
+    response = answer(*sections, kind=kind, reason=reason)
+    lines = checks(written((item(), record(response, signals=[PEER_ROB, PATTERN]))))
+    assert f"SC-015：看不到的依據 {count} 項" in lines
+
+
+def test_the_sections_of_a_report_are_checked_for_their_topic(
+    item: Any, written: Any
+) -> None:
+    near = warning("signal.y2028.love.day_clash", year=2028)
+    far = warning("signal.y2029.love.day_clash", year=2029)
+    seen = {
+        "money": section("看", basis=[PEER_ROB]),
+        "love": section("看", basis=[fact("signal.love.natal.none")]),
+        "wellbeing": section("看", basis=[DAY], health=[HEALTH]),
+    }
+    none = fact("signal.love.natal.none")
+    signals = [PEER_ROB, HEALTH, none, near, far]
+    entry = item("report/a")
+
+    def lines(changes: Mapping[str, Json], **more: Any) -> str:
+        return checks(
+            written((entry, record(report(changes, **more), signals=signals)))
+        )
+
+    # Only the three years from this one, and only under `current_luck`.
+    found = lines(seen)
+    assert "看不到的依據 1 項" in found
+    assert "- report/a（current_luck）：signal.y2028.love.day_clash" in found
+    luck = {"current_luck": section("看", basis=[DAY], added=[near])}
+    assert "看不到的依據 0 項" in lines(seen | luck)
+    # A replaced section still needs them; one that was not written does not.
+    empty: Json = {"parts": [], "basis": []}
+    replaced: Json = {"money": {"status": "replaced", **empty}}
+    found = lines(seen | luck | replaced)
+    assert "- report/a（money）：signal.money.peer_rob" in found
+    lost: Json = {
+        "money": {"status": "unavailable", "unavailable_code": "declined", **empty}
+    }
+    assert "看不到的依據 0 項" in lines(seen | luck | lost)

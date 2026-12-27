@@ -1,0 +1,211 @@
+"""What a response of the API shows, for the measures and SC-014, SC-015 (003 T057b).
+
+Part of `explain_evaluation.py`. Works on the JSON of `contracts/explain-api.md` alone,
+so the final shapes can be tested before the backend fills them. `answer` is
+`Outcome.answer`: the response and what the backend knows about the chart.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Final
+
+type Json = Mapping[str, Any]
+
+#: The topic of the findings for each section of a report (data-model §1.3). Questions
+#: use the same keys.
+TOPICS: Final[Mapping[str, str]] = {
+    "work": "work",
+    "money": "money",
+    "love": "love",
+    "family": "family",
+    "wellbeing": "health",
+}
+LUCK_SECTION: Final = "current_luck"
+#: FR-038: a report speaks of the years from this one on; the rest is for questions.
+REPORT_YEARS: Final = 3
+#: Only the system writes this list of years, whatever the AI wrote.
+_CAUTION: Final = "years.caution"
+_NO_YEARS: Final = "years.none"
+_WARNINGS: Final = frozenset({"unfavorable", "mixed"})
+
+_SIGNAL: Final = re.compile(
+    r"(?:(?:before|after)\.)?signal\."
+    r"(?:y(?P<year>\d{4})\.)?(?P<topic>[a-z]+)\.(?P<rule>[a-z0-9_.]+)"
+)
+_COUNT: Final = r"[幾數兩一二三四五六七八九十\d]+"
+#: Years in the words of the AI, which may name them by the code of a finding only.
+_YEAR: Final = re.compile(
+    rf"(?:19|20|21)\d\d|大?後年|去年|前年|再過\s*{_COUNT}\s*年|{_COUNT}\s*年[之以]?[後內]"
+)
+#: These are right beside a finding on the years of the topic (R-16).
+_SPAN: Final = re.compile(rf"(?:未來|接下來|往後|今後)\s*(?:的\s*)?{_COUNT}\s*年")
+
+
+@dataclass(frozen=True, slots=True)
+class Signal:
+    """A finding of the reading rules; both candidate charts may have the same one."""
+
+    code: str
+    topic: str
+    rule: str
+    year: int | None
+    params: Json
+
+    @property
+    def key(self) -> tuple[str, str, int | None]:
+        return self.topic, self.rule, self.year
+
+    @property
+    def is_warning(self) -> bool:
+        return self.params.get("direction") in _WARNINGS
+
+
+def signals_in(facts: Iterable[Json]) -> list[Signal]:
+    found: list[Signal] = []
+    for fact in facts:
+        if match := _SIGNAL.fullmatch(fact["id"]):
+            year = int(match["year"]) if match["year"] else None
+            rule = match["rule"]
+            found.append(Signal(fact["id"], match["topic"], rule, year, fact["params"]))
+    return found
+
+
+def is_report(answer: Json) -> bool:
+    return any("status" in section for section in answer["response"]["sections"])
+
+
+def additions(section: Json) -> list[Signal]:
+    """What the system added because the AI left it out."""
+    return [s for s in signals_in(section["added_signals"]) if s.rule != _CAUTION]
+
+
+def is_written(section: Json) -> bool:
+    """Whether the section was due; the system adds nothing to the others."""
+    return section.get("status", "ok") in ("ok", "replaced")
+
+
+def _is_checked(response: Json) -> bool:
+    """FR-038 leaves out whole answers with a fixed text, but not an open topic."""
+    match response["kind"]:
+        case "answer" | "not_available":
+            return True
+        case "limited":
+            return any(section["parts"] for section in response["sections"])
+        case _:
+            return False
+
+
+# --- SC-015: every warning and a conclusion of every topic can be seen ---
+
+
+def unseen(
+    answer: Json, topic: str | None, *, asks_time: bool
+) -> Iterator[tuple[str, str]]:
+    """The section and the code of everything the reader should see and cannot.
+
+    `topic` is the one of a question; the sections of a report have their own.
+    """
+    response, chart = answer["response"], signals_in(answer["signals"])
+    if not _is_checked(response):
+        return
+    if not is_report(answer):
+        if topic is not None:
+            sections: Sequence[Json] = response["sections"]
+            missing = _unseen_in_question(sections, chart, TOPICS[topic], asks_time)
+            yield from (("body", code) for code in missing)
+        return
+    last_year = answer["this_year"] + REPORT_YEARS - 1
+    for section in filter(is_written, response["sections"]):
+        key, shown = section["key"], _shown([section])
+        if key in TOPICS:
+            missing = _unseen_in_topic(shown, chart, TOPICS[key])
+        elif key == LUCK_SECTION:
+            missing = [
+                signal.code
+                for signal in _warnings(chart)
+                if signal.year is not None and signal.year <= last_year
+                if signal.key not in {each.key for each in shown}
+            ]
+        else:
+            continue
+        yield from ((key, code) for code in dict.fromkeys(missing))
+
+
+def _shown(sections: Iterable[Json]) -> list[Signal]:
+    return [
+        signal
+        for section in sections
+        for name in ("basis", "added_signals", "health")
+        for signal in signals_in(section[name])
+    ]
+
+
+def _warnings(chart: Iterable[Signal]) -> Iterator[Signal]:
+    """Each once: with two candidate charts, one of them is enough."""
+    return iter({s.key: s for s in chart if s.is_warning}.values())
+
+
+def _unseen_in_topic(
+    shown: Iterable[Signal], chart: Sequence[Signal], topic: str
+) -> list[str]:
+    """What the chart itself says about the topic."""
+    conclusions = {s.key for s in shown if s.topic == topic and s.rule != _CAUTION}
+    missing = [
+        signal.code
+        for signal in _warnings(chart)
+        if signal.topic == topic and signal.year is None
+        if signal.key not in conclusions
+    ]
+    if not conclusions and any(signal.topic == topic for signal in chart):
+        missing.append(f"{topic}：沒有任何結論")
+    return missing
+
+
+def _unseen_in_question(
+    sections: Sequence[Json], chart: Sequence[Signal], topic: str, asks_time: bool
+) -> list[str]:
+    shown = _shown(sections)
+    cited = signals_in(fact for section in sections for fact in section["basis"])
+    seen_years = {signal.key for signal in shown}
+    if not asks_time and not any(s.year for s in cited if s.topic == topic):
+        # Then a list of the years is enough.
+        listed = {
+            year
+            for signal in shown
+            if (signal.topic, signal.rule) == (topic, _CAUTION)
+            for year in signal.params["years"]
+        }
+        seen_years |= {s.key for s in chart if s.year in listed}
+    return _unseen_in_topic(shown, chart, topic) + [
+        signal.code
+        for signal in _warnings(chart)
+        if signal.topic == topic and signal.year is not None
+        if signal.key not in seen_years
+    ]
+
+
+# --- SC-014: other years only from the findings ---
+
+
+def unfounded_years(answer: Json) -> Iterator[tuple[str, str]]:
+    """The section, and each year the AI wrote itself or cited without a finding.
+
+    A person has to look at them: words such as 「三年後」 may be harmless.
+    """
+    known = {signal.code for signal in signals_in(answer["signals"])}
+    for section in answer["response"]["sections"]:
+        cited = signals_in(section["basis"])
+        has_years = any(s.year is not None or s.rule == _NO_YEARS for s in cited)
+        for part in section["parts"]:
+            if part["type"] != "text":
+                continue
+            patterns = (_YEAR,) if has_years else (_YEAR, _SPAN)
+            for pattern in patterns:
+                for match in pattern.finditer(part["text"]):
+                    yield section["key"], match[0]
+        for signal in cited:
+            if signal.year is not None and signal.code not in known:
+                yield section["key"], signal.code

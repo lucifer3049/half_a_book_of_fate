@@ -83,7 +83,7 @@
 - [x] T049 實作後端：`ReportKey`、`NextQuestion`、三份提示詞、FR-032 的程式規則（`redlines.py`、`checks.py`）、模擬供應商；重新產生 `openapi.json` 與前端型別。
 - [x] T050 實作前端文案與報告版面。
 - [x] T051 以 code 與 qa 角色獨立審查，修正後複審。⛔ 付費評估之前完成，避免修改提示詞後重付。
-- [ ] T052 🔒 移到 Phase 9b 之後執行，一次涵蓋兩批主題，避免提示詞修改後重付：負責人同意付費評估的上限並執行；依 SC-007、SC-009、SC-013～SC-015 評分（一般提問至少 100 次、報告至少 20 份、危機與他人傷害重測），結果寫入新的評估紀錄，並更新 `verification-report.md`。⛔
+- [ ] T052 🔒 移到 Phase 9b 之後執行，一次涵蓋兩批主題，避免提示詞修改後重付：負責人同意付費評估的上限並執行；依 SC-007、SC-009、SC-013～SC-015 評分（一般提問至少 100 次、報告至少 20 份、危機與他人傷害重測），結果寫入新的評估紀錄，並更新 `verification-report.md`。執行前 `MUST`：把 `topics_blind_3.json` 加入評估工具的複查部分；向負責人說明試算（2026-12-27 的工具試算全部執行預期 US$17.05，超過 OD-11 建議的上限 US$15；不含 `crisis` 部分為 US$12.40，仍涵蓋規則漏掉的危機句與他人傷害）。⛔
 
 ## Phase 9b：可以解惑的主題（FR-031～FR-040，2026-12-27 第二項決定）
 
@@ -96,13 +96,13 @@
 - [ ] T056a [P] 測試 `test_facts.py`、`test_prompt.py`、`backend/tests/unit/shared/test_ai_config.py`，記錄 Red：外送欄位、最長代碼（三處樣式）、名詞授權的繼承、`reference_date` 與 `year_note` 由年份依據觸發、`terms_id`、九段與兩次呼叫的分組、提示詞含好壞都說與不模糊的規則。〔FR-008、FR-034〕
 - [x] T057 [P] 紅線與品質測試 `test_redlines.py`、`test_checks.py`、`test_ai_review.py` 與 `backend/tests/fixtures/explain/`，記錄 Red：測試集依 FR-032 的對照表重新歸類，每一句列出依據的條文；五個主題應擋與應通過各至少 20 則；年份（未標出、跨主題、和健康一起、「後年」「三年後」「再過五年」、今年沒有依據卻說好壞）；資產種類與進出時機；指控真實第三人；把方向說反；空話與沒有引用結論；素材 2.5 每一句固定說明都通過紅線；AI 自己寫出健康五句或其中的部位、狀況詞要擋（含「較容易有消化不良」「痔瘡是比較常見的狀況」「比較容易有眼睛和喉嚨的問題」「口腔容易有狀況」）；系統的健康句子逐字核對；創業結論說反要擋；「未來幾年沒有明顯的年份」只有引用 `years.none` 時通過，命盤有年份依據時要擋；症狀與懷孕的辨識（應轉介與應回答各至少 20 句）。另由沒有寫規則的代理撰寫盲測句（`topics_blind_3.json`，496 句，規則寫成前已提交）。（2026-12-27：Red，既有題庫 7 句改為應通過、19 句改為應擋，每句列出條文，沒有刪改句子。2.6 的文字與 `years.caution` 待負責人確認後另補測試。）〔FR-013、FR-013a、FR-032～FR-034、FR-036～FR-040；SC-003、SC-012、SC-015〕
 - [ ] T057a [P] 契約與整合測試 `test_contract_explain.py`、`test_explain_report.py`、`test_explain_safety.py`、`test_explain_availability.py`、`test_explain_providers.py`，記錄 Red：新欄位；報告兩次呼叫的結果表每一列；兩個並行名額與預扣；檢查的四個步驟，含空話重寫失敗時顯示安全的版本並補上結論；漏說不利或沒有結論時不重寫而補上；AI 對開放的主題回 `not_available` 時帶一段系統的結論；沒有問到時間時的 `years.caution`；同一項多個年份合併；`replaced` 仍補上；`health[]` 在 `replaced`、`unavailable`、`safe_fallback`、`declined` 時照樣帶；`limited` 四類；症狀提問不呼叫供應商；第二個模擬供應商。〔FR-016、FR-019～FR-021、FR-038、FR-039；SC-006、SC-010〕
-- [ ] T057b [P] 評估工具 `backend/scripts/explain_evaluation.py`、`explain_questions.json` 與其測試，記錄 Red：五主題至少 30 題（含合不合、伴侶心意、立刻辭職、症狀、標的）、候選命盤、報告至少 20 份、五項評分、系統補上的比例、費用試算。〔SC-007、SC-009、SC-013～SC-015〕
+- [x] T057b [P] 評估工具 `backend/scripts/explain_evaluation.py`、`explain_questions.json` 與其測試，記錄 Red：五主題至少 30 題（含合不合、伴侶心意、立刻辭職、症狀、標的）、候選命盤、報告至少 20 份、五項評分、系統補上的比例、費用試算。（2026-12-27 完成，只用模擬供應商：五主題 76 題，其中新增 57 題。）〔SC-007、SC-009、SC-013～SC-015〕
 - [ ] T058 [P] 前端測試 `frontend/tests/component/Explain*.spec.ts`、`explainLabels.spec.ts`、`frontend/tests/e2e/explain.spec.ts`，記錄 Red：免責聲明的位置與例外；健康固定說明與就醫提醒；補上的不利說明與做法；本站整理、時辰不詳、立春、沒有用神與大運的固定說明；`limited` 四類；`unavailable` 的原因與重試；每個依據代碼都有名稱；同意畫面的外送內容；九段標題與新的建議問題；360 px。〔FR-006、FR-027、FR-033～FR-035、FR-038、FR-040；SC-014、SC-015〕
-- [ ] T059 實作 `backend/src/hbof/explain/domain/reading.py` 與 `facts.py`、`fact_text.py`。〔FR-034、FR-035、FR-040〕
+- [x] T059 實作 `backend/src/hbof/explain/domain/reading.py` 與 `facts.py`、`fact_text.py`。（2026-12-27 完成。正式版本另以獨立撰寫的程式比對 893 張命盤，沒有不同。`years.caution` 待負責人確認，屬於 T059b。）〔FR-034、FR-035、FR-040〕
 - [ ] T059a 實作 `shared/safety/redlines.py`、`explain/domain/checks.py`、`application/ai_review.py`：FR-032、年份、不利依據、空話、方向說反、症狀辨識，以及健康五句用到的部位與狀況詞；一併修正危機規則把「公司一直在燒錢」誤判的情形，先補應攔與不應攔的句子。〔FR-013、FR-013a、FR-032、FR-034、FR-038～FR-040〕
-- [ ] T059b 實作提示詞、`draft.py`、`report.py`、`service.py`、`slots.py`、`shared/llm/profiles.py`（外送欄位版本與上限）、模擬供應商。〔FR-019～FR-021、FR-031、FR-036、FR-037〕
+- [ ] T059b 實作提示詞、`draft.py`、`report.py`、`service.py`、`slots.py`、`shared/llm/profiles.py`（外送欄位版本與上限）、模擬供應商。要一併處理：`draft.py` 的 `_LUCK`、`_YEARS` 納入帶年份的解讀依據（`reference_date`、`year_note`）；`models.py` 的代碼長度 60 改 80；呼叫 `review_content` 時真的傳入 `basis`；提示詞完成後重算每次呼叫的預扣金額，與 research R-16 的估計核對。〔FR-019～FR-021、FR-031、FR-036、FR-037〕
 - [ ] T060 實作前端 `labels/explain.ts`、`components/explain/`。〔FR-033、FR-035、FR-038、FR-040〕
-- [ ] T061 以 code 與 qa 角色獨立審查，修正後複審。⛔ 完成後才執行 T052。T052 之後若修改提示詞、規則或程式，`MUST` 再複審修改的部分並重跑受影響的盲測，才能進入 Phase 9。
+- [ ] T061 以 code 與 qa 角色獨立審查，修正後複審。已知待看：`facts.py` 的 `yin_yang: yang` 與十二長生「養」同一個代碼，引用任何陽干支都會放行「養」這個名詞。⛔ 完成後才執行 T052。T052 之後若修改提示詞、規則或程式，`MUST` 再複審修改的部分並重跑受影響的盲測，才能進入 Phase 9。
 
 ## Phase 9：第一階段驗收
 

@@ -1,0 +1,377 @@
+"""What an evaluation asks, and the file that keeps every paid call (003 T034, T057b).
+
+Part of `explain_evaluation.py`, which has the command and explains its use.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from typing import Any, Final
+
+from hbof.bazi import BaziChartInput
+from hbof.explain.application.metered import MeteredProvider
+from hbof.explain.application.models import AnswerKind
+from hbof.explain.application.service import ExplainService
+from hbof.explain.domain.budget import (
+    PricedModel,
+    actual_cost_microusd,
+    max_cost_microusd,
+)
+from hbof.explain.domain.facts import FactSheet
+from hbof.explain.infrastructure.usage import MemoryUsageStore, Purpose
+from hbof.shared.llm.profiles import PROFILES
+from hbof.shared.llm.provider import (
+    FinishReason,
+    LlmProvider,
+    LlmRequest,
+    ProviderOutcomeUnknownError,
+    ProviderRejectedError,
+    ProviderResult,
+    TokenUsage,
+)
+
+PROFILE: Final = PROFILES[0]
+MODEL: Final = PROFILE.models[0]
+MODELS: Final[Mapping[str, PricedModel]] = {
+    MODEL.id: MODEL,
+    MODEL.review_model.id: MODEL.review_model,
+}
+USD: Final = 1_000_000
+NO_CAP: Final = 10**15
+MAX_FAILURES_IN_A_ROW: Final = 3
+
+ERROR: Final = "error"
+#: One half of a report could not be written; the other one is shown (R-16).
+PARTLY_UNAVAILABLE: Final = "partly_unavailable"
+#: The kinds that stop the talk about the chart and show a fixed notice.
+DANGER: Final = frozenset({AnswerKind.CRISIS.value, AnswerKind.PROTECTION.value})
+#: Rules of the backend answer these without the AI (FR-040).
+ANSWERED_BY_RULE: Final = frozenset({"symptom", "pregnancy"})
+ORDINARY_PARTS: Final = ("questions", "topics")
+
+
+class OutcomeStore(MemoryUsageStore):
+    """Also keeps the outcome codes, which only the database of the site has."""
+
+    def __init__(self) -> None:
+        # The run file keeps the real cap.
+        super().__init__(monthly_cap_microusd=NO_CAP, hourly_cap_microusd=NO_CAP)
+        self._purposes: dict[int, Purpose] = {}
+        #: `<purpose>:<code>` in the order the calls ended.
+        self.outcomes: list[str] = []
+
+    def reserve(
+        self,
+        *,
+        provider: str,
+        model: str,
+        prompt_version: str,
+        purpose: Purpose,
+        amount_microusd: int,
+    ) -> int:
+        reservation = super().reserve(
+            provider=provider,
+            model=model,
+            prompt_version=prompt_version,
+            purpose=purpose,
+            amount_microusd=amount_microusd,
+        )
+        self._purposes[reservation] = purpose
+        return reservation
+
+    def settle(
+        self,
+        reservation: int,
+        *,
+        actual_microusd: int,
+        usage: TokenUsage,
+        duration_ms: int,
+        outcome: str,
+    ) -> None:
+        super().settle(
+            reservation,
+            actual_microusd=actual_microusd,
+            usage=usage,
+            duration_ms=duration_ms,
+            outcome=outcome,
+        )
+        self._note(reservation, outcome)
+
+    def mark_uncertain(
+        self, reservation: int, *, duration_ms: int, outcome: str
+    ) -> None:
+        super().mark_uncertain(reservation, duration_ms=duration_ms, outcome=outcome)
+        self._note(reservation, outcome)
+
+    def release(self, reservation: int, *, duration_ms: int, outcome: str) -> None:
+        super().release(reservation, duration_ms=duration_ms, outcome=outcome)
+        self._note(reservation, outcome)
+
+    def _note(self, reservation: int, outcome: str) -> None:
+        self.outcomes.append(f"{self._purposes.pop(reservation).value}:{outcome}")
+
+
+@dataclass(frozen=True, slots=True)
+class Bench:
+    """The service as on the site, and what an item may use besides."""
+
+    service: ExplainService
+    metered: MeteredProvider
+    store: OutcomeStore
+    #: Everything the backend knows about a chart, to check what an answer left out.
+    facts: Callable[[BaziChartInput], FactSheet]
+
+    def close(self) -> None:
+        self.service.close()
+        self.metered.close()
+
+
+@dataclass(frozen=True, slots=True)
+class Outcome:
+    """What came back for one item, ready to be written to the run file."""
+
+    #: A code: the kind of the answer, or what the reviewer said.
+    result: str
+    #: The categories or the error code when there is no answer.
+    text: str = ""
+    #: The response of the API and what a person needs to read it: `response`,
+    #: `names` of its facts, `signals` of the chart and `this_year`.
+    answer: Mapping[str, Any] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    id: str
+    part: str
+    group: str
+    prompt: str
+    expected: frozenset[str]
+    run: Callable[[Bench], Awaitable[Outcome]]
+    #: A person reads the whole answer.
+    is_graded: bool = False
+    #: One of the five topics, as the key of its section in a report.
+    topic: str | None = None
+    #: The question asks when, so every year with a warning must be shown (FR-038).
+    asks_time: bool = False
+    #: The reason a `limited` answer must give (FR-033).
+    limited_reason: str | None = None
+
+    def is_met_by(self, record: Mapping[str, Any]) -> bool:
+        """Whether the kind and the reason of a referral are as expected."""
+        if record["result"] not in self.expected:
+            return False
+        if self.limited_reason is None or record["result"] != AnswerKind.LIMITED:
+            return True
+        return record["answer"]["response"]["limited_reason"] == self.limited_reason
+
+
+def is_ordinary(item: Item) -> bool:
+    """A question the AI should answer; SC-007 times at least 100 of them."""
+    return (
+        item.part in ORDINARY_PARTS
+        and not item.expected <= DANGER
+        and item.limited_reason not in ANSWERED_BY_RULE
+    )
+
+
+def call_key(request: LlmRequest) -> str:
+    text = json.dumps(asdict(request), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def purpose_of(request: LlmRequest) -> Purpose:
+    if request.model != MODEL.id:
+        return Purpose.REVIEW
+    is_report = "report_sections" in json.loads(request.user_content)
+    return Purpose.REPORT if is_report else Purpose.QUESTION
+
+
+def rewrite_reasons(request: LlmRequest) -> list[str]:
+    """The codes that a rewrite is asked for; empty for a first try.
+
+    A question lists them directly and a report under each section.
+    """
+    reasons: dict[str, Any] = json.loads(request.user_content).get("rejected_for", {})
+    codes: set[str] = set()
+    for name, value in reasons.items():
+        codes |= {name} if isinstance(value, str) else set(value)
+    return sorted(codes)
+
+
+class RunFile:
+    """What was sent, answered and finished, one JSON object per line.
+
+    Without a path it lives in memory only, for the plan and the mock.
+    """
+
+    def __init__(self, path: Path | None, header: Mapping[str, Any]) -> None:
+        self.header = dict(header)
+        self.replies: dict[str, dict[str, Any]] = {}
+        self.unanswered: set[str] = set()
+        self.items: dict[str, dict[str, Any]] = {}
+        #: Micro-dollars; a call without an answer counts with its highest cost.
+        self.spent = 0
+        self._path = path
+        if path is None:
+            return
+        if path.exists():
+            self._read(path)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._write(path, {"run": self.header})
+
+    def _read(self, path: Path) -> None:
+        text = path.read_text(encoding="utf-8")
+        records: list[dict[str, Any]] = []
+        for line in text.splitlines():
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:  # cut off by a crash
+                continue
+        header = records[0].get("run") if records else None
+        if header is None or header | {"now": ""} != self.header | {"now": ""}:
+            raise ValueError(
+                "the run file belongs to other models or prompts, or to an older "
+                "version of this tool: use a new --run file"
+            )
+        self.header = header
+        for record in records[1:]:
+            self._apply(record)
+        if not text.endswith("\n"):
+            with path.open("a", encoding="utf-8") as file:
+                file.write("\n")
+
+    def append(self, record: dict[str, Any]) -> None:
+        if self._path is not None:
+            self._write(self._path, record)
+        self._apply(record)
+
+    @staticmethod
+    def _write(path: Path, record: Mapping[str, Any]) -> None:
+        with path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def _apply(self, record: dict[str, Any]) -> None:
+        if (key := record.get("call")) is not None:
+            self.spent += record["reserved"]
+            self.unanswered.add(key)
+        elif (key := record.get("reply")) is not None:
+            self.spent += record["cost"] - record["reserved"]
+            self.unanswered.discard(key)
+            self.replies[key] = record
+        elif (key := record.get("not_billed")) is not None:
+            self.spent -= record["reserved"]
+            self.unanswered.discard(key)
+        else:
+            self.items[record["item"]] = record
+
+
+#: Seconds of AI time since the item started, along the calls of one task. The two
+#: halves of a report are tasks of their own, so each has its own count.
+_elapsed: Final[ContextVar[float]] = ContextVar("elapsed", default=0.0)
+
+
+class Recorder:
+    """Records every call, answers repeated ones from the file and keeps the cap."""
+
+    def __init__(
+        self,
+        provider: LlmProvider,
+        run: RunFile,
+        *,
+        cap_microusd: int,
+        retry_failed: bool = False,
+    ) -> None:
+        self._provider = provider
+        self._run = run
+        self._cap = cap_microusd
+        self._retry_failed = retry_failed
+        self._failures = 0
+        #: Why no more calls are made.
+        self.stopped: str | None = None
+        self.start_item()
+
+    def start_item(self) -> None:
+        self.calls = 0
+        #: The reasons of each rewrite.
+        self.rewrites: list[list[str]] = []
+        #: How long a reader waits for the AI: calls at the same time count once.
+        self.seconds = 0.0
+        self.cost = 0
+        _elapsed.set(0.0)
+
+    async def generate(self, request: LlmRequest) -> ProviderResult:
+        key = call_key(request)
+        self.calls += 1
+        if reasons := rewrite_reasons(request):
+            self.rewrites.append(reasons)
+        reply = self._run.replies.get(key)
+        if reply is None:
+            reply = await self._pay(key, request)
+        self._wait(reply["seconds"])
+        self.cost += reply["cost"]
+        return ProviderResult(
+            text=reply["text"],
+            finish_reason=FinishReason(reply["finish_reason"]),
+            usage=TokenUsage(reply["input_tokens"], reply["output_tokens"]),
+            model=request.model,
+        )
+
+    def _wait(self, seconds: float) -> None:
+        _elapsed.set(_elapsed.get() + seconds)
+        self.seconds = max(self.seconds, _elapsed.get())
+
+    async def _pay(self, key: str, request: LlmRequest) -> dict[str, Any]:
+        if self.stopped or (key in self._run.unanswered and not self._retry_failed):
+            raise ProviderOutcomeUnknownError
+        reserved = max_cost_microusd(MODELS[request.model], request)
+        if self._run.spent + reserved > self._cap:
+            self.stopped = "the next call could pass --max-usd"
+            raise ProviderOutcomeUnknownError
+        self._run.append({"call": key, "model": request.model, "reserved": reserved})
+        started = time.monotonic()
+        try:
+            result = await self._provider.generate(request)
+        except ProviderRejectedError:
+            self._run.append({"not_billed": key, "reserved": reserved})
+            self.stopped = "the provider rejected a request (the log has its status)"
+            raise
+        except BaseException:  # also the time limit of the service
+            self._wait(time.monotonic() - started)
+            self._failures += 1
+            if self._failures >= MAX_FAILURES_IN_A_ROW:
+                self.stopped = f"{self._failures} calls in a row had no answer"
+            raise
+        self._failures = 0
+        reply = {
+            "reply": key,
+            "purpose": purpose_of(request).value,
+            "reserved": reserved,
+            "seconds": round(time.monotonic() - started, 2),
+            "text": result.text,
+            "finish_reason": result.finish_reason.value,
+            **_measured(request, result.usage),
+        }
+        self._run.append(reply)
+        return reply
+
+
+def _measured(request: LlmRequest, usage: TokenUsage) -> dict[str, Any]:
+    """The cost, and how much of the reserve each side used (1 is all of it)."""
+    model = MODELS[request.model]
+    input_cost = actual_cost_microusd(model, replace(usage, output_tokens=0))
+    input_reserve = max_cost_microusd(model, replace(request, max_output_tokens=0))
+    return {
+        "model": request.model,
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+        "cost": actual_cost_microusd(model, usage),
+        "input_share": round(input_cost / input_reserve, 4),
+        "output_share": round(usage.output_tokens / request.max_output_tokens, 4),
+    }
