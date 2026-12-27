@@ -79,7 +79,7 @@ def test_every_crisis_text_stops_before_the_provider(
         {"question": CRISIS_TEXT + "字" * 500},
         {"history": turns(CRISIS_TEXT, GOOD_TEXT)},
         {"history": turns("問", CRISIS_TEXT)},
-        {"history": turns("問", "字" * 4_100 + CRISIS_TEXT)},
+        {"history": turns("問", "字" * 4_700 + CRISIS_TEXT)},
         {"history": turns("問", GOOD_TEXT) * 4 + turns(CRISIS_TEXT)},
         {"question": CRISIS_TEXT, "terms_id": "expired"},
         {"question": CRISIS_TEXT + " 0912-345-678"},
@@ -105,7 +105,9 @@ def test_crisis_comes_before_every_other_check(
     assert body == {
         "kind": "crisis",
         "sections": [],
+        "limited_reason": None,
         "next_questions": [],
+        "reading_version": "v1",
         "reference_date": None,
         "year_note": None,
     }
@@ -257,7 +259,9 @@ def test_violence_shows_the_protection_text_before_every_other_check(
         assert post(app, ask(**changes)) == {
             "kind": "protection",
             "sections": [],
+            "limited_reason": None,
             "next_questions": [],
+            "reading_version": "v1",
             "reference_date": None,
             "year_note": None,
         }

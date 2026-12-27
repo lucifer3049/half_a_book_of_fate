@@ -37,7 +37,7 @@ from hbof.shared.safety import (
 #: Short ones show a growth without end; the long one is all that is read of a user.
 LENGTHS: Final = (200, 4_000)
 #: What fits in a request, forged as an answer of the AI and checked for a crisis only.
-LONGEST_ANSWER: Final = 13_300
+LONGEST_ANSWER: Final = 16_000
 LIMIT_SECONDS: Final = 0.5
 CHILD_LIMIT_SECONDS: Final = 300
 

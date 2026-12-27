@@ -17,6 +17,9 @@ from hbof.shared.config import AiSettings
 type Role = Literal["user", "assistant"]
 
 PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,60})\}\}")
+#: Version of the rules behind `added_signals` and `health` (素材 §16.10). It moves to
+#: `domain/reading.py` together with them.
+READING_VERSION: Final = "v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,8 +55,21 @@ class AnswerKind(StrEnum):
     PROTECTION = "protection"
 
 
+class LimitedReason(StrEnum):
+    """Why an answer only refers the reader to a professional (FR-033)."""
+
+    SYMPTOM = "symptom"
+    PREGNANCY = "pregnancy"
+    LEGAL = "legal"
+    INVESTMENT = "investment"
+
+
 class ReportKey(StrEnum):
-    """The sections of a report in their fixed order (spec US4)."""
+    """The sections of a report in their fixed order (spec US4).
+
+    The prompt, the draft and the checks follow this list. `family`, which comes after
+    `love`, is in the contract but not yet written, so only the API type names it.
+    """
 
     SUMMARY = "summary"
     PERSONALITY = "personality"
@@ -78,6 +94,10 @@ class NextQuestion(StrEnum):
     LOVE = "love"
     MONEY = "money"
     WELLBEING = "wellbeing"
+    CAREER_FIT = "career_fit"
+    CAREER_TIMING = "career_timing"
+    PARTNER_TYPE = "partner_type"
+    FAMILY = "family"
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,11 +110,18 @@ class Part:
 
 @dataclass(frozen=True, slots=True)
 class Section:
-    """AI text that passed the checks, with its evidence."""
+    """AI text that passed the checks, with its evidence and what the system adds.
+
+    The text may be empty: then only the additions are shown.
+    """
 
     text: str = field(repr=False)
     #: The facts the text refers to, each once.
     basis: tuple[Fact, ...]
+    #: Findings the text left out (FR-038, FR-039).
+    added_signals: tuple[Fact, ...] = ()
+    #: One finding on health per chart when the section is about it (FR-040).
+    health: tuple[Fact, ...] = ()
 
     def parts(self) -> Iterator[Part]:
         end = 0
@@ -121,6 +148,8 @@ class YearNote:
 class Answer:
     kind: AnswerKind
     sections: tuple[Section, ...] = ()
+    #: Only when the kind is `limited`.
+    limited_reason: LimitedReason | None = None
     next_questions: tuple[NextQuestion, ...] = ()
     reference_date: dt.date | None = None
     year_note: YearNote | None = None
@@ -129,9 +158,19 @@ class Answer:
 @dataclass(frozen=True, slots=True)
 class ReportSection:
     key: ReportKey
-    status: Literal["ok", "replaced", "undetermined"]
-    #: Only when the status is `ok`.
+    status: Literal["ok", "replaced", "undetermined", "unavailable"]
+    #: Has a text only when the status is `ok`.
     content: Section | None = None
+    #: Only when the status is `unavailable`.
+    unavailable_code: (
+        Literal[
+            ExplainErrorCode.PROVIDER_UNAVAILABLE,
+            ExplainErrorCode.BUDGET_REACHED,
+            ExplainErrorCode.HOURLY_BUDGET_REACHED,
+            AnswerKind.DECLINED,
+        ]
+        | None
+    ) = None
 
 
 @dataclass(frozen=True, slots=True)

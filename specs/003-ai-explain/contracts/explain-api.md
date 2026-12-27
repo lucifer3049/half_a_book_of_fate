@@ -20,7 +20,7 @@
 - `kind`：見下表。
 - `sections[{key, parts[], basis[], added_signals[], health[]}]`：提問的 `key` 固定為 `body`。`parts[]` 可以為空，這時只顯示系統的內容。
   - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
-  - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時帶原因），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
+  - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
@@ -58,12 +58,14 @@
 | 兩次呼叫的結果 | 回應 |
 |---|---|
 | 都完成 | 200、`answer` |
-| 一次完成，一次逾時、錯誤或額度不足 | 200、`answer`；失敗的段落為 `unavailable`，附 `EXPLAIN_PROVIDER_UNAVAILABLE` 或額度的代碼，頁面說明原因並可重新產生整份 |
+| 一次完成，一次逾時、錯誤或額度不足 | 200、`answer`；失敗的段落為 `unavailable`，附 `EXPLAIN_PROVIDER_UNAVAILABLE`、額度的代碼，或用量資料庫故障時的 `EXPLAIN_DISABLED`；頁面說明原因，除 `EXPLAIN_DISABLED` 外可重新產生整份 |
 | 一次完成，一次被供應商拒答 | 200、`answer`；失敗的段落為 `unavailable`，附 `declined`，頁面不提供重試 |
 | 完成的部分全部是 `replaced`，另一次沒有完成或也全部是 `replaced` | 200、`safe_fallback` |
 | 都被拒答 | 200、`declined` |
 | 都沒有完成（其他組合） | 503，代碼依序取額度、供應商錯誤 |
 | 某一半的段落全部是 `undetermined` | 不送出那一次呼叫，也不預扣；結果只看另一半 |
+
+報告整份為 `safe_fallback` 或 `declined` 時，`sections` 只有 `wellbeing` 一段：`parts[]` 為空、帶 `health[]`，狀態分別為 `replaced` 與 `unavailable`（附 `declined`）。`wellbeing` 為 `undetermined` 時同樣帶 `health[]`，說明無法判定的原因。
 
 候選命盤（兩張）不產生報告，頁面說明原因並引導改用提問。後端收到時回 409 `EXPLAIN_REPORT_NOT_SUPPORTED`。
 

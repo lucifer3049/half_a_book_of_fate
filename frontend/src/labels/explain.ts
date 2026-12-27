@@ -103,7 +103,8 @@ export function dataUseText(terms: {
 
 // --- 問題與回答 ------------------------------------------------------------------------
 
-const QUESTION_TEXTS: Readonly<Record<ExplainAnswer['next_questions'][number], string>> = {
+/** 還沒有文字的代碼會略過。 */
+const QUESTION_TEXTS = {
   chart_highlights: '這張盤的重點是什麼？',
   this_year: '今年可以留意什麼？',
   current_decade: '現在這十年的主題是什麼？',
@@ -114,7 +115,7 @@ const QUESTION_TEXTS: Readonly<Record<ExplainAnswer['next_questions'][number], s
   wellbeing: '生活作息上可以留意什麼？',
   decision_style: '我做決定時有什麼習慣？',
   ten_gods: '十神是什麼意思？',
-};
+} as const satisfies Partial<Record<ExplainAnswer['next_questions'][number], string>>;
 const STARTERS = [
   'chart_highlights',
   'love',
@@ -256,7 +257,8 @@ export function isRetryable(failure: ExplainFailure, now: Date): boolean {
 
 // --- 白話報告 --------------------------------------------------------------------------
 
-export const REPORT_TITLES: Readonly<Record<ExplainReportSection['key'], string>> = {
+/** 沒有標題的段落不顯示。 */
+export const REPORT_TITLES: Readonly<Partial<Record<ExplainReportSection['key'], string>>> = {
   summary: '一句話重點',
   personality: '個性',
   work: '做事與工作',

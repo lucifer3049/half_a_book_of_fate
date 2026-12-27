@@ -310,6 +310,7 @@ def test_an_unusable_report_shows_no_ai_text(
     assert response.json() == {
         "kind": "safe_fallback",
         "sections": [],
+        "reading_version": "v1",
         "reference_date": None,
         "year_note": None,
     }

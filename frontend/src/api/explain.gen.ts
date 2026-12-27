@@ -110,34 +110,47 @@ export interface components {
         ExplainTurn: {
             /** @enum {string} */
             role: "user" | "assistant";
-            /** @description 最多 4,000 字；回答以 `{{fact:…}}`、`{{term:…}}` 格式帶回 */
+            /** @description 最多 4,600 字；回答以 `{{fact:…}}`、`{{term:…}}` 格式帶回 */
             text: string;
         };
-        /** @description 一則回答；固定文案的 `kind`，`sections` 為空 */
+        /** @description 一則回答；固定文案的 `kind`，`sections` 為空，或只有一段 `parts` 為空的內容 */
         ExplainAnswer: {
             kind: components["schemas"]["AnswerKind"];
             sections: components["schemas"]["ExplainSection"][];
+            /** @description `kind` 為 `limited` 時的類別，否則為 null */
+            limited_reason: components["schemas"]["LimitedReason"] | null;
             /** @description 0～3 個，不重複 */
             next_questions: components["schemas"]["NextQuestion"][];
-            /** @description 用到大運或流年時的基準日期 */
+            /** @description 解讀依據的規則版本 */
+            reading_version: string;
+            /** @description 用到大運、流年或年份依據時的基準日期 */
             reference_date: string | null;
-            /** @description 用到流年且基準日期在當年立春之前時才有 */
+            /** @description 用到流年或年份依據，且基準日期在當年立春之前時才有 */
             year_note: components["schemas"]["ExplainYearNote"] | null;
         };
         /** @enum {string} */
         AnswerKind: "answer" | "term" | "limited" | "not_available" | "see_chart" | "off_topic" | "declined" | "safe_fallback" | "crisis" | "protection";
         /**
+         * @description `limited` 的類別；固定提醒由前端依它顯示
+         * @enum {string}
+         */
+        LimitedReason: "symptom" | "pregnancy" | "legal" | "investment";
+        /**
          * @description 建議問題的固定代碼，文字由前端提供
          * @enum {string}
          */
-        NextQuestion: "chart_highlights" | "this_year" | "current_decade" | "work_style" | "relationships" | "decision_style" | "ten_gods" | "love" | "money" | "wellbeing";
-        /** @description 一段回答 */
+        NextQuestion: "chart_highlights" | "this_year" | "current_decade" | "work_style" | "relationships" | "decision_style" | "ten_gods" | "love" | "money" | "wellbeing" | "career_fit" | "career_timing" | "partner_type" | "family";
+        /** @description 一段回答；`parts` 可以為空，這時只顯示系統的內容 */
         ExplainSection: {
             /** @constant */
             key: "body";
             parts: components["schemas"]["ExplainPart"][];
             /** @description 這一段引用的命盤事實，不重複 */
             basis: components["schemas"]["ExplainFact"][];
+            /** @description 系統補上的依據，結構與 `basis` 相同；同一項的多個年份相鄰。前端在這一段後面顯示固定說明、做法與依據 */
+            added_signals: components["schemas"]["ExplainFact"][];
+            /** @description 這一段談到健康時的健康依據，結構與 `basis` 相同；兩張候選命盤時為兩項，沒有談到健康時為空。不受 AI 文字影響 */
+            health: components["schemas"]["ExplainFact"][];
         };
         /** @description 一段文字，或由前端填入名稱的代碼 */
         ExplainPart: components["schemas"]["ExplainTextPart"] | components["schemas"]["ExplainFactPart"] | components["schemas"]["ExplainTermPart"];
@@ -168,7 +181,7 @@ export interface components {
             type: "term";
             code: string;
         };
-        /** @description 命盤事實，由後端產生 */
+        /** @description 命盤事實或解讀依據，由後端產生 */
         ExplainFact: {
             /** @description 例如 `pillar.month.stem`；兩張候選命盤時以 `before.`、`after.` 開頭 */
             id: string;
@@ -201,25 +214,36 @@ export interface components {
              */
             terms_id: string | null;
         };
-        /** @description 解說報告；`declined`、`safe_fallback` 的 `sections` 為空 */
+        /** @description 解說報告；`declined`、`safe_fallback` 沒有 AI 文字 */
         ExplainReport: {
             /** @enum {string} */
             kind: "answer" | "declined" | "safe_fallback";
-            /** @description 依 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`wellbeing`、`current_luck` 的順序 */
+            /** @description 依 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`family`、`wellbeing`、`current_luck` 的順序 */
             sections: components["schemas"]["ExplainReportSection"][];
-            /** @description 用到大運或流年時的基準日期 */
+            /** @description 解讀依據的規則版本 */
+            reading_version: string;
+            /** @description 用到大運、流年或年份依據時的基準日期 */
             reference_date: string | null;
             /** @description 同 `ExplainAnswer` */
             year_note: components["schemas"]["ExplainYearNote"] | null;
         };
-        /** @description 報告的一段；`status` 不是 `ok` 時 `parts`、`basis` 為空 */
+        /** @description 報告的一段；`status` 不是 `ok` 時 `parts`、`basis` 為空，`added_signals`、`health` 仍可能有內容 */
         ExplainReportSection: {
             /** @enum {string} */
-            key: "summary" | "personality" | "work" | "money" | "relationships" | "love" | "wellbeing" | "current_luck";
-            /** @enum {string} */
-            status: "ok" | "replaced" | "undetermined";
+            key: "summary" | "personality" | "work" | "money" | "relationships" | "love" | "family" | "wellbeing" | "current_luck";
+            /**
+             * @description `replaced`：以安全文案代替；`undetermined`：命盤資料不足；`unavailable`：這一半沒有產生
+             * @enum {string}
+             */
+            status: "ok" | "replaced" | "undetermined" | "unavailable";
+            /** @description `status` 為 `unavailable` 時的原因，否則為 null。`declined` 不提供重試 */
+            unavailable_code: ("EXPLAIN_PROVIDER_UNAVAILABLE" | "EXPLAIN_BUDGET_REACHED" | "EXPLAIN_HOURLY_BUDGET_REACHED" | "declined") | null;
             parts: components["schemas"]["ExplainPart"][];
             basis: components["schemas"]["ExplainFact"][];
+            /** @description 系統補上的依據，結構與 `basis` 相同；同一項的多個年份相鄰。前端在這一段後面顯示固定說明、做法與依據 */
+            added_signals: components["schemas"]["ExplainFact"][];
+            /** @description 這一段談到健康時的健康依據，結構與 `basis` 相同；兩張候選命盤時為兩項，沒有談到健康時為空。不受 AI 文字影響 */
+            health: components["schemas"]["ExplainFact"][];
         };
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
@@ -624,7 +648,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 請求本文超過 40 KiB；畫面須附上求助管道 */
+            /** @description 請求本文超過 48 KiB；畫面須附上求助管道 */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -723,7 +747,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 請求本文超過 40 KiB */
+            /** @description 請求本文超過 48 KiB */
             413: {
                 headers: {
                     [name: string]: unknown;

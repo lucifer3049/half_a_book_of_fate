@@ -207,6 +207,8 @@ describe('提問與回答（FR-001、FR-003、FR-005、FR-015、FR-028）', () =
               { type: 'term', code: 'new_term' },
             ],
             basis: [{ id: 'weather.today', candidate: null, params: {} }],
+            added_signals: [],
+            health: [],
           },
         ],
         next_questions: ['new' as 'this_year'],
@@ -323,6 +325,8 @@ describe('前文（contracts「前文」）', () => {
               { type: 'term', code: 'jiecai' },
             ],
             basis: [MONTH_STEM],
+            added_signals: [],
+            health: [],
           },
         ],
       }),
@@ -365,7 +369,9 @@ describe('前文（contracts「前文」）', () => {
     await askAndGet(
       wrapper,
       '重點？',
-      answer({ sections: [{ key: 'body', parts: long, basis: [] }] }),
+      answer({
+        sections: [{ key: 'body', parts: long, basis: [], added_signals: [], health: [] }],
+      }),
     );
     const text = (await ask(wrapper, '然後？')).body.history[1]!.text;
     expect(text.length).toBeGreaterThan(3_000);

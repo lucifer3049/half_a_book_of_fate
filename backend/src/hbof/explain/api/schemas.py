@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from hbof.calendar import GanZhi
 from hbof.explain.application.models import (
+    READING_VERSION,
     Answer,
     AnswerKind,
+    LimitedReason,
     NextQuestion,
     Part,
     Question,
@@ -103,6 +105,8 @@ class ExplainSection(_Model):
     key: Literal["body"]
     parts: list[ExplainPart]
     basis: list[ExplainFact]
+    added_signals: list[ExplainFact]
+    health: list[ExplainFact]
 
 
 class ExplainGanzhi(_Model):
@@ -121,7 +125,9 @@ class ExplainYearNote(_Model):
 class ExplainAnswer(_Model):
     kind: AnswerKind
     sections: list[ExplainSection]
+    limited_reason: LimitedReason | None
     next_questions: list[NextQuestion]
+    reading_version: str
     reference_date: dt.date | None
     year_note: ExplainYearNote | None
 
@@ -134,17 +140,30 @@ class ExplainReportSection(_Model):
         ReportKey.MONEY,
         ReportKey.RELATIONSHIPS,
         ReportKey.LOVE,
+        "family",  # not in `ReportKey` until reports have this section
         ReportKey.WELLBEING,
         ReportKey.CURRENT_LUCK,
     ]
-    status: Literal["ok", "replaced", "undetermined"]
+    status: Literal["ok", "replaced", "undetermined", "unavailable"]
+    unavailable_code: (
+        Literal[
+            ExplainErrorCode.PROVIDER_UNAVAILABLE,
+            ExplainErrorCode.BUDGET_REACHED,
+            ExplainErrorCode.HOURLY_BUDGET_REACHED,
+            AnswerKind.DECLINED,
+        ]
+        | None
+    )
     parts: list[ExplainPart]
     basis: list[ExplainFact]
+    added_signals: list[ExplainFact]
+    health: list[ExplainFact]
 
 
 class ExplainReport(_Model):
     kind: Literal[AnswerKind.ANSWER, AnswerKind.DECLINED, AnswerKind.SAFE_FALLBACK]
     sections: list[ExplainReportSection]
+    reading_version: str
     reference_date: dt.date | None
     year_note: ExplainYearNote | None
 
@@ -173,7 +192,9 @@ def answer_response(answer: Answer) -> ExplainAnswer:
     return ExplainAnswer(
         kind=answer.kind,
         sections=[_section(section) for section in answer.sections],
+        limited_reason=answer.limited_reason,
         next_questions=list(answer.next_questions),
+        reading_version=READING_VERSION,
         reference_date=answer.reference_date,
         year_note=note and _year_note(note),
     )
@@ -184,13 +205,20 @@ def report_response(report: Report) -> ExplainReport:
     return ExplainReport(
         kind=report.kind,
         sections=[_report_section(section) for section in report.sections],
+        reading_version=READING_VERSION,
         reference_date=report.reference_date,
         year_note=note and _year_note(note),
     )
 
 
 def _section(section: Section) -> ExplainSection:
-    return ExplainSection(key="body", parts=_parts(section), basis=_basis(section))
+    return ExplainSection(
+        key="body",
+        parts=_parts(section),
+        basis=_facts(section.basis),
+        added_signals=_facts(section.added_signals),
+        health=_facts(section.health),
+    )
 
 
 def _report_section(section: ReportSection) -> ExplainReportSection:
@@ -198,8 +226,11 @@ def _report_section(section: ReportSection) -> ExplainReportSection:
     return ExplainReportSection(
         key=section.key,
         status=section.status,
+        unavailable_code=section.unavailable_code,
         parts=_parts(content) if content else [],
-        basis=_basis(content) if content else [],
+        basis=_facts(content.basis) if content else [],
+        added_signals=_facts(content.added_signals) if content else [],
+        health=_facts(content.health) if content else [],
     )
 
 
@@ -207,8 +238,8 @@ def _parts(section: Section) -> list[ExplainPart]:
     return [_part(part) for part in section.parts()]
 
 
-def _basis(section: Section) -> list[ExplainFact]:
-    return [_fact(fact) for fact in section.basis]
+def _facts(facts: tuple[Fact, ...]) -> list[ExplainFact]:
+    return [_fact(fact) for fact in facts]
 
 
 def _part(part: Part) -> ExplainPart:

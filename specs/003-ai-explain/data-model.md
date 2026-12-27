@@ -63,7 +63,7 @@
   - `signal.money.pattern`：`steady`、`swinging`、`mixed`、`unclear`。
   - `work.officer_seal`：`officer`（官印）、`killings`（殺印）、`both`。`love.partner_type`：002 的十神代碼。`health.controlled`：日主的五行 `wood`、`fire`、`earth`、`metal`、`water`。
 - `evidence` 只列命盤本身的事實代碼；年份依據列觸發它的命盤那一半，年份另由 `year` 表示，因為後年以後的流年不外送。`none` 與 `unclear` 的項目可以沒有 `evidence`。
-- 契約的 `params` 含 `direction`、`origin`、`level`、`value`、`relief`、`year`、`evidence`、`partial`；沒有值的不送。
+- 契約的 `params` 含 `direction`、`origin`、`level`、`value`、`relief`、`year`、`evidence`、`partial`；沒有值的不送。無法判定的健康只有 `reason`（002 的原因代碼）。
 - 規則版本 `reading_version` 放在 `FactSheet` 與回應，不放在每項依據。
 - **無法判定**以規則為單位：`undetermined` 增加 `signal.<主題>.<規則>`，年份為 `signal.<主題>.years`；原因代碼沿用 002（缺時柱、日柱未定、沒有流年、超出範圍）。
 - **沒有依據**分兩種，都是可以引用的事實：

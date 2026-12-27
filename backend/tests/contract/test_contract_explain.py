@@ -73,7 +73,9 @@ def answer(response: Any) -> dict[str, Any]:
     assert set(body) == {
         "kind",
         "sections",
+        "limited_reason",
         "next_questions",
+        "reading_version",
         "reference_date",
         "year_note",
     }
@@ -98,7 +100,8 @@ def test_the_contract_lists_every_code_of_the_prose() -> None:
     assert schemas["AnswerKind"]["enum"] == list(AnswerKind)
     assert schemas["NextQuestion"]["enum"] == list(NextQuestion)
     report_keys = schemas["ExplainReportSection"]["properties"]["key"]["enum"]
-    assert report_keys == list(ReportKey)
+    # `family` has a place in the contract before reports have the section (T055b).
+    assert [key for key in report_keys if key != "family"] == list(ReportKey)
     models = [m for p in (*PROFILES, MOCK_PROFILE) for m in p.models]
     terms = schemas["ExplainTerms"]["properties"]
     assert set(terms["retention_code"]["x-codes"]) == {m.retention_code for m in models}
@@ -108,17 +111,19 @@ def test_the_contract_lists_every_code_of_the_prose() -> None:
 def test_love_money_and_wellbeing_have_their_place() -> None:
     schemas = load_explain_contract()["components"]["schemas"]
     # The order of contracts/explain-api.md, which is the order on the page.
-    assert schemas["ExplainReportSection"]["properties"]["key"]["enum"] == [
+    keys = schemas["ExplainReportSection"]["properties"]["key"]["enum"]
+    assert keys == [
         "summary",
         "personality",
         "work",
         "money",
         "relationships",
         "love",
+        "family",
         "wellbeing",
         "current_luck",
     ]
-    order = "`、`".join(ReportKey)
+    order = "`、`".join(keys)
     assert (
         f"`{order}`"
         in schemas["ExplainReport"]["properties"]["sections"]["description"]
@@ -220,9 +225,13 @@ def test_an_answer_with_its_evidence(client: TestClient) -> None:
                         "params": body["sections"][0]["basis"][0]["params"],
                     }
                 ],
+                "added_signals": [],
+                "health": [],
             }
         ],
+        "limited_reason": None,
         "next_questions": ["this_year"],
+        "reading_version": "v1",
         "reference_date": None,
         "year_note": None,
     }
@@ -360,7 +369,7 @@ def test_200_characters_after_trimming_are_fine(client: TestClient) -> None:
     "history",
     [
         turns("問", GOOD_TEXT) * 4,
-        turns("問", "字" * 4_001),
+        turns("問", "字" * 4_601),
         turns("問"),
         turns("問", GOOD_TEXT)[::-1],
         turns("問", "你的{{fact:pillar.month.unknown}}"),
@@ -379,7 +388,7 @@ def test_an_unusable_history(client: TestClient, history: list[Any]) -> None:
 
 
 def test_six_long_turns_with_line_breaks_are_accepted(client: TestClient) -> None:
-    text = GOOD_TEXT + "\n\n" + "說" * (4_000 - len(GOOD_TEXT) - 2)
+    text = GOOD_TEXT + "\n\n" + "說" * (4_600 - len(GOOD_TEXT) - 2)
     answer(client.post(ANSWERS, json=ask(history=turns("問", text) * 3)))
 
 
@@ -474,15 +483,15 @@ def test_the_browser_page_of_an_allowed_origin_may_ask(client: TestClient) -> No
 
 
 @pytest.mark.parametrize("path", [ANSWERS, REPORTS])
-def test_a_body_over_40_kib_is_refused_unread(client: TestClient, path: str) -> None:
+def test_a_body_over_48_kib_is_refused_unread(client: TestClient, path: str) -> None:
     def send(size: int) -> httpx2.Response:
         # Not JSON: a body that is read gives another error.
         return client.post(
             path, content=b"x" * size, headers={"content-type": "application/json"}
         )
 
-    error(send(40 * 1024 + 1), 413, "API_PAYLOAD_TOO_LARGE")
-    error(send(40 * 1024), 400, "API_REQUEST_MALFORMED")
+    error(send(48 * 1024 + 1), 413, "API_PAYLOAD_TOO_LARGE")
+    error(send(48 * 1024), 400, "API_REQUEST_MALFORMED")
 
 
 def test_the_longest_dialogue_of_the_page_fits(client: TestClient) -> None:
@@ -498,10 +507,10 @@ def test_the_longest_dialogue_of_the_page_fits(client: TestClient) -> None:
 
 
 def test_the_longest_history_of_the_contract_fits(client: TestClient) -> None:
-    text = GOOD_TEXT + "說" * (4_000 - len(GOOD_TEXT))
+    text = GOOD_TEXT + "說" * (4_600 - len(GOOD_TEXT))
     longest = ask("說" * 200, history=turns("說" * 200, text) * 3)
     size = len(json.dumps(longest, ensure_ascii=False).encode())
-    assert 36 * 1024 < size < 40 * 1024
+    assert 42 * 1024 < size < 48 * 1024
     answer(client.post(ANSWERS, json=longest))
 
 

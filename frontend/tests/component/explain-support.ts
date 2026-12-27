@@ -62,9 +62,13 @@ export function answer(over: Partial<Answer> = {}): Answer {
           { type: 'text', text: '，做事習慣先想清楚。\n\n可以先試一件小事。' },
         ],
         basis: [MONTH_STEM],
+        added_signals: [],
+        health: [],
       },
     ],
+    limited_reason: null,
     next_questions: ['this_year'],
+    reading_version: 'v1',
     reference_date: null,
     year_note: null,
     ...over,
@@ -73,7 +77,15 @@ export function answer(over: Partial<Answer> = {}): Answer {
 
 export function textAnswer(text: string, over: Partial<Answer> = {}): Answer {
   return answer({
-    sections: [{ key: 'body', parts: [{ type: 'text', text }], basis: [MONTH_STEM] }],
+    sections: [
+      {
+        key: 'body',
+        parts: [{ type: 'text', text }],
+        basis: [MONTH_STEM],
+        added_signals: [],
+        health: [],
+      },
+    ],
     ...over,
   });
 }
@@ -84,7 +96,16 @@ export function section(
   text: string,
   over: Partial<ReportSection> = {},
 ): ReportSection {
-  return { key, status: 'ok', parts: [{ type: 'text', text }], basis: [MONTH_STEM], ...over };
+  return {
+    key,
+    status: 'ok',
+    unavailable_code: null,
+    parts: [{ type: 'text', text }],
+    basis: [MONTH_STEM],
+    added_signals: [],
+    health: [],
+    ...over,
+  };
 }
 
 /** 沒有 AI 文字的一段。 */
@@ -92,7 +113,15 @@ export function emptySection(
   key: ReportSection['key'],
   status: ReportSection['status'],
 ): ReportSection {
-  return { key, status, parts: [], basis: [] };
+  return {
+    key,
+    status,
+    unavailable_code: null,
+    parts: [],
+    basis: [],
+    added_signals: [],
+    health: [],
+  };
 }
 
 export function report(over: Partial<Report> = {}): Report {
@@ -113,6 +142,7 @@ export function report(over: Partial<Report> = {}): Report {
       section('wellbeing', '養生的一段。'),
       section('current_luck', '大運的一段。'),
     ],
+    reading_version: 'v1',
     reference_date: null,
     year_note: null,
     ...over,

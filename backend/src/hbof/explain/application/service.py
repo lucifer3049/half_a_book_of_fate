@@ -73,7 +73,7 @@ from hbof.shared.safety.personal_data import find_personal_data
 from hbof.shared.safety.violence import detect_violence
 
 MAX_QUESTION_LENGTH: Final = 200
-MAX_TURN_LENGTH: Final = 4_000
+MAX_TURN_LENGTH: Final = 4_600
 MAX_TURNS: Final = 6
 #: Characters of user text read for danger, five times what a page can send: the
 #: check takes long, and it runs before every limit but the one on the body.

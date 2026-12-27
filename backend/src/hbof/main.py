@@ -5,7 +5,7 @@
 - Middleware onion, outer → inner (SPEC-004, plan R3-04): `access_log` →
   `security_headers` → `trusted_proxy` → `https_guard` → `origin_guard` →
   `CORSMiddleware` → `rate_limit` → `body_limit` (`/api/v1/calendar/` locked at 4 KiB,
-  SPEC-013; `/api/v1/explain/` at 40 KiB, 003) → routes.
+  SPEC-013; `/api/v1/explain/` at 48 KiB, 003) → routes.
 - The contract error handlers (`ErrorResponse`, nothing echoed).
 - `/healthz`: 200 `{status, calendar_rule_version}` only while `app.state.ready` is
   `True`; otherwise — lifespan not finished, or shutting down — 503
@@ -89,7 +89,7 @@ API_TITLE: Final = "Half a Book of Fate API"
 API_VERSION: Final = "1.0.0"
 HEALTH_PATH: Final = "/healthz"
 #: Fits the longest history in Chinese the contract of 003 allows ("處理次序").
-EXPLAIN_MAX_BODY_BYTES: Final = 40 * 1024
+EXPLAIN_MAX_BODY_BYTES: Final = 48 * 1024
 # Browsers may send these cross-origin (allow-listed origins only); the guard and the
 # limiter answer with JSON whose request id and retry delay scripts may read.
 CORS_ALLOW_METHODS: Final = ("GET", "POST")
