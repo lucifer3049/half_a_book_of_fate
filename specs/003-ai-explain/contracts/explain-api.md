@@ -21,7 +21,7 @@
 - `sections[{key, parts[], basis[]}]`：提問的 `key` 固定為 `body`。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
-- `next_questions[]`：0～3 個固定問題代碼。
+- `next_questions[]`：0～3 個固定問題代碼；2026-12-27 增加 `love`、`money`、`wellbeing`。
 - `reference_date`：用到大運或流年時的基準日期，否則 `null`。
 - `year_note`：用到流年且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | `answer` | AI 文字，每段至少引用一項事實 | — |
 | `term` | 純名詞解釋，AI 文字，只能用 `term`，不得指涉使用者或這張命盤（research R-04） | — |
-| `limited` | AI 文字，前面由前端加上固定的限制說明（醫療、投資、婚姻等）；AI 文字至少引用一項事實，只需轉介時 `sections` 為空 | — |
+| `limited` | 感情婚姻、金錢財務、身體養生、法律與重大決定。AI 文字談傳統上的傾向（FR-031），前面由前端加上固定的提醒（FR-033）；至少引用一項事實，只需轉介時 `sections` 為空 | — |
 | `not_available` | 固定文案：本站沒有這項判定（旺衰、用神等） | 否 |
 | `see_chart` | 固定文案：這一項請看命盤頁（data-model §1.1 標為不送的項目） | 否 |
 | `off_topic` | 固定文案：只回答這張命盤的問題 | 否 |
@@ -42,7 +42,7 @@
 
 ## `POST /api/v1/explain/bazi/reports`
 
-請求只有 `chart_request`、`terms_id`。`kind` 為 `answer`、`declined` 或 `safe_fallback`。`sections[].key` 依序為 `summary`、`personality`、`work`、`relationships`、`current_luck`，各有 `status`：`ok`、`replaced`（以安全文案代替）、`undetermined`（命盤資料不足，顯示固定說明）。
+請求只有 `chart_request`、`terms_id`。`kind` 為 `answer`、`declined` 或 `safe_fallback`。`sections[].key` 依序為 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`wellbeing`、`current_luck`，各有 `status`：`ok`、`replaced`（以安全文案代替）、`undetermined`（命盤資料不足，顯示固定說明）。
 
 候選命盤（兩張）不產生報告，頁面說明原因並引導改用提問。後端收到時回 409 `EXPLAIN_REPORT_NOT_SUPPORTED`。
 
@@ -79,7 +79,7 @@
 | 含重寫的總時限 | 提問 85 秒、報告 125 秒；剩餘時間不足一次呼叫加複查時不重寫 |
 | 前端代理逾時 | 解說路徑 150 秒 |
 | 輸出 token 上限（含思考） | 提問 6,000、報告 12,000、複查 2,000 |
-| 顯示長度 | 提問全文 1,000 字；報告每段 500 字 |
+| 顯示長度 | 提問全文 1,000 字；報告每段 300 字 |
 | 佔位代碼 | 每則最多 40 個；代碼長度不超過 60 字元 |
 
 以上數值在 2026-12-25 的評估後維持不變。正式環境的 TLS 代理逾時也須不小於 150 秒。
