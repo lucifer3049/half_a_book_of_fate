@@ -17,9 +17,6 @@ from hbof.shared.config import AiSettings
 type Role = Literal["user", "assistant"]
 
 PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,60})\}\}")
-#: Version of the rules behind `added_signals` and `health` (素材 §16.10). It moves to
-#: `domain/reading.py` together with them.
-READING_VERSION: Final = "v1"
 
 
 @dataclass(frozen=True, slots=True)

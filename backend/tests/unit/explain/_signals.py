@@ -75,7 +75,9 @@ def signal(code: str, candidate: Candidate = None, **params: Param) -> Fact:
     year = int(head[1:]) if head[0] == "y" and head[1:].isdigit() else None
     rule = rest if year is not None else code
     known: dict[str, Param] = {}
-    if not rule.endswith((".natal.none", ".years.none")):
+    if rule.endswith(".none"):
+        known = {"direction": "neutral"}
+    else:
         base = "work.style" if rule.startswith("work.style.") else rule
         origin = "compiled" if base in _COMPILED else "traditional"
         known = {"direction": _DIRECTIONS[base], "origin": origin}

@@ -293,6 +293,11 @@ def test_no_birth_data_in_the_sheet(build: Build) -> None:
         sheet = build(**birth)
         text = repr((sheet.facts, sheet.undetermined))
         assert not re.search(r"\d{4}-\d{2}|\d{1,2}:\d{2}|datetime|Asia|\+08|male", text)
-        years = {fact.params["year"] for fact in sheet.facts if "year" in fact.params}
+        dated = [fact for fact in sheet.facts if "year" in fact.params]
+        # A reading names its own year, one of the ten from this one on (T059).
+        of_readings = {f.params["year"] for f in dated if f.category == "signal"}
+        assert of_readings <= set(range(2026, 2036))
+        years = {f.params["year"] for f in dated if f.category != "signal"}
         assert years == {2026, 2027}
-        assert set(re.findall(r"\b(?:19|20)\d{2}\b", text)) == {"2026", "2027"}
+        found = {int(year) for year in re.findall(r"\b(?:19|20)\d{2}\b", text)}
+        assert found == years | of_readings

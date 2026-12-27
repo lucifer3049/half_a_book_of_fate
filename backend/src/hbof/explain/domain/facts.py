@@ -1,6 +1,7 @@
 """The fact sheet: the only chart content that leaves for the provider (003 T013).
 
-FR-003, FR-008, FR-030; data-model §1.1 (what is sent) and §1.2 (what "now" means).
+FR-003, FR-008, FR-030; data-model §1.1 (what is sent), §1.2 (what "now" means) and
+§1.3 (the readings, which `reading` works out).
 
 Built field by field from the allow list; nothing is copied wholesale, so a field added
 to 002 stays home until somebody adds it here (`test_facts_fields.py` insists on a
@@ -18,7 +19,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Final, Literal, cast
 from zoneinfo import ZoneInfo
 
 from hbof.bazi import (
@@ -33,6 +34,7 @@ from hbof.bazi import (
 )
 from hbof.calendar import CalendarService, SolarTermCode
 from hbof.explain.domain.labels import TERMS
+from hbof.explain.domain.reading import READING_VERSION, Signal, read_chart
 
 type Param = str | int | bool | tuple[str, ...] | tuple[int, ...]
 type Candidate = Literal["before", "after"] | None
@@ -64,7 +66,11 @@ class Fact:
 
     @property
     def terms(self) -> frozenset[str]:
-        """The term codes this fact names (research R-04)."""
+        """The term codes this fact names (research R-04).
+
+        A reading also grants those of its evidence and relief; see
+        `FactSheet.terms_by_fact`.
+        """
         named = {value for value in self.params.values() if isinstance(value, str)}
         if self.category in _CATEGORY_TERM:
             named.add(_CATEGORY_TERM[self.category])
@@ -88,10 +94,25 @@ class FactSheet:
     reference_date: dt.date
     #: Between 1 January and 立春 「今年」 is still the previous year.
     is_before_lichun: bool
+    #: The rules behind the facts of the category `signal`.
+    reading_version: str
 
     def terms_by_fact(self) -> Mapping[str, frozenset[str]]:
         """What `checks.find_unsupported_claims` needs to know about the chart."""
-        return {fact.id: fact.terms for fact in self.facts}
+        own = {fact.id: fact.terms for fact in self.facts}
+        return {
+            fact.id: own[fact.id].union(
+                _codes(fact, "relief"), *(own[i] for i in _codes(fact, "evidence"))
+            )
+            for fact in self.facts
+        }
+
+
+def _codes(fact: Fact, param: Literal["evidence", "relief"]) -> tuple[str, ...]:
+    """Only a reading has these params."""
+    if fact.category != "signal":
+        return ()
+    return cast("tuple[str, ...]", fact.params.get(param, ()))
 
 
 def lichun_of(calendar: CalendarService) -> Callable[[int], dt.datetime]:
@@ -136,6 +157,7 @@ def build_fact_sheet(
         builder.add_natal()
         builder.add_dayun(local_now)
         builder.add_liunian(year)
+        builder.add_reading(year)
         facts += builder.facts
         undetermined += dict.fromkeys(builder.undetermined)
     return FactSheet(
@@ -143,6 +165,7 @@ def build_fact_sheet(
         undetermined=tuple(undetermined),
         reference_date=local_now.date(),
         is_before_lichun=local_now.year > year,
+        reading_version=READING_VERSION,
     )
 
 
@@ -407,6 +430,29 @@ class _ChartFacts:
                 relation=event.type.value,
                 pillars=pillars,
             )
+
+    # --- readings --------------------------------------------------------------------
+
+    def add_reading(self, year: int) -> None:
+        reading = read_chart(self._chart, first_year=year)
+        for signal in reading.signals:
+            self._add(signal.id, "signal", **self._signal_params(signal))
+        for missing in reading.undetermined:
+            self._add_undetermined(missing.item, missing.reason)
+
+    def _signal_params(self, signal: Signal) -> dict[str, Param]:
+        """Only what has a value; the topic is part of the id (data-model §1.3)."""
+        params: dict[str, Param | None] = {
+            "direction": signal.direction,
+            "origin": signal.origin,
+            "level": signal.level,
+            "value": signal.value,
+            "relief": signal.relief or None,
+            "year": signal.year,
+            "evidence": tuple(self._prefix + i for i in signal.evidence) or None,
+            "partial": signal.partial or None,
+        }
+        return {name: value for name, value in params.items() if value is not None}
 
     def _add_missing_timeline(self, field: str) -> None:
         reason = self._reason_for(field) or self._reason_for("dayun")

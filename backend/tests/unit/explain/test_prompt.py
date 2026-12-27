@@ -402,15 +402,17 @@ def test_an_item_of_an_array_never_ends_with_long_text(schema: dict[str, Any]) -
 def test_the_largest_chart_stays_small(
     bazi_service: BaziService, calendar_service: CalendarService
 ) -> None:
-    # Two candidate charts with all 40 shensha: the bytes are what a call reserves.
+    # Two candidate charts with their readings (T059): the bytes are what a call
+    # reserves. This one was the largest of 172 birthdays without an hour on the day of
+    # a solar term, 1952 to 2008: 25,193 bytes, where the median was 21,000.
     facts = build_fact_sheet(
-        cast(bazi_service, (1988, 5, 5), None),
+        cast(bazi_service, (1992, 5, 5), None),
         now=dt.datetime(2026, 12, 25, tzinfo=dt.UTC),
         timezone=TAIPEI,
         lichun_at=lichun_of(calendar_service),
     )
     content = report_content(list(ReportKey), facts)
-    assert 10_000 < len(content.encode()) < 20_000
+    assert 20_000 < len(content.encode()) < 26_000
 
 
 def test_the_reviewer_knows_what_is_allowed() -> None:

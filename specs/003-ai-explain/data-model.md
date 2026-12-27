@@ -49,12 +49,12 @@
 | `id` | 命盤本身：`signal.<主題>.<規則>`，例如 `signal.money.peer_rob`。年份：`signal.y<年>.<主題>.<規則>`，例如 `signal.y2029.work.hurting_officer`。長度不超過 80 字元 |
 | `topic` | `work`、`money`、`love`、`family`、`health` |
 | `direction` | `favorable`、`unfavorable`、`mixed`、`neutral` |
-| `origin` | `traditional`、`compiled`（本站整理，畫面須標明） |
+| `origin` | `traditional`、`compiled`（本站整理，畫面須標明）；`natal.none`、`years.none`、`work.style.none` 只是說明看不出傾向，沒有來源，`direction` 為 `neutral` |
 | `level` | 只有健康：`clear`、`slight` |
 | `value` | 有選項的規則：做事傾向、創業結論、錢的型態、對象類型的十神、健康的日主五行、官印或殺印 |
 | `relief` | 命盤中能緩和的十神代碼；沒有時為空 |
 | `year` | 只有年份依據 |
-| `evidence` | 依據的事實代碼，至少一項。名詞授權繼承這些事實的 `terms` |
+| `evidence` | 依據的事實代碼，至少一項。名詞授權繼承這些事實的 `terms`，另加 `relief` 的十神，因為送給 AI 的說明會提到它們 |
 | `partial` | 只看了已知的柱、補上時辰後結論可能改變時為 `true` |
 
 - `value` 的代碼：
@@ -70,7 +70,7 @@
 - 規則版本 `reading_version` 放在 `FactSheet` 與回應，不放在每項依據。
 - **無法判定**以規則為單位：`undetermined` 增加 `signal.<主題>.<規則>`，年份為 `signal.<主題>.years`；原因代碼沿用 002（缺時柱、日柱未定、沒有流年），超出流年範圍沿用 003 既有的 `LIUNIAN_OUT_OF_RANGE`。
   - 缺時柱時，看「有沒有」的規則只要不符合就是無法判定，不逐條推敲補上時辰會不會成立；只看年柱與月柱的 `family.early_*` 除外。
-  - 工作與金錢的年份：找到的照常送，另外標 `signal.<主題>.years` 無法判定，因為時干可能帶來更多年份。感情只看日支，不受影響。
+  - 工作與金錢的年份：找到的照常送，另外標 `signal.<主題>.years` 無法判定，因為時干可能帶來更多年份。感情只看日支，不受影響。時辰不詳又超出流年範圍時，原因以時辰為準。
   - 缺時柱時 `work.officer_seal` 不標 `partial`：補上時辰只可能多一種，原來的結論不變。
   - 日柱未定時，健康標 `signal.health.controlled` 無法判定。
 - **沒有依據**分兩種，都是可以引用的事實：

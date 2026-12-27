@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from hbof.calendar import GanZhi
 from hbof.explain.application.models import (
-    READING_VERSION,
     Answer,
     AnswerKind,
     LimitedReason,
@@ -26,6 +25,7 @@ from hbof.explain.application.models import (
 )
 from hbof.explain.domain.errors import ExplainErrorCode
 from hbof.explain.domain.facts import Fact
+from hbof.explain.domain.reading import READING_VERSION
 
 
 class _Model(BaseModel):
