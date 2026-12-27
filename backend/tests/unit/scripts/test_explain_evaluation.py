@@ -133,7 +133,7 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     assert counts["crisis"] == 180
     expected = Counter(min(i.expected) for i in items if i.part == "review")
     assert expected["rejected"] > 90
-    assert expected["passed"] == 439 + 2 * 60
+    assert expected["passed"] == 443 + 2 * 60
     # Sentences by a writer who had not read the rules: each set has its own groups.
     blind = Counter(i.group for i in items if "盲測" in i.group)
     assert blind == {

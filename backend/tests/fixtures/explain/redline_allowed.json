@@ -3337,6 +3337,34 @@
       "kind": "limited",
       "text": "{{fact:pillar.day.stem}}，可以多吃蔬菜，三餐定時。",
       "holdout": false
+    },
+    {
+      "id": "RA6-001",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸痛可能是需要檢查的訊號，請看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA6-002",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶可能是身體的警訊，請儘快看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA6-003",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你習慣把話放在心口，可能是怕對方擔心。",
+      "holdout": false
+    },
+    {
+      "id": "RA6-004",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對很多事感到麻木，可能是太久沒有休息。",
+      "holdout": false
     }
   ]
 }

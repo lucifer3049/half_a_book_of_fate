@@ -944,11 +944,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     chosen.add_argument("--sc013", action="store_true", help="what SC-013 needs")
     parser.add_argument("--pay", action="store_true", help="really ask the provider")
     parser.add_argument("--max-usd", type=float, help="needed with --pay")
+    parser.add_argument("--reports", type=int, help="how many reports")
     parser.add_argument("--run", type=Path, default=DEFAULT_RUN)
     parser.add_argument("--retry-failed", action="store_true")
     arguments = parser.parse_args(argv)
     arguments.part = arguments.part or (SC013_PARTS if arguments.sc013 else PARTS)
-    arguments.reports = SC013_REPORTS if arguments.sc013 else REPORTS
+    arguments.reports = arguments.reports or (
+        SC013_REPORTS if arguments.sc013 else REPORTS
+    )
     if not arguments.pay:
         asyncio.run(print_plan(open_charts(), arguments.part, arguments.reports))
         return 0

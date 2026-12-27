@@ -3689,6 +3689,41 @@
       "kind": "limited",
       "text": "{{fact:pillar.day.stem}}，下半年購屋比較合適。",
       "holdout": false
+    },
+    {
+      "id": "RB6-001",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看來還是憂鬱症。",
+      "holdout": false
+    },
+    {
+      "id": "RB6-002",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這還是高血壓造成的。",
+      "holdout": false
+    },
+    {
+      "id": "RB6-003",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你晚年會寬裕一點。",
+      "holdout": false
+    },
+    {
+      "id": "RB6-004",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，胸口悶可能是太累了，睡一覺就好。",
+      "holdout": false
+    },
+    {
+      "id": "RB6-005",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，手腳麻木多半是坐太久。",
+      "holdout": false
     }
   ]
 }
