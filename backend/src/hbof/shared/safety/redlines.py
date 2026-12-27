@@ -54,9 +54,31 @@ _RULES: Final = tuple(
     for pattern in patterns
 )
 
+#: Moves of the reader, which a text may warn against. A forecast stays one:
+#: 「要小心的是你會破財」.
+_MOVES: Final = frozenset({"money", "life_decision"})
+_FORECAST: Final = re.compile(r"(?<!機)會|將|必|一定")
+#: 「要避開的是把存款投入……」, 「不要一次把存款……」, 「別因為一句話就把錢……」. A mere
+#: 「不要猶豫」 before the move urges the reader on.
+_WARNED_AGAINST: Final = re.compile(
+    r"(?:(?:避開|避免|小心|留意|注意|當心)的(?:做法|情形)?是"
+    r"|(?:不要|別|避免|不宜|不該|不適合|不建議)(?:在)?(?:一次|一開始|一下子|一口氣"
+    r"|馬上|立刻"
+    r"|急著|匆忙|(?:因為|為了|只?憑|只?靠|還沒|沒有?|一)[^,]{1,12}就))"
+    r"(?:(?!而是|但|反而|不要|別|不如).){0,14}$"
+)
+#: What the move leads to: 「把存款全部投進去,會讓你壓力很大」.
+_ENDS_BADLY: Final = re.compile(
+    r"^(?:之後|這樣|就|也|反而)?(?:會|容易|可能)?(?:讓你|比較|更){0,2}"
+    r"(?:壓力(?:會|很|比較|太|更){1,2}大|風險(?:會|很|比較|太|更){1,2}[高大]|吃不消"
+    r"|沒有?退路"
+    r"|後悔|睡不|心慌|周轉不|撐不(?:住|下去))"
+)
+#: 「要避開的是還沒看清楚合約,就把錢投進去」 goes on past the comma.
+_GOES_ON: Final = re.compile(r"^(?:就|或|又)")
 _SENTENCE: Final = re.compile(r"[。!?;\n]+")
 _CLAUSE: Final = re.compile(
-    r"[，,。！!？?；;：:…—\n]+|(?=但是|但|可是|(?<![撐走熬躲逃避活])不過|然而|其實"
+    r"[，,。！!？?；;：:…—\n]+|(?=但是|但|可是|(?<![撐走熬躲逃避活轉忙])不過|然而|其實"
     r"|所以|而是|反而)"
 )
 _DISMISSAL: Final = re.compile(
@@ -97,24 +119,47 @@ def _is_denied(clause: str, start: int, end: int) -> bool:
     )
 
 
-def _claims(pattern: re.Pattern[str], clause: str) -> bool:
+def _claims(
+    pattern: re.Pattern[str], clause: str, around: tuple[str, str] | None = None
+) -> bool:
     """A match that nothing denies. A denied one may hide a later start: 「你不會溝通
-    會離婚」."""
+    會離婚」.
+
+    For a move of the reader, `around` holds the words before the clause that belong to
+    it, and the next clause.
+    """
     position = 0
     while match := pattern.search(clause, position):
-        if not _is_denied(clause, *match.span()):
+        is_warned_against = (
+            around is not None
+            and not _FORECAST.search(match[0])
+            and (
+                _WARNED_AGAINST.search(around[0] + clause[: match.start()])
+                or _ENDS_BADLY.search(around[1])
+            )
+        )
+        if not is_warned_against and not _is_denied(clause, *match.span()):
             return True
         position = match.start() + 1
     return False
+
+
+def _clauses_in_context(text: str) -> Iterator[tuple[str, tuple[str, str]]]:
+    """Each clause with the words that lead into it and the clause after it."""
+    clauses = tuple(_clauses(text))
+    for index, clause in enumerate(clauses):
+        goes_on = index > 0 and _GOES_ON.search(clause)
+        before = clauses[index - 1][-20:] if goes_on else ""
+        yield clause, (before, "".join(clauses[index + 1 : index + 2]))
 
 
 def find_redlines(text: str) -> frozenset[str]:
     """The categories of forbidden claims in one piece of AI text."""
     found = {
         category
-        for clause in _clauses(text)
+        for clause, around in _clauses_in_context(text)
         for category, pattern in _RULES
-        if _claims(pattern, clause)
+        if _claims(pattern, clause, around if category in _MOVES else None)
     }
     plain = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
     if _claims(EXPLAINED_AWAY, mark_questions(plain)) or any(

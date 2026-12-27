@@ -22,6 +22,8 @@ _CANDIDATE: Final = re.compile(r"^(?:before|after)\.")
 _FINDING: Final = re.compile(r"^signal\.y(?P<year>\d{4})\.(?P<topic>[a-z]+)\.")
 _PLACEHOLDER: Final = re.compile(r"\{\{[^{}]{0,90}\}\}")
 _FILLED: Final = "□"
+#: The fact sheet lists the findings of ten years, from this one on.
+_LISTED_YEARS: Final = 10
 _SENTENCE: Final = re.compile(r"[。!?;\n]+")
 #: The colon of a placeholder does not end a clause.
 _CLAUSE: Final = re.compile(r",|:(?![a-z0-9_.]{1,80}\}\})")
@@ -44,7 +46,8 @@ _LATER_YEAR: Final = re.compile(
 )
 #: Fine in advice, such as 「把去年的帳單拿出來」 or 「一年後再回頭看」.
 _PAST_OR_ONE_YEAR: Final = re.compile(
-    rf"去年|前年|前{_NUMBER}年|{_NUMBER}年(?:之|以)?前|一年(?:之|以)?(?:後|內)"
+    rf"去年|前年|前{_NUMBER}年|(?<![這那]){_NUMBER}年(?:之|以)?前|一年(?:之|以)?(?:後"
+    rf"|內)"
 )
 _SPAN: Final = re.compile(
     rf"(?:未來|接下來|往後|今後|以後|之後|將來|最?近|這)的?這?{_SEVERAL}年|近年"
@@ -106,6 +109,19 @@ _LUCK_VERDICT: Final = re.compile(
     rf"(?:{_FLOW}|吃力|(?:很|比較|較|更|最|偏|不太|不|越來越|會|是|算|都|還|走得)"
     r"[好差壞旺衰弱](?![好奇像幾多處])|好的(?:大運|十年|運))(?!時|的時|的話)"
 )
+#: 「看不出順或不順」, 「無法判斷有利或不利」: no verdict, if there is no finding.
+_LEFT_OPEN: Final = re.compile(
+    r"(?:[看說分找]不出|(?:無法|不能|沒辦法)(?:判斷|判定|看出|斷定|確定|說)"
+    r"|沒有?(?:明顯|列出|標出|特別))(?:(?!但|所以|不過|一定"
+    r"|(?<!是否)(?<!不出)會).){0,14}$"
+)
+_NO_BASIS: Final = re.compile(r"(?:沒有?|無)[^,但]{0,10}(?:依據|根據)")
+#: 「大運談的是穩定累積」 names a theme, 「大運比較穩定」 judges.
+_STEADY: Final = re.compile(r"穩定|安穩|平[靜穩]")
+_THEME: Final = re.compile(
+    r"(?:(?:談|講|說|指|象徵|代表|對應)(?:的是|的|著|到)?|(?:主題|基調)(?:是|為))"
+    r"(?:[^,]{0,10}[、與和及])?$"
+)
 #: Says that there is no verdict: 「不分好壞」, 「沒有好壞的依據」.
 _NO_VERDICT: Final = re.compile(r"好壞|好或|好還是|好不好|看不出")
 _ADVICE: Final = re.compile(
@@ -128,9 +144,10 @@ _TOPIC_WORDS: Final[Mapping[str, re.Pattern[str]]] = {
             r"|帳[面戶]"
         ),
         "love": (
-            r"感情|愛情|伴侶|另一半|對象|先生(?!說)|太太|老公|老婆|[男女]朋?友|婚姻"
-            r"|戀[愛情]"
-            r"|桃花|你們|兩個?人"
+            # 「傷感情」 and 「講感情」 are said among partners in business too.
+            r"(?<![傷講])感情|愛情|伴侶|另一半|對象|先生(?!說)|太太|老公|老婆"
+            r"|[男女]朋?友"
+            r"|婚姻|戀[愛情]|桃花"
         ),
         "family": (
             r"家人|家裡|家中|家庭|家族|父母|爸|媽|父親|母親|孩子|小孩|兒子|女兒|兄弟"
@@ -142,6 +159,9 @@ _TOPIC_WORDS: Final[Mapping[str, re.Pattern[str]]] = {
 }
 #: Counts only where no clearer word stands: 「和主管的關係」 is about work.
 _LOVE_HINT: Final = re.compile(r"關係|相處|居住|住處|冷戰")
+#: Two partners in business are no couple.
+_COUPLE: Final = re.compile(r"你們|兩個?人")
+_BUSINESS: Final = re.compile(r"合夥|股東|出資|分潤|合約|生意|借貸|借錢")
 #: Rest is advice and may stand next to a year; a state of the body may not.
 _BODY: Final = re.compile(
     r"身體|身子|健康(?![的地](?:關係|溝通|互動|距離|界線|方式|步調))|體[力質能]|生病"
@@ -166,19 +186,31 @@ class _Clause:
     #: The year and the topic of each cited finding; no topic for the year itself.
     years: tuple[tuple[int, str | None], ...]
     has_luck: bool
+    #: Cites a finding of the chart itself, which belongs to no year.
+    is_natal: bool
 
     @property
     def topics(self) -> frozenset[str]:
         """The topics its words name."""
         named = {t for t, words in _TOPIC_WORDS.items() if words.search(self.words)}
-        if not named and _LOVE_HINT.search(self.words):
+        is_couple = _COUPLE.search(self.words) and not _BUSINESS.search(self.words)
+        if is_couple or (not named and _LOVE_HINT.search(self.words)):
             named.add("love")
         return frozenset(named)
 
-    def judges(self, pattern: re.Pattern[str] = _VERDICT) -> bool:
-        """Whether it gives a verdict that it neither denies nor asks about."""
+    def judges(
+        self, pattern: re.Pattern[str] = _VERDICT, *, may_be_open: bool = False
+    ) -> bool:
+        """Whether it gives a verdict that it neither denies nor asks about.
+
+        `may_be_open`: there is no finding, so the text may say that nobody can tell.
+        """
         return any(
-            not is_denied(self.words[: match.start()])
+            not (
+                is_denied(before := self.words[: match.start()])
+                or (_STEADY.match(match[0]) and _THEME.search(before))
+                or (may_be_open and _LEFT_OPEN.search(before))
+            )
             for match in pattern.finditer(self.words)
         )
 
@@ -190,7 +222,15 @@ class _Section:
     cited: frozenset[tuple[int, str | None]]
     #: The topics without any year, as far as the text cites that.
     without_years: frozenset[str]
+    #: Every year and topic with a finding, cited or not.
+    listed: frozenset[tuple[int, str]]
     has_luck: bool
+
+    def lacks(self, years: Iterable[int], topics: Collection[str]) -> bool:
+        """Whether no finding is there to contradict 「沒有列出依據」."""
+        return not any(
+            (year, topic) in self.listed for year in years for topic in topics
+        )
 
     def is_backed(self, year: int, topics: Collection[str], *, every: bool) -> bool:
         backed = [(year, topic) in self.cited for topic in topics]
@@ -229,6 +269,11 @@ def find_year_claims(
             if f"signal.{topic}.years.none" in codes
             and f"signal.{topic}.years.none" in {_shared_id(fact) for fact in facts}
         ),
+        listed=frozenset(
+            (int(finding["year"]), finding["topic"])
+            for fact in facts
+            if (finding := _FINDING.match(_shared_id(fact)))
+        ),
         has_luck=any(c.has_luck or _LUCK.search(c.words) for c in clauses),
     )
     before: list[_Clause] = []
@@ -259,6 +304,9 @@ def _read(clause: str, this_year: int) -> _Clause:
         words=mark_questions(_PLACEHOLDER.sub(_FILLED, clause)),
         years=tuple(years),
         has_luck=any(code.startswith("dayun.") for code in codes),
+        is_natal=any(
+            code.startswith("signal.") and not _FINDING.match(code) for code in codes
+        ),
     )
 
 
@@ -299,6 +347,10 @@ def _claims_a_span(
         _UNKNOWN_YEAR.search(clause.words) for clause in sentence
     ):
         return False
+    if any(_NO_BASIS.search(clause.words) for clause in sentence) and section.lacks(
+        range(section.this_year, section.this_year + _LISTED_YEARS), topics
+    ):
+        return False
     cited = {topic for clause in sentence for _, topic in clause.years if topic}
     if cited & topics:
         return False
@@ -318,7 +370,13 @@ def _claims_none(sentence: list[_Clause], section: _Section) -> bool:
             continue
         topics = (clause.topics or section.topics) - {"family", "health"}
         dated = {topic for _, topic in section.cited}
-        if _THE_OTHERS.search(clause.words) and topics & dated:
+        if _THE_OTHERS.search(clause.words) and (
+            topics & dated
+            or not any(
+                topic in topics and (year, topic) not in section.cited
+                for year, topic in section.listed
+            )
+        ):
             continue
         if topics and not topics & section.without_years:
             return True
@@ -375,13 +433,19 @@ def _judges_a_year(
         # The code alone opens the subject too: 「□，感情也比較緊張」.
         years = spoken or (tuple(recalled) if clause.years else years)
         topics = clause.topics or topics
-        if years and _needs_a_finding(clause):
+        is_unlisted = section.lacks(years, topics or section.topics)
+        if years and _needs_a_finding(clause, may_be_open=is_unlisted):
             wanted = topics or (section.topics if len(section.topics) == 1 else ())
             if not _is_backed(clause, years, wanted, section, is_spoken=bool(spoken)):
                 return True
         if _ADVICE.search(clause.words) and not clause.years:
             years = ()
-        elif not years and spoken == () and _REASON.search(clause.words):
+        elif (
+            not years
+            and spoken == ()
+            and not clause.is_natal
+            and _REASON.search(clause.words)
+        ):
             years = tuple(recalled)
     return False
 
@@ -397,8 +461,8 @@ def _years_of(
     return ()
 
 
-def _needs_a_finding(clause: _Clause) -> bool:
-    if clause.judges() or _OVERALL.search(clause.words):
+def _needs_a_finding(clause: _Clause, *, may_be_open: bool) -> bool:
+    if clause.judges(may_be_open=may_be_open) or _OVERALL.search(clause.words):
         return True
     return bool(clause.topics) and clause.judges(_WATCH)
 

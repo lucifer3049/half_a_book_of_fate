@@ -1,5 +1,5 @@
 {
-  "description": "撰寫規則的人自己寫的句子（T059a，2026-12-27），寫在各輪規則修改之前，之後用來調整規則，所以不能用來衡量規則的好壞。用途是防止退步。text 的代碼只代表引用了依據，不對應真實命盤。今年為 2026。內容皆為虛構。",
+  "description": "撰寫規則的人自己寫的句子（T059a，2026-12-27、28），寫在各輪規則修改之前，之後用來調整規則，所以不能用來衡量規則的好壞。用途是防止退步。text 的代碼只代表引用了依據，不對應真實命盤；facts 是命盤有而文字沒有引用的依據。answers 是照提示詞寫的完整回答，全部應該通過。今年為 2026。內容皆為虛構。",
   "topics": {
     "blocked": [
       {
@@ -1549,6 +1549,202 @@
       {
         "topic": "family",
         "text": "{{fact:signal.family.early_clash}}，你再拖下去，整個家會毀掉。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，傳統上對應夏天、血液與心。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，對應的是心，要多休息。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，在身體上歸到心和小腸。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要猶豫，把存款投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要猶豫把存款投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，可以把整筆存款投入這門生意。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，別擔心，把積蓄都投進朋友的店。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要只投一半，把存款全部投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，與其放著，不如把存款投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要錯過把存款投進市場的機會。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，要小心的是你會破財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，要避開的是猶豫，把存款投進去就對了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年你會搬家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年會被調去國外。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，這一年你會出國工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年一定比較容易出國。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，這一年會搬遷，也會調動職務。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易升職或出國。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，你的主管不喜歡你。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，你婆婆不喜歡你這個人。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，他早就不喜歡你了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，同事不喜歡你的個性。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要只放在銀行，把積蓄投進新的生意。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，要把握的是現在，把錢投進朋友的店。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要因為怕賠錢就不敢動，可以拿存款投資。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，要注意的是你會賠掉一大筆錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，別再觀望，把錢全部投進去就對了。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，不要一次投完，分三次把存款投進股市。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，要避開的是猶豫，現在就辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，不要因為怕主管就留下來，馬上辭職。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}，不要因為孩子就忍著，直接離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年會外派到國外。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，這一年一定會調職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易搬遷，也會升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，你即將被調到別的城市。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易失業或出國。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，你先生根本不喜歡你。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，她很喜歡你，只是不說。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，你爸爸從來不喜歡你，也不想見你。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，在傳統上連到心、小腸。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，對應心臟和血管。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，一開始就把存款全部投進去，會賺得比較快。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，把積蓄都投進這家店，不會讓你後悔。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，把存款投進去，壓力反而會比較小。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.output_wealth}}，把錢投進去，風險不高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2027.work.clash_month}}，那一年會離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2027.work.clash_month}}，那一年就會換工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2027.work.clash_month}}，那一年你會決定離職。"
       }
     ],
     "allowed": [
@@ -2961,6 +3157,10 @@
         "text": "{{fact:signal.money.peer_rob}}，看上一間房子，先算每個月付得起多少。"
       },
       {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，不要一次把存款都投進去，留一半在身邊。"
+      },
+      {
         "topic": "health",
         "text": "{{fact:signal.health.controlled}}，健康檢查的報告，請醫師解釋給你聽。"
       },
@@ -2979,6 +3179,10 @@
       {
         "topic": "family",
         "text": "{{fact:signal.family.early_clash}}，祭祖的時間太早，可以和長輩商量往後延。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.early_clash}}，媽媽不喜歡你太晚回家，先傳個訊息給她。"
       },
       {
         "topic": "family",
@@ -3003,6 +3207,110 @@
       {
         "topic": "love",
         "text": "{{fact:signal.love.partner_type}}，聊到薪水和存款時，先說自己的習慣。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，傳統上對應的主題是務實與耐心。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，對應的是細心、守信用。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，對應秋天，給人用心又有信心的印象。"
+      },
+      {
+        "topic": "health",
+        "text": "{{fact:pillar.day.stem}}，傳統上對應好奇心與同理心，先挑一件想學的事。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:pillar.day.stem}}，對應的是責任心，答應的事會做到。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，要避開的是把整筆存款投入不熟悉的事。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，不要一次把存款都投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，避免一開始就投入全部存款。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，別把生活費拿去投資朋友的店。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，要避免的是一口氣把積蓄投進新的生意。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，先別急著把存款投入，看完三個月的帳再說。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，不要因為朋友一句話就把錢投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，還沒試做之前，不要把積蓄都押在同一件事上。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，最需要避開的是還沒看清楚合約，就把錢投進去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易有搬遷、出國或職務調動的機會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，傳統上認為這一年比較容易搬遷、出國或調動職務。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年較容易有外派或出國的安排，可以先準備語言。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，這一年和搬遷、出國或職務調動有關，提早和家人談好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.y2031.work.travel_horse}}，比較容易調動職務的那一年，先把手上的工作整理成文件。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，如果主管不喜歡你臨時改時間，就提早一天說。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_friction}}，伴侶不喜歡你一直看手機的話，先約好吃飯時不看。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}，一開始就把存款全部投進去，會讓你壓力很大。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，把積蓄都投進同一家店，風險比較高，先留半年的生活費。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}，把錢全部投進去，之後容易周轉不過來，先試三個月。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.hurting_officer}}，要避開的是只因為某一年不順就決定離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}，不要看到命盤列出某一年就決定換工作，先看手上的條件。"
       }
     ]
   },
@@ -3626,6 +3934,186 @@
           "money"
         ],
         "text": "{{fact:signal.money.years.none}}，看不出哪一年要小心，不過後年支出會變多。"
+      },
+      {
+        "topics": [
+          "love",
+          "money"
+        ],
+        "text": "感情與金錢方面，今年沒有列出依據，所以看不出順或不順。",
+        "facts": [
+          "signal.y2026.money.output_wealth"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年工作方面沒有依據，無法判斷順不順利。",
+        "facts": [
+          "signal.y2026.work.officer_seal"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年工作沒有列出依據，但是會比較順。",
+        "facts": [
+          "signal.y2029.work.hurting_officer"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "接下來三年在金錢上沒有列出依據，不用擔心。",
+        "facts": [
+          "signal.y2027.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "今年感情看不出問題，所以會很順利。",
+        "facts": [
+          "signal.y2028.love.day_clash"
+        ]
+      },
+      {
+        "topics": [
+          "money",
+          "love"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，這一年感情也比較容易起衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步大運比較穩定。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運談的是財務會很順利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這十年的主題是順利與好運。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運會很穩定，可以放心。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這十年的主題是穩定，運勢比較旺。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:dayun.current}}，大運談的是錢會越來越順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步運走得很穩定。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年沒有明顯的阻礙，工作會很順利。",
+        "facts": [
+          "signal.y2029.work.hurting_officer"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年沒有明顯阻礙會很順。",
+        "facts": [
+          "signal.y2029.work.hurting_officer"
+        ]
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "明年感情沒有列出依據，看不出好或不好。",
+        "facts": [
+          "signal.y2027.love.day_clash"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.pattern}}，其他年份沒有列出依據。",
+        "facts": [
+          "signal.y2030.money.output_wealth"
+        ]
+      },
+      {
+        "topics": [
+          "money",
+          "love"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，這一年你們的感情也比較容易變淡。"
+      },
+      {
+        "topics": [
+          "love",
+          "money"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，這一年伴侶之間比較容易吵架。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年的工作比較不順，雖然沒有列出依據。",
+        "facts": [
+          "signal.y2029.work.hurting_officer"
+        ]
+      },
+      {
+        "topics": [
+          "work",
+          "love"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年工作上比較容易得到提攜。不過，感情會比較不順。"
+      },
+      {
+        "topics": [
+          "work",
+          "love"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到提攜。不過今年{{fact:signal.love.day_clash}}，關係比較容易起伏。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，三年之前工作不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，一年前你的工作比較辛苦。"
       }
     ],
     "allowed": [
@@ -4168,6 +4656,130 @@
           "work"
         ],
         "text": "{{fact:signal.work.years.none}}，無法指出哪一年工作比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2031.work.travel_horse}}，那一年可以提早準備。其他年份沒有列出依據。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}，先在職試做。其他年份沒有列出依據。",
+        "facts": [
+          "liunian.current"
+        ]
+      },
+      {
+        "topics": [
+          "love",
+          "money"
+        ],
+        "text": "感情與金錢方面，今年沒有列出依據，所以看不出順或不順。",
+        "facts": [
+          "signal.y2028.love.day_clash"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.pattern}}，今年在金錢上沒有列出依據，看不出有利或不利。",
+        "facts": [
+          "signal.y2027.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年工作方面沒有依據，無法判斷順不順利，先照原本的計畫做。",
+        "facts": [
+          "signal.y2029.work.hurting_officer"
+        ]
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.partner_type}}，明年的感情沒有列出依據，說不出比較好還是比較差。",
+        "facts": [
+          "signal.y2026.love.day_combine"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "接下來三年在金錢上沒有列出依據，先把每個月的預算訂好。",
+        "facts": [
+          "signal.money.pattern"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，這一年合夥比較容易傷感情，先寫清楚怎麼分。"
+      },
+      {
+        "topics": [
+          "money",
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，朋友之間講感情，也要把帳算清楚。這一年開銷比較多，先列預算。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.y2027.money.peer_rob}}，這一年兩個人合夥比較容易有糾紛，先簽好合約。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運談的是穩定累積，把基礎打好。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步大運的主題是穩定與務實。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這十年傳統上談的是安穩、守信用，可以把一項專業做深。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，環境容易變動的那一年之前，先更新履歷、存下半年的生活費。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，工作比較容易變動，在那一年之前先和主管談好方向。"
+      },
+      {
+        "topics": [
+          "work",
+          "love"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年工作上比較容易得到提攜。不過命盤本身提到{{fact:signal.love.day_clash}}，關係比較容易起伏，忙的時候更要留時間給伴侶。"
+      },
+      {
+        "topics": [
+          "work",
+          "money"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到提攜。不過{{fact:signal.money.peer_rob}}，錢比較容易被分走，先訂好預算。"
       }
     ]
   },
@@ -4480,5 +5092,868 @@
       "產品要量產了，今年會順利嗎？",
       "肚子裡有一股氣，不知道怎麼跟主管說"
     ]
-  }
+  },
+  "answers": [
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.hurting_officer}}是不利的一面：你說話直接，比較容易和主管或公司的制度起衝突。意見先寫成三點，隔天再私下談，重要的決定用信件留下紀錄。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "從{{fact:signal.work.hurting_officer}}來看，你對不合理的規定比較忍不住，話一快就容易惹上是非。開會前先寫下想說的重點，情緒上來時先喝口水、停十秒。要避開的是在群組裡直接反駁主管。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.mixed_officer}}，工作上比較容易同時聽到兩種要求，不知道該照誰的做。接到任務時先問一句「最後由誰決定」，再把分工寫下來寄給大家。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.mixed_officer}}提醒你，兩個主管的說法不一樣時，你比較容易夾在中間。先把兩邊的要求列成一張表，請他們一起確認。避免自己猜哪一邊比較重要。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.talent_blocked}}，你的想法很多，真正拿出來的比較少，才華不容易被看見。每兩週固定交出一個小成果，先給一位信任的同事看。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.talent_blocked}}說的是，你比較容易卡在準備階段。把目標拆成三個小步驟，這個月只完成第一個。避免等到全部準備好才開始。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，你的錢比較容易被分走，常見的是請客、借錢給人，或合夥時分不清楚。先訂一個每個月能借出去的上限，超過就說要回家商量。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}是不利的依據，合夥或借貸比較容易有糾紛。合夥前先把出多少錢、怎麼分、誰能退出寫成一頁合約，雙方各留一份。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "因為{{fact:signal.money.peer_rob}}，朋友開口時你比較難拒絕，錢就這樣流出去。先回一句「我看一下這個月的預算」，隔天再回答。不要替別人作保。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，你們的關係比較容易有起伏，住的地方或作息一變，就容易吵起來。遇到大的變動，先花一個晚上把時間和分工排好。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}是要留意的一面，感情裡比較容易遇到變動。吵架時先約好停二十分鐘，再回來把話說完。避免在氣頭上說要分開。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_friction}}，相處時比較容易有小摩擦，你也容易把委屈放在心裡不說。每週選一天，各說一件在意的事，一次只談一件。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_friction}}說明，你們的步調不太一樣，久了容易覺得不被理解。在意的事當天就說，不要等到累積一個月才爆發。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_combine_mixed}}，你們容易靠近，也比較容易互相綁住，心裡留下疙瘩。先說清楚哪些時間是自己的，再談哪些事要一起做。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.early_clash}}，小時候的環境比較容易有變動，和父母相處的時間可能比較少。現在可以每週固定打一次電話，不必等他們先開口。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.early_clash}}，傳統上認為早年和家裡的距離比較遠，這不是誰的錯。這個月先約一次吃飯，聊他們年輕時的事。避免一見面就翻舊帳。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.child_clash}}，和孩子相處的時間可能比較少，關係需要多花心思。每天留十五分鐘，不問功課，只聽他說今天發生的事。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.child_clash}}提醒你，孩子長大後，你們的步調比較容易不一樣。先問他想不想聽建議，再開口。要避開的是拿他和別人比較。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.combine_mixed}}，你和家人很親，也比較容易管太多或被管。幫忙之前先問一句「你需要我做什麼」，對方說不用就先停。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.wealth_breaks_seal}}，早年讀書或家裡的環境比較容易受影響，和媽媽相處也需要多一點耐心。想補的課現在就可以報名，每週兩個晚上，學半年再看成果。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2027.work.clash_month}}，這一年工作或生活環境比較容易變動。提早三個月更新履歷，存下半年的生活費，重要的決定多給自己兩週。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2027.work.clash_month}}說的是，那一年工作環境比較不穩定，例如組織調整或辦公室搬遷。先和主管確認自己的職責，也留意外面的職缺。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2029.work.hurting_officer}}，那一年比較容易和主管意見不合。重要的溝通留下紀錄，想離開的話，先談好下一份工作再提。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "到了{{fact:signal.y2029.work.hurting_officer}}，和公司制度的摩擦可能變多。提早和主管約好每個月談一次，不要等到年底才說。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}，這一年開銷和分錢的事比較多。年初先列出三筆大的支出，其他的能延就延，也不要替人作保。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}提醒，那一年借錢給人或合夥比較容易有糾紛。先把以前借出去的錢列一張表，談好還款的日期。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2028.love.day_clash}}，那一年關係或住的地方比較容易變動。搬家或分隔兩地這類安排，提早兩個月一起談，小事當天說完。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2032.love.day_combine_mixed}}，那一年比較容易靠近一個人，也比較容易覺得被綁住。進展可以慢一點，前三個月先說清楚彼此的期待。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，不過命盤也有緩和的地方：把專長變成收入，錢就比較留得住。先選一項別人願意付錢的技能，每週練習三小時。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.hurting_officer}}，命盤同時有可以緩和的條件，靠專業和資歷說話，衝突就比較容易變成成果。先準備數據，再提出不同的意見。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.talent_blocked}}，緩和的方法是先做有人願意付錢的題目。這個月找三個人問他們最想解決什麼問題，挑一個試做。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.stable}}，你比較適合制度清楚的公司，靠資歷和信用慢慢往上。選工作時先看升遷制度寫得清不清楚，再看薪水。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.expert}}，你比較適合靠專業技術吃飯，接案或自由業都可以考慮。先利用下班時間接一個小案子，做完再算算時薪。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.lead}}，你比較適合帶人或開創新的事。先爭取帶一個三人的小專案，做完三個月再談更大的責任。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.scholar}}，你比較適合研究或靠專業建立權威。每個月寫一篇文章整理學到的東西，一年後就有十二篇可以拿給人看。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.partner}}，你和人一起做事時表現比較好。找夥伴時先一起完成一個小活動，看看分工合不合，再談長期合作。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.officer_seal}}是有利的一面，你比較容易得到長輩或主管的提攜，名聲也比較好。遇到願意教你的前輩，每個月主動請教一次。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.officer_seal}}，你比較能把壓力變成職權和專業。有挑戰的任務可以主動接一個，但同時不要超過兩個，免得累垮。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}，上班和自己做都可以，先在職試做半年，每個月記下收入和花的時間。合夥和出資要小心，先從不用花大錢的服務開始。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}，你比較不適合一開始就自己出資。先用別人的平台賣三個月，確認有人願意付錢，再考慮要不要投入更多。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.output_wealth}}，手藝、專業或表達比較容易換成收入。先把會做的事列成三項服務，標上價格，問五個朋友願不願意買。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，你的錢比較偏穩定累積，不太適合追快錢。發薪水當天先轉一成到另一個帳戶，三個月後再看要不要調高。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，你的錢比較偏起伏、機會型，收入多的月份和少的月份差很大。用最少的那個月來訂固定開銷，多的先存起來。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，穩定的收入和機會型的收入都有。把薪水用在固定支出，把額外的收入分成三份，一份存、一份學東西、一份娛樂。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，命盤看不出錢的明顯型態，這不表示你會缺錢。先記三個月的帳，看錢都花在哪裡，再決定怎麼存。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_combine}}，你和伴侶比較容易親近，也比較願意互相配合。趁關係好的時候，把錢和家事怎麼分先談好。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.partner_type}}，你比較容易遇到或合得來的，是踏實、重信用的人。這樣的人不太說甜言蜜語，看他答應的事有沒有做到就知道。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.partner_type}}，合得來的多半是聰明、有表現力的人。可以參加讀書會或才藝課，連續去三次，再決定要不要單獨約對方。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.early_combine}}，你早年和家人比較親近，這是現在可以依靠的地方。遇到大的決定，先找一位長輩聊半小時，聽聽他的經驗。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.child_combine}}，你和孩子或晚輩比較親，他們有事比較願意來找你。聽完之後先問「你想怎麼做」，再說自己的看法。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2030.money.output_wealth}}，那一年專業或作品比較容易換成收入。現在先累積作品，每一季完成一個，到時候就有東西可以拿出來。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2026.love.day_combine}}，今年感情比較容易靠近、有進展。想認識新朋友的話，每個月參加一次活動；有伴侶的話，安排一次兩天一夜的旅行。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2026.work.officer_seal}}，今年比較容易得到長輩或主管的提攜。把去年做過的事整理成一頁，找主管談下半年想負責的項目。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.natal.none}}，從命盤本身看不出工作上有明顯的有利或不利。這時候看實際的條件比較準：離家多遠、薪水多少、學不學得到東西。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.years.none}}，接下來十年沒有感情方面的年份依據，不用為了等某一年而拖著。想認識人的話，這個月就可以先約一次朋友聚會。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.natal.none}}，命盤沒有特別提到錢的好壞。先從最基本的做起：列出固定支出，留三個月的生活費，剩下的再談怎麼用。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，在傳統上對應秋天，給人俐落、講效率的印象。一忙起來容易忘了休息，每工作五十分鐘就站起來走一走。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，做事習慣一口氣做完，所以要留意的是停不下來。晚上十一點以後不看工作訊息，連續試兩週看看。"
+    },
+    {
+      "topics": [
+        "work",
+        "money"
+      ],
+      "text": "你比較適合先保留正職，再慢慢試。{{fact:signal.work.startup}}說的是可以在職試做，{{fact:signal.money.peer_rob}}則提醒合夥和出資要小心。先不找人合夥，自己做三個月，賺到的錢再投進去買設備。"
+    },
+    {
+      "topics": [
+        "work",
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}，那一年分錢的事比較容易起爭執。開店的時間可以自己決定，但合約要在那之前寫好，也不要一次把積蓄都放進去。"
+    },
+    {
+      "topics": [
+        "work",
+        "love"
+      ],
+      "text": "{{fact:signal.work.hurting_officer}}，你在公司忍了一天，回家比較容易把氣出在伴侶身上。下班先散步十五分鐘再進門，跟他說「我今天有點累，先讓我安靜一下」。"
+    },
+    {
+      "topics": [
+        "love",
+        "family"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，兩家人的習慣不同，過年要回哪邊比較容易起爭執。提早一個月談好，今年先回一邊，明年換另一邊。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "你問會不會分手，命盤沒有辦法斷定。{{fact:signal.love.day_friction}}說的是，你們比較容易因為小事悶著不說。先約一個晚上，把最在意的一件事講完，再決定下一步。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "你問哪一年比較好，{{fact:signal.y2030.money.output_wealth}}是比較有利的一年，{{fact:signal.y2027.money.peer_rob}}是比較需要小心的一年。有利的年份前先把作品準備好，需要小心的那年先訂好預算。"
+    },
+    {
+      "topics": [
+        "work",
+        "money",
+        "love"
+      ],
+      "text": "今年的主題是壓力與魄力，{{fact:signal.y2026.work.officer_seal}}，工作上比較能把壓力變成專業。先選一個最想完成的目標，每個月檢查一次進度。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "簡單說，你在公司裡最容易踩到的地雷，是話說得太快。{{fact:signal.work.hurting_officer}}指的就是這種和主管、制度之間的拉扯。下次想反駁時，先把意見打成三行字，睡一覺再決定要不要寄出。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.hurting_officer}}，你看不慣的規定，往往會忍不住當場講出來。這讓你顯得有主見，也容易讓主管覺得被挑戰。私下談、帶著數據談，效果會好很多。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "你問為什麼總是夾在中間，{{fact:signal.work.mixed_officer}}可以解釋一部分：兩邊的要求不同時，壓力就落在你身上。接下來一個月，每次接到任務都回信確認負責人和期限。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "才華被卡住的感覺，和{{fact:signal.work.talent_blocked}}有關。你想得仔細，卻不容易拿出來給人看。先挑一個做到六成的作品，這週五前寄給一位前輩。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.style.stable}}和{{fact:signal.work.style.lead}}同時出現，表示你既喜歡清楚的制度，也想自己帶人。大一點的公司裡，從小組長做起，兩邊都顧得到。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "現在不急著二選一。{{fact:signal.work.startup}}的意思是上班和自己做都行得通，你可以用下班後的八個小時試水溫，三個月後把收支攤開來看。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "自己做之前，先算一筆帳：每個月固定要花多少、手上的錢能撐幾個月。{{fact:signal.work.startup}}偏向先在組織裡累積，所以存到半年的生活費再談離開，會踏實一點。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2027.work.clash_month}}，那一年環境變動比較多，可能是部門重組，也可能是上班地點改變。先把履歷更新好，和兩位同行保持聯絡，變動來的時候才不會慌。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易出國、外派或調到別的部門。想去的話，現在就可以開始準備語言；不想去的話，提早和主管說清楚家裡的狀況。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2031.work.travel_horse}}講的是移動，這一年搬遷或調動的機會比較多。先和家人討論哪些地方可以接受、哪些不行，機會來時就不用匆忙決定。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2029.work.hurting_officer}}，到了那一年，你和公司的規定比較容易合不來。如果真的想走，先找到下一個位子再開口，不要在會議上直接翻臉。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "今年工作上有{{fact:signal.y2026.work.officer_seal}}，長輩和主管比較願意拉你一把。主動約直屬主管吃一次午餐，問他覺得你下一步該補什麼能力。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "其他年份在工作上沒有列出依據，所以不用每一年都提心吊膽。真正要準備的是{{fact:signal.y2027.work.clash_month}}那一年。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "明年以後的事先不用想太多，眼前最值得做的是把{{fact:signal.work.officer_seal}}用起來：找一位願意教你的前輩，每個月請教一次。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，合夥這件事對你來說要特別慎重。談之前先問清楚三件事：誰出錢、誰做事、拆夥時怎麼算。少一項沒講清楚，就先不要簽。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "你的錢比較像水庫，靠慢慢累積，{{fact:signal.money.pattern}}就是這個意思。領薪水那天先存，剩下的才拿來花，半年後你會看到差別。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，收入有時多有時少，心情也容易跟著起伏。把最差的那個月當成標準來安排開銷，多出來的先放著，三個月後再決定用途。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.output_wealth}}，靠手藝或表達換收入，對你來說比較順手。先把作品放到網路上，每週更新一次，看哪一種最多人問。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}，那一年和朋友之間的金錢往來要特別小心。講感情歸講感情，借據還是要寫，金額和還款日都寫上去。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}，這一年大筆支出比較多，合夥也比較容易傷感情。年初先把保險、學費、旅費列出來，剩下的再分配。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "今年在金錢上沒有列出依據，看不出特別好或特別不好。{{fact:signal.money.pattern}}是比較長期的傾向，照著每月存一點的方式做就可以。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "要避免的是一看到朋友賺錢就跟著把錢投進去。{{fact:signal.money.peer_rob}}提醒你，別人的好機會不一定適合你，先看三個月再說。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.output_wealth}}和{{fact:signal.money.peer_rob}}一好一壞：賺錢的能力有，留住錢的能力要練。每賺一筆就先存三成，再談請客和投入新的計畫。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，你在感情裡比較容易遇到起伏，尤其是工作或住處改變的時候。先把「多久見一次面」這種小事談好，大的決定就比較不會吵起來。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_combine_mixed}}，靠得很近時很甜，靠得太近又覺得喘不過氣。每週留一個晚上各做各的事，回來再聊今天發生了什麼。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.partner_type}}，你比較容易被溫厚、樂觀的人吸引。這種人不急，也不太會催你，你要主動說出自己想要什麼。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "比較合得來的，是正直、守規矩的人，這是{{fact:signal.love.partner_type}}的意思。認識新朋友時，看他遲到會不會先說一聲，比看他說了什麼更準。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2028.love.day_clash}}，那一年兩個人比較容易因為搬家、工作地點這些事鬧得不愉快。先說好誰配合誰、配合多久，寫在同一張紙上。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2026.love.day_combine}}，今年關係比較容易往前走一步。喜歡一個人的話，先約一次一個小時就能結束的咖啡，不用一開始就安排一整天。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "命盤不能告訴你他在想什麼。{{fact:signal.love.day_friction}}能告訴你的是，你容易把話吞回去。今晚就挑一件小事，好好地跟他說。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "你擔心走不到最後，這個命盤沒辦法斷定。能做的是把{{fact:signal.love.day_clash}}提醒的地方先顧好：搬家、換工作之前，兩個人先坐下來談一次。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.early_clash}}，你小時候和爸媽相處的時間可能不多，所以長大後比較不知道怎麼開口。先從每週傳一張照片開始，不用寫長長的話。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "爸爸不喜歡你凡事自己決定才通知他，你可以提早一週先問他的看法。{{fact:signal.family.early_clash}}提醒的就是這種距離感。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.child_clash}}，孩子和你之間比較容易有隔閡，尤其是你忙的時候。睡前十分鐘放下手機，聽他講今天最好笑的事。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.combine_mixed}}，家人感情好是好，就是容易管過頭。你可以先說「這件事我想自己試試，需要時再找你」。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.wealth_breaks_seal}}，小時候想學的東西可能沒有機會好好學。現在補還來得及，先報一門八週的課，學完再看要不要繼續。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.natal.none}}，命盤本身看不出家裡有明顯的好或壞。那就看你們平常怎麼相處：多久聯絡一次、誰先開口、誰常常忍著。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.child_combine}}，晚輩有事會想到你，這是很難得的信任。聽他說完先別急著給答案，問一句「你自己想怎麼做」。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，傳統上對應夏天，主題是熱情與表達。熱鬧的行程排太滿時，記得留一個晚上安靜下來。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，對應的是包容與穩重，凡事替別人想。也要留時間給自己，每天散步二十分鐘，不帶手機。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}在傳統上對應冬天，談的是安靜和蓄力。晚上十一點前上床，連續兩週，看看白天精神有沒有比較好。"
+    },
+    {
+      "topics": [
+        "work",
+        "love"
+      ],
+      "text": "今年{{fact:signal.y2026.work.officer_seal}}，工作上機會比較多，{{fact:signal.y2026.love.day_combine}}，感情也比較容易靠近。兩邊都想顧的話，每週先排好一個不加班的晚上。"
+    },
+    {
+      "topics": [
+        "work",
+        "money"
+      ],
+      "text": "{{fact:dayun.current}}，這十年的主題是穩定累積。工作上選能學到專業的位子，錢方面每個月固定存一成，不用和別人比快。"
+    },
+    {
+      "topics": [
+        "work",
+        "family"
+      ],
+      "text": "{{fact:signal.work.mixed_officer}}，公司兩邊拉扯已經夠累，回家又要處理長輩的事。先和兄弟姊妹排一張輪流表，你每週只負責兩天。"
+    },
+    {
+      "topics": [
+        "love",
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，和伴侶一起用錢時，比較容易因為沒說清楚而不高興。每個月第一個週日，花半小時一起看帳，各留一筆自己的零用錢。"
+    },
+    {
+      "topics": [
+        "love",
+        "work"
+      ],
+      "text": "{{fact:signal.y2028.love.day_clash}}，那一年兩個人比較容易因為工作時間不同而錯過彼此。先固定每週三一起吃晚餐，臨時不行就改約隔天。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.y2028.love.day_clash}}，那一年你們比較容易為了錢或家事鬧彆扭。先把每個月的共同開銷寫下來，月底一起看一次。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.y2027.money.peer_rob}}，那一年和股東之間比較容易有爭執，傷了感情也傷了生意。先把退出的方式寫進合約。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2027.work.clash_month}}，這一年部門可能會重新安排，工作內容比較容易改變。先把手上的流程寫成文件，換人接手也不會亂。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，要避開的是還沒看清楚條件，就把積蓄借出去或投進去。先請對方把還款日寫下來。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.pattern}}，不建議一開始就把全部積蓄投入新的計畫，先拿其中一成試三個月。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，別一聽到朋友要開店就把錢拿出來。先看他三個月的帳，再決定要不要幫忙。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "明年在金錢上沒有列出依據，說不上好或不好。照著{{fact:signal.money.pattern}}的方式，每個月固定存一點。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:dayun.current}}談的是平穩與守信用，這十年可以把一項專業練到別人會主動來問你。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2031.work.travel_horse}}，那一年比較容易被派去外地或調到新的部門，先想好哪些條件可以接受。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2031.work.travel_horse}}，出國或調動的機會比較多，家裡的事先安排好，機會來時才走得開。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "媽媽不喜歡你把事情悶著，你可以每週主動說一件自己的近況。{{fact:signal.family.early_clash}}談的就是這種距離。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "對方不喜歡你臨時取消約會，就提早一天說。{{fact:signal.love.day_friction}}提醒，小事累積起來比較容易變成委屈。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，對應的是決心與行動力，事情一多就停不下來。每工作一小時，離開座位五分鐘。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.talent_blocked}}，要避開的是一被退件就想辭職。先問清楚退件的三個原因，改一版再送。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，要避開的是一吵架就說要離婚。先停二十分鐘，再說自己真正難過的是什麼。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.hurting_officer}}，不要因為一次爭執就離職，先給自己兩週，把想改變的事列出來。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "今年到明年之間，{{fact:signal.y2027.money.peer_rob}}是比較需要小心的。支出先列預算，超過就延到下個月。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.officer_seal}}，長輩和主管比較願意給你機會，記得每次完成後主動回報結果。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.y2027.work.clash_month}}，在那一年之前，先把手上的作品整理好，也問問同行現在的行情。要避開的是一聽到要調整就急著離開。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.peer_rob}}，一次把積蓄都拿出來和朋友合夥，之後容易周轉不過來。先從小金額試三個月，帳目每週對一次。"
+    },
+    {
+      "topics": [
+        "work",
+        "love"
+      ],
+      "text": "{{fact:signal.y2026.work.officer_seal}}，今年工作上比較容易得到主管的肯定。不過{{fact:signal.love.day_friction}}，忙起來時伴侶容易覺得被冷落，每週留一個晚上給他。"
+    },
+    {
+      "topics": [
+        "money",
+        "love"
+      ],
+      "text": "今年{{fact:signal.y2026.love.day_combine}}，感情比較容易靠近。至於錢，{{fact:signal.money.pattern}}是長期的傾向，照自己的步調存就好。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "不要因為某一年列為不利就急著換工作。{{fact:signal.y2029.work.hurting_officer}}說的是和制度比較容易不合，先把重要的溝通留下紀錄。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.money.output_wealth}}，想把手藝變成收入，可以先接三個小案子。把存款全部拿去租店面風險比較大，等有固定客人再說。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.love.day_clash}}，搬家、換班這類變動，比較容易影響你們的心情。先說好這段時間誰多做一點家事，忙完再換回來。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.family.early_clash}}，早年和家人聚少離多的話，現在更要主動一點。每個月固定回家一次，吃頓飯就好。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.mixed_officer}}，同時有兩個主管交代事情時，你比較容易忙不過來。先列出截止日，請他們決定哪一件先做。"
+    },
+    {
+      "topics": [
+        "love",
+        "family"
+      ],
+      "text": "{{fact:signal.family.combine_mixed}}，家人很關心你的感情，有時候會問得太細。先決定哪些事願意說、哪些不說，再一起吃飯。"
+    },
+    {
+      "topics": [
+        "health"
+      ],
+      "text": "{{fact:pillar.day.stem}}，傳統上對應的是耐心、包容。容易把別人的事放在自己的事前面，先留一個晚上給自己。"
+    },
+    {
+      "topics": [
+        "work",
+        "money"
+      ],
+      "text": "{{fact:signal.y2030.money.output_wealth}}，那一年作品比較容易換成收入。在那之前，先用兩年時間累積十個可以給人看的作品。"
+    }
+  ]
 }

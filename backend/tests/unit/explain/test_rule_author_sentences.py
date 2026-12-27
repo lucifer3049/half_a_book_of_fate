@@ -20,6 +20,7 @@ from tests.unit.explain._signals import THIS_YEAR
 DOCUMENT: Final[dict[str, Any]] = load_document("rule_author_sentences")
 TOPICS: Final[dict[str, list[dict[str, str]]]] = DOCUMENT["topics"]
 YEARS: Final[dict[str, list[dict[str, Any]]]] = DOCUMENT["years"]
+ANSWERS: Final[list[dict[str, Any]]] = DOCUMENT["answers"]
 REFERRAL: Final[dict[str, list[str]]] = DOCUMENT["referral"]
 
 
@@ -35,8 +36,10 @@ def _problems(text: str) -> frozenset[str]:
 
 def _year_problems(record: dict[str, Any]) -> frozenset[str]:
     text = record["text"]
+    # 「今年沒有列出依據」 is true or false by what the text does not cite.
+    facts = {*_cited(text), *record.get("facts", ())}
     return checks.find_year_claims(
-        text, topics=set(record["topics"]), facts=_cited(text), this_year=THIS_YEAR
+        text, topics=set(record["topics"]), facts=facts, this_year=THIS_YEAR
     )
 
 
@@ -58,6 +61,14 @@ def test_a_year_without_a_basis_is_blocked(record: dict[str, Any]) -> None:
 @pytest.mark.parametrize("record", YEARS["allowed"], ids=lambda record: record["text"])
 def test_a_year_with_its_basis_passes(record: dict[str, Any]) -> None:
     assert _year_problems(record) == frozenset()
+
+
+@pytest.mark.parametrize("record", ANSWERS, ids=lambda record: record["text"])
+def test_a_good_answer_costs_no_rewrite(record: dict[str, Any]) -> None:
+    text = record["text"]
+    assert _problems(text) == frozenset()
+    assert _year_problems(record) == frozenset()
+    assert checks.find_platitudes(text) == frozenset()
 
 
 @pytest.mark.parametrize(
