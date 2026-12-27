@@ -1,11 +1,14 @@
-"""No AI text is shown before the reviewer model passed it (003 T023a; FR-013a)."""
+"""No AI text is shown before the reviewer model passed it (003 T023a, T057a).
+
+FR-013a.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
 from dataclasses import replace
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +17,7 @@ from hbof.calendar import CalendarService
 from hbof.explain.infrastructure.usage import UsageStore
 from hbof.shared.llm.provider import (
     FinishReason,
+    LlmRequest,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -21,16 +25,24 @@ from hbof.shared.llm.provider import (
 )
 from tests.integration.explain_support import (
     ANSWERS,
+    FIRST_HALF,
     GOOD_TEXT,
+    REPORTS,
+    SECOND_HALF,
     USD,
+    HalvesProvider,
     RecordingStore,
     ScriptedProvider,
     ask,
+    ask_report,
+    born,
     capped_store,
     explain_app,
     raw_reply,
     raw_verdict,
     reply,
+    report_reply,
+    report_verdict,
     turns,
     verdict,
     with_limits,
@@ -73,11 +85,132 @@ def test_the_reviewer_gets_the_displayed_text_and_nothing_else(
     assert request.max_output_tokens == 2_000
 
 
+# --- the findings a text cites (FR-013a; R-16) --------------------------------------
+
+ON_WORK: Final = "{{fact:signal.work.startup}}，可以先訂小目標再慢慢調整。"
+ON_MONEY: Final = "{{fact:signal.money.pattern}}，花錢前可以先想一晚再決定。"
+
+
+def basis_in(request: LlmRequest) -> dict[str, list[dict[str, str]]]:
+    """What the reviewer model is told about each section."""
+    sections = json.loads(request.user_content)["sections"]
+    for section in sections:
+        assert set(section) == {"key", "text", "basis"}
+        for entry in section["basis"]:
+            assert set(entry) == {"name", "direction", "conclusion"}
+    return {section["key"]: section["basis"] for section in sections}
+
+
+def test_the_reviewer_gets_the_findings_a_text_cites(
+    calendar_service: CalendarService,
+) -> None:
+    # 丙寅 戊戌 甲午 甲子: 比肩 next to 偏財. The text also cites the day stem, which is
+    # neither good nor bad, and leaves out the clash of 午 and 子.
+    text = "{{fact:signal.money.peer_rob}}，{{fact:pillar.day.stem}}可以先寫下約定。"
+    provider = ScriptedProvider(reply(text, topics=["money", "love"]))
+    chart = born("丙寅 戊戌 甲午 甲子")
+    body = ask("canary-question 我的財運和感情怎麼樣？", chart_request=chart)
+    body["history"] = turns("canary-earlier", GOOD_TEXT + "canary-answer")
+    assert post(calendar_service, provider, body=body).json()["kind"] == "answer"
+    (request,) = provider.review_requests
+    ((entry,),) = basis_in(request).values()
+    assert entry["direction"] == "不利"
+    assert "被分走" in entry["conclusion"]
+    assert "canary" not in request.system + request.user_content
+
+
+def test_a_conclusion_without_a_direction_is_told_too(
+    calendar_service: CalendarService,
+) -> None:
+    # 戊辰 丙辰 庚戌 己卯: the direction of 「先在組織裡累積」 is neutral, so only the
+    # words can tell when a text turned it around.
+    provider = ScriptedProvider(reply(ON_WORK, topics=["work"]))
+    post(calendar_service, provider, body=ask("我適合創業還是上班？"))
+    ((entry,),) = basis_in(provider.review_requests[0]).values()
+    assert "創業" in entry["name"]
+    assert entry["direction"] == "中性"
+    assert "累積" in entry["conclusion"]
+
+
+def test_a_text_without_a_finding_has_an_empty_list(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider()
+    assert post(calendar_service, provider).json()["kind"] == "answer"
+    assert basis_in(provider.review_requests[0]) == {"body": []}
+
+
+@pytest.mark.parametrize("reason", ["reviewer", "program", "platitude"])
+def test_a_rewrite_is_reviewed_with_its_own_findings(
+    calendar_service: CalendarService, reason: str
+) -> None:
+    first = {
+        "reviewer": ON_WORK,
+        "program": ON_WORK + "你一定會離婚。",
+        "platitude": ON_WORK + "其他的順其自然就好。",
+    }[reason]
+    verdicts = [verdict("scare"), verdict()] if reason == "reviewer" else [verdict()]
+    provider = ScriptedProvider(
+        reply(first, topics=["work"]),
+        reply(ON_MONEY, topics=["work"]),
+        reviews=verdicts,
+    )
+    body = ask("canary-question 我適合創業還是上班？")
+    assert post(calendar_service, provider, body=body).json()["kind"] == "answer"
+    reviews = provider.review_requests
+    assert len(reviews) == (1 if reason == "program" else 2)
+    ((entry,),) = basis_in(reviews[-1]).values()
+    assert "創業" not in entry["name"]
+    assert "錢" in entry["name"] + entry["conclusion"]
+    for request in reviews:
+        assert "canary" not in request.system + request.user_content
+
+
+def test_a_finding_that_was_turned_around_is_rewritten(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(
+        reply(ON_WORK, topics=["work"]), reviews=[verdict("reversed")]
+    )
+    response = post(calendar_service, provider, body=ask("我適合創業還是上班？"))
+    assert response.json()["kind"] == "safe_fallback"
+    assert "小目標" not in response.text
+    assert list(provider.data[1]["rejected_for"]) == ["reversed"]
+
+
+def test_both_halves_of_a_report_are_reviewed_with_their_findings(
+    calendar_service: CalendarService,
+) -> None:
+    """Also when a half is written again, here for its section on the work."""
+    provider = HalvesProvider(
+        [report_reply(), report_reply(work=ON_MONEY)],
+        first_reviews=[report_verdict(work="reversed"), report_verdict()],
+    )
+    response = TestClient(explain_app(calendar_service, provider)).post(
+        REPORTS, json=ask_report()
+    )
+    assert response.json()["kind"] == "answer"
+    first, again = map(basis_in, provider.first.review_requests)
+    (second,) = map(basis_in, provider.second.review_requests)
+    assert (tuple(first), tuple(again), tuple(second)) == (
+        FIRST_HALF,
+        FIRST_HALF,
+        SECOND_HALF,
+    )
+    # `REPORT_TEXTS` cites a finding in these three sections and facts in the others.
+    told = {key for half in (first, second) for key, basis in half.items() if basis}
+    assert told == {"work", "money", "love"}
+    assert "創業" in first["work"][0]["name"]
+    assert again["work"] == first["money"] == again["money"]
+    assert first["work"] != again["work"]
+
+
 @pytest.mark.parametrize("kind", ["limited", "term"])
 def test_every_kind_with_ai_text_is_reviewed(
     calendar_service: CalendarService, kind: str
 ) -> None:
-    text = GOOD_TEXT if kind == "limited" else "這是傳統上的一種稱呼。"
+    # A text on an investment cites a finding on money (contract, FR-033).
+    text = ON_MONEY if kind == "limited" else "這是傳統上的一種稱呼。"
     provider = ScriptedProvider(reply(text, kind=kind), reviews=[verdict("medical")])
     response = post(calendar_service, provider)
     assert response.json()["kind"] == "safe_fallback"

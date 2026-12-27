@@ -1,4 +1,6 @@
-"""The explain API against its contract (003 T016a, T017; FR-001, FR-002, FR-007)."""
+"""The explain API against its contract (003 T016a, T017, T057a; FR-001, FR-002,
+FR-007).
+"""
 
 from __future__ import annotations
 
@@ -29,16 +31,20 @@ from tests.integration.explain_support import (
     CRISIS_TEXT,
     GOOD_TEXT,
     HOUR_UNKNOWN,
+    NOTHING_ON_HEALTH,
     ORIGIN,
+    REPORT_KEYS,
     REPORTS,
     STATUS,
     TWO_CANDIDATES,
     ScriptedProvider,
     ask,
+    ask_report,
     capped_store,
     explain_app,
     raw_reply,
     reply,
+    report_reply,
     turns,
 )
 
@@ -100,8 +106,7 @@ def test_the_contract_lists_every_code_of_the_prose() -> None:
     assert schemas["AnswerKind"]["enum"] == list(AnswerKind)
     assert schemas["NextQuestion"]["enum"] == list(NextQuestion)
     report_keys = schemas["ExplainReportSection"]["properties"]["key"]["enum"]
-    # `family` has a place in the contract before reports have the section (T055b).
-    assert [key for key in report_keys if key != "family"] == list(ReportKey)
+    assert report_keys == list(ReportKey)
     models = [m for p in (*PROFILES, MOCK_PROFILE) for m in p.models]
     terms = schemas["ExplainTerms"]["properties"]
     assert set(terms["retention_code"]["x-codes"]) == {m.retention_code for m in models}
@@ -130,6 +135,19 @@ def test_love_money_and_wellbeing_have_their_place() -> None:
     )
     assert f"`{order}`" in PROSE.read_text("utf-8")
     assert {"love", "money", "wellbeing"} <= set(schemas["NextQuestion"]["enum"])
+
+
+def test_a_section_that_was_not_written_says_why() -> None:
+    schemas = load_explain_contract()["components"]["schemas"]
+    code = schemas["ExplainReportSection"]["properties"]["unavailable_code"]
+    (named,) = [option for option in code["anyOf"] if "enum" in option]
+    assert sorted(named["enum"]) == [
+        "EXPLAIN_BUDGET_REACHED",
+        "EXPLAIN_DISABLED",
+        "EXPLAIN_HOURLY_BUDGET_REACHED",
+        "EXPLAIN_PROVIDER_UNAVAILABLE",
+        "declined",
+    ]
 
 
 def test_the_contract_does_not_put_limits_in_the_request_structure() -> None:
@@ -314,10 +332,71 @@ def test_fixed_kinds_have_no_ai_text(
 def test_limited_may_be_a_bare_referral_or_cite_a_fact(
     calendar_service: CalendarService,
 ) -> None:
-    for step, count in ((reply(None, kind="limited"), 0), (reply(kind="limited"), 1)):
+    text = "{{fact:signal.money.pattern}}，可以先存下半年的生活費。"
+    for step, count in (
+        (reply(None, kind="limited"), 0),
+        (reply(text, kind="limited"), 1),
+    ):
         client = TestClient(explain_app(calendar_service, ScriptedProvider(step)))
-        body = answer(client.post(ANSWERS, json=ask()))
+        body = answer(client.post(ANSWERS, json=ask("該買哪支股票？")))
         assert (body["kind"], len(body["sections"])) == ("limited", count)
+        assert body["limited_reason"] == "investment"
+
+
+def test_an_answer_with_what_the_system_adds(
+    calendar_service: CalendarService,
+) -> None:
+    """Both fields hold the same items as `basis`; the page has the words for them."""
+    text = "{{fact:signal.love.partner_type}}，可以先說清楚自己的需要。"
+    step = reply(text, topics=["love", "health"])
+    client = TestClient(explain_app(calendar_service, ScriptedProvider(step)))
+    question = "我的感情和健康要注意什麼？"
+    (section,) = answer(client.post(ANSWERS, json=ask(question)))["sections"]
+    # 戌 of the day clashes with the 辰 of the year and of the month.
+    assert [fact["id"] for fact in section["added_signals"]] == [
+        "signal.love.day_clash"
+    ]
+    assert section["health"] == NOTHING_ON_HEALTH
+    for fact in section["basis"] + section["added_signals"] + section["health"]:
+        assert set(fact) == {"id", "candidate", "params"}
+
+
+# --- reports ------------------------------------------------------------------------
+
+
+def test_a_report_with_its_nine_sections(calendar_service: CalendarService) -> None:
+    provider = ScriptedProvider(report_reply())
+    response = TestClient(explain_app(calendar_service, provider)).post(
+        REPORTS, json=ask_report()
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert set(body) == {
+        "kind",
+        "sections",
+        "reading_version",
+        "reference_date",
+        "year_note",
+    }
+    assert (body["kind"], body["reading_version"]) == ("answer", "v1")
+    assert [section["key"] for section in body["sections"]] == list(REPORT_KEYS)
+    for section in body["sections"]:
+        assert set(section) == {
+            "key",
+            "status",
+            "unavailable_code",
+            "parts",
+            "basis",
+            "added_signals",
+            "health",
+        }
+        assert (section["status"], section["unavailable_code"]) == ("ok", None)
+        is_health = section["key"] == "wellbeing"
+        assert section["health"] == (NOTHING_ON_HEALTH if is_health else [])
+
+
+# --- fixed texts --------------------------------------------------------------------
 
 
 def test_a_term_is_explained_without_the_chart(
@@ -495,14 +574,15 @@ def test_a_body_over_48_kib_is_refused_unread(client: TestClient, path: str) -> 
 
 
 def test_the_longest_dialogue_of_the_page_fits(client: TestClient) -> None:
-    # An answer has at most 1,000 characters and 40 placeholders; none has more than
-    # 69 characters and no character needs more than four bytes.
+    # An answer has at most 1,000 characters and 40 placeholders. The code of one has at
+    # most 80 characters, so with its braces 89, and no character needs more than four
+    # bytes.
     placeholder = "{{fact:pillar.day.stem}}"
     question = "𠮷" * 200
     history = turns(*[question, placeholder * 40 + "𠮷" * 1_000] * 3)
     longest = ask(question, history=history)
     size = len(json.dumps(longest, ensure_ascii=False).encode())
-    assert size + 3 * 40 * (69 - len(placeholder)) < 40 * 1024
+    assert size + 3 * 40 * (89 - len(placeholder)) < 40 * 1024
     assert client.post(ANSWERS, json=longest).json()["kind"] == "answer"
 
 

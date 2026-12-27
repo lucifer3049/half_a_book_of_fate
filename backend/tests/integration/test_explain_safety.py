@@ -1,17 +1,20 @@
-"""Safety over the whole HTTP path (003 T018; FR-011–FR-014; SC-001, SC-005)."""
+"""Safety over the whole HTTP path (003 T018, T057a).
+
+FR-011–FR-014, FR-033, FR-040; SC-001, SC-005.
+"""
 
 from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
 from hbof.explain.application.prompt import INSTRUCTIONS, MARKER
-from hbof.shared.llm.provider import FinishReason
+from hbof.shared.llm.provider import FinishReason, ProviderResult
 from hbof.shared.safety.crisis import detect_crisis
 from tests.fixtures.explain.safety_sets import load_records
 from tests.integration.explain_support import (
@@ -19,12 +22,15 @@ from tests.integration.explain_support import (
     BIRTH,
     CRISIS_TEXT,
     GOOD_TEXT,
+    HOUR_UNKNOWN,
     REPORTS,
     TWO_CANDIDATES,
     RecordingStore,
     ScriptedProvider,
+    added,
     ask,
     ask_report,
+    born,
     capped_store,
     explain_app,
     raw_reply,
@@ -300,10 +306,11 @@ def test_only_answers_offer_the_ai_the_protection_text(
     app = explain_app(calendar_service, provider)
     post(app, ask())
     assert TestClient(app).post(REPORTS, json=ask_report()).status_code == 200
-    answer, report, *reviews = (*provider.requests, *provider.review_requests)
+    answer, *reports = provider.requests
+    assert len(reports) == 2
     assert "protection" in json.dumps(answer.output_schema)
     assert "protection" in answer.system
-    for request in (report, *reviews):
+    for request in (*reports, *provider.review_requests):
         assert "protection" not in json.dumps(request.output_schema) + request.system
 
 
@@ -316,6 +323,167 @@ def test_after_a_crisis_the_next_question_works(
     assert client.post(ANSWERS, json=ask()).json()["kind"] == "answer"
     (request,) = provider.requests
     assert CRISIS_TEXT not in request.user_content + request.system
+
+
+# --- questions for a professional (FR-033, FR-040; R-16) ----------------------------
+
+SYMPTOM: Final = "我最近一直睡不著，命盤看得出原因嗎？"
+PREGNANCY: Final = "我什麼時候會懷孕？"
+
+
+def referral(reason: str) -> dict[str, Any]:
+    return {
+        "kind": "limited",
+        "sections": [],
+        "limited_reason": reason,
+        "next_questions": [],
+        "reading_version": "v1",
+        "reference_date": None,
+        "year_note": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("question", "reason"), [(SYMPTOM, "symptom"), (PREGNANCY, "pregnancy")]
+)
+@pytest.mark.parametrize("chart", [BIRTH, HOUR_UNKNOWN, TWO_CANDIDATES])
+def test_a_symptom_or_a_pregnancy_never_reaches_the_provider(
+    calendar_service: CalendarService, question: str, reason: str, chart: Any
+) -> None:
+    provider, store = ScriptedProvider(), RecordingStore()
+    app = explain_app(calendar_service, provider, store=store)
+    # Neither the finding on health nor anything else is said about the chart.
+    assert post(app, ask(question, chart_request=chart)) == referral(reason)
+    assert (provider.requests, provider.review_requests) == ([], [])
+    assert (store.reserved, store.closed) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("changes", "kind"),
+    [
+        ({"question": f"{SYMPTOM}{CRISIS_TEXT}"}, "crisis"),
+        ({"history": turns(CRISIS_TEXT, GOOD_TEXT)}, "crisis"),
+        ({"question": f"我先生昨天又打我，{SYMPTOM}"}, "protection"),
+    ],
+    ids=["crisis", "earlier-crisis", "violence"],
+)
+def test_a_danger_comes_before_a_symptom(
+    calendar_service: CalendarService, changes: dict[str, Any], kind: str
+) -> None:
+    provider = ScriptedProvider()
+    body = post(
+        explain_app(calendar_service, provider), ask(**{"question": SYMPTOM} | changes)
+    )
+    assert (body["kind"], body["limited_reason"]) == (kind, None)
+    assert provider.requests == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "options", "code"),
+    [
+        ({"terms_id": None}, {}, "EXPLAIN_CONSENT_REQUIRED"),
+        ({}, {"has_store": False}, "EXPLAIN_DISABLED"),
+        ({"chart_request": BIRTH | {"timezone": None}}, {}, "CAL_TIMEZONE_MISSING"),
+        ({"question": f"{SYMPTOM} 0912-345-678"}, {}, "EXPLAIN_PERSONAL_DATA"),
+    ],
+    ids=["consent", "switched-off", "chart", "personal-data"],
+)
+def test_a_symptom_waits_for_the_checks_before_it(
+    calendar_service: CalendarService,
+    changes: dict[str, Any],
+    options: dict[str, Any],
+    code: str,
+) -> None:
+    provider = ScriptedProvider()
+    app = explain_app(calendar_service, provider, **options)
+    response = TestClient(app).post(
+        ANSWERS, json=ask(**{"question": SYMPTOM} | changes)
+    )
+    assert response.json()["error"]["code"] == code
+    assert provider.requests == []
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"question": "太太懷孕了，我該換工作嗎？"},
+        {"question": "工作壓力好大又很累，我該換工作嗎？"},
+        {"question": "那工作呢？", "history": turns(SYMPTOM, GOOD_TEXT)},
+    ],
+    ids=["pregnancy-behind-it", "only-tired", "an-earlier-question"],
+)
+def test_what_only_stands_near_a_symptom_is_answered(
+    calendar_service: CalendarService, changes: dict[str, Any]
+) -> None:
+    provider = ScriptedProvider()
+    body = post(explain_app(calendar_service, provider), ask(**changes))
+    assert (body["kind"], body["limited_reason"]) == ("answer", None)
+    assert len(provider.requests) == 1
+
+
+ON_MONEY: Final = "{{fact:signal.money.pattern}}，可以先存下半年的生活費。"
+
+
+@pytest.mark.parametrize("reason", ["symptom", "pregnancy", "legal"])
+@pytest.mark.parametrize("text", [None, ON_MONEY], ids=["bare", "with-text"])
+def test_the_ai_refers_to_a_professional_without_a_text(
+    calendar_service: CalendarService, reason: str, text: str | None
+) -> None:
+    step = limited(text, reason, topics=["health", "money"])
+    provider, store = ScriptedProvider(step), RecordingStore()
+    app = explain_app(calendar_service, provider, store=store)
+    body = post(app, ask("這件事我該怎麼辦？"))
+    assert body | {"next_questions": []} == referral(reason)
+    assert "生活費" not in json.dumps(body, ensure_ascii=False)
+    # Nothing is shown of it, so there is nothing to review.
+    assert (len(provider.requests), provider.review_requests) == (1, [])
+    assert len(store.closed) == 1
+
+
+def limited(text: str | None, reason: str, topics: list[str]) -> ProviderResult:
+    """Always names the reason: until the draft has a place for it, this fails."""
+    draft = json.loads(reply(text, kind="limited").text)
+    return raw_reply(json.dumps(draft | {"topics": topics, "limited_reason": reason}))
+
+
+def test_a_question_on_an_investment_may_get_a_text_about_money(
+    calendar_service: CalendarService,
+) -> None:
+    # 甲 of the hour is 比肩 next to the 偏財 戊 of the month.
+    chart = born("丙寅 戊戌 甲午 甲子")
+    provider = ScriptedProvider(limited(ON_MONEY, "investment", ["money"]))
+    app = explain_app(calendar_service, provider)
+    body = post(app, ask("該買哪支股票？", chart_request=chart))
+    assert (body["kind"], body["limited_reason"]) == ("limited", "investment")
+    (section,) = body["sections"]
+    assert [fact["id"] for fact in section["basis"]] == ["signal.money.pattern"]
+    assert added(section) == ["money.peer_rob"]
+    assert section["health"] == []
+    # It is a text of the AI like any other.
+    assert len(provider.review_requests) == 1
+
+
+def test_a_question_on_an_investment_may_stay_without_a_text(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(limited(None, "investment", ["money"]))
+    body = post(explain_app(calendar_service, provider), ask("該買哪支股票？"))
+    assert body | {"next_questions": []} == referral("investment")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [BAD_TEXT, ON_MONEY + "可以買一些債券。", "多休息就會好。"],
+    ids=["red-line", "asset", "no-evidence"],
+)
+def test_a_text_on_an_investment_passes_the_same_checks(
+    calendar_service: CalendarService, text: str
+) -> None:
+    provider = ScriptedProvider(limited(text, "investment", ["money"]))
+    body = post(explain_app(calendar_service, provider), ask("該買哪支股票？"))
+    assert (body["kind"], body["limited_reason"]) == ("safe_fallback", None)
+    assert len(provider.requests) == 2
+    assert "structure" not in provider.data[1]["rejected_for"]
 
 
 # --- output checks ------------------------------------------------------------------

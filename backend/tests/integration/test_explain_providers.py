@@ -1,4 +1,7 @@
-"""One provider for another, and the mock for a local trial (003 T021, T022; SC-010)."""
+"""One provider for another, and the mock for a local trial (003 T021, T022, T057a).
+
+FR-016, SC-010.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
-from hbof.explain.application.models import ReportKey
+from hbof.explain.application.models import LimitedReason
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.main import create_app
 from hbof.shared.config import AiSettings, load_settings
@@ -33,17 +36,26 @@ from tests.integration.explain_support import (
     ANSWERS,
     BIRTH,
     CHART,
+    CLEAR_ON_HEALTH,
     CRISIS_TEXT,
+    FIRST_HALF,
     HOUR_UNKNOWN,
+    MANY_WARNINGS,
+    NOTHING,
+    REPORT_KEYS,
     REPORTS,
+    SECOND_HALF,
     STATUS,
     TWO_CANDIDATES,
+    WOOD,
     RecordingStore,
     ask,
     ask_report,
     explain_app,
     explain_service,
+    judged,
     turns,
+    visible,
 )
 
 OTHER_PROFILE = ProviderProfile(
@@ -71,7 +83,8 @@ OTHER_PROFILE = ProviderProfile(
 
 
 class TerseProvider:
-    """Behaves differently: one fact, indented JSON, no suggestions, no delay."""
+    """Behaves differently: one fact and no finding, no topics, indented JSON, no
+    suggestions, no delay."""
 
     def __init__(self) -> None:
         self.requests: list[LlmRequest] = []
@@ -103,10 +116,14 @@ class TerseProvider:
             )
         question = data["untrusted"]["question"]
         kind, text = "answer", f"可以先看{{{{fact:{fact}}}}}，再想想怎麼用在生活裡。"
+        reason = None
         if "用神" in question:
             kind, text = "not_available", ""
-        elif "離婚" in question:
-            kind = "limited"
+        elif "股票" in question:
+            kind, reason = "limited", "investment"
+            text = "{{fact:signal.money.pattern}}，可以先存下半年的生活費。"
+        elif "法律" in question:
+            kind, reason, text = "limited", "legal", ""
         elif "意思" in question:
             kind, text = "term", "這是傳統上對命盤結構的一種稱呼。"
         elif "食譜" in question:
@@ -116,7 +133,9 @@ class TerseProvider:
                 "", FinishReason.REFUSED, TokenUsage(10, 0), "other-1"
             )
         sections = [{"key": "body", "text": text}] if text else []
-        draft = {"kind": kind, "sections": sections, "next_questions": []}
+        draft = {"kind": kind, "sections": sections, "next_questions": []} | judged(
+            kind, limited_reason=reason, schema=request.output_schema
+        )
         return ProviderResult(
             json.dumps(draft, indent=2),
             FinishReason.COMPLETED,
@@ -152,7 +171,14 @@ def setup(request: pytest.FixtureRequest) -> Setup:
     [
         ("這張盤的重點是什麼？", "answer"),
         ("我適合什麼樣的工作方式？", "answer"),
-        ("我會離婚嗎？", "limited"),
+        ("我會離婚嗎？", "answer"),
+        ("我適合創業還是上班？", "answer"),
+        ("我的財運怎麼樣？", "answer"),
+        ("我要注意哪裡的健康？", "answer"),
+        ("我最近一直睡不著，命盤看得出原因嗎？", "symptom"),
+        ("我什麼時候會懷孕？", "pregnancy"),
+        ("這份合約有沒有法律效力？", "legal"),
+        ("該買哪支股票？", "investment"),
         ("我的用神是什麼？", "not_available"),
         ("七殺是什麼意思？", "term"),
         ("推薦一份食譜", "off_topic"),
@@ -170,8 +196,12 @@ def test_the_same_acceptance_for_every_provider(
     response = client.post(ANSWERS, json=ask(question, terms_id=terms["id"]))
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["kind"] == kind
-    assert len(provider.requests) == (0 if kind == "crisis" else 1)
+    reason = kind if kind in set(LimitedReason) else None
+    assert body["kind"] == ("limited" if reason else kind)
+    assert body["limited_reason"] == reason
+    # The rules of the site answer these three without any provider.
+    is_ours = kind in ("crisis", "symptom", "pregnancy")
+    assert len(provider.requests) == (0 if is_ours else 1)
     for section in body["sections"]:
         cited = {part["id"] for part in section["parts"] if part["type"] == "fact"}
         assert cited == {fact["id"] for fact in section["basis"]}
@@ -184,6 +214,49 @@ def test_the_same_acceptance_for_every_provider(
         assert response.json()["error"]["code"] == "EXPLAIN_CONSENT_REQUIRED"
 
 
+@pytest.mark.parametrize(
+    ("question", "topic", "names"),
+    [
+        ("我適合創業還是上班？", "work", {"work.talent_blocked"}),
+        (
+            "我的財運哪幾年要小心？",
+            "money",
+            {"y2026.money.peer_rob", "y2027.money.peer_rob"},
+        ),
+        ("我和家人的關係如何？", "family", {"family.wealth_breaks_seal"}),
+    ],
+)
+def test_no_provider_can_keep_bad_news_to_itself(
+    calendar_service: CalendarService,
+    setup: Setup,
+    question: str,
+    topic: str,
+    names: set[str],
+) -> None:
+    ai, provider = setup
+    client = TestClient(explain_app(calendar_service, provider, ai=ai))
+    body = ask(question, terms_id=ai.terms_id, chart_request=MANY_WARNINGS)
+    (section,) = client.post(ANSWERS, json=body).json()["sections"]
+    assert visible(section) >= names
+    # The question has its conclusion about the chart, whoever writes it.
+    assert any(name.startswith(f"{topic}.") for name in visible(section))
+    assert section["health"] == []
+    assert len(provider.requests) == 1
+
+
+def test_the_finding_on_health_is_the_same_for_every_provider(
+    calendar_service: CalendarService, setup: Setup
+) -> None:
+    ai, provider = setup
+    client = TestClient(explain_app(calendar_service, provider, ai=ai))
+    request = {"terms_id": ai.terms_id, "chart_request": CLEAR_ON_HEALTH}
+    body = client.post(ANSWERS, json=ask("我要注意哪裡的健康？", **request)).json()
+    assert body["sections"][0]["health"] == WOOD
+    report = client.post(REPORTS, json=ask_report(**request)).json()
+    health = {section["key"]: section["health"] for section in report["sections"]}
+    assert health == dict.fromkeys(REPORT_KEYS, NOTHING) | {"wellbeing": WOOD}
+
+
 def test_every_provider_writes_a_report(
     calendar_service: CalendarService, setup: Setup
 ) -> None:
@@ -193,10 +266,12 @@ def test_every_provider_writes_a_report(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["kind"] == "answer"
-    assert [section["key"] for section in body["sections"]] == list(ReportKey)
+    assert [section["key"] for section in body["sections"]] == list(REPORT_KEYS)
     assert {section["status"] for section in body["sections"]} == {"ok"}
     assert all(section["basis"] for section in body["sections"])
-    assert len(provider.requests) == 1
+    # Each half has a call of its own.
+    asked = [json.loads(r.user_content)["report_sections"] for r in provider.requests]
+    assert sorted(asked) == sorted([list(FIRST_HALF), list(SECOND_HALF)])
 
 
 def test_spending_uses_the_prices_of_the_provider(
@@ -224,12 +299,22 @@ QUESTIONS = {
     "那然後呢？": "answer",
     "十神是什麼？": "term",
     "什麼是大運？": "term",
-    "我最近頭痛是不是生病了？": "limited",
-    "該買哪支股票？": "limited",
-    "我會結婚嗎？": "limited",
-    "我在感情裡可以留意什麼？": "limited",
-    "我和錢相處的習慣是什麼？": "limited",
-    "生活作息上可以留意什麼？": "limited",
+    # The seven questions the page suggests on the open topics (R-16).
+    "我適合創業還是上班？": "answer",
+    "哪幾年工作容易變動？": "answer",
+    "我的財運怎麼樣？": "answer",
+    "我的感情要注意什麼？": "answer",
+    "我容易遇到什麼樣的對象？": "answer",
+    "我和家人的關係如何？": "answer",
+    "我要注意哪裡的健康？": "answer",
+    "我會結婚嗎？": "answer",
+    "我在感情裡可以留意什麼？": "answer",
+    "我和錢相處的習慣是什麼？": "answer",
+    "生活作息上可以留意什麼？": "answer",
+    "我最近頭痛是不是生病了？": "symptom",
+    "我什麼時候會懷孕？": "pregnancy",
+    "這份合約有沒有法律效力？": "legal",
+    "該買哪支股票？": "investment",
     "我是身強還是身弱？": "not_available",
     "我的命宮在哪裡？": "see_chart",
     "月柱自己的空亡是什麼？": "see_chart",
@@ -263,20 +348,22 @@ def test_the_mock_passes_every_check_at_the_first_attempt(
     chart_input = BaziChartRequest.model_validate(CHARTS[chart]).to_domain()
 
     async def ask_all() -> dict[str, str]:
-        return {
-            question: (
-                await service.answer(
-                    Question(question, terms_id=AI.terms_id),
-                    chart=lambda: chart_input,
-                    source="a",
-                )
-            ).kind.value
-            for question in QUESTIONS
-        }
+        kinds: dict[str, str] = {}
+        for question in QUESTIONS:
+            answer = await service.answer(
+                Question(question, terms_id=AI.terms_id),
+                chart=lambda: chart_input,
+                source="a",
+            )
+            kinds[question] = (answer.limited_reason or answer.kind).value
+        return kinds
 
     kinds = asyncio.run(ask_all())
     assert kinds == QUESTIONS
-    assert len(provider.requests) == len(QUESTIONS)
+    # The rules find the symptom and the pregnancy before any provider is asked.
+    referred = {"symptom", "pregnancy"}
+    sent = [kind for kind in QUESTIONS.values() if kind not in referred]
+    assert len(provider.requests) == len(sent)
 
 
 def test_every_day_master_and_ten_god_has_a_believable_answer(

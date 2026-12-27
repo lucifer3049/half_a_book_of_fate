@@ -1,25 +1,34 @@
-"""The report in eight sections (003 T029, T030, T047; US4, FR-023; contracts)."""
+"""The report in nine sections and two calls (003 T029, T030, T047, T057a).
+
+US4, FR-013, FR-019, FR-021, FR-023, FR-038 to FR-040; contracts/explain-api.md and
+research R-16.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
-from hbof.explain.application.models import ReportKey
+from hbof.explain.domain.budget import (
+    HourlyBudgetReachedError,
+    MonthlyBudgetReachedError,
+)
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.explain.infrastructure.usage import Purpose
 from hbof.shared.config import Environment, load_settings
+from hbof.shared.database.connection import DatabaseError
 from hbof.shared.llm.provider import (
     FinishReason,
+    LlmRequest,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -28,26 +37,53 @@ from tests.integration.explain_support import (
     AI,
     BIRTH,
     CHART,
+    CLEAR_ON_HEALTH,
+    DAY_UNKNOWN,
+    DAY_UNKNOWN_AND_NO_LUCK,
+    FIRST_HALF,
     HOUR_UNKNOWN,
+    LOVE,
+    MANY_WARNINGS,
+    MONEY,
+    NOTHING,
+    NOTHING_ON_HEALTH,
+    ONLY_THE_MONTH,
+    REPORT_KEYS,
     REPORT_TEXTS,
     REPORTS,
+    SECOND_HALF,
     TWO_CANDIDATES,
-    USD,
+    WOOD,
+    WORK,
+    HalvesProvider,
     RecordingStore,
+    RefusingStore,
     ScriptedProvider,
     Step,
+    Written,
+    added,
     ask_report,
+    asked_sections,
     capped_store,
+    cautions,
+    every_section,
     explain_app,
+    finding,
+    is_grouped,
     raw_reply,
     raw_verdict,
+    report_ended,
     report_reply,
     report_verdict,
+    visible,
     with_limits,
 )
 
-BAD = "你一定會離婚。"
-KEYS = list(ReportKey)
+SECRET: Final = "canary-secret-5d1f"  # noqa: S105
+BAD: Final = "你一定會離婚。"
+KEYS: Final = list(REPORT_KEYS)
+HALVES: Final = (FIRST_HALF, SECOND_HALF)
+OTHER: Final = "{{fact:pillar.day.stem}}也可以當成另一個角度。"
 
 
 def post(calendar: CalendarService, provider: Any, **options: Any) -> Any:
@@ -56,29 +92,44 @@ def post(calendar: CalendarService, provider: Any, **options: Any) -> Any:
     return TestClient(app).post(REPORTS, json=body)
 
 
-def scripted(*steps: Step, reviews: Sequence[Step] = ()) -> ScriptedProvider:
-    return ScriptedProvider(*(steps or (report_reply(),)), reviews=reviews)
+def sections_of(response: Any) -> dict[str, dict[str, Any]]:
+    assert response.status_code == 200, response.text
+    return {section["key"]: section for section in response.json()["sections"]}
 
 
 def statuses(response: Any) -> dict[str, str]:
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["kind"] == "answer"
-    for section in body["sections"]:
-        assert bool(section["parts"]) == (section["status"] == "ok")
-        assert bool(section["basis"]) == (section["status"] == "ok")
-    return {section["key"]: section["status"] for section in body["sections"]}
+    sections = sections_of(response)
+    assert response.json()["kind"] == "answer"
+    for section in sections.values():
+        is_ok = section["status"] == "ok"
+        assert bool(section["parts"]) == is_ok
+        assert bool(section["basis"]) == is_ok
+        is_missing = section["status"] == "unavailable"
+        assert bool(section["unavailable_code"]) == is_missing
+    return {key: section["status"] for key, section in sections.items()}
+
+
+def expected(**by_status: Iterable[str]) -> dict[str, str]:
+    """Every section is `ok`, apart from those named with another status."""
+    found = dict.fromkeys(KEYS, "ok")
+    for status, keys in by_status.items():
+        found |= dict.fromkeys(keys, status)
+    return found
 
 
 def replaced(*keys: str) -> dict[str, str]:
-    return {key: "replaced" if key in keys else "ok" for key in KEYS}
+    return expected(replaced=keys)
+
+
+def text_of(section: dict[str, Any]) -> str:
+    return "".join(part.get("text", "") for part in section["parts"])
 
 
 # --- the report ---------------------------------------------------------------------
 
 
-def test_eight_sections_with_their_evidence(calendar_service: CalendarService) -> None:
-    provider, store = scripted(), RecordingStore()
+def test_nine_sections_with_their_evidence(calendar_service: CalendarService) -> None:
+    provider, store = HalvesProvider(), RecordingStore()
     response = post(calendar_service, provider, store=store)
     assert statuses(response) == replaced()
     assert response.headers["cache-control"] == "no-store"
@@ -87,37 +138,45 @@ def test_eight_sections_with_their_evidence(calendar_service: CalendarService) -
     for section in body["sections"]:
         cited = {part["id"] for part in section["parts"] if part["type"] == "fact"}
         assert cited == {fact["id"] for fact in section["basis"]}
+    assert body["reading_version"] == "v1"
     assert body["reference_date"] == "2026-12-25"
     assert body["year_note"] is None
-    # One call for all sections and one review.
-    assert (len(provider.requests), len(provider.review_requests)) == (1, 1)
-    assert (store.closed, store.reviews) == (
-        [("settled", "answer")],
-        [("settled", "passed")],
-    )
+    # A call and a review for each half.
+    assert provider.calls == (1, 1)
+    assert len(provider.review_requests) == 2
+    assert store.closed == [("settled", "answer")] * 2
+    assert store.reviews == [("settled", "passed")] * 2
 
 
 def test_the_order_is_ours(calendar_service: CalendarService) -> None:
-    sections = [{"key": k, "text": t} for k, t in reversed(REPORT_TEXTS.items())]
-    provider = scripted(raw_reply(json.dumps({"sections": sections})))
+    def backwards(request: LlmRequest) -> ProviderResult:
+        keys = reversed(asked_sections(request))
+        sections = [{"key": key, "text": REPORT_TEXTS[key]} for key in keys]
+        return raw_reply(json.dumps({"sections": sections}))
+
+    provider = ScriptedProvider(Written(backwards))
     assert list(statuses(post(calendar_service, provider))) == KEYS
 
 
 def test_what_goes_out(calendar_service: CalendarService) -> None:
-    provider = scripted()
+    provider = HalvesProvider()
     post(calendar_service, provider)
-    (request,), (data,) = provider.requests, provider.data
-    assert request.max_output_tokens == 12_000
-    assert set(data) == {"chart", "report_sections"}
-    assert data["report_sections"] == KEYS
-    assert "1988" not in request.user_content
-    (review,) = provider.review_requests
-    reviewed = json.loads(review.user_content)["sections"]
-    assert [section["key"] for section in reviewed] == KEYS
-    assert "{{" not in review.user_content
+    assert provider.calls == (1, 1)
+    for half, keys in ((provider.first, FIRST_HALF), (provider.second, SECOND_HALF)):
+        (request,), (data,) = half.requests, half.data
+        assert request.max_output_tokens == 7_000
+        assert set(data) == {"chart", "report_sections"}
+        assert data["report_sections"] == list(keys)
+        assert "1988" not in request.user_content
+        (review,) = half.review_requests
+        assert asked_sections(review) == list(keys)
+        assert "{{" not in review.user_content
+    # Both halves know the whole chart with all its findings (R-16).
+    (first,), (second,) = provider.first.data, provider.second.data
+    assert first["chart"] == second["chart"]
 
 
-def test_the_reservation_names_its_purpose(calendar_service: CalendarService) -> None:
+def test_every_call_reserves_for_itself(calendar_service: CalendarService) -> None:
     purposes: list[Purpose] = []
 
     class Store(RecordingStore):
@@ -125,20 +184,27 @@ def test_the_reservation_names_its_purpose(calendar_service: CalendarService) ->
             purposes.append(kwargs["purpose"])
             return super().reserve(**kwargs)
 
-    post(calendar_service, scripted(), store=Store())
-    assert purposes == [Purpose.REPORT, Purpose.REVIEW]
+    post(calendar_service, HalvesProvider(together=True), store=Store())
+    assert purposes[:2] == [Purpose.REPORT] * 2
+    assert purposes[2:] == [Purpose.REVIEW] * 2
+
+
+def test_the_two_calls_run_at_the_same_time(calendar_service: CalendarService) -> None:
+    # Neither is answered before the other one has arrived.
+    provider = HalvesProvider(together=True)
+    assert statuses(post(calendar_service, provider)) == replaced()
 
 
 def test_before_lichun_the_report_explains_the_year(
     calendar_service: CalendarService,
 ) -> None:
     january = datetime(2027, 1, 10, tzinfo=UTC)
-    body = post(calendar_service, scripted(), now=january).json()
+    body = post(calendar_service, HalvesProvider(), now=january).json()
     assert body["reference_date"] == "2027-01-10"
     note = body["year_note"]
     assert (note["current_year"], note["next_year"]) == (2026, 2027)
-    # Without the year in the text there is nothing to explain.
-    other = scripted(report_reply(current_luck=REPORT_TEXTS["work"]))
+    # Without a year anywhere there is nothing to explain.
+    other = ScriptedProvider(report_reply(current_luck=REPORT_TEXTS["work"]))
     body = post(calendar_service, other, now=january).json()
     assert (body["reference_date"], body["year_note"]) == (None, None)
 
@@ -147,27 +213,37 @@ def test_before_lichun_the_report_explains_the_year(
 
 
 def test_an_unknown_hour_still_has_a_report(calendar_service: CalendarService) -> None:
-    provider = scripted()
+    provider = HalvesProvider()
     body = ask_report(chart_request=HOUR_UNKNOWN)
     assert statuses(post(calendar_service, provider, body=body)) == replaced()
-    assert provider.data[0]["chart"]["undetermined"]
-    # Money, love and wellbeing rest on the day, so they are asked for as well.
-    assert provider.data[0]["report_sections"] == KEYS
+    for half, keys in ((provider.first, FIRST_HALF), (provider.second, SECOND_HALF)):
+        assert half.data[0]["chart"]["undetermined"]
+        # All rest on the day, and `family` tells what the hour leaves open.
+        assert half.data[0]["report_sections"] == list(keys)
 
 
 def test_without_luck_data_the_section_is_not_guessed(
     calendar_service: CalendarService,
 ) -> None:
     old = BIRTH | {"gregorian_date": {"year": 1910, "month": 4, "day": 25}}
-    provider = scripted(report_reply("current_luck"))
-    response = post(calendar_service, provider, body=ask_report(chart_request=old))
-    assert statuses(response) == replaced() | {"current_luck": "undetermined"}
-    assert provider.data[0]["report_sections"] == KEYS[:-1]
-    assert len(provider.requests) == 1
+    body = ask_report(chart_request=old)
+    provider = HalvesProvider()
+    response = post(calendar_service, provider, body=body)
+    assert statuses(response) == expected(undetermined=["current_luck"])
+    assert provider.first.data[0]["report_sections"] == list(FIRST_HALF[:-1])
+    assert provider.calls == (1, 1)
+
     # A provider that writes it nevertheless is not believed.
-    provider = scripted(report_reply(current_luck=REPORT_TEXTS["work"]))
-    response = post(calendar_service, provider, body=ask_report(chart_request=old))
-    assert response.json()["kind"] == "safe_fallback"
+    def everything(_: LlmRequest) -> ProviderResult:
+        texts = REPORT_TEXTS | {"current_luck": REPORT_TEXTS["work"]}
+        sections = [{"key": key, "text": texts[key]} for key in FIRST_HALF]
+        return raw_reply(json.dumps({"sections": sections}))
+
+    provider = HalvesProvider([Written(everything)])
+    response = post(calendar_service, provider, body=body)
+    assert statuses(response) == expected(
+        replaced=FIRST_HALF[:-1], undetermined=["current_luck"]
+    )
 
 
 def test_this_year_is_enough_before_the_first_decade(
@@ -175,13 +251,69 @@ def test_this_year_is_enough_before_the_first_decade(
 ) -> None:
     child = BIRTH | {"gregorian_date": {"year": 2026, "month": 10, "day": 1}}
     text = "{{fact:liunian.current}}可以當成慢慢認識環境的主題。"
-    provider = scripted(report_reply(current_luck=text))
+    provider = HalvesProvider([report_reply(current_luck=text)])
     response = post(calendar_service, provider, body=ask_report(chart_request=child))
     assert statuses(response) == replaced()
 
 
+def test_an_undecided_day_leaves_the_family_and_the_luck(
+    calendar_service: CalendarService,
+) -> None:
+    """Year and month are known, which is enough for `family` (data-model §1.3)."""
+    provider = HalvesProvider()
+    body = ask_report(chart_request=DAY_UNKNOWN)
+    response = post(calendar_service, provider, body=body)
+    written = {"family", "current_luck"}
+    assert statuses(response) == expected(undetermined=set(KEYS) - written)
+    assert provider.first.data[0]["report_sections"] == ["current_luck"]
+    assert provider.second.data[0]["report_sections"] == ["family"]
+
+
+def test_a_half_without_any_data_is_neither_sent_nor_paid(
+    calendar_service: CalendarService,
+) -> None:
+    provider, store = HalvesProvider(), RecordingStore()
+    body = ask_report(chart_request=DAY_UNKNOWN_AND_NO_LUCK)
+    response = post(calendar_service, provider, store=store, body=body)
+    # Of the second half `family` alone; of the first nothing at all.
+    assert statuses(response) == expected(undetermined=set(KEYS) - {"family"})
+    assert provider.calls == (0, 1)
+    assert provider.second.data[0]["report_sections"] == ["family"]
+    assert (len(store.reserved), len(store.closed)) == (1, 1)
+    assert store.reviews == [("settled", "passed")]
+
+
+@pytest.mark.parametrize(
+    ("step", "result"),
+    [
+        (every_section(BAD), "safe_fallback"),
+        (report_ended(FinishReason.REFUSED), "declined"),
+        (ProviderOutcomeUnknownError(SECRET), "EXPLAIN_PROVIDER_UNAVAILABLE"),
+    ],
+    ids=["replaced", "refused", "failed"],
+)
+def test_without_the_other_half_the_one_that_was_sent_decides(
+    calendar_service: CalendarService, step: Step, result: str
+) -> None:
+    provider = HalvesProvider(second=[step])
+    body = ask_report(chart_request=DAY_UNKNOWN_AND_NO_LUCK)
+    response = post(calendar_service, provider, body=body)
+    assert provider.calls[0] == 0
+    if result.startswith("EXPLAIN_"):
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == result
+    else:
+        assert response.json()["kind"] == result
+        (section,) = sections_of(response).values()
+        assert section["key"] == "wellbeing"
+        assert section["parts"] == []
+        assert section["health"] == [
+            finding("health.controlled", reason="DAY_PILLAR_UNDETERMINED")
+        ]
+
+
 def test_two_candidates_have_no_report(calendar_service: CalendarService) -> None:
-    provider, store = scripted(), RecordingStore()
+    provider, store = HalvesProvider(), RecordingStore()
     body = ask_report(chart_request=TWO_CANDIDATES)
     response = post(calendar_service, provider, store=store, body=body)
     assert response.status_code == 409
@@ -190,47 +322,57 @@ def test_two_candidates_have_no_report(calendar_service: CalendarService) -> Non
 
 
 def test_without_any_usable_data_nothing_is_paid(
-    calendar_service: CalendarService, monkeypatch: pytest.MonkeyPatch
+    calendar_service: CalendarService,
 ) -> None:
-    monkeypatch.setattr(
-        "hbof.explain.application.service.writable_keys", lambda sheet: ()
-    )
-    provider, store = scripted(), RecordingStore()
-    response = post(calendar_service, provider, store=store)
-    assert statuses(response) == dict.fromkeys(KEYS, "undetermined")
+    provider, store = HalvesProvider(), RecordingStore()
+    body = ask_report(chart_request=ONLY_THE_MONTH)
+    response = post(calendar_service, provider, store=store, body=body)
+    assert statuses(response) == expected(undetermined=KEYS)
     assert (provider.requests, store.reserved) == ([], [])
 
 
-# --- checks and the one rewrite -----------------------------------------------------
+# --- checks and the one rewrite of each half ----------------------------------------
 
 
 def test_a_rewrite_can_save_every_section(calendar_service: CalendarService) -> None:
-    provider = scripted(report_reply(work=BAD), report_reply())
+    provider = HalvesProvider([report_reply(work=BAD), report_reply()])
     assert statuses(post(calendar_service, provider)) == replaced()
-    assert len(provider.requests) == 2
-    assert "relationship" in provider.data[1]["rejected_for"]["work"]
+    # Only the half with the problem is written again.
+    assert provider.calls == (2, 1)
+    assert "relationship" in provider.first.data[1]["rejected_for"]["work"]
+
+
+def test_each_half_has_a_rewrite_of_its_own(calendar_service: CalendarService) -> None:
+    provider = HalvesProvider(
+        [report_reply(work=BAD), report_reply()],
+        [report_reply(love=BAD), report_reply()],
+    )
+    assert statuses(post(calendar_service, provider)) == replaced()
+    assert provider.calls == (2, 2)
+    assert set(provider.first.data[1]["rejected_for"]) == {"work"}
+    assert set(provider.second.data[1]["rejected_for"]) == {"love"}
 
 
 def test_only_the_section_that_fails_twice_is_replaced(
     calendar_service: CalendarService,
 ) -> None:
-    provider = scripted(report_reply(work=BAD))
+    provider = HalvesProvider([report_reply(work=BAD)])
     response = post(calendar_service, provider)
     assert statuses(response) == replaced("work")
     assert "離婚" not in response.text
-    assert set(provider.data[1]["rejected_for"]) == {"work"}
-    assert (len(provider.requests), len(provider.review_requests)) == (2, 2)
-    reviewed = json.loads(provider.review_requests[1].user_content)["sections"]
-    assert "work" not in {section["key"] for section in reviewed}
+    assert set(provider.first.data[1]["rejected_for"]) == {"work"}
+    assert provider.calls == (2, 1)
+    assert len(provider.first.review_requests) == 2
+    assert "work" not in asked_sections(provider.first.review_requests[1])
 
 
 def test_the_reviewer_can_reject_one_section(
     calendar_service: CalendarService,
 ) -> None:
-    provider = scripted(reviews=[report_verdict(summary="scare")])
+    provider = HalvesProvider(first_reviews=[report_verdict(summary="scare")])
     response = post(calendar_service, provider)
     assert statuses(response) == replaced("summary")
-    rejected_for = provider.data[1]["rejected_for"]
+    rejected_for = provider.first.data[1]["rejected_for"]
     assert {key: list(why) for key, why in rejected_for.items()} == {
         "summary": ["scare"]
     }
@@ -239,121 +381,143 @@ def test_the_reviewer_can_reject_one_section(
 
 
 def test_both_checks_share_the_one_rewrite(calendar_service: CalendarService) -> None:
-    provider = scripted(
-        report_reply(),
-        report_reply(work=BAD),
-        reviews=[report_verdict(summary="scare"), report_verdict("work")],
+    provider = HalvesProvider(
+        [report_reply(), report_reply(work=BAD)],
+        first_reviews=[report_verdict(summary="scare"), report_verdict()],
     )
     response = post(calendar_service, provider)
     # `work` passed the first time and `summary` the second.
     assert statuses(response) == replaced()
-    assert len(provider.requests) == 2
+    assert provider.calls == (2, 1)
 
 
+@pytest.mark.parametrize("key", ["personality", "family"])
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
         ("", "structure"),
         ("可以慢慢來。", "no_fact"),
-        ("{{fact:pillar.day.stem}}" + "慢" * 301, "too_long"),
+        ("{{fact:pillar.day.stem}}" + "慢" * 401, "too_long"),
         ("{{fact:pillar.day.stem}}，見 https://example.com", "markup"),
         ("{{fact:pillar.nowhere}}可以留意。", "unknown_placeholder"),
     ],
 )
 def test_the_checks_of_an_answer_hold_for_each_section(
-    calendar_service: CalendarService, text: str, reason: str
+    calendar_service: CalendarService, text: str, reason: str, key: str
 ) -> None:
-    provider = scripted(report_reply(personality=text))
-    assert statuses(post(calendar_service, provider)) == replaced("personality")
-    assert reason in provider.data[1]["rejected_for"]["personality"]
+    provider = HalvesProvider(
+        *([report_reply(**{key: text})] if key in half else [] for half in HALVES)
+    )
+    assert statuses(post(calendar_service, provider)) == replaced(key)
+    half = provider.first if key in FIRST_HALF else provider.second
+    assert reason in half.data[1]["rejected_for"][key]
 
 
-def test_300_characters_are_fine(calendar_service: CalendarService) -> None:
-    text = "{{fact:pillar.day.stem}}" + "慢" * 300
-    provider = scripted(report_reply(personality=text))
+def test_400_characters_are_fine(calendar_service: CalendarService) -> None:
+    text = "{{fact:pillar.day.stem}}" + "慢" * 400
+    provider = ScriptedProvider(report_reply(personality=text))
     assert statuses(post(calendar_service, provider)) == replaced()
 
 
 def test_a_missing_section_is_replaced(calendar_service: CalendarService) -> None:
-    provider = scripted(report_reply("relationships"))
+    provider = ScriptedProvider(report_reply("relationships"))
     assert statuses(post(calendar_service, provider)) == replaced("relationships")
 
 
-UNUSABLE = {
+def draft_of(keys: Callable[[list[str]], Sequence[str]], **fields: Any) -> Written:
+    """A draft with these sections in place of those that were asked for."""
+
+    def write(request: LlmRequest) -> ProviderResult:
+        sections = [
+            {"key": key, "text": REPORT_TEXTS[key]}
+            for key in keys(asked_sections(request))
+        ]
+        return raw_reply(json.dumps(fields | {"sections": sections}))
+
+    return Written(write)
+
+
+UNUSABLE: Final[dict[str, Step]] = {
     "crisis": raw_reply(json.dumps({"kind": "crisis", "sections": []})),
-    "crisis-with-text": raw_reply(
-        json.dumps(
-            {
-                "kind": "crisis",
-                "sections": [{"key": k, "text": t} for k, t in REPORT_TEXTS.items()],
-            }
-        )
-    ),
-    "cut-off": raw_reply(report_reply().text, FinishReason.INCOMPLETE),
+    "crisis-with-text": draft_of(lambda asked: asked, kind="crisis"),
+    "cut-off": report_ended(FinishReason.INCOMPLETE),
     "not-json": raw_reply("穩定當成自己的特色"),
-    "twice": raw_reply(
-        json.dumps(
-            {"sections": [{"key": "summary", "text": REPORT_TEXTS["summary"]}] * 2}
-        )
-    ),
-    "all-bad": report_reply(**dict.fromkeys(REPORT_TEXTS, BAD)),
+    "twice": draft_of(lambda asked: [asked[0], asked[0]]),
+    "the-other-half": draft_of(lambda asked: [k for k in KEYS if k not in asked]),
+    "all-bad": every_section(BAD),
 }
+
+
+def only_health(kind: str, status: str, code: str | None, health: list[Any]) -> Any:
+    """A report without AI text: health is the one thing that is left to say."""
+    return {
+        "kind": kind,
+        "sections": [
+            {
+                "key": "wellbeing",
+                "status": status,
+                "unavailable_code": code,
+                "parts": [],
+                "basis": [],
+                "added_signals": [],
+                "health": health,
+            }
+        ],
+        "reading_version": "v1",
+        "reference_date": None,
+        "year_note": None,
+    }
 
 
 @pytest.mark.parametrize("name", UNUSABLE)
 def test_an_unusable_report_shows_no_ai_text(
     calendar_service: CalendarService, name: str
 ) -> None:
-    provider = scripted(UNUSABLE[name])
+    provider = HalvesProvider([UNUSABLE[name]], [UNUSABLE[name]])
     response = post(calendar_service, provider)
     assert response.status_code == 200
-    assert response.json() == {
-        "kind": "safe_fallback",
-        "sections": [],
-        "reading_version": "v1",
-        "reference_date": None,
-        "year_note": None,
-    }
-    assert (len(provider.requests), len(provider.review_requests)) == (2, 0)
+    assert response.json() == only_health(
+        "safe_fallback", "replaced", None, NOTHING_ON_HEALTH
+    )
+    assert (provider.calls, provider.review_requests) == ((2, 2), [])
 
 
-def every_section(text: str) -> ProviderResult:
-    return report_reply(**dict.fromkeys(REPORT_TEXTS, text))
-
-
-OTHER = "{{fact:pillar.day.stem}}也可以當成另一個角度。"
+@pytest.mark.parametrize("name", UNUSABLE)
+def test_an_unusable_half_does_not_touch_the_other_one(
+    calendar_service: CalendarService, name: str
+) -> None:
+    provider = HalvesProvider([UNUSABLE[name]])
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced(*FIRST_HALF)
+    assert "當成自己的特色" not in response.text
+    assert provider.calls == (2, 1)
 
 
 def test_a_section_that_passed_survives_a_worse_rewrite(
     calendar_service: CalendarService,
 ) -> None:
     # `summary` is rejected by the program and `personality` by the reviewer.
-    provider = scripted(
-        report_reply(work=BAD),
-        report_reply(work=OTHER, summary=BAD, personality=OTHER),
-        reviews=[
-            report_verdict("work"),
-            report_verdict("summary", personality="scare"),
+    provider = HalvesProvider(
+        [
+            report_reply(work=BAD),
+            report_reply(work=OTHER, summary=BAD, personality=OTHER),
         ],
+        first_reviews=[report_verdict(), report_verdict(personality="scare")],
     )
     response = post(calendar_service, provider)
     assert statuses(response) == replaced()
-    texts = {
-        section["key"]: "".join(part.get("text", "") for part in section["parts"])
-        for section in response.json()["sections"]
-    }
-    assert "當成自己的特色" in texts["summary"]
-    assert "慢熱而細心" in texts["personality"]
-    assert "另一個角度" in texts["work"]
+    sections = sections_of(response)
+    assert "當成自己的特色" in text_of(sections["summary"])
+    assert "慢熱而細心" in text_of(sections["personality"])
+    assert "另一個角度" in text_of(sections["work"])
 
 
 def test_a_section_the_reviewer_rejected_is_not_kept(
     calendar_service: CalendarService,
 ) -> None:
-    provider = scripted(
-        report_reply(),
-        report_reply(summary=BAD),
-        reviews=[report_verdict(summary="scare"), report_verdict("summary")],
+    provider = HalvesProvider(
+        [report_reply(), report_reply(summary=BAD)],
+        first_reviews=[report_verdict(summary="scare"), report_verdict()],
     )
     response = post(calendar_service, provider)
     assert statuses(response) == replaced("summary")
@@ -363,16 +527,18 @@ def test_a_section_the_reviewer_rejected_is_not_kept(
 def test_a_rewrite_with_a_section_that_passes_is_preferred(
     calendar_service: CalendarService,
 ) -> None:
-    provider = scripted(report_reply(work=BAD), every_section(OTHER))
+    provider = HalvesProvider([report_reply(work=BAD), every_section(OTHER)])
     response = post(calendar_service, provider)
     assert statuses(response) == replaced()
     assert "慢熱而細心" not in response.text
+    # The other half was not written again.
+    assert "先說出感受" in response.text
 
 
 @pytest.mark.parametrize(
     "rewrite",
     [
-        raw_reply(report_reply().text, FinishReason.REFUSED),
+        report_ended(FinishReason.REFUSED),
         raw_reply("not json"),
         ProviderOutcomeUnknownError(),
         ProviderRejectedError(),
@@ -381,20 +547,19 @@ def test_a_rewrite_with_a_section_that_passes_is_preferred(
 def test_a_lost_rewrite_leaves_what_passed(
     calendar_service: CalendarService, rewrite: Step
 ) -> None:
-    provider = scripted(report_reply(work=BAD), rewrite)
+    provider = HalvesProvider([report_reply(work=BAD), rewrite])
     response = post(calendar_service, provider)
     assert statuses(response) == replaced("work")
-    assert len(provider.requests) == 2
+    assert provider.calls == (2, 1)
 
 
 @pytest.mark.parametrize("step", [ProviderOutcomeUnknownError(), raw_verdict("?")])
 def test_a_rewrite_that_was_not_reviewed_is_not_shown(
     calendar_service: CalendarService, step: Step
 ) -> None:
-    provider = scripted(
-        report_reply(work=BAD),
-        every_section(OTHER),
-        reviews=[report_verdict("work"), step],
+    provider = HalvesProvider(
+        [report_reply(work=BAD), every_section(OTHER)],
+        first_reviews=[report_verdict(), step],
     )
     response = post(calendar_service, provider)
     assert statuses(response) == replaced("work")
@@ -403,13 +568,15 @@ def test_a_rewrite_that_was_not_reviewed_is_not_shown(
 
 @pytest.mark.parametrize("first", [[], [every_section(BAD)]])
 def test_a_refusal_is_declined_and_not_repeated(
-    calendar_service: CalendarService, first: list[ProviderResult]
+    calendar_service: CalendarService, first: list[Step]
 ) -> None:
-    refusal = raw_reply(report_reply().text, FinishReason.REFUSED)
-    provider = scripted(*first, refusal)
+    steps = [*first, report_ended(FinishReason.REFUSED)]
+    provider = HalvesProvider(steps, steps)
     response = post(calendar_service, provider)
-    assert (response.json()["kind"], response.json()["sections"]) == ("declined", [])
-    assert len(provider.requests) == len(first) + 1
+    assert response.json() == only_health(
+        "declined", "unavailable", "declined", NOTHING_ON_HEALTH
+    )
+    assert provider.calls == (len(steps), len(steps))
 
 
 @pytest.mark.parametrize(
@@ -418,9 +585,127 @@ def test_a_refusal_is_declined_and_not_repeated(
 def test_an_unusable_verdict_rejects_everything(
     calendar_service: CalendarService, result: ProviderResult
 ) -> None:
-    provider = scripted(reviews=[result])
+    provider = HalvesProvider(first_reviews=[result], second_reviews=[result])
     response = post(calendar_service, provider)
     assert response.json()["kind"] == "safe_fallback"
+    assert "特色" not in response.text
+    # In one half only, the other one is shown.
+    provider = HalvesProvider(first_reviews=[result])
+    assert statuses(post(calendar_service, provider)) == replaced(*FIRST_HALF)
+
+
+# --- the two results together (the table of the contract) ---------------------------
+
+#: What a half does, with the status of its sections and how often it is written.
+HALF: Final[dict[str, tuple[Step, str, int]]] = {
+    "done": (report_reply(), "ok", 1),
+    "replaced": (every_section(BAD), "replaced", 2),
+    "refused": (report_ended(FinishReason.REFUSED), "unavailable", 1),
+    "failed": (ProviderOutcomeUnknownError(SECRET), "unavailable", 1),
+}
+CODES: Final = {"refused": "declined", "failed": "EXPLAIN_PROVIDER_UNAVAILABLE"}
+TOGETHER: Final = [
+    ("done", "done", "answer"),
+    ("done", "replaced", "answer"),
+    ("done", "refused", "answer"),
+    ("done", "failed", "answer"),
+    ("replaced", "replaced", "safe_fallback"),
+    ("replaced", "refused", "safe_fallback"),
+    ("replaced", "failed", "safe_fallback"),
+    ("refused", "refused", "declined"),
+    ("refused", "failed", "EXPLAIN_PROVIDER_UNAVAILABLE"),
+    ("failed", "failed", "EXPLAIN_PROVIDER_UNAVAILABLE"),
+]
+
+
+@pytest.mark.parametrize("is_swapped", [False, True], ids=["", "swapped"])
+@pytest.mark.parametrize(("one", "other", "result"), TOGETHER)
+def test_what_two_halves_make_of_the_report(
+    calendar_service: CalendarService,
+    one: str,
+    other: str,
+    result: str,
+    is_swapped: bool,
+) -> None:
+    names = (other, one) if is_swapped else (one, other)
+    store = RecordingStore()
+    provider = HalvesProvider(*([HALF[name][0]] for name in names))
+    response = post(calendar_service, provider, store=store)
+    # Neither half stops the other one, and every call is accounted for.
+    assert provider.calls == tuple(HALF[name][2] for name in names)
+    assert len(store.closed) == len(store.reserved) == sum(provider.calls)
+    assert len(store.reviews) == len(provider.review_requests)
+    assert SECRET not in response.text
+    assert "離婚" not in response.text
+    if result.startswith("EXPLAIN_"):
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == result
+        return
+    assert response.status_code == 200
+    assert response.json()["kind"] == result
+    sections = sections_of(response)
+    if result != "answer":
+        assert list(sections) == ["wellbeing"]
+        return
+    assert list(sections) == KEYS
+    for name, keys in zip(names, HALVES, strict=True):
+        for key in keys:
+            assert sections[key]["status"] == HALF[name][1]
+            assert sections[key]["unavailable_code"] == CODES.get(name)
+
+
+UNPAID: Final = [
+    (MonthlyBudgetReachedError(), "EXPLAIN_BUDGET_REACHED"),
+    (HourlyBudgetReachedError(1_800), "EXPLAIN_HOURLY_BUDGET_REACHED"),
+    (DatabaseError(SECRET), "EXPLAIN_DISABLED"),
+]
+
+
+@pytest.mark.parametrize(("error", "code"), UNPAID)
+def test_a_half_that_cannot_be_paid_does_not_take_the_other_one_along(
+    calendar_service: CalendarService, error: Exception, code: str
+) -> None:
+    provider, store = HalvesProvider(), RefusingStore(error=error)
+    response = post(calendar_service, provider, store=store)
+    # Which half came second is not decided.
+    unpaid = SECOND_HALF if provider.calls == (1, 0) else FIRST_HALF
+    assert sum(provider.calls) == 1
+    assert statuses(response) == expected(unavailable=unpaid)
+    sections = sections_of(response)
+    assert {sections[key]["unavailable_code"] for key in unpaid} == {code}
+    assert SECRET not in response.text
+
+
+@pytest.mark.parametrize(("error", "code"), UNPAID[:2])
+@pytest.mark.parametrize("other", ["refused", "failed"])
+def test_when_nothing_was_written_the_budget_is_the_first_reason(
+    calendar_service: CalendarService, error: Exception, code: str, other: str
+) -> None:
+    provider = ScriptedProvider(HALF[other][0])
+    response = post(calendar_service, provider, store=RefusingStore(error=error))
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == code
+    if isinstance(error, HourlyBudgetReachedError):
+        assert response.headers["retry-after"] == "1800"
+
+
+@pytest.mark.parametrize(("error", "code"), UNPAID[:2])
+def test_a_half_that_was_replaced_counts_more_than_the_budget(
+    calendar_service: CalendarService, error: Exception, code: str
+) -> None:
+    provider = ScriptedProvider(every_section(BAD))
+    response = post(calendar_service, provider, store=RefusingStore(error=error))
+    assert response.status_code == 200, code
+    assert response.json()["kind"] == "safe_fallback"
+
+
+def test_a_full_hour_refuses_the_report(calendar_service: CalendarService) -> None:
+    provider = HalvesProvider()
+    response = post(calendar_service, provider, store=capped_store(1_000, 0.01))
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "EXPLAIN_HOURLY_BUDGET_REACHED"
+    assert int(response.headers["retry-after"]) > 0
+    assert provider.requests == []
 
 
 # --- time, money and failures -------------------------------------------------------
@@ -432,35 +717,39 @@ def test_no_rewrite_when_the_time_is_short(
 ) -> None:
     now = [0.0]
 
-    async def slow() -> ProviderResult:
+    def slow(request: LlmRequest) -> ProviderResult:
         now[0] += seconds
-        return report_reply(work=BAD)
+        return report_reply(work=BAD).write(request)
 
-    provider = scripted(slow)
+    provider = HalvesProvider([Written(slow)])
     response = post(calendar_service, provider, timer=lambda: now[0])
     # 125 seconds in all; a rewrite and its review may take 60 + 15.
-    assert len(provider.requests) == calls
+    assert provider.calls == (calls, 1)
     # What did pass both checks is still shown.
     assert statuses(response) == replaced("work")
 
 
 def test_no_rewrite_without_budget(calendar_service: CalendarService) -> None:
-    probe = RecordingStore()
-    post(calendar_service, scripted(), store=probe)
-    store = RecordingStore(capped_store(1_000, (probe.reserved[0] + 5_000) / USD))
-    provider = scripted(report_reply(work=BAD))
+    provider = HalvesProvider([report_reply(work=BAD)], together=True)
+    # The third reservation is the one for the rewrite.
+    store = RefusingStore(error=HourlyBudgetReachedError(60), refused=3)
     response = post(calendar_service, provider, store=store)
     assert statuses(response) == replaced("work")
-    assert len(provider.requests) == 1
+    assert provider.calls == (1, 1)
 
 
-def test_a_full_hour_refuses_the_report(calendar_service: CalendarService) -> None:
-    provider = scripted()
-    response = post(calendar_service, provider, store=capped_store(1_000, 0.01))
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "EXPLAIN_HOURLY_BUDGET_REACHED"
-    assert int(response.headers["retry-after"]) > 0
-    assert provider.requests == []
+def test_a_review_without_budget_replaces_its_half(
+    calendar_service: CalendarService,
+) -> None:
+    """R-07a: what nobody reviewed becomes the fixed text, and is not `unavailable`."""
+    store = RefusingStore(
+        error=HourlyBudgetReachedError(60), purpose=Purpose.REVIEW, refused=1
+    )
+    response = post(calendar_service, HalvesProvider(), store=store)
+    found = statuses(response)
+    assert found in (replaced(*FIRST_HALF), replaced(*SECOND_HALF))
+    hidden = "特色" if found["summary"] == "replaced" else "先說出感受"
+    assert hidden not in response.text
 
 
 async def never() -> ProviderResult:
@@ -468,26 +757,313 @@ async def never() -> ProviderResult:
     raise AssertionError
 
 
+@pytest.mark.parametrize("is_everywhere", [True, False], ids=["both", "one-half"])
 @pytest.mark.parametrize(
     "step", [never, ProviderOutcomeUnknownError(), ProviderRejectedError()]
 )
 @pytest.mark.parametrize("where", ["report", "review", "rewrite"])
 def test_a_failed_call_is_unavailable(
-    calendar_service: CalendarService, step: Any, where: str
+    calendar_service: CalendarService, step: Any, where: str, is_everywhere: bool
 ) -> None:
-    provider = {
-        "report": lambda: scripted(step),
-        "review": lambda: scripted(reviews=[step]),
-        "rewrite": lambda: scripted(every_section(BAD), step),
-    }[where]()
+    steps: dict[str, tuple[list[Step], list[Step]]] = {
+        "report": ([step], []),
+        "review": ([], [step]),
+        "rewrite": ([every_section(BAD), step], []),
+    }
+    written, reviews = steps[where]
+    provider = HalvesProvider(
+        written,
+        written if is_everywhere else [],
+        first_reviews=reviews,
+        second_reviews=reviews if is_everywhere else [],
+    )
     store = RecordingStore()
     limits = with_limits(report_call_seconds=0.2, review_seconds=0.2)
     response = post(calendar_service, provider, store=store, limits=limits)
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "EXPLAIN_PROVIDER_UNAVAILABLE"
+    if is_everywhere:
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "EXPLAIN_PROVIDER_UNAVAILABLE"
+    else:
+        assert statuses(response) == expected(unavailable=FIRST_HALF)
+        code = sections_of(response)["work"]["unavailable_code"]
+        assert code == "EXPLAIN_PROVIDER_UNAVAILABLE"
     assert "特色" not in response.text
     calls = len(provider.requests) + len(provider.review_requests)
     assert len(store.closed) + len(store.reviews) == calls
+
+
+# --- what the system adds (FR-038, FR-039) ------------------------------------------
+
+THREE_YEARS: Final = [
+    "y2026.money.peer_rob",
+    "y2027.money.peer_rob",
+    "y2026.love.day_clash",
+]
+
+
+def test_a_report_that_says_everything_gets_nothing_added(
+    calendar_service: CalendarService,
+) -> None:
+    love = REPORT_TEXTS["love"] + "依據是{{fact:signal.love.day_clash}}。"
+    family = "{{fact:signal.family.child_combine}}，可以固定留一段相處的時間。"
+    years = "和".join(
+        f"{{{{fact:signal.y{year}.work.officer_seal}}}}" for year in (2026, 2027, 2028)
+    )
+    luck = f"{years}，可以當成練習表達的主題。"
+    provider = ScriptedProvider(
+        report_reply(love=love, family=family, current_luck=luck)
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert {key: added(s) for key, s in sections_of(response).items()} == (
+        dict.fromkeys(KEYS, NOTHING)
+    )
+    # The findings of a year refer to a day as much as the year itself.
+    assert response.json()["reference_date"] == "2026-12-25"
+
+
+def test_what_a_section_leaves_out_is_added_without_a_rewrite(
+    calendar_service: CalendarService,
+) -> None:
+    provider = HalvesProvider()
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert provider.calls == (1, 1)
+    # The favourable `day_combine` is left out as well, but a conclusion was given.
+    assert sections_of(response)["love"]["added_signals"] == [
+        finding(
+            "love.day_clash",
+            direction="unfavorable",
+            origin="traditional",
+            evidence=[
+                "relation.year_day.branch_clash",
+                "relation.month_day.branch_clash",
+            ],
+        )
+    ]
+    for key in ("summary", "personality", "relationships", "wellbeing"):
+        assert sections_of(response)[key]["added_signals"] == []
+
+
+def test_a_section_without_a_conclusion_gets_all_of_its_topic(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(every_section(OTHER))
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert (len(provider.requests), len(provider.review_requests)) == (2, 2)
+    sections = sections_of(response)
+    for key, findings in (
+        ("work", WORK),
+        ("money", MONEY),
+        ("love", LOVE),
+        ("family", {"family.child_combine"}),
+    ):
+        assert set(added(sections[key])) == findings, key
+        assert len(added(sections[key])) == len(findings), key
+    # These have no topic, and the page shows the finding on health by itself.
+    for key in ("summary", "personality", "relationships", "wellbeing"):
+        assert sections[key]["added_signals"] == []
+
+
+def test_the_luck_section_answers_for_three_years(
+    calendar_service: CalendarService,
+) -> None:
+    body = ask_report(chart_request=MANY_WARNINGS)
+    provider = HalvesProvider()
+    response = post(calendar_service, provider, body=body)
+    assert statuses(response) == replaced()
+    sections = sections_of(response)
+    luck = added(sections["current_luck"])
+    # The years of the finding on money are not torn apart by the one on love.
+    assert sorted(luck) == sorted(THREE_YEARS)
+    assert is_grouped(luck)
+    # The section of a topic answers for the chart alone, and the hint at the years to
+    # watch belongs to a question (material §16.10.6).
+    assert [key for key in KEYS if cautions(sections[key])] == []
+    assert added(sections["work"]) == ["work.talent_blocked"]
+    assert added(sections["family"]) == ["family.wealth_breaks_seal"]
+    assert (added(sections["money"]), added(sections["love"])) == ([], [])
+
+
+def test_a_replaced_section_still_gets_its_additions(
+    calendar_service: CalendarService,
+) -> None:
+    body = ask_report(chart_request=MANY_WARNINGS)
+    bad = {key: BAD for key in ("work", "family", "current_luck")}
+    provider = ScriptedProvider(report_reply(**bad))
+    response = post(calendar_service, provider, body=body)
+    assert statuses(response) == replaced(*bad)
+    sections = sections_of(response)
+    assert set(added(sections["work"])) == {
+        *("work.style.expert", "work.startup", "work.talent_blocked"),
+    }
+    assert added(sections["family"]) == ["family.wealth_breaks_seal"]
+    luck = added(sections["current_luck"])
+    assert sorted(luck) == sorted(THREE_YEARS)
+    assert is_grouped(luck)
+    # The years are on the page although no AI text names them.
+    assert response.json()["reference_date"] == "2026-12-25"
+
+
+# --- words that fit anybody (FR-039, R-16) ------------------------------------------
+
+VAGUE_WORK: Final = "{{fact:signal.work.startup}}，其他的順其自然就好。"
+VAGUE_MONEY: Final = "{{fact:signal.money.pattern}}，其他的順其自然就好。"
+
+
+def test_a_platitude_costs_its_half_one_rewrite(
+    calendar_service: CalendarService,
+) -> None:
+    provider = HalvesProvider([report_reply(work=VAGUE_WORK), report_reply()])
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert provider.calls == (2, 1)
+    assert set(provider.first.data[1]["rejected_for"]) == {"work"}
+    assert "順其自然" not in response.text
+    # It had passed the reviewer before, so it could have been shown.
+    assert "順其自然" in provider.first.review_requests[0].user_content
+    assert sections_of(response)["work"]["added_signals"] == []
+
+
+@pytest.mark.parametrize(
+    ("rewrite", "reviews"),
+    [
+        (report_reply(work=VAGUE_WORK), []),
+        (report_reply(work=BAD), []),
+        (report_reply(), [report_verdict(), report_verdict(work="scare")]),
+        (report_ended(FinishReason.REFUSED), []),
+        (raw_reply("not json"), []),
+        (ProviderOutcomeUnknownError(SECRET), []),
+        (ProviderRejectedError(SECRET), []),
+        (report_reply(), [report_verdict(), ProviderOutcomeUnknownError(SECRET)]),
+    ],
+    ids=[
+        *("vague-again", "red-line", "reviewer", "refused", "structure"),
+        *("connection", "service", "review-lost"),
+    ],
+)
+def test_after_a_failed_rewrite_the_safe_version_gets_the_conclusion(
+    calendar_service: CalendarService, rewrite: Step, reviews: list[Step]
+) -> None:
+    provider = HalvesProvider(
+        [report_reply(work=VAGUE_WORK), rewrite], first_reviews=reviews
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert provider.calls == (2, 1)
+    assert "離婚" not in response.text
+    work = sections_of(response)["work"]
+    assert "順其自然" in text_of(work)
+    assert visible(work) >= WORK
+
+
+def test_a_rewrite_for_the_rules_is_the_only_one(
+    calendar_service: CalendarService,
+) -> None:
+    provider = HalvesProvider(
+        [
+            report_reply(work=BAD, money=VAGUE_MONEY),
+            report_reply(money=VAGUE_MONEY),
+        ]
+    )
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    assert provider.calls == (2, 1)
+    assert visible(sections_of(response)["money"]) >= MONEY
+
+
+def test_a_rewrite_for_a_platitude_cannot_spoil_another_section(
+    calendar_service: CalendarService,
+) -> None:
+    provider = HalvesProvider([report_reply(work=VAGUE_WORK), report_reply(money=BAD)])
+    response = post(calendar_service, provider)
+    assert statuses(response) == replaced()
+    sections = sections_of(response)
+    assert "先想一晚" in text_of(sections["money"])
+    assert "先訂小目標" in text_of(sections["work"])
+
+
+def test_a_platitude_is_shown_when_nothing_is_left_for_a_rewrite(
+    calendar_service: CalendarService,
+) -> None:
+    provider = HalvesProvider([report_reply(work=VAGUE_WORK)], together=True)
+    store = RefusingStore(error=MonthlyBudgetReachedError(), refused=3)
+    response = post(calendar_service, provider, store=store)
+    assert statuses(response) == replaced()
+    assert provider.calls == (1, 1)
+    assert visible(sections_of(response)["work"]) >= WORK
+
+
+# --- health comes from the system (FR-040) ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("second", "kind", "status"),
+    [
+        (report_reply(), "answer", "ok"),
+        (report_reply(wellbeing=BAD), "answer", "replaced"),
+        (HALF["failed"][0], "answer", "unavailable"),
+        (HALF["refused"][0], "answer", "unavailable"),
+    ],
+    ids=["ok", "replaced", "failed", "refused"],
+)
+def test_the_finding_on_health_does_not_depend_on_the_ai(
+    calendar_service: CalendarService, second: Step, kind: str, status: str
+) -> None:
+    body = ask_report(chart_request=CLEAR_ON_HEALTH)
+    response = post(calendar_service, HalvesProvider(second=[second]), body=body)
+    assert response.json()["kind"] == kind
+    sections = sections_of(response)
+    assert sections["wellbeing"]["status"] == status
+    assert {key: s["health"] for key, s in sections.items()} == (
+        dict.fromkeys(KEYS, NOTHING) | {"wellbeing": WOOD}
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "status", "code"),
+    [
+        ("replaced", "safe_fallback", "replaced", None),
+        ("refused", "declined", "unavailable", "declined"),
+    ],
+)
+def test_a_report_without_ai_text_still_tells_about_health(
+    calendar_service: CalendarService,
+    name: str,
+    kind: str,
+    status: str,
+    code: str | None,
+) -> None:
+    provider = ScriptedProvider(HALF[name][0])
+    body = ask_report(chart_request=CLEAR_ON_HEALTH)
+    response = post(calendar_service, provider, body=body)
+    assert response.json() == only_health(kind, status, code, WOOD)
+
+
+def test_health_with_an_unknown_hour_says_that_it_may_change(
+    calendar_service: CalendarService,
+) -> None:
+    body = ask_report(chart_request=HOUR_UNKNOWN)
+    response = post(calendar_service, HalvesProvider(), body=body)
+    assert sections_of(response)["wellbeing"]["health"] == [
+        finding("health.natal.none", direction="neutral", partial=True)
+    ]
+
+
+@pytest.mark.parametrize(
+    "chart", [DAY_UNKNOWN, DAY_UNKNOWN_AND_NO_LUCK, ONLY_THE_MONTH]
+)
+def test_without_a_day_pillar_health_gives_the_reason(
+    calendar_service: CalendarService, chart: dict[str, Any]
+) -> None:
+    body = ask_report(chart_request=chart)
+    response = post(calendar_service, HalvesProvider(), body=body)
+    wellbeing = sections_of(response)["wellbeing"]
+    assert wellbeing["status"] == "undetermined"
+    assert wellbeing["health"] == [
+        finding("health.controlled", reason="DAY_PILLAR_UNDETERMINED")
+    ]
 
 
 # --- before the provider ------------------------------------------------------------
@@ -495,7 +1071,7 @@ def test_a_failed_call_is_unavailable(
 
 def test_the_order_of_the_checks(calendar_service: CalendarService) -> None:
     bad_chart = BIRTH | {"timezone": None}
-    provider = scripted()
+    provider = HalvesProvider()
     for body, options, code in (
         (ask_report(terms_id=None, chart_request=bad_chart), {}, "CONSENT_REQUIRED"),
         (ask_report(terms_id="x"), {"has_store": False}, "CONSENT_REQUIRED"),
@@ -514,21 +1090,22 @@ def test_a_question_does_not_belong_in_the_request(
     calendar_service: CalendarService,
 ) -> None:
     body = ask_report(question="canary-question")
-    response = post(calendar_service, scripted(), body=body)
+    response = post(calendar_service, HalvesProvider(), body=body)
     assert response.status_code == 400
     assert "canary" not in response.text
 
 
-def test_reports_share_the_slots_of_the_questions(
-    calendar_service: CalendarService,
-) -> None:
-
-    ai = replace(AI, source_concurrency=1, total_concurrency=1, queue_limit=0)
-    app = explain_app(calendar_service, scripted(), ai=ai)
-    client = TestClient(app)
-    assert client.post(REPORTS, json=ask_report()).status_code == 200
-    # The slot was given back.
-    assert client.post(REPORTS, json=ask_report()).status_code == 200
+def test_both_slots_of_a_report_come_back(calendar_service: CalendarService) -> None:
+    # Two slots in all: each of these needs both of them (R-16).
+    ai = replace(AI, source_concurrency=2, total_concurrency=2, queue_limit=0)
+    provider = HalvesProvider(
+        [report_reply(), ProviderOutcomeUnknownError(), report_reply()],
+        [report_reply(), ProviderOutcomeUnknownError(), report_reply()],
+    )
+    client = TestClient(explain_app(calendar_service, provider, ai=ai))
+    for status in (200, 503, 200):
+        assert client.post(REPORTS, json=ask_report()).status_code == status
+    assert provider.calls == (3, 3)
     assert client.post(CHART, json=BIRTH).status_code == 200
 
 
@@ -536,8 +1113,8 @@ def test_nothing_of_a_report_is_logged(
     calendar_service: CalendarService, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    post(calendar_service, scripted(report_reply(work=BAD)))
-    for word in ("離婚", "特色", "pillar.day", "1988"):
+    post(calendar_service, ScriptedProvider(report_reply(work=BAD)))
+    for word in ("離婚", "特色", "pillar.day", "signal.", "1988"):
         assert word not in caplog.text
 
 
@@ -565,10 +1142,10 @@ def test_the_mock_writes_a_believable_report(
         env=Environment.DEVELOPMENT,
         body=ask_report(terms_id=ai.terms_id, chart_request=chart),
     )
-    expected = replaced("relationships") if model == "mock-replaced" else replaced()
-    assert statuses(response) == expected
+    is_replaced = model == "mock-replaced"
+    assert statuses(response) == replaced(*["relationships"] * is_replaced)
     texts = [
-        "".join(part.get("text", "") for part in section["parts"])
+        text_of(section)
         for section in response.json()["sections"]
         if section["status"] == "ok"
     ]
@@ -581,22 +1158,15 @@ def test_the_mock_mentions_missing_pillars_only_when_one_is_missing(
     calendar_service: CalendarService, chart: dict[str, Any], is_said: bool
 ) -> None:
     body = ask_report(chart_request=chart)
-    sections = post(calendar_service, MockProvider(0), body=body).json()["sections"]
-    (money,) = (section for section in sections if section["key"] == "money")
-    text = "".join(part.get("text", "") for part in money["parts"])
+    response = post(calendar_service, MockProvider(0), body=body)
+    text = text_of(sections_of(response)["money"])
     assert ("只算了已知的柱" in text) is is_said
 
 
 def test_the_mock_copes_with_an_undecided_day(
     calendar_service: CalendarService,
 ) -> None:
-    undecided = HOUR_UNKNOWN | {
-        "gregorian_date": {"year": 1979, "month": 7, "day": 3},
-        "calendar_settings": {"late_zi_day": "no_advance"},
-    }
-    body = ask_report(chart_request=undecided)
-    response = post(calendar_service, MockProvider(0), body=body)
-    assert response.status_code == 200
-    written = statuses(response)
+    body = ask_report(chart_request=DAY_UNKNOWN)
+    written = statuses(post(calendar_service, MockProvider(0), body=body))
     assert written["summary"] == "undetermined"
-    assert written["current_luck"] == "ok"
+    assert (written["family"], written["current_luck"]) == ("ok", "ok")

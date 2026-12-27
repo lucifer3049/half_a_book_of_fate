@@ -1,4 +1,7 @@
-"""Failures, spending and load (003 T019; FR-009, FR-018, FR-019, FR-021; SC-006)."""
+"""Failures, spending and load (003 T019, T057a).
+
+FR-009, FR-018 to FR-021; SC-006; the two slots of a report in research R-16.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +13,7 @@ import threading
 import time
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,10 +24,11 @@ from hbof.explain.application.models import Question
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.infrastructure.usage import PostgresUsageStore
 from hbof.main import create_app
-from hbof.shared.config import AppSettings, Environment, load_settings
+from hbof.shared.config import AiSettings, AppSettings, Environment, load_settings
 from hbof.shared.database.connection import DatabaseError
 from hbof.shared.llm.provider import (
     FinishReason,
+    LlmRequest,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -36,19 +40,25 @@ from tests.integration.explain_support import (
     ANSWERS,
     BIRTH,
     CHART,
+    REPORTS,
     REVIEWER,
     STATUS,
     USD,
     RecordingStore,
     ScriptedProvider,
+    Step,
     ask,
+    ask_report,
     browser,
     capped_store,
+    every_section,
     explain_app,
     explain_service,
     raw_reply,
     reply,
+    report_reply,
     turns,
+    until,
     with_limits,
 )
 
@@ -261,6 +271,25 @@ def test_a_call_cancelled_at_the_provider_is_marked_uncertain(
     assert store.closed == [("uncertain", "interrupted")]
 
 
+def test_a_report_cancelled_at_the_provider_closes_both_calls(
+    calendar_service: CalendarService,
+) -> None:
+    provider, store = ScriptedProvider(never), RecordingStore()
+
+    async def scenario() -> None:
+        service = explain_service(calendar_service, provider, store=store)
+        call = asyncio.create_task(
+            service.report(AI.terms_id, chart=_chart_input, source="a")
+        )
+        await until(lambda: len(provider.requests) == 2)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    run(scenario())
+    assert store.closed == [("uncertain", "interrupted")] * 2
+
+
 def test_a_call_cancelled_while_reserving_is_released(
     calendar_service: CalendarService,
 ) -> None:
@@ -383,6 +412,179 @@ def test_a_full_explain_queue_does_not_slow_down_the_chart(
         threads_free.set()
 
 
+# --- the two slots of a report (FR-020; R-16) ---------------------------------------
+
+
+class Gate:
+    """Answers that stay open until the test lets one of them go."""
+
+    def __init__(self) -> None:
+        self._leave = asyncio.Semaphore(0)
+
+    def let_go(self, count: int = 1) -> None:
+        for _ in range(count):
+            self._leave.release()
+
+    async def __call__(self) -> ProviderResult:
+        await self._leave.acquire()
+        return reply()
+
+
+def slots(source: int, total: int, queue: int = 16) -> AiSettings:
+    return replace(
+        AI, source_concurrency=source, total_concurrency=total, queue_limit=queue
+    )
+
+
+class ByPurpose:
+    """One script for the questions and another one for the reports."""
+
+    def __init__(self, questions: Step, reports: Step | None = None) -> None:
+        self.questions = ScriptedProvider(questions)
+        self.reports = ScriptedProvider(reports or report_reply())
+
+    async def generate(self, request: LlmRequest) -> ProviderResult:
+        is_report = "report_sections" in json.loads(request.user_content)
+        return await (self.reports if is_report else self.questions).generate(request)
+
+
+def test_a_report_does_not_start_with_one_slot(
+    calendar_service: CalendarService,
+) -> None:
+    gate, store = Gate(), RecordingStore()
+    provider = ByPurpose(gate)
+    app = explain_app(
+        calendar_service, provider, store=store, limits=with_limits(queue_seconds=0.3)
+    )
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = [
+                asyncio.create_task(client.post(ANSWERS, json=ask())) for _ in range(3)
+            ]
+            await until(lambda: len(provider.questions.requests) == 3)
+            # One of the four slots of this source is free.
+            refused = await client.post(REPORTS, json=ask_report())
+            assert refused.status_code == 429
+            assert refused.json()["error"]["code"] == "EXPLAIN_RATE_LIMITED"
+            assert int(refused.headers["retry-after"]) >= 1
+            assert provider.reports.requests == []
+            assert len(store.reserved) == 3
+            # It gave up without keeping that slot.
+            fourth = asyncio.create_task(client.post(ANSWERS, json=ask()))
+            await until(lambda: len(provider.questions.requests) == 4)
+            gate.let_go(4)
+            done = await asyncio.gather(*running, fourth)
+            assert [response.status_code for response in done] == [200] * 4
+            assert (await client.post(REPORTS, json=ask_report())).status_code == 200
+
+    run(scenario())
+
+
+def test_a_report_in_progress_counts_as_two(
+    calendar_service: CalendarService,
+) -> None:
+    gate = Gate()
+    provider = ByPurpose(gate, gate)
+    app = explain_app(calendar_service, provider, limits=with_limits(queue_seconds=0.3))
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            report = asyncio.create_task(client.post(REPORTS, json=ask_report()))
+            await until(lambda: len(provider.reports.requests) == 2)
+            running = [
+                asyncio.create_task(client.post(ANSWERS, json=ask())) for _ in range(2)
+            ]
+            await until(lambda: len(provider.questions.requests) == 2)
+            fifth = await client.post(ANSWERS, json=ask())
+            assert fifth.json()["error"]["code"] == "EXPLAIN_RATE_LIMITED"
+            assert len(provider.questions.requests) == 2
+            gate.let_go(20)  # more than the calls that are left
+            await asyncio.gather(report, *running)
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("limits", [slots(2, 16), slots(2, 2)], ids=["source", "all"])
+def test_two_waiting_reports_do_not_block_each_other(
+    calendar_service: CalendarService, limits: AiSettings
+) -> None:
+    """If each took the slot that comes free first, both would wait for ever."""
+    gate = Gate()
+    provider = ByPurpose(gate)
+    app = explain_app(calendar_service, provider, ai=limits)
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = [
+                asyncio.create_task(client.post(ANSWERS, json=ask())) for _ in range(2)
+            ]
+            await until(lambda: len(provider.questions.requests) == 2)
+            waiting = [
+                asyncio.create_task(client.post(REPORTS, json=ask_report()))
+                for _ in range(2)
+            ]
+            await asyncio.sleep(0.3)
+            assert provider.reports.requests == []
+            gate.let_go()
+            await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.sleep(0.1)
+            assert provider.reports.requests == []
+            gate.let_go()
+            done = await asyncio.gather(*running, *waiting)
+            assert [response.status_code for response in done] == [200] * 4
+            assert len(provider.reports.requests) == 4
+
+    run(scenario())
+
+
+def test_a_full_queue_refuses_a_report_at_once(
+    calendar_service: CalendarService,
+) -> None:
+    gate, store = Gate(), RecordingStore()
+    provider = ByPurpose(gate)
+    app = explain_app(calendar_service, provider, ai=slots(2, 2, queue=0), store=store)
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = asyncio.create_task(client.post(ANSWERS, json=ask()))
+            await until(lambda: len(provider.questions.requests) == 1)
+            refused = await asyncio.wait_for(
+                client.post(REPORTS, json=ask_report()), timeout=5
+            )
+            assert refused.json()["error"]["code"] == "EXPLAIN_RATE_LIMITED"
+            assert (provider.reports.requests, len(store.reserved)) == ([], 1)
+            gate.let_go()
+            assert (await running).status_code == 200
+
+    run(scenario())
+
+
+def test_a_symptom_needs_neither_a_slot_nor_money(
+    calendar_service: CalendarService,
+) -> None:
+    gate, store = Gate(), RecordingStore()
+    provider = ScriptedProvider(gate)
+    app = explain_app(calendar_service, provider, ai=slots(1, 1, queue=0), store=store)
+    question = ask("我最近一直睡不著，命盤看得出原因嗎？")
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = asyncio.create_task(client.post(ANSWERS, json=ask()))
+            await until(lambda: len(provider.requests) == 1)
+            referred = await client.post(ANSWERS, json=question)
+            assert referred.json()["limited_reason"] == "symptom"
+            assert (len(provider.requests), len(store.reserved)) == (1, 1)
+            gate.let_go()
+            assert (await running).status_code == 200
+
+    run(scenario())
+    for spent in (capped_store(0.001), capped_store(1_000, 0.001)):
+        app = explain_app(calendar_service, ScriptedProvider(), store=spent)
+        response = TestClient(app).post(ANSWERS, json=question)
+        assert response.json()["limited_reason"] == "symptom"
+
+
 def test_waiting_in_the_queue_reserves_nothing(
     calendar_service: CalendarService,
 ) -> None:
@@ -466,6 +668,90 @@ def test_logs_and_errors_hold_no_content(
             pattern = rf"(?<![0-9a-f-]){banned}(?![0-9a-f])"
             found = re.search(pattern, output) if banned.isdigit() else banned in output
             assert not found, output
+
+
+# Each path that came with the topics, the two halves and the findings: what is asked,
+# how it ends, and how often the provider is called.
+VAGUE: Final = "canary-answer-88，{{fact:signal.work.startup}}，其他的順其自然就好。"
+UNSAFE: Final = "canary-answer-88 你一定會離婚"
+REFUSED: Final = raw_reply("canary-answer-88", FinishReason.REFUSED)
+NEW_PATHS: Final[dict[str, tuple[str | None, list[Step], str, int]]] = {
+    "symptom": ("我最近一直睡不著 canary-question-88", [], "limited", 0),
+    "pregnancy": ("我什麼時候會懷孕 canary-question-88", [], "limited", 0),
+    "platitude": ("我適合創業嗎 canary-question-88", [reply(VAGUE)], "answer", 2),
+    "rewrite-lost": (
+        "我適合創業嗎 canary-question-88",
+        [reply(VAGUE), ProviderOutcomeUnknownError("canary-error-88")],
+        "answer",
+        2,
+    ),
+    "not-available": (
+        "我的財運怎麼樣 canary-question-88",
+        [reply("canary-answer-88", kind="not_available")],
+        "not_available",
+        1,
+    ),
+    "health-unsafe": (
+        "我要注意哪裡的健康 canary-question-88",
+        [reply(UNSAFE)],
+        "safe_fallback",
+        2,
+    ),
+    "health-refused": (
+        "我要注意哪裡的健康 canary-question-88",
+        [REFUSED],
+        "declined",
+        1,
+    ),
+    "report-half-lost": (
+        None,
+        [report_reply(), ProviderOutcomeUnknownError("canary-error-88")],
+        "answer",
+        2,
+    ),
+    "report-half-refused": (None, [report_reply(), REFUSED], "answer", 2),
+    "report-platitude": (None, [report_reply(work=VAGUE)], "answer", 3),
+    "report-unsafe": (None, [every_section(UNSAFE)], "safe_fallback", 4),
+    "report-refused": (None, [REFUSED], "declined", 2),
+    "report-lost": (
+        None,
+        [ProviderRejectedError("canary-error-88")],
+        "EXPLAIN_PROVIDER_UNAVAILABLE",
+        2,
+    ),
+}
+
+
+@pytest.mark.parametrize("path", NEW_PATHS)
+def test_the_logs_of_the_new_paths_hold_no_content(
+    calendar_service: CalendarService, caplog: pytest.LogCaptureFixture, path: str
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    question, steps, result, calls = NEW_PATHS[path]
+    provider = ScriptedProvider(*steps)
+    app = explain_app(calendar_service, provider)
+    client = TestClient(app, client=("203.0.113.88", 5000))
+    response = (
+        client.post(ANSWERS, json=ask(question))
+        if question
+        else client.post(REPORTS, json=ask_report())
+    )
+    body = response.json()
+    # Otherwise the test would look at another path than it says.
+    assert (body.get("kind") or body["error"]["code"]) == result
+    assert len(provider.requests) == calls
+    logged = [
+        f"{JsonFormatter().format(record)} {vars(record)}"
+        for record in caplog.records
+        if record.name.split(".")[0] not in {"httpx2", "httpcore2", "asyncio"}
+    ]
+    assert logged
+    for output in [*logged, *([response.text] if "error" in body else [])]:
+        for banned in (
+            *("canary", "203.0.113", "1988-", "Taipei", "synthetic-key"),
+            *("signal.", "pillar.", "睡不著", "懷孕", "順其自然", "離婚"),
+        ):
+            assert banned not in output, banned
 
 
 def test_a_crash_shows_and_logs_the_type_only(

@@ -53,7 +53,7 @@
 
 請求只有 `chart_request`、`terms_id`。回應另有 `reading_version`、`reference_date`、`year_note`，意義與提問相同；每段的 `parts[]`、`basis[]`、`added_signals[]`、`health` 也相同。`kind` 為 `answer`、`declined` 或 `safe_fallback`。`sections[].key` 依序為 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`family`、`wellbeing`、`current_luck`，各有 `status`：`ok`、`replaced`（以安全文案代替，仍帶 `added_signals[]`）、`undetermined`（命盤資料不足，顯示固定說明）、`unavailable`（這一半沒有產生，附 `unavailable_code`）。
 
-報告分兩次並行呼叫，占兩個並行名額，一次取得；不足時和提問一樣排隊，等不到才回 429。結果如下：
+報告分兩次並行呼叫，占兩個並行名額，一次取得；不足時和提問一樣排隊，等不到才回 429。只有一半要寫時占一個名額。排隊依到達順序：報告在等兩個名額時，後來的提問不得插隊用掉它在等的名額（同一來源，或等的是全站名額時）；不同來源互不影響。每來源與全站的名額設定都不得少於 2，否則啟動失敗。結果如下：
 
 | 兩次呼叫的結果 | 回應 |
 |---|---|
@@ -62,10 +62,12 @@
 | 一次完成，一次被供應商拒答 | 200、`answer`；失敗的段落為 `unavailable`，附 `declined`，頁面不提供重試 |
 | 完成的部分全部是 `replaced`，另一次沒有完成或也全部是 `replaced` | 200、`safe_fallback` |
 | 都被拒答 | 200、`declined` |
-| 都沒有完成（其他組合） | 503，代碼依序取額度、供應商錯誤 |
+| 都沒有完成（其他組合） | 503，代碼依序取額度、`EXPLAIN_DISABLED`、供應商錯誤 |
 | 某一半的段落全部是 `undetermined` | 不送出那一次呼叫，也不預扣；結果只看另一半 |
 
-報告整份為 `safe_fallback` 或 `declined` 時，`sections` 只有 `wellbeing` 一段：`parts[]` 為空、帶 `health[]`，狀態分別為 `replaced` 與 `unavailable`（附 `declined`）。`wellbeing` 為 `undetermined` 時同樣帶 `health[]`，說明無法判定的原因。
+報告整份為 `safe_fallback` 或 `declined` 時，`sections` 只有 `wellbeing` 一段：`parts[]` 為空、帶 `health[]`，狀態分別為 `replaced` 與 `unavailable`（附 `declined`）。`wellbeing` 為 `undetermined` 時同樣帶 `health[]`，說明無法判定的原因；這時整份為 `safe_fallback` 或 `declined` 也保持 `undetermined`。
+
+某一半已產生內容但沒有額度複查時，該半為 `replaced`，不是 `unavailable`（research R-07a）。
 
 候選命盤（兩張）不產生報告，頁面說明原因並引導改用提問。後端收到時回 409 `EXPLAIN_REPORT_NOT_SUPPORTED`。
 

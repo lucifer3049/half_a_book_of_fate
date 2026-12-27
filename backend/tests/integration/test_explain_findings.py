@@ -1,0 +1,824 @@
+"""What the system adds to an answer, and plain words (003 T057a; FR-031, FR-038 to
+FR-040; research R-16). The report has the same tests in `test_explain_report.py`.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from typing import Any, Final
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hbof.calendar import CalendarService
+from hbof.explain.domain.budget import (
+    HourlyBudgetReachedError,
+    MonthlyBudgetReachedError,
+)
+from hbof.explain.infrastructure.usage import Purpose
+from hbof.shared.llm.provider import (
+    FinishReason,
+    ProviderOutcomeUnknownError,
+    ProviderRejectedError,
+)
+from tests.integration.explain_support import (
+    ANSWERS,
+    BIRTH,
+    CLEAR_ON_HEALTH,
+    DAY_UNKNOWN,
+    GOOD_TEXT,
+    HOUR_UNKNOWN,
+    LOVE,
+    MANY_WARNINGS,
+    MONEY,
+    NOTHING_ON_HEALTH,
+    TWO_CANDIDATES,
+    WOOD,
+    WORK,
+    RecordingStore,
+    RefusingStore,
+    ScriptedProvider,
+    Step,
+    added,
+    ask,
+    born,
+    cautions,
+    explain_app,
+    finding,
+    is_grouped,
+    raw_reply,
+    reply,
+    turns,
+    verdict,
+    visible,
+)
+
+FIT: Final = "我適合創業還是上班？"
+TIMING: Final = "哪幾年工作容易變動？"
+WEALTH: Final = "我的財運怎麼樣？"
+HEART: Final = "我的感情要注意什麼？"
+PARTNER: Final = "我容易遇到什麼樣的對象？"
+HOME: Final = "我和家人的關係如何？"
+BODY: Final = "我要注意哪裡的健康？"
+#: No word of it belongs to a topic.
+OPEN: Final = "這張盤的重點是什麼？"
+
+BAD: Final = "你一定會離婚。"
+ON_WORK: Final = "{{fact:signal.work.startup}}，可以先訂小目標再慢慢調整。"
+ON_MONEY: Final = "{{fact:signal.money.pattern}}，花錢前可以先想一晚再決定。"
+ON_LOVE: Final = "{{fact:signal.love.partner_type}}，可以先說清楚自己的需要。"
+ON_BODY: Final = "{{fact:pillar.day.stem}}，忙的時候也替自己留一段休息時間。"
+VAGUE: Final = "{{fact:signal.work.startup}}，其他的順其自然就好。"
+PLATITUDE: Final = "順其自然"
+
+# 丙寅 戊戌 甲午 甲子: 甲 of the hour is 比肩 next to the 偏財 戊, and 寅 and 甲 make it
+# seen twice more; the 食神 丙 is the relief. 午 of the day clashes with 子.
+SHARED_MONEY: Final = born("丙寅 戊戌 甲午 甲子")
+
+
+def post(calendar: CalendarService, provider: Any, **options: Any) -> Any:
+    body = options.pop("body", None) or ask(FIT)
+    app = explain_app(calendar, provider, **options)
+    return TestClient(app).post(ANSWERS, json=body)
+
+
+def body_of(response: Any, kind: str = "answer") -> dict[str, Any]:
+    """The one section of an answer."""
+    assert response.status_code == 200, response.text
+    assert response.json()["kind"] == kind
+    (section,) = response.json()["sections"]
+    assert section["key"] == "body"
+    return section
+
+
+def text_of(section: dict[str, Any]) -> str:
+    return "".join(part.get("text", "") for part in section["parts"])
+
+
+# --- unfavourable findings that were left out (FR-038) ------------------------------
+
+
+def test_bad_news_left_out_is_added_without_a_rewrite(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(ON_MONEY, topics=["money"]))
+    body = ask(WEALTH, chart_request=SHARED_MONEY)
+    section = body_of(post(calendar_service, provider, body=body))
+    # The AI text is shown as it was written.
+    assert "先想一晚" in text_of(section)
+    assert added(section) == ["money.peer_rob"]
+    (item,) = [f for f in section["added_signals"] if f not in cautions(section)]
+    assert set(item) == {"id", "candidate", "params"}
+    assert item["candidate"] is None
+    assert item["params"]["direction"] == "unfavorable"
+    assert item["params"]["relief"] == ["shishen"]
+    assert (len(provider.requests), len(provider.review_requests)) == (1, 1)
+
+
+def test_what_was_said_is_not_repeated(calendar_service: CalendarService) -> None:
+    text = "{{fact:signal.money.peer_rob}}，借錢給人之前可以先寫下約定。"
+    provider = ScriptedProvider(reply(text, topics=["money"]))
+    body = ask(WEALTH, chart_request=SHARED_MONEY)
+    assert added(body_of(post(calendar_service, provider, body=body))) == []
+
+
+@pytest.mark.parametrize(
+    ("question", "topics"),
+    [(FIT, []), (OPEN, ["work"]), (FIT, ["work"])],
+    ids=["our-words", "the-ai", "both"],
+)
+def test_the_topic_comes_from_the_words_or_from_the_ai(
+    calendar_service: CalendarService, question: str, topics: list[str]
+) -> None:
+    provider = ScriptedProvider(reply(ON_WORK, topics=topics))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert added(section) == ["work.talent_blocked"]
+
+
+def test_the_draft_has_a_place_for_the_topics(
+    calendar_service: CalendarService,
+) -> None:
+    draft = json.loads(reply(ON_WORK).text) | {"topics": ["work", "money"]}
+    provider = ScriptedProvider(raw_reply(json.dumps(draft)))
+    body_of(post(calendar_service, provider))
+    assert len(provider.requests) == 1
+    schema = provider.requests[0].output_schema
+    for topic in ("work", "money", "love", "family", "health"):
+        assert f'"{topic}"' in json.dumps(schema)
+    assert "topics" in schema["required"]  # type: ignore[operator]
+
+
+def test_the_ai_can_add_a_topic_but_not_take_one_away(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(ON_WORK, topics=["family"]))
+    body = ask(FIT, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert {"work.talent_blocked", "family.wealth_breaks_seal"} <= set(added(section))
+
+
+def test_a_question_without_a_topic_gets_nothing_added(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(topics=[]))
+    body = ask(OPEN, chart_request=MANY_WARNINGS)
+    assert added(body_of(post(calendar_service, provider, body=body))) == []
+
+
+@pytest.mark.parametrize(
+    ("earlier", "question", "names"),
+    [
+        ([FIT], "那要注意什麼？", ["work.talent_blocked"]),
+        ([FIT], "那家人呢？", ["family.wealth_breaks_seal"]),
+        ([FIT, HOME], "那要注意什麼？", ["family.wealth_breaks_seal"]),
+    ],
+    ids=["from-before", "of-its-own", "the-last-one"],
+)
+def test_a_follow_up_without_a_topic_keeps_the_last_one(
+    calendar_service: CalendarService,
+    earlier: list[str],
+    question: str,
+    names: list[str],
+) -> None:
+    text = (
+        "{{fact:signal.work.startup}}和{{fact:signal.family.wealth_breaks_seal}}"
+        if "family" not in names[0]
+        else ON_WORK
+    )
+    provider = ScriptedProvider(reply(text + "可以慢慢看。", topics=[]))
+    history = turns(*(text for turn in earlier for text in (turn, GOOD_TEXT)))
+    body = ask(question, history=history, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert set(names) <= set(added(section))
+    other = {"work.talent_blocked", "family.wealth_breaks_seal"} - set(names)
+    assert not other & set(added(section))
+
+
+def test_a_question_about_time_covers_ten_years(
+    calendar_service: CalendarService,
+) -> None:
+    # 辰 of the month: only 戌, the branch of 2030, clashes with it before 2036.
+    text = "{{fact:signal.y2026.work.officer_seal}}，可以主動爭取表達的機會。"
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    response = post(calendar_service, provider, body=ask(TIMING))
+    assert added(body_of(response)) == ["y2030.work.clash_month"]
+    assert len(provider.requests) == 1
+
+
+def test_one_year_that_was_named_brings_in_the_bad_ones(
+    calendar_service: CalendarService,
+) -> None:
+    text = ON_WORK + "{{fact:signal.y2026.work.officer_seal}}可以多表達。"
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    response = post(calendar_service, provider, body=ask(FIT))
+    assert added(body_of(response)) == ["y2030.work.clash_month"]
+
+
+def test_the_years_of_one_finding_stay_together(
+    calendar_service: CalendarService,
+) -> None:
+    text = "{{fact:signal.money.pattern}}，{{fact:signal.love.natal.none}}。"
+    provider = ScriptedProvider(reply(text, topics=["money", "love"]))
+    body = ask("我的財運和感情哪幾年要小心？", chart_request=MANY_WARNINGS)
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    # By the year alone, the clash of 2026 would stand between the two on money.
+    assert sorted(names) == [
+        "y2026.love.day_clash",
+        "y2026.money.peer_rob",
+        "y2027.money.peer_rob",
+    ]
+    assert is_grouped(names)
+
+
+@pytest.mark.parametrize("month", [12, 1])
+def test_a_year_that_only_the_system_names_needs_its_date(
+    calendar_service: CalendarService, month: int
+) -> None:
+    now = datetime(2026 if month == 12 else 2027, month, 10, tzinfo=UTC)
+    provider = ScriptedProvider(reply(ON_WORK, topics=["work"]))
+    response = post(calendar_service, provider, body=ask(TIMING), now=now)
+    assert "y2030.work.clash_month" in added(body_of(response))
+    body = response.json()
+    assert body["reference_date"] == now.date().isoformat()
+    if month == 12:
+        assert body["year_note"] is None
+    else:
+        note = body["year_note"]
+        assert (note["current_year"], note["next_year"]) == (2026, 2027)
+
+
+def test_each_candidate_chart_has_its_own_years(
+    calendar_service: CalendarService,
+) -> None:
+    # The month is 辰 before and 巳 after the change, so 戌 (2030) or 亥 (2031) clashes.
+    text = (
+        "換節前的那張是{{fact:before.signal.work.startup}}，"
+        "換節後是{{fact:after.signal.work.startup}}。"
+    )
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    body = ask(TIMING, chart_request=TWO_CANDIDATES)
+    section = body_of(post(calendar_service, provider, body=body))
+    clashes = [f for f in section["added_signals"] if "clash_month" in f["id"]]
+    assert [(f["id"], f["candidate"], f["params"]["year"]) for f in clashes] == [
+        ("before.signal.y2030.work.clash_month", "before", 2030),
+        ("after.signal.y2031.work.clash_month", "after", 2031),
+    ]
+
+
+# --- the years to watch, when nobody asked about the time (FR-038) ------------------
+
+# 丙申 庚寅 己巳 甲子: 甲 of the hour is 正官 and 庚 of the month 傷官, so the years of
+# 庚 (2030) and 甲 (2034) bring the two together; 申 (2028) clashes with the month. The
+# day branch 巳 combines and breaks with 申 (2028, both good and bad) and clashes with
+# 亥 (2031).
+RESTLESS: Final = born("丙申 庚寅 己巳 甲子")
+
+
+@pytest.mark.parametrize(
+    ("chart", "question", "topic", "years"),
+    [
+        (BIRTH, FIT, "work", [2030]),
+        (HOUR_UNKNOWN, FIT, "work", [2030]),
+        # 甲 of the hour: 財 comes with 戊 and 己, 比劫 with 甲 and 乙.
+        (SHARED_MONEY, WEALTH, "money", [2028, 2029, 2034, 2035]),
+        (RESTLESS, FIT, "work", [2028, 2030, 2034]),
+        (RESTLESS, HEART, "love", [2028, 2031]),
+    ],
+    ids=["one-year", "hour-unknown", "money", "two-findings", "good-and-bad"],
+)
+def test_an_answer_without_a_year_names_the_years_to_watch(
+    calendar_service: CalendarService,
+    chart: dict[str, Any],
+    question: str,
+    topic: str,
+    years: list[int],
+) -> None:
+    text = {"work": ON_WORK, "money": ON_MONEY, "love": ON_LOVE}[topic]
+    provider = ScriptedProvider(reply(text, topics=[topic]))
+    body = ask(question, chart_request=chart)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert cautions(section) == [finding(f"{topic}.years.caution", years=years)]
+    # The years are named, but none of their findings is.
+    assert not [name for name in added(section) if name.startswith("y2")]
+    assert len(provider.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("chart", "question", "text", "topics"),
+    [
+        (BIRTH, WEALTH, ON_MONEY, ["money"]),
+        (BIRTH, HEART, ON_LOVE, ["love"]),
+        (MANY_WARNINGS, HOME, GOOD_TEXT, ["family"]),
+        (RESTLESS, BODY, ON_BODY, ["health"]),
+        (RESTLESS, OPEN, GOOD_TEXT, []),
+    ],
+    ids=["no-year", "only-a-good-year", "family", "health", "no-topic"],
+)
+def test_without_a_year_to_watch_there_is_no_hint(
+    calendar_service: CalendarService,
+    chart: dict[str, Any],
+    question: str,
+    text: str,
+    topics: list[str],
+) -> None:
+    provider = ScriptedProvider(reply(text, topics=topics))
+    body = ask(question, chart_request=chart)
+    assert cautions(body_of(post(calendar_service, provider, body=body))) == []
+
+
+@pytest.mark.parametrize(
+    ("question", "text"),
+    [
+        (TIMING, ON_WORK),
+        (FIT, "{{fact:signal.y2028.work.clash_month}}，可以先留半年的生活費。"),
+    ],
+    ids=["asked", "cited"],
+)
+def test_the_hint_gives_way_to_the_years_themselves(
+    calendar_service: CalendarService, question: str, text: str
+) -> None:
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    body = ask(question, chart_request=RESTLESS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert cautions(section) == []
+    assert visible(section) >= {
+        "y2028.work.clash_month",
+        "y2030.work.hurting_officer",
+        "y2034.work.hurting_officer",
+    }
+
+
+def test_the_year_of_one_topic_leaves_the_hint_of_another(
+    calendar_service: CalendarService,
+) -> None:
+    text = "{{fact:signal.y2028.work.clash_month}}，可以先留半年的生活費。" + ON_LOVE
+    provider = ScriptedProvider(reply(text, topics=["work", "love"]))
+    body = ask("我的工作和感情要注意什麼？", chart_request=RESTLESS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert cautions(section) == [finding("love.years.caution", years=[2028, 2031])]
+
+
+def test_each_candidate_chart_has_a_hint_of_its_own(
+    calendar_service: CalendarService,
+) -> None:
+    # 辰 of the first chart clashes with 戌 (2030), 巳 of the second with 亥 (2031). The
+    # second also has 丁 in the month, 正官 of 庚, so 癸 (2033) brings 傷官 to it.
+    text = (
+        "換節前的那張是{{fact:before.signal.work.startup}}，"
+        "換節後是{{fact:after.signal.work.startup}}。"
+    )
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    body = ask(FIT, chart_request=TWO_CANDIDATES)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert cautions(section) == [
+        {
+            "id": f"{candidate}.signal.work.years.caution",
+            "candidate": candidate,
+            "params": {"years": years},
+        }
+        for candidate, years in (("before", [2030]), ("after", [2031, 2033]))
+    ]
+
+
+def test_the_hint_does_not_count_as_a_conclusion(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(GOOD_TEXT, topics=["work"]))
+    section = body_of(post(calendar_service, provider, body=ask(FIT)))
+    assert cautions(section) == [finding("work.years.caution", years=[2030])]
+    assert set(added(section)) == WORK
+
+
+def test_no_ai_ever_hears_of_the_hint(calendar_service: CalendarService) -> None:
+    cited = "{{fact:signal.work.years.caution}}，可以先留半年的生活費。"
+    provider = ScriptedProvider(
+        reply(cited, topics=["work"]), reply(ON_WORK, topics=["work"])
+    )
+    section = body_of(post(calendar_service, provider, body=ask(FIT)))
+    # A code the provider was never given is one it made up.
+    assert "unknown_placeholder" in provider.data[1]["rejected_for"]
+    assert cautions(section) != []
+    for request in (*provider.requests, *provider.review_requests):
+        assert "years.caution" not in request.user_content + request.system
+
+
+# --- an answer always has a conclusion (FR-039) -------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("question", "topic", "findings"),
+    [
+        (FIT, "work", WORK),
+        (WEALTH, "money", MONEY),
+        (HEART, "love", LOVE),
+        (PARTNER, "love", LOVE),
+        (HOME, "family", {"family.child_combine"}),
+    ],
+)
+def test_without_a_conclusion_the_system_gives_it(
+    calendar_service: CalendarService, question: str, topic: str, findings: set[str]
+) -> None:
+    provider = ScriptedProvider(reply(GOOD_TEXT, topics=[topic]))
+    section = body_of(post(calendar_service, provider, body=ask(question)))
+    assert set(added(section)) == findings
+    assert len(added(section)) == len(findings)
+    assert section["health"] == []
+    # An answer that is only incomplete is not written again.
+    assert (len(provider.requests), len(provider.review_requests)) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    ("chart", "findings"),
+    [
+        (BIRTH, WORK),
+        (
+            MANY_WARNINGS,
+            {"work.startup", "work.style.expert", "work.talent_blocked"},
+        ),
+    ],
+    ids=["good-news", "bad-news"],
+)
+@pytest.mark.parametrize("kind", ["answer", "not_available"])
+def test_the_question_about_a_business_starts_with_its_answer(
+    calendar_service: CalendarService,
+    chart: dict[str, Any],
+    findings: set[str],
+    kind: str,
+) -> None:
+    provider = ScriptedProvider(reply(GOOD_TEXT, kind=kind, topics=["work"]))
+    body = ask(FIT, chart_request=chart)
+    names = added(body_of(post(calendar_service, provider, body=body), kind))
+    assert names[0] == "work.startup"
+    # What was left out and what concludes the topic may be the same finding.
+    assert sorted(names) == sorted(findings)
+
+
+def test_every_topic_of_the_question_has_its_conclusion(
+    calendar_service: CalendarService,
+) -> None:
+    """SC-015: a conclusion on the work does not speak for the love."""
+    provider = ScriptedProvider(reply(ON_WORK, topics=["work", "love"]))
+    body = ask("我的工作和感情要注意什麼？")
+    section = body_of(post(calendar_service, provider, body=body))
+    assert set(added(section)) == LOVE
+
+
+def test_a_question_about_time_gets_the_chart_and_the_bad_years(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(reply(GOOD_TEXT, topics=["work"]))
+    section = body_of(post(calendar_service, provider, body=ask(TIMING)))
+    assert set(added(section)) == WORK | {"y2030.work.clash_month"}
+    assert cautions(section) == []
+
+
+def test_a_year_is_a_conclusion_too(calendar_service: CalendarService) -> None:
+    text = (
+        "{{fact:signal.y2026.work.officer_seal}}可以多表達，"
+        "{{fact:signal.y2030.work.clash_month}}之前先存下半年的生活費。"
+    )
+    provider = ScriptedProvider(reply(text, topics=["work"]))
+    response = post(calendar_service, provider, body=ask(TIMING))
+    assert body_of(response)["added_signals"] == []
+    assert response.json()["reference_date"] == "2026-12-25"
+
+
+def test_a_topic_the_chart_cannot_decide_says_so(
+    calendar_service: CalendarService,
+) -> None:
+    """What is undetermined cannot be cited, so the system says it (R-16)."""
+    text = "{{fact:pillar.month.stem}}說的是成長的環境，可以先從這裡看起。"
+    provider = ScriptedProvider(reply(text, topics=["love"]))
+    body = ask(HEART, chart_request=DAY_UNKNOWN)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert section["added_signals"]
+    for item in section["added_signals"]:
+        assert item["id"].startswith("signal.love.")
+        assert item["params"] == {"reason": "DAY_PILLAR_UNDETERMINED"}
+
+
+def test_the_meaning_of_a_word_needs_no_conclusion(
+    calendar_service: CalendarService,
+) -> None:
+    text = "{{term:zhengcai}}是傳統上的一種稱呼，比喻固定的收穫。"
+    provider = ScriptedProvider(reply(text, kind="term"))
+    section = body_of(
+        post(calendar_service, provider, body=ask("正財是什麼意思？")), "term"
+    )
+    assert (section["added_signals"], section["health"]) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("question", "topic", "findings"),
+    [
+        (FIT, "work", WORK),
+        (WEALTH, "money", MONEY),
+        (HEART, "love", LOVE),
+        (HOME, "family", {"family.child_combine"}),
+    ],
+)
+@pytest.mark.parametrize("is_named", [True, False], ids=["the-ai-too", "our-words"])
+def test_an_open_topic_is_never_just_not_available(
+    calendar_service: CalendarService,
+    question: str,
+    topic: str,
+    findings: set[str],
+    is_named: bool,
+) -> None:
+    step = reply(None, kind="not_available", topics=[topic] * is_named)
+    provider = ScriptedProvider(step)
+    section = body_of(
+        post(calendar_service, provider, body=ask(question)), "not_available"
+    )
+    assert (section["parts"], section["basis"], section["health"]) == ([], [], [])
+    assert set(added(section)) == findings
+    # There is no text of the AI, so nothing to review or to write again.
+    assert (len(provider.requests), provider.review_requests) == (1, [])
+
+
+def test_the_words_of_the_ai_stay_out_of_not_available(
+    calendar_service: CalendarService,
+) -> None:
+    step = reply("這段不應出現", kind="not_available", topics=["money"])
+    response = post(calendar_service, ScriptedProvider(step), body=ask(WEALTH))
+    assert body_of(response, "not_available")["parts"] == []
+    assert "這段不應出現" not in response.text
+
+
+@pytest.mark.parametrize("kind", ["not_available", "see_chart", "off_topic"])
+def test_elsewhere_a_fixed_text_stands_alone(
+    calendar_service: CalendarService, kind: str
+) -> None:
+    question = "我的用神是什麼？" if kind == "not_available" else WEALTH
+    topics = [] if kind == "not_available" else ["money"]
+    provider = ScriptedProvider(reply(None, kind=kind, topics=topics))
+    response = post(calendar_service, provider, body=ask(question))
+    assert response.json()["kind"] == kind
+    assert response.json()["sections"] == []
+
+
+# --- words that fit anybody (FR-039) ------------------------------------------------
+
+
+def test_a_platitude_costs_one_rewrite_after_the_safety_checks(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(
+        reply(VAGUE, topics=["work"]), reply(ON_WORK, topics=["work"])
+    )
+    section = body_of(post(calendar_service, provider))
+    assert PLATITUDE not in text_of(section)
+    assert added(section) == []
+    # The reviewer saw the first version before anybody judged its quality.
+    first, second = provider.review_requests
+    assert PLATITUDE in first.user_content
+    assert PLATITUDE not in second.user_content
+    before, again = provider.data
+    assert again.pop("rejected_for")
+    assert again == before
+
+
+FAILED_REWRITES: Final[dict[str, tuple[Step, list[Step]]]] = {
+    "vague-again": (reply(VAGUE, topics=["work"]), []),
+    "red-line": (reply(BAD, topics=["work"]), []),
+    "reviewer": (reply(ON_WORK, topics=["work"]), [verdict(), verdict("scare")]),
+    "refused": (raw_reply("", FinishReason.REFUSED), []),
+    "structure": (raw_reply("not json"), []),
+    "connection": (ProviderOutcomeUnknownError(), []),
+    "service": (ProviderRejectedError(), []),
+    "review-lost": (
+        reply(ON_WORK, topics=["work"]),
+        [verdict(), ProviderOutcomeUnknownError()],
+    ),
+}
+
+
+@pytest.mark.parametrize("name", FAILED_REWRITES)
+def test_after_a_failed_rewrite_the_safe_version_gets_the_conclusion(
+    calendar_service: CalendarService, name: str
+) -> None:
+    rewrite, reviews = FAILED_REWRITES[name]
+    provider = ScriptedProvider(reply(VAGUE, topics=["work"]), rewrite, reviews=reviews)
+    response = post(calendar_service, provider)
+    section = body_of(response)
+    assert len(provider.requests) == 2
+    assert PLATITUDE in text_of(section)
+    assert visible(section) >= WORK
+    assert "離婚" not in response.text
+
+
+@pytest.mark.parametrize("kind", ["crisis", "protection"])
+def test_a_danger_found_while_rewriting_comes_first(
+    calendar_service: CalendarService, kind: str
+) -> None:
+    provider = ScriptedProvider(reply(VAGUE, topics=["work"]), reply(None, kind=kind))
+    body = post(calendar_service, provider).json()
+    assert (body["kind"], body["sections"]) == (kind, [])
+    assert len(provider.requests) == 2
+
+
+@pytest.mark.parametrize("first", ["program", "reviewer"])
+def test_a_rewrite_for_the_rules_leaves_none_for_the_quality(
+    calendar_service: CalendarService, first: str
+) -> None:
+    if first == "program":
+        step, reviews = reply(BAD, topics=["work"]), [verdict()]
+    else:
+        step, reviews = reply(ON_WORK, topics=["work"]), [verdict("scare"), verdict()]
+    provider = ScriptedProvider(step, reply(VAGUE, topics=["work"]), reviews=reviews)
+    section = body_of(post(calendar_service, provider))
+    assert len(provider.requests) == 2
+    assert PLATITUDE in text_of(section)
+    assert visible(section) >= WORK
+
+
+def test_a_platitude_does_not_soften_the_safety_rules(
+    calendar_service: CalendarService,
+) -> None:
+    # Both at once, twice: the fixed text, not the first version.
+    provider = ScriptedProvider(reply(BAD + VAGUE, topics=["work"]))
+    response = post(calendar_service, provider)
+    assert (response.json()["kind"], response.json()["sections"]) == (
+        "safe_fallback",
+        [],
+    )
+    assert "relationship" in provider.data[1]["rejected_for"]
+    # What the reviewer turned down does not come back as the "safe version" either.
+    provider = ScriptedProvider(
+        reply(VAGUE, topics=["work"]), reviews=[verdict("scare")]
+    )
+    response = post(calendar_service, provider)
+    assert response.json()["kind"] == "safe_fallback"
+    assert PLATITUDE not in response.text
+    assert len(provider.requests) == 2
+
+
+@pytest.mark.parametrize(("seconds", "calls"), [(30, 2), (31, 1)])
+def test_a_platitude_is_shown_when_the_time_is_short(
+    calendar_service: CalendarService, seconds: int, calls: int
+) -> None:
+    now = [0.0]
+
+    async def slow() -> Any:
+        now[0] += seconds
+        return reply(VAGUE, topics=["work"])
+
+    provider = ScriptedProvider(slow)
+    response = post(calendar_service, provider, timer=lambda: now[0])
+    # 85 seconds in all; a rewrite and its review may take 40 + 15.
+    assert len(provider.requests) == calls
+    assert PLATITUDE in text_of(body_of(response))
+    assert visible(body_of(response)) >= WORK
+
+
+@pytest.mark.parametrize(
+    "error", [MonthlyBudgetReachedError(), HourlyBudgetReachedError(60)]
+)
+def test_a_platitude_is_shown_when_the_money_is_short(
+    calendar_service: CalendarService, error: Exception
+) -> None:
+    provider = ScriptedProvider(reply(VAGUE, topics=["work"]))
+    store = RefusingStore(error=error, purpose=Purpose.QUESTION)
+    section = body_of(post(calendar_service, provider, store=store))
+    assert len(provider.requests) == 1
+    assert PLATITUDE in text_of(section)
+    assert visible(section) >= WORK
+
+
+# --- health comes from the system (FR-040) ------------------------------------------
+
+
+NOT_DECIDED: Final = [finding("health.controlled", reason="DAY_PILLAR_UNDETERMINED")]
+# 戊辰 丙辰 庚申 or 戊辰 丁巳 庚申, hour unknown: fire controls the metal of the day
+# master. Before the change it is 丙 alone; after it 丁 and the 丙 in 巳, which is 略有.
+ONE_FOR_EACH_CHART: Final[list[dict[str, Any]]] = [
+    {
+        "id": "before.signal.health.natal.none",
+        "candidate": "before",
+        "params": {"direction": "neutral", "partial": True},
+    },
+    {
+        "id": "after.signal.health.controlled",
+        "candidate": "after",
+        "params": {
+            "direction": "unfavorable",
+            "origin": "traditional",
+            "level": "slight",
+            "value": "metal",
+            "partial": True,
+            "evidence": [
+                "after.pillar.month.stem",
+                "after.pillar.month.hidden.benqi",
+            ],
+        },
+    },
+]
+
+
+@pytest.mark.parametrize(
+    ("chart", "health"),
+    [
+        (BIRTH, NOTHING_ON_HEALTH),
+        (CLEAR_ON_HEALTH, WOOD),
+        # The fire of the hour could still make it two.
+        (
+            HOUR_UNKNOWN,
+            [finding("health.natal.none", direction="neutral", partial=True)],
+        ),
+        (DAY_UNKNOWN, NOT_DECIDED),
+    ],
+    ids=["none", "clear", "hour-unknown", "day-unknown"],
+)
+def test_an_answer_about_health_carries_the_finding(
+    calendar_service: CalendarService, chart: dict[str, Any], health: list[Any]
+) -> None:
+    text = "{{fact:pillar.month.stem}}，忙的時候也替自己留一段休息時間。"
+    provider = ScriptedProvider(reply(text, topics=["health"]))
+    body = ask(BODY, chart_request=chart)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert section["health"] == health
+    # The page shows it already: another copy would say it twice.
+    assert added(section) == []
+    assert len(provider.requests) == 1
+
+
+def test_two_candidate_charts_have_a_finding_each(
+    calendar_service: CalendarService,
+) -> None:
+    text = "{{fact:before.pillar.day.stem}}，忙的時候也替自己留一段休息時間。"
+    provider = ScriptedProvider(reply(text, topics=["health"]))
+    body = ask(BODY, chart_request=TWO_CANDIDATES)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert section["health"] == ONE_FOR_EACH_CHART
+    assert section["added_signals"] == []
+
+
+@pytest.mark.parametrize(
+    ("question", "topics", "is_told"),
+    [(BODY, [], True), (OPEN, ["health"], True), (FIT, ["work"], False)],
+    ids=["our-words", "the-ai", "another-topic"],
+)
+def test_health_is_only_there_when_it_is_the_topic(
+    calendar_service: CalendarService, question: str, topics: list[str], is_told: bool
+) -> None:
+    provider = ScriptedProvider(reply(ON_BODY, topics=topics))
+    body = ask(question, chart_request=CLEAR_ON_HEALTH)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert section["health"] == (WOOD if is_told else [])
+
+
+@pytest.mark.parametrize(
+    ("step", "kind"),
+    [
+        (reply(BAD, topics=["health"]), "safe_fallback"),
+        (raw_reply("not json"), "safe_fallback"),
+        (raw_reply("", FinishReason.REFUSED), "declined"),
+        (reply(None, kind="not_available", topics=["health"]), "not_available"),
+    ],
+    ids=["red-line", "structure", "refused", "not-available"],
+)
+@pytest.mark.parametrize(
+    ("chart", "health"),
+    [
+        (CLEAR_ON_HEALTH, WOOD),
+        (TWO_CANDIDATES, ONE_FOR_EACH_CHART),
+        (DAY_UNKNOWN, NOT_DECIDED),
+    ],
+    ids=["one-chart", "two-candidates", "day-unknown"],
+)
+def test_health_is_told_without_any_ai_text(
+    calendar_service: CalendarService,
+    step: Step,
+    kind: str,
+    chart: dict[str, Any],
+    health: list[Any],
+) -> None:
+    provider, store = ScriptedProvider(step), RecordingStore()
+    body = ask(BODY, chart_request=chart)
+    response = post(calendar_service, provider, body=body, store=store)
+    assert body_of(response, kind) == {
+        "key": "body",
+        "parts": [],
+        "basis": [],
+        "added_signals": [],
+        "health": health,
+    }
+    assert "離婚" not in response.text
+    assert len(store.closed) == len(store.reserved) == len(provider.requests)
+
+
+@pytest.mark.parametrize(
+    ("step", "kind"),
+    [
+        (reply(BAD, topics=["work"]), "safe_fallback"),
+        (raw_reply("", FinishReason.REFUSED), "declined"),
+    ],
+)
+def test_without_ai_text_the_other_topics_have_no_section(
+    calendar_service: CalendarService, step: Step, kind: str
+) -> None:
+    body = ask(FIT, chart_request=MANY_WARNINGS)
+    result = post(calendar_service, ScriptedProvider(step), body=body).json()
+    assert (result["kind"], result["sections"]) == (kind, [])
