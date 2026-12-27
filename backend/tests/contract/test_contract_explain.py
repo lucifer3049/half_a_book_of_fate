@@ -105,6 +105,28 @@ def test_the_contract_lists_every_code_of_the_prose() -> None:
     assert set(terms["training_code"]["x-codes"]) == {m.training_code for m in models}
 
 
+def test_love_money_and_wellbeing_have_their_place() -> None:
+    schemas = load_explain_contract()["components"]["schemas"]
+    # The order of contracts/explain-api.md, which is the order on the page.
+    assert schemas["ExplainReportSection"]["properties"]["key"]["enum"] == [
+        "summary",
+        "personality",
+        "work",
+        "money",
+        "relationships",
+        "love",
+        "wellbeing",
+        "current_luck",
+    ]
+    order = "`、`".join(ReportKey)
+    assert (
+        f"`{order}`"
+        in schemas["ExplainReport"]["properties"]["sections"]["description"]
+    )
+    assert f"`{order}`" in PROSE.read_text("utf-8")
+    assert {"love", "money", "wellbeing"} <= set(schemas["NextQuestion"]["enum"])
+
+
 def test_the_contract_does_not_put_limits_in_the_request_structure() -> None:
     # A long crisis text would otherwise be a 400 before the crisis check.
     schemas = load_explain_contract()["components"]["schemas"]

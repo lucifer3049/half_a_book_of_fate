@@ -131,7 +131,10 @@ class ExplainReportSection(_Model):
         ReportKey.SUMMARY,
         ReportKey.PERSONALITY,
         ReportKey.WORK,
+        ReportKey.MONEY,
         ReportKey.RELATIONSHIPS,
+        ReportKey.LOVE,
+        ReportKey.WELLBEING,
         ReportKey.CURRENT_LUCK,
     ]
     status: Literal["ok", "replaced", "undetermined"]

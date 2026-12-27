@@ -1,5 +1,5 @@
 /**
- * T029：白話報告（US4；FR-006、FR-009、FR-021、FR-023、FR-027、FR-028、FR-030）。
+ * T029、T048：白話報告（US4；FR-006、FR-009、FR-021、FR-023、FR-027、FR-028、FR-030、FR-033）。
  */
 import { flushPromises } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
@@ -101,20 +101,26 @@ describe('入口與同意（FR-006、FR-023）', () => {
 });
 
 describe('報告內容（US4 #1、#3、#4、#6）', () => {
-  it('五段依序，各有標題、文字與命盤依據', async () => {
+  it('八段依序，各有標題、文字與命盤依據', async () => {
     const wrapper = await openWritten();
     expect(sections(wrapper).map((item) => must(item, 'h3').text())).toEqual([
       '一句話重點',
       '個性',
       '做事與工作',
+      '金錢與財務',
       '與人相處',
+      '感情與婚姻',
+      '身體與養生',
       '現在的大運與今年',
     ]);
     expect(sections(wrapper).map((item) => item.findAll('p').map((p) => p.text()))).toEqual([
       ['月干辛（劫財），先想再做。'],
       ['個性的第一段。', '個性的第二段。'],
       ['工作的一段。'],
+      ['金錢的一段。', '這不是投資建議。'],
       ['相處的一段。'],
+      ['感情的一段。', '命盤看不出會不會結婚或分開。'],
+      ['養生的一段。', '這不是健康判斷，身體不舒服請看醫生。'],
       ['大運的一段。'],
     ]);
     for (const item of sections(wrapper)) {
@@ -124,6 +130,35 @@ describe('報告內容（US4 #1、#3、#4、#6）', () => {
     expect(panel(wrapper).text()).toContain('由 AI 產生，可能有錯。傳統象徵說法，僅供文化參考。');
     expect(hasButton(wrapper, WRITE)).toBe(false);
   });
+
+  it('固定提醒接在 AI 文字之後、命盤依據之前，螢幕閱讀器讀得到（FR-033）', async () => {
+    const wrapper = await openWritten();
+    const notes = panel(wrapper).findAll('[data-testid="report-reminder"]');
+    expect(notes).toHaveLength(3);
+    for (const note of notes) {
+      expect(note.element.previousElementSibling?.tagName).toBe('P');
+      expect(note.element.nextElementSibling?.tagName).toBe('DETAILS');
+      expect(note.element.closest('[aria-hidden], [hidden]')).toBeNull();
+    }
+  });
+
+  it.each(['replaced', 'undetermined'] as const)(
+    '%s 的段落沒有 AI 文字，不附固定提醒（FR-033）',
+    async (state) => {
+      const wrapper = await openWritten(
+        report({
+          sections: [
+            section('summary', '重點。'),
+            emptySection('money', state),
+            emptySection('love', state),
+            emptySection('wellbeing', state),
+          ],
+        }),
+      );
+      expect(sections(wrapper)).toHaveLength(4);
+      expect(panel(wrapper).text()).not.toMatch(/投資建議|結婚或分開|健康判斷/);
+    },
+  );
 
   it('AI 文字只是純文字', async () => {
     const text = '<b>粗體</b> [連結](https://example.com)';
@@ -215,7 +250,7 @@ describe('等待（US4 #2；FR-027）', () => {
     await request.reply(report());
     expect(announcement(wrapper)).toContain('切到「白話報告」');
     await chooseView(wrapper, 'report');
-    expect(sections(wrapper)).toHaveLength(5);
+    expect(sections(wrapper)).toHaveLength(8);
     expect(sent).toHaveLength(1);
   });
 
@@ -250,7 +285,7 @@ describe('等待（US4 #2；FR-027）', () => {
     await (await ask(wrapper, '工作呢？')).reply(answer());
     await clickButton(wrapper, '清除對話');
     await chooseView(wrapper, 'report');
-    expect(sections(wrapper)).toHaveLength(5);
+    expect(sections(wrapper)).toHaveLength(8);
   });
 });
 
@@ -322,7 +357,7 @@ describe('不提供報告的情形', () => {
     const wrapper = await openWritten(report({ kind: 'safe_fallback', sections: [] }));
     expect(message(wrapper).text()).toContain('沒有通過檢查');
     await (await writeReport(wrapper, RETRY)).reply(report());
-    expect(sections(wrapper)).toHaveLength(5);
+    expect(sections(wrapper)).toHaveLength(8);
   });
 });
 
@@ -347,7 +382,7 @@ describe('錯誤（FR-021；contracts「錯誤碼」）', () => {
     expect(again.body).toEqual(sent[0]?.body);
     expect(wrapper.find('[data-testid="report-message"]').exists()).toBe(false);
     await again.reply(report());
-    expect(sections(wrapper)).toHaveLength(5);
+    expect(sections(wrapper)).toHaveLength(8);
   });
 
   it('連線中斷，或收到看不懂的成功回應', async () => {

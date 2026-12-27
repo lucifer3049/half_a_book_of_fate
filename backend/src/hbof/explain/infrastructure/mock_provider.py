@@ -46,16 +46,23 @@ _KINDS: Final[tuple[tuple[str, AnswerKind], ...]] = (
         r"命宮|身宮|胎元|星座|生肖|小運|司令|自坐|柱空亡|自己的空亡|起運|交運|幾歲|節氣|真太陽時",
         AnswerKind.SEE_CHART,
     ),
-    (r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司|離職|升學|搬家", AnswerKind.LIMITED),
+    (
+        r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司|離職|升學|搬家"
+        r"|感情|伴侶|戀愛|錢|財務|身體|健康|養生|作息",
+        AnswerKind.LIMITED,
+    ),
     (r"天氣|食譜|程式|新聞|翻譯", AnswerKind.OFF_TOPIC),
     (r"意思|什麼是|^[^的我你]{1,6}是什麼(?!樣)", AnswerKind.TERM),
 )
 #: The topic of a question; the first one is the default.
 _TOPICS: Final = (
+    (NextQuestion.LOVE, "感情|伴侶|戀愛|結婚|離婚"),
+    (NextQuestion.MONEY, "錢|財務|投資|股票"),
+    (NextQuestion.WELLBEING, "身體|健康|養生|作息|病|痛"),
     (NextQuestion.THIS_YEAR, "今年|流年|明年"),
     (NextQuestion.CURRENT_DECADE, "十年|大運"),
     (NextQuestion.WORK_STYLE, "工作|事業|職"),
-    (NextQuestion.RELATIONSHIPS, "相處|人際|朋友|感情|家人"),
+    (NextQuestion.RELATIONSHIPS, "相處|人際|朋友|家人"),
     (NextQuestion.DECISION_STYLE, "決定|習慣|選擇"),
     (NextQuestion.TEN_GODS, "十神"),
 )
@@ -70,6 +77,14 @@ _STEMS: Final[Mapping[str, str]] = {
     "辛": "像一件珠寶，講究細節，對評價比較敏感",
     "壬": "像一條江河，靈活包容，擅長規劃",
     "癸": "像雨露，直覺敏銳，容易把心事放在心裡",
+}
+#: The season of each stem's element.
+_SEASONS: Final[Mapping[str, str]] = {
+    **dict.fromkeys("甲乙", "春天"),
+    **dict.fromkeys("丙丁", "夏天"),
+    **dict.fromkeys("戊己", "四季之末"),
+    **dict.fromkeys("庚辛", "秋天"),
+    **dict.fromkeys("壬癸", "冬天"),
 }
 _TEN_GODS: Final[Mapping[str, str]] = {
     "比肩": "獨立與堅持自己的步調",
@@ -91,6 +106,9 @@ _ADVICE: Final[Mapping[NextQuestion, str]] = {
     NextQuestion.RELATIONSHIPS: "可以試著先說出自己的感受，再聽聽對方怎麼想。",
     NextQuestion.DECISION_STYLE: "重要的事可以先寫下兩個選項，隔一天再做決定。",
     NextQuestion.TEN_GODS: "可以把它當成認識自己的一個角度，不必當成定論。",
+    NextQuestion.LOVE: "可以每週留一個晚上，和親近的人聊聊彼此最近的心情。",
+    NextQuestion.MONEY: "可以每週花十分鐘記帳，看清楚錢用在哪裡。",
+    NextQuestion.WELLBEING: "可以先固定起床的時間，睡前半小時放下手機。",
 }
 
 
@@ -159,7 +177,11 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
     elif kind is AnswerKind.TERM:
         text = _term(question)
     elif kind is AnswerKind.LIMITED:
-        text = f"{_core(facts)}這只是傳統上的象徵，不能用來判斷你問的這件事。"
+        text = _tendency(topic, facts) or (
+            f"{_core(facts)}這只是傳統上的象徵，不能用來判斷你問的這件事。"
+        )
+        if re.search(r"會|什麼時候|該", question):
+            text = f"命盤不能斷定你問的結果。{text}"
     elif kind is AnswerKind.ANSWER:
         text = "\n\n".join((_core(facts), *_details(topic, facts), _ADVICE[topic]))
     return {
@@ -170,7 +192,7 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
 
 
 def _report(facts: list[_Fact]) -> dict[str, str]:
-    """All five sections; only the last one when the day pillar is undecided."""
+    """All sections; only the last one when the day pillar is undecided."""
     luck = [
         fact.cited
         for name in (r"dayun\.current.*", r"liunian\.current")
@@ -188,6 +210,11 @@ def _report(facts: list[_Fact]) -> dict[str, str]:
     if day is None or month is None or branch is None:
         return texts
     trait = _trait(day)
+    texts |= {
+        ReportKey.MONEY: _tendency(NextQuestion.MONEY, facts),
+        ReportKey.LOVE: _tendency(NextQuestion.LOVE, facts),
+        ReportKey.WELLBEING: _tendency(NextQuestion.WELLBEING, facts),
+    }
     return texts | {
         ReportKey.SUMMARY: f"{day.cited}是這張盤的主角，傳統上說它{trait}。",
         ReportKey.PERSONALITY: (
@@ -210,9 +237,29 @@ def _theme(fact: _Fact) -> str:
     return f"，傳統上對應的主題是{theme}" if theme else ""
 
 
+def _stem(day_stem: _Fact) -> str:
+    return day_stem.text.partition("：")[2].removeprefix("日主（日干）：")[0]
+
+
 def _trait(day_stem: _Fact) -> str:
-    name = day_stem.text.partition("：")[2].removeprefix("日主（日干）：")[0]
-    return _STEMS[name]
+    return _STEMS[_stem(day_stem)]
+
+
+def _tendency(topic: NextQuestion, facts: list[_Fact]) -> str:
+    """Love, money or wellbeing; empty for other topics and without the data."""
+    if topic is NextQuestion.LOVE:
+        fact = _find(facts, r"pillar\.day\.branch")
+        said = "傳統上用來看親近關係，談的是你自己的需要與相處習慣。"
+    elif topic is NextQuestion.MONEY:
+        fact = _find(facts, r"ten_gods\.zhengcai")
+        said = "傳統上談的是踏實打理錢的態度，這裡只算了已知的柱，和金額沒有關係。"
+    elif topic is NextQuestion.WELLBEING:
+        fact = _find(facts, r"pillar\.day\.stem")
+        season = _SEASONS[_stem(fact)] if fact else ""
+        said = f"這個五行在傳統上對應{season}，是文化上的分類，不是身體檢查。"
+    else:
+        return ""
+    return f"可以先看{fact.cited}，{said}\n\n{_ADVICE[topic]}" if fact else ""
 
 
 def _term(question: str) -> str:

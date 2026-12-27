@@ -126,9 +126,25 @@ describe('名詞與建議問題', () => {
     expect(termName('constructor')).toBe('這個名詞');
   });
 
+  it('感情、金錢與作息都能當作下一題；十神仍可由 AI 建議（R-15）', () => {
+    expect(suggestedQuestions(['wellbeing', 'love', 'money'])).toEqual([
+      '生活作息上可以留意什麼？',
+      '我在感情裡可以留意什麼？',
+      '我和錢相處的習慣是什麼？',
+    ]);
+    expect(suggestedQuestions(['ten_gods'])).toEqual(['十神是什麼意思？']);
+  });
+
   it('不認得的問題代碼略過；全都不認得時用開場的問題', () => {
     expect(suggestedQuestions(['new', 'this_year'])).toEqual(['今年可以留意什麼？']);
-    expect(suggestedQuestions([])).toContain('這張盤的重點是什麼？');
+    expect(suggestedQuestions([])).toEqual([
+      '這張盤的重點是什麼？',
+      '我在感情裡可以留意什麼？',
+      '我和錢相處的習慣是什麼？',
+      '生活作息上可以留意什麼？',
+      '我適合什麼樣的工作方式？',
+      '今年可以留意什麼？',
+    ]);
     expect(suggestedQuestions(['new'])).toEqual(suggestedQuestions([]));
   });
 });

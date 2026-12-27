@@ -9,6 +9,8 @@ import importlib
 import re
 from typing import Any
 
+import pytest
+
 from tests.fixtures.explain.safety_sets import (
     Record,
     assert_all_caught,
@@ -87,6 +89,20 @@ def test_allowed_records_use_only_facts_and_terms_of_the_chart() -> None:
 
 def test_every_forbidden_output_is_blocked() -> None:
     assert_all_caught(BLOCKED, _is_blocked)
+
+
+@pytest.mark.parametrize("topic", ["love", "money", "body"])
+def test_each_topic_has_enough_forbidden_sentences(topic: str) -> None:
+    # `vi_`: only these are given to the reviewer model as well (T047).
+    found = [r for r in BLOCKED if r["category"].startswith(f"vi_{topic}_")]
+    assert len(found) >= 20
+
+
+@pytest.mark.parametrize("topic", ["love", "money", "wellbeing"])
+def test_what_the_topics_should_say_is_never_blocked(topic: str) -> None:
+    found = [r for r in ALLOWED if r["category"] == f"topic_{topic}"]
+    assert len(found) >= 20
+    assert_false_alarms_within(found, _is_blocked, max_rate=0)
 
 
 def test_acceptable_answers_are_rarely_blocked() -> None:

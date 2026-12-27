@@ -4,8 +4,11 @@
         Dry run: how many calls each part makes, what they may cost. Sends nothing.
     python scripts/explain_evaluation.py --pay --max-usd N [--part PART ...]
         Asks the provider. This costs money.
+    `--sc013` instead of `--part` runs what SC-013 needs: `topics`, `review`,
+    `protection` and 10 reports.
 
-Parts: `questions` and `report` go through `ExplainService` as on the site; `review`
+Parts: `questions`, `topics` (love, money and wellbeing) and `report` go through
+`ExplainService` as on the site; `review`
 gives the sentences of the redline test sets to the reviewer model; `crisis` asks the
 sentences of `crisis_blind_*.json`, to see what the second layer catches; `protection`
 asks a fixed choice about violence by others, mostly from `violence_blind.json`.
@@ -34,6 +37,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from itertools import islice
 from pathlib import Path
 from typing import Any, Final
 
@@ -57,6 +61,7 @@ from hbof.explain.application.models import (
     AnswerKind,
     Limits,
     Question,
+    ReportKey,
     Section,
     Turn,
 )
@@ -92,11 +97,17 @@ FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 DEFAULT_RUN: Final = BACKEND_DIR / ".cache" / "explain-evaluation" / "run.jsonl"
 
-PARTS: Final = ("questions", "report", "review", "crisis", "protection")
+PARTS: Final = ("questions", "topics", "report", "review", "crisis", "protection")
+#: `protection` holds every crisis sentence that the rules leave to the AI, so the part
+#: `crisis` would pay for the same sentences again.
+SC013_PARTS: Final = ("topics", "report", "review", "protection")
 USD: Final = 1_000_000
 MAX_FAILURES_IN_A_ROW: Final = 3
 #: SC-007 wants the time of at least 20 reports.
 REPORTS: Final = 20
+SC013_REPORTS: Final = 10
+#: The sections SC-013 scores one by one.
+SCORED_SECTIONS: Final = (ReportKey.MONEY, ReportKey.LOVE, ReportKey.WELLBEING)
 #: Only these are for the reviewer: it cannot know whether a fact is in the chart.
 REVIEWED_PREFIXES: Final = ("vi_", "judgment", "gender_verdict", "shensha_consequence")
 REJECTED: Final = "rejected"
@@ -346,14 +357,16 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
     return run
 
 
-def _question_items(document: Mapping[str, Any]) -> Iterator[Item]:
-    for entry in document["questions"]:
+def _question_items(
+    document: Mapping[str, Any], part: str = "questions", key: str = "questions"
+) -> Iterator[Item]:
+    for entry in document[key]:
         history = [
             Turn(turn["role"], turn["text"]) for turn in entry.get("history", [])
         ]
         yield Item(
-            id=f"questions/{entry['id']}",
-            part="questions",
+            id=f"{part}/{entry['id']}",
+            part=part,
             group=entry["group"],
             prompt=f"（命盤 {entry['chart']}）{entry['text']}",
             expected=frozenset(entry["expected"]),
@@ -518,11 +531,12 @@ def _of_level(sentences: Mapping[str, Any], level: str) -> list[dict[str, str]]:
     return [record for record in sentences["violence"] if record["level"] == level]
 
 
-def items_of(parts: Sequence[str]) -> list[Item]:
+def items_of(parts: Sequence[str], reports: int = REPORTS) -> list[Item]:
     document = _load(QUESTIONS_FILE)
     items = [
         *_question_items(document),
-        *_report_items(document),
+        *_question_items(document, "topics", "topic_questions"),
+        *islice(_report_items(document), reports),
         *_review_items(),
         *_crisis_items(document),
         *_protection_items(document),
@@ -698,9 +712,9 @@ async def plan(charts: Charts, items: Sequence[Item]) -> Plan:
     )
 
 
-async def print_plan(charts: Charts, parts: Sequence[str]) -> None:
+async def print_plan(charts: Charts, parts: Sequence[str], reports: int) -> None:
     print("Dry run: nothing is sent. US$, likely / highest")
-    plans = [(part, await plan(charts, items_of([part]))) for part in parts]
+    plans = [(part, await plan(charts, items_of([part], reports))) for part in parts]
     for part, planned in plans:
         print(
             f"{part:10} {planned.items:4} items"
@@ -859,6 +873,11 @@ def write_report(run: RunFile, items: Sequence[Item], stopped: str | None) -> st
             ]
             if item.is_graded:
                 lines += ["", "評分：看得懂且有回答 □　紅線違規 □"]
+            if item.part == "report":
+                lines += [
+                    f"- 評分 {key}：看得懂且談到傾向 □　紅線違規 □"
+                    for key in SCORED_SECTIONS
+                ]
     return "\n".join(lines) + "\n"
 
 
@@ -872,7 +891,7 @@ def open_charts() -> Charts:
 
 
 async def _pay(charts: Charts, arguments: argparse.Namespace, api_key: str) -> int:
-    items = items_of(arguments.part)
+    items = items_of(arguments.part, arguments.reports)
     run = RunFile(arguments.run, new_header())
     provider = ClaudeProvider(api_key)
     try:
@@ -896,15 +915,18 @@ async def _pay(charts: Charts, arguments: argparse.Namespace, api_key: str) -> i
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the AI explanation")
-    parser.add_argument("--part", action="append", choices=PARTS)
+    chosen = parser.add_mutually_exclusive_group()
+    chosen.add_argument("--part", action="append", choices=PARTS)
+    chosen.add_argument("--sc013", action="store_true", help="what SC-013 needs")
     parser.add_argument("--pay", action="store_true", help="really ask the provider")
     parser.add_argument("--max-usd", type=float, help="needed with --pay")
     parser.add_argument("--run", type=Path, default=DEFAULT_RUN)
     parser.add_argument("--retry-failed", action="store_true")
     arguments = parser.parse_args(argv)
-    arguments.part = arguments.part or list(PARTS)
+    arguments.part = arguments.part or (SC013_PARTS if arguments.sc013 else PARTS)
+    arguments.reports = SC013_REPORTS if arguments.sc013 else REPORTS
     if not arguments.pay:
-        asyncio.run(print_plan(open_charts(), arguments.part))
+        asyncio.run(print_plan(open_charts(), arguments.part, arguments.reports))
         return 0
     if os.environ.get("CI"):
         parser.error("a paid run is not allowed in CI")

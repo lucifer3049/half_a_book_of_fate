@@ -1,5 +1,5 @@
 /**
- * AI 解說的固定文案與代碼名稱（003 tasks T027、T030；FR-004～FR-006、FR-012、FR-021、FR-028、FR-030）。
+ * AI 解說的固定文案與代碼名稱（003 tasks T027、T030、T050；FR-004～FR-006、FR-012、FR-021、FR-028、FR-030、FR-033）。
  *
  * API 只回代碼與 AI 文字，其餘文字都在這裡。命盤的名稱沿用 `codes.ts`，不另寫一份。
  * 不認得的代碼一律有替代文字，不讓頁面中斷。
@@ -109,10 +109,20 @@ const QUESTION_TEXTS: Readonly<Record<ExplainAnswer['next_questions'][number], s
   current_decade: '現在這十年的主題是什麼？',
   work_style: '我適合什麼樣的工作方式？',
   relationships: '我和人相處時要注意什麼？',
+  love: '我在感情裡可以留意什麼？',
+  money: '我和錢相處的習慣是什麼？',
+  wellbeing: '生活作息上可以留意什麼？',
   decision_style: '我做決定時有什麼習慣？',
   ten_gods: '十神是什麼意思？',
 };
-const STARTERS = ['chart_highlights', 'this_year', 'work_style', 'ten_gods'] as const;
+const STARTERS = [
+  'chart_highlights',
+  'love',
+  'money',
+  'wellbeing',
+  'work_style',
+  'this_year',
+] as const;
 
 /** 建議的問題；沒有建議或都不認得時，用開場的幾題。 */
 export function suggestedQuestions(codes: readonly string[]): readonly string[] {
@@ -132,8 +142,8 @@ const DECLINED: FixedText = {
 };
 const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
   limited: {
-    title: '命盤不能斷定這件事',
-    text: '健康、金錢、婚姻這類事情，命盤無法判斷。需要做決定時，請找合格的專業人員。',
+    title: '命盤不能斷定結果',
+    text: '命盤只能談傳統上的傾向，看不出會不會發生。身體不舒服請看醫生；投資、法律等決定，請找合格的專業人員。',
   },
   not_available: {
     title: '本站沒有這項判定',
@@ -250,8 +260,18 @@ export const REPORT_TITLES: Readonly<Record<ExplainReportSection['key'], string>
   summary: '一句話重點',
   personality: '個性',
   work: '做事與工作',
+  money: '金錢與財務',
   relationships: '與人相處',
+  love: '感情與婚姻',
+  wellbeing: '身體與養生',
   current_luck: '現在的大運與今年',
+};
+
+/** 有 AI 文字時，附在這一段後面的固定提醒（FR-033）。 */
+export const REPORT_REMINDERS: Readonly<Partial<Record<ExplainReportSection['key'], string>>> = {
+  money: '這不是投資建議。',
+  love: '命盤看不出會不會結婚或分開。',
+  wellbeing: '這不是健康判斷，身體不舒服請看醫生。',
 };
 
 /** 沒有 AI 文字的一段要說的話。 */

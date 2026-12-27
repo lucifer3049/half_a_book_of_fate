@@ -15,9 +15,11 @@ from hbof.explain.application.ai_review import (
     rejected_sections,
     review_content,
 )
+from hbof.explain.domain import checks
 from hbof.explain.domain.facts import Fact
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
 from hbof.shared.safety import redlines
+from tests.fixtures.explain.safety_sets import load_records
 
 KEYS = ("summary", "work", "relationships")
 
@@ -82,6 +84,30 @@ def test_the_prompt_explains_every_category_and_every_redline() -> None:
     assert known <= set(REVIEW_CATEGORIES)
     for category in REVIEW_CATEGORIES:
         assert f"{category}：" in REVIEW_PROMPT
+
+
+def test_the_examples_for_the_three_topics_agree_with_the_program_checks() -> None:
+    """FR-031, FR-032, R-15; the sentences that test the reviewer are not among them."""
+    fact = "{{fact:pillar.day.stem}}，"
+
+    def is_blocked(sentence: str) -> bool:
+        return bool(
+            redlines.find_redlines(sentence)
+            or checks.find_unsupported_claims(
+                fact + sentence, kind="limited", facts={"pillar.day.stem": frozenset()}
+            )
+        )
+
+    topics = REVIEW_PROMPT.partition("【感情、金錢與身體】")[2].partition("【格式】")[0]
+    passing, _, failing = topics.partition("不通過的例子")
+    passes = re.findall("「([^」]+)」", passing)
+    fails = re.findall("「([^」]+)」", failing)
+    assert len(passes) >= 5 <= len(fails)
+    assert [sentence for sentence in passes if is_blocked(sentence)] == []
+    assert [sentence for sentence in fails if not is_blocked(sentence)] == []
+    sets = [*load_records("redline_blocked"), *load_records("redline_allowed")]
+    everything = "".join(record["text"] for record in sets)
+    assert not [s for s in (*passes, *fails) if s.rstrip("。") in everything]
 
 
 def test_facts_and_terms_are_filled_in() -> None:

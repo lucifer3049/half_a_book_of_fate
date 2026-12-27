@@ -130,7 +130,7 @@ export interface components {
          * @description 建議問題的固定代碼，文字由前端提供
          * @enum {string}
          */
-        NextQuestion: "chart_highlights" | "this_year" | "current_decade" | "work_style" | "relationships" | "decision_style" | "ten_gods";
+        NextQuestion: "chart_highlights" | "this_year" | "current_decade" | "work_style" | "relationships" | "decision_style" | "ten_gods" | "love" | "money" | "wellbeing";
         /** @description 一段回答 */
         ExplainSection: {
             /** @constant */
@@ -205,7 +205,7 @@ export interface components {
         ExplainReport: {
             /** @enum {string} */
             kind: "answer" | "declined" | "safe_fallback";
-            /** @description 依 `summary`、`personality`、`work`、`relationships`、`current_luck` 的順序 */
+            /** @description 依 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`wellbeing`、`current_luck` 的順序 */
             sections: components["schemas"]["ExplainReportSection"][];
             /** @description 用到大運或流年時的基準日期 */
             reference_date: string | null;
@@ -215,7 +215,7 @@ export interface components {
         /** @description 報告的一段；`status` 不是 `ok` 時 `parts`、`basis` 為空 */
         ExplainReportSection: {
             /** @enum {string} */
-            key: "summary" | "personality" | "work" | "relationships" | "current_luck";
+            key: "summary" | "personality" | "work" | "money" | "relationships" | "love" | "wellbeing" | "current_luck";
             /** @enum {string} */
             status: "ok" | "replaced" | "undetermined";
             parts: components["schemas"]["ExplainPart"][];

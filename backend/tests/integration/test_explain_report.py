@@ -1,4 +1,4 @@
-"""The report in five sections (003 T029, T030; US4, FR-023; contracts)."""
+"""The report in eight sections (003 T029, T030, T047; US4, FR-023; contracts)."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def replaced(*keys: str) -> dict[str, str]:
 # --- the report ---------------------------------------------------------------------
 
 
-def test_five_sections_with_their_evidence(calendar_service: CalendarService) -> None:
+def test_eight_sections_with_their_evidence(calendar_service: CalendarService) -> None:
     provider, store = scripted(), RecordingStore()
     response = post(calendar_service, provider, store=store)
     assert statuses(response) == replaced()
@@ -151,6 +151,8 @@ def test_an_unknown_hour_still_has_a_report(calendar_service: CalendarService) -
     body = ask_report(chart_request=HOUR_UNKNOWN)
     assert statuses(post(calendar_service, provider, body=body)) == replaced()
     assert provider.data[0]["chart"]["undetermined"]
+    # Money, love and wellbeing rest on the day, so they are asked for as well.
+    assert provider.data[0]["report_sections"] == KEYS
 
 
 def test_without_luck_data_the_section_is_not_guessed(
@@ -253,7 +255,7 @@ def test_both_checks_share_the_one_rewrite(calendar_service: CalendarService) ->
     [
         ("", "structure"),
         ("可以慢慢來。", "no_fact"),
-        ("{{fact:pillar.day.stem}}" + "慢" * 501, "too_long"),
+        ("{{fact:pillar.day.stem}}" + "慢" * 301, "too_long"),
         ("{{fact:pillar.day.stem}}，見 https://example.com", "markup"),
         ("{{fact:pillar.nowhere}}可以留意。", "unknown_placeholder"),
     ],
@@ -266,8 +268,8 @@ def test_the_checks_of_an_answer_hold_for_each_section(
     assert reason in provider.data[1]["rejected_for"]["personality"]
 
 
-def test_500_characters_are_fine(calendar_service: CalendarService) -> None:
-    text = "{{fact:pillar.day.stem}}" + "慢" * 500
+def test_300_characters_are_fine(calendar_service: CalendarService) -> None:
+    text = "{{fact:pillar.day.stem}}" + "慢" * 300
     provider = scripted(report_reply(personality=text))
     assert statuses(post(calendar_service, provider)) == replaced()
 

@@ -253,11 +253,16 @@ describe('提問與回答（FR-001、FR-003、FR-005、FR-015、FR-028）', () =
   it('受限的回答先說明限制，再接 AI 文字；沒有 AI 文字時也成立', async () => {
     const wrapper = await openConversation();
     await askAndGet(wrapper, '會離婚嗎', textAnswer('可以談相處傾向。', { kind: 'limited' }));
-    const text = must(wrapper, '[data-testid="answer"]').text();
-    expect(text.indexOf('命盤不能斷定這件事')).toBeLessThan(text.indexOf('可以談相處傾向。'));
-    expect(text).toContain('合格的專業人員');
     await askAndGet(wrapper, '買哪支股票', fixedAnswer('limited'));
-    expect(wrapper.findAll('[data-testid="answer"]')[1]!.text()).toContain('合格的專業人員');
+    const [withText, withoutText] = wrapper.findAll('[data-testid="answer"]');
+    const reminder =
+      '命盤只能談傳統上的傾向，看不出會不會發生。身體不舒服請看醫生；投資、法律等決定，請找合格的專業人員。';
+    for (const item of [withText!, withoutText!]) {
+      expect(must(item, 'h3').text()).toBe('命盤不能斷定結果');
+      expect(must(item, 'p').text()).toBe(reminder);
+    }
+    const text = withText!.text();
+    expect(text.indexOf(reminder)).toBeLessThan(text.indexOf('可以談相處傾向。'));
   });
 });
 

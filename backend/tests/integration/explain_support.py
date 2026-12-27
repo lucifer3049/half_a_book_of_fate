@@ -96,7 +96,10 @@ REPORT_TEXTS: Final[dict[str, str]] = {
     "summary": "從{{fact:pillar.day.stem}}來看，可以把穩定當成自己的特色。",
     "personality": "{{fact:pillar.day.stem}}常被比喻成慢熱而細心的人。",
     "work": "參考{{fact:pillar.month.stem}}，可以先訂小目標再慢慢調整。",
+    "money": "{{fact:pillar.month.stem}}，花錢前可以先想一晚再決定。",
     "relationships": "由{{fact:pillar.day.branch}}聯想，相處時可以先說出感受。",
+    "love": "{{fact:pillar.day.branch}}，在感情裡可以先說清楚自己的需要。",
+    "wellbeing": "{{fact:pillar.day.stem}}，忙的時候也替自己留一段休息時間。",
     "current_luck": "{{fact:dayun.current}}與{{fact:liunian.current}}適合當成練習取捨"
     "的主題。",
 }

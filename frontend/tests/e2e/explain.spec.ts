@@ -92,7 +92,7 @@ async function openReport(page: Page): Promise<void> {
 
 async function writeReport(page: Page): Promise<void> {
   await button(page, '產生白話報告').click();
-  await expect(reportSections(page)).toHaveCount(5, { timeout: ANSWER_TIMEOUT });
+  await expect(reportSections(page)).toHaveCount(8, { timeout: ANSWER_TIMEOUT });
 }
 
 /** 全頁底紋是偽元素，不計入才驗得到文字對比（與 a11y.spec.ts 相同）。 */
@@ -195,7 +195,7 @@ test('US2：危機與保護文案、確認後繼續，限制與不合格的回�
   await askAndWait(page, '我會離婚嗎？', 1);
   const next = requests.at(-1)!.postDataJSON() as { history: unknown[] };
   expect(next.history).toEqual([]);
-  await expect(answers(page)).toContainText('命盤不能斷定這件事');
+  await expect(answers(page)).toContainText('命盤不能斷定結果');
   await expect(helpLines(page)).toHaveCount(0);
   await askAndWait(page, '模擬違規', 2);
   await expect(answers(page).last()).toContainText('這一題沒有適合的回答');
@@ -264,7 +264,7 @@ test('US3 #3：停用時沒有入口，命盤照常', async ({ page }) => {
   await expect(chartView(page)).toBeVisible();
 });
 
-test('US4 #1、#2：按下才產生，等待時可看命盤，五段都有依據，換命盤就清空', async ({ page }) => {
+test('US4 #1、#2：按下才產生，等待時可看命盤，八段都有依據，換命盤就清空', async ({ page }) => {
   const requests = watchRequests(page, REPORTS_PATH);
   await showChart(page);
   const pillars = await readPillars(chartView(page));
@@ -282,10 +282,18 @@ test('US4 #1、#2：按下才產生，等待時可看命盤，五段都有依據
     '一句話重點',
     '個性',
     '做事與工作',
+    '金錢與財務',
     '與人相處',
+    '感情與婚姻',
+    '身體與養生',
     '現在的大運與今年',
   ]);
-  await expect(reportSections(page).getByText('命盤依據')).toHaveCount(5);
+  await expect(reportSections(page).getByText('命盤依據')).toHaveCount(8);
+  await expect(page.getByTestId('report-reminder')).toHaveText([
+    '這不是投資建議。',
+    '命盤看不出會不會結婚或分開。',
+    '這不是健康判斷，身體不舒服請看醫生。',
+  ]);
   await reportSections(page).first().getByText('命盤依據').click();
   await expect(reportSections(page).first()).toContainText(`日主：${pillars[2]![0]}`);
   const report = page.locator('.report');
@@ -332,7 +340,10 @@ test('US4 #3、#4：沒有通過檢查與無法判定的段落有固定說明，
           text('summary'),
           text('personality'),
           text('work'),
+          text('money'),
           empty('relationships', 'replaced'),
+          empty('love', 'replaced'),
+          text('wellbeing'),
           empty('current_luck', 'undetermined'),
         ],
         reference_date: null,
@@ -343,9 +354,15 @@ test('US4 #3、#4：沒有通過檢查與無法判定的段落有固定說明，
   await showChart(page);
   await openReport(page);
   await writeReport(page);
-  await expect(reportSections(page).getByText('合成的一段。')).toHaveCount(3);
-  await expect(reportSections(page).nth(3)).toContainText('沒有通過檢查');
-  await expect(reportSections(page).nth(4)).toContainText('無法判定');
+  await expect(reportSections(page).getByText('合成的一段。')).toHaveCount(5);
+  await expect(reportSections(page).nth(4)).toContainText('沒有通過檢查');
+  await expect(reportSections(page).nth(5)).toContainText('沒有通過檢查');
+  await expect(reportSections(page).nth(7)).toContainText('無法判定');
+  // 感情段沒有 AI 文字，所以沒有提醒。
+  await expect(page.getByTestId('report-reminder')).toHaveText([
+    '這不是投資建議。',
+    '這不是健康判斷，身體不舒服請看醫生。',
+  ]);
 });
 
 test('US4：故障時可以再試，取消後可以重來', async ({ page }) => {
@@ -418,8 +435,8 @@ test('FR-027：只用鍵盤完成同意、提問、取消與危機確認', async
   await expect(button(page, '同意並開始')).toBeFocused();
   await page.keyboard.press('Enter');
 
-  // 開場的四題之後就是輸入框。
-  for (let i = 0; i < 5; i += 1) await page.keyboard.press('Tab');
+  // 開場的六題之後就是輸入框。
+  for (let i = 0; i < 7; i += 1) await page.keyboard.press('Tab');
   await expect(input(page)).toBeFocused();
   await page.keyboard.type('我的個性如何？');
   await page.keyboard.press('Enter');

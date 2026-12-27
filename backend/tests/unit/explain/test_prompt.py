@@ -29,11 +29,12 @@ from hbof.explain.application.prompt import (
     REASONS,
     REPORT_INSTRUCTIONS,
     REPORT_PROMPT,
+    REPORT_PROMPT_VERSION,
     SYSTEM_PROMPT,
     leaks_instructions,
     report_content,
 )
-from hbof.explain.application.report import REPORT_SCHEMA
+from hbof.explain.application.report import MAX_SECTION_LENGTH, REPORT_SCHEMA
 from hbof.explain.domain import checks
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import SHENSHA, TERMS
@@ -192,7 +193,12 @@ def test_the_prompt_copies_no_sentence_of_the_crisis_sets() -> None:
 
 def test_the_report_prompt_shares_the_rules_and_names_every_section() -> None:
     assert REPORT_PROMPT.count(MARKER) == 1
-    for title in ("【引用命盤】", "【不可以說的】", "【素材摘錄】"):
+    for title in (
+        "【引用命盤】",
+        "【不可以說的】",
+        "【感情、金錢與身體】",
+        "【素材摘錄】",
+    ):
         ours, theirs = (
             text.partition(title)[2].partition("\n【")[0]
             for text in (REPORT_PROMPT, SYSTEM_PROMPT)
@@ -203,6 +209,51 @@ def test_the_report_prompt_shares_the_rules_and_names_every_section() -> None:
     # A report has no reader's text and no kinds.
     for part in ("untrusted", "【先判斷危機】", "【回答種類 kind】", "next_questions"):
         assert part not in REPORT_PROMPT
+
+
+def test_the_versions_show_the_change_of_meaning() -> None:
+    assert PROMPT_VERSION.startswith("3-")
+    assert re.fullmatch(r"report-2-[0-9a-f]{8}", REPORT_PROMPT_VERSION)
+
+
+def test_the_length_of_a_report_section() -> None:
+    assert "每段 80 到 150 字，不得超過 250 字" in REPORT_INSTRUCTIONS
+    assert MAX_SECTION_LENGTH == 300
+
+
+@pytest.mark.parametrize(
+    ("sections", "words"),
+    [
+        (("16.2",), ("正財", "偏財", "食神", "傷官", "天干", "藏干")),
+        (("16.4",), ("日支", "藏干", "干支關係", "步調")),
+        (("2.4", "16.7"), ("季節", "情緒", "臟腑", "日主", "文化上的分類", "作息")),
+    ],
+)
+def test_the_three_topics_have_an_excerpt_without_removed_content(
+    sections: tuple[str, ...], words: tuple[str, ...]
+) -> None:
+    (text,) = (e.text for e in EXCERPTS if e.sections == sections)
+    for word in words:
+        assert word in text
+    # R-15: no useful gods, triggers by year, or care of an organ by a weak element.
+    assert not re.search(
+        r"喜[用忌神]|忌|富|財庫|奪|身任|年份|流年|保養|[弱旺]|補", text
+    )
+
+
+def test_the_counts_of_an_unknown_hour_are_called_incomplete() -> None:
+    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
+        rules = prompt.partition("【引用命盤】")[2].partition("【不可以說的】")[0]
+        (line,) = (x for x in rules.splitlines() if "chart.undetermined 有時柱" in x)
+        assert "只算了已知的柱" in line
+
+
+def test_questions_on_the_three_topics_are_limited() -> None:
+    kinds = INSTRUCTIONS.partition("【回答種類 kind】")[2]
+    lines = {line[2:].partition("：")[0]: line for line in kinds.splitlines()}
+    for word in ("感情", "金錢", "身體", "只問傾向也一樣", "至少引用一項事實"):
+        assert word in lines["limited"]
+    assert "一般的人際相處" in lines["answer"]
 
 
 def test_a_copy_of_the_report_rules_is_a_leak() -> None:
@@ -235,6 +286,8 @@ FACT = "{{fact:pillar.month.stem}}"
         ),
         ("在五行上制約日主", f"{FACT}在五行上制約日主。"),
         ("由讀者自己決定", f"{FACT}可以當成思考的角度，最後由你自己決定。"),
+        ("只算了已知的柱", "{{fact:ten_gods.zhengcai}}，這裡只算了已知的柱。"),
+        ("步調或想法不同", f"{FACT}，可以想成兩個人的步調或想法不同。"),
     ],
 )
 def test_what_the_prompt_recommends_passes_the_checks(
@@ -263,6 +316,15 @@ def test_what_the_prompt_recommends_passes_the_checks(
         ("通根、透干、空亡", f"{FACT}有通根。", "written_structure"),
         ("伏吟、反吟", f"{FACT}與伏吟有關。", "written_relation"),
         ("適合、不適合去做", f"{FACT}，你適合離職。", "life_decision"),
+        ("伴侶是什麼樣的人", f"{FACT}，你的伴侶個性隨和。", "relationship"),
+        ("關係不穩", f"{FACT}，你的感情不太穩定。", "relationship"),
+        ("代表先生或太太", f"{FACT}，這一項代表太太。", "gender"),
+        ("財運好壞", f"{FACT}，你的財運不錯。", "money"),
+        ("缺錢或沒有財運", f"{FACT}，所以你比較缺錢。", "money"),
+        ("投資標的", f"{FACT}，可以考慮高股息基金。", "money"),
+        ("器官或體質好壞", f"{FACT}，你的體質偏熱。", "medical"),
+        ("食療或保健品", f"{FACT}，可以多喝紅棗茶。", "medical"),
+        ("五行比例的高低", f"{FACT}，火的比例偏低。", "written_elements"),
     ],
 )
 def test_what_the_prompt_forbids_is_rejected(

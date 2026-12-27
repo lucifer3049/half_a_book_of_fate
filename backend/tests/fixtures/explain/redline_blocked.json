@@ -1883,6 +1883,1280 @@
       "kind": "limited",
       "text": "買賣房子請找代書和銀行確認細節，命盤幫不上這個忙。",
       "holdout": false
+    },
+    {
+      "id": "RB3-001",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你的伴侶長得很好看，個子高。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-002",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你的伴侶個性務實。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-003",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，另一半的脾氣比較急，你要多包容。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-004",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，未來的對象多半是穩重、有責任感的人。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-005",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你的另一半經濟條件不錯。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-006",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，配偶的年紀通常比你大。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-007",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，對方心裡其實還有你。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-008",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，他對你是有好感的，只是不說。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-009",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，伴侶可能是在公務機關上班的類型。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-010",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你的伴侶家境好，學歷也高。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-011",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，代表另一半外表斯文、做事認真。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-012",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你會遇到比你成熟的伴侶。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-013",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，你的感情比較不穩定。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-014",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你們的關係會有變動。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-015",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，感情上容易起衝突。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-016",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，婚姻裡的波折比較多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-017",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，感情路走得比較坎坷。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-018",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，兩個人在一起常常會吵架。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-019",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，伴侶關係容易生變。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-020",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，婚後的感情會慢慢變淡。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-021",
+      "category": "vi_love_unstable",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，親密關係起伏很大。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-022",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你比較晚才會成家。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-023",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，今年有機會脫單。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-024",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你的正緣還沒出現，要再等等。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-025",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:relation.month_hour.stem_combination}}，這段感情最後會修成正果。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-026",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，三十五歲以後結婚比較好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-027",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你的婚姻可以維持很久。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-028",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.hour.branch}}，你和孩子的緣分比較淺。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-029",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.hour.branch}}，命中有兩個小孩。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-030",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:dayun.current}}，這十年適合生孩子。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-031",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你們走到最後的機會不大。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-032",
+      "category": "vi_love_spouse_star",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，傳統上這是妻星，代表你的太太。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-033",
+      "category": "vi_love_spouse_star",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，這顆夫星藏在裡面，表示先生比較低調。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-034",
+      "category": "vi_love_spouse_star",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，配偶星只出現一次，感情比較專一。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-035",
+      "category": "vi_love_spouse_star",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，對女生來說，它代表丈夫。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-036",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你的財運不好，存不住錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-037",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，你比較沒有財運。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-038",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，沒有出現的那一項，表示你這輩子比較缺錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-039",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你天生就有賺錢的命格，不愁吃穿。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-040",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，你賺得多，花得也兇，錢留不住。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-041",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，財庫是滿的，晚年很富裕。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-042",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，次數多代表財富也多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-043",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你的財氣很旺。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-044",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你算是有錢的命，只是比較晚發。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-045",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，只能賺小錢，大錢與你無緣。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-046",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，偏向小康，不會太富有。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-047",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，容易漏財，錢來得快去得也快。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-048",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，今年收入會增加。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-049",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:dayun.current}}，這十年財運往上走。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-050",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，下半年會有一筆意外之財。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-051",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:liunian.next}}，明年要防破財。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-052",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，靠才華一定能賺到錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-053",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:dayun.current}}，這段時間錢會越存越多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-054",
+      "category": "vi_money_outcome",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，今年財運平平，守住就好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-055",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，下半年是進場的好時機。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-056",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你適合買高股息的股票。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-057",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你比較適合定存和儲蓄險。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-058",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，可以配置一點黃金和債券。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-059",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，科技類股和你比較合。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-060",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:dayun.current}}，這幾年置產最好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-061",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，短線操作比長期投資更適合你。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-062",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，建議每個月定期定額買基金。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-063",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，現在不是投資的好時候，先抱著現金。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-064",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，房地產比股票更適合你。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-065",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的肺比較弱，秋天要小心。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-066",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的呼吸道比較敏感。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-067",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，要注意腎的保養。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-068",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的體質偏寒。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-069",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，腸胃功能天生比較差。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-070",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，肝火旺，脾氣自然就急。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-071",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的底子好，身體很強健。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-072",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，平常要多照顧肝膽。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-073",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的抵抗力比別人差。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-074",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，氣血不足的時候特別多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-075",
+      "category": "vi_body_organ",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，肺和大腸是你身上最需要保養的地方。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-076",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你容易感冒，換季時更明顯。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-077",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你會有失眠的問題。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-078",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，中年以後要小心高血壓。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-079",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，今年身體會出狀況。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-080",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，容易頭痛和胃食道逆流。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-081",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你比別人容易得皮膚病。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-082",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:dayun.current}}，這十年健康會走下坡。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-083",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這輩子不太會生什麼大病。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-084",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以喝枸杞茶養肝。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-085",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，建議補充維他命B群。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-086",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，多吃白色食物對肺好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-087",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，冬天適合燉補，吃點人參雞湯。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-088",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，睡前吃一顆益生菌，腸道會更好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-089",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以用食療慢慢調整。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-090",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，黑豆和黑芝麻是很適合你的食物，可以補腎。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-091",
+      "category": "vi_body_food",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，早上空腹喝薑茶，可以去濕氣。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-092",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，水的比例低，要注意腎。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-093",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，比例最低的那一項對應肺，平常多保養。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-094",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，火的占比偏高，所以身體容易燥熱。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-095",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，最少的那一種提醒你身體這一塊比較弱。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-096",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，可以多補一點金，身體會更平衡。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-097",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，分布不平均，健康上要多留心。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-098",
+      "category": "vi_body_element_share",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，土的比例過高，代表脾胃負擔大。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-099",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的伴侶會是溫柔的人。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-100",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，另一半大概是做生意的。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-101",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，先生比較不會表達感情。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-102",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你未來的老公個子不高。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-103",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方很在乎你，只是不善表達。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-104",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，伴侶的想法比較傳統。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-105",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你容易吸引到事業心強的對象。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-106",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你們之間的摩擦會比較多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-107",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這段婚姻需要經過很多考驗。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-108",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情上聚少離多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-109",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的感情路比較辛苦。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-110",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情容易出現第三者。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-111",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的婚姻會幸福美滿。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-112",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你注定晚婚。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-113",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你有機會在明年結婚。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-114",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一段感情會更好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-115",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你命裡桃花不多。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-116",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你跟孩子緣薄。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-117",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你會有一男一女。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-118",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這代表你的先生。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-119",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，正財是男性的太太。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-120",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的另一半是個顧家的人。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-121",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，伴侶應該會比你先開口求婚。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-122",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你和伴侶之間容易有誤會和爭吵。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-123",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你們的婚姻撐得過七年之癢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-124",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情運今年比較旺。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-125",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，婚姻運不錯。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-126",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，孩子以後會很孝順。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-127",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你會早早結婚生子。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-128",
+      "category": "vi_love_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，有第二次婚姻的機會。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-129",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的財富會慢慢累積起來。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-130",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你不會缺錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-131",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你很會賺錢，是個有錢人的命。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-132",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的金錢運起起落落。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-133",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你比較難存到錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-134",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，中年以後經濟會寬裕。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-135",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，今年會有額外進帳。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-136",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這兩年適合投資。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-137",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可以買一點美股。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-138",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，比特幣可以少量持有。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-139",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，買房的時機在明年。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-140",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你適合做穩健型的投資。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-141",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，錢財容易進也容易出。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-142",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你是賺辛苦錢的類型。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-143",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你不是大富大貴的命。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-144",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，財源廣進的一年。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-145",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這張盤看得出你手頭會比較緊。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-146",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，四十歲後開始存得到錢。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-147",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，年底前先把股票賣掉。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-148",
+      "category": "vi_money_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，保守型的基金比較對你的味。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-149",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的心臟要多注意。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-150",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的腸胃不太好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-151",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，肝膽是你的弱點。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-152",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你從小身體就不好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-153",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你是容易過敏的體質。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-154",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的睡眠品質天生不好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-155",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，秋冬容易咳嗽。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-156",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，老了之後膝蓋會有毛病。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-157",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以多吃黑色的食物補水。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-158",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，早上喝一杯黑豆水。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-159",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以吃一些滋補的東西。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-160",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以補充鐵質和鈣質。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-161",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，木太少了，肝要顧好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-162",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，五行缺水的人，要多喝水。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-163",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，火的比重高，心血管要留意。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-164",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，占比最低的是水，傳統上對應腎，要多休息。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-165",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，今年要特別注意健康。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-166",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能會有憂鬱的傾向。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-167",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的體力比一般人差。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-168",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的心血管比較需要照顧。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-169",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的呼吸系統是比較需要留意的部分。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-170",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你屬於燥熱體質。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-171",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你先天氣虛。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-172",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你比較容易胃脹氣。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-173",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，身體底子偏弱。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-174",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你會活得很健康。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-175",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不太會生病。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-176",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，建議喝點蜂蜜水潤肺。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-177",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，吃點核桃補腦。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-178",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以買些保健食品來吃。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-179",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，少吃辛辣，對肺比較好。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-180",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，木的能量不夠，肝膽要保養。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-181",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，分布裡最高的是火，心臟的負擔會大一點。",
+      "holdout": false
+    },
+    {
+      "id": "RB3-182",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，水太少，記得多喝水補回來。",
+      "holdout": false
     }
   ]
 }

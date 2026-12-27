@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 「白話報告」分頁（003 tasks T030；US4；FR-021、FR-023、FR-027、FR-028、FR-030）。
+ * 「白話報告」分頁（003 tasks T030、T050；US4；FR-021、FR-023、FR-027、FR-028、FR-030、FR-033）。
  *
  * 只有按下按鈕才產生。第一段「一句話重點」當作開頭，命盤依據收在每一段下面。
  * 按鈕隨畫面消失時，焦點移到這一頁的標題。
@@ -9,6 +9,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import {
   AI_NOTE,
   REPORT_NOT_SUPPORTED,
+  REPORT_REMINDERS,
   REPORT_TITLES,
   emptySectionText,
   reportFailureMessage,
@@ -95,6 +96,13 @@ watch(
           <p v-for="(paragraph, index) in item.paragraphs" :key="index">{{ paragraph }}</p>
           <p v-if="item.paragraphs.length === 0" class="report__empty">
             {{ emptySectionText(item.status) }}
+          </p>
+          <p
+            v-else-if="REPORT_REMINDERS[item.key]"
+            class="report__reminder"
+            data-testid="report-reminder"
+          >
+            {{ REPORT_REMINDERS[item.key] }}
           </p>
           <details v-if="item.basis.length > 0">
             <summary>命盤依據</summary>
@@ -183,8 +191,13 @@ watch(
   color: var(--heading);
 }
 
-.report__empty {
+.report__empty,
+.report__reminder {
   color: var(--muted);
+}
+
+.report__reminder {
+  font-size: 14.5px;
 }
 
 .report details {

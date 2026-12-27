@@ -58,7 +58,10 @@ class ReportKey(StrEnum):
     SUMMARY = "summary"
     PERSONALITY = "personality"
     WORK = "work"
+    MONEY = "money"
     RELATIONSHIPS = "relationships"
+    LOVE = "love"
+    WELLBEING = "wellbeing"
     CURRENT_LUCK = "current_luck"
 
 
@@ -72,6 +75,9 @@ class NextQuestion(StrEnum):
     RELATIONSHIPS = "relationships"
     DECISION_STYLE = "decision_style"
     TEN_GODS = "ten_gods"
+    LOVE = "love"
+    MONEY = "money"
+    WELLBEING = "wellbeing"
 
 
 @dataclass(frozen=True, slots=True)

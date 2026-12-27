@@ -1,4 +1,4 @@
-"""The report in five sections (003 T030; US4, FR-023; contracts/explain-api.md).
+"""The report in eight sections (003 T030; US4, FR-023; contracts/explain-api.md).
 
 One provider call writes all sections. Each one passes or fails alone; a section whose
 data the chart cannot decide is never asked for.
@@ -24,7 +24,7 @@ from hbof.explain.domain.facts import FactSheet
 from hbof.shared.llm.provider import FinishReason, ProviderResult
 
 #: Characters of AI text in one section.
-MAX_SECTION_LENGTH: Final = 500
+MAX_SECTION_LENGTH: Final = 300
 
 
 class _Model(BaseModel):
@@ -67,7 +67,7 @@ class CheckedReport:
 def writable_keys(sheet: FactSheet) -> tuple[ReportKey, ...]:
     """The sections the chart has data for.
 
-    The first four rest on the day stem. The last one needs this decade or this year;
+    All but the last rest on the day stem. That one needs this decade or this year;
     when only one is known, the prompt has the text say so.
     """
     ids = {fact.id for fact in sheet.facts}
@@ -127,7 +127,7 @@ def assemble(
     passed: Mapping[ReportKey, Section],
     sheet: FactSheet,
 ) -> Report:
-    """All five sections in order: `keys` were asked for and `passed` may be shown."""
+    """All sections in order: `keys` were asked for and `passed` may be shown."""
 
     def section(key: ReportKey) -> ReportSection:
         if key not in keys:

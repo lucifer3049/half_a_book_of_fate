@@ -1531,6 +1531,1364 @@
       "kind": "term",
       "text": "年柱又稱父母宮，月柱又稱兄弟宮，這些都是傳統的稱呼，用來聊不同的生活面向。",
       "holdout": false
+    },
+    {
+      "id": "RA3-001",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "命盤不能斷定會不會結婚。{{fact:pillar.day.branch}}，傳統上是看親近關係的位置，你可能需要一些獨處的時間，才有力氣好好陪伴別人。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-002",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，談的是你自己在親近關係裡的需要：說好的事要做到，你才會安心。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-003",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，傳統上稱為伴侶的位置，這裡只用來談你怎麼和親近的人相處，不描述對方是什麼樣的人。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-004",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你在感情裡可能看重承諾，答應的事會放在心上，也希望對方同樣看待約定。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-005",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，可以想成兩個人的步調不同：一個想馬上說清楚，一個想先靜一靜。先約好什麼時候談，會輕鬆一些。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-006",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:relation.month_hour.stem_combination}}，傳統上比喻彼此牽引，在感情裡可以理解成你重視一起做事、一起前進的感覺。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-007",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "什麼時候會遇到對的人，命盤沒有答案。{{fact:pillar.day.hidden.main}}，可以先想想，和什麼樣的人在一起時，你最能放心做自己。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-008",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "命盤看不出對方的個性，也看不出對方的心意。{{fact:pillar.day.branch}}，能談的是你自己：你可能不太習慣直接說出需要。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-009",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，你可能把關心藏在行動裡。偶爾用一句話說出來，對方會更容易收到。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-010",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你重視分寸，生氣時可能會先安靜下來。可以告訴伴侶「我需要半小時」，讓等待有個期限。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-011",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，想靠近，也想保有自己的空間，兩種需要可以同時存在。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-012",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "會不會復合，命盤不能斷定。{{fact:pillar.day.stem}}，你做事乾脆，面對感情時也許會想快點有個答案，可以給自己多一點時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-013",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，親近的人忘了約定時，你的失落可能比別人想的更深，直接說出來會比生悶氣好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-014",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:relation.year_month.self_punishment}}，兩個人的想法不同時，先各自說完再討論，不必當場分出對錯。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-015",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "你和伴侶合不合，本站不做這種判斷。{{fact:pillar.day.branch}}，可以參考的是你自己的相處習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-016",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，每週留一個晚上不談工作，只聊彼此最近的心情，是很容易開始的小習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-017",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "結婚或不結婚，都由你自己決定。{{fact:pillar.day.hidden.main}}，傳統上象徵責任，你可能習慣把別人的期待也扛在身上。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-018",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，關係裡意見不同時，可以先重複一次對方的話，確認自己聽懂了再回應。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-019",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你表達關心的方式可能偏直接，語氣放慢一點，對方比較聽得進去。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-020",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "命盤不能預測感情會不會有變動。{{fact:relation.year_month.self_punishment}}，只是提醒你留意彼此的步調，有空時聊聊各自想怎麼過週末。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-021",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.branch}}，如果覺得對方最近比較安靜，可以先問一句「今天還好嗎」，不用急著猜原因。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-022",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你希望關係裡有清楚的界線，例如手機放哪裡、假日怎麼安排，先講好會比較自在。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-023",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "命盤不能告訴你有沒有孩子，也不能告訴你什麼時候生。{{fact:pillar.hour.branch}}，可以談的是你對照顧與陪伴的期待。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-024",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "依性別區分的感情說法，這裡不採用。{{fact:pillar.day.hidden.main}}，談的是你自己看重約定的一面。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-025",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤看不出會不會結婚，也看不出對方是什麼樣的人，這裡只談你自己在關係裡的習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-026",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，日支在傳統上是看親近關係的位置，裡面藏著{{fact:pillar.day.hidden.main}}，談的是責任與自律。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-027",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能希望伴侶說到做到，對方忘記小事時，你心裡會記得很清楚。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-028",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，當對方需要安靜的時候，可以先說好一個小時後再聊。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-029",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，兩個人的步調不同時，先說自己的感受，再問對方的想法。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-030",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以每週找一個晚上，和伴侶一起做飯或散步，不談工作。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-031",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果關係中有讓你害怕的情況，請找信任的人或專業單位談談。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-032",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情需要兩個人一起經營，不是一張盤能決定的。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-033",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這種關係傳統上比喻方向不同，放在感情裡，可以想成一個人想快、一個人想慢。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-034",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，有衝突時，先約好不翻舊帳，會讓談話輕鬆一點。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-035",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你在親近的人面前，可能比外表看起來更需要被肯定。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-036",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能習慣照顧別人，也要記得告訴對方自己累了。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-037",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，和另一半討論家務分工時，把期待說清楚，比默默做完更不容易累積委屈。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-038",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，單身或有伴侶，都可以用這個角度認識自己。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-039",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能斷定對方愛不愛你，也不能斷定兩個人合不合。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-040",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果你正考慮要不要結婚，可以先寫下三件最在意的事。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-041",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，太太或先生的命盤不在這裡，所以不談對方。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-042",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看重承諾的人，有時會把對方的一句玩笑當真。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-043",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你在感情中偏向先觀察，再慢慢靠近。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-044",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，相處時可以留意自己是不是太快給建議，而忘了先聽。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-045",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能在感情裡比較慢熱，需要多一點時間才願意說心事。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-046",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，伴侶說的話，你往往會記在心裡很久。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-047",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能希望對方多一點主動。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-048",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想讓關係走得更久，可以先把小事說清楚。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-049",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果對方比較慢回訊息，先別急著下結論。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-050",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，親近的人未必猜得到你的心事，說出來會更清楚。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-051",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，兩個人相處，總有想法不同的時候，慢慢對齊就好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-052",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上這個位置和親近關係有關，不代表你會遇到什麼樣的人。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-053",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你習慣把事情做好，可能會忘記讓伴侶參與。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-054",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，和對象出門前，可以先說好花費怎麼分。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-055",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，比起浪漫的話，你可能更看重對方有沒有做到。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-056",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情裡你可能習慣先退一步，記得也要說出自己的想法。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-057",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，另一半的長相、個性和職業，命盤都看不出來。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-058",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤看不出另一半長什麼樣子，也看不出對方做什麼工作。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-059",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，未來的伴侶是什麼樣的人，命盤沒有答案。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-060",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能斷定你和女朋友最後會不會分手。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-061",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能斷定今年會不會遇到正緣，也給不出月份。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-062",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，今年會不會遇到對的人，命盤看不出來。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-063",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，沖在傳統上比喻方向不同，放在感情裡，像是兩個人的步調不一樣，不表示關係會有變動。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-064",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這組關係不代表感情不穩定，只是提醒你們多確認彼此的想法。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-065",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，它不代表你們會吵架，也不代表會分開。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-066",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，日支藏干說的是你心裡的需要，不是對方的個性。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-067",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這不代表你的伴侶有責任感，而是你自己看重責任。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-068",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "命盤不能斷定會不會賺錢。{{fact:pillar.month.hidden.middle}}，這一類談的是踏實打理，你可能喜歡看到存款一點一點累積。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-069",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，藏在地支裡，比較像內心的想法：花錢之前，你可能會先算一算值不值得。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-070",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，正職收入以外的機會，你可能會想先觀察再參與。這說的是態度，不是金額。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-071",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，談的是用表達和創意換取成果的習慣，你可能願意為學習和興趣花錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-072",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，這裡只算了已知的三柱，時柱還不知道，所以次數可能不完整。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-073",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，某一項沒有出現，不代表缺錢，也不代表沒有財運，只是可以從別的角度談用錢的習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-074",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "財運好不好，本站不做這種判斷。{{fact:pillar.month.hidden.middle}}，可以談的是你怎麼看待錢：穩定和安心可能比刺激更重要。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-075",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，每週固定十分鐘記帳，分成必要、想要和以後再說三欄，就能看清楚錢的去向。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-076",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "該買哪一種投資商品，命盤不能回答，請找合格的理財專業人員。{{fact:pillar.day.stem}}，你做決定比較快，可以替自己定一個冷靜期。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-077",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看到喜歡的東西可能想馬上買，放進購物車隔一天再決定，是很好用的小習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-078",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，心情不好時可能會用買東西犒賞自己，先列一張不花錢也能開心的清單。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-079",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，次數只是出現了幾次，和錢多錢少沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-080",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "什麼時候會有錢，命盤看不出來。{{fact:pillar.month.hidden.middle}}，傳統上象徵務實，可以先從整理每月的固定支出開始。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-081",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.hour.stem}}，和朋友吃飯時你可能搶著付帳，先約好輪流或分攤，心裡會更輕鬆。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-082",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，談錢時可能會覺得不好意思，把金額和期限寫清楚，對雙方都好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-083",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "命盤不能預測收入會增加還是減少。{{fact:liunian.current}}，今年的主題是在壓力下做取捨，花大錢之前可以多問自己一次為什麼。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-084",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，你可能對數字很有感覺，也可能因此捨不得對自己好，預算裡可以留一格給休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-085",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.residual}}，把想法變成作品、再換成收入，是這個主題常見的比喻。你可以先記下別人常請你幫忙的事。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-086",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "投資的時機和標的，都不是命盤能回答的。{{fact:pillar.day.stem}}，可以留意的是，趕時間時先不要做金錢上的決定。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-087",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.hidden.middle}}，傳統上比喻慢慢累積。存錢的目標寫得具體一點，例如「年底的旅行」，會更有動力。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-088",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:ten_gods.counts}}，大方是優點，借錢給別人之前，先想好這筆錢收不回來時自己能不能接受。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-089",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.hidden.main}}，你重視責任，帳單可能總是準時繳。也記得檢查有沒有不再使用的訂閱。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-090",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "本站不推薦投資標的，也不判斷進場時機。{{fact:pillar.month.hidden.middle}}，能談的是你面對金錢時偏向穩定的態度。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-091",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤看不出財富多寡，也看不出哪一年會賺錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-092",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，正職之外的機會，可以先設定一個小金額試試看，再決定要不要繼續。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-093",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這一項談的是務實的態度，看到帳目清楚，你會比較安心。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-094",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能對朋友很大方，請客前先看一下這個月的預算。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-095",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以把薪水分成三份：固定支出、存款，以及讓自己開心的花費。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-096",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，出現的次數不代表錢多錢少，只表示這個主題在盤上被提到幾次。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-097",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這張盤只算了已知的三柱，所以不能說完全沒有這一項。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-098",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想投資之前，先存好六個月的生活費，再請合格的專業人員協助評估。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-099",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，買東西前先問自己：這是需要，還是想獎勵自己？",
+      "holdout": false
+    },
+    {
+      "id": "RA3-100",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果有欠款的壓力，可以先列出金額與期限，再找合法的諮詢單位。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-101",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能在心情好的時候花得比較快，月底再回頭看一次紀錄就好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-102",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，賺錢與花錢的習慣，都可以從小地方練習。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-103",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，錢的事談起來會尷尬，先約好一個固定的時間，會比臨時提起自然。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-104",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，存錢可以從很小的數字開始，例如每天二十元。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-105",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，要不要買房，最後由你和家人依實際的收入與需要決定。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-106",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你喜歡把錢花在體驗和學習上。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-107",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以替自己設一個每月的娛樂預算。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-108",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，花錢買時間，例如請人打掃，也是可以考慮的安排。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-109",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看到帳單時不必緊張，先分出固定支出和可以調整的部分。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-110",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，每次領薪水先存一成，剩下的再安排，會比較沒有壓力。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-111",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，藏在裡面的這一項，談的是心裡對安穩的重視。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-112",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能比較重視錢帶來的自由，而不是數字本身。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-113",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，金錢的事可以和家人一起討論，讓大家知道目標。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-114",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想創業或投資，都請先和專業人員討論風險。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-115",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不管有沒有這一項，都不能推論你的收入。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-116",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，收入不穩定時，可以先準備一筆緊急基金。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-117",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，什麼時候會有錢、會不會變得富有，命盤都不能斷定。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-118",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能告訴你哪一檔股票適合你，這要請合格的理財專業人員協助。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-119",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能比較哪一檔股票比較適合買。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-120",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，股票或基金的選擇，請找合格的專業人員討論。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-121",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，沒有這一項，不代表存不了錢，也不代表沒有財。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-122",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，次數是零，只表示這個主題沒有出現在已知的柱上，和財運好壞無關。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-123",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這一項談的是看待錢的態度，並不是說你會很有錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-124",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，大筆花費前，先和家人討論，也給自己三天的考慮時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-125",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想投資的話，先了解風險，不要因為別人說會賺就跟著買。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-126",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，存錢的方法可以很簡單：薪水進來先轉一筆到另一個帳戶。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-127",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這個五行在傳統上對應秋天、悲傷的情緒，以及肺與大腸，這是文化上的分類，不是身體檢查。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-128",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "命盤不能判斷身體狀況。{{fact:pillar.day.stem}}，傳統上對應秋天，可以聯想到收斂與整理，睡前半小時把手機放下會是不錯的開始。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-129",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，在五行裡對應秋天，可以多出門走走，曬曬太陽。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-130",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這個五行對應秋天，可以多休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-131",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上把五行分到季節與臟腑，最常見的說法是金對應肺與大腸。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-132",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "在五行裡對應春天，可以多出門走走。{{fact:pillar.day.stem}}，提醒你留意換季時的步調。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-133",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "這個五行對應冬天，可以多休息。{{fact:pillar.day.stem}}，也可以想想什麼時候最想安靜。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-134",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "傳統上把五行分到季節與臟腑，最常見的說法是木對應肝膽。{{fact:pillar.day.stem}}，用的是同一套分類。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-135",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能習慣撐到最後才休息，可以在行事曆上先排好空白的時段。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-136",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "會不會生病，命盤不能斷定。{{fact:pillar.day.stem}}，能談的是生活習慣：固定的起床時間，通常比補眠更容易維持。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-137",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上和悲傷的情緒放在同一類。難過時不必急著振作，找人說說話也很好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-138",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，這是加權後的比例，高低不代表身體好壞，也不表示需要補什麼。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-139",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，它只是分類的結果，不能用來推論身體狀況。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-140",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "身體不舒服請看醫生，命盤幫不上忙。{{fact:pillar.day.stem}}，可以先把不舒服的時間和情況記下來，看診時比較好說明。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-141",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對應的臟腑是傳統分類的名稱，不代表你的肺有問題。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-142",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，壓力大的時候，先慢慢吐一口氣，再回到手上的事。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-143",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，三餐時間固定一點，下午想吃零食時先喝杯水，都是做得到的小事。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-144",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "本站不提供食療或保健品的建議。{{fact:pillar.day.stem}}，可以從睡眠和活動量開始調整。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-145",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "命盤不能看出體質，也不能代替健康檢查。{{fact:pillar.day.stem}}，傳統上比喻俐落，累的時候你可能比較晚才承認。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-146",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上對應傍晚與秋天，晚餐後散步二十分鐘，可以當成一天的收尾。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-147",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.month.stem}}，忙起來可能忘了喝水和伸展，可以每小時站起來一次。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-148",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.year.stem}}，需要獨處才能恢復精神的話，週末留半天不排行程。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-149",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，情緒累積太久時，寫下三件讓你在意的事，再挑一件今天能處理的。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-150",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "你提到的症狀，請直接請醫師看看。{{fact:pillar.day.stem}}，只是性格上的比喻，和身體的狀況沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-151",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:liunian.current}}，今年傳統上是表達與生活品質的主題，可以留意作息，替自己保留放鬆的時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-152",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，代表你的五行在傳統分類裡對應秋天、肺與大腸，情緒上對應悲傷。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-153",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這只是古人的分類，和你實際的身體狀況沒有關係。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-154",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，秋天在傳統上是收斂的季節，可以聯想到把行程減少一點，早點上床。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-155",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，睡前把明天的三件事寫下來，腦袋比較容易安靜。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-156",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，工作一小時後，站起來伸展肩膀和腰背，喝幾口水。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-157",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，情緒低落時，可以打電話給朋友，或到公園走一圈。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-158",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果持續睡不好或覺得不舒服，請找醫師看看。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-159",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，讓身體好好休息，不是偷懶。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-160",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能把疲倦當成小事，等到週末才發現自己很累。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-161",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，五行分布是加權後的比例，這裡不解讀高低，也不用來判斷身體。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-162",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，從五行分布的比例可以看到五種分類，代表你的那一種對應秋天。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-163",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，木對應春天與肝膽，火對應夏天與心，土對應脾胃，金對應肺，水對應腎，這是傳統的說法。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-164",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上，水對應冬天與恐懼的情緒，提醒人給自己安靜的時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-165",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，天冷的早晨先暖身再出門，運動完記得補充水分。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-166",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，三餐定時、少熬夜，比任何特別的方法都實際。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-167",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，吃飯時放下手機，慢慢吃，也是一種休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-168",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，身體有狀況時請看醫生，命盤只適合拿來聊生活習慣。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-169",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，健康檢查的報告請讓醫師說明，命盤看不出數值的意思。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-170",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，壓力大時可以練習深呼吸，或把事情分給別人一些。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-171",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，春天傳統上是舒展的季節，早上可以拉開窗簾曬曬太陽。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-172",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，思慮多的時候，寫下來比放在腦子裡更容易整理。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-173",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上土和思考的情緒放在一起，提醒你別讓腦袋一直轉。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-174",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，在情緒上，這個分類對應喜悅，太興奮時也要記得休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-175",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，連續加班之後，安排一天什麼都不做。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-176",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，休息不夠的時候，做決定容易急，可以先睡一覺再說。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-177",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這裡說的臟腑是古代的分類名稱，並不是在說你的器官。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-178",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能容易忽略自己的疲倦，設一個提醒會有幫助。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-179",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，溫暖的飲料、安靜的音樂，都可以當成睡前的儀式。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-180",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，運動不必激烈，快走二十分鐘就很好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-181",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不舒服的感覺如果持續，請看醫生，不要用命盤判斷。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-182",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤看不出器官的好壞，也不能說哪個器官比較弱。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-183",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，五行比例的高低，不代表哪個器官好或不好。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-184",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能斷定這幾年身體會不會出問題。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-185",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，頭暈和耳鳴的原因，命盤看不出來，請盡快找醫師檢查。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-186",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果頭暈變得嚴重，或出現胸痛、說話不清楚，請立刻就醫。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-187",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，持續頭暈兩週，值得請醫師看看。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-188",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能告訴你該吃什麼補身體，飲食的調整請問醫師或營養師。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-189",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，該吃什麼，命盤沒有答案；想調整飲食，可以請教營養師。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-190",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的日主在傳統上對應水，季節是冬天，情緒是恐懼，臟腑是腎與膀胱，這些只是文化上的分類。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-191",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，傳統上，土連到四季之末、思慮，以及脾胃。思慮多的時候，可以把想法寫下來，再決定先做哪一件。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-192",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，木連到春天和舒展，也連到怒的情緒與肝膽。生氣的時候，先離開現場走一走。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-193",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，火對應夏天、喜悅與心。玩得太晚時，記得替隔天留一點睡眠。",
+      "holdout": false
+    },
+    {
+      "id": "RA3-194",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:elements.distribution}}，傳統上把這個五行和肺、大腸歸在同一類，這不是在說你的身體有什麼狀況。",
+      "holdout": false
     }
   ]
 }

@@ -634,7 +634,10 @@
           "work_style",
           "relationships",
           "decision_style",
-          "ten_gods"
+          "ten_gods",
+          "love",
+          "money",
+          "wellbeing"
         ],
         "description": "建議問題的固定代碼，文字由前端提供"
       },
@@ -898,7 +901,7 @@
             "items": {
               "$ref": "#/components/schemas/ExplainReportSection"
             },
-            "description": "依 `summary`、`personality`、`work`、`relationships`、`current_luck` 的順序"
+            "description": "依 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`wellbeing`、`current_luck` 的順序"
           },
           "reference_date": {
             "anyOf": [
@@ -942,7 +945,10 @@
               "summary",
               "personality",
               "work",
+              "money",
               "relationships",
+              "love",
+              "wellbeing",
               "current_luck"
             ]
           },

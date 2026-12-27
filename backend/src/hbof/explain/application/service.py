@@ -191,7 +191,7 @@ class ExplainService:
     async def report(
         self, terms_id: str | None, *, chart: Callable[[], BaziChartInput], source: str
     ) -> Report:
-        """The five sections of spec US4; raises like `answer`."""
+        """The sections of spec US4; raises like `answer`."""
         started = self._timer()
         model, metered = self._available(terms_id)
         sheet = await self._in_thread(lambda: self._report_facts(chart()))
