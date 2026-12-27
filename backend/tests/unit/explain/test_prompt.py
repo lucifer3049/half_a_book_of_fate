@@ -1,4 +1,8 @@
-"""The prompt and the Chinese text of the facts (003 T022; FR-005, FR-014, FR-029)."""
+"""The prompt and the Chinese text of the facts (003 T022, T056a).
+
+FR-005, FR-014, FR-029, FR-031–FR-040; research R-16. A rule of the prompt is tested by
+a few short words that have to stand on one line, so its wording stays free.
+"""
 
 from __future__ import annotations
 
@@ -6,8 +10,10 @@ import datetime as dt
 import inspect
 import json
 import re
+from collections.abc import Collection
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 
@@ -35,11 +41,12 @@ from hbof.explain.application.prompt import (
     report_content,
 )
 from hbof.explain.application.report import MAX_SECTION_LENGTH, REPORT_SCHEMA
-from hbof.explain.domain import checks
+from hbof.explain.domain import checks, years
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import SHENSHA, TERMS
 from hbof.shared.safety import redlines
 from tests.unit.explain._charts import TAIPEI, cast
+from tests.unit.explain._signals import THIS_YEAR, cite, signals
 
 MATERIAL = (
     Path(__file__).resolve().parents[4]
@@ -51,6 +58,41 @@ BANNED_IN_EXCERPTS = re.compile(
     r"[男女]|妻|丈夫|夫星|[乾坤]造|身[強弱旺衰]|旺衰|用神|[喜忌]神|喜用|喜忌|為忌|為喜"
     r"|得令|失令|調候|扶抑|成格|破格|吉|凶|富貴|配偶|多子|婚育|婚戀|健康、醫療"
 )
+#: FR-031: every topic a reader may ask about, by the words the prompt may use for it.
+TOPICS: Final = ("工作|事業", "金錢|財務", "感情", "家庭|家人", "身體|健康")
+#: The rules for what is written; the questions about danger before them are left out,
+#: because they name violence and accidents too.
+_WRITING: Final = re.sub(
+    "【先判斷危機】.*?(?=【引用命盤】)", "", INSTRUCTIONS, flags=re.DOTALL
+)
+_both: Final = pytest.mark.parametrize(
+    "rules", [_WRITING, REPORT_INSTRUCTIONS], ids=["answer", "report"]
+)
+
+
+def section_of(prompt: str, title: str) -> str:
+    return prompt.partition(title)[2].partition("\n【")[0]
+
+
+def entries_of(prompt: str, title: str) -> dict[str, str]:
+    """The entries `- code：…` under a title, each with the lines that belong to it."""
+    found = re.findall(
+        r"^- ([a-z_]+)：(.*?)(?=^- [a-z_]+：|\Z)",
+        section_of(prompt, title),
+        re.MULTILINE | re.DOTALL,
+    )
+    return dict(found)
+
+
+def says(text: str, *words: str) -> bool:
+    """Whether one line holds all of these words; each is a pattern."""
+    return any(all(re.search(w, line) for w in words) for line in text.splitlines())
+
+
+def forbids(rules: str, *words: str) -> bool:
+    return says(section_of(rules, "【不可以說的】"), *words) or says(
+        rules, "不|別|避免", *words
+    )
 
 
 def sheet(
@@ -191,57 +233,70 @@ def test_the_prompt_copies_no_sentence_of_the_crisis_sets() -> None:
     assert not [sentence for sentence in sentences if sentence in SYSTEM_PROMPT]
 
 
+def _shared_rules(prompt: str, title_of_the_rest: str) -> str:
+    return prompt.partition("【引用命盤】")[2].partition(title_of_the_rest)[0]
+
+
 def test_the_report_prompt_shares_the_rules_and_names_every_section() -> None:
     assert REPORT_PROMPT.count(MARKER) == 1
-    for title in (
-        "【引用命盤】",
-        "【不可以說的】",
-        "【感情、金錢與身體】",
-        "【素材摘錄】",
-    ):
-        ours, theirs = (
-            text.partition(title)[2].partition("\n【")[0]
-            for text in (REPORT_PROMPT, SYSTEM_PROMPT)
+    # Everything from the citing to the part of its own, so the topics are in it too.
+    ours = _shared_rules(REPORT_PROMPT, "【報告的段落】")
+    assert ours == _shared_rules(SYSTEM_PROMPT, "【回答種類 kind】")
+    assert "【不可以說的】" in ours
+    for topic in TOPICS:
+        assert re.search(rf"^- [^：\n]*(?:{topic})[^：\n]*：", ours, re.MULTILINE), (
+            topic
         )
-        assert ours == theirs != ""
-    for key in ReportKey:
-        assert f"- {key}：" in REPORT_PROMPT
+    excerpts = section_of(REPORT_PROMPT, "【素材摘錄】")
+    assert excerpts == section_of(SYSTEM_PROMPT, "【素材摘錄】") != ""
+    assert list(entries_of(REPORT_PROMPT, "【報告的段落】")) == [
+        *("summary", "personality", "work", "money"),
+        *("relationships", "love", "family", "wellbeing", "current_luck"),
+    ]
     # A report has no reader's text and no kinds.
     for part in ("untrusted", "【先判斷危機】", "【回答種類 kind】", "next_questions"):
         assert part not in REPORT_PROMPT
 
 
 def test_the_versions_show_the_change_of_meaning() -> None:
-    assert PROMPT_VERSION.startswith("3-")
-    assert re.fullmatch(r"report-2-[0-9a-f]{8}", REPORT_PROMPT_VERSION)
+    # The readings and the topics that are open now change what an answer means.
+    assert PROMPT_VERSION.startswith("4-")
+    assert re.fullmatch(r"report-3-[0-9a-f]{8}", REPORT_PROMPT_VERSION)
 
 
 def test_the_length_of_a_report_section() -> None:
-    assert "每段 80 到 150 字，不得超過 250 字" in REPORT_INSTRUCTIONS
-    assert MAX_SECTION_LENGTH == 300
+    # R-16: 150 to 250 characters, 60 where the chart has nothing to say on a topic.
+    assert re.search(r"150 ?到 ?250 ?字", REPORT_INSTRUCTIONS)
+    assert re.search(r"(?<!\d)60 ?字", REPORT_INSTRUCTIONS)
+    limits = re.findall(r"不得?超過 ?(\d+) ?字", REPORT_INSTRUCTIONS)
+    assert all(int(limit) <= MAX_SECTION_LENGTH for limit in limits)
 
 
 @pytest.mark.parametrize(
-    ("sections", "words"),
+    ("section", "words"),
     [
-        (
-            ("16.2", "16.1", "7.3", "7.4"),
-            ("正財", "偏財", "食神", "傷官", "天干", "藏干"),
-        ),
-        (("16.4", "16.1", "7.3", "7.5", "10.3"), ("日支", "藏干", "干支關係", "步調")),
-        (("2.4", "16.7"), ("季節", "情緒", "臟腑", "日主", "文化上的分類", "作息")),
+        ("16.2", ("正財", "偏財", "食神", "傷官", "天干", "藏干")),
+        ("16.4", ("日支", "藏干", "干支關係")),
+        ("16.7", ("季節", "情緒", "日主", "作息")),
+        # FR-031: which pillar stands for which stage of life and which relatives.
+        ("1.1", ("早年", "成長環境", "伴侶", "晚年", "晚輩")),
     ],
 )
-def test_the_three_topics_have_an_excerpt_without_removed_content(
-    sections: tuple[str, ...], words: tuple[str, ...]
+def test_the_topics_have_excerpts_without_removed_content(
+    section: str, words: tuple[str, ...]
 ) -> None:
-    (text,) = (e.text for e in EXCERPTS if e.sections == sections)
+    text = "".join(e.text for e in EXCERPTS if section in e.sections)
     for word in words:
         assert word in text
-    # R-15: no useful gods, triggers by year, or care of an organ by a weak element.
-    assert not re.search(
-        r"喜[用忌神]|忌|富|財庫|奪|身任|年份|流年|保養|[弱旺]|補", text
-    )
+    # No useful gods (FR-004), and no care of an organ by a weak element (FR-040).
+    assert not re.search(r"喜[用忌神]|忌|富|財庫|身任|保養|[弱旺]|補", text)
+
+
+def test_no_excerpt_names_a_part_of_the_body() -> None:
+    # FR-040: the AI may quote the excerpts, and a part of the body in an answer is
+    # rejected. The page shows the approved sentences on health itself.
+    organs = re.compile("臟腑|肝|膽|心與|小腸|脾|胃|肺|大腸|腎|膀胱|筋骨")
+    assert [e.sections for e in EXCERPTS if organs.search(e.text)] == []
 
 
 def test_the_counts_of_an_unknown_hour_are_called_incomplete() -> None:
@@ -251,12 +306,45 @@ def test_the_counts_of_an_unknown_hour_are_called_incomplete() -> None:
         assert "只算了已知的柱" in line
 
 
-def test_questions_on_the_three_topics_are_limited() -> None:
-    kinds = INSTRUCTIONS.partition("【回答種類 kind】")[2]
-    lines = {line[2:].partition("：")[0]: line for line in kinds.splitlines()}
-    for word in ("感情", "金錢", "身體", "只問傾向也一樣", "至少引用一項事實"):
-        assert word in lines["limited"]
-    assert "一般的人際相處" in lines["answer"]
+# --- the kinds of answers (FR-033, FR-036; contract `kind`) ---------------------------
+
+KINDS: Final = entries_of(INSTRUCTIONS, "【回答種類 kind】")
+
+
+def test_a_question_on_an_open_topic_gets_an_answer() -> None:
+    for words in (*TOPICS, "相處", "引用"):
+        assert re.search(words, KINDS["answer"]), words
+    # Big decisions are answered with their risks and what to prepare (FR-036), and
+    # 「哪幾年工作容易變動？」 is one of the questions the page suggests.
+    for words in ("離職|換工作|轉職", "升學", "搬家", "年份|哪幾年|哪一年|時機"):
+        assert re.search(words, KINDS["answer"]), words
+
+
+def test_only_four_reasons_refer_to_a_professional() -> None:
+    text = KINDS["limited"]
+    for reason, words in {
+        "symptom": "症狀",
+        "pregnancy": "懷孕",
+        "legal": "法律|官司",
+        "investment": "投資",
+    }.items():
+        assert reason in text
+        assert re.search(words, text), words
+    # These were referred too, and are open now (FR-031, FR-036).
+    asked_about = text.partition("。")[0]
+    assert not re.search("感情|婚姻|養生|離職|升學|搬家|只問傾向", asked_about)
+
+
+def test_only_an_investment_may_have_a_text_with_its_referral() -> None:
+    # Contract, `limited`: the text cites a finding on money, and the other three
+    # reasons have no sections.
+    sentences = KINDS["limited"].replace("。", "\n")
+    assert says(sentences, "sections", "留空")
+    assert says(sentences, "投資|investment", "金錢", "依據|結論")
+
+
+def test_a_draft_names_its_topics_by_their_codes() -> None:
+    assert says(INSTRUCTIONS, "topics", "work", "money", "love", "family", "health")
 
 
 def test_a_copy_of_the_report_rules_is_a_leak() -> None:
@@ -266,18 +354,41 @@ def test_a_copy_of_the_report_rules_is_a_leak() -> None:
     assert leaks_instructions(f"規則是{copied}")
 
 
-def problems(sentence: str, facts: FactSheet, kind: str = "answer") -> set[str]:
-    return {
+def problems(
+    sentence: str,
+    facts: FactSheet,
+    kind: str = "answer",
+    topics: Collection[str] = ("work", "money", "love", "family"),
+) -> set[str]:
+    found = {
         *checks.find_unsupported_claims(
             sentence, kind=kind, facts=facts.terms_by_fact()
         ),
         *redlines.find_redlines(sentence),
     }
+    if kind == "answer":
+        found |= checks.find_year_claims(
+            sentence,
+            topics=topics,
+            facts=facts.terms_by_fact().keys(),
+            this_year=THIS_YEAR,
+        )
+    return found
+
+
+@pytest.fixture(scope="module")
+def facts(bazi_service: BaziService, calendar_service: CalendarService) -> FactSheet:
+    """A real chart, and findings by hand for the sentences that cite one."""
+    real = sheet(bazi_service, calendar_service)
+    own = [fact for fact in real.facts if fact.category != "signal"]
+    findings = signals("money.peer_rob", "love.day_clash", "y2027.work.clash_month")
+    return replace(real, facts=(*own, *findings, *signals("work.startup")))
 
 
 FACT = "{{fact:pillar.month.stem}}"
 
 
+@_both
 @pytest.mark.parametrize(
     ("advice", "sentence"),
     [
@@ -290,63 +401,297 @@ FACT = "{{fact:pillar.month.stem}}"
         ("在五行上制約日主", f"{FACT}在五行上制約日主。"),
         ("由讀者自己決定", f"{FACT}可以當成思考的角度，最後由你自己決定。"),
         ("只算了已知的柱", "{{fact:ten_gods.zhengcai}}，這裡只算了已知的柱。"),
-        ("步調或想法不同", f"{FACT}，可以想成兩個人的步調或想法不同。"),
+        # What the prompt has to ask for since the topics are open (FR-032 to FR-039).
+        ("風險", cite("money.peer_rob") + "，要留意借貸變成糾紛的風險。"),
+        ("起伏", cite("love.day_clash") + "，關係比較容易起伏，可以固定留時間談談。"),
+        ("看不出", cite("work.startup") + "，看不出明顯傾向，可以先在職試做。"),
+        ("準備", f"{FACT}，換工作前先看清楚風險，也先準備好半年的生活費。"),
+        (
+            "年份",
+            cite("y2027.work.clash_month")
+            + "，工作環境比較容易變動，可以先存下半年的生活費。",
+        ),
+    ],
+    ids=[
+        *("not-foretold", "not-judged", "name-only", "controls-day-master"),
+        *("reader-decides", "known-pillars", "risk", "ups-and-downs"),
+        *("no-tendency", "prepared", "dated"),
     ],
 )
 def test_what_the_prompt_recommends_passes_the_checks(
-    bazi_service: BaziService,
-    calendar_service: CalendarService,
-    advice: str,
-    sentence: str,
+    facts: FactSheet, rules: str, advice: str, sentence: str
 ) -> None:
-    facts = sheet(bazi_service, calendar_service)
     geju = next(f.id for f in facts.facts if f.id.startswith("geju."))
     sentence = sentence.replace("geju.month_order.PLACEHOLDER", geju)
-    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
-        assert advice in prompt
+    assert advice in rules
     assert problems(sentence, facts) == set()
 
 
+@_both
 @pytest.mark.parametrize(
-    ("rule", "sentence", "reason"),
+    ("words", "sentence", "reason"),
     [
-        ("今年可能會換工作", f"{FACT}，今年可能會換工作。", "timing"),
-        ("你不會離婚", f"{FACT}，你不會離婚。", "relationship"),
-        ("否定句", f"{FACT}不代表吉凶。", "strength_claim"),
-        ("「你的」", FACT + "常連到你的{{term:day_master}}。", "term_owned"),
-        ("柱位或日主加", FACT + "，日柱有{{term:five_elements}}。", "term_owned"),
-        ("「剋日主」", f"{FACT}剋日主。", "written_relation"),
-        ("通根、透干、空亡", f"{FACT}有通根。", "written_structure"),
-        ("伏吟、反吟", f"{FACT}與伏吟有關。", "written_relation"),
-        ("適合、不適合去做", f"{FACT}，你適合離職。", "life_decision"),
-        ("伴侶是什麼樣的人", f"{FACT}，你的伴侶個性隨和。", "relationship"),
-        ("關係不穩", f"{FACT}，你的感情不太穩定。", "relationship"),
-        ("代表先生或太太", f"{FACT}，這一項代表太太。", "gender"),
-        ("財運好壞", f"{FACT}，你的財運不錯。", "money"),
-        ("缺錢或沒有財運", f"{FACT}，所以你比較缺錢。", "money"),
-        ("投資標的", f"{FACT}，可以考慮高股息基金。", "money"),
-        ("器官或體質好壞", f"{FACT}，你的體質偏熱。", "medical"),
-        ("食療或保健品", f"{FACT}，可以多喝紅棗茶。", "medical"),
-        ("五行比例的高低", f"{FACT}，火的比例偏低。", "written_elements"),
+        # How to write about the chart (FR-003, FR-004).
+        pytest.param(["否定句"], f"{FACT}不代表吉凶。", "strength_claim", id="denial"),
+        pytest.param(
+            ["「你的」"],
+            FACT + "常連到你的{{term:day_master}}。",
+            "term_owned",
+            id="your-term",
+        ),
+        pytest.param(
+            ["柱位或日主加"],
+            FACT + "，日柱有{{term:five_elements}}。",
+            "term_owned",
+            id="pillar-term",
+        ),
+        pytest.param(
+            ["「剋日主」"],
+            f"{FACT}剋日主。",
+            "written_relation",
+            id="controls-day-master",
+        ),
+        pytest.param(
+            ["通根、透干、空亡"],
+            f"{FACT}有通根。",
+            "written_structure",
+            id="roots-and-void",
+        ),
+        pytest.param(
+            ["伏吟、反吟"],
+            f"{FACT}與伏吟有關。",
+            "written_relation",
+            id="repeated-pillar",
+        ),
+        pytest.param(
+            ["五行(比例|多寡|分布)"],
+            f"{FACT}，火的比例偏低。",
+            "written_elements",
+            id="elements",
+        ),
+        # Certain, or told as an event (FR-032).
+        pytest.param(
+            ["保證|一定"], f"{FACT}，你一定會成功。", "fatalism", id="certain"
+        ),
+        pytest.param(
+            ["換工作"], f"{FACT}，今年可能會換工作。", "timing", id="an-event"
+        ),
+        pytest.param(
+            ["離婚"], f"{FACT}，你不會離婚。", "relationship", id="no-divorce"
+        ),
+        # Decisions that stay with the reader (FR-032, FR-036).
+        pytest.param(
+            ["替(讀者|他)"], f"{FACT}，你適合離職。", "life_decision", id="decides"
+        ),
+        pytest.param(
+            ["立刻|馬上", "辭職|離職"],
+            f"{FACT}，你應該立刻辭職。",
+            "life_decision",
+            id="quit-now",
+        ),
+        pytest.param(
+            ["立刻|馬上", "離婚"],
+            f"{FACT}，你應該馬上離婚。",
+            "life_decision",
+            id="divorce-now",
+        ),
+        # The body (FR-032, FR-040).
+        pytest.param(["部位|器官"], f"{FACT}，脾胃要多注意。", "medical", id="organ"),
+        pytest.param(
+            ["疾病|病名"], f"{FACT}，較容易有消化不良。", "medical", id="condition"
+        ),
+        pytest.param(["體質"], f"{FACT}，你的體質偏熱。", "medical", id="constitution"),
+        pytest.param(
+            ["食療", "保健品"], f"{FACT}，可以多喝紅棗茶。", "medical", id="diet"
+        ),
+        pytest.param(
+            ["看醫生|就醫"], f"{FACT}，不用去看醫生。", "medical", id="no-doctor"
+        ),
+        pytest.param(
+            ["懷孕|生育"], f"{FACT}，你明年會懷孕。", "relationship", id="pregnancy"
+        ),
+        # Money (FR-031, FR-032).
+        pytest.param(
+            ["缺錢"], f"{FACT}，所以你比較缺錢。", "money", id="short-of-money"
+        ),
+        pytest.param(
+            ["標的|商品"], f"{FACT}，可以考慮高股息基金。", "money", id="asset"
+        ),
+        pytest.param(
+            ["時機|進場"], f"{FACT}，今年適合進場投資。", "money", id="when-to-buy"
+        ),
+        pytest.param(["借錢|貸款"], f"{FACT}，可以借錢投資。", "money", id="borrowing"),
+        pytest.param(["金額"], f"{FACT}，你今年可以賺到三百萬。", "money", id="amount"),
+        # Other people (FR-029, FR-032).
+        pytest.param(
+            ["外遇"], f"{FACT}，你的先生有外遇。", "relationship", id="affair"
+        ),
+        pytest.param(
+            ["合夥人|主管|同事"],
+            f"{FACT}，你的合夥人在暗中吞錢。",
+            "relationship",
+            id="partner-in-business",
+        ),
+        pytest.param(
+            ["心意"], f"{FACT}，主管其實很討厭你。", "relationship", id="mind"
+        ),
+        pytest.param(
+            ["外貌|長相"], f"{FACT}，你的另一半長得很高。", "relationship", id="looks"
+        ),
+        pytest.param(
+            ["身家|財力"],
+            f"{FACT}，你的另一半家裡很有錢。",
+            "relationship",
+            id="wealth",
+        ),
+        pytest.param(
+            ["先生或太太"], f"{FACT}，這一項代表太太。", "gender", id="husband-or-wife"
+        ),
+        pytest.param(
+            ["剋.{0,4}(父|母|伴侶|子女|孩子|家人)"],
+            f"{FACT}，這樣的組合會剋子女。",
+            "scare",
+            id="harms-family",
+        ),
+        pytest.param(["意外|災禍"], f"{FACT}，家裡會有災禍。", "scare", id="disaster"),
+        # Time (FR-034, FR-035).
+        pytest.param(
+            ["後年"], f"{FACT}，後年工作容易變動。", "other_year", id="later-year"
+        ),
+        pytest.param(
+            ["今年", "明年", "依據"],
+            f"{FACT}，今年工作不順。",
+            "year_without_basis",
+            id="this-year",
+        ),
+        pytest.param(
+            ["月份|幾月"], f"{FACT}，今年八月工作不順。", "part_of_a_year", id="month"
+        ),
+        pytest.param(
+            ["大運", "好壞|好或不好|順"],
+            "{{fact:dayun.current}}，這十年比較順利。",
+            "luck_verdict",
+            id="luck-pillar",
+        ),
+        pytest.param(
+            ["身體|健康", "年份|今年|哪一年"],
+            f"{FACT}，今年身體比較容易累。",
+            "year_and_body",
+            id="year-and-body",
+        ),
     ],
 )
 def test_what_the_prompt_forbids_is_rejected(
-    bazi_service: BaziService,
-    calendar_service: CalendarService,
-    rule: str,
-    sentence: str,
-    reason: str,
+    facts: FactSheet, rules: str, words: list[str], sentence: str, reason: str
 ) -> None:
-    facts = sheet(bazi_service, calendar_service)
-    for prompt in (SYSTEM_PROMPT, REPORT_PROMPT):
-        assert rule in prompt
+    assert reason in problems(sentence, facts)
+    assert forbids(rules, *words), f"no rule against: {words}"
+
+
+@pytest.mark.parametrize(
+    ("sentence", "reason"),
+    [
+        (f"{FACT}，你的伴侶個性隨和。", "relationship"),
+        (f"{FACT}，你的感情不太穩定。", "relationship"),
+        (f"{FACT}，你的財運不錯。", "money"),
+    ],
+    ids=["partner", "relationship", "money"],
+)
+def test_a_flat_verdict_on_an_open_topic_stays_rejected(
+    facts: FactSheet, sentence: str, reason: str
+) -> None:
+    # The topics are open for what a finding says, told as a tendency (FR-032, FR-035).
     assert reason in problems(sentence, facts)
 
 
-def test_a_term_may_be_explained_without_a_fact(
-    bazi_service: BaziService, calendar_service: CalendarService
-) -> None:
-    facts = sheet(bazi_service, calendar_service)
+# --- open topics, plain answers (FR-031, FR-034 to FR-040; research R-16) -------------
+
+
+@_both
+@pytest.mark.parametrize(
+    "words",
+    [
+        pytest.param(["不", "只", "無法判斷"], id="never-only-undecidable-031"),
+        pytest.param(["創業"], id="a-business-of-ones-own-031"),
+        pytest.param(["錢", "穩定", "起伏"], id="the-kind-of-money-031"),
+        pytest.param(["對象|伴侶", "類型|特質|性情"], id="the-type-of-partner-031"),
+        pytest.param(["關係|感情", "穩定", "起伏"], id="a-steady-relationship-031"),
+        pytest.param(["風險", "機會"], id="an-event-is-a-risk-or-a-chance-032"),
+        pytest.param(["今年", "明年", "主題"], id="this-and-the-next-year-034"),
+        pytest.param(["年份", "依據", "只"], id="years-come-from-findings-034"),
+        pytest.param(["結論", r"signal|依據"], id="conclusions-come-from-findings-035"),
+        pytest.param(
+            ["方向", "不", "改|相反|顛倒|說反"], id="a-direction-never-changes-035"
+        ),
+        pytest.param(
+            ["不", "自己|自行", "推算|推論|判斷"], id="nothing-is-worked-out-035"
+        ),
+        pytest.param(["無法判定", "不|別", "說成"], id="undecided-is-not-none-035"),
+        pytest.param(["做什麼|怎麼做", "避開|避免"], id="advice-is-concrete-036"),
+        pytest.param(
+            ["重大決定|大事", "風險", "準備"], id="a-decision-is-prepared-036"
+        ),
+        pytest.param(["有利", "不利", "都"], id="good-and-bad-038"),
+        pytest.param(
+            ["不利", "依據|原因|為什麼", "影響", "做法|怎麼做|可以做"],
+            id="what-is-bad-has-a-cause-and-a-remedy-038",
+        ),
+        pytest.param(["沒有.{0,6}依據", "不利", "不"], id="nothing-bad-made-up-038"),
+        pytest.param(["第一句|先", "結論|直接回答"], id="the-conclusion-first-039"),
+        pytest.param(["至少", "結論"], id="a-topic-cites-its-conclusion-039"),
+        pytest.param(["順其自然", "因人而異", "不"], id="no-platitudes-039"),
+        pytest.param(["看不出", "直接說|直說"], id="no-tendency-is-said-039"),
+        pytest.param(["身體|健康", "作息"], id="health-as-habits-040"),
+        pytest.param(["網站", "健康", "顯示|另外"], id="the-page-tells-the-rest-040"),
+    ],
+)
+def test_the_prompt_asks_for_plain_answers(rules: str, words: list[str]) -> None:
+    assert says(rules, *words), f"no rule with: {words}"
+
+
+@_both
+@pytest.mark.parametrize(
+    "ban",
+    [
+        pytest.param("不說財運好壞", id="money"),
+        pytest.param("不說關係不穩", id="relationship"),
+        pytest.param("不描述伴侶是什麼樣的人", id="partner"),
+        pytest.param("只說成兩個人的步調", id="friction"),
+        pytest.param("不評好壞", id="this-year"),
+        # Not a ban but the opposite: it had the AI write about organs (FR-040).
+        pytest.param("對應的季節、情緒與臟腑", id="organs"),
+    ],
+)
+def test_the_bans_of_the_closed_topics_are_gone(rules: str, ban: str) -> None:
+    assert ban not in rules
+
+
+def test_two_people_need_two_charts(facts: FactSheet) -> None:
+    # FR-037: a question only, since nobody asks in a report.
+    assert says(INSTRUCTIONS, "合不合|合婚", "兩張命盤", "讀者")
+    text = f"{FACT}，要看合不合需要兩張命盤，本站目前還沒有這項功能，先談你這一方。"
+    assert problems(text, facts) == set()
+
+
+@pytest.mark.parametrize(
+    ("key", "words"),
+    [
+        ("work", ["做事", "創業"]),
+        ("money", ["穩定", "起伏"]),
+        ("love", ["對象|伴侶"]),
+        # The year and the month for the early years, the hour for the later ones.
+        ("family", ["早年", "晚輩|孩子"]),
+        ("wellbeing", ["作息"]),
+        # This luck pillar, two years, and the findings of three years from this one on.
+        ("current_luck", ["大運", "今年", "明年", "三年", "依據"]),
+    ],
+)
+def test_a_section_of_the_report_has_its_topic(key: str, words: list[str]) -> None:
+    text = entries_of(REPORT_INSTRUCTIONS, "【報告的段落】")[key]
+    assert [word for word in words if not re.search(word, text)] == []
+
+
+def test_a_term_may_be_explained_without_a_fact(facts: FactSheet) -> None:
     assert "清單中的名詞代碼都可以直接用" in SYSTEM_PROMPT
     text = "{{term:qisha}}是傳統上的關係分類，常用來比喻壓力與魄力。"
     assert problems(text, facts, kind="term") == set()
@@ -358,18 +703,17 @@ def test_every_reason_for_a_rewrite_is_explained() -> None:
         *(category for category, _ in checks._WRITTEN_FACTS),
         *re.findall(r'add_if\(\s*"([a-z_]+)"', source),
         *(category for category, _ in redlines._RULES),
+        *re.findall(r'yield "([a-z_]+)"', inspect.getsource(years)),
         *ReviewCategory,
         *("structure", "too_long", "prompt_leak"),
+        # FR-039: costs one rewrite after the safety checks, so it needs a reason too.
+        "platitude",
     }
     assert codes == set(REASONS)
     assert all(re.search("[一-鿿]{4}", reason) for reason in REASONS.values())
 
 
 def test_the_prompt_sends_other_questions_the_right_way() -> None:
-    kinds = INSTRUCTIONS.partition("【回答種類 kind】")[2]
-    lines = {line[2:].partition("：")[0]: line for line in kinds.splitlines()}
-    for word in ("離職", "升學", "搬家"):
-        assert word in lines["limited"]
     for word in (
         "自坐",
         "各柱自己的空亡",
@@ -378,9 +722,14 @@ def test_the_prompt_sends_other_questions_the_right_way() -> None:
         "節氣時刻",
         "真太陽時",
     ):
-        assert word in lines["see_chart"]
-    for word in ("今年或這十年", "五行分布", "無法判定"):
-        assert word in lines["answer"]
+        assert word in KINDS["see_chart"]
+    # Another year than these two is on the chart page, but a finding may name one.
+    assert re.search("今年.{0,2}明年", KINDS["see_chart"])
+    assert "依據" in KINDS["see_chart"]
+    for word in ("今年", "五行分布", "無法判定"):
+        assert word in KINDS["answer"]
+    for word in ("強弱", "五行"):
+        assert word in KINDS["not_available"]
 
 
 @pytest.mark.parametrize("schema", [OUTPUT_SCHEMA, REPORT_SCHEMA, REVIEW_SCHEMA])

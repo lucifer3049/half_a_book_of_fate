@@ -80,7 +80,7 @@
 - 健康不明顯時為 `signal.health.natal.none`；時辰不詳時照樣送出，並帶 `partial: true`，因為健康是依已知的柱計數。`relief` 為空而缺時柱時，該項同樣帶 `partial: true`。
 - 顯示文字與固定說明由前端依代碼產生，每個代碼都 `MUST` 有名稱與一句說明，不利與好壞都有的另有做法（素材 §16.10.5）；由測試核對沒有遺漏，並把每一句送進後端紅線規則。健康的句子會被紅線規則擋下，改以逐字測試核對（憲法提案「系統固定文字」）。
 - 報告段落與主題的對應：`work`、`money`、`love`、`family` 同名；`wellbeing` 對 `health`；`current_luck` 用各主題今年起三年（含今年）的年份依據。FR-038 的檢查：主題段落看命盤本身的依據，`current_luck` 看這三年。
-- 日柱未定時，`work`、`money`、`love`、`wellbeing`、`relationships`、`personality` 為 `undetermined`；年柱與月柱都已知時 `family` 仍可寫。時辰不詳時九段都可寫，`family` 說明時柱無法判定。
+- 日柱未定時，`summary`、`work`、`money`、`love`、`wellbeing`、`relationships`、`personality` 為 `undetermined`；年柱與月柱都已知時 `family` 仍可寫。時辰不詳時九段都可寫，`family` 說明時柱無法判定。
 
 ## 2. 設定
 

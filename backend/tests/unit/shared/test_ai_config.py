@@ -11,6 +11,7 @@ import pytest
 from hbof.shared import config
 from hbof.shared.config import AppSettings, ConfigError, load_settings
 from hbof.shared.llm.profiles import (
+    OUTBOUND_FIELDS_VERSION,
     PROFILES,
     ModelProfile,
     ProviderProfile,
@@ -214,6 +215,20 @@ def test_duplicate_terms_ids_refuse_to_start(monkeypatch: pytest.MonkeyPatch) ->
 def test_settings_expose_the_current_terms_id() -> None:
     ai = ai_settings()
     assert ai.terms_id == terms_id(ai.provider, ai.model) != ""
+
+
+#: What a reader agreed to while no reading of the chart was sent.
+BEFORE_THE_READINGS = "anthropic/claude-opus-5-6/claude-haiku-5-5/2026-12-25/1"
+
+
+def test_the_readings_that_leave_ask_everyone_for_consent_again() -> None:
+    # FR-006, FR-007; research R-16: the readings of ten years, among them those on
+    # family and health, now leave as well, so the version of the fields is 2.
+    assert OUTBOUND_FIELDS_VERSION == "2"
+    now = ai_settings().terms_id
+    assert now != BEFORE_THE_READINGS
+    # Provider, models and the day the terms were checked are the same as before.
+    assert now.split("/")[:-1] == BEFORE_THE_READINGS.split("/")[:-1]
 
 
 # --- shipped profiles ---------------------------------------------------------------

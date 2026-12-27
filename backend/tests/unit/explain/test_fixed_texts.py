@@ -1,8 +1,9 @@
-"""The fixed texts the system shows itself (003 T057; FR-038, FR-040; SC-015).
+"""The fixed texts the system shows itself (003 T057, T056a; FR-038–FR-040; SC-015).
 
-Material 2.8.0, §16.10: 2.4 (health) and 2.5 (what an answer left out). The texts of
-2.5 pass the red lines like any other text. The five sentences on health may not: only
-the system says them, so they are compared word for word, and the AI is stopped.
+Material 2.8.0, §16.10: 2.4 (health), 2.5 (what an answer left out) and 2.6 (the other
+conclusions). The texts of 2.5 and 2.6 pass the red lines like any other text. The five
+sentences on health may not: only the system says them, so they are compared word for
+word, and the AI is stopped.
 """
 
 from __future__ import annotations
@@ -41,6 +42,19 @@ PARTS: Final = (
     *("筋骨", "肝膽", "眼睛", "口舌", "脾胃", "肺", "大腸", "腎", "膀胱", "腰"),
     "心和眼睛",
 )
+#: The nature of each type of partner, for the gap in `love.partner_type`.
+TRAITS: Final = {
+    "比肩": "獨立、有主見",
+    "劫財": "外向、講義氣",
+    "食神": "溫厚、樂觀",
+    "傷官": "聰明、有表現力",
+    "正財": "踏實、重信用",
+    "偏財": "大方、善交際",
+    "正官": "正直、守規矩",
+    "七殺": "果決、有魄力",
+    "正印": "仁慈、好學",
+    "偏印": "敏感、愛鑽研",
+}
 CONDITIONS: Final = (
     *("筋骨痠痛", "關節不適", "眼睛不適", "口腔不適", "喉嚨不適", "消化不良"),
     *("胃部不適", "食慾不好", "咳嗽", "痰多", "痔瘡", "泌尿不適", "腰痠膝痛", "怕冷"),
@@ -58,6 +72,17 @@ def _rows(section: str) -> dict[str, str]:
 
 
 LEFT_OUT: Final = _rows("2.5")
+CONCLUSIONS: Final = _rows("2.6")
+# This row says to show the two texts above it, so it is not a text itself.
+_BOTH_SEALS: Final = CONCLUSIONS.pop("`work.officer_seal` 官印與殺印都有")
+
+#: What the system fills in, with a value as it would.
+_GAPS: Final = {"（特質）": TRAITS["正官"], "（年份）": "2027、2029 年"}
+_GAP: Final = re.compile("|".join(_GAPS))
+
+
+def _filled(text: str) -> str:
+    return _GAP.sub(lambda gap: _GAPS[gap[0]], text)
 
 
 def _is_blocked(sentence: str) -> bool:
@@ -83,6 +108,35 @@ def test_every_text_of_the_document_is_read() -> None:
 @pytest.mark.parametrize("name", LEFT_OUT)
 def test_a_fixed_text_passes_the_red_lines(name: str) -> None:
     assert find_redlines(LEFT_OUT[name]) == frozenset()
+
+
+# ---- The texts for the other conclusions
+
+
+def test_every_conclusion_of_the_document_is_read() -> None:
+    names = list(CONCLUSIONS)
+    assert _BOTH_SEALS == "上面兩句都顯示；年份的也一樣。"
+    assert sum(name.startswith("`work.startup`") for name in names) == 8
+    assert sum(name.startswith("年份 ") for name in names) == 5
+    assert len(names) == 34
+    assert [name for name in names if _GAP.search(CONCLUSIONS[name])] == [
+        "`love.partner_type`",
+        "`years.caution`",
+    ]
+
+
+@pytest.mark.parametrize("name", CONCLUSIONS)
+def test_a_conclusion_passes_the_red_lines(name: str) -> None:
+    text = _filled(CONCLUSIONS[name])
+    assert "（" not in text
+    assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize("ten_god", TRAITS)
+def test_a_type_of_partner_passes_the_red_lines(ten_god: str) -> None:
+    assert f"{ten_god}「{TRAITS[ten_god]}」" in PROPOSAL
+    text = CONCLUSIONS["`love.partner_type`"].replace("（特質）", TRAITS[ten_god])
+    assert find_redlines(text) == frozenset()
 
 
 @pytest.mark.parametrize("name", LEVELS)
@@ -118,7 +172,9 @@ def test_the_ai_may_not_name_a_condition(condition: str) -> None:
 # ---- The same words everywhere
 
 _GROUPS: Final = pytest.mark.parametrize(
-    "texts", [HEALTH, LEVELS, LEFT_OUT], ids=["health", "degree", "left_out"]
+    "texts",
+    [HEALTH, LEVELS, LEFT_OUT, CONCLUSIONS, TRAITS],
+    ids=["health", "degree", "left_out", "conclusions", "traits"],
 )
 
 
@@ -132,7 +188,15 @@ def test_the_material_holds_the_approved_texts(texts: dict[str, str]) -> None:
 
 @_GROUPS
 def test_the_page_shows_the_approved_texts(texts: dict[str, str]) -> None:
-    """Red until T060 adds the texts, each in one piece, to the labels of the page."""
+    """Red until T060 adds the texts, each in one piece, to the labels of the page.
+
+    Only a gap divides a text: the page puts its own variable there.
+    """
     path = ROOT / "frontend" / "src" / "labels" / "explain.ts"
     labels = path.read_text(encoding="utf-8")
-    assert [name for name, text in texts.items() if text not in labels] == []
+    missing = [
+        name
+        for name, text in texts.items()
+        if not all(piece in labels for piece in _GAP.split(text))
+    ]
+    assert missing == []
