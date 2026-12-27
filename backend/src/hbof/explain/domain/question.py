@@ -16,7 +16,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from hbof.explain.domain.investing import asks_about_investing
+from hbof.explain.domain.investing import (
+    asks_about_investing,
+    may_go_on_about_investing,
+)
 from hbof.explain.domain.reading import Topic
 from hbof.shared.safety.normalize import compact, fold
 from hbof.shared.safety.redline_words import PERSON
@@ -41,7 +44,7 @@ _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
         r"|過年.{0,4}回|小時候家"
     ),
     "health": re.compile(
-        r"健康|身體|體質|養生|作息|熬夜|失眠|睡眠|休息|保養|器官|部位|疾病|生病|病痛|高血壓"
+        r"健康|身體|體質|養生|作息|熬夜|失眠|睡眠|休息|保養|器官|(?<!手上的)部位|疾病|生病|病痛|高血壓"
         r"|癌|補身"
     ),
 }
@@ -138,7 +141,8 @@ def read_question(
     is_on_others = mine != source
     topics = _topics_in(mine)
     is_on_investment = _is_on_investment(text)
-    if not is_on_others and set(_named(_CLEAR, mine)) <= {"money"}:
+    names_no_other = not is_on_others and set(_named(_CLEAR, mine)) <= {"money"}
+    if names_no_other and may_go_on_about_investing(text):
         # However many turns ago: 「那 2028 年呢」 still asks when to buy.
         is_on_investment |= any(map(_is_on_investment, earlier))
     if not is_on_others and not topics:

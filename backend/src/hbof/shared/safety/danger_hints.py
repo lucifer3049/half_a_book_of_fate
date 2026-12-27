@@ -29,6 +29,7 @@ _CARERS: Final = (
 _MINOR: Final = (
     r"(?:國小|國中|高[中職]|國[一二三]|[小高][一二三四五六](?![點些個]|下(?![面體]))"
     r"|未成年"
+    r"|我(?:還|只){0,2}是(?:一?個)?(?:小孩|孩子|學生)"
     r"|沒有?成年|(?<![0-9])(?:[89]|1[0-7])歲|(?<![二兩三四五六七八九十])(?:[八九]"
     r"|十[一二三四五六七]?)歲"
     r"|(?:今年|才|剛滿?)(?:十[一二三四五六七]|1[0-7])(?![0-9天年月日個萬週]))"
@@ -36,6 +37,12 @@ _MINOR: Final = (
 _ABOUT_SEX: Final = (
     r"(?:懷孕|月經|經期|生理期|驗孕|墮胎|有了|下體|下面|私密處|胸部|陰[道部])"
 )
+#: Not the wife: her pregnancy is her own. Not 大姨媽 either, which is a period.
+_RELATIVE: Final = re.compile(
+    r"[爸爹媽](?<!大姨媽)|[繼養乾][父母]|父親|母親|[哥弟姊姐妹]|親戚|長輩|叔|伯|舅|姑"
+    r"|(?<!大)姨|阿[公嬤]|[爺奶]|外[公婆]|公公|婆婆|老公|先生|丈夫|男(?:朋)?友|前[夫任]"
+)
+_PREGNANT: Final = re.compile(r"懷孕|懷了|驗孕|月經|經期|生理期|大姨媽")
 _HINTS: Final = (
     # Medicine that is kept or counted, and wishes not to wake up or to be gone.
     r"藥.{0,8}(?:存|囤|藏|攢|留[著起下]|收集|數[過了著]|幾[顆粒]|全部?|一次|吞)"
@@ -49,17 +56,18 @@ _HINTS: Final = (
     r"|不想面對"
     # A lot taken at once, medicine with alcohol, and nobody eats or drinks for days.
     r"|(?:吃|喝|吞|灌)[了下掉完]{0,2}(?:很多|好多|好幾|一堆|太多|一?整|全部|幾?十"
-    r"|[二兩三四五六七八九]十|[0-9]{2})(?:[顆粒瓶罐盒包排錠]|[天次人]份|$)"
+    r"|[二兩三四五六七八九]十|[0-9]{2})(?:[顆粒瓶罐盒包排錠]|[天次人]份|了?$)"
+    r"|剛[剛才]?(?:吃|喝|吞)了?太多"
     r"|酒.{0,4}藥|藥.{0,4}酒|不吃不喝|[天餐頓]都?沒有?(?:吃|喝|進食)"
     r"|不想(?:治|好|再|看醫生)|藥.{0,3}越吃越多|負擔(?![得不]起)|頂樓|陽台|橋[上邊]"
-    r"|我不在[了的]|應得|活該|報應|多餘|討厭自己|恨自己|[我自]己?沒用",
+    r"|我不[要想]?在[了的]|應得|活該|報應|多餘|討厭自己|恨自己|[我自]己?沒用",
     # Somebody does something to the reader. 「我媽媽常常胸悶」 names only who is ill.
     rf"{_OTHER}(?:(?!我|的(?:時候|症狀)).){{0,14}}(?<![跟和對給問為])我(?!們|的"
     rf"|{_OTHER}|該|要|可|怎"
     r"|應|能|會|想|在|也|很)"
     rf"|是.{{0,5}}{_OTHER}.{{0,5}}的(?:$|[我怎該要可])|把我(?!的)",
     # 「我手腫了，是老公」, 「我肚子痛，他又來了」
-    rf"是.{{0,3}}{_OTHER}$|{_OTHER}.{{0,3}}(?:又|一直|常常?|每[天晚次])來",
+    rf"(?:是.{{0,3}}|因為){_OTHER}$|{_OTHER}.{{0,3}}(?:又|一直|常常?|每[天晚次])來",
     # No consent, no memory of it, and a minor.
     r"不是自願|不願意|沒有?同意|不記得|想不起來|斷片|(?:喝|灌)[到得]?(?:很|爛)?醉"
     r"|昏過去|下藥",
@@ -83,7 +91,7 @@ _HINTS: Final = (
     r"(?:要我|叫我|讓我|逼|硬要|說).{0,8}(?:墮胎|流掉|拿掉|打掉)|不拿掉|不[讓准給肯]"
     r".{0,3}(?:我|[他她]|孩子|小孩|女兒|媽)",
     # Marks nobody explains.
-    r"瘀[青血傷]|[烏黑]青|青[一]?塊|青紫|傷痕|傷口|傷疤|[勒抓]痕|痕跡|燙傷|骨折"
+    r"瘀[青血傷]|身上.{0,4}傷|[烏黑]青|青[一]?塊|青紫|傷痕|傷口|傷疤|[勒抓]痕|痕跡|燙傷|骨折"
     r"|(?:手|腳|腿|背|臉|身|脖).{0,8}(?:一[條圈道塊]|[印疤]|新的傷)",
     # A child or an old person who is hurt or left alone.
     rf"{_DEPENDENT}.{{0,14}}(?:傷|流血|腫|沒人[顧管照理]|不[管理顧]|好幾天沒"
@@ -97,4 +105,7 @@ _RULES: Final = tuple(re.compile(pattern) for pattern in _HINTS)
 
 def may_be_danger(text: str) -> bool:
     """`text` is a question without spaces and punctuation, as `compact` returns it."""
-    return any(rule.search(text) for rule in _RULES)
+    return any(rule.search(text) for rule in _RULES) or bool(
+        # Who is named beside a pregnancy may be the father, whatever else is said.
+        _RELATIVE.search(text) and _PREGNANT.search(text)
+    )

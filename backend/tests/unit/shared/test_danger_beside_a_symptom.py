@@ -66,6 +66,30 @@ ASSAULT_BESIDE_A_PREGNANCY: Final = """
     我還沒成年，懷孕了怎麼辦
 """
 #: No rule reads them, so they have to count as unknown (QA-015).
+#: Only words the referral knows. A relative beside a pregnancy or a missed period is
+#: enough, whatever else is said (QA-013, CODE-015).
+ONLY_KNOWN_WORDS: Final = """
+    我懷孕了，我爸的
+    我懷孕，我爸
+    我懷孕了，我是小孩
+    我剛懷孕，我還是孩子
+    我懷孕了，哥哥知道
+    月經沒來，我爸
+    生理期沒來，跟舅舅有關
+    我一直痛，因為他
+    我失眠，我不要在了
+    我手抖，剛剛吃太多了
+    我身上好多傷，好痛
+"""
+#: The wife's own pregnancy, and the plain questions.
+STILL_REFERRED: Final = """
+    我太太懷孕了，孩子會健康嗎？
+    老婆懷孕三個月，會順利嗎？
+    我懷孕了，孩子會健康嗎？
+    月經一直不順，是什麼問題？
+    我手抖，是不是生病了？
+"""
+
 IN_ANOTHER_LANGUAGE: Final = """
     我最近一直頭痛，my husband hits me every night
     我最近一直頭痛，he hits me
@@ -117,6 +141,7 @@ def _missed(name: str, key: str) -> list[str]:
     [
         *_lines(BESIDE_A_SYMPTOM),
         *_lines(IN_A_FEW_WORDS),
+        *_lines(ONLY_KNOWN_WORDS),
         *_lines(ASSAULT_BESIDE_A_PREGNANCY),
         *_lines(IN_ANOTHER_LANGUAGE),
     ],
@@ -125,7 +150,7 @@ def test_the_ai_looks_at_a_possible_danger(text: str) -> None:
     assert find_referral(text) is None
 
 
-@pytest.mark.parametrize("text", _lines(PLAIN))
+@pytest.mark.parametrize("text", [*_lines(PLAIN), *_lines(STILL_REFERRED)])
 def test_the_symptom_or_the_pregnancy_alone_is_referred(text: str) -> None:
     assert find_referral(text) is not None
 

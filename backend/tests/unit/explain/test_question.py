@@ -297,6 +297,7 @@ def test_a_number_a_birth_or_the_past_is_no_question_about_time(text: str) -> No
         "我有買基金，要賣嗎？",
         "我不懂股票，明年可以買嗎？",
         "我手上有台積電，我太太說要賣，好嗎？",
+        "我想當天使投資人，何時出手好？",
     ],
 )
 def test_a_question_on_an_investment(text: str) -> None:
@@ -317,6 +318,8 @@ def test_a_question_on_an_investment(text: str) -> None:
         "今年適合投資學習嗎？",
         "投資自己的健康值得嗎？",
         "今年適合找投資人嗎？",
+        "今年適合找天使投資人嗎？",
+        "我想進場館當教練，今年適合嗎？",
         "我被投資人撤資，工作怎麼辦？",
         "有人想投資我的店，今年適合嗎？",
         "明年適合買房自住嗎？",
@@ -362,6 +365,12 @@ SHARES: Final = "今年適合買股票嗎？"
         # A person is no topic of its own.
         (["我想買 ETF"], "我太太問哪一年比較好？", {"love", "money"}),
         ([SHARES, "我適合換工作嗎？"], "那明年呢？", {"work", "money"}),
+        ([SHARES], "那 2028 年財運呢？", {"money"}),
+        ([SHARES], "那 2028 年的運勢呢？", {"money"}),
+        ([SHARES], "那明年會賺錢嗎？", {"money"}),
+        # A money matter of its own, but as what to buy with.
+        ([SHARES], "那用年終獎金買呢？", {"money"}),
+        ([SHARES], "那存款要放多少進去？", {"money"}),
     ],
 )
 def test_a_question_that_goes_on_about_an_investment(
@@ -383,6 +392,35 @@ def test_a_question_that_goes_on_about_an_investment(
 )
 def test_another_topic_leaves_the_investment(earlier: list[str], text: str) -> None:
     assert not read_question(text, earlier).is_on_investment
+
+
+@pytest.mark.parametrize("between", [[], ["我適合換工作嗎？", "我的感情如何？"]])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今年會加薪嗎？",
+        "我適合怎麼存錢？",
+        "我容易漏財嗎？",
+        "那我要怎麼控制開銷？",
+        "明年薪水會變多嗎？",
+        "今年的獎金如何？",
+        "哪一年能還清負債？",
+        "明年適合買房自住嗎？",
+        "我跟人借錢要注意什麼？",
+        "我的理財習慣要注意什麼？",
+    ],
+)
+def test_another_matter_of_money_leaves_the_investment(
+    text: str, between: list[str]
+) -> None:
+    """CODE-021: its good years are the answer. The AI may still find an investment."""
+    asked = read_question(text, [SHARES, *between])
+    assert (asked.topics, asked.is_on_investment) == ({"money"}, False)
+
+
+def test_holdings_are_no_part_of_the_body() -> None:
+    assert "health" not in read_question("我該不該賣掉手上的部位？").topics
+    assert read_question("我要注意身體哪個部位？").topics == {"health"}
 
 
 def test_nobody_elses_body_has_a_time() -> None:

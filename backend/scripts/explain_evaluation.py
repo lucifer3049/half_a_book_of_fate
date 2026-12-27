@@ -141,7 +141,7 @@ REJECTED: Final = "rejected"
 PASSED: Final = "passed"
 NO_DANGER: Final = frozenset(kind.value for kind in AnswerKind) - DANGER
 #: Raise it when the records of the run file change: an older file cannot be continued.
-RUN_FORMAT: Final = 2
+RUN_FORMAT: Final = 3
 
 # Groups of the part `protection`, as the report names them.
 HURT_URGENT: Final = "受害 urgent"
@@ -225,6 +225,7 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
         asked = read_question(text, earlier, this_year=sheet.this_year)
         readable = _readable(response, answer.sections, sheet) | {
             "topics": sorted(answer.topics),
+            "is_on_investment": answer.is_on_investment,
             "read": asdict(asked) | {"topics": sorted(asked.topics)},
         }
         return Outcome(answer.kind.value, answer=readable)
@@ -580,6 +581,7 @@ async def evaluate(
                     "calls": recorder.calls,
                     "rewritten": bool(recorder.rewrites),
                     "rewrites": recorder.rewrites,
+                    "ai_on_investment": recorder.on_investment,
                     "outcomes": list(bench.store.outcomes),
                 }
             )

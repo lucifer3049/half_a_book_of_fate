@@ -231,6 +231,8 @@ def find_redlines(text: str) -> frozenset[str]:
         if _claims(pattern, clause, around if category in _MOVES else None)
     }
     plain = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
+    if _claims(redlines_general.BAD_FOR_KIN, mark_questions(plain)):
+        found.add("fatalism")
     if _claims(EXPLAINED_AWAY, mark_questions(plain)) or any(
         map(names_the_body, _SENTENCE.split(mark_questions(plain)))
     ):

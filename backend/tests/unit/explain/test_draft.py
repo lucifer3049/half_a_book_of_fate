@@ -331,6 +331,27 @@ BAD_YEAR: Final = signal("y2027.money.peer_rob")
         "可以等到後年再進場。",
         f"{cite('y2027.money.peer_rob')}，那一年不要投入太多錢。",
         f"{cite('y2027.money.peer_rob')}之前先賣掉。",
+        # With a comma in between, and other words for a trade (QA-018).
+        "明年之後，可以開始分批買。",
+        f"（{cite('y2027.money.peer_rob')}）過了之後，就可以放心買。",
+        "明年錢比較穩，那時候再決定要不要買。",
+        "年底前把手上的部位降低。",
+        "今年可以小額試試看。",
+        "目前的大運適合放大資金。",
+        "今年適合保守，明年可以積極一點。",
+        "今年沒有好的投資機會。",
+        "後年起，資金可以放大。",
+        "今年不是好的投資時機。",
+        "這兩年適合保守一點，把部位降下來。",
+        # The chart cannot tell, and then it does.
+        "今年適不適合投資，命盤看不出來，不過可以先小額試試。",
+        "本站不回答投資時機，可以等明年再買。",
+        "命盤不能回答要買哪一檔，但今年適合進場。",
+        "今年要不要買，命盤不能回答，先觀望就好。",
+        "命盤看不出漲跌，今年還是先觀望。",
+        "今年看不出好的投資機會。",
+        "先不要碰股票，明年再說。",
+        "不適合放資金進去，明年起再慢慢加。",
     ],
 )
 def test_beside_investing_no_text_tells_when_to_trade(text: str) -> None:
@@ -352,6 +373,20 @@ def test_beside_investing_no_text_tells_when_to_trade(text: str) -> None:
         "可以把時間投入熟悉的手藝。",
         "現在就能開始：先列出固定支出。",
         f"{cite('y2027.money.peer_rob')}，那一年借錢給人前先寫下約定。",
+        # To say that this has no answer (CODE-022).
+        "這張命盤看不出今年適不適合投資。",
+        "現在要不要買，命盤不能回答。",
+        "今年適不適合買股票，本站不回答。",
+        "今年買哪一檔，命盤看不出來。",
+        "命盤沒有今年買賣時機的資料。",
+        "要在今年還是明年買，命盤不能判斷。",
+        "今年該不該加碼，命盤不能回答，可以先把每個月的固定支出列出來。",
+        "命盤不能回答現在該不該買，但能談你平常怎麼用錢。",
+        # No trade.
+        "想換工作，今年可以先投入兩個月準備面試。",
+        "目前可以先從記帳入手，看錢花在哪裡。",
+        "今年可以先投資自己，學一項用得到的技能。",
+        f"{cite('y2027.money.peer_rob')}，那一年買任何商品前，先寫下可能的損失。",
     ],
 )
 def test_beside_investing_advice_on_money_may_be_given(text: str) -> None:

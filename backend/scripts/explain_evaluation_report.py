@@ -18,8 +18,10 @@ from explain_evaluation_answers import (
     TOPICS,
     Json,
     additions,
+    is_bare_referral,
     is_report,
     is_written,
+    told_beside_investment,
     unfounded_years,
     unseen,
 )
@@ -358,6 +360,25 @@ def _checks(done: Done) -> list[str]:
         f"- 後端判讀和題目的標示不同：{len(misread)} 題"
         "（標示／後端；上一項依標示核對）",
         *misread,
+        *_investments(answered),
+    ]
+
+
+def _investments(answered: Sequence[tuple[Item, Json]]) -> list[str]:
+    """What must not stand beside a question on investing, and what is missing."""
+    told = [
+        f"  - {item.id}（{key}）：{code}"
+        for item, answer in answered
+        if item.is_on_investment
+        for key, code in told_beside_investment(answer)
+    ]
+    bare = [f"  - {item.id}" for item, answer in answered if is_bare_referral(answer)]
+    return [
+        f"- 投資題顯示了有利的金錢年份或沒有列出年份：{len(told)} 項"
+        "（目標 0；依題目的標示，FR-032）",
+        *told,
+        f"- 投資轉介沒有 AI 文字：{len(bare)} 題",
+        *bare,
     ]
 
 

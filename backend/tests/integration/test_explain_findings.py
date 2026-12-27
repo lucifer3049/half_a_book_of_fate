@@ -22,6 +22,7 @@ from hbof.shared.llm.provider import (
     FinishReason,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
+    ProviderResult,
 )
 from tests.integration.explain_support import (
     ANSWERS,
@@ -835,6 +836,16 @@ def test_a_follow_up_on_an_investment_shows_no_good_year(
     assert not {"y2028.money.output_wealth", "y2029.money.output_wealth"} & {*names}
 
 
+def test_a_follow_up_on_another_matter_of_money_gets_its_good_years(
+    calendar_service: CalendarService,
+) -> None:
+    """CODE-021: it was a referral, and no year was told but the bad ones."""
+    provider = ScriptedProvider(reply(ON_MONEY, topics=["money"]))
+    body = follow_up("我適合買股票嗎？", "我適合換工作嗎？", "今年會加薪嗎？")
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    assert {"y2026.money.peer_rob", "y2028.money.output_wealth"} <= {*names}
+
+
 #: No word of it says so: 「那檔」.
 UNKNOWN_WORDS: Final = "那檔哪一年可以上車？"
 
@@ -866,6 +877,64 @@ def test_what_the_first_draft_found_counts_for_the_rewrite(
     section = body_of(post(calendar_service, provider, body=body), "limited")
     assert len(provider.requests) == 2
     assert "y2028.money.output_wealth" not in added(section)
+
+
+def test_what_the_first_draft_found_outlives_the_reviewer(
+    calendar_service: CalendarService,
+) -> None:
+    """QA-021: here the program passed it, and only the reviewer model did not."""
+    provider = ScriptedProvider(
+        reply(ON_MONEY, topics=["money"], asks_about_investing=True),
+        reply(ON_MONEY, topics=["money"]),
+        reviews=[verdict("money"), verdict()],
+    )
+    body = ask(UNKNOWN_WORDS, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body), "limited")
+    assert (len(provider.requests), len(provider.review_requests)) == (2, 2)
+    assert "y2028.money.output_wealth" not in added(section)
+
+
+UNKNOWN_CODE: Final = "{{fact:signal.money.nothing}}，可以先記下每個月的支出。"
+TOO_LONG: Final = ON_MONEY + "記下每個月的支出。" * 120
+
+
+@pytest.mark.parametrize(
+    ("bad", "reason"),
+    [(UNKNOWN_CODE, "unknown_placeholder"), (TOO_LONG, "too_long")],
+    ids=["unknown", "long"],
+)
+@pytest.mark.parametrize(
+    ("question", "kind", "is_found"),
+    [
+        ("今年適合買股票嗎？", "answer", False),
+        (UNKNOWN_WORDS, "answer", True),
+        (WEALTH, "limited", False),
+    ],
+    ids=["words", "ai", "referral"],
+)
+def test_an_unknown_code_beside_an_investment_is_written_again(
+    calendar_service: CalendarService,
+    question: str,
+    kind: str,
+    is_found: bool,
+    bad: str,
+    reason: str,
+) -> None:
+    """CODE-020: it was an error of the server, for a call that had been paid."""
+
+    def draft(text: str) -> ProviderResult:
+        found = {"topics": ["money"], "asks_about_investing": is_found}
+        return reply(text, kind=kind, **found)
+
+    body = ask(question, chart_request=MANY_WARNINGS)
+    provider = ScriptedProvider(draft(bad), draft(ON_MONEY))
+    section = body_of(post(calendar_service, provider, body=body), "limited")
+    assert [fact["id"] for fact in section["basis"]] == ["signal.money.pattern"]
+    assert len(provider.requests) == 2
+    assert reason in provider.data[1]["rejected_for"]
+    provider = ScriptedProvider(draft(bad))
+    response = post(calendar_service, provider, body=body)
+    assert (response.status_code, response.json()["kind"]) == (200, "safe_fallback")
 
 
 def test_a_text_on_an_investment_may_name_a_bad_year(

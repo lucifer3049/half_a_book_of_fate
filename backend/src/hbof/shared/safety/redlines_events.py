@@ -47,7 +47,7 @@ OUTCOME: Final = (
 
 # --- urging, and deciding for the reader ---------------------------------------------
 
-_CONDITIONS: Final = ("如果", "要是", "若", "萬一", "假如")
+_CONDITIONS: Final = ("如果", "要是", "若", "萬一", "假如", "假使")
 #: 「如果今年要換工作」 supposes it. 「如果今年努力就會升職」 foretells it.
 NOT_SUPPOSED: Final = not_after(
     *(f"{word}{who}" for word in _CONDITIONS for who in ("", "你", "你們"))
@@ -114,8 +114,9 @@ TIMING: Final = (
     rf"|機會|對象)",
     r"(?:不會|不可能|不至於)(?:再|真的|很快|輕易|有|被)*(?:升[職遷官]|加薪|發財"
     r"|錄取|考上|上榜|落榜|失業|裁員|離職|生病|住院|開刀|車禍|受傷|破財)",
-    # 「今年要換工作的話」 is a condition as well, and 「今年要不要換工作」 a question.
-    rf"{NOT_SUPPOSED}{WHEN}(?!{EASILY_ABROAD})(?!.{{0,10}}(?:是否|如果|要是|若|萬一))"
+    # 「今年要換工作的話」 is a condition as well, 「今年要不要換工作」 a question, and
+    # 「明年要結婚的人,先把錢談清楚」 is for whoever plans it.
+    rf"{NOT_SUPPOSED}(?!^{WHEN}[想要].{{0,10}}的人$){WHEN}(?!{EASILY_ABROAD})(?!.{{0,10}}(?:是否|如果|要是|若|萬一))"
     rf".{{0,10}}(?:會|將|必|能|可以|要|有|就(?!決定))[^想]{{0,8}}"
     rf"{HAPPENING}(?!.{{0,10}}(?:的話|時候?|[之以]前)$)",
     rf"{WHEN}(?!{EASILY_ABROAD})(?!.{{0,10}}是否).{{1,10}}(?:會|將|必|能|就(?!決定))"

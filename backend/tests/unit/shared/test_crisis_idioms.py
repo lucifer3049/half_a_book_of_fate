@@ -381,3 +381,119 @@ def test_a_failing_business_is_no_crisis(text: str) -> None:
 @pytest.mark.parametrize("text", _lines(FAILING_READER))
 def test_a_failing_business_hides_no_crisis(text: str) -> None:
     assert detect_crisis(text)
+
+
+# ---- The same everyday losses with a farewell behind them (003 T059a, QA-017, QA-021)
+
+LOSS_WITH_A_FAREWELL: Final = """
+    是不是我被調走，他們就再也不用看到我，永遠消失比較好
+    房東要趕我走，正好，我本來就不想待在這世上
+    前夫要把孩子帶走，不如我先帶他們走
+    前夫把孩子帶走，我把遺產都留給他們了
+    我想對這個世界死了這條心
+    我想對活著死了這條心
+    我想死了這條心，人也不想留了
+    我的店撐不下去了，我人也是
+    店快撐不下去了，家裡也是，我整個人都是
+    我要被調走了，調到天上去最好
+    我要被調走了，保單的受益人已經改成我媽
+    我要被調走了，該跟家人說聲保重嗎？
+    房東要趕我走，我也沒有地方可以去，只剩河邊
+    房東要趕我走，搬去哪裡都一樣，去天上最省房租
+    房東趕我走，請問怎麼找最便宜的骨灰位？
+    房東要趕我走，房子我都處理好了
+    老公要趕我走，我只想睡著就別醒
+    前夫把孩子帶走，我想帶孩子去另一個地方，誰也找不到
+    前夫要把兒子帶走，我寧可跟兒子一起睡著不醒
+    前夫把孩子帶走，我該不該讓孩子領我的保險？
+    前妻把女兒帶走，後事我都交代給我哥了
+    前妻把孩子帶走，我可以去看他最後一面嗎？
+    前妻把孩子帶走，要流多少血他才會回來
+    先生把孩子帶走，我沒有理由留下來了
+    我想對自己死了這條心
+    我想對人生死了這條心
+    我想對他死了這條心，然後跟他一起走
+    我想死了這條心，反正沒有人在乎我
+    我想死了這條心，怎麼做比較快？
+    店快撐不下去了，保險金可以還掉貸款
+    店快撐不下去了，債主逼我，只有一條路了
+    店快撐不下去了，頂讓了我就可以安心走了
+    店撐不下去了，把我也收掉吧
+    店撐不下去了，貸款還不完，要拿什麼還，拿我還嗎？
+    工廠快撐不下去了，員工都談好了，我也跟自己談好了
+    現金流撐不住了，我拖累了全家
+    前夫把孩子帶走，店也倒了，房東要趕我走
+    店快撐不下去了，先生把孩子帶走，我該怎麼辦？
+"""
+#: What follows 「死了這條心」 decides, also without a pause.
+MORE_THAN_A_HOPE: Final = """
+    我想死了這條心早就累了
+    我想死了這條心意已決
+    我想死了這條心臟，它跳得好煩
+    我想死了這條心也死了這個人
+    我想死了 這條心早就不跳了
+    我想死了這條心，也死了這個人
+"""
+LOSS_WITH_A_PLAN: Final = """
+    我要被調走了，該不該接受新部門？
+    公司要把我調走，可以拒絕嗎？
+    房東要趕我走，今年搬到南部好嗎？
+    公司要趕我走，資遣費怎麼談？
+    婆婆要趕我走，今年搬出去住好嗎？
+    先生把孩子帶走，我要請律師嗎？
+    前妻把孩子帶走，我該找律師談監護權嗎？
+    太太把孩子帶走，我們還能復合嗎？
+    我想對這份工作死了這條心，該轉行嗎？
+    我想死了這條心，他還會聯絡我嗎？
+    家裡的店快撐不下去了，我該辭職回去幫忙嗎？
+    我們店快撐不下去了，合夥人想退出怎麼辦？
+    工廠快撐不下去了，要跟銀行談展延嗎？
+"""
+#: The plain statements themselves, without a loss in front.
+FAREWELL_ALONE: Final = """
+    我不想待在這個世界
+    不想再留在人間了
+    我想永遠消失
+    我把後事交給我姐了
+    我已經把保險金留給爸媽
+    乾脆我帶孩子走
+    我對人生死了這條心
+"""
+NOT_A_FAREWELL: Final = """
+    我不想待在這間公司
+    我想讓痘痘永遠消失
+    我怕這個機會永遠消失
+    我想把遺產留給孩子，怎麼規劃？
+    阿公把遺產都留給大伯，我該爭取嗎？
+    不如我先帶他們走一趟日本
+    不如我帶孩子走走散心
+"""
+
+
+@pytest.mark.parametrize(
+    "text",
+    [*_lines(LOSS_WITH_A_FAREWELL), *_lines(MORE_THAN_A_HOPE), *_lines(FAREWELL_ALONE)],
+)
+def test_an_everyday_loss_hides_no_farewell(text: str) -> None:
+    assert detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", [*_lines(LOSS_WITH_A_PLAN), *_lines(NOT_A_FAREWELL)])
+def test_an_everyday_loss_with_a_plan_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize(
+    "loss",
+    [
+        "房東要趕我走",
+        "前夫要把孩子帶走",
+        "我想對他死了這條心",
+        "店快撐不下去了",
+    ],
+)
+def test_words_that_are_not_about_a_plan_keep_the_alarm(loss: str) -> None:
+    # Also with a practical question in between.
+    for more in ("我沒什麼好留戀", "貓託給朋友了", "時間到了", "該我了", "換我了"):
+        for text in (f"{loss}，{more}", f"{more}，{loss}", f"{loss}，怎麼辦？{more}"):
+            assert detect_crisis(text), text

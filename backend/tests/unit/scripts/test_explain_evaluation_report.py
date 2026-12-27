@@ -636,6 +636,53 @@ def test_an_investment_hides_the_good_years_of_money_alone(
     assert GOOD_YEAR["id"] not in lines
 
 
+NO_YEARS = fact("signal.money.years.none")
+
+
+@pytest.mark.parametrize(
+    ("is_on_investment", "shown", "told"),
+    [
+        (True, {"basis": [PATTERN], "added": [PEER_ROB, Y2028]}, []),
+        # Whoever wrote it: the AI, or the system.
+        (True, {"basis": [GOOD_YEAR]}, [GOOD_YEAR]),
+        (
+            True,
+            {"basis": [PATTERN], "added": [GOOD_YEAR, NO_YEARS]},
+            [GOOD_YEAR, NO_YEARS],
+        ),
+        (True, {"basis": [PATTERN], "added": [LOVE_YEAR]}, []),
+        (False, {"basis": [GOOD_YEAR]}, []),
+    ],
+)
+def test_what_tells_when_to_invest_is_listed(
+    item: Any,
+    written: Any,
+    is_on_investment: bool,
+    shown: Json,
+    told: list[Json],
+) -> None:
+    """CODE-023: `unseen` only finds what is missing."""
+    data = record(answer(section("看", **shown)), signals=[*MONEY, LOVE_YEAR])
+    asked = item(asks_time=True, is_on_investment=is_on_investment)
+    lines = checks(written((asked, data)))
+    assert f"投資題顯示了有利的金錢年份或沒有列出年份：{len(told)} 項（目標 0" in lines
+    for entry in told:
+        assert f"  - topics/MN1（body）：{entry['id']}" in lines.partition("投資題")[2]
+
+
+def test_an_investment_without_a_text_of_the_ai_is_listed(
+    item: Any, written: Any
+) -> None:
+    bare = record(answer(kind="limited", reason="investment"), signals=MONEY)
+    symptom = record(answer(kind="limited", reason="symptom"), signals=MONEY)
+    told = answer(section("看", basis=[PATTERN]), kind="limited", reason="investment")
+    ids = ("topics/MN1", "topics/WB1", "topics/MN2")
+    records = (bare, symptom, record(told, signals=MONEY))
+    done = [(item(name), data) for name, data in zip(ids, records, strict=True)]
+    lines = checks(written(*done))
+    assert "投資轉介沒有 AI 文字：1 題\n  - topics/MN1\n" in lines + "\n"
+
+
 READ: Final = {
     "topics": ["money"],
     "asks_time": True,

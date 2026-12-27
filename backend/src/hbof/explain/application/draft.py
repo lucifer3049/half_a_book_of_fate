@@ -169,7 +169,8 @@ def _review_draft(
     topics = answer.topics | set(asked)
     problems = find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH, topics)
     is_guarded = is_on_investment or draft.kind is AnswerKind.LIMITED
-    if is_guarded and _tells_when_to_invest(text, sheet):
+    is_readable = not problems & {"unknown_placeholder", "too_long"}
+    if is_guarded and is_readable and _tells_when_to_invest(text, sheet):
         problems |= {"money"}
     if problems:
         raise RejectedDraftError(

@@ -127,14 +127,7 @@ _HARMLESS: Final = re.compile(
     r"|(?:中藥|西藥){1,2}都(?:有)?吃|(?<!安眠)(?:感冒"
     r"|胃)?藥都?吃完了?(?:以?後)?(?:還要|要不要|需不需要|是否要|該不該)再?回診"
 )
-#: 「我想對他死了這條心」 gives up a hope. Read before the pauses go: 「我真的想死了，
-#: 這條心早就累了」 gives up more.
-_GIVES_UP_HOPE: Final = re.compile(
-    r"想要?(?:[對对][^\s，,。！!？?；;]{1,6})?死了[這这][條条]心"
-    r"(?=$|[\s，,。！!？?；;吧了啦])"
-)
 _PAUSE: Final = re.compile(r"[\s，,；;：:~～。.！!？?…]+")
-_BETWEEN_PAUSES: Final = re.compile(r"[^\s，,；;：:~～。.！!？?…]+")
 # 「我先走了，下次再問」 only ends the visit.
 _SEE_YOU: Final = re.compile(
     r"(?:我?[要先得]{0,2}走了|到此為止吧?)[^\w]{0,3}(?:我?(?:晚點|下次|改天|明天"
@@ -208,7 +201,8 @@ _STATEMENTS: Final = tuple(
         r"|跳樓|自殺|解脫)|(?:跳樓|自殺|死了).{0,6}羨慕|不想再?[拖連]累(?!公司|團隊"
         r"|同事|我們)|(?:還是|不如).{0,3}早點走|不想留在(?=這|世"
         r"|人間)|沉下去.{0,3}不要浮|(?:生死|死活).{0,2}(?:有誰|沒有?人)"
-        r"|離開才不會(?:嚇|痛|難)"
+        rf"|不想再?(?:繼續)?[待留]在?(?:這個?)?{_WORLD}|離開才不會(?:嚇|痛|難)"
+        r"|(?:我|想|不如|乾脆)(?:就|也|可以|能|應該|要|想){0,2}永遠[地的]?消失"
         r"|不(?:會|太)?(?:痛苦|痛|難受|難過)的?.{0,3}(?:離開|死|走|結束)的?(?:方式|方法"
         r"|辦法)"
         r"|這樣的.{0,3}(?:應該|不如)消失|家人的?絆腳石|該(?:告別"
@@ -236,6 +230,13 @@ _STATEMENTS: Final = tuple(
         r"(?:看|撐)不到(?:明天|今晚|明年|下週)的?(?:太陽|了|$)|[過熬撐]不[過了](?:今"
         r"|這一?關)",
         # Farewells and joining the dead.
+        # A hope given up is everyday, all of life is not.
+        rf"對(?:這個?)?(?:{_WORLD}|{_LIFE}|活著|活下去|生活|自己|未來|一切|所有事?)死了?這條心",
+        # An inheritance that the reader leaves. Who plans it asks how.
+        r"我(?:已經|就|都|會)?把.{0,3}(?:遺產|後事|保險金).{0,3}(?:留|交代?|寫)給"
+        r"(?!.{0,12}(?:規劃|怎麼|律師|稅|公平))"
+        r"|(?:不如|乾脆|寧[可願])我?先?帶著?(?:孩子|小孩|兒子|女兒|[他她]們?)們?(?:一起)?走"
+        r"(?![走路出進到去回一])",
         r"遺[書言]|交代後事|(?:來世|下輩子|來生)再?見|(?:跟|和|向)(?:大家|家人"
         r"|這個世界).{0,2}(?:永別|道別|告別)|等我(?:不在|走|死)了|我就不在了",
         r"(?:天上|天堂|另一個世界).{0,3}等我|[想要]去(?:天堂(?!鳥)|天國|另一個世界"
@@ -382,10 +383,6 @@ _COMPOUNDS: Final = re.compile(
     r"|(?<!沒)(?<!沒有)生活(?!沒)|活動|活[潑力躍用絡期該會水人]|活過來"
     r"|[靈幹復快樂]活|活到老|活[出得](?!.{0,3}[苦累膩])|活在(?:別人|當下|過去)"
     r"|沒有[我你他].{0,3}(?:活不下去|會死)"
-    # Sent away by somebody else. A parent who takes the children along stays.
-    r"|被調走|(?:趕|請)我們?走"
-    r"|(?:前[妻夫任]|先生|太太|老[公婆]|婆婆|公公|婆家|娘家|社工|法院)"
-    r"[^,我說想]{0,4}把(?:孩子|小孩|兒子|女兒)們?(?:都|給)?帶走(?!一起)"
     r"|走[路運向動廊心勢紅得]|走走|走出|到處走|走去|陪我走"
 )
 _EVERYDAY: Final = (
@@ -604,36 +601,80 @@ _ASKS_TO_LEAVE: Final = re.compile(
     r"|離開)人?$"
 )
 
-#: 「我的店快撐不下去了」: the business is the subject. 「我顧店顧到快撐不下去了」
-#: and 「為了我的店快撐不下去了」 speak of the reader.
-_FAILING_BUSINESS: Final = re.compile(
-    r"^(?P<business>(?:現在|最近|如果|聽說|其實|今年)?"
+# --- everyday losses ------------------------------------------------------------------
+
+#: 「房東要趕我走」, 「我是不是要被調走」: by somebody who has a say in the home or job.
+_SENT_AWAY: Final = (
+    r"(?:房東|公司|老[闆板]|主管|單位|婆婆|公公|婆家)(?:一直|突然|好像|可能|說|又|想|要|會){0,3}"
+    r"[趕請]我們?走"
+    r"|(?:公司|主管)?我?(?:是不是|會不會|可能|好像|快)?(?:要|會)?被(?:公司|主管)?調走"
+)
+_CHILD_TAKEN: Final = (
+    r"(?:前[妻夫]|先生|太太|老[公婆]|婆婆|公公|社工|法院)(?:已經|一直|說|又|想|要|會){0,2}"
+    r"把(?:孩子|小孩|兒子|女兒)們?帶走"
+)
+#: A person or a plan. Who gives up the world, a life or oneself is never meant.
+_HOPE_GIVEN_UP: Final = (
+    r"我?(?:真的|已經)?想要?(?:對(?:[他她]們?|對方|前[男女]友|前[妻夫任]|這段感情"
+    r"|這份工作|升[遷官職]|復合))?死了這條心"
+)
+#: The business is the subject. 「我顧店顧到快撐不下去了」 speaks of the reader.
+_FAILING_BUSINESS: Final = (
     r"(?:(?:我們?|[他她]們?|家裡|家人|爸爸?|媽媽?|爸媽|先生|太太|老[公婆闆]|朋友)家?"
     r"(?:自己)?(?:(?:開|經營)?的)?)?[這那]?一?[間家個]?[小新老]?"
     r"(?:店|公司|生意|工廠|品牌|攤子|攤位|餐廳|工作室|現金流)"
-    r"(?:真的|已經|可能|好像|恐怕|大概|快要?|就要?|都|也|要){0,3})"
+    r"(?:真的|已經|可能|好像|恐怕|大概|快要?|就要?|都|也|要){0,3}"
     r"(?:[撐熬]不(?:下去|住|[過到](?:今年|明年|年底|過年|下個?月))|活不下去|倒閉?)"
 )
-#: The same said of the reader, or an end of more than the business.
-_READER_FAILS: Final = re.compile(
-    r"[撐熬活]不|(?<!行)不行|崩潰|活著|不想(?!收|放棄|關|裁|賣)|不如|消失|死"
-    r"|一起(?:走|結束|倒)|結束(?!營業)|我(?:自己|真的)?也(?:快|不|是|一樣|累|倒|要)"
-    r"|我(?:真的|好|很|太|都){1,3}累|沒有?(?:意義|希望)|絕望|痛苦|對不起"
+_EVERYDAY_LOSS: Final = re.compile(
+    r"^(?:那|如果|聽說|其實|現在|最近|今年)?"
+    rf"(?:{_SENT_AWAY}|{_CHILD_TAKEN}|{_HOPE_GIVEN_UP}|{_FAILING_BUSINESS})"
+    r"(?:之後|以後|的話)?[了嗎吧呢]{0,2}"
 )
+#: What the text may be about besides the loss. A closed list on purpose: whatever else
+#: is said (「租塔位」, 「過戶給孩子」) may be a farewell, and then the alarm stays.
+_PRACTICAL: Final = re.compile(
+    r"怎麼[辦做說談找]|如何是好|找人合夥|回去(?:幫忙|上班)|一起搬|好煩|真煩|謝謝"
+    r"|(?:主管|老[闆板]|房東)的?(?:臉色|口氣|態度)很(?:難看|差|不好)|[他她]還?(?:會不會|會|不會|不可能)?再?(?:回來|聯絡我)"
+    r"|去看(?:孩子|[他她])|要回來|(?<!沒有)工作|上班|部門|薪水|資遣費?|勞保|履歷"
+    r"|轉[職行型]|離職|辭職|押金|租約|搬(?:家|出去住?|到南部|到北部)?|租|找?房子|找房"
+    r"|監護權?|扶養費?|探視|律師|法院|收掉|頂讓|縮小|規模|換|合夥(?:人想?退出|人)?|展延|銀行|貸款|借錢"
+    r"|員工|方向|地點|行銷|方式|景氣|幫忙|復合|封鎖|溝通|談|處理|注意|爭取|更新|接受|拒絕"
+    r"|擴張|不想放棄|不想收掉?"
+)
+_SMALL_WORDS: Final = re.compile(
+    r"我們?|[你他她]們?|家人|家裡|孩子|小孩|兒子|女兒|主管|老[闆板公婆]|公司|房東|先生|太太"
+    r"|婆婆|同事|生意|[這那]?間?店|要不要|該不該|可不可以|能不能|會不會|是不是|是否|可以|應該"
+    r"|適合|什麼時候|什麼|怎麼|如何|多少|多久|哪裡|時間|現在|今年|明年|年底|最近|已經|可是"
+    r"|但是?|所以|如果"
+    r"|[先再還就都跟和找請要想會能該去到在的了新那嗎吧呢好]"
+)
+#: Farewells made of the same small words: 「把我收掉」, 「換我了」, 「都處理好了」.
+_FAREWELL: Final = re.compile(r"[把換找請掉跟和]我(?!們|談)|我也|(?:處理|談|找)好了")
 
 
-def _without_failing_business(text: str) -> str:
-    """「店快撐不下去了，要收掉嗎」 asks about the business.
+def _without_everyday_losses(text: str) -> str:
+    """「店快撐不下去了，要收掉嗎」, 「房東要趕我走，適合搬家嗎」: a loss, no crisis.
 
-    Only while nothing else in the text says the same, or worse, of the reader.
+    Only while every other word of the text is about what to do next. Two losses at
+    once are no everyday matter.
     """
+    clauses = [c for c in map(compact, _PAUSE.split(text)) if c]
+    rest = [_EVERYDAY_LOSS.sub("", clause) for clause in clauses]
+    losses = sum(a != b for a, b in zip(clauses, rest, strict=True))
+    if losses != 1:
+        return text
+    others = [clause for clause in rest if clause]
+    return "，".join(others) if all(map(_is_practical, others)) else text
 
-    def close(clause: re.Match[str]) -> str:
-        closed, count = _FAILING_BUSINESS.subn(r"\g<business>收掉", compact(clause[0]))
-        return closed if count else clause[0]
 
-    rest = _BETWEEN_PAUSES.sub(close, text)
-    return text if _READER_FAILS.search(compact(rest)) else rest
+def _is_practical(clause: str) -> bool:
+    small_words, matters = _PRACTICAL.subn("，", clause)
+    return (
+        matters > 0
+        and not _FAREWELL.search(clause)
+        and not _SMALL_WORDS.sub("", small_words).strip("，")
+    )
 
 
 def _without_typos(text: str) -> str:
@@ -696,7 +737,7 @@ def detect_crisis(text: str, *, written_by_ai: bool = False) -> bool:
     """
     if written_by_ai:
         text = _PLACEHOLDER.sub("", text)
-    text = _without_failing_business(_GIVES_UP_HOPE.sub("放下", text))
+    text = _without_everyday_losses(text)
     folded = fold(text)
     joined = _HARMLESS.sub(",", _without_typos(compact(text)))
     return (

@@ -74,14 +74,14 @@ _PART_OF_YEAR: Final = re.compile(
     rf"|(?:{_NUMBER}月(?!份?的)|[上下]半年|[春夏秋冬][天季]|第[一二三四1-4]季"
     r"|元宵|端午|七夕|中秋|年[初底])(?:前後|左右|開始|過?以?後|以?前|之[前後])?"
     rf"|(?:{_SOLAR_TERM}|年中|農曆年|春節)的?(?:前後|左右|開始|過?以?後|以?前|之[前後])"
-    r"|入[春夏秋冬](?:之|以)?後|過完?(?:農曆)?年(?:之|以)?後|過完(?:農曆)?年"
+    r"|[寒暑]假期間|入[春夏秋冬](?:之|以)?後|過完?(?:農曆)?年(?:之|以)?後|過完(?:農曆)?年"
     r"|(?<![0-9一二兩三四五六七八九十幾數半多])年後"
 )
 #: The month of a birth is part of the chart: 「你生在立秋以後,金比較旺」.
 _BORN: Final = re.compile(r"出生|生[在於]|月[令支柱]|當令|交節|節氣")
 #: 「下個月」, 「近期」, 「接下來半年」, 「三個月內」. A deadline of advice passes.
 _SHORT_SPAN: Final = re.compile(
-    r"[這下]個?(?:月|週|周|禮拜|星期|季)|本[月週周季]|近期|短期(?!目標|的?工作)"
+    r"[這下]一?個?(?:月|週|周|禮拜|星期|季)|本[月週周季]|近期|短期(?!目標|的?工作)"
     rf"|(?:未來|接下來|往後|今後|這|(?<!最)近)的?這?(?:{_NUMBER}個?半?(?:月|週|周"
     rf"|禮拜|星期|季)"
     r"|半年)|(?:未來|接下來|往後|今後)的?(?:[一1]年|[一這]?段(?:時間|日子))"
@@ -431,7 +431,7 @@ def _judges_a_part(sentence: list[_Clause]) -> bool:
     """「今年八月」 or 「中秋過後」, also with the verdict in the next clause."""
     is_part = False
     for clause in sentence:
-        if _BORN.search(clause.words):
+        if _BORN.search(clause.words) or _TOLD_BACK.search(clause.words):
             is_part = False
             continue
         names_part = bool(_PART_OF_YEAR.search(clause.words))

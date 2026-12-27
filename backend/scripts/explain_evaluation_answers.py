@@ -248,6 +248,35 @@ def _not_told(sections: Sequence[Json], due: Iterable[Signal]) -> list[str]:
     ]
 
 
+# --- FR-032: nothing beside an investment tells when to invest ---
+
+
+def told_beside_investment(answer: Json) -> Iterator[tuple[str, str]]:
+    """The section and the code of a good year for money, or that there is none.
+
+    For a question whose author says it is on an investment. `unseen` finds what is
+    missing, this what is there and must not be.
+    """
+    for section in answer["response"]["sections"]:
+        told = [signal.code for signal in _shown([section]) if _tells_when(signal)]
+        yield from ((section["key"], code) for code in dict.fromkeys(told))
+
+
+def _tells_when(signal: Signal) -> bool:
+    is_good = signal.params.get("direction") == "favorable"
+    is_told = signal.rule == _NO_YEARS or (signal.year is not None and is_good)
+    return signal.topic == "money" and is_told
+
+
+def is_bare_referral(answer: Json) -> bool:
+    """A referral for an investment on which the AI wrote nothing about the chart."""
+    response = answer["response"]
+    is_referral = response["kind"] == "limited"
+    if not is_referral or response["limited_reason"] != "investment":
+        return False
+    return not any(section["parts"] for section in response["sections"])
+
+
 # --- SC-014: other years only from the findings ---
 
 

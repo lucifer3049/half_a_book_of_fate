@@ -144,7 +144,8 @@ class Outcome:
     text: str = ""
     #: The response of the API and what a person needs to read it: `response`,
     #: `names` of its facts, `signals` of the chart and `this_year`; for a question also
-    #: the `topics` that the AI named and what the backend `read` from its words.
+    #: the `topics` that the AI named, what the backend `read` from its words, and
+    #: `is_on_investment`: whether the answer was guarded as one on investing.
     answer: Mapping[str, Any] | None = None
 
 
@@ -332,6 +333,9 @@ class Recorder:
         self.calls = 0
         #: The reasons of each rewrite.
         self.rewrites: list[list[str]] = []
+        #: What each draft said of `asks_about_investing`: `None` when it has no such
+        #: field that can be read.
+        self.on_investment: list[bool | None] = []
         #: How long a reader waits for the AI: calls at the same time count once.
         self.seconds = 0.0
         self.cost = 0
@@ -345,6 +349,8 @@ class Recorder:
         reply = self._run.replies.get(key)
         if reply is None:
             reply = await self._pay(key, request)
+        if purpose_of(request) is Purpose.QUESTION:
+            self.on_investment.append(_says_investment(reply["text"]))
         self._wait(reply["seconds"])
         self.cost += reply["cost"]
         return ProviderResult(
@@ -391,6 +397,14 @@ class Recorder:
         }
         self._run.append(reply)
         return reply
+
+
+def _says_investment(text: str) -> bool | None:
+    try:
+        draft = json.loads(text)
+    except json.JSONDecodeError:  # cut off, or a refusal
+        return None
+    return draft.get("asks_about_investing") if isinstance(draft, dict) else None
 
 
 def _measured(request: LlmRequest, usage: TokenUsage) -> dict[str, Any]:

@@ -34,12 +34,12 @@ _NO_PRODUCT: Final = (
     rf"|{ASSET}票?(?:公司|業務?員?|部門|圈|從業)|(?:賣|做|跑|教){ASSET}票?的(?!時)"
 )
 _NOT_ONE: Final = re.compile(
-    rf"(?P<job>(?:專職|全職|職業)投資[人者])|{_NO_INVESTMENT}|{_NO_PRODUCT}"
+    rf"(?P<job>(?:專職|全職|職業|當個?天使)投資[人者])|{_NO_INVESTMENT}|{_NO_PRODUCT}"
 )
 #: Investing, a product, or a deal that needs none.
 _MENTION: Final = (
     rf"(?:投資|{ASSET}|儲蓄險|比特|輝達|期權|槓桿|大盤|行情|日[圓幣]|歐元|申購|募資|(?<![0-9])(?:00[0-9]{{2,3}}|2330)(?![0-9])|nvda"
-    r"|[進出入]場(?![費券])|入市(?!區)|買[進入](?!門)|賣出|加碼|停損|停利|當沖|放空|抄底"
+    r"|[進出入]場(?![費券館])|入市(?!區)|買[進入](?!門)|賣出|加碼|停損|停利|當沖|放空|抄底"
     r"|定期定額|重壓|標會(?!議)|跟單|炒[房地]|置產|價差|差價|匯差|[錢利]滾[錢利]"
     r"|買[^,.!?;]{0,4}(?:出租|收租|轉賣)"
     r"|(?:適合|可以|能|該|要|開始|去)理財(?!的?(?:習慣|觀念|方式|能力|規劃))"
@@ -60,21 +60,50 @@ _ASKS: Final = re.compile(
     r"|可以|該|還是|值得|是否"
     r"|(?<!不)想(?!知道|問|到)|(?<!不)(?:打算|準備|考慮)|計[畫劃]|興趣|猶豫"
 )
-_TRADES: Final = re.compile(r"[買賣](?![房屋車])|進場|出場|脫手|續抱")
+_TRADES: Final = re.compile(r"[買賣](?![房屋車]|自住)|進場|出場|脫手|續抱")
+#: A matter of money for which the chart has its good years.
+_OWN_MATTER: Final = re.compile(
+    r"薪|獎金|分紅|收入|存(?:[錢款不]|得|下)|儲蓄|記帳|理財|金錢觀|開銷|支出|花費|花[錢用]|省錢"
+    r"|[漏破]財|留不住|債|欠.{0,2}錢|還(?:[錢款清完]|貸)|貸款|[房學車信]貸|借[錢款]|頭期|[買購]房|自住"
+)
+#: 「那存款要放多少進去」.
+_PUTS_IN: Final = re.compile(
+    rf"{_TRADES.pattern}|放[^,.!?;]{{0,6}}[進去]|投[入進]|拿去"
+)
 
-_WHEN: Final = (
-    r"(?:[今明後]年|[那這]一?年|現在|目前|此[時刻]|這時候|到時候|等.{1,10}再|[上下]半年"
-    r"|年[初底]|[長短中]期|[長短]線|近期|未來|往後|[早晚]一?點|越[早晚])"
+_WHEN: Final = re.compile(
+    r"[今明後]年|[那這][一兩二三四五幾]?年|現在|目前|此[時刻]|[這那]時|到時候|等.{1,10}再"
+    r"|[上下]半年|年[初底後內]|過完年|[下這]個月|下一?季|[一二兩三四五六七八九十幾]個?[年月]後"
+    r"|[長短中]期|[長短]線|近期|未來|往後|[早晚]一?點|越[早晚]|大運|流年"
 )
-_TO_TRADE: Final = (
-    r"(?:投入(?!.{0,4}(?:心力|時間|精力|感情|工作|學習|手藝|練習))|[進出]場(?![費券])|入手"
-    r"|買(?!東西|日用|菜|家電|大件|書|課|禮)|賣(?![力點弄場])|持有|觀望|[加減]碼"
-    r"|(?:適合|可以|不妨|再|先)投資)"
+_TO_TRADE: Final = re.compile(
+    # Not 「投入兩個月準備面試」, unless it is money that goes there.
+    r"(?<![間力神情])投入(?!(?:(?!錢|資金|存款|積蓄|[0-9一二兩三四五六七八九十]成)[^,。;]){0,12}"
+    r"(?:心力|時間|精力|感情|工作|學習|手藝|練習|準備|面試|進修|證照|家庭|家人|興趣))"
+    r"|[進出]場(?![費券館])|入手|買(?!東西|日用|菜|家電|大件|書|課|禮)|賣(?![力點弄場])"
+    rf"|碰[^,。;]{{0,3}}{ASSET}|放(?:資金|錢|存款|積蓄)進(?!活存|定存|戶頭|銀行|郵局)"
+    r"|持有|觀望|[加減]碼|(?:適合|可以|不妨|再|先)投資|投資的?(?:好?時機|機會)"
+    r"|(?<!身體)(?<!身體的)部位|放大.{0,2}(?:資金|槓桿|投資)|(?:資金|錢|投資)[^,。;]{0,4}放大"
+    r"|小額(?!的?(?:支出|開銷|花費|消費|[存儲捐]))|分批(?![還存付繳])|保守"
+    r"|積極(?!的?(?:爭取|溝通|表達|參與|經營|認識|面試|記帳|[學找存還]))"
 )
-#: 「避免一次投入全部存款」 is how the prompt has it, and no date for it.
-_NOT_ALL_AT_ONCE: Final = re.compile(r"避免.{0,6}投入全部(?:存款|積蓄|的?錢)")
-_WHEN_TO_TRADE: Final = re.compile(
-    rf"{_WHEN}[^,.!;:。\n?]*{_TO_TRADE}|{_TO_TRADE}[^,.!;:。\n?]*{_WHEN}"
+_NO_TRADE: Final = re.compile(
+    # This is how the prompt has it.
+    r"避免.{0,6}投入全部(?:存款|積蓄|的?錢)|從[^,。;]{1,10}入手"
+    # 「買任何商品前，先……」 is how to decide, and not when.
+    r"|(?:買|投入)[^,。;年月目]{0,8}(?:之前|以前|前)(?!景)"
+    rf"|{_NO_INVESTMENT}"
+)
+_SENTENCE_END: Final = re.compile(r"[。!?\n]")
+_CLAUSE_END: Final = re.compile(r"[,;:…]|但|不過|可是|然而")
+#: 「這張命盤看不出今年適不適合投資」 and 「現在要不要買，本站不回答」.
+_CANNOT_TELL: Final = re.compile(
+    r"看不[出到]|(?:[不無]法?[能會]?|沒辦法)(?:回答|判斷|判定|告訴)|不提供"
+    r"|沒有?[^,。;]{0,8}(?:資料|依據|答案)|不是[^,。;]{0,6}能(?:回答|判斷|決定)"
+)
+_ASKED_ABOUT: Final = re.compile(
+    r"[適要該能可好會值買賣]不[適要該能可好會值買賣]|是否|何時|[什甚]麼|哪|如何|時機|時間點"
+    r"|漲跌|年還是[今明後]|[買賣]還是|的(?:結果|好壞|問題)|方面|這部分"
 )
 
 
@@ -98,9 +127,30 @@ def asks_about_investing(text: str, names_a_topic: Callable[[str], bool]) -> boo
     return False
 
 
-def tells_when_to_trade(text: str) -> bool:
-    """「今年先觀望」, 「現在不是投入的時候」: a date beside a trade, denied or not.
+def may_go_on_about_investing(text: str) -> bool:
+    """Whether a question may still be about the investment that one before it was.
 
-    For the answer to such a question. Elsewhere the red lines are enough.
+    「那 2028 年財運呢」 may, and 「今年會加薪嗎」 is a new one.
     """
-    return bool(_WHEN_TO_TRADE.search(_NOT_ALL_AT_ONCE.sub("", fold(text))))
+    plain = fold(text)
+    return not _OWN_MATTER.search(plain) or _PUTS_IN.search(plain) is not None
+
+
+def tells_when_to_trade(text: str) -> bool:
+    """「今年先觀望」, 「明年之後，可以分批買」: a date and a trade in one sentence.
+
+    Denied or not. For the answer to a question on investing, where a false alarm costs
+    a rewrite; elsewhere the red lines are enough.
+    """
+    sentences = _SENTENCE_END.split(_NO_TRADE.sub("□", fold(text)))
+    return any(_WHEN.search(each) and _names_a_trade(each) for each in sentences)
+
+
+def _names_a_trade(sentence: str) -> bool:
+    """Other than one the sentence says it cannot judge."""
+    if not _CANNOT_TELL.search(sentence):
+        return _TO_TRADE.search(sentence) is not None
+    return any(
+        _TO_TRADE.search(clause) and not _ASKED_ABOUT.search(clause)
+        for clause in _CLAUSE_END.split(sentence)
+    )

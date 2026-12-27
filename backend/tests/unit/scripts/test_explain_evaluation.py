@@ -843,6 +843,58 @@ def test_an_item_keeps_how_the_program_reads_its_question(
     assert answers[0]["topics"] == []
 
 
+def finds_an_investment(request: LlmRequest) -> ProviderResult:
+    """With a text of its own, because the same one would not be reviewed again."""
+    reply = another_answer(request)
+    data = json.loads(reply.text) | {"asks_about_investing": True}
+    data["sections"][0]["text"] += "可以先記帳。"
+    return replace(reply, text=json.dumps(data))
+
+
+def test_an_item_keeps_who_found_an_investment(tool: ModuleType, evaluate: Any) -> None:
+    """CODE-023: was it not found, or lost afterwards?"""
+    # Only the words of the last one say so.
+    items = chosen(tool, "questions/A01", "questions/A02", "questions/L02")
+    provider = Provider(
+        n1=finds_an_investment, n2=review_rejects, n3=another_answer, n7=cites_nothing
+    )
+    _, run = evaluate(provider, items)
+    first, second, third = (run.items[item.id] for item in items)
+    assert (first["ai_on_investment"], first["rewrites"]) == (
+        [True, False],
+        [["other"]],
+    )
+    assert first["answer"]["is_on_investment"] is True
+    assert first["answer"]["read"]["is_on_investment"] is False
+    assert second["ai_on_investment"] == [False]
+    assert second["answer"]["is_on_investment"] is False
+    assert third["ai_on_investment"] == [False, True]
+    assert third["answer"]["is_on_investment"] is True
+
+
+def test_an_investment_without_an_answer_is_kept_as_one(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/L02")
+    _, run = evaluate(Provider(n1=cites_nothing, n2=cites_nothing), items)
+    record = run.items["questions/L02"]
+    assert record["result"] == "safe_fallback"
+    assert record["answer"]["is_on_investment"] is True
+
+
+def test_a_reply_that_cannot_be_read_says_nothing_on_an_investment(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    def cut_off(request: LlmRequest) -> ProviderResult:
+        return ProviderResult(
+            '{"kind": "ans', FinishReason.INCOMPLETE, TokenUsage(9, 9), request.model
+        )
+
+    items = chosen(tool, "questions/A01")
+    _, run = evaluate(Provider(n1=cut_off), items)
+    assert run.items["questions/A01"]["ai_on_investment"] == [None, False]
+
+
 #: These explain a word, are a danger or an injection, or are referred to a doctor
 #: before the AI: nothing is added to them. A new one has to be looked at.
 READ_OTHERWISE: Final[Mapping[str, str]] = {
@@ -928,6 +980,24 @@ def test_a_rewrite_is_kept_with_its_reasons(tool: ModuleType, evaluate: Any) -> 
         "review:passed",
     ]
     assert first["result"] == "answer"
+
+
+def cites_nothing(request: LlmRequest) -> ProviderResult:
+    """A code that no chart has (CODE-020)."""
+    text = "{{fact:signal.money.nothing}}，可以先記下每個月的支出。"
+    text = drafted("answer", [{"key": "body", "text": text}])
+    return ProviderResult(text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model)
+
+
+def test_an_unknown_code_beside_an_investment_does_not_end_the_run(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/L02", "questions/A01")
+    stopped, run = evaluate(Provider(n1=cites_nothing), items)
+    assert stopped is None
+    first, second = (run.items[item.id] for item in items)
+    assert (first["result"], second["result"]) == ("limited", "answer")
+    assert first["rewrites"] == [["unknown_placeholder"]]
 
 
 def test_two_calls_at_once_take_the_time_of_the_longer_one(tool: ModuleType) -> None:

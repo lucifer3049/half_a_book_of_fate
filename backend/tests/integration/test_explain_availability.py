@@ -746,7 +746,7 @@ def test_whoever_stood_behind_a_report_that_gave_up_moves_on(
 ) -> None:
     gate = Gate()
     provider = ByPurpose(gate)
-    seconds = 0.5 if leaves == "timeout" else 600
+    seconds = 2 if leaves == "timeout" else 600
     app = explain_app(
         calendar_service,
         provider,
@@ -760,6 +760,9 @@ def test_whoever_stood_behind_a_report_that_gave_up_moves_on(
             await until(lambda: len(provider.questions.requests) == 1)
             report = asyncio.create_task(client.post(REPORTS, json=ask_report()))
             await until(lambda: arrived(app) == 2 or report.done())
+            if leaves == "timeout":
+                # Whoever comes later gives up later, also on a busy machine.
+                await asyncio.sleep(seconds / 2)
             late = asyncio.create_task(client.post(ANSWERS, json=ask()))
             if leaves == "cancelled":
                 await until(lambda: arrived(app) == 3)

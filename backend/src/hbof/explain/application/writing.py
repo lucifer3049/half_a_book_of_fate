@@ -151,10 +151,14 @@ class Writer:
         rejected: RejectedDraftError,
     ) -> Answer:
         """The fixed text when the rewrite is rejected too, or cannot be had."""
-        fallback = Answer(AnswerKind.SAFE_FALLBACK, topics=rejected.topics)
+        asked = _with_investment(asked, rejected.is_on_investment)
+        fallback = Answer(
+            AnswerKind.SAFE_FALLBACK,
+            topics=rejected.topics,
+            is_on_investment=asked.is_on_investment,
+        )
         if not self._has_time_for_an_answer():
             return fallback
-        asked = _with_investment(asked, rejected.is_on_investment)
         try:
             answer = await self._attempt_answer(question, asked, rejected.categories)
         except RejectedDraftError as error:

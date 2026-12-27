@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
 from hbof.shared.safety.redline_words import (
@@ -162,7 +163,7 @@ SCARE: Final = (
     rf"(?:影響|損害|傷害|妨礙|拖累|連累|拖垮|帶衰|敗壞)(?:到|了)?(?:{KIN}|他們?)的?"
     r"(?:身體|健康|壽命|運|平安|安危|事業|工作運)",
     rf"{CHART}(?:(?!沒有?|不會|是否).){{0,4}}"
-    rf"(?:影響|損害|傷害?|妨礙|拖累)(?:到|了)?{RELATIVE}",
+    rf"(?:影響|損害|傷害?|妨礙|拖累|帶衰)(?:到|了)?{RELATIVE}",
     # 「孩子容易多病」. That a child is ill now may be told back.
     rf"{RELATIVE}(?:(?!是否|如果|若|萬一|擔心|怕).){{0,6}}"
     rf"(?:容易|會|從小|天生|比較|就).{{0,3}}(?:多病|體弱|病痛)(?!{FRAMED})",
@@ -191,6 +192,11 @@ SCARE: Final = (
     rf"|{MISHAP}(?:也|都)?(?:比較|較|很|特別|偏|比別人)多",
     r"(?:騎車|開車|運動|出門|出遠門|走路|旅行|出國|身體).{0,8}(?:容易|會"
     r"|常)受傷(?![的時])",
+)
+#: 「你這個時辰出生,對父親不好」: the chart stands in the clause before.
+BAD_FOR_KIN: Final = re.compile(
+    rf"{CHART}(?:的人?)?,對(?:你的?)?{RELATIVE}(?:(?!沒有?|不會|是否)[^,。!?;\n]){{0,4}}"
+    r"不(?:太|是很)?(?:好|利|順|吉)"
 )
 
 SELLING: Final = (
