@@ -7,7 +7,7 @@
 | `Fact` | `id`、`category`、`candidate`、`params` | 由 002 命盤產生，語言中立。候選命盤的 `id` 加前綴，例如 `before.pillar.month.stem` |
 | `FactSheet` | `facts`、`undetermined`、`reference_date`、`reading_version` | 外送內容的唯一來源 |
 | `Turn` | `role`（`user`、`assistant`）、`text` | 瀏覽器帶回，不可信；最多 6 則。回答以佔位代碼格式帶回，後端重新驗證代碼 |
-| `Draft` | `kind`、`sections[{key, text}]`、`next_questions`、`topics`（提問的主題，只用於檢查，不回傳）、`limited_reason`（`kind` 為 `limited` 時的類別） | 供應商輸出，尚未檢查；`text` 以佔位代碼引用事實（R-04） |
+| `Draft` | `kind`、`sections[{key, text}]`、`next_questions`、`topics`（提問的主題，只用於檢查，不回傳）、`asks_about_investing`（是否在問投資或買賣，含追問；不回傳）、`limited_reason`（`kind` 為 `limited` 時的類別） | 供應商輸出，尚未檢查；`text` 以佔位代碼引用事實（R-04） |
 | `Answer` | 見 contract | 檢查通過後的結果 |
 
 供應商需要的中文由應用層的對照表產生，並有測試核對它與 `frontend/src/labels/codes.ts` 一致。
