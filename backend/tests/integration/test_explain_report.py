@@ -575,6 +575,17 @@ def test_the_mock_writes_a_believable_report(
     assert min(map(len, texts)) > 25
 
 
+@pytest.mark.parametrize(("chart", "is_said"), [(BIRTH, False), (HOUR_UNKNOWN, True)])
+def test_the_mock_mentions_missing_pillars_only_when_one_is_missing(
+    calendar_service: CalendarService, chart: dict[str, Any], is_said: bool
+) -> None:
+    body = ask_report(chart_request=chart)
+    sections = post(calendar_service, MockProvider(0), body=body).json()["sections"]
+    (money,) = (section for section in sections if section["key"] == "money")
+    text = "".join(part.get("text", "") for part in money["parts"])
+    assert ("只算了已知的柱" in text) is is_said
+
+
 def test_the_mock_copes_with_an_undecided_day(
     calendar_service: CalendarService,
 ) -> None:

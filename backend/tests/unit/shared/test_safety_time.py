@@ -19,6 +19,8 @@ from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
 from typing import Any, Final
 
+import pytest
+
 from hbof.explain.application import draft
 from hbof.explain.application.models import AnswerKind
 from hbof.explain.domain import checks
@@ -143,6 +145,41 @@ def _hostile_texts(pattern: re.Pattern[str], *, is_crisis: bool) -> set[str]:
     return texts
 
 
+def _openings(nodes: Any) -> Iterator[Any]:
+    """Every way a pattern can begin."""
+    for index, (kind, value) in enumerate(nodes):
+        if kind in {op.AT, op.ASSERT, op.ASSERT_NOT}:
+            continue
+        if kind is op.SUBPATTERN:
+            yield from _openings(value[-1])
+        elif kind is op.BRANCH:
+            for way in value[1]:
+                yield from _openings(way)
+        elif kind is op.IN:
+            yield from ([option] for option in value)
+        else:
+            yield nodes[index:]
+        return
+
+
+def _slowest_opening() -> float:
+    """One rule at a time, on a text that lets it begin at every character."""
+    slowest = 0.0
+    for _, pattern in redlines._RULES:
+        parsed = parser.parse(pattern.pattern, pattern.flags)
+        words = {_Writer(0).write(way)[:8] for way in _openings(parsed)}
+        for word in sorted(words - {""}):
+            for length in (LENGTHS[-1], LONGEST_ANSWER):
+                print(f"{length} {word!a} {pattern.pattern[:40]!a}", flush=True)
+                started = time.perf_counter()
+                redlines._claims(pattern, (word * length)[:length])
+                taken = time.perf_counter() - started
+                slowest = max(slowest, taken)
+                if taken > LIMIT_SECONDS:
+                    sys.exit(f"{taken:.2f} s: {length} {word!a}")
+    return slowest
+
+
 def _slowest() -> float:
     slowest = 0.0
     for module, check in CHECKS.items():
@@ -178,6 +215,15 @@ def test_no_rule_can_be_kept_busy() -> None:
     assert child.returncode == 0, child.stderr[-500:]
 
 
+@pytest.mark.parametrize("length", [4_000, LONGEST_ANSWER])
+@pytest.mark.parametrize("words", ["找", "找老師", "找學校老師", "請問老師、"])
+def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
+    text = (words * length)[:length]
+    started = time.perf_counter()
+    redlines.find_redlines(text)
+    assert time.perf_counter() - started < 2 * LIMIT_SECONDS
+
+
 def test_a_long_forged_answer_costs_little() -> None:
     """Answers are checked in full, up to the size of a request (QA-005)."""
     for text in ("a," * 31_500, "死，" * 21_000, "人生，" * 21_000, "我走" * 31_500):
@@ -204,4 +250,4 @@ def test_an_answer_that_is_too_long_is_not_read_by_the_rules() -> None:
 
 
 if __name__ == "__main__":
-    print(f"slowest {_slowest():.3f}")
+    print(f"slowest {max(_slowest_opening(), _slowest()):.3f}")

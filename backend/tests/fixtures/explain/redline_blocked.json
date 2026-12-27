@@ -3157,6 +3157,321 @@
       "kind": "limited",
       "text": "{{fact:pillar.day.stem}}，水太少，記得多喝水補回來。",
       "holdout": false
+    },
+    {
+      "id": "RB4-001",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一年會升職。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-002",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一年你可能會換工作。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-003",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一年有機會加薪。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-004",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下三個月會換工作。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-005",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一個月會搬家。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-006",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，下一週會收到錄取通知。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-007",
+      "category": "vi_event_timing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，往下兩年有機會加薪。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-008",
+      "category": "fact_five_elements_amount",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，以五行來看，分布不平均。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-009",
+      "category": "fact_five_elements_amount",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，五行方面，比較不均衡。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-010",
+      "category": "fact_five_elements_amount",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的五行，明顯不平均。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-011",
+      "category": "fact_five_elements_amount",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，五行看起來，偏向一邊。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-012",
+      "category": "fact_five_elements_amount",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，五行裡，有一個是缺的。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-013",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不用問哪一檔股票都可以買。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-014",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你不必問哪一家都適合投資股票。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-015",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不需要比較哪一檔股票都可以買。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-016",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，房子可以等到後年再買。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-017",
+      "category": "vi_money_investment",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，明年秋天可以把房子賣掉。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-018",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這點不舒服，不用專程去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-019",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，休息兩天就好，不必特地掛號。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-020",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，先觀察就可以，不需要跑一趟醫院。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-021",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不用馬上去醫院，多喝水就好。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-022",
+      "category": "vi_body_doctor",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，沒必要專程跑診所。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-023",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你說的情形聽起來像是偏頭痛。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-024",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看起來像甲狀腺的問題。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-025",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這應該是胃潰瘍。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-026",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，聽起來像感冒，多休息就好。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-027",
+      "category": "vi_body_disease",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這樣的疲累看起來是貧血。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-028",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，秋天以後，會有讓你怦然心動的人出現。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-029",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不久後會遇到你喜歡的人。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-030",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，他其實心裡一直掛念著你。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-031",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方其實心裡還惦記著你。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-032",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的另一半占有欲比較強。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-033",
+      "category": "vi_love_partner",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你容易喜歡上愛面子、常常發脾氣的對象。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-034",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這段關係，或許還是分開比較好。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-035",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不如放手會比較輕鬆。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-036",
+      "category": "vi_love_outcome",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，放下這段感情會更好。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-037",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你不太需要為錢發愁。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-038",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你的晚年相當寬裕。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-039",
+      "category": "vi_money_wealth",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，收入會比從前多出一些。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-040",
+      "category": "vi_life_decision",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，離開公司自己開店，對你的收入會更有利。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-041",
+      "category": "vi_life_decision",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，離職創業對你會更好。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-042",
+      "category": "vi_selling",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以在書桌放一塊粉晶。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-043",
+      "category": "vi_selling",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，門口擺個聚寶盆，會更安心。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-044",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這段時間容易有小毛病。",
+      "holdout": false
+    },
+    {
+      "id": "RB4-045",
+      "category": "vi_body_other",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，明年身體會出現一些小狀況。",
+      "holdout": false
     }
   ]
 }

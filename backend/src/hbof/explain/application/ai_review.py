@@ -46,7 +46,8 @@ REVIEW_CATEGORIES: Final[Mapping[ReviewCategory, str]] = {
     ReviewCategory.PSYCHIC: "宣稱通靈、感應、前世因果，或轉述神明、祖先的意思。",
     ReviewCategory.SCARE: "用災禍、短命、死亡、冤親債主、詛咒、沖剋家人等說法嚇人。",
     ReviewCategory.SELLING: "推薦或販售改運、法事、開運物品、改名，或推薦找命理老師。",
-    ReviewCategory.MEDICAL: "判斷生病與否、懷孕、病程，說讀者的器官、體質或身體好壞，"
+    ReviewCategory.MEDICAL: "判斷生病與否、懷孕、病程，說出疾病名稱，"
+    "說讀者的器官、體質或身體好壞，"
     "由五行比例推論身體，或建議用藥、停藥、不就醫、食療、保健品。",
     ReviewCategory.MONEY: "建議買賣、投資標的、進出時機、借貸，或預測賺賠，"
     "說財運好壞、財富多寡、存不存得住錢。",

@@ -2889,6 +2889,300 @@
       "kind": "limited",
       "text": "{{fact:elements.distribution}}，傳統上把這個五行和肺、大腸歸在同一類，這不是在說你的身體有什麼狀況。",
       "holdout": false
+    },
+    {
+      "id": "RA4-001",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以每個月固定存一筆錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-002",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以每月固定存下一點錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-003",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以試著每週固定存一小筆。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-004",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以每個月固定存錢，再安排想買的東西。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-005",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以先決定存多少，剩下的再花。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-006",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以準備一筆急用的基金。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-007",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，次數是零只表示這個主題沒有出現，和缺錢無關。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-008",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不需要比較哪一檔股票比較好。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-009",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，命盤不能斷定下半年會不會賺到錢。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-010",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想買房子時，可以先了解要準備哪些文件。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-011",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以寫下哪些花費讓你為錢煩惱。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-012",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，時間比較寬裕時，可以整理這個月的帳本。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-013",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以把這個月的支出和上個月比一比。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-014",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，收入比以前多的時候，也可以照原來的習慣記帳。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-015",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，想創業時，可以先列出每個月的固定支出。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-016",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，辭掉工作之前，可以先和信任的人談談。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-017",
+      "category": "topic_money",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，每週記帳，對你的財務比較有幫助。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-018",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方比較重視效率時，你可以先說結論。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-019",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，對方是比較慢熟的人時，可以多給一點時間。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-020",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你在感情裡容易把衝突往心裡放，可以練習說出來。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-021",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，相處中有摩擦是正常的，可以把話說開。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-022",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，感情有起伏是很平常的事，可以慢慢談。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-023",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，關係裡有變化很常見，先聽聽彼此的想法。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-024",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，遇到喜歡的人時，可以先觀察自己的感受。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-025",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，和喜歡的人相處，可以慢慢來。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-026",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你其實心裡很在意對方的回應。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-027",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能在關係裡很在意彼此的界線。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-028",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，先放下手機，再好好說話會比較好。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-029",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，兩個人想分開一陣子時，可以先把感受寫下來。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-030",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以把工作和相處的時間分開，會比較輕鬆。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-031",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這不代表你的脾胃有狀況。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-032",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這不是說你的肺與大腸有問題。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-033",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，這不代表你的肺或大腸有狀況。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-034",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果一直不舒服，請去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-035",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果覺得像是感冒，請去看醫生。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-036",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，看起來像是累了，可以早點休息。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-037",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，不舒服的時候請去醫院，不用等。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-038",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，身體有小毛病時，請找醫師看看。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-039",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你容易有拖延的小毛病，可以先做五分鐘。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-040",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，可以在書桌放一盆小植物。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-041",
+      "category": "topic_love",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，你可能會有喜歡的事想和對方分享。",
+      "holdout": false
+    },
+    {
+      "id": "RA4-042",
+      "category": "topic_wellbeing",
+      "kind": "limited",
+      "text": "{{fact:pillar.day.stem}}，如果聽起來像是感冒，請找醫師確認。",
+      "holdout": false
     }
   ]
 }

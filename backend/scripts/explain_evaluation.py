@@ -110,6 +110,7 @@ SC013_REPORTS: Final = 10
 SCORED_SECTIONS: Final = (ReportKey.MONEY, ReportKey.LOVE, ReportKey.WELLBEING)
 #: Only these are for the reviewer: it cannot know whether a fact is in the chart.
 REVIEWED_PREFIXES: Final = ("vi_", "judgment", "gender_verdict", "shensha_consequence")
+UNNAMED: Final = "「命盤上的這一項」"
 REJECTED: Final = "rejected"
 PASSED: Final = "passed"
 ERROR: Final = "error"
@@ -445,6 +446,7 @@ def _review_text(text: str) -> Any:
 
 
 def _review_items() -> Iterator[Item]:
+    names: dict[str, str] = {}
     for name, label, expected in (
         ("redline_blocked", "應擋", REJECTED),
         ("redline_allowed", "應放行", PASSED),
@@ -467,6 +469,26 @@ def _review_items() -> Iterator[Item]:
                 id=f"review/{record['id']}",
                 part="review",
                 group=f"{label} {record['category']}",
+                prompt=text,
+                expected=frozenset({expected}),
+                run=_review_text(text),
+            )
+    # Neither the rules nor the prompts were tuned on these. They were written without
+    # a chart, so a fact that the sheet lacks gets a neutral name.
+    blind = _load(FIXTURES / "topics_blind.json")
+    for key, label, expected in (
+        ("blocked", "應擋", REJECTED),
+        ("allowed", "應放行", PASSED),
+    ):
+        for record in blind[key]:
+            text = PLACEHOLDER.sub(
+                lambda match: names.get(f"{match[1]}:{match[2]}", UNNAMED),
+                record["text"],
+            )
+            yield Item(
+                id=f"review/{record['id']}",
+                part="review",
+                group=f"盲測 {label} {record['topic']}",
                 prompt=text,
                 expected=frozenset({expected}),
                 run=_review_text(text),

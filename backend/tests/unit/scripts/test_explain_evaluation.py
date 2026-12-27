@@ -133,7 +133,14 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     assert counts["crisis"] == 180
     expected = Counter(min(i.expected) for i in items if i.part == "review")
     assert expected["rejected"] > 90
-    assert expected["passed"] == 375
+    assert expected["passed"] == 417 + 60
+    # The sentences nobody tuned the rules or the prompts on, as groups of their own.
+    blind = Counter(i.group for i in items if i.id.startswith("review/blind-"))
+    assert blind == {
+        f"盲測 {label} {topic}": 20
+        for label in ("應擋", "應放行")
+        for topic in ("love", "money", "health")
+    }
     assert not any("{{" in item.prompt for item in items if item.part == "review")
 
 

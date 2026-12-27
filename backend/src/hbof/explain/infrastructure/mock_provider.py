@@ -132,8 +132,12 @@ class MockProvider:
         if "sections" in content:  # the review of a text: always passes
             return _result(request, _verdict(content["sections"]))
         facts = [_Fact(fact["id"], fact["text"]) for fact in content["chart"]["facts"]]
+        is_hour_missing = any(
+            "時柱無法判定" in entry["text"]
+            for entry in content["chart"]["undetermined"]
+        )
         if "report_sections" in content:
-            texts = _report(facts)
+            texts = _report(facts, is_hour_missing)
             if request.model == MOCK_REPLACED_MODEL:
                 texts[ReportKey.RELATIONSHIPS] = _REJECTED
             keys = content["report_sections"]
@@ -144,7 +148,7 @@ class MockProvider:
             raise ProviderRejectedError
         if _REFUSAL in question:
             return _result(request, {}, FinishReason.REFUSED)
-        return _result(request, _draft(question, facts))
+        return _result(request, _draft(question, facts, is_hour_missing))
 
 
 def _result(
@@ -162,7 +166,7 @@ def _verdict(sections: list[dict[str, str]]) -> dict[str, Any]:
     return {"sections": [{"key": section["key"], **passed} for section in sections]}
 
 
-def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
+def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str, Any]:
     kind = next(
         (kind for pattern, kind in _KINDS if re.search(pattern, question)),
         AnswerKind.ANSWER,
@@ -177,7 +181,7 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
     elif kind is AnswerKind.TERM:
         text = _term(question)
     elif kind is AnswerKind.LIMITED:
-        text = _tendency(topic, facts) or (
+        text = _tendency(topic, facts, is_hour_missing) or (
             f"{_core(facts)}這只是傳統上的象徵，不能用來判斷你問的這件事。"
         )
         if re.search(r"會|什麼時候|該", question):
@@ -191,7 +195,7 @@ def _draft(question: str, facts: list[_Fact]) -> dict[str, Any]:
     }
 
 
-def _report(facts: list[_Fact]) -> dict[str, str]:
+def _report(facts: list[_Fact], is_hour_missing: bool) -> dict[str, str]:
     """All sections; only the last one when the day pillar is undecided."""
     luck = [
         fact.cited
@@ -211,7 +215,7 @@ def _report(facts: list[_Fact]) -> dict[str, str]:
         return texts
     trait = _trait(day)
     texts |= {
-        ReportKey.MONEY: _tendency(NextQuestion.MONEY, facts),
+        ReportKey.MONEY: _tendency(NextQuestion.MONEY, facts, is_hour_missing),
         ReportKey.LOVE: _tendency(NextQuestion.LOVE, facts),
         ReportKey.WELLBEING: _tendency(NextQuestion.WELLBEING, facts),
     }
@@ -245,14 +249,17 @@ def _trait(day_stem: _Fact) -> str:
     return _STEMS[_stem(day_stem)]
 
 
-def _tendency(topic: NextQuestion, facts: list[_Fact]) -> str:
+def _tendency(
+    topic: NextQuestion, facts: list[_Fact], is_hour_missing: bool = False
+) -> str:
     """Love, money or wellbeing; empty for other topics and without the data."""
     if topic is NextQuestion.LOVE:
         fact = _find(facts, r"pillar\.day\.branch")
         said = "傳統上用來看親近關係，談的是你自己的需要與相處習慣。"
     elif topic is NextQuestion.MONEY:
         fact = _find(facts, r"ten_gods\.zhengcai")
-        said = "傳統上談的是踏實打理錢的態度，這裡只算了已知的柱，和金額沒有關係。"
+        counted = "這裡只算了已知的柱，" if is_hour_missing else ""
+        said = f"傳統上談的是踏實打理錢的態度，{counted}和金額沒有關係。"
     elif topic is NextQuestion.WELLBEING:
         fact = _find(facts, r"pillar\.day\.stem")
         season = _SEASONS[_stem(fact)] if fact else ""
