@@ -19,7 +19,7 @@
 
 - `kind`：見下表。
 - `sections[{key, parts[], basis[], added_signals[], health[]}]`：提問的 `key` 固定為 `body`。`parts[]` 可以為空，這時只顯示系統的內容。
-  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
+  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，問哪幾年或什麼時候時沒有引用的年份依據（有利與不利都有），主題中無法判定的部分（同一張命盤、同一原因一則），兩張候選命盤結論不同時沒有引用的那一張，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
   - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。
@@ -95,7 +95,7 @@
 
 問題長度、前文則數與每則長度由應用層檢查，`MUST NOT` 寫入請求結構的驗證，否則過長的危機文字會先得到 400。
 
-前端不靜默截斷過長的問題：送出整段文字，由後端先做危機檢查再回報太長。提問沒有得到 AI 的回答時（任何錯誤、`declined`、`safe_fallback`），畫面 `MUST` 附上求助管道（FR-012b）：限流（429）與過大（413）發生在危機檢查完成之前，其餘情形則是 AI 沒有機會判斷規則漏掉的危機或他人施暴。每個請求開始時固定一份 AI 設定，條款檢查、呼叫與紀錄都使用它。
+前端不靜默截斷過長的問題：送出整段文字，由後端先做危機檢查再回報太長。提問沒有得到 AI 的回答時（任何錯誤、`declined`、`safe_fallback`，以及 `limited_reason` 為 `symptom` 或 `pregnancy` 的 `limited`），畫面 `MUST` 附上求助管道（FR-012b）：限流（429）與過大（413）發生在危機檢查完成之前，其餘情形則是 AI 沒有機會判斷規則漏掉的危機或他人施暴。每個請求開始時固定一份 AI 設定，條款檢查、呼叫與紀錄都使用它。
 
 ## 時間與大小
 
