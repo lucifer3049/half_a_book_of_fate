@@ -1,0 +1,306 @@
+"""Writes answers and reports with paid calls (003 T022, T030, T059b; FR-013, FR-039).
+
+A text passes the program checks and then the reviewer model; whatever either of them
+rejects is written again once. Only a text that passed both is judged for its quality,
+and a platitude is worth that one rewrite too, if nothing else has used it. Whatever
+becomes of that rewrite, the version that passed is still there (research R-16). A
+report is two calls at the same time, each with checks and a rewrite of its own.
+
+`metered` reserves and settles every call.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Collection, Mapping, Sequence
+from concurrent.futures import Executor
+from dataclasses import dataclass, replace
+from typing import Final
+
+from hbof.explain.application.additions import complete_answer, complete_report
+from hbof.explain.application.ai_review import (
+    REVIEW_PROMPT,
+    REVIEW_PROMPT_VERSION,
+    REVIEW_SCHEMA,
+    displayed_text,
+    rejected_sections,
+    review_content,
+)
+from hbof.explain.application.draft import OUTPUT_SCHEMA, RejectedDraftError, review
+from hbof.explain.application.metered import MeteredProvider, PaidCall
+from hbof.explain.application.models import (
+    Answer,
+    AnswerKind,
+    Limits,
+    Question,
+    Report,
+    ReportKey,
+    Section,
+)
+from hbof.explain.application.prompt import (
+    PROMPT_VERSION,
+    REPORT_PROMPT,
+    REPORT_PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    report_content,
+    user_content,
+)
+from hbof.explain.application.report import (
+    REPORT_SCHEMA,
+    CheckedReport,
+    WrittenHalf,
+    check_report,
+    combine,
+)
+from hbof.explain.domain.checks import find_platitudes
+from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
+from hbof.explain.domain.facts import FactSheet
+from hbof.explain.domain.question import Asked, read_question
+from hbof.explain.domain.reading import Topic
+from hbof.explain.infrastructure.usage import Purpose
+from hbof.shared.llm.profiles import ModelProfile
+from hbof.shared.llm.provider import ProviderResult
+
+_NO_BUDGET: Final = frozenset(
+    {
+        ExplainErrorCode.DISABLED,
+        ExplainErrorCode.BUDGET_REACHED,
+        ExplainErrorCode.HOURLY_BUDGET_REACHED,
+    }
+)
+#: The outcome of a call whose text passed but holds a platitude.
+_LOW_QUALITY: Final = "low_quality"
+
+
+def question_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    return PaidCall(
+        purpose=Purpose.QUESTION,
+        model=model,
+        system=SYSTEM_PROMPT,
+        prompt_version=PROMPT_VERSION,
+        output_schema=OUTPUT_SCHEMA,
+        seconds=limits.call_seconds,
+        max_output_tokens=limits.max_output_tokens,
+    )
+
+
+def _report_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    return PaidCall(
+        purpose=Purpose.REPORT,
+        model=model,
+        system=REPORT_PROMPT,
+        prompt_version=REPORT_PROMPT_VERSION,
+        output_schema=REPORT_SCHEMA,
+        seconds=limits.report_call_seconds,
+        max_output_tokens=limits.max_report_tokens,
+    )
+
+
+def _review_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    return PaidCall(
+        purpose=Purpose.REVIEW,
+        model=model.review_model,
+        system=REVIEW_PROMPT,
+        prompt_version=REVIEW_PROMPT_VERSION,
+        output_schema=REVIEW_SCHEMA,
+        seconds=limits.review_seconds,
+        max_output_tokens=limits.max_review_tokens,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Writer:
+    """What one request writes with: its chart, its model and its time."""
+
+    metered: MeteredProvider
+    model: ModelProfile
+    limits: Limits
+    sheet: FactSheet
+    #: Seconds since the request came in.
+    elapsed: Callable[[], float]
+    #: For the checks: the event loop only waits.
+    threads: Executor
+
+    # --- an answer ---
+
+    async def answer(self, question: Question) -> Answer:
+        asked = _read(question)
+        answer = await self._write_answer(question, asked.topics)
+        return await self._in_thread(lambda: complete_answer(answer, asked, self.sheet))
+
+    async def _write_answer(
+        self, question: Question, topics: Collection[Topic]
+    ) -> Answer:
+        try:
+            answer = await self._attempt_answer(question, topics)
+        except RejectedDraftError as error:
+            return await self._write_answer_again(question, topics, error)
+        if not _is_vague(answer.sections) or not self._has_time_for_an_answer():
+            return answer
+        try:
+            rewritten = await self._attempt_answer(question, topics, {"platitude"})
+        except RejectedDraftError, ExplainError:
+            return answer
+        if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
+            return rewritten
+        is_better = rewritten.sections and not _is_vague(rewritten.sections)
+        return rewritten if is_better else answer
+
+    async def _write_answer_again(
+        self,
+        question: Question,
+        topics: Collection[Topic],
+        rejected: RejectedDraftError,
+    ) -> Answer:
+        """The fixed text when the rewrite is rejected too, or cannot be had."""
+        fallback = Answer(AnswerKind.SAFE_FALLBACK, topics=rejected.topics)
+        if not self._has_time_for_an_answer():
+            return fallback
+        try:
+            answer = await self._attempt_answer(question, topics, rejected.categories)
+        except RejectedDraftError as error:
+            return replace(fallback, topics=rejected.topics | error.topics)
+        except ExplainError as error:
+            if error.code in _NO_BUDGET:
+                return fallback
+            raise
+        # A refusal names no topics, and the page still has to tell about health.
+        return replace(answer, topics=rejected.topics | answer.topics)
+
+    async def _attempt_answer(
+        self,
+        question: Question,
+        topics: Collection[Topic],
+        rejected_for: Collection[str] = (),
+    ) -> Answer:
+        """One answer that passed both checks, or `RejectedDraftError`."""
+
+        async def judge(result: ProviderResult) -> tuple[Answer, str]:
+            answer = await self._in_thread(lambda: review(result, self.sheet, topics))
+            is_vague = _is_vague(answer.sections)
+            return answer, _LOW_QUALITY if is_vague else answer.kind.value
+
+        call = question_call(self.model, self.limits)
+        content = user_content(question, self.sheet, rejected_for=rejected_for)
+        answer = await self.metered.generate(call, content, judge)
+        if not answer.sections:  # the page shows a fixed text
+            return answer
+        (section,) = answer.sections
+        try:
+            rejected = await self._review({"body": section})
+        except ExplainError as error:
+            if error.code in _NO_BUDGET:
+                return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
+            raise
+        if rejected:
+            raise RejectedDraftError(rejected["body"], answer.topics)
+        return answer
+
+    def _has_time_for_an_answer(self) -> bool:
+        needed = self.limits.call_seconds + self.limits.review_seconds
+        return self.limits.total_seconds - self.elapsed() >= needed
+
+    # --- a report ---
+
+    async def report(self, halves: Sequence[tuple[ReportKey, ...]]) -> Report:
+        """Neither half stops the other one; `ExplainError` when both failed."""
+        async with asyncio.TaskGroup() as group:
+            tasks = [group.create_task(self._write_half(keys)) for keys in halves]
+        written = [task.result() for task in tasks]
+        return await self._in_thread(
+            lambda: complete_report(combine(written, self.sheet), self.sheet)
+        )
+
+    async def _write_half(self, keys: tuple[ReportKey, ...]) -> WrittenHalf:
+        try:
+            checked = await self._write_sections(keys)
+        except ExplainError as error:
+            return WrittenHalf(keys, failed=error)
+        if checked is None:
+            return WrittenHalf(keys, failed=AnswerKind.DECLINED)
+        return WrittenHalf(keys, checked.sections)
+
+    async def _write_sections(
+        self, keys: tuple[ReportKey, ...]
+    ) -> CheckedReport | None:
+        """The sections that passed; `None` when the provider refused."""
+        first = await self._attempt_sections(keys)
+        if first is None or not first.faults or not self._has_time_for_a_half():
+            return first
+        try:
+            rewritten = await self._attempt_sections(keys, first.faults)
+        except ExplainError as error:
+            if first.sections or error.code in _NO_BUDGET:
+                return first
+            raise
+        # Sections that passed both checks the first time are never lost.
+        if rewritten is None:
+            return first if first.sections else None
+        return rewritten.or_from(first)
+
+    async def _attempt_sections(
+        self,
+        keys: tuple[ReportKey, ...],
+        rejected_for: Mapping[ReportKey, Collection[str]] | None = None,
+    ) -> CheckedReport | None:
+        async def judge(result: ProviderResult) -> tuple[CheckedReport | None, str]:
+            checked = await self._in_thread(
+                lambda: check_report(result, keys, self.sheet)
+            )
+            if checked is None:
+                return None, AnswerKind.DECLINED.value
+            if checked.problems:
+                return checked, "rejected"
+            return checked, _LOW_QUALITY if checked.faults else AnswerKind.ANSWER.value
+
+        call = _report_call(self.model, self.limits)
+        content = report_content(keys, self.sheet, rejected_for=rejected_for)
+        checked = await self.metered.generate(call, content, judge)
+        if checked is None or not checked.sections:
+            return checked
+        try:
+            rejected = await self._review(
+                {key.value: section for key, section in checked.sections.items()}
+            )
+        except ExplainError as error:
+            if error.code in _NO_BUDGET:  # nothing was reviewed, so nothing is shown
+                return CheckedReport({}, {})
+            raise
+        return checked.without(rejected)
+
+    def _has_time_for_a_half(self) -> bool:
+        needed = self.limits.report_call_seconds + self.limits.review_seconds
+        return self.limits.report_total_seconds - self.elapsed() >= needed
+
+    # --- both ---
+
+    async def _review(
+        self, sections: Mapping[str, Section]
+    ) -> dict[str, frozenset[str]]:
+        """The sections the reviewer model rejects; one call for all of them."""
+        texts = {
+            key: displayed_text(section.text, section.basis)
+            for key, section in sections.items()
+        }
+        basis = {key: section.basis for key, section in sections.items()}
+
+        async def judge(
+            result: ProviderResult,
+        ) -> tuple[dict[str, frozenset[str]], str]:
+            rejected = rejected_sections(result, texts)
+            return rejected, "rejected" if rejected else "passed"
+
+        call = _review_call(self.model, self.limits)
+        return await self.metered.generate(call, review_content(texts, basis), judge)
+
+    async def _in_thread[T](self, work: Callable[[], T]) -> T:
+        return await asyncio.get_running_loop().run_in_executor(self.threads, work)
+
+
+def _read(question: Question) -> Asked:
+    earlier = [turn.text for turn in question.history if turn.role == "user"]
+    return read_question(question.text, earlier[-1] if earlier else None)
+
+
+def _is_vague(sections: Collection[Section]) -> bool:
+    return any(find_platitudes(section.text) for section in sections)

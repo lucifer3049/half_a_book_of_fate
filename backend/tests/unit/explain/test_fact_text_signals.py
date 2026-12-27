@@ -20,7 +20,11 @@ from hbof.calendar import (
     CalendarService,
     LateZiDay,
 )
-from hbof.explain.application.fact_text import describe, describe_undetermined
+from hbof.explain.application.fact_text import (
+    describe,
+    describe_finding,
+    describe_undetermined,
+)
 from hbof.explain.domain.facts import (
     Fact,
     FactSheet,
@@ -351,3 +355,27 @@ def test_a_year_out_of_range_says_so() -> None:
     assert describe_undetermined(entry) == (
         "感情：今年起十年沒有列出的年份無法判定：不在命盤列出的流年之內"
     )
+
+
+# --- the parts of a finding (T059b; the reviewer model gets them, FR-013a) ------------
+
+
+@pytest.mark.parametrize("chart", BIRTHS)
+def test_the_parts_of_a_finding_are_those_of_its_text(build: Build, chart: str) -> None:
+    for fact in _signals(build(chart)).values():
+        parts = describe_finding(fact)
+        name, _, subject = parts.name.partition("，")
+        text = describe(fact)
+        assert text.startswith(name)
+        assert text.endswith(parts.conclusion)
+        assert parts.direction == DIRECTIONS[str(fact.params["direction"])]
+        between = text.removeprefix(name).removesuffix(parts.conclusion)
+        assert between.endswith(f"：{subject}方面，" if subject else "：")
+
+
+def test_the_name_of_a_finding_tells_its_chart_and_its_year() -> None:
+    params = {"direction": "unfavorable", "origin": "traditional", "year": 2029}
+    fact = Fact("before.signal.y2029.work.clash_month", "signal", "before", params)
+    parts = describe_finding(fact)
+    assert parts.name == "換節前的命盤：2029 年工作"
+    assert (parts.direction, parts.conclusion) == ("不利", "工作或生活環境容易變動")

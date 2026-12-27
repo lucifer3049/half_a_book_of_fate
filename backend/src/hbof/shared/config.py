@@ -33,8 +33,8 @@ none of the following is read, so switching it off always works:
 - `HBOF_AI_MONTHLY_CAP_USD` (100), `HBOF_AI_HOURLY_CAP_USD` (10, at most the monthly
   cap): site-wide spending caps.
 - `HBOF_AI_RATE_PER_MINUTE` (60), `HBOF_AI_RATE_BURST` (20): per client.
-- `HBOF_AI_SOURCE_CONCURRENCY` (4), `HBOF_AI_TOTAL_CONCURRENCY` (16),
-  `HBOF_AI_QUEUE_LIMIT` (16).
+- `HBOF_AI_SOURCE_CONCURRENCY` (4), `HBOF_AI_TOTAL_CONCURRENCY` (16): at least 2,
+  because a report takes two slots at once. `HBOF_AI_QUEUE_LIMIT` (16).
 - `HBOF_DATABASE_URL`: `postgresql://…` for the usage records (secret).
 """
 
@@ -70,6 +70,8 @@ BAZI_MAX_BODY_BYTES = 4 * 1024
 EXPLAIN_API_PREFIX = "/api/v1/explain/"
 DEFAULT_AI_RATE_PER_MINUTE = 60
 DEFAULT_AI_RATE_BURST = 20
+#: The two halves of a report run at the same time (003 research R-16).
+MIN_AI_CONCURRENCY = 2
 # Gregorian years supported by the calendar foundation (spec FR-031 range checks).
 WARMUP_MIN_YEAR = 1900
 WARMUP_MAX_YEAR = 2100
@@ -244,6 +246,12 @@ def _parse_ai(source: Mapping[str, str], env: Environment) -> AiSettings | None:
     def positive_int(name: str, default: int) -> int:
         return _parse_positive_int(source.get(name), name, default)
 
+    def slots(name: str, default: int) -> int:
+        count = positive_int(name, default)
+        if count < MIN_AI_CONCURRENCY:
+            raise ConfigError(f"{name} must be at least {MIN_AI_CONCURRENCY}")
+        return count
+
     return AiSettings(
         provider=provider,
         model=model,
@@ -253,8 +261,8 @@ def _parse_ai(source: Mapping[str, str], env: Environment) -> AiSettings | None:
         or 10 * MICROUSD_PER_USD,
         rate_per_minute=positive_int(_AI_RATE_PER_MINUTE, DEFAULT_AI_RATE_PER_MINUTE),
         rate_burst=positive_int(_AI_RATE_BURST, DEFAULT_AI_RATE_BURST),
-        source_concurrency=positive_int(_AI_SOURCE_CONCURRENCY, 4),
-        total_concurrency=positive_int(_AI_TOTAL_CONCURRENCY, 16),
+        source_concurrency=slots(_AI_SOURCE_CONCURRENCY, 4),
+        total_concurrency=slots(_AI_TOTAL_CONCURRENCY, 16),
         queue_limit=positive_int(_AI_QUEUE_LIMIT, 16),
         api_key=_clean(source.get(provider.api_key_env or "")) or None,
         database_url=_parse_database_url(source.get(_DATABASE_URL)),

@@ -1026,6 +1026,7 @@
                   "EXPLAIN_PROVIDER_UNAVAILABLE",
                   "EXPLAIN_BUDGET_REACHED",
                   "EXPLAIN_HOURLY_BUDGET_REACHED",
+                  "EXPLAIN_DISABLED",
                   "declined"
                 ]
               },
@@ -1033,7 +1034,7 @@
                 "type": "null"
               }
             ],
-            "description": "`status` 為 `unavailable` 時的原因，否則為 null。`declined` 不提供重試"
+            "description": "`status` 為 `unavailable` 時的原因，否則為 null。`declined`、`EXPLAIN_DISABLED` 與 `EXPLAIN_BUDGET_REACHED` 不提供重試"
           },
           "parts": {
             "type": "array",

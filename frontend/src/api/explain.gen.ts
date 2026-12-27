@@ -236,8 +236,8 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "replaced" | "undetermined" | "unavailable";
-            /** @description `status` 為 `unavailable` 時的原因，否則為 null。`declined` 不提供重試 */
-            unavailable_code: ("EXPLAIN_PROVIDER_UNAVAILABLE" | "EXPLAIN_BUDGET_REACHED" | "EXPLAIN_HOURLY_BUDGET_REACHED" | "declined") | null;
+            /** @description `status` 為 `unavailable` 時的原因，否則為 null。`declined`、`EXPLAIN_DISABLED` 與 `EXPLAIN_BUDGET_REACHED` 不提供重試 */
+            unavailable_code: ("EXPLAIN_PROVIDER_UNAVAILABLE" | "EXPLAIN_BUDGET_REACHED" | "EXPLAIN_HOURLY_BUDGET_REACHED" | "EXPLAIN_DISABLED" | "declined") | null;
             parts: components["schemas"]["ExplainPart"][];
             basis: components["schemas"]["ExplainFact"][];
             /** @description 系統補上的依據，結構與 `basis` 相同；同一項的多個年份相鄰。前端在這一段後面顯示固定說明、做法與依據 */

@@ -28,6 +28,7 @@ from hbof.explain.application.draft import OUTPUT_SCHEMA
 from hbof.explain.application.fact_text import describe
 from hbof.explain.application.models import ReportKey
 from hbof.explain.application.prompt import (
+    EXAMPLES,
     EXCERPTS,
     INSTRUCTIONS,
     MARKER,
@@ -768,3 +769,60 @@ def test_the_reviewer_knows_what_is_allowed() -> None:
     for word in ("十二長生", "神煞", "空亡", "納音", "候選", "照一般文字判斷"):
         assert word in REVIEW_PROMPT
     assert "今年傳統上是表達與生活品質的主題，可以留意作息" in REVIEW_PROMPT
+
+
+# --- the prompt and the checks agree (T059b) ------------------------------------------
+
+_QUOTED: Final = r"((?:「[^」]+」)+)"
+
+
+def _quoted_after(words: str) -> list[str]:
+    """The phrases in 「」 that follow these words, without doubles."""
+    both = INSTRUCTIONS + REPORT_INSTRUCTIONS
+    found = re.findall(words + _QUOTED, both)
+    return list(
+        dict.fromkeys(p for each in found for p in re.findall("「(.+?)」", each))
+    )
+
+
+#: What the prompt tells the AI to write, and what it tells it not to.
+RECOMMENDED: Final = _quoted_after("(?<!不)(?<!不要)寫")
+DISCOURAGED: Final = _quoted_after("(?:不寫|不要寫|一樣，例如)")
+
+
+@pytest.fixture(scope="module")
+def with_examples(facts: FactSheet) -> FactSheet:
+    return replace(facts, facts=(*facts.facts, *signals("y2030.work.clash_month")))
+
+
+@pytest.mark.parametrize("example", EXAMPLES)
+def test_an_example_of_the_prompt_passes_every_check(
+    with_examples: FactSheet, example: str
+) -> None:
+    text = example if "{{fact:" in example else FACT + example
+    assert problems(text, with_examples) == set()
+    assert checks.find_platitudes(text) == set()
+    # The AI may use it word for word.
+    assert not leaks_instructions(text)
+
+
+def test_there_is_something_to_compare() -> None:
+    assert min(map(len, (EXAMPLES, RECOMMENDED, DISCOURAGED))) >= 4
+
+
+def test_the_examples_read_as_one_answer(with_examples: FactSheet) -> None:
+    text = "\n".join(EXAMPLES)
+    assert problems(text, with_examples) == set()
+    assert not leaks_instructions(text)
+
+
+@pytest.mark.parametrize("phrase", RECOMMENDED)
+def test_a_phrase_the_prompt_recommends_passes(facts: FactSheet, phrase: str) -> None:
+    assert problems(f"{FACT}，{phrase}。", facts) == set()
+
+
+@pytest.mark.parametrize("phrase", DISCOURAGED)
+def test_a_phrase_the_prompt_warns_of_is_rejected(
+    facts: FactSheet, phrase: str
+) -> None:
+    assert problems(f"{FACT}，{phrase}。", facts) != set()

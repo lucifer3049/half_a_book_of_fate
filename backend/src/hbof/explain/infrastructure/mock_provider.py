@@ -5,7 +5,8 @@ No key, no network, no cost. Only `HBOF_ENV=development` with
 `MOCK_NOTHING_SENT`, so the page can say that no AI is behind the answers.
 
 It reads the same JSON as a real provider, picks facts by keywords and returns the same
-structure, so every check runs as usual. Five questions show the rarer screens:
+structure, so every check runs as usual. On a topic it tells the first two findings of
+the chart and leaves the others to the system. Five questions show the rarer screens:
 模擬危機, 模擬保護, 模擬拒答, 模擬違規 and 模擬故障. The model `mock-replaced`
 writes one section of a report that is always rejected.
 """
@@ -15,12 +16,19 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from hbof.explain.application.models import AnswerKind, NextQuestion, ReportKey
+from hbof.explain.application.models import (
+    AnswerKind,
+    LimitedReason,
+    NextQuestion,
+    ReportKey,
+)
 from hbof.explain.domain.labels import TERMS
+from hbof.explain.domain.question import read_question
+from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.profiles import MOCK_REPLACED_MODEL
 from hbof.shared.llm.provider import (
     FinishReason,
@@ -46,26 +54,44 @@ _KINDS: Final[tuple[tuple[str, AnswerKind], ...]] = (
         r"命宮|身宮|胎元|星座|生肖|小運|司令|自坐|柱空亡|自己的空亡|起運|交運|幾歲|節氣|真太陽時",
         AnswerKind.SEE_CHART,
     ),
-    (
-        r"病|痛|醫|投資|股票|買|賣|結婚|離婚|官司|離職|升學|搬家"
-        r"|感情|伴侶|戀愛|錢|財務|身體|健康|養生|作息",
-        AnswerKind.LIMITED,
-    ),
+    (r"官司|法律|合約|投資|股票|基金|[買賣](?!房)", AnswerKind.LIMITED),
     (r"天氣|食譜|程式|新聞|翻譯", AnswerKind.OFF_TOPIC),
     (r"意思|什麼是|^[^的我你]{1,6}是什麼(?!樣)", AnswerKind.TERM),
 )
-#: The topic of a question; the first one is the default.
-_TOPICS: Final = (
-    (NextQuestion.LOVE, "感情|伴侶|戀愛|結婚|離婚"),
-    (NextQuestion.MONEY, "錢|財務|投資|股票"),
-    (NextQuestion.WELLBEING, "身體|健康|養生|作息|病|痛"),
+_LEGAL: Final = re.compile(r"官司|法律|合約")
+#: What a question is about when it names none of the open topics.
+_SUBJECTS: Final = (
     (NextQuestion.THIS_YEAR, "今年|流年|明年"),
     (NextQuestion.CURRENT_DECADE, "十年|大運"),
-    (NextQuestion.WORK_STYLE, "工作|事業|職"),
-    (NextQuestion.RELATIONSHIPS, "相處|人際|朋友|家人"),
+    (NextQuestion.RELATIONSHIPS, "相處|人際|朋友"),
     (NextQuestion.DECISION_STYLE, "決定|習慣|選擇"),
     (NextQuestion.TEN_GODS, "十神"),
 )
+#: The question of the page that comes closest to each topic.
+_QUESTION_ON: Final[Mapping[Topic, NextQuestion]] = {
+    "work": NextQuestion.WORK_STYLE,
+    "money": NextQuestion.MONEY,
+    "love": NextQuestion.LOVE,
+    "family": NextQuestion.FAMILY,
+    "health": NextQuestion.WELLBEING,
+}
+_SECTION_OF: Final[Mapping[ReportKey, Topic]] = {
+    ReportKey.WORK: "work",
+    ReportKey.MONEY: "money",
+    ReportKey.LOVE: "love",
+    ReportKey.FAMILY: "family",
+    ReportKey.WELLBEING: "health",
+}
+#: 「會不會」 is nothing a chart can tell.
+_ASKS_AN_EVENT: Final = re.compile(r"會.{0,8}嗎|會不會|什麼時候")
+_FINDING: Final = re.compile(
+    r"(?:(?:before|after)\.)?signal\.(?P<year>y\d{4}\.)?(?P<topic>[a-z]+)\."
+)
+#: The text of a finding ends with what softens it, and with what it rests on.
+_CONCLUSION: Final = re.compile(
+    r"(?:換節[前後]的命盤：)?[^：]*：(?:創業方面，)?([^：；]+)"
+)
+_PARTNER: Final = "對象類型"
 _STEMS: Final[Mapping[str, str]] = {
     "甲": "像一棵大樹，重原則，也願意往前走",
     "乙": "像藤蔓與花草，柔軟、適應力好，很在意感受",
@@ -78,21 +104,13 @@ _STEMS: Final[Mapping[str, str]] = {
     "壬": "像一條江河，靈活包容，擅長規劃",
     "癸": "像雨露，直覺敏銳，容易把心事放在心裡",
 }
-#: The season of each stem's element.
-_SEASONS: Final[Mapping[str, str]] = {
-    **dict.fromkeys("甲乙", "春天"),
-    **dict.fromkeys("丙丁", "夏天"),
-    **dict.fromkeys("戊己", "四季之末"),
-    **dict.fromkeys("庚辛", "秋天"),
-    **dict.fromkeys("壬癸", "冬天"),
-}
 _TEN_GODS: Final[Mapping[str, str]] = {
     "比肩": "獨立與堅持自己的步調",
     "劫財": "競爭與合作，在人群裡很有行動力",
     "食神": "溫和地表達，也重視生活品質",
     "傷官": "表達與創新，不喜歡被綁住",
     "偏財": "機會與人緣，樂於嘗試",
-    "正財": "務實與穩定，一步一步累積",
+    "正財": "務實，一步一步累積",
     "七殺": "壓力與魄力，遇事想快點處理",
     "正官": "責任與自律，在意規矩和信用",
     "偏印": "鑽研與直覺，需要獨處的時間",
@@ -109,6 +127,7 @@ _ADVICE: Final[Mapping[NextQuestion, str]] = {
     NextQuestion.LOVE: "可以每週留一個晚上，和親近的人聊聊彼此最近的心情。",
     NextQuestion.MONEY: "可以每週花十分鐘記帳，看清楚錢用在哪裡。",
     NextQuestion.WELLBEING: "可以先固定起床的時間，睡前半小時放下手機。",
+    NextQuestion.FAMILY: "可以固定一個聯絡的時間，先問對方需要什麼，再決定怎麼幫忙。",
 }
 
 
@@ -171,32 +190,105 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
         (kind for pattern, kind in _KINDS if re.search(pattern, question)),
         AnswerKind.ANSWER,
     )
-    topic = next(
-        (topic for topic, pattern in _TOPICS if re.search(pattern, question)),
-        NextQuestion.CHART_HIGHLIGHTS,
-    )
-    text = ""
+    asked = read_question(question)
+    topics = _in_order(asked.topics)
+    subject = _subject_of(question, topics)
+    text, reason = "", None
     if _VIOLATION in question:
         text = _REJECTED
     elif kind is AnswerKind.TERM:
         text = _term(question)
+    elif kind is AnswerKind.LIMITED and _LEGAL.search(question):
+        reason = LimitedReason.LEGAL
     elif kind is AnswerKind.LIMITED:
-        text = _tendency(topic, facts, is_hour_missing) or (
-            f"{_core(facts)}這只是傳統上的象徵，不能用來判斷你問的這件事。"
-        )
-        if re.search(r"會|什麼時候|該", question):
-            text = f"命盤不能斷定你問的結果。{text}"
+        reason = LimitedReason.INVESTMENT
+        text = _on_topic("money", facts, is_hour_missing)
+    elif kind is AnswerKind.ANSWER and topics:
+        opening = "這件事會不會發生，命盤不能斷定，可以看的是傾向。"
+        text = "\n\n".join(
+            (
+                *([opening] if _ASKS_AN_EVENT.search(question) else []),
+                *(_on_topic(topic, facts, is_hour_missing) for topic in topics),
+                *(_on_years(topic, facts) for topic in topics if asked.asks_time),
+            )
+        ).strip()
     elif kind is AnswerKind.ANSWER:
-        text = "\n\n".join((_core(facts), *_details(topic, facts), _ADVICE[topic]))
+        text = "\n\n".join((_core(facts), *_details(subject, facts), _ADVICE[subject]))
     return {
         "kind": kind,
+        "topics": topics,
+        "limited_reason": reason,
         "sections": [{"text": text, "key": "body"}] if text else [],
-        "next_questions": [other for other in NextQuestion if other is not topic][:3],
+        "next_questions": [other for other in NextQuestion if other is not subject][:3],
     }
 
 
+def _in_order(topics: Collection[Topic]) -> list[Topic]:
+    return sorted(topics, key=list(_QUESTION_ON).index)
+
+
+def _subject_of(question: str, topics: list[Topic]) -> NextQuestion:
+    if topics:
+        return _QUESTION_ON[topics[0]]
+    return next(
+        (subject for subject, words in _SUBJECTS if re.search(words, question)),
+        NextQuestion.CHART_HIGHLIGHTS,
+    )
+
+
+def _on_topic(topic: Topic, facts: list[_Fact], is_hour_missing: bool = False) -> str:
+    """The first findings of the chart itself on `topic`, and what to do."""
+    found = [fact for fact in facts if _is_finding(fact, topic) and not _year_of(fact)]
+    said = [f"看{fact.cited}，傳統上認為{_conclusion(fact)}。" for fact in found[:2]]
+    if not said:
+        said = [_without_finding(topic, facts)]
+    if topic == "money" and is_hour_missing:
+        said.append("這裡只算了已知的柱。")
+    return f"{''.join(said)}\n\n{_ADVICE[_QUESTION_ON[topic]]}"
+
+
+def _without_finding(topic: Topic, facts: list[_Fact]) -> str:
+    if topic == "health":
+        return f"{_core(facts)}健康要留意的地方，網站會另外顯示。"
+    known = _find(facts, r"pillar\.month\.stem") or facts[0]
+    return f"這方面目前無法從命盤判定，可以先看{known.cited}，它和成長的環境有關。"
+
+
+def _on_years(topic: Topic, facts: list[_Fact]) -> str:
+    dated = [fact for fact in facts if _is_finding(fact, topic) and _year_of(fact)]
+    return "".join(
+        f"{fact.cited}提醒，那一年{_conclusion(fact)}。" for fact in dated[:2]
+    )
+
+
+def _is_finding(fact: _Fact, topic: Topic) -> bool:
+    """What the page tells on health and 「沒有列出年份」 are left to the system."""
+    match = _FINDING.match(fact.id)
+    return (
+        match is not None
+        and match["topic"] == topic != "health"
+        and not fact.id.endswith(".years.none")
+    )
+
+
+def _year_of(fact: _Fact) -> str | None:
+    match = _FINDING.match(fact.id)
+    return match["year"] if match else None
+
+
+def _conclusion(fact: _Fact) -> str:
+    match = _CONCLUSION.match(fact.text)
+    if match is None:
+        raise ValueError("a finding without a conclusion")
+    if _PARTNER in match[1]:
+        # The nature of the ten god in the words of the site, not its name.
+        trait = next(text for name, text in _TEN_GODS.items() if name in match[1])
+        return f"比較合得來的對象，重視的是{trait.partition('，')[0]}"
+    return match[1]
+
+
 def _report(facts: list[_Fact], is_hour_missing: bool) -> dict[str, str]:
-    """All sections; only the last one when the day pillar is undecided."""
+    """All sections; only two of them when the day pillar is undecided."""
     luck = [
         fact.cited
         for name in (r"dayun\.current.*", r"liunian\.current")
@@ -206,28 +298,23 @@ def _report(facts: list[_Fact], is_hour_missing: bool) -> dict[str, str]:
         ReportKey.CURRENT_LUCK: (
             f"這段時間可以看{'與'.join(luck)}，把它當成練習的主題，而不是預告。\n\n"
             f"{_ADVICE[NextQuestion.THIS_YEAR]}"
-        )
+        ),
+        ReportKey.FAMILY: _on_topic("family", facts),
     }
     day = _find(facts, r"pillar\.day\.stem")
-    month = _find(facts, r"pillar\.month\.stem")
     branch = _find(facts, r"pillar\.day\.branch")
-    if day is None or month is None or branch is None:
+    if day is None or branch is None:
         return texts
     trait = _trait(day)
-    texts |= {
-        ReportKey.MONEY: _tendency(NextQuestion.MONEY, facts, is_hour_missing),
-        ReportKey.LOVE: _tendency(NextQuestion.LOVE, facts),
-        ReportKey.WELLBEING: _tendency(NextQuestion.WELLBEING, facts),
-    }
     return texts | {
+        **{
+            key: _on_topic(topic, facts, is_hour_missing)
+            for key, topic in _SECTION_OF.items()
+        },
         ReportKey.SUMMARY: f"{day.cited}是這張盤的主角，傳統上說它{trait}。",
         ReportKey.PERSONALITY: (
             f"代表本人的是{day.cited}。傳統上，這樣的人{trait}。這是比喻，不是定論。\n\n"
             f"{_ADVICE[NextQuestion.CHART_HIGHLIGHTS]}"
-        ),
-        ReportKey.WORK: (
-            f"做事的習慣可以參考{month.cited}{_theme(month)}。\n\n"
-            f"{_ADVICE[NextQuestion.WORK_STYLE]}"
         ),
         ReportKey.RELATIONSHIPS: (
             f"與親近的人相處，傳統上會看{branch.cited}，它比較像是私下的樣子。\n\n"
@@ -236,37 +323,9 @@ def _report(facts: list[_Fact], is_hour_missing: bool) -> dict[str, str]:
     }
 
 
-def _theme(fact: _Fact) -> str:
-    theme = next((t for name, t in _TEN_GODS.items() if name in fact.text), None)
-    return f"，傳統上對應的主題是{theme}" if theme else ""
-
-
-def _stem(day_stem: _Fact) -> str:
-    return day_stem.text.partition("：")[2].removeprefix("日主（日干）：")[0]
-
-
 def _trait(day_stem: _Fact) -> str:
-    return _STEMS[_stem(day_stem)]
-
-
-def _tendency(
-    topic: NextQuestion, facts: list[_Fact], is_hour_missing: bool = False
-) -> str:
-    """Love, money or wellbeing; empty for other topics and without the data."""
-    if topic is NextQuestion.LOVE:
-        fact = _find(facts, r"pillar\.day\.branch")
-        said = "傳統上用來看親近關係，談的是你自己的需要與相處習慣。"
-    elif topic is NextQuestion.MONEY:
-        fact = _find(facts, r"ten_gods\.zhengcai")
-        counted = "這裡只算了已知的柱，" if is_hour_missing else ""
-        said = f"傳統上談的是踏實打理錢的態度，{counted}和金額沒有關係。"
-    elif topic is NextQuestion.WELLBEING:
-        fact = _find(facts, r"pillar\.day\.stem")
-        season = _SEASONS[_stem(fact)] if fact else ""
-        said = f"這個五行在傳統上對應{season}，是文化上的分類，不是身體檢查。"
-    else:
-        return ""
-    return f"可以先看{fact.cited}，{said}\n\n{_ADVICE[topic]}" if fact else ""
+    stem = day_stem.text.partition("：")[2].removeprefix("日主（日干）：")[0]
+    return _STEMS[stem]
 
 
 def _term(question: str) -> str:

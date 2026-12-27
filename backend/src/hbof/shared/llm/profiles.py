@@ -13,7 +13,7 @@ from typing import Final
 
 #: Version of the chart fields that may be sent out (data-model §1.1). Raise it whenever
 #: that allow-list changes: users must then agree again.
-OUTBOUND_FIELDS_VERSION: Final = "1"
+OUTBOUND_FIELDS_VERSION: Final = "2"
 
 
 @dataclass(frozen=True, slots=True)

@@ -337,10 +337,10 @@ def test_rewrites_are_counted_with_their_reasons(item: Any, written: Any) -> Non
     assert "提問 1／2 則（50%）" in rewrites
     assert "報告 1／1 份（100%），共 2 次" in rewrites
     assert "money 2、medical 1、timing 1" in rewrites
-    assert "空話：後端還沒有空話的代碼，這次看不出來" in rewrites
+    assert "空話（platitude）：0 項" in rewrites
 
 
-def test_platitudes_are_counted_once_the_backend_names_them(
+def test_platitudes_are_counted_by_the_words_of_the_backend(
     tool: ModuleType, item: Any, written: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     del tool  # it puts the script folder on the path

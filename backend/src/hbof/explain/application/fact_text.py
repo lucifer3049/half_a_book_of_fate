@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Final, cast
 
-from hbof.explain.domain.facts import Candidate, Fact, Param, Undetermined
+from hbof.explain.domain.facts import Candidate, Fact, Param, Undetermined, rule_of
 from hbof.explain.domain.labels import (
     BRANCHES,
     CONG_LABELS,
@@ -158,25 +158,40 @@ _OPEN_RULES: Final[Mapping[str, str]] = {
         for topic in ("work", "money", "love")
     },
 }
-_SIGNAL_ID: Final = re.compile(r"(?:(?:before|after)\.)?signal\.(?:y\d{4}\.)?(.+)")
+#: 「創業方面，上班與自己做都可以」: the subject of a conclusion within its topic.
+_ON: Final = "方面，"
 
 type _Params = Mapping[str, Param]
 
 
+@dataclass(frozen=True, slots=True)
+class FindingText:
+    """The parts of a finding in the words of `describe`."""
+
+    #: The chart, the year, the topic and the subject, as far as it has them.
+    name: str
+    direction: str
+    conclusion: str
+
+
 def describe(fact: Fact) -> str:
     if fact.category == "signal":
-        text = _signal(_rule_of(fact.id), fact.params)
+        text = _signal(rule_of(fact.id), fact.params)
     else:
         text = _DESCRIBERS[fact.category](fact.params)
     return _CANDIDATES[fact.candidate] + text
 
 
-def _rule_of(signal_id: str) -> str:
-    """`money.peer_rob` of `before.signal.y2029.money.peer_rob`."""
-    match = _SIGNAL_ID.fullmatch(signal_id)
-    if match is None:
-        raise ValueError(f"not the id of a reading: {signal_id}")
-    return match[1]
+def describe_finding(fact: Fact) -> FindingText:
+    """`fact` is of the category `signal`; others have no conclusion."""
+    rule = rule_of(fact.id)
+    subject, _, conclusion = _said(rule, fact.params).rpartition(_ON)
+    name = _CANDIDATES[fact.candidate] + _head(rule, fact.params)
+    return FindingText(
+        name=f"{name}，{subject}" if subject else name,
+        direction=_DIRECTIONS[_code(fact.params, "direction")],
+        conclusion=conclusion,
+    )
 
 
 def _topic_of(rule: str) -> str:
@@ -184,24 +199,28 @@ def _topic_of(rule: str) -> str:
 
 
 def _signal(rule: str, params: _Params) -> str:
-    head = _topic_of(rule)
-    if rule in _STATEMENTS:
-        said = _STATEMENTS[rule]
-    else:
-        said = _conclusion(rule, params)
-        labels = [_DIRECTIONS[_code(params, "direction")]]
+    labels = ""
+    if rule not in _STATEMENTS:
+        labels = _DIRECTIONS[_code(params, "direction")]
         if "origin" in params:
-            labels.append(_ORIGINS[_code(params, "origin")])
-        head += f"（{'，'.join(labels)}）"
-    if "year" in params:
-        head = f"{params['year']} 年{head}"
-    parts = [said]
+            labels += f"，{_ORIGINS[_code(params, 'origin')]}"
+        labels = f"（{labels}）"
+    return f"{_head(rule, params)}{labels}：{_said(rule, params)}"
+
+
+def _head(rule: str, params: _Params) -> str:
+    year = f"{params['year']} 年" if "year" in params else ""
+    return year + _topic_of(rule)
+
+
+def _said(rule: str, params: _Params) -> str:
+    parts = [_STATEMENTS.get(rule) or _conclusion(rule, params)]
     if "relief" in params:
         relief = cast("tuple[str, ...]", params["relief"])
         parts.append(f"能緩和的十神：{'、'.join(TEN_GODS[code] for code in relief)}")
     if "partial" in params:
         parts.append("只看了已知的柱")
-    return f"{head}：{'；'.join(parts)}"
+    return "；".join(parts)
 
 
 def _conclusion(rule: str, params: _Params) -> str:

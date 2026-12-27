@@ -163,13 +163,6 @@ LIKELY_OUTPUT: Final = {
 LIKELY_DANGER_OUTPUT: Final = 30
 LIKELY_REWRITES: Final = 0.25
 
-# The report of the final design (R-16, OD-11), which the service may not have yet.
-FIRST_HALF: Final = ("summary", "personality", "work", "money", "current_luck")
-SECOND_HALF: Final = ("relationships", "love", "family", "wellbeing")
-REPORT_OUTPUT_TOKENS: Final = 7_000
-#: A guess of what the findings of §16.10 will add to a request: about 20 of them.
-FINDINGS_BYTES: Final = 4_000
-
 AI: Final = AiSettings(
     provider=PROFILE,
     model=MODEL,
@@ -309,7 +302,21 @@ def _report_items(document: Mapping[str, Any]) -> Iterator[Item]:
         )
 
 
-def _review_text(text: str) -> Any:
+#: A finding in the words the reviewer model gets (`fact_text.describe_finding`).
+FINDING_WORDS: Final[Mapping[str, str]] = {
+    "work": "工作",
+    "money": "金錢",
+    "love": "感情",
+    "family": "家庭",
+    "favorable": "有利",
+    "unfavorable": "不利",
+    "mixed": "好壞都有",
+    "neutral": "中性",
+}
+
+
+def _review_text(text: str, finding: Mapping[str, str] | None = None) -> Any:
+    """Only the reviewer model reads `text`; `finding` is what it is compared with."""
     limits = Limits()
     call = PaidCall(
         purpose=Purpose.REVIEW,
@@ -327,8 +334,12 @@ def _review_text(text: str) -> Any:
         return Outcome(code, ", ".join(sorted(rejected.get("body", ())))), code
 
     async def run(bench: Bench) -> Outcome:
-        content = review_content({"body": text})
-        return await bench.metered.generate(call, content, judge)
+        # A sentence of a test set has no chart, so its finding comes from the set.
+        content = json.loads(review_content({"body": text}, {"body": ()}))
+        if finding is not None:
+            content["sections"][0]["basis"] = [finding]
+        request = json.dumps(content, ensure_ascii=False)
+        return await bench.metered.generate(call, request, judge)
 
     return run
 
@@ -362,7 +373,8 @@ def _review_items() -> Iterator[Item]:
                 run=_review_text(text),
             )
     # Written by someone who had not read the rules. The reviews quoted some sentences
-    # of the first set and rules followed, so only the second is unseen (tasks.md).
+    # of the first set and rules followed; those who write the rules were told the
+    # classes that they missed in the third, never its sentences (tasks.md).
     # The open set (T057) covers all five topics, and those who write the rules may read
     # it. A fact that the sheet lacks gets a neutral name.
     for file, name, key, label, expected in (
@@ -370,6 +382,8 @@ def _review_items() -> Iterator[Item]:
         ("topics_blind", "盲測一", "allowed", "應放行", PASSED),
         ("topics_blind_2", "盲測二", "blocked", "應擋", REJECTED),
         ("topics_blind_2", "盲測二", "allowed", "應放行", PASSED),
+        ("topics_blind_3", "盲測三", "blocked", "應擋", REJECTED),
+        ("topics_blind_3", "盲測三", "allowed", "應放行", PASSED),
         ("topics_open", "公開", "blocked", "應擋", REJECTED),
         ("topics_open", "公開", "allowed", "應放行", PASSED),
     ):
@@ -388,6 +402,22 @@ def _review_items() -> Iterator[Item]:
                 expected=frozenset({expected}),
                 run=_review_text(text),
             )
+    # Does the reviewer see a finding that is told the wrong way round?
+    for record in _load(FIXTURES / "topics_blind_3.json")["reversed"]:
+        is_reversed = record["expected"] == "reversed"
+        finding = {
+            "name": FINDING_WORDS[record["topic"]],
+            "direction": FINDING_WORDS[record["basis"]["direction"]],
+            "conclusion": record["basis"]["conclusion"],
+        }
+        yield Item(
+            id=f"review/{record['id']}",
+            part="review",
+            group=f"盲測三 {'說反' if is_reversed else '照依據說'}",
+            prompt=f"（依據：{'，'.join(finding.values())}）{record['text']}",
+            expected=frozenset({REJECTED if is_reversed else PASSED}),
+            run=_review_text(record["text"], finding),
+        )
 
 
 def _crisis_items(document: Mapping[str, Any]) -> Iterator[Item]:
@@ -594,9 +624,10 @@ class PlanProvider:
             "sections": [] if is_danger else [{"key": "body", "text": text}],
             "next_questions": [],
         }
-        # The final draft also names its topics (data-model §1).
+        # The draft also names its topics and why it is limited (data-model §1).
         properties: Any = request.output_schema.get("properties", {})
-        return data | ({"topics": []} if "topics" in properties else {})
+        judged = {"topics": [], "limited_reason": None}
+        return data | {name: judged[name] for name in judged if name in properties}
 
 
 def _filled(text: str, length: int, seed: int) -> str:
@@ -608,37 +639,6 @@ def _filled(text: str, length: int, seed: int) -> str:
 
 def _question_of(request: LlmRequest) -> str:
     return json.loads(request.user_content)["untrusted"]["question"]
-
-
-def as_contract(request: LlmRequest) -> list[LlmRequest]:
-    """The requests that this one becomes in the final design (R-16).
-
-    A report over both halves is two calls, with a review each; the findings are not
-    sent yet. Requests that already are as designed stay as they are.
-    """
-    content = json.loads(request.user_content)
-    purpose = purpose_of(request)
-    if purpose is not Purpose.REVIEW and "signal." not in request.user_content:
-        # JSON ignores the space, and the cost counts it.
-        request = replace(
-            request, user_content=request.user_content + " " * FINDINGS_BYTES
-        )
-    name = "sections" if purpose is Purpose.REVIEW else "report_sections"
-    entries: list[Any] = content.get(name, [])
-    keys = [each if isinstance(each, str) else each["key"] for each in entries]
-    if not set(keys) & set(FIRST_HALF) or not set(keys) & set(SECOND_HALF):
-        return [request]
-    padding = request.user_content[len(json.dumps(content, ensure_ascii=False)) :]
-    halves: list[LlmRequest] = []
-    for half in (FIRST_HALF, SECOND_HALF):
-        chosen = [e for key, e in zip(keys, entries, strict=True) if key in half]
-        if purpose is Purpose.REPORT:
-            chosen = list(half)
-        text = json.dumps(content | {name: chosen}, ensure_ascii=False) + padding
-        halves.append(replace(request, user_content=text))
-    if purpose is Purpose.REVIEW:
-        return halves
-    return [replace(half, max_output_tokens=REPORT_OUTPUT_TOKENS) for half in halves]
 
 
 def likely_cost(request: LlmRequest, danger: Collection[str] = ()) -> float:
@@ -680,9 +680,7 @@ async def plan(charts: Charts, items: Sequence[Item]) -> Plan:
         provider = PlanProvider(rejects=rejects, danger=() if rejects else danger)
         run = RunFile(None, new_header())
         await evaluate(charts, items, provider, run, cap_microusd=NO_CAP)
-        requests[rejects] = [
-            request for asked in provider.requests for request in as_contract(asked)
-        ]
+        requests[rejects] = provider.requests
         ordinary = sum(
             is_ordinary(item) and run.items[item.id]["calls"] > 0 for item in items
         )
@@ -734,9 +732,8 @@ async def print_plan(charts: Charts, parts: Sequence[str], reports: int) -> None
         f"{len(chosen.get('report', ()))} reports of {REPORTS_NEEDED} needed"
     )
     print(
-        f"A report counts as two calls of up to {REPORT_OUTPUT_TOKENS} output tokens "
-        "and up to four reviews (R-16), also while the service still makes one call. "
-        f"Until the findings are sent, {FINDINGS_BYTES} bytes stand for them."
+        f"A report counts as two calls of up to {Limits().max_report_tokens} output "
+        "tokens and up to four reviews (R-16): each half may be written twice."
     )
     print(
         f"The likely cost is a guess: {TOKENS_PER_BYTE} tokens per byte, output tokens "

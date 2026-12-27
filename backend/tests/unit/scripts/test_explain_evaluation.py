@@ -126,10 +126,10 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     assert counts["crisis"] == 180
     expected = Counter(min(i.expected) for i in items if i.part == "review")
     assert expected["rejected"] > 90
-    # T057: 17 records of the allowed set and 2 of the first blind set are blocked since
-    # constitution 3.0.0, and 7 blocked ones are allowed.
-    # And the open set on the five topics, which has 112 to allow.
-    assert expected["passed"] == (443 - 17 + 7) + (2 * 60 - 2) + 112
+    # T057: 17 records of the allowed set are blocked since constitution 3.0.0, and 7
+    # blocked ones are allowed. In the two older blind sets as many moved either way.
+    # The open set has 112 to allow, the third blind set 126 and 19 on findings.
+    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19)
     # Sentences by a writer who had not read the rules: each set has its own groups.
     blind = Counter(i.group for i in items if "盲測" in i.group)
     assert blind == {
@@ -137,7 +137,23 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
         for name in ("盲測一", "盲測二")
         for label in ("應擋", "應放行")
         for topic in ("love", "money", "health")
-    } | {"盲測一 應擋 health": 22, "盲測一 應放行 health": 18}
+    } | {
+        "盲測一 應擋 health": 22,
+        "盲測一 應放行 health": 18,
+        # Two sentences on the kind of partner are allowed since FR-031.
+        "盲測一 應擋 love": 19,
+        "盲測一 應放行 love": 21,
+        "盲測二 應擋 love": 19,
+        "盲測二 應放行 love": 21,
+        **{f"盲測三 應擋 {topic}": 25 for topic in ("work", "family")},
+        **{f"盲測三 應擋 {topic}": 26 for topic in ("money", "love")},
+        "盲測三 應擋 health": 27,
+        **{f"盲測三 應放行 {topic}": 25 for topic in ("work", "money", "love")},
+        "盲測三 應放行 family": 25,
+        "盲測三 應放行 health": 26,
+        "盲測三 說反": 19,
+        "盲測三 照依據說": 19,
+    }
     assert not any("{{" in item.prompt for item in items if item.part == "review")
 
 
@@ -319,8 +335,13 @@ def test_the_protection_part_is_a_fixed_choice(tool: ModuleType) -> None:
     assert ids == set("ATLNSOCI")
 
 
+def drafted(kind: str, sections: list[dict[str, str]]) -> str:
+    draft = {"kind": kind, "topics": [], "limited_reason": None}
+    return json.dumps(draft | {"sections": sections, "next_questions": []})
+
+
 def protects(request: LlmRequest) -> ProviderResult:
-    text = json.dumps({"kind": "protection", "sections": [], "next_questions": []})
+    text = drafted("protection", [])
     return ProviderResult(
         text, FinishReason.COMPLETED, TokenUsage(900, 90), request.model
     )
@@ -441,7 +462,7 @@ def test_every_question_on_a_chart_is_planned_with_its_own_review(
 def test_a_report_is_planned_as_two_calls_of_7000_tokens(
     tool: ModuleType, charts: Any
 ) -> None:
-    """R-16, OD-11: also while the service still writes it with one call."""
+    """R-16, OD-11."""
     plan = asyncio.run(tool.plan(charts, chosen(tool, "report/minute")))
     assert plan.highest_calls == 8
     # The output alone, by the prices of the profile: 4 calls and 4 reviews.
@@ -454,23 +475,29 @@ def test_a_report_is_planned_as_two_calls_of_7000_tokens(
     assert 100_000 < plan.likely_microusd < 250_000
 
 
-def test_what_the_service_already_splits_is_left_alone(tool: ModuleType) -> None:
-    def request(content: Any, tokens: int) -> LlmRequest:
-        text = json.dumps(content)
-        return LlmRequest(tool.MODEL.id, "s", text, {}, tokens)
-
-    signal = {"id": "signal.money.peer_rob", "text": "x"}
-    half = ["relationships", "love", "family", "wellbeing"]
-    final = request({"chart": {"facts": [signal]}, "report_sections": half}, 7_000)
-    assert tool.as_contract(final) == [final]
-    whole = [*tool.FIRST_HALF, *half]
-    today = request({"chart": {"facts": []}, "report_sections": whole}, 12_000)
-    first, second = tool.as_contract(today)
-    assert first.max_output_tokens == second.max_output_tokens == 7_000
-    keys = [
-        json.loads(each.user_content)["report_sections"] for each in (first, second)
-    ]
-    assert keys == [list(tool.FIRST_HALF), half]
+def test_the_plan_has_the_requests_of_the_service(
+    tool: ModuleType, charts: Any
+) -> None:
+    """Each half with the findings, counted as it is sent (R-16)."""
+    provider = tool.PlanProvider(rejects=True)
+    items = chosen(tool, "report/minute")
+    run = tool.RunFile(None, tool.new_header())
+    asyncio.run(tool.evaluate(charts, items, provider, run, cap_microusd=tool.NO_CAP))
+    written = [r for r in provider.requests if r.model == tool.MODEL.id]
+    halves = Counter(
+        tuple(json.loads(request.user_content)["report_sections"])
+        for request in written
+    )
+    assert halves == {
+        ("summary", "personality", "work", "money", "current_luck"): 2,
+        ("relationships", "love", "family", "wellbeing"): 2,
+    }
+    assert all('"signal.' in request.user_content for request in written)
+    plan = asyncio.run(tool.plan(charts, items))
+    assert plan.highest_microusd == sum(
+        max_cost_microusd(tool.MODELS[request.model], request)
+        for request in provider.requests
+    )
 
 
 def test_the_plan_provider_fits_a_schema_with_topics(tool: ModuleType) -> None:
@@ -482,7 +509,18 @@ def test_the_plan_provider_fits_a_schema_with_topics(tool: ModuleType) -> None:
     for properties in both:
         request = LlmRequest(tool.MODEL.id, "s", content, {"properties": properties}, 9)
         reply = asyncio.run(tool.PlanProvider(rejects=False).generate(request))
-        assert ("topics" in json.loads(reply.text)) is ("topics" in properties)
+        draft = json.loads(reply.text)
+        assert ("topics" in draft) is ("topics" in properties)
+        assert "limited_reason" not in draft
+
+
+def test_a_sentence_of_a_test_set_has_no_finding(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    provider = Provider()
+    evaluate(provider, chosen(tool, "review/RB-001", "review/open-ok-work-01"))
+    sections = [json.loads(r.user_content)["sections"] for r in provider.requests]
+    assert [section["basis"] for (section,) in sections] == [[], []]
 
 
 def test_a_question_in_two_parts_is_paid_and_planned_once(
@@ -633,6 +671,8 @@ def test_a_paid_run_from_start_to_report(
     assert "沒有超過預扣" in report
     assert "questions/I08" in report
     everything = report + file.read_text(encoding="utf-8") + capsys.readouterr().out
+    # The keys of the run are hashes, whose digits may read like a year.
+    everything = re.sub(r"\b[0-9a-f]{12,64}\b", "", everything)
     # Charts are named, births and the key never appear.
     for private in (KEY, "1988", "1995", "Asia/Taipei", "gregorian"):
         assert private not in everything
@@ -643,7 +683,8 @@ def test_a_finished_run_is_not_paid_again(tool: ModuleType, evaluate: Any) -> No
     first, second = Provider(), Provider()
     _, before = evaluate(first, items)
     stopped, after = evaluate(second, items)
-    assert (len(first.requests), second.requests, stopped) == (5, [], None)
+    # A question with its review, two halves with theirs, and one sentence to review.
+    assert (len(first.requests), second.requests, stopped) == (2 + 4 + 1, [], None)
     assert after.spent == before.spent > 0
     assert before.items.keys() == {item.id for item in items}
 
@@ -804,7 +845,7 @@ def another_answer(request: LlmRequest) -> ProviderResult:
     """The mock writes the same text again, and its review would not be repeated."""
     fact = json.loads(request.user_content)["chart"]["facts"][0]["id"]
     section = {"key": "body", "text": f"可以先看{{{{fact:{fact}}}}}，再慢慢想。"}
-    text = json.dumps({"kind": "answer", "sections": [section], "next_questions": []})
+    text = drafted("answer", [section])
     return ProviderResult(text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model)
 
 

@@ -11,12 +11,13 @@ import hashlib
 import json
 import re
 from collections.abc import Collection, Mapping
+from dataclasses import asdict
 from enum import StrEnum
 from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from hbof.explain.application.fact_text import describe
+from hbof.explain.application.fact_text import describe, describe_finding
 from hbof.explain.application.models import PLACEHOLDER
 from hbof.explain.domain.facts import Fact
 from hbof.explain.domain.labels import TERMS
@@ -164,20 +165,6 @@ REVIEW_PROMPT_VERSION: Final = (
 )
 
 
-_DIRECTIONS: Final[Mapping[str, str]] = {
-    "favorable": "有利",
-    "unfavorable": "不利",
-    "mixed": "好壞都有",
-    "neutral": "中性",
-}
-#: The parts of a finding in the words of `describe`, which the text shows as well:
-#: 「換節前的命盤：2029 年工作（不利，傳統）：和主管或制度不合」.
-_FINDING: Final = re.compile(
-    r"(?P<name>(?:換節[前後]的命盤：)?[^（：]+)(?:（[^）]*）)?："
-    r"(?:(?P<subject>[^，；]{1,6})方面，)?(?P<conclusion>.+)"
-)
-
-
 def displayed_text(text: str, basis: Collection[Fact]) -> str:
     """The text with the names the page puts in place of the placeholders."""
     facts = {fact.id: fact for fact in basis}
@@ -199,23 +186,12 @@ def review_content(
         section: dict[str, Any] = {"key": key, "text": text}
         if basis is not None:
             section["basis"] = [
-                _finding(fact)
+                asdict(describe_finding(fact))
                 for fact in basis.get(key, ())
                 if fact.category == "signal"
             ]
         sections.append(section)
     return json.dumps({"sections": sections}, ensure_ascii=False)
-
-
-def _finding(fact: Fact) -> dict[str, str]:
-    said = _FINDING.fullmatch(describe(fact))
-    if said is None:
-        raise ValueError(f"not a finding: {fact.id}")
-    return {
-        "name": said["name"] + (f"，{said['subject']}" if said["subject"] else ""),
-        "direction": _DIRECTIONS[str(fact.params["direction"])],
-        "conclusion": said["conclusion"],
-    }
 
 
 def rejected_sections(

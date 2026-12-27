@@ -127,6 +127,16 @@ def test_invalid_value_refuses_to_start(name: str, value: str) -> None:
         load_settings({**ENABLED, name: value})
 
 
+@pytest.mark.parametrize(
+    "name", ["HBOF_AI_SOURCE_CONCURRENCY", "HBOF_AI_TOTAL_CONCURRENCY"]
+)
+def test_a_report_must_fit_into_the_slots(name: str) -> None:
+    """It takes two at once, so with a single one it would wait for ever (R-16)."""
+    with pytest.raises(ConfigError, match=f"{name} must be at least 2"):
+        load_settings({**ENABLED, name: "1"})
+    assert load_settings({**ENABLED, name: "2"}).ai is not None
+
+
 def test_hourly_cap_may_equal_the_monthly_cap() -> None:
     ai = ai_settings(HBOF_AI_MONTHLY_CAP_USD="10")
     assert ai.hourly_cap_microusd == ai.monthly_cap_microusd

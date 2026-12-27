@@ -11,7 +11,7 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import replace
 from typing import Any, Final
 
@@ -40,6 +40,8 @@ from tests.integration.explain_support import (
     ANSWERS,
     BIRTH,
     CHART,
+    DAY_UNKNOWN,
+    DAY_UNKNOWN_AND_NO_LUCK,
     REPORTS,
     REVIEWER,
     STATUS,
@@ -63,6 +65,7 @@ from tests.integration.explain_support import (
 )
 
 SECRET = "canary-secret-5d1f"  # noqa: S105
+type Task = asyncio.Task[Any]
 
 
 def run[T](work: Coroutine[Any, Any, T]) -> T:
@@ -560,6 +563,177 @@ def test_a_full_queue_refuses_a_report_at_once(
     run(scenario())
 
 
+# --- the queue in order of arrival (contract "報告") ----------------------------------
+
+
+async def in_order(visits: Sequence[Coroutine[Any, Any, Any]]) -> list[Task]:
+    """Starts them one after the other, each with the time to join the queue."""
+    started: list[Task] = []
+    for visit in visits:
+        started.append(asyncio.create_task(visit))
+        await asyncio.sleep(0.15)
+    return started
+
+
+@pytest.mark.parametrize("limits", [slots(2, 16), slots(2, 2)], ids=["source", "all"])
+def test_a_later_question_does_not_overtake_a_waiting_report(
+    calendar_service: CalendarService, limits: AiSettings
+) -> None:
+    """It could use the first slot that comes free, and the report needs two."""
+    gate = Gate()
+    provider = ByPurpose(gate)
+    app = explain_app(calendar_service, provider, ai=limits)
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = await in_order(
+                [client.post(ANSWERS, json=ask()) for _ in range(2)]
+            )
+            assert len(provider.questions.requests) == 2
+            report, late = await in_order(
+                [
+                    client.post(REPORTS, json=ask_report()),
+                    client.post(ANSWERS, json=ask()),
+                ]
+            )
+            gate.let_go()
+            await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.sleep(0.15)
+            assert len(provider.questions.requests) == 2
+            assert provider.reports.requests == []
+            gate.let_go()
+            assert (await report).status_code == 200
+            gate.let_go()
+            assert (await late).status_code == 200
+            await asyncio.gather(*running)
+
+    run(scenario())
+
+
+def test_a_question_of_another_source_waits_behind_a_report_for_the_total(
+    calendar_service: CalendarService,
+) -> None:
+    gate = Gate()
+    provider = ByPurpose(gate)
+    app = explain_app(calendar_service, provider, ai=slots(2, 2))
+
+    async def scenario() -> None:
+        async with (
+            browser(app, "203.0.113.1") as first,
+            browser(app, "203.0.113.2") as second,
+            browser(app, "203.0.113.3") as third,
+        ):
+            running = await in_order(
+                [first.post(ANSWERS, json=ask()), first.post(ANSWERS, json=ask())]
+            )
+            report, late = await in_order(
+                [
+                    second.post(REPORTS, json=ask_report()),
+                    third.post(ANSWERS, json=ask()),
+                ]
+            )
+            gate.let_go()
+            await asyncio.wait(running, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.sleep(0.15)
+            # One slot is free, and it belongs to the report.
+            assert len(provider.questions.requests) == 2
+            gate.let_go()
+            assert (await report).status_code == 200
+            gate.let_go()
+            assert (await late).status_code == 200
+            await asyncio.gather(*running)
+
+    run(scenario())
+
+
+def test_a_source_that_waits_for_itself_holds_up_nobody_else(
+    calendar_service: CalendarService,
+) -> None:
+    gate = Gate()
+    provider = ByPurpose(gate)
+    app = explain_app(calendar_service, provider, ai=slots(2, 4))
+
+    async def scenario() -> None:
+        async with (
+            browser(app, "203.0.113.1") as busy,
+            browser(app, "203.0.113.2") as other,
+        ):
+            running = await in_order([busy.post(ANSWERS, json=ask())])
+            # One slot of this source is free, two of the total are more than enough.
+            (report,) = await in_order([busy.post(REPORTS, json=ask_report())])
+            assert provider.reports.requests == []
+            running += await in_order([other.post(ANSWERS, json=ask())])
+            assert len(provider.questions.requests) == 2
+            gate.let_go(2)
+            done = await asyncio.gather(*running, report)
+            assert [response.status_code for response in done] == [200] * 3
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("leaves", ["timeout", "cancelled"])
+def test_whoever_stood_behind_a_report_that_gave_up_moves_on(
+    calendar_service: CalendarService, leaves: str
+) -> None:
+    gate = Gate()
+    provider = ByPurpose(gate)
+    seconds = 0.5 if leaves == "timeout" else 5
+    app = explain_app(
+        calendar_service,
+        provider,
+        ai=slots(2, 2),
+        limits=with_limits(queue_seconds=seconds),
+    )
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = await in_order([client.post(ANSWERS, json=ask())])
+            report, late = await in_order(
+                [
+                    client.post(REPORTS, json=ask_report()),
+                    client.post(ANSWERS, json=ask()),
+                ]
+            )
+            assert len(provider.questions.requests) == 1
+            if leaves == "cancelled":
+                report.cancel()
+            # No slot comes free: the free one was only kept for the report.
+            await until(lambda: len(provider.questions.requests) == 2)
+            gate.let_go(2)
+            done = await asyncio.gather(*running, late)
+            assert [response.status_code for response in done] == [200] * 2
+            await asyncio.wait([report])
+            assert provider.reports.requests == []
+
+    run(scenario())
+
+
+def test_a_report_with_one_half_to_write_needs_one_slot(
+    calendar_service: CalendarService,
+) -> None:
+    # Without the day only the family and the luck pillars are left, one in each half;
+    # without the luck pillars it is the family alone.
+    gate = Gate()
+    provider = ByPurpose(gate)
+    app = explain_app(
+        calendar_service,
+        provider,
+        ai=slots(2, 2),
+        limits=with_limits(queue_seconds=0.3),
+    )
+
+    async def scenario() -> None:
+        async with browser(app) as client:
+            running = await in_order([client.post(ANSWERS, json=ask())])
+            for chart, status in ((DAY_UNKNOWN, 429), (DAY_UNKNOWN_AND_NO_LUCK, 200)):
+                body = ask_report(chart_request=chart)
+                assert (await client.post(REPORTS, json=body)).status_code == status
+            gate.let_go()
+            await asyncio.gather(*running)
+
+    run(scenario())
+
+
 def test_a_symptom_needs_neither_a_slot_nor_money(
     calendar_service: CalendarService,
 ) -> None:
@@ -621,6 +795,20 @@ def test_waiting_in_the_queue_reserves_nothing(
 # --- logs and errors ----------------------------------------------------------------
 
 
+def _logged(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """All that the records hold but their times, whose digits may read like a year."""
+    times = {"created", "msecs", "relativeCreated"}
+    logged: list[str] = []
+    for record in caplog.records:
+        if record.name.split(".")[0] in {"httpx2", "httpcore2", "asyncio"}:
+            continue
+        line = json.loads(JsonFormatter().format(record))
+        del line["ts"]
+        kept = {key: value for key, value in vars(record).items() if key not in times}
+        logged.append(f"{json.dumps(line, ensure_ascii=False)} {kept}")
+    return logged
+
+
 def test_logs_and_errors_hold_no_content(
     calendar_service: CalendarService, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -649,11 +837,7 @@ def test_logs_and_errors_hold_no_content(
             response = client.post(ANSWERS, json=body)
             if response.status_code != 200:
                 errors.append(response.text)
-    logged = [
-        f"{JsonFormatter().format(record)} {vars(record)}"
-        for record in caplog.records
-        if record.name.split(".")[0] not in {"httpx2", "httpcore2", "asyncio"}
-    ]
+    logged = _logged(caplog)
     assert logged
     for output in [*logged, *errors]:
         for banned in (
@@ -740,11 +924,7 @@ def test_the_logs_of_the_new_paths_hold_no_content(
     # Otherwise the test would look at another path than it says.
     assert (body.get("kind") or body["error"]["code"]) == result
     assert len(provider.requests) == calls
-    logged = [
-        f"{JsonFormatter().format(record)} {vars(record)}"
-        for record in caplog.records
-        if record.name.split(".")[0] not in {"httpx2", "httpcore2", "asyncio"}
-    ]
+    logged = _logged(caplog)
     assert logged
     for output in [*logged, *([response.text] if "error" in body else [])]:
         for banned in (

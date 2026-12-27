@@ -329,7 +329,7 @@ export function missingHalfMessage(
   const missing = sections.find(({ status }) => status === 'unavailable');
   if (!missing) return null;
   const title = '有幾段沒有寫成';
-  const code = missing.unavailable_code as string | null;
+  const code = missing.unavailable_code;
   if (code === 'declined') {
     return { title, text: 'AI 不寫這幾段。可以改用提問，問你想知道的事。', action: 'ask' };
   }

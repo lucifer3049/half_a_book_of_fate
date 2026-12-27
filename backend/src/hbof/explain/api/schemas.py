@@ -133,6 +133,7 @@ class ExplainAnswer(_Model):
 
 
 class ExplainReportSection(_Model):
+    # The members one by one, so that the schema has the list in this place.
     key: Literal[
         ReportKey.SUMMARY,
         ReportKey.PERSONALITY,
@@ -140,7 +141,7 @@ class ExplainReportSection(_Model):
         ReportKey.MONEY,
         ReportKey.RELATIONSHIPS,
         ReportKey.LOVE,
-        "family",  # not in `ReportKey` until reports have this section
+        ReportKey.FAMILY,
         ReportKey.WELLBEING,
         ReportKey.CURRENT_LUCK,
     ]
@@ -150,6 +151,7 @@ class ExplainReportSection(_Model):
             ExplainErrorCode.PROVIDER_UNAVAILABLE,
             ExplainErrorCode.BUDGET_REACHED,
             ExplainErrorCode.HOURLY_BUDGET_REACHED,
+            ExplainErrorCode.DISABLED,
             AnswerKind.DECLINED,
         ]
         | None

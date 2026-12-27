@@ -228,10 +228,7 @@ def _rewrites(done: Done) -> list[str]:
         f"- 用量紀錄的結果代碼（次）：{_counted(chain(*outcomes))}",
     ]
     # The backend explains each code to the AI, so its own words tell which one it is.
-    codes = [code for code, meaning in REASONS.items() if "空話" in meaning]
-    if not codes:
-        lines.append("- 空話：後端還沒有空話的代碼，這次看不出來，請在評分時注意。")
-    for code in codes:
+    for code in (code for code, meaning in REASONS.items() if "空話" in meaning):
         found = sum(
             code in why or any(each.endswith(f":{code}") for each in what)
             for why, what in zip(reasons, outcomes, strict=True)

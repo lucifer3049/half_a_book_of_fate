@@ -1,4 +1,4 @@
-"""Limits on answers in progress (003 T023; FR-020; research R-10).
+"""Limits on answers in progress (003 T023, T059b; FR-020; research R-10, R-16).
 
 Used on one event loop; nothing here blocks a thread.
 """
@@ -19,10 +19,18 @@ class BusyError(Exception):
 @dataclass(frozen=True, slots=True, eq=False)
 class _Waiter:
     source: str
+    count: int
     admitted: asyncio.Future[None]
 
 
 class Slots:
+    """Visitors are admitted in the order of their arrival.
+
+    A source that waits for its own slots holds up its later visitors only. Whoever
+    waits for the total holds up everybody behind: a report needs two slots at once, and
+    single questions would otherwise take every slot that comes free before it.
+    """
+
     def __init__(
         self,
         *,
@@ -39,47 +47,52 @@ class Slots:
         self._queue: list[_Waiter] = []
 
     @asynccontextmanager
-    async def hold(self, source: str) -> AsyncGenerator[None]:
-        """One slot for `source`, first come first served; `BusyError` if none."""
-        if self._has_room(source):
-            # Whoever is still queueing waits for its own source, not for this slot.
-            self._active[source] += 1
-        else:
-            await self._wait(source)
+    async def hold(self, source: str, count: int = 1) -> AsyncGenerator[None]:
+        """`count` slots for `source`, all at once; `BusyError` if there are none."""
+        await self._enter(source, count)
         try:
             yield
         finally:
-            self._release(source)
+            self._release(source, count)
 
-    def _has_room(self, source: str) -> bool:
-        return (
-            self._active.total() < self._total_limit
-            and self._active[source] < self._source_limit
-        )
-
-    async def _wait(self, source: str) -> None:
-        if len(self._queue) >= self._queue_limit:
-            raise BusyError
-        waiter = _Waiter(source, asyncio.get_running_loop().create_future())
+    async def _enter(self, source: str, count: int) -> None:
+        waiter = _Waiter(source, count, asyncio.get_running_loop().create_future())
         self._queue.append(waiter)
+        self._admit()
+        if waiter.admitted.done():
+            return
+        if len(self._queue) > self._queue_limit:
+            self._queue.remove(waiter)
+            raise BusyError
         try:
             async with asyncio.timeout(self._wait_seconds):
                 await waiter.admitted
         except BaseException as error:  # a timeout or a cancellation
             if waiter in self._queue:
                 self._queue.remove(waiter)
+                self._admit()  # those behind may have waited for this one only
             else:  # admitted at the very moment it gave up
-                self._release(source)
+                self._release(source, count)
             if isinstance(error, TimeoutError):
                 raise BusyError from None
             raise
 
-    def _release(self, source: str) -> None:
-        self._active[source] -= 1
+    def _release(self, source: str, count: int) -> None:
+        self._active[source] -= count
         if not self._active[source]:
             del self._active[source]
+        self._admit()
+
+    def _admit(self) -> None:
+        held_up: set[str] = set()
         for waiter in list(self._queue):
-            if not waiter.admitted.done() and self._has_room(waiter.source):
-                self._active[waiter.source] += 1
+            if waiter.admitted.done() or waiter.source in held_up:
+                continue  # `done` here: cancelled, and about to leave the queue
+            if self._active[waiter.source] + waiter.count > self._source_limit:
+                held_up.add(waiter.source)
+            elif self._active.total() + waiter.count > self._total_limit:
+                return
+            else:
+                self._active[waiter.source] += waiter.count
                 self._queue.remove(waiter)
                 waiter.admitted.set_result(None)

@@ -17,6 +17,7 @@ Fact ids are paths of lower-case words, for example `pillar.month.stem` or
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Final, Literal, cast
@@ -53,6 +54,7 @@ _CATEGORY_TERM: Final[Mapping[str, str]] = {
     "liunian": "liunian",
     "liunian_relation": "liunian",
 }
+_SIGNAL_ID: Final = re.compile(r"(?:(?:before|after)\.)?signal\.(?:y\d{4}\.)?(.+)")
 _FIRST_STEP: Final = 1
 _LAST_STEP: Final = 10
 
@@ -97,6 +99,11 @@ class FactSheet:
     #: The rules behind the facts of the category `signal`.
     reading_version: str
 
+    @property
+    def this_year(self) -> int:
+        """The year 「今年」 stands for, from 立春 to 立春."""
+        return self.reference_date.year - self.is_before_lichun
+
     def terms_by_fact(self) -> Mapping[str, frozenset[str]]:
         """What `checks.find_unsupported_claims` needs to know about the chart."""
         own = {fact.id: fact.terms for fact in self.facts}
@@ -106,6 +113,14 @@ class FactSheet:
             )
             for fact in self.facts
         }
+
+
+def rule_of(signal_id: str) -> str:
+    """`money.peer_rob` of `before.signal.y2029.money.peer_rob`; the topic is first."""
+    match = _SIGNAL_ID.fullmatch(signal_id)
+    if match is None:
+        raise ValueError("not the id of a finding")
+    return match[1]
 
 
 def _codes(fact: Fact, param: Literal["evidence", "relief"]) -> tuple[str, ...]:

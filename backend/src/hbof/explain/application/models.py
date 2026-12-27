@@ -12,11 +12,12 @@ from typing import Final, Literal
 from hbof.calendar import GanZhi
 from hbof.explain.domain.errors import ExplainErrorCode
 from hbof.explain.domain.facts import Fact
+from hbof.explain.domain.reading import Topic
 from hbof.shared.config import AiSettings
 
 type Role = Literal["user", "assistant"]
 
-PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,60})\}\}")
+PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,80})\}\}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,8 +65,7 @@ class LimitedReason(StrEnum):
 class ReportKey(StrEnum):
     """The sections of a report in their fixed order (spec US4).
 
-    The prompt, the draft and the checks follow this list. `family`, which comes after
-    `love`, is in the contract but not yet written, so only the API type names it.
+    The prompt, the draft and the checks follow this list.
     """
 
     SUMMARY = "summary"
@@ -74,6 +74,7 @@ class ReportKey(StrEnum):
     MONEY = "money"
     RELATIONSHIPS = "relationships"
     LOVE = "love"
+    FAMILY = "family"
     WELLBEING = "wellbeing"
     CURRENT_LUCK = "current_luck"
 
@@ -147,9 +148,21 @@ class Answer:
     sections: tuple[Section, ...] = ()
     #: Only when the kind is `limited`.
     limited_reason: LimitedReason | None = None
+    #: What the AI takes the question to be about; the page never sees it.
+    topics: frozenset[Topic] = frozenset()
     next_questions: tuple[NextQuestion, ...] = ()
     reference_date: dt.date | None = None
     year_note: YearNote | None = None
+
+
+#: Why one half of a report was not written.
+type UnavailableCode = Literal[
+    ExplainErrorCode.PROVIDER_UNAVAILABLE,
+    ExplainErrorCode.BUDGET_REACHED,
+    ExplainErrorCode.HOURLY_BUDGET_REACHED,
+    ExplainErrorCode.DISABLED,
+    AnswerKind.DECLINED,
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,15 +172,7 @@ class ReportSection:
     #: Has a text only when the status is `ok`.
     content: Section | None = None
     #: Only when the status is `unavailable`.
-    unavailable_code: (
-        Literal[
-            ExplainErrorCode.PROVIDER_UNAVAILABLE,
-            ExplainErrorCode.BUDGET_REACHED,
-            ExplainErrorCode.HOURLY_BUDGET_REACHED,
-            AnswerKind.DECLINED,
-        ]
-        | None
-    ) = None
+    unavailable_code: UnavailableCode | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,7 +192,7 @@ class Status:
 
 @dataclass(frozen=True, slots=True)
 class Limits:
-    """Contract "時間與大小"; unchanged after the evaluation of 2026-12-25."""
+    """Contract "時間與大小"; the seconds are those of the evaluation of 2026-12-25."""
 
     call_seconds: float = 40
     review_seconds: float = 15
@@ -197,4 +202,5 @@ class Limits:
     max_review_tokens: int = 2_000
     report_call_seconds: float = 60
     report_total_seconds: float = 125
-    max_report_tokens: int = 12_000
+    #: For each of the two halves.
+    max_report_tokens: int = 7_000

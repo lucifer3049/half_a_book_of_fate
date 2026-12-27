@@ -317,8 +317,6 @@ describe('系統補上的依據與結論（FR-034、FR-035、FR-038、FR-039；U
 
 describe('有一半沒有產生（contracts「結果」；FR-021）', () => {
   type UnavailableCode = ReportSection['unavailable_code'];
-  /** 產生的檔案還沒有這個代碼；契約「結果」一節有。 */
-  const DISABLED = 'EXPLAIN_DISABLED' as unknown as UnavailableCode;
   const MISSING = ['relationships', 'love', 'family', 'wellbeing'] as const;
 
   function halfReport(unavailable_code: UnavailableCode): Report {
@@ -336,7 +334,7 @@ describe('有一半沒有產生（contracts「結果」；FR-021）', () => {
     ['EXPLAIN_PROVIDER_UNAVAILABLE' as const, /沒有回應/],
     ['EXPLAIN_HOURLY_BUDGET_REACHED' as const, /使用的人較多|整點/],
     ['EXPLAIN_BUDGET_REACHED' as const, /本月[^。]*(?:額度|暫停)/],
-    [DISABLED, /暫停服務/],
+    ['EXPLAIN_DISABLED' as const, /暫停服務/],
     ['declined' as const, /不寫|不回答|拒/],
   ])('%s：失敗的段落各自說明原因，寫好的照常顯示', async (code, reason) => {
     const wrapper = await openWritten(halfReport(code));
@@ -365,7 +363,7 @@ describe('有一半沒有產生（contracts「結果」；FR-021）', () => {
     },
   );
 
-  it.each([DISABLED, 'EXPLAIN_BUDGET_REACHED' as const, 'declined' as const])(
+  it.each(['EXPLAIN_DISABLED' as const, 'EXPLAIN_BUDGET_REACHED' as const, 'declined' as const])(
     '%s：不給無效的重試',
     async (code) => {
       const wrapper = await openWritten(halfReport(code));

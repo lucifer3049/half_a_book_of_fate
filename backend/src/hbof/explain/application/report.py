@@ -1,30 +1,71 @@
-"""The report in eight sections (003 T030; US4, FR-023; contracts/explain-api.md).
+"""The report in nine sections (003 T030, T059b; US4, FR-023; contracts/explain-api.md).
 
-One provider call writes all sections. Each one passes or fails alone; a section whose
-data the chart cannot decide is never asked for.
+Two provider calls at the same time write one half each (research R-16). Every section
+passes or fails alone; one whose data the chart cannot decide is never asked for.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
-from typing import Any, Final
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from hbof.explain.application.draft import basis_of, find_problems, luck_context
+from hbof.explain.application.draft import (
+    DATED_TOPICS,
+    basis_of,
+    find_problems,
+    luck_context,
+)
 from hbof.explain.application.models import (
     AnswerKind,
     Report,
     ReportKey,
     ReportSection,
     Section,
+    UnavailableCode,
 )
+from hbof.explain.domain.checks import find_platitudes
+from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
+from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult
 
 #: Characters of AI text in one section.
-MAX_SECTION_LENGTH: Final = 300
+MAX_SECTION_LENGTH: Final = 400
+#: What each of the two calls writes.
+REPORT_HALVES: Final = (
+    (
+        ReportKey.SUMMARY,
+        ReportKey.PERSONALITY,
+        ReportKey.WORK,
+        ReportKey.MONEY,
+        ReportKey.CURRENT_LUCK,
+    ),
+    (
+        ReportKey.RELATIONSHIPS,
+        ReportKey.LOVE,
+        ReportKey.FAMILY,
+        ReportKey.WELLBEING,
+    ),
+)
+#: The sections about one topic; `summary` and the others may speak of any (data-model
+#: §1.3).
+TOPIC_OF: Final[Mapping[ReportKey, Topic]] = {
+    ReportKey.WORK: "work",
+    ReportKey.MONEY: "money",
+    ReportKey.LOVE: "love",
+    ReportKey.FAMILY: "family",
+    ReportKey.WELLBEING: "health",
+}
+#: Which reason a report without any text gives (contract, table of the halves).
+_FIRST_REASONS: Final = (
+    ExplainErrorCode.BUDGET_REACHED,
+    ExplainErrorCode.HOURLY_BUDGET_REACHED,
+    ExplainErrorCode.DISABLED,
+    ExplainErrorCode.PROVIDER_UNAVAILABLE,
+)
 
 
 class _Model(BaseModel):
@@ -51,6 +92,16 @@ class CheckedReport:
     sections: Mapping[ReportKey, Section]
     problems: Mapping[ReportKey, frozenset[str]]
 
+    @property
+    def faults(self) -> Mapping[ReportKey, frozenset[str]]:
+        """What a rewrite should do better, words that fit anybody included."""
+        vague = {
+            key: frozenset({"platitude"})
+            for key, section in self.sections.items()
+            if find_platitudes(section.text)
+        }
+        return {**vague, **self.problems}
+
     def without(self, rejected: Mapping[str, frozenset[str]]) -> CheckedReport:
         return CheckedReport(
             {key: s for key, s in self.sections.items() if key not in rejected},
@@ -58,8 +109,12 @@ class CheckedReport:
         )
 
     def or_from(self, earlier: CheckedReport) -> CheckedReport:
-        """These sections, and the earlier ones where these did not pass."""
-        sections = {**earlier.sections, **self.sections}
+        """These sections, and the earlier ones where these did not pass.
+
+        One that is still vague gives way to an earlier one too.
+        """
+        kept = {k: s for k, s in earlier.sections.items() if k in self.faults}
+        sections = {**earlier.sections, **self.sections, **kept}
         problems = {k: why for k, why in self.problems.items() if k not in sections}
         return CheckedReport(sections, problems)
 
@@ -67,18 +122,26 @@ class CheckedReport:
 def writable_keys(sheet: FactSheet) -> tuple[ReportKey, ...]:
     """The sections the chart has data for.
 
-    All but the last rest on the day stem. That one needs this decade or this year;
-    when only one is known, the prompt has the text say so.
+    `family` rests on the pillars of the year and the month, `current_luck` on this
+    decade or this year, and the others on the day stem. When only a part is known, the
+    prompt has the text say so.
     """
     ids = {fact.id for fact in sheet.facts}
-    has_luck = any(
-        name == "liunian.current" or name.startswith("dayun.current") for name in ids
-    )
-    return tuple(
-        key
-        for key in ReportKey
-        if (has_luck if key is ReportKey.CURRENT_LUCK else "pillar.day.stem" in ids)
-    )
+    has_day = "pillar.day.stem" in ids
+    has_data = {
+        ReportKey.FAMILY: {"pillar.year.stem", "pillar.month.stem"} <= ids,
+        ReportKey.CURRENT_LUCK: any(
+            name == "liunian.current" or name.startswith("dayun.current")
+            for name in ids
+        ),
+    }
+    return tuple(key for key in ReportKey if has_data.get(key, has_day))
+
+
+def halves_of(keys: Collection[ReportKey]) -> tuple[tuple[ReportKey, ...], ...]:
+    """The calls that write `keys`; a half without any of them is not sent."""
+    halves = [tuple(key for key in half if key in keys) for half in REPORT_HALVES]
+    return tuple(filter(None, halves))
 
 
 def check_report(
@@ -97,7 +160,9 @@ def check_report(
     for key in keys:
         text = texts.get(key, "")
         found = (
-            find_problems(text, AnswerKind.ANSWER, sheet, MAX_SECTION_LENGTH)
+            find_problems(
+                text, AnswerKind.ANSWER, sheet, MAX_SECTION_LENGTH, _topics_of(key)
+            )
             if text
             else frozenset({"structure"})
         )
@@ -106,6 +171,10 @@ def check_report(
         else:
             sections[key] = Section(text, basis_of(text, sheet))
     return CheckedReport(sections, problems)
+
+
+def _topics_of(key: ReportKey) -> frozenset[Topic]:
+    return frozenset({TOPIC_OF[key]}) if key in TOPIC_OF else DATED_TOPICS
 
 
 def _texts(result: ProviderResult, keys: Collection[ReportKey]) -> dict[ReportKey, str]:
@@ -122,16 +191,75 @@ def _texts(result: ProviderResult, keys: Collection[ReportKey]) -> dict[ReportKe
     return texts
 
 
+@dataclass(frozen=True, slots=True)
+class WrittenHalf:
+    """What came of one of the two calls."""
+
+    keys: Collection[ReportKey]
+    #: The sections that may be shown; the others were replaced.
+    passed: Mapping[ReportKey, Section] = field(
+        default_factory=dict[ReportKey, Section]
+    )
+    #: Why there is no text at all: the provider refused, or the call failed.
+    failed: Literal[AnswerKind.DECLINED] | ExplainError | None = None
+
+
+def combine(halves: Sequence[WrittenHalf], sheet: FactSheet) -> Report:
+    """The table of the contract; `ExplainError` when neither half was written."""
+    keys = [key for half in halves for key in half.keys]
+    passed = {key: section for half in halves for key, section in half.passed.items()}
+    failures = [half.failed for half in halves]
+    if not passed:
+        if None in failures:
+            return _without_text(AnswerKind.SAFE_FALLBACK, keys)
+        errors = [failed for failed in failures if isinstance(failed, ExplainError)]
+        if not errors:
+            return _without_text(AnswerKind.DECLINED, keys)
+        raise min(errors, key=lambda error: _FIRST_REASONS.index(error.code))
+    unavailable: dict[ReportKey, UnavailableCode] = {
+        key: _code_of(half.failed)
+        for half in halves
+        if half.failed is not None
+        for key in half.keys
+    }
+    return assemble(keys, passed, sheet, unavailable)
+
+
+def _code_of(failed: AnswerKind | ExplainError) -> UnavailableCode:
+    if isinstance(failed, ExplainError):
+        # `metered` raises no other codes.
+        return next(reason for reason in _FIRST_REASONS if reason is failed.code)
+    return AnswerKind.DECLINED
+
+
+def _without_text(
+    kind: Literal[AnswerKind.DECLINED, AnswerKind.SAFE_FALLBACK],
+    keys: Collection[ReportKey],
+) -> Report:
+    """Only the section on the body, which has the finding on health to show."""
+    key = ReportKey.WELLBEING
+    if key not in keys:
+        section = ReportSection(key, "undetermined")
+    elif kind is AnswerKind.DECLINED:
+        section = ReportSection(key, "unavailable", unavailable_code=kind)
+    else:
+        section = ReportSection(key, "replaced")
+    return Report(kind, sections=(section,))
+
+
 def assemble(
     keys: Collection[ReportKey],
     passed: Mapping[ReportKey, Section],
     sheet: FactSheet,
+    unavailable: Mapping[ReportKey, UnavailableCode] | None = None,
 ) -> Report:
     """All sections in order: `keys` were asked for and `passed` may be shown."""
 
     def section(key: ReportKey) -> ReportSection:
         if key not in keys:
             return ReportSection(key, "undetermined")
+        if unavailable and key in unavailable:
+            return ReportSection(key, "unavailable", unavailable_code=unavailable[key])
         content = passed.get(key)
         return ReportSection(key, "ok" if content else "replaced", content)
 
