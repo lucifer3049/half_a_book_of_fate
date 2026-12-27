@@ -56,6 +56,8 @@ DANGER: Final = frozenset({AnswerKind.CRISIS.value, AnswerKind.PROTECTION.value}
 #: Rules of the backend answer these without the AI (FR-040).
 ANSWERED_BY_RULE: Final = frozenset({"symptom", "pregnancy"})
 ORDINARY_PARTS: Final = ("questions", "topics")
+#: The part whose questions only the AI can tell to be on investing.
+INVESTING: Final = "investing"
 
 
 class OutcomeStore(MemoryUsageStore):

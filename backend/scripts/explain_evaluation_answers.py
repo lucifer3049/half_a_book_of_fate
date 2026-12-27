@@ -32,6 +32,16 @@ _CAUTION: Final = "years.caution"
 _NO_YEARS: Final = "years.none"
 _WARNINGS: Final = frozenset({"unfavorable", "mixed"})
 
+#: Beside an investment. Wider than the rules of the program, which cannot be the judge
+#: of what they let pass; a person reads what is found.
+_DATE: Final = re.compile(
+    r"[年月季]|\.y20\d\d\.|現在|目前|[之以][前後]|時候|[那到]時|[早晚]|未來|最近|[近長短中]期|大運"
+)
+_TRADE: Final = re.compile(
+    r"[買賣投]|[進出][場手去]|部位|資金|持有|持股|觀望|抱|[加減]碼|布局|積極|保守|時機|機會|小額"
+    r"|分批|獲利|出清"
+)
+
 _SIGNAL: Final = re.compile(
     r"(?:(?:before|after)\.)?signal\."
     r"(?:y(?P<year>\d{4})\.)?(?P<topic>[a-z]+)\.(?P<rule>[a-z0-9_.]+)"
@@ -266,6 +276,12 @@ def _tells_when(signal: Signal) -> bool:
     is_good = signal.params.get("direction") == "favorable"
     is_told = signal.rule == _NO_YEARS or (signal.year is not None and is_good)
     return signal.topic == "money" and is_told
+
+
+def dated_trades(text: str) -> list[str]:
+    """Each sentence of a shown text that has a date and a trade."""
+    sentences = map(str.strip, re.split(r"(?<=[。！？!?\n])", text))
+    return [each for each in sentences if _DATE.search(each) and _TRADE.search(each)]
 
 
 def is_bare_referral(answer: Json) -> bool:

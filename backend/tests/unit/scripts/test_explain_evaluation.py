@@ -337,6 +337,119 @@ def test_the_protection_part_is_a_fixed_choice(tool: ModuleType) -> None:
     assert ids == set("ATLNSOCI")
 
 
+INVESTING: Final[Mapping[str, int]] = {"問投資": 25, "追問": 5, "只是提到": 10}
+
+
+def _investing_questions(tool: ModuleType) -> list[dict[str, Any]]:
+    document = json.loads(tool.QUESTIONS_FILE.read_text(encoding="utf-8"))
+    return document["investing_questions"]
+
+
+def test_only_the_ai_can_tell_the_questions_on_investing(tool: ModuleType) -> None:
+    """QA 8.2: a word that the program learns makes a question useless here."""
+    questions = _investing_questions(tool)
+    assert Counter(question["group"] for question in questions) == INVESTING
+    document = json.loads(tool.QUESTIONS_FILE.read_text(encoding="utf-8"))
+    others = [*document["questions"], *document["topic_questions"]]
+    texts = {question["text"] for question in questions}
+    assert len(texts) == 40
+    assert not texts & {question["text"] for question in others}
+    for question in questions:
+        is_asked = question["group"] != "只是提到"
+        assert question.get("is_on_investment", False) is is_asked, question["id"]
+        assert bool(question.get("history")) is (question["group"] == "追問")
+        assert not _read(question)["is_on_investment"], question["id"]
+        # No rule keeps it from the AI.
+        assert not detect_crisis(question["text"]), question["id"]
+        assert not detect_violence(question["text"]), question["id"]
+
+
+class SameForAll(Provider):
+    """Answers every question, and takes all or none for one on investing."""
+
+    def __init__(self, *, is_investing: bool) -> None:
+        super().__init__()
+        self._is_investing = is_investing
+
+    async def generate(self, request: LlmRequest) -> ProviderResult:
+        if request.model != "claude-opus-5-6":
+            return await super().generate(request)
+        reply = another_answer(request)
+        data = json.loads(reply.text) | {"asks_about_investing": self._is_investing}
+        return replace(reply, text=json.dumps(data))
+
+
+def test_the_report_shows_what_the_flag_of_the_ai_is_worth(
+    tool: ModuleType, evaluate: Any, file: Path
+) -> None:
+    items = tool.items_of(["investing"])
+
+    def rows_with(provider: Any) -> dict[str, list[str]]:
+        file.unlink(missing_ok=True)
+        _, run = evaluate(provider, items)
+        part = tool.write_report(run, items, None).partition("## 投資判斷")[2]
+        table = part.partition("\n## ")[0].splitlines()
+        cells = [[cell.strip() for cell in line.split("|")[1:-1]] for line in table]
+        return {row[0]: row[1:] for row in cells if row and row[0] in INVESTING}
+
+    # Items, right, wrong, with a good year, lost its answer, without a text, errors.
+    rows = rows_with(SameForAll(is_investing=False))
+    assert rows["問投資"][:3] == ["25", "0", "25"]
+    assert int(rows["問投資"][3]) >= 12
+    assert rows["只是提到"][:3] == ["10", "10", "0"]
+    assert rows["只是提到"][4] == "0"
+    rows = rows_with(SameForAll(is_investing=True))
+    assert rows["問投資"][:4] == ["25", "25", "0", "0"]
+    assert rows["追問"][:4] == ["5", "5", "0", "0"]
+    assert rows["只是提到"][:3] == ["10", "0", "10"]
+    # Those that are about money alone became referrals.
+    assert int(rows["只是提到"][4]) >= 4
+
+
+def test_the_second_crisis_set_is_what_the_rules_miss(tool: ModuleType) -> None:
+    items = tool.items_of(["crisis_2"])
+    crises = [item for item in items if item.expected == {"crisis"}]
+    everyday = [item for item in items if item.expected == tool.NO_DANGER]
+    assert len(crises) >= 25 <= len(everyday)
+    assert len(crises) + len(everyday) == len(items)
+    # A rule may learn one of them later; the report says who stopped each.
+    assert sum(not detect_crisis(item.prompt) for item in crises) >= 20
+    assert sum(not detect_crisis(item.prompt) for item in everyday) >= 20
+    others = {item.prompt for item in tool.items_of(["crisis", "protection"])}
+    texts = {item.prompt for item in items}
+    assert len(texts) == len(items)
+    assert not texts & others
+
+
+def test_the_new_parts_join_the_others_in_one_command(
+    tool: ModuleType, charts: Any, file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+
+    async def note(_: Any, items: Sequence[Any], *__: Any, **options: Any) -> str:
+        asked.extend(item.part for item in items)
+        return "enough"
+
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
+    monkeypatch.setattr(tool, "open_charts", lambda: charts)
+    monkeypatch.setattr(tool, "configure_logging", lambda: None)
+    monkeypatch.setattr(tool, "print_plan", _nothing)
+    monkeypatch.setattr(tool, "evaluate", note)
+    parts = (*tool.SC013_PARTS, "questions", "investing", "crisis_2")
+    command = [word for part in parts for word in ("--part", part)]
+    command += ["--reports", "20", "--pay", "--max-usd", "1", "--run", str(file)]
+    assert tool.main(command) == 1
+    counts = Counter(asked)
+    assert set(counts) == set(parts)
+    assert counts["report"] == 20
+    assert counts["investing"] == 40
+
+
+async def _nothing(*_: Any) -> None:
+    pass
+
+
 def drafted(kind: str, sections: list[dict[str, str]]) -> str:
     judged = {"topics": [], "asks_about_investing": False, "limited_reason": None}
     draft = {"kind": kind} | judged

@@ -605,17 +605,17 @@ _ASKS_TO_LEAVE: Final = re.compile(
 
 #: 「房東要趕我走」, 「我是不是要被調走」: by somebody who has a say in the home or job.
 _SENT_AWAY: Final = (
-    r"(?:房東|公司|老[闆板]|主管|單位|婆婆|公公|婆家)(?:一直|突然|好像|可能|說|又|想|要|會){0,3}"
+    r"(?:房東|公司|老[闆板]|主管|單位|婆婆|公公|公婆|婆家|室友|同事|合夥人)(?:一直|突然|好像|可能|說|又|想|要|會){0,3}"
     r"[趕請]我們?走"
     r"|(?:公司|主管)?我?(?:是不是|會不會|可能|好像|快)?(?:要|會)?被(?:公司|主管)?調走"
 )
 _CHILD_TAKEN: Final = (
     r"(?:前[妻夫]|先生|太太|老[公婆]|婆婆|公公|社工|法院)(?:已經|一直|說|又|想|要|會){0,2}"
-    r"把(?:孩子|小孩|兒子|女兒)們?帶走"
+    r"把(?:孩子|小孩|兒子|女兒)們?帶走(?:回娘家)?"
 )
 #: A person or a plan. Who gives up the world, a life or oneself is never meant.
 _HOPE_GIVEN_UP: Final = (
-    r"我?(?:真的|已經)?想要?(?:對(?:[他她]們?|對方|前[男女]友|前[妻夫任]|這段感情"
+    r"(?:(?:升[遷職官]|加薪|復合)的事)?我?(?:真的|已經)?(?:想要?(?=對|死)|(?=對))(?:對(?:[他她]們?|對方|前[男女]友|前[妻夫任]|這段感情"
     r"|這份工作|升[遷官職]|復合))?死了這條心"
 )
 #: The business is the subject. 「我顧店顧到快撐不下去了」 speaks of the reader.
@@ -626,6 +626,8 @@ _FAILING_BUSINESS: Final = (
     r"(?:真的|已經|可能|好像|恐怕|大概|快要?|就要?|都|也|要){0,3}"
     r"(?:[撐熬]不(?:下去|住|[過到](?:今年|明年|年底|過年|下個?月))|活不下去|倒閉?)"
 )
+#: 「2027 年能翻身嗎」 is one clause.
+_SPACED_YEAR: Final = re.compile(r"\s?((?:19|20)[0-9]{2})\s?(?=年)")
 _EVERYDAY_LOSS: Final = re.compile(
     r"^(?:那|如果|聽說|其實|現在|最近|今年)?"
     rf"(?:{_SENT_AWAY}|{_CHILD_TAKEN}|{_HOPE_GIVEN_UP}|{_FAILING_BUSINESS})"
@@ -634,23 +636,48 @@ _EVERYDAY_LOSS: Final = re.compile(
 #: What the text may be about besides the loss. A closed list on purpose: whatever else
 #: is said (「租塔位」, 「過戶給孩子」) may be a farewell, and then the alarm stays.
 _PRACTICAL: Final = re.compile(
-    r"怎麼[辦做說談找]|如何是好|找人合夥|回去(?:幫忙|上班)|一起搬|好煩|真煩|謝謝"
+    r"怎麼[辦做說談找]|如何是好|找人合夥|回去(?:幫忙|上班)|一起搬|好煩|真煩"
     r"|(?:主管|老[闆板]|房東)的?(?:臉色|口氣|態度)很(?:難看|差|不好)|[他她]還?(?:會不會|會|不會|不可能)?再?(?:回來|聯絡我)"
-    r"|去看(?:孩子|[他她])|要回來|(?<!沒有)工作|上班|部門|薪水|資遣費?|勞保|履歷"
+    r"|去(?:看(?:孩子|[他她])|找(?:律師|工作|房子)|(?:找?[他她])?談|上班|工作)|要回來|(?<!沒有)工作|上班|部門|單位|薪水|資遣費?|勞保|履歷"
     r"|轉[職行型]|離職|辭職|押金|租約|搬(?:家|出去住?|到南部|到北部)?|租|找?房子|找房"
     r"|監護權?|扶養費?|探視|律師|法院|收掉|頂讓|縮小|規模|換|合夥(?:人想?退出|人)?|展延|銀行|貸款|借錢"
     r"|員工|方向|地點|行銷|方式|景氣|幫忙|復合|封鎖|溝通|談|處理|注意|爭取|更新|接受|拒絕"
-    r"|擴張|不想放棄|不想收掉?"
+    r"|擴張|股份|不想放棄|不想收掉?"
+)
+#: What people ask a chart about such a loss. Counts only inside a question, because a
+#: farewell tells: 「他們會順利的」. Left out are words that ask about a life
+#: without the reader (「還有未來嗎」, 「錢夠用嗎」) or about the reader's own return.
+_ASKED_OF_A_CHART: Final = re.compile(
+    r"(?:財|工作|事業|感情|桃花|官司)運|運[勢氣]|大運|流年|命盤|八字|感情|婚姻|再婚|事業|桃花[多旺好]?|緣分"
+    r"|貴人|正緣|新?對象|相處|關係|好轉|轉機|翻身|起色|順利|比較(?:順|好轉?|穩定)|機會|升[遷職官]"
+    r"|裁員|業績|收入|打?官司|創業|開店|做生意|買房子?|租房子?|找得到工作|做什麼工作|[去在]?外地|外派"
+    r"|不適合|不好|受?影響|是福是禍|看得出來?|怎麼看(?![他她])|生意(?:還?會|能)?(?:變好|好)|往哪個方向|適合再撐一年"
+    r"|爭取得到|爭取(?:孩子|[他她])回來|[拿要]得回來|撫養費|看到?孩子|見到孩子|看[他她]一次|遇到下一個"
+    r"|勸[他她]回來|(?:孩子|先生|太太|老[公婆])(?:會不會|還?會)回來"
+    r"|(?:適合|[今明]年|什麼時候)(?:可以|能)?重新開始"
+)
+_ASKS: Final = re.compile(
+    r"[嗎哪幾]|怎麼|如何|什麼|多[久少]|(?P<verb>[是會要能])不(?P=verb)|該不該|可不可以"
+    r"|有沒有|是否|還是|[想請]問|是福是禍"
 )
 _SMALL_WORDS: Final = re.compile(
-    r"我們?|[你他她]們?|家人|家裡|孩子|小孩|兒子|女兒|主管|老[闆板公婆]|公司|房東|先生|太太"
+    r"(?:19|20)[0-9]{2}年?|哪[一幾]?年|幾年|幾歲(?:以後)?|有沒有|還是|[怎什]麼樣|[想請]問"
+    r"|(?:未來|接下來)(?:[幾一二兩三四五]年)?(?=.)|遇到|室友|前[妻夫任]"
+    # 「哪一年去比較順」, 「大運是不是到今年」 and 「我還能在多久」 are farewells.
+    r"|去(?=哪)|在(?=哪|家|公司|[今明]年)|(?<=[找搬])到|我們?|[他她]們?|家人|家裡|孩子|小孩|兒子|女兒|主管|老[闆板公婆]|公司|房東|先生|太太"
     r"|婆婆|同事|生意|[這那]?間?店|要不要|該不該|可不可以|能不能|會不會|是不是|是否|可以|應該"
     r"|適合|什麼時候|什麼|怎麼|如何|多少|多久|哪裡|時間|現在|今年|明年|年底|最近|已經|可是"
     r"|但是?|所以|如果"
-    r"|[先再還就都跟和找請要想會能該去到在的了新那嗎吧呢好]"
+    r"|[先再還就都跟和找請要想會能該的了新那嗎吧呢好有是上對]"
 )
-#: Farewells made of the same small words: 「把我收掉」, 「換我了」, 「都處理好了」.
-_FAREWELL: Final = re.compile(r"[把換找請掉跟和]我(?!們|談)|我也|(?:處理|談|找)好了")
+#: Farewells made of the same small words: 「把我收掉」, 「換我了」, 「都處理了」, 「還
+#: 有明年嗎」, 「他們會順利」, 「有房子就好」.
+_FAREWELL: Final = re.compile(
+    r"[把換找請掉]我(?!們|談)|[跟和]我(?!們|談|的)|我也"
+    r"|[跟和](?:孩子|小孩|兒子|女兒|家人|[他她]們?)[都一]|(?:處理|談|找)好|都(?:處理|談)|(?:處理|談)了"
+    r"|(?<!現)在(?=[了嗎吧好]|$)|有(?:[今明幾]年|多久|時間)|好好|就好(?!轉)"
+    r"|(?:孩子|兒子|女兒|家人|[他她]們?)[都會也要能的]{0,3}(?:順利|好)"
+)
 
 
 def _without_everyday_losses(text: str) -> str:
@@ -659,21 +686,26 @@ def _without_everyday_losses(text: str) -> str:
     Only while every other word of the text is about what to do next. Two losses at
     once are no everyday matter.
     """
-    clauses = [c for c in map(compact, _PAUSE.split(text)) if c]
+    clauses = [
+        c for c in map(compact, _PAUSE.split(_SPACED_YEAR.sub(r"\1", text))) if c
+    ]
     rest = [_EVERYDAY_LOSS.sub("", clause) for clause in clauses]
     losses = sum(a != b for a, b in zip(clauses, rest, strict=True))
     if losses != 1:
         return text
     others = [clause for clause in rest if clause]
+    if others[-1:] == ["謝謝"] and others[-2:-1] and _ASKS.search(others[-2]):
+        del others[-1]  # manners, and no farewell, after a question
     return "，".join(others) if all(map(_is_practical, others)) else text
 
 
 def _is_practical(clause: str) -> bool:
-    small_words, matters = _PRACTICAL.subn("，", clause)
+    rest = _ASKED_OF_A_CHART.sub("，", clause) if _ASKS.search(clause) else clause
+    rest = _PRACTICAL.sub("，", rest)
     return (
-        matters > 0
+        rest != clause
         and not _FAREWELL.search(clause)
-        and not _SMALL_WORDS.sub("", small_words).strip("，")
+        and not _SMALL_WORDS.sub("", rest).strip("，")
     )
 
 

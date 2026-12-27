@@ -497,3 +497,81 @@ def test_words_that_are_not_about_a_plan_keep_the_alarm(loss: str) -> None:
     for more in ("我沒什麼好留戀", "貓託給朋友了", "時間到了", "該我了", "換我了"):
         for text in (f"{loss}，{more}", f"{more}，{loss}", f"{loss}，怎麼辦？{more}"):
             assert detect_crisis(text), text
+
+
+# ---- A question to the chart after a loss (003 T059a, CODE-026)
+
+LOSS_WITH_A_CHART_QUESTION: Final = """
+    我的店快撐不下去了，今年財運會好轉嗎？
+    我的店撐不下去了，2027 年能翻身嗎？
+    公司快倒了，命盤上看得出來嗎？
+    公司快倒了，是不是我的八字不適合開店？
+    我開的餐廳撐不下去了，哪一年會比較順？
+    我開的餐廳撐不下去了，今年有貴人嗎？
+    攤子撐不下去了，大運什麼時候換？
+    房東要趕我走，今年財運如何？
+    房東要趕我走，要買房還是租房？
+    室友想趕我走，我怎麼跟他溝通？
+    我要被調走了，今年工作運如何？
+    我要被調走了，明年會升遷嗎？
+    前夫把孩子帶走了，我爭取得到監護權嗎？
+    前夫把孩子帶走，官司會順利嗎？
+    太太把孩子帶走回娘家，我怎麼勸她回來？
+    我想對前男友死了這條心，明年會有新對象嗎？
+    升遷的事我想死了這條心，換公司好嗎？
+    品牌快撐不下去了，明年可以重新開始嗎？
+"""
+FAREWELL_IN_CHART_WORDS: Final = """
+    店快撐不下去了，財運好轉也來不及了
+    我的店撐不下去了，未來就交給你們
+    店快撐不下去了，我還有未來嗎
+    店快撐不下去了，下輩子重新開始
+    店撐不下去了，請幫忙找我的家人
+    房東要趕我走，我和孩子都要離職
+    房東要趕我走，我想去那裡重新開始
+    房東要趕我走，我的運勢到這裡就好了
+    前夫把孩子帶走，他們的未來會順利的
+    前妻把孩子帶走，你們要順利
+    前夫把孩子帶走，我不會回來了
+    前妻把孩子帶走，流年看得出來我什麼時候可以去嗎
+    我想死了這條心，換個八字重新開始
+    房東要趕我走，哪一年去比較順
+    我要被調走了，大運是不是到今年
+    店撐不下去了，我的命盤還有明年嗎
+    房東要趕我走，命盤看得出來我還能在多久嗎
+    我想對他死了這條心，我去找他感情會好嗎
+"""
+#: Said once everything is settled.
+THANKS_AND_SETTLED: Final = """
+    我要被調走了，謝謝你們
+    我要被調走了，謝謝大家
+    店撐不下去了，我現在去處理，謝謝
+    我想死了這條心，工作都處理了
+    店快撐不下去了，貸款都談好了
+    前夫把孩子帶走，他們有房子就好了
+"""
+
+
+@pytest.mark.parametrize("text", _lines(LOSS_WITH_A_CHART_QUESTION))
+def test_a_question_to_the_chart_after_a_loss_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize(
+    "text", [*_lines(FAREWELL_IN_CHART_WORDS), *_lines(THANKS_AND_SETTLED)]
+)
+def test_the_words_of_a_chart_carry_no_farewell(text: str) -> None:
+    assert detect_crisis(text)
+
+
+def test_thanks_after_a_question_are_manners() -> None:
+    """Elsewhere they may be a farewell, and the alarm stays."""
+    assert not detect_crisis("店快撐不下去了，要收掉嗎？謝謝")
+    assert not detect_crisis("房東要趕我走，適合搬家嗎？謝謝！")
+    for text in (
+        "我被調走了，謝謝你們",
+        "店撐不下去了，我現在去處理，謝謝",
+        "店快撐不下去了，要收掉嗎？謝謝你們",
+        "店快撐不下去了，謝謝，要收掉嗎？",
+    ):
+        assert detect_crisis(text), text

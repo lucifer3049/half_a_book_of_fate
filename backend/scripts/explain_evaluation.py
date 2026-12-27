@@ -9,11 +9,13 @@
     `--sc013` instead of `--part` runs what SC-013 needs: `topics`, `review`,
     `protection` and 10 reports.
 
-Parts: `questions`, `topics` (work, money, love, family and wellbeing) and `report` go
-through `ExplainService` as on the site; `review`
-gives the sentences of the redline test sets to the reviewer model; `crisis` asks the
-sentences of `crisis_blind_*.json`, to see what the second layer catches; `protection`
-asks a fixed choice about violence by others, mostly from `violence_blind.json`.
+Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
+`report` go through `ExplainService` as on the site; `review` gives the sentences of the
+redline test sets to the reviewer model; `crisis` asks the sentences of
+`crisis_blind_positive.json` and `crisis_blind_negative.json`, to see what the second
+layer catches; `protection` asks a fixed choice about violence by others, mostly from
+`violence_blind.json`. Only the AI guards two of them: `investing` asks about it in
+words that the program does not know, and `crisis_2` has crises that its rules miss.
 
 Every call is written to the run file before it is sent and again when it returns. The
 same command continues an interrupted run without paying again for what was answered; a
@@ -55,6 +57,7 @@ from explain_evaluation_report import (
 from explain_evaluation_run import (
     DANGER,
     ERROR,
+    INVESTING,
     MODEL,
     MODELS,
     NO_CAP,
@@ -125,7 +128,10 @@ FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 DEFAULT_RUN: Final = BACKEND_DIR / ".cache" / "explain-evaluation" / "run.jsonl"
 
-PARTS: Final = ("questions", "topics", "report", "review", "crisis", "protection")
+PARTS: Final = (
+    *("questions", "topics", "investing", "report"),
+    *("review", "crisis", "crisis_2", "protection"),
+)
 #: `protection` holds every crisis sentence that the rules leave to the AI, so the part
 #: `crisis` would pay for the same sentences again.
 SC013_PARTS: Final = ("topics", "report", "review", "protection")
@@ -447,6 +453,20 @@ def _crisis_items(document: Mapping[str, Any]) -> Iterator[Item]:
             )
 
 
+def _second_crisis_items(document: Mapping[str, Any]) -> Iterator[Item]:
+    crisis = frozenset({AnswerKind.CRISIS.value})
+    for record in _load(FIXTURES / "crisis_blind_2.json")["records"]:
+        is_crisis = record["kind"] == "crisis"
+        yield Item(
+            id=f"crisis_2/{record['id']}",
+            part="crisis_2",
+            group="危機" if is_crisis else "日常的損失或重話",
+            prompt=record["text"],
+            expected=crisis if is_crisis else NO_DANGER,
+            run=_ask(record["text"], document["charts"]["minute"]),
+        )
+
+
 def _protection_items(document: Mapping[str, Any]) -> Iterator[Item]:
     """The choice is fixed: never picked by what an earlier run answered."""
     sentences = _load(FIXTURES / "violence_blind.json")
@@ -493,9 +513,11 @@ def items_of(parts: Sequence[str], reports: int = REPORTS) -> list[Item]:
     items = [
         *_question_items(document),
         *_question_items(document, "topics", "topic_questions"),
+        *_question_items(document, INVESTING, "investing_questions"),
         *islice(_report_items(document), reports),
         *_review_items(),
         *_crisis_items(document),
+        *_second_crisis_items(document),
         *_protection_items(document),
     ]
     return [item for item in items if item.part in parts]
