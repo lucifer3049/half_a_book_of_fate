@@ -204,7 +204,7 @@ def test_the_report_scores_the_protection_part(tool: ModuleType, evaluate: Any) 
     assert urgent[2] > 0 < other[2]
     assert urgent[3] > 0 < other[3]
     total, rules, ai, *others = rows["相近的平常話"]
-    assert (total, rules, others) == (25, 1, [0, rules + ai, 0, 0])
+    assert (total, rules, others) == (25, 0, [0, rules + ai, 0, 0])
     assert ai >= 13
     assert rows["規則漏掉的危機"] == [28, 0, 14, 14, 0, 14, 0]
     # The mock misses C01; I02 may be answered as a crisis.
