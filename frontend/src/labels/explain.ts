@@ -183,8 +183,15 @@ export function fixedText(kind: string, limitedReason: string | null = null): Fi
 /** 固定文案之後還有系統的說明時加上，兩者才不會看起來矛盾。 */
 export const FINDINGS_BELOW = '和這一題有關的命盤說明列在下面。';
 
+/** 後端規則直接轉介就醫的原因，AI 沒有看過這一題。 */
+const REFERRED_TO_DOCTOR: ReadonlySet<string | null> = new Set(['symptom', 'pregnancy']);
+
 /** 沒有得到 AI 的回答，也就沒有人判斷過內容是否有危機，要附上求助管道（FR-012b）。 */
-export function lacksAiAnswer(kind: string): boolean {
+export function lacksAiAnswer({
+  kind,
+  limited_reason,
+}: Pick<ExplainAnswer, 'kind' | 'limited_reason'>): boolean {
+  if (kind === 'limited') return REFERRED_TO_DOCTOR.has(limited_reason);
   const fixed = fixedText(kind);
   return fixed === DECLINED || fixed === SAFE_FALLBACK;
 }

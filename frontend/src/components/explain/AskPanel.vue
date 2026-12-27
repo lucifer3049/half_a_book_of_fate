@@ -38,7 +38,7 @@ const chips = computed(() => suggestedQuestions(explain.turns.at(-1)?.answer.nex
 /** 最後一題沒有得到 AI 的回答；發生錯誤時求助管道在錯誤訊息裡，不重複。 */
 const isLastUnanswered = computed(() => {
   const last = explain.turns.at(-1);
-  return last !== undefined && !explain.failure && lacksAiAnswer(last.answer.kind);
+  return last !== undefined && !explain.failure && lacksAiAnswer(last.answer);
 });
 
 const length = computed(() => [...toOneLine(explain.draft)].length);

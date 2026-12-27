@@ -162,6 +162,7 @@ watch(
             :sections="written.sections"
             :reference-date="written.reference_date"
             :year-note="written.year_note"
+            is-basis-folded
           />
           <p v-if="written.hasDisclaimer" class="report__disclaimer">{{ DISCLAIMER }}</p>
         </article>

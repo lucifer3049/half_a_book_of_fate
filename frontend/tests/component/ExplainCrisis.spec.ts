@@ -14,6 +14,7 @@ import {
   askAndGet,
   chooseView,
   clickButton,
+  expectInOrder,
   fixedAnswer,
   openConversation,
   sent,
@@ -172,13 +173,42 @@ describe('沒有得到 AI 的回答時附上求助管道（FR-012b）', () => {
     expectHelpOnce(wrapper);
   });
 
-  it.each(['answer', 'term', 'limited', 'not_available', 'see_chart', 'off_topic'] as const)(
-    '%s 不附',
-    async (kind) => {
+  // FR-012b 於 2026-12-28 擴充：後端規則直接轉介，AI 沒有看過這一題。
+  it.each(['symptom', 'pregnancy'] as const)(
+    'limited（%s）：先請使用者看醫生，再附上，並朗讀一次',
+    async (limited_reason) => {
       const wrapper = await openConversation();
-      await askAndGet(wrapper, '重點？', answer({ kind }));
-      expect(wrapper.find(HELP).exists()).toBe(false);
-      expect(announcement(wrapper)).not.toContain('1925');
+      await askAndGet(wrapper, ORIGINAL, fixedAnswer('limited', { limited_reason }));
+      expectHelpOnce(wrapper);
+      const spoken = announcement(wrapper);
+      expect(spoken.split('1925')).toHaveLength(2);
+      const texts = ['這一題請找專業人員', '請看醫生。命盤不能判斷你的身體狀況。', '1925'];
+      expectInOrder(must(wrapper, '.ask').text(), texts);
+      expectInOrder(spoken, texts);
     },
   );
+
+  it('轉介就醫之後的下一題有回答時，不再附', async () => {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '一', fixedAnswer('limited', { limited_reason: 'symptom' }));
+    await askAndGet(wrapper, '二', fixedAnswer('limited', { limited_reason: 'pregnancy' }));
+    expectHelpOnce(wrapper);
+    await askAndGet(wrapper, '三');
+    expect(wrapper.find(HELP).exists()).toBe(false);
+  });
+
+  it.each<[Answer['kind'], Answer['limited_reason']]>([
+    ['answer', null],
+    ['term', null],
+    ['limited', 'legal'],
+    ['limited', 'investment'],
+    ['not_available', null],
+    ['see_chart', null],
+    ['off_topic', null],
+  ])('%s（%s）不附', async (kind, limited_reason) => {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '重點？', answer({ kind, limited_reason }));
+    expect(wrapper.find(HELP).exists()).toBe(false);
+    expect(announcement(wrapper)).not.toContain('1925');
+  });
 });

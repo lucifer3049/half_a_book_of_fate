@@ -89,6 +89,6 @@ export function spokenAnswer(answer: ExplainAnswer): string {
     ...(health.length > 0 ? [SEE_A_DOCTOR] : []),
     ...paragraphsOf(answer.sections),
     ...findingsOf(addedOf(answer.sections)).map(spokenFinding),
-    ...(lacksAiAnswer(answer.kind) ? [HELP_LINES] : []),
+    ...(lacksAiAnswer(answer) ? [HELP_LINES] : []),
   ].join(' ');
 }

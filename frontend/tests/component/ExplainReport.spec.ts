@@ -10,9 +10,11 @@ import {
   COMPILED,
   HOUR_OPEN,
   SIMPLIFIED,
+  SOME_COMPILED,
   UNDETERMINED,
   YEAR_STARTS,
   conclusion,
+  healthFinding,
   inYear,
   textOf,
   undetermined,
@@ -312,6 +314,52 @@ describe('系統補上的依據與結論（FR-034、FR-035、FR-038、FR-039；U
     expect(sections(wrapper)).toHaveLength(9);
     expect(timesSaid(panel(wrapper).text(), SIMPLIFIED)).toBe(0);
     expect(timesSaid(panel(wrapper).text(), YEAR_STARTS)).toBe(0);
+  });
+
+  describe('命盤依據收合，整理的與時辰不詳的在報告結尾各說一次（FR-035）', () => {
+    const STARTUP = conclusion('work.startup', { value: 'self', partial: true });
+    const PATTERN = conclusion('money.pattern', { value: 'steady', partial: true });
+    /** 報告結尾的固定說明裡，兩句各出現幾次。 */
+    const saidAtEnd = (wrapper: VueWrapper) => {
+      const notes = must(panel(wrapper), '.fixed-notes');
+      expect(notes.element.closest('details')).toBeNull();
+      return [SOME_COMPILED, HOUR_OPEN].map((text) => timesSaid(notes.text(), text));
+    };
+
+    it.each<[string, Partial<ReportSection>, Partial<ReportSection>]>([
+      ['AI 引用', { basis: [STARTUP] }, { basis: [PATTERN] }],
+      ['系統補上', { added_signals: [STARTUP] }, { added_signals: [PATTERN] }],
+      ['一段引用、一段補上', { basis: [STARTUP] }, { added_signals: [PATTERN] }],
+    ])('%s的依據', async (_title, work, money) => {
+      const wrapper = await openWith(
+        section('work', '工作的一段。', work),
+        section('money', '錢的一段。', money),
+      );
+      expect(saidAtEnd(wrapper)).toEqual([1, 1]);
+      expectInTheOpen(panel(wrapper), [SOME_COMPILED, HOUR_OPEN]);
+    });
+
+    it('只說用得到的那一句', async () => {
+      const compiled = conclusion('work.startup', { value: 'self' });
+      const wrapper = await openWith(section('work', '工作的一段。', { basis: [compiled] }));
+      expect(saidAtEnd(wrapper)).toEqual([1, 0]);
+      await showChart();
+      const robbed = warning('money.peer_rob', { partial: true });
+      const money = section('money', '錢的一段。', { basis: [robbed] });
+      await (await writeReport(wrapper)).reply(report({ sections: [money] }));
+      expect(saidAtEnd(wrapper)).toEqual([0, 1]);
+    });
+
+    it('傳統的、時辰已知的依據不說；健康說明自己標明，不重複', async () => {
+      const wrapper = await openWith(
+        section('money', '錢的一段。', { basis: [warning('money.peer_rob')] }),
+        section('wellbeing', '養生的一段。', {
+          health: [healthFinding('water', 'slight', { partial: true })],
+        }),
+      );
+      expect(saidAtEnd(wrapper)).toEqual([0, 0]);
+      expectInTheOpen(sections(wrapper).at(-1)!, [HOUR_OPEN]);
+    });
   });
 });
 

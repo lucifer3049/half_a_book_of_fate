@@ -76,7 +76,7 @@ const findings = computed(() => findingsOf(props.facts));
   color: var(--heading);
 }
 
-/* 三種方向同一個樣式：好壞一樣重要，也不靠顏色分辨。 */
+/* 每種方向同一個樣式：好壞一樣重要，也不靠顏色分辨。 */
 .findings__direction {
   padding: 0 8px;
   border: 1px solid var(--line);

@@ -39,6 +39,8 @@ export const HEALTH_THRESHOLD_NOTE = '程度的門檻由本站訂定。';
 const SIMPLIFIED_NOTE =
   '傳統說法的成立條件由本站簡化，沒有配合身強身弱、用神與大運，可能和其他命理師不同。';
 const COMPILED_NOTE = '這一項是本站整理的，不是古籍原文。';
+/** 整份報告一起說時用這一句。 */
+const SOME_COMPILED_NOTE = '有些依據是本站整理的，不是古籍原文。';
 const HOUR_UNKNOWN_NOTE = '時辰不詳，補上時辰後結論可能改變。';
 const YEAR_START_NOTE = '每一年從立春（約 2 月 4 日）開始。';
 
@@ -297,6 +299,8 @@ function chartOf({ candidate }: ExplainFact): string | null {
 // --- 一項依據 --------------------------------------------------------------------------
 
 const DIRECTIONS: Names = { favorable: '有利', unfavorable: '不利', mixed: '好壞都有' };
+/** 沒有這個標示，只看標題的人會把「配偶宮逢沖」當成命盤已經有的壞消息。 */
+const UNKNOWN_DIRECTION = '無法判定';
 
 /** 一項依據要說的話；沒有的部分是 null 或空清單。 */
 export interface Finding {
@@ -307,7 +311,7 @@ export interface Finding {
   /** 例如「比劫奪財」；無法判定的可能有好幾項。 */
   readonly names: readonly string[];
   readonly years: readonly number[];
-  /** 類型說明沒有好壞，為 null。 */
+  /** 有利、不利、好壞都有或無法判定；類型說明沒有好壞，為 null。 */
   readonly direction: string | null;
   readonly statement: string;
   /** 做法，以「做法：」開頭。 */
@@ -388,6 +392,7 @@ function describe(fact: ExplainFact): Finding | null {
       ...NOTHING_MORE,
       chart,
       names: [rule.name],
+      direction: UNKNOWN_DIRECTION,
       statement: UNDETERMINED + (reason ? `原因：${reason}。` : ''),
       notes: canImprove ? [MORE_PRECISE_TIME] : [],
     };
@@ -495,6 +500,15 @@ export function citedFinding(
   const name = findingTitle({ ...finding, chart: null });
   const line = `${name}${direction ? `（${direction}）` : ''}：${statement}${notes.join('')}`;
   return chart ? { name: `${chart}的${name}`, line: `${chart}・${line}` } : { name, line };
+}
+
+/** 原本標在每一項依據上的說明，合起來各說一次（FR-035）。 */
+export function collectedNotes(facts: readonly ExplainFact[]): readonly string[] {
+  const notes = new Set(facts.flatMap((fact) => describe(fact)?.notes ?? []));
+  return [
+    ...(notes.has(COMPILED_NOTE) ? [SOME_COMPILED_NOTE] : []),
+    ...(notes.has(HOUR_UNKNOWN_NOTE) ? [HOUR_UNKNOWN_NOTE] : []),
+  ];
 }
 
 /** 用到的依據與名詞要附的固定說明（FR-028、FR-034、FR-035）。 */

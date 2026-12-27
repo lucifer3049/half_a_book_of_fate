@@ -20,6 +20,8 @@ export const SEE_A_DOCTOR = '這是傳統說法，不是診斷。身體不舒服
 export const SIMPLIFIED =
   '傳統說法的成立條件由本站簡化，沒有配合身強身弱、用神與大運，可能和其他命理師不同。';
 export const COMPILED = '這一項是本站整理的，不是古籍原文。';
+/** 報告的命盤依據收合，所以整份再說一次；改自 {@link COMPILED}，待專案負責人核准。 */
+export const SOME_COMPILED = '有些依據是本站整理的，不是古籍原文。';
 export const HOUR_OPEN = '時辰不詳，補上時辰後結論可能改變。';
 export const YEAR_STARTS = '每一年從立春（約 2 月 4 日）開始。';
 

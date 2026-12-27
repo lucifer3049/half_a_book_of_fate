@@ -3,16 +3,24 @@
 import { computed } from 'vue';
 import type { ExplainAnswer } from '../../api/explain';
 import { yearNoteText } from '../../labels/explain';
-import { fixedNotes } from '../../labels/findings';
-import { factsOf, termsOf, type Sections } from './answerText';
+import { collectedNotes, fixedNotes } from '../../labels/findings';
+import { addedOf, basisOf, factsOf, termsOf, type Sections } from './answerText';
 
 const props = defineProps<{
   sections: Sections;
   referenceDate: ExplainAnswer['reference_date'];
   yearNote: ExplainAnswer['year_note'];
+  /** 命盤依據收合時，讀者看不到標在每一項上的說明，所以在這裡也說一次。 */
+  isBasisFolded?: boolean;
 }>();
 
-const notes = computed(() => fixedNotes(factsOf(props.sections), termsOf(props.sections)));
+const notes = computed(() => {
+  const { sections, isBasisFolded } = props;
+  const collected = isBasisFolded
+    ? collectedNotes([...basisOf(sections), ...addedOf(sections)])
+    : [];
+  return [...collected, ...fixedNotes(factsOf(sections), termsOf(sections))];
+});
 </script>
 
 <template>

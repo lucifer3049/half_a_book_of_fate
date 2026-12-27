@@ -17,6 +17,7 @@ import {
   RELIEF,
   SEE_A_DOCTOR,
   SIMPLIFIED,
+  SOME_COMPILED,
   UNDETERMINED,
   WARNINGS,
   YEARS_NONE,
@@ -346,6 +347,58 @@ describe('無法判定（FR-035：附原因，不說成沒有）', () => {
     expect(squash(card.text())).not.toContain(squash(YEARS_NONE));
     expectNoCodes(card.text());
   });
+
+  describe('主題已有結論，另有一部分要知道時辰才能判定（US6 #11）', () => {
+    const HOUR = 'HOUR_PILLAR_UNDETERMINED';
+    const CHILD = undetermined('family.child_combine', HOUR);
+    const COMBINE = undetermined('love.day_combine', HOUR);
+    const EARLY = warning('family.early_clash');
+    const PARTNER = conclusion('love.partner_type', { value: 'zhengguan' });
+
+    it.each<[string, Fact, readonly Fact[], readonly string[]]>([
+      ['家庭', EARLY, [CHILD], ['時柱逢合']],
+      ['感情', PARTNER, [COMBINE], ['配偶宮逢合']],
+      [
+        '家庭有好幾項',
+        EARLY,
+        [CHILD, undetermined('family.child_clash', HOUR)],
+        ['時柱逢合', '時柱逢沖'],
+      ],
+      [
+        '感情有好幾項',
+        PARTNER,
+        [COMBINE, undetermined('love.day_clash', HOUR), undetermined('love.day_friction', HOUR)],
+        ['配偶宮逢合', '配偶宮逢沖', '配偶宮逢刑害'],
+      ],
+    ])('%s：合成一則，標題就說無法判定，再說原因與怎麼補', async (_title, found, open, names) => {
+      const { wrapper, card, items } = await openAdded(found, ...open);
+      expect(items).toHaveLength(2);
+      const [known, unknown] = items;
+      expect(known!.text()).not.toContain('無法判定');
+      // 標題是「逢沖」這類名稱，旁邊沒有標明時會被當成命盤已經有的壞消息。
+      expectInOrder(must(unknown!, '.findings__title').text(), [...names, '無法判定']);
+      const rest = [
+        UNDETERMINED,
+        '原因：時柱無法判定。',
+        '知道更準的出生時間後，可以重新排盤再看。',
+      ];
+      expectInTheOpen(unknown!, rest);
+      expectInOrder(unknown!.text(), rest);
+      expect(unknown!.text()).not.toMatch(/有利|不利|好壞都有|做法|看不出|沒有/);
+      expectInOrder(announcement(wrapper), [...names, '無法判定', '原因：時柱無法判定。']);
+      expectNoCodes(card.text());
+    });
+
+    it('兩張候選命盤各一則，標明是哪一張', async () => {
+      const { items } = await openAdded(
+        ofCandidate('before', COMBINE),
+        ofCandidate('after', COMBINE),
+      );
+      expect(items).toHaveLength(2);
+      expect(items[0]!.text()).toMatch(/^交接前/);
+      expect(items[1]!.text()).toMatch(/^交接後/);
+    });
+  });
 });
 
 describe('解讀依據旁的固定說明（FR-034、FR-035）', () => {
@@ -406,6 +459,9 @@ describe('AI 引用的依據', () => {
     expect(lines[2]).toContain('2030');
     expect(lines.map((line) => timesSaid(line, COMPILED))).toEqual([1, 0, 1]);
     expect(lines.map((line) => timesSaid(line, HOUR_OPEN))).toEqual([1, 0, 0]);
+    // 提問的命盤依據沒有收合，不像報告要在結尾再說一次。
+    expect(timesSaid(card.text(), HOUR_OPEN)).toBe(1);
+    expect(card.text()).not.toContain(SOME_COMPILED);
     // 句子裡的代碼換成名稱；年份由系統填入（FR-034）。
     const text = card.text();
     expect(text).not.toContain('命盤的這一項');
@@ -429,6 +485,31 @@ describe('兩張候選命盤', () => {
     expect(texts[2]).toContain('交接後');
     expect(texts[2]).toContain(squash(textOf('money.peer_rob')));
     expectNoCodes(card.text());
+  });
+
+  it('AI 只引用一張時，補上的另一張標明是哪一張，也這樣朗讀', async () => {
+    const cited = ofCandidate('before', conclusion('work.startup', { value: 'self' }));
+    const other = ofCandidate('after', conclusion('work.startup', { value: 'with_partners' }));
+    const { wrapper, card } = await openAnswer({
+      parts: [
+        { type: 'fact', id: cited.id },
+        { type: 'text', text: '，可以先在職試做。' },
+      ],
+      basis: [cited],
+      added_signals: [other],
+    });
+    expect(card.text()).toContain('交接前的創業傾向，可以先在職試做。');
+    expect(must(card, '[data-testid="basis"] li').text()).toMatch(/^交接前・創業傾向/);
+    const items = addedItems(card);
+    expect(items).toHaveLength(1);
+    expect(items[0]!.text()).toMatch(/^交接後・創業傾向/);
+    expect(items[0]!.text()).not.toContain('交接前');
+    expectInTheOpen(items[0]!, [textOf('work.startup', 'with_partners')]);
+    expectInOrder(announcement(wrapper), [
+      '交接前的創業傾向',
+      '交接後・創業傾向',
+      textOf('work.startup', 'with_partners'),
+    ]);
   });
 });
 
