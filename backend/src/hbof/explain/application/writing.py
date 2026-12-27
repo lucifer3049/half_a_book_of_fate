@@ -56,7 +56,6 @@ from hbof.explain.domain.checks import find_platitudes
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.question import Asked, read_question
-from hbof.explain.domain.reading import Topic
 from hbof.explain.infrastructure.usage import Purpose
 from hbof.shared.llm.profiles import ModelProfile
 from hbof.shared.llm.provider import ProviderResult
@@ -124,21 +123,19 @@ class Writer:
     # --- an answer ---
 
     async def answer(self, question: Question) -> Answer:
-        asked = _read(question)
-        answer = await self._write_answer(question, asked.topics)
+        asked = _read(question, self.sheet.this_year)
+        answer = await self._write_answer(question, asked)
         return await self._in_thread(lambda: complete_answer(answer, asked, self.sheet))
 
-    async def _write_answer(
-        self, question: Question, topics: Collection[Topic]
-    ) -> Answer:
+    async def _write_answer(self, question: Question, asked: Asked) -> Answer:
         try:
-            answer = await self._attempt_answer(question, topics)
+            answer = await self._attempt_answer(question, asked)
         except RejectedDraftError as error:
-            return await self._write_answer_again(question, topics, error)
+            return await self._write_answer_again(question, asked, error)
         if not _is_vague(answer.sections) or not self._has_time_for_an_answer():
             return answer
         try:
-            rewritten = await self._attempt_answer(question, topics, {"platitude"})
+            rewritten = await self._attempt_answer(question, asked, {"platitude"})
         except RejectedDraftError, ExplainError:
             return answer
         if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
@@ -149,7 +146,7 @@ class Writer:
     async def _write_answer_again(
         self,
         question: Question,
-        topics: Collection[Topic],
+        asked: Asked,
         rejected: RejectedDraftError,
     ) -> Answer:
         """The fixed text when the rewrite is rejected too, or cannot be had."""
@@ -157,7 +154,7 @@ class Writer:
         if not self._has_time_for_an_answer():
             return fallback
         try:
-            answer = await self._attempt_answer(question, topics, rejected.categories)
+            answer = await self._attempt_answer(question, asked, rejected.categories)
         except RejectedDraftError as error:
             return replace(fallback, topics=rejected.topics | error.topics)
         except ExplainError as error:
@@ -170,13 +167,19 @@ class Writer:
     async def _attempt_answer(
         self,
         question: Question,
-        topics: Collection[Topic],
+        asked: Asked,
         rejected_for: Collection[str] = (),
     ) -> Answer:
         """One answer that passed both checks, or `RejectedDraftError`."""
 
+        def check(result: ProviderResult) -> Answer:
+            is_on_investment = asked.is_on_investment
+            return review(
+                result, self.sheet, asked.topics, is_on_investment=is_on_investment
+            )
+
         async def judge(result: ProviderResult) -> tuple[Answer, str]:
-            answer = await self._in_thread(lambda: review(result, self.sheet, topics))
+            answer = await self._in_thread(lambda: check(result))
             is_vague = _is_vague(answer.sections)
             return answer, _LOW_QUALITY if is_vague else answer.kind.value
 
@@ -297,9 +300,11 @@ class Writer:
         return await asyncio.get_running_loop().run_in_executor(self.threads, work)
 
 
-def _read(question: Question) -> Asked:
+def _read(question: Question, this_year: int) -> Asked:
     earlier = [turn.text for turn in question.history if turn.role == "user"]
-    return read_question(question.text, earlier[-1] if earlier else None)
+    return read_question(
+        question.text, earlier[-1] if earlier else None, this_year=this_year
+    )
 
 
 def _is_vague(sections: Collection[Section]) -> bool:

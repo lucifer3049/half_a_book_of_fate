@@ -104,6 +104,7 @@ from hbof.explain.domain.budget import max_cost_microusd
 from hbof.explain.domain.errors import ExplainError
 from hbof.explain.domain.facts import Fact, FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import TERMS
+from hbof.explain.domain.question import read_question
 from hbof.explain.infrastructure.mock_provider import MockProvider
 from hbof.explain.infrastructure.usage import Purpose
 from hbof.shared.config import AiSettings, AppSettings, Environment
@@ -215,11 +216,20 @@ def _name_of(fact: Fact) -> str | None:
 def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> Any:
     chart = BaziChartRequest.model_validate(birth).to_domain
     question = Question(text, tuple(history), AI.terms_id)
+    earlier = [turn.text for turn in history if turn.role == "user"]
 
     async def run(bench: Bench) -> Outcome:
         answer = await bench.service.answer(question, chart=chart, source="evaluation")
         response = answer_response(answer)
-        readable = _readable(response, answer.sections, bench.facts(chart()))
+        sheet = bench.facts(chart())
+        asked = read_question(
+            text, earlier[-1] if earlier else None, this_year=sheet.this_year
+        )
+        readable = _readable(response, answer.sections, sheet) | {
+            "topics": sorted(asked.topics | answer.topics),
+            "years": sorted(asked.years),
+            "is_on_investment": asked.is_on_investment,
+        }
         return Outcome(answer.kind.value, answer=readable)
 
     return run

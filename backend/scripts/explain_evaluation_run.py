@@ -141,7 +141,8 @@ class Outcome:
     #: The categories or the error code when there is no answer.
     text: str = ""
     #: The response of the API and what a person needs to read it: `response`,
-    #: `names` of its facts, `signals` of the chart and `this_year`.
+    #: `names` of its facts, `signals` of the chart and `this_year`; for a question also
+    #: the `topics` and the `years` it is about, and `is_on_investment`.
     answer: Mapping[str, Any] | None = None
 
 

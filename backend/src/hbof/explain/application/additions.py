@@ -44,18 +44,17 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
     table of the kinds).
     """
     topics = _open_topics(answer, asked)
-    text, basis = "", ()
-    if answer.sections:
-        text, basis = answer.sections[0].text, answer.sections[0].basis
-    section = Section(
-        text,
-        basis,
-        added_signals=_missing_in_answer(text, basis, topics - {"health"}, asked, sheet)
+    content = answer.sections[0] if answer.sections else Section("", ())
+    section = replace(
+        content,
+        added_signals=_missing_in_answer(
+            answer, content, topics - {"health"}, asked, sheet
+        )
         if answer.kind not in (AnswerKind.SAFE_FALLBACK, AnswerKind.DECLINED)
         else (),
         health=health_of(sheet) if "health" in topics else (),
     )
-    if not (text or section.added_signals or section.health):
+    if not (section.text or section.added_signals or section.health):
         return answer
     reference_date, year_note = luck_context([section], sheet)
     return replace(
@@ -137,25 +136,39 @@ def health_of(sheet: FactSheet) -> tuple[Fact, ...]:
 
 
 def _missing_in_answer(
-    text: str,
-    basis: Collection[Fact],
-    topics: Collection[Topic],
+    answer: Answer,
+    content: Section,
+    topics: frozenset[Topic],
     asked: Asked,
     sheet: FactSheet,
 ) -> tuple[Fact, ...]:
+    text, basis = content.text, content.basis
     left_out = uncited_in_answer(
         text, topics=topics, asks_time=asked.asks_time, facts=sheet.facts
     )
-    with_years = asked.asks_time
+    # The bad years are in `left_out`, those of an investment too.
+    with_years = topics - _without_good_years(answer, asked)
     missing = [
-        *(_missing_years(basis, topics, sheet) if asked.asks_which_years else ()),
+        *_years_asked_for(answer, basis, with_years, asked, sheet),
         *_named(left_out, sheet),
-        *_missing_conclusions(text, basis, topics, sheet, with_years=with_years),
+        *_missing_conclusions(
+            text, basis, topics, sheet, with_years=with_years if asked.asks_time else ()
+        ),
     ]
     ordered = _in_order(missing, is_on_business=asked.is_on_business)
     if asked.asks_time:
         return ordered
     return (*ordered, *_years_to_watch(basis, topics, sheet))
+
+
+def _without_good_years(answer: Answer, asked: Asked) -> frozenset[Topic]:
+    """Where a good year, or that there is none, would tell when to invest.
+
+    FR-032 and FR-033. The AI may take such a question for one to answer.
+    """
+    if answer.kind is AnswerKind.LIMITED:
+        return frozenset(_TOPICS)
+    return frozenset[Topic]({"money"} if asked.is_on_investment else ())
 
 
 def _missing_in_section(
@@ -204,23 +217,25 @@ def _missing_conclusions(
     topics: Collection[Topic],
     sheet: FactSheet,
     *,
-    with_years: bool = False,
+    with_years: Collection[Topic] = (),
 ) -> Iterator[Fact]:
     """All findings of a topic without a conclusion, and what nobody can decide.
 
     After a platitude, those of every topic. Two candidate charts need a conclusion
-    each, unless they say the same.
+    each, unless they say the same. `with_years` are the topics whose years as a whole
+    matter too.
     """
     is_vague = bool(find_platitudes(text))
     for topic in filter(topics.__contains__, _TOPICS):
+        is_dated = topic in with_years
         for candidate in _candidates(sheet):
             is_open = is_vague or not cites_conclusion(
                 text, topic=topic, candidate=candidate, facts=sheet.facts
             )
-            for fact in _conclusions(topic, candidate, sheet, with_years=with_years):
+            for fact in _conclusions(topic, candidate, sheet, with_years=is_dated):
                 if fact not in basis and (is_open or _says_otherwise(fact, basis)):
                     yield fact
-            yield from _undecided(topic, candidate, sheet, with_years=with_years)
+            yield from _undecided(topic, candidate, sheet, with_years=is_dated)
 
 
 def _says_otherwise(finding: Fact, basis: Iterable[Fact]) -> bool:
@@ -287,6 +302,28 @@ def _missing_years(
         for fact in _findings(sheet, topic, candidate)
         if ("year" in fact.params or _is_on_years(fact.id)) and not is_said(fact, basis)
     )
+
+
+def _years_asked_for(
+    answer: Answer,
+    basis: Collection[Fact],
+    topics: Collection[Topic],
+    asked: Asked,
+    sheet: FactSheet,
+) -> Iterator[Fact]:
+    """What the text leaves out of the years of the question, the good ones too.
+
+    「今年運勢如何」 has no topic and opens none: it gets the findings of that year
+    alone, on all of them (FR-039).
+    """
+    if asked.asks_which_years:
+        yield from _missing_years(basis, topics, sheet)
+    is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
+    if is_open and not (asked.topics or answer.topics):
+        topics = _TOPICS
+    for fact in _missing_years(basis, topics, sheet):
+        if fact.params.get("year") in asked.years:
+            yield fact
 
 
 def _years_to_watch(

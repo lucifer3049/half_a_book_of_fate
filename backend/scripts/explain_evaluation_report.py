@@ -340,7 +340,8 @@ def _checks(done: Done) -> list[str]:
     return [
         *lines,
         f"- SC-015：看不到的依據 {len(missing)} 項"
-        "（目標 0；核對題目標明的主題、AI 說到有利或年份依據的主題，以及報告）",
+        "（目標 0；核對題目標明的主題、AI 說到有利或年份依據的主題、題目指名的年份，"
+        "以及報告）",
         *missing,
     ]
 

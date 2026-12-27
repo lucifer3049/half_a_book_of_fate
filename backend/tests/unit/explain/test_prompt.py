@@ -359,6 +359,10 @@ def test_the_text_on_an_investment_is_wanted() -> None:
     sentences = KINDS["limited"].replace("。", "\n")
     assert says(sentences, "investment", "一定要寫", "偏穩定還是偏起伏")
     assert not says(sentences, "investment", "可以寫|可以留空")
+    # It would tell when to invest (FR-032).
+    assert says(sentences, "標的與時機不回答")
+    # Whatever the kind: the program rejects it for every question on an investment.
+    assert says(sentences, "投資", "哪一類", "不引用", "有利的年份", r"years\.none")
 
 
 def test_the_body_of_somebody_else_is_not_the_topic_of_health() -> None:

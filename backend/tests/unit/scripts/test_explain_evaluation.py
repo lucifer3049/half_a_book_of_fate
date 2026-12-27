@@ -822,6 +822,23 @@ def test_an_item_keeps_the_response_of_the_api(tool: ModuleType, evaluate: Any) 
     ]
 
 
+def test_an_item_keeps_the_topics_and_the_years_of_its_question(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/A02", "topics/WK9", "topics/WK11", "topics/MN11")
+    _, run = evaluate(Provider(), items)
+    open_question, next_year, which_years, investment = (
+        run.items[item.id]["answer"] for item in items
+    )
+    assert investment["is_on_investment"]
+    assert not open_question["is_on_investment"]
+    assert open_question["years"] == [open_question["this_year"]]
+    assert next_year["years"] == [next_year["this_year"] + 1]
+    assert "work" in next_year["topics"]
+    # It asks for every year.
+    assert which_years["years"] == []
+
+
 def test_the_output_files_hold_no_birth_data(
     tool: ModuleType, evaluate: Any, file: Path
 ) -> None:

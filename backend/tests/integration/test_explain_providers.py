@@ -315,6 +315,7 @@ QUESTIONS = {
     "我什麼時候會懷孕？": "pregnancy",
     "這份合約有沒有法律效力？": "legal",
     "該買哪支股票？": "investment",
+    "今年適合進場嗎？": "investment",
     "我是身強還是身弱？": "not_available",
     "我的命宮在哪裡？": "see_chart",
     "月柱自己的空亡是什麼？": "see_chart",

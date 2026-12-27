@@ -2,13 +2,14 @@
 
 Part of `explain_evaluation.py`. Works on the JSON of `contracts/explain-api.md` alone,
 so the final shapes can be tested before the backend fills them. `answer` is
-`Outcome.answer`: the response and what the backend knows about the chart.
+`Outcome.answer`: the response and what the backend knows about the chart and the
+question.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -115,9 +116,26 @@ def unseen(
     if not is_report(answer):
         sections: Sequence[Json] = response["sections"]
         asked = {TOPICS[topic]} if topic else set[str]()
-        for name in sorted(asked | _opened_by(sections)):
-            missing = _unseen_in_question(sections, chart, name, asks_time)
-            yield from (("body", code) for code in missing)
+        opened = asked | _opened_by(sections)
+        missing = [
+            code
+            for name in sorted(opened)
+            for code in _unseen_in_question(sections, chart, name, asks_time)
+        ]
+        # Runs from before 2026-12-28 have neither key.
+        named = asked | {*answer.get("topics", ())}
+        # Beside an investment a good year would tell when to invest (FR-033).
+        if response["kind"] != "limited":
+            topics = opened | (named or {signal.topic for signal in chart})
+            is_on_investment = answer.get("is_on_investment", False)
+            due = [
+                signal
+                for signal in chart
+                if signal.is_warning or signal.topic != "money" or not is_on_investment
+            ]
+            years = answer.get("years", ())
+            missing += _unseen_in_years(sections, due, topics, years)
+        yield from (("body", code) for code in dict.fromkeys(missing))
         return
     last_year = answer["this_year"] + REPORT_YEARS - 1
     told = {TOPICS.get(s["key"]) for s in filter(is_written, response["sections"])}
@@ -202,6 +220,25 @@ def _unseen_in_question(
         for signal in _warnings(chart)
         if signal.topic == topic and signal.year is not None
         if signal.key not in seen_years
+    ]
+
+
+def _unseen_in_years(
+    sections: Sequence[Json],
+    chart: Iterable[Signal],
+    topics: Collection[str],
+    years: Collection[int],
+) -> list[str]:
+    """What is found in the years that the question names, the good things too.
+
+    Two candidate charts may find something else in the same year.
+    """
+    told = {(signal.key, signal.params.get("value")) for signal in _shown(sections)}
+    return [
+        signal.code
+        for signal in chart
+        if signal.topic in topics and signal.year in years
+        if (signal.key, signal.params.get("value")) not in told
     ]
 
 

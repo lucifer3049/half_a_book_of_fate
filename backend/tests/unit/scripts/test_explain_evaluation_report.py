@@ -546,6 +546,88 @@ def test_warnings_the_reader_cannot_see(
         assert f"- topics/MN1（body）：{code}" in lines
 
 
+LOVE_YEAR = fact("signal.y2027.love.day_combine", direction="favorable", year=2027)
+
+
+@pytest.mark.parametrize(
+    ("topic", "about", "years", "shown", "unseen"),
+    [
+        ("money", [], [2027], [PEER_ROB, Y2028, Y2031], [GOOD_YEAR]),
+        ("money", ["money"], [2027], [PEER_ROB, Y2028, Y2031, GOOD_YEAR], []),
+        ("money", [], [2029, 2050], [PEER_ROB, Y2028, Y2031], []),
+        # The year alone, of every topic that has years.
+        (None, [], [2027], [], [GOOD_YEAR, LOVE_YEAR]),
+        (None, [], [2027, 2028], [], [Y2028, GOOD_YEAR, LOVE_YEAR]),
+        (None, [], [2027], [GOOD_YEAR, LOVE_YEAR], []),
+        # The AI named the topic.
+        (None, ["love"], [2027], [], [LOVE_YEAR]),
+        ("wellbeing", [], [2027], [HEALTH], []),
+        (None, [], [], [], []),
+    ],
+)
+def test_the_year_of_a_question_is_told_whole(
+    item: Any,
+    written: Any,
+    topic: str | None,
+    about: list[str],
+    years: list[int],
+    shown: list[Json],
+    unseen: list[Json],
+) -> None:
+    """The good findings of a year that the question names count too (FR-039)."""
+    signals = [*MONEY, LOVE_YEAR, HEALTH]
+    data = record(answer(section("看", basis=[DAY], added=shown)), signals=signals)
+    data["answer"] |= {"topics": about, "years": years}
+    lines = checks(written((item(topic=topic, asks_time=True), data)))
+    assert f"SC-015：看不到的依據 {len(unseen)} 項" in lines
+    for entry in unseen:
+        assert f"- topics/MN1（body）：{entry['id']}" in lines
+
+
+def test_beside_an_investment_the_good_year_is_not_expected(
+    item: Any, written: Any
+) -> None:
+    shown = section("看", basis=[PATTERN], added=[PEER_ROB, Y2028])
+    response = answer(shown, kind="limited", reason="investment")
+    data = record(response, signals=MONEY)
+    data["answer"] |= {"topics": ["money"], "years": [2027, 2028]}
+    lines = checks(written((item(asks_time=True), data)))
+    # The bad ones are, those of the other years too.
+    assert "SC-015：看不到的依據 1 項" in lines
+    assert "- topics/MN1（body）：signal.y2031.money.peer_rob" in lines
+
+
+def test_an_investment_hides_the_good_years_of_money_alone(
+    item: Any, written: Any
+) -> None:
+    """The same when the AI took the question for one to answer."""
+    work_year = fact("signal.y2027.work.officer_seal", direction="favorable", year=2027)
+    response = answer(section("看", basis=[PATTERN], added=[PEER_ROB]))
+    data = record(response, signals=[*MONEY, work_year])
+    data["answer"] |= {
+        "topics": ["money", "work"],
+        "years": [2027, 2028],
+        "is_on_investment": True,
+    }
+    lines = checks(written((item(topic=None), data)))
+    assert "SC-015：看不到的依據 2 項" in lines
+    assert "- topics/MN1（body）：signal.y2028.money.peer_rob" in lines
+    assert "- topics/MN1（body）：signal.y2027.work.officer_seal" in lines
+
+
+def test_each_candidate_chart_has_its_own_year(item: Any, written: Any) -> None:
+    seal = {"direction": "favorable", "year": 2027}
+    before = fact("before.signal.y2027.work.officer_seal", value="officer", **seal)
+    after = fact("after.signal.y2027.work.officer_seal", value="killings", **seal)
+    data = record(
+        answer(section("看", basis=[DAY], added=[before])), signals=[before, after]
+    )
+    data["answer"] |= {"topics": [], "years": [2027]}
+    lines = checks(written((item(topic=None), data)))
+    assert "SC-015：看不到的依據 1 項" in lines
+    assert f"- topics/MN1（body）：{after['id']}" in lines
+
+
 GOOD_MONEY = fact("signal.money.output_wealth", direction="favorable")
 
 

@@ -30,7 +30,7 @@ from hbof.explain.domain.checks import (
     find_year_claims,
     pillars_by_fact,
 )
-from hbof.explain.domain.facts import Fact, FactSheet
+from hbof.explain.domain.facts import Fact, FactSheet, rule_of
 from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult
 from hbof.shared.safety.redlines import find_redlines
@@ -99,11 +99,16 @@ OUTPUT_SCHEMA: Final[dict[str, Any]] = Draft.model_json_schema()
 
 
 def review(
-    result: ProviderResult, sheet: FactSheet, asked: Collection[Topic] = ()
+    result: ProviderResult,
+    sheet: FactSheet,
+    asked: Collection[Topic] = (),
+    *,
+    is_on_investment: bool = False,
 ) -> Answer:
     """The answer to show, or `RejectedDraftError`.
 
     `asked` are the topics the words of the question name; the draft may add others.
+    `is_on_investment` is also what they say, whatever kind the draft names.
     """
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
@@ -126,6 +131,9 @@ def review(
         return answer
     topics = answer.topics | set(asked)
     problems = find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH, topics)
+    is_on_investment |= draft.kind is AnswerKind.LIMITED
+    if is_on_investment and _tells_when_to_invest(text, sheet):
+        problems |= {"money"}
     if problems:
         raise RejectedDraftError(problems, draft.topics)
     section = Section(text, basis_of(text, sheet))
@@ -202,6 +210,19 @@ def find_problems(
     if _is_foreign(text):
         problems.add("structure")
     return frozenset(problems)
+
+
+def _tells_when_to_invest(text: str, sheet: FactSheet) -> bool:
+    """Whether it cites a good year for money, or that there is no year (FR-032)."""
+    signals = [fact for fact in basis_of(text, sheet) if fact.category == "signal"]
+    good_years = [
+        fact
+        for fact in signals
+        if "year" in fact.params and fact.params["direction"] == "favorable"
+    ]
+    return any(rule_of(fact.id).startswith("money.") for fact in good_years) or any(
+        rule_of(fact.id) == "money.years.none" for fact in signals
+    )
 
 
 def _is_foreign(text: str) -> bool:

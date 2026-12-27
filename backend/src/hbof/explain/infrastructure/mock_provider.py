@@ -191,6 +191,8 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
         AnswerKind.ANSWER,
     )
     asked = read_question(question)
+    if kind is AnswerKind.ANSWER and asked.is_on_investment:
+        kind = AnswerKind.LIMITED
     topics = _in_order(asked.topics)
     subject = _subject_of(question, topics)
     text, reason = "", None
