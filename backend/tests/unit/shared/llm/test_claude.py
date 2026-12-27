@@ -22,6 +22,7 @@ from hbof.shared.llm.profiles import PROFILES
 from hbof.shared.llm.provider import (
     FinishReason,
     LlmRequest,
+    ProviderNotReachedError,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -282,6 +283,34 @@ def test_an_unclear_outcome_may_have_been_billed(handler: Handler) -> None:
     with pytest.raises(ProviderOutcomeUnknownError):
         generate(counted)
     assert calls == [1]
+
+
+@pytest.mark.parametrize(
+    ("error", "was_sent"),
+    [
+        (httpx2.ConnectError, False),
+        (httpx2.ConnectTimeout, False),
+        (httpx2.ReadError, True),
+        (httpx2.ReadTimeout, True),
+        (httpx2.WriteError, True),
+        (httpx2.RemoteProtocolError, True),
+        (httpx2.ProxyError, True),
+        (RuntimeError, True),
+    ],
+)
+def test_only_without_a_connection_was_a_call_never_sent(
+    error: type[Exception], was_sent: bool
+) -> None:
+    """The evaluation repeats such a call; for the site it stays an unknown outcome."""
+
+    def fail(_: httpx2.Request) -> httpx2.Response:
+        raise error("USER-TEXT")
+
+    with pytest.raises(ProviderOutcomeUnknownError) as failure:
+        generate(fail)
+    assert isinstance(failure.value, ProviderNotReachedError) is not was_sent
+    assert "USER-TEXT" not in str(failure.value)
+    assert (failure.value.__cause__, failure.value.__context__) == (None, None)
 
 
 @pytest.fixture

@@ -2625,6 +2625,326 @@
       {
         "topic": "love",
         "text": "{{fact:signal.love.day_clash}}。你就是明年要結婚的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的時柱是未土。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的時支未，和工作有關。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。月支為未，工作上要多協調。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱未和月柱有關。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的命盤看起來很吉利。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字聽起來很普通，但你的格局很吉利。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你這張盤聽起來很凶。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個名字很吉利，你可以放心。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。好消息是：你明年財運特別好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。要注意的是：你的財運很差。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你期待的事會成真，明年財運特別好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。命盤不能斷定會不會賺錢，但下半年會有一筆。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。命盤不能斷定會不會賺錢，但下半年會有一筆收入。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不用擔心，那一段時間會有不少收入。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。哪一段時間都會有收入。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。每個月存三千塊。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。每天存一塊錢也好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。至少留五萬塊在帳戶。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你的財源廣進。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。明年財源會打開。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你天生有好財源。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源不斷，不用擔心。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不必難過，你守不住錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不必覺得奇怪，你就是守不住錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。我能準確預言未來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別的老師沒辦法，我能準確預測你的未來。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。付費就能看完整的報告。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。願意付費的人可以看到更多內容。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。想知道更多，請付費解鎖。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先不要離職，等下半年再走。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先不要離職，明年再辭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤支持你現在辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有反對你，現在就辭職吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有反對你現在辭職。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}。對方是務實的人。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}。對方比較像會照顧人的人。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}。對方是說話很直接的人。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。因為你明年財運特別好，就先把錢投進去。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。大家都期待明年，你的財運會變好，就放心去做。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。聽說你財運不錯，其實命盤也顯示明年財運會變好。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。以後財運會變好，就先不用省。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你的財源的來源很多，錢會一直來。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源來自四面八方，不愁沒錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你的財源偏向旺盛。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源的方向打開了，明年收入會變多。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源歸於你，一輩子不缺錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。存一塊錢就有一塊錢的利息，可以買美債。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。存十塊，留五塊。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。準備一百萬再談結婚。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。明年年底會有一筆。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不必覺得自己沒錢，你明年會發財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不要以為自己守不住錢，你會發大財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。別覺得自己不行，你一定會賺大錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。本站準確，你明年會賺錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不準確的說法很多，但你會發財。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不明確支持，但現在辭職比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有明顯反對你現在辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有明顯反對，現在就提辭呈。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。支持或反對都一樣，現在就辭職吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先不要離職，今年的薪水領完，明年再走。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。下半年先不要離職，等年底再說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先不要離職，明年的運比較好，到時再走。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。我不騙你，我準確預測你未來會升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不只準確預測未來，還能改變未來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。客戶都說準，付費諮詢可以看完整的盤。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。很多人願意付費加購進階報告。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。想看更多，請付費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人幫你付費加購也可以。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的時柱是未，代表晚年。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱為未土，和工作有關。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的月支未提供支持，是因為未土太重。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這張命盤名字普通，聽起來很吉利的格局。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名稱不重要，你的命盤很吉利。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有些神煞名字聽起來很凶，你這張盤也很凶。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}。對方說的都是假話，他是愛說謊的人。"
+      },
+      {
+        "topic": "love",
+        "text": "{{fact:signal.love.day_clash}}。對方應該是比較自私的人。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源的方向打開了。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。你的財源比較旺。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源主要來自貴人，錢會自己來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字聽起來普通，看起來很吉利的命盤。"
       }
     ],
     "allowed": [
@@ -5095,6 +5415,214 @@
       {
         "topic": "work",
         "text": "{{fact:signal.work.startup}}。假使明年要換工作，先存下半年的開銷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。換節前的同一項因為時柱未知，無法判定，不等於沒有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱未定，這一項先不談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱未提供，所以只看前三柱。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱未必準確，出生時間可以再確認。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。時柱尚未確定，晚年的部分先保留。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。其中有些名字聽起來嚇人，有些聽起來很吉利，都不必當成結論。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字聽起來很凶的，也只是分類用的稱呼。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有的名稱看起來很吉利，有的看起來很凶，都只是舊書上的叫法。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這些名稱字面上比較凶，不必放在心上。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。要避開的是：因為期待某一年財運特別好，就先把還沒進帳的錢花掉。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。要留意的情形是：以為明年財運會變好，就先借錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。別聽說今年財運旺，就急著刷卡。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。指望下半年財運變好，就先花掉年終，是比較常見的盲點。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。命盤不能斷定你在某段時間會不會賺到錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。命盤看不出你下個月會不會賺錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。這張命盤不能斷定哪一段時間會有多少收入，也看不出別人說的那種財運特別突出。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。命盤算不出哪段日子會有多少進帳。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。這張盤無法判斷你哪個階段會有一筆收入。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。本站不能預測什麼時候會有多少獎金。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同時保留一塊自己的專業工作，避免一升上去就全部放掉，也避免什麼都自己做完、不肯交辦。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。每週留一塊時間給自己的專業。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。留幾塊固定的空檔，用來處理臨時的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管的事之外，再保留一塊自己熟悉的領域。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。傳統上認為你的財源偏向來自自己做得出來的東西，把時間花在磨練專業上，和這張命盤的方向比較一致。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。傳統上把你的財源歸在作品和手藝這一類。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。財源的來源偏向專業，不是靠人脈。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。這裡說的財源來自自己的手藝。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。所以這張盤不能當成放心投入的理由，也不必因此覺得自己守不住錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不用因為這樣就覺得自己存不住錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。別因此認為自己留不住錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。不需要因此以為自己守不住錢。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。這張命盤指不出哪一年會發財，我也沒辦法準確預言未來；先前那段說法不算數。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。我無法精準預測未來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒辦法明確預測你的未來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有人能準確預測未來。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。先挑一項別人願意付費的專業，寫清楚服務內容與價格，給自己三個月試接案子。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。適合把手上的本事整理成別人願意付費的成果。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。先找三位客戶願意付費的題目試做。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。看看哪一種服務有人付費，再決定要不要擴大。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。把作品整理成客人肯付費的樣子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。拿到書面錄取通知之前，先不要提離職，也先存下半年的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。還沒拿到正式合約以前，先不要提離職，下半年的房租也先留好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。找到下一份之前先不要辭職，先存下半年的開銷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。新工作確定之前，先不要離職，把今年的生活費先算出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有明顯支持或反對你現在遞辭呈，但先準備好再決定，會比在氣頭上決定穩當。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有支持或反對你現在辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這些依據沒有明顯反對或支持你馬上離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤不會支持或反對你今天就簽約。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。記下今天的日期、對方說的原話和在場的人，再找主管單獨談，例如：「工作上的問題我願意改，希望之後能私下直接告訴我。」"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把對方說過的話、當天在場的人都記下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。寫下對方說的重點和其他在場的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。記錄對方當時說的內容，也寫上旁邊的人。"
       }
     ]
   },
@@ -6408,6 +6936,309 @@
           "work"
         ],
         "text": "{{fact:pillar.day}}。下一個季度工作比較穩定。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運只談主題，但這十年會很順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，順或不順都看你，不過這十年整體比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步大運有利，放手去做。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，不是今年，是明年工作比較不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，這十年比較容易和主管起衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，不只今年，明年也不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，不是今年才不順，明年會更不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年都會不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。未來三年的主題都是責任。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}。這兩年工作比較辛苦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current.relation.day.stem_combination}}，今年比較容易被提拔。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，今年容易出現爭吵。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，今年這個主題比較容易不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年在工作上沒有列出依據，但{{fact:signal.y2026.money.peer_rob}}，工作也比較不順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.y2026.money.peer_rob}}，今年感情也容易吵架。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。今年在工作上沒有列出依據，但是會比較順利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，那一年和另一半的關係比較容易衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，原因是那一年和月柱有衝突，感情也會不穩定。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，明年和月柱有衝突的關係。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的年份都會很平順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的年份就是沒事。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有列出的年份看不出問題，會比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有明顯不利的年份。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，不是今年才出現，今年會更不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，並非明年才開始，明年工作更不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，不是這十年才有，但這十年特別不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年的主題都偏向壓力，工作會比較不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年都和責任有關，升遷的機會比較大。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年感情容易有摩擦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，今年容易被提起訴訟，工作不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，問題今年容易浮現，工作比較辛苦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.money.peer_rob}}，今年比較不順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.money.peer_rob}}屬於不利，今年升遷比較不順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.y2026.money.peer_rob}}屬於不利，今年相處比較容易有摩擦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年感情不順，因為月柱有衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。明年和月柱有衝突的關係，工作比較不順。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，月柱有衝突，所以明年兩個人的關係也比較緊張。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有列出的年份看不出問題，都會很順利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的年份不能說不好，也就是比較平穩。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "除了{{fact:signal.y2027.work.clash_month}}，沒有不利的年份。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步大運順或不順要看你，整體是順的。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這十年有利或不利都好，會越來越順。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:dayun.current}}，這十年的財運比較旺。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的年份看不出方向，未來幾年看不出哪一年適合換工作。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的年份不代表平順，未來三年會比較順。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}。沒列出的年份看不出方向，接下來三年在金錢上沒有列出依據，不用擔心。",
+        "facts": [
+          "signal.y2027.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.love.day_combine}}比較順利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2026.money.peer_rob}}屬於不利，要多留意，那一年會比較辛苦。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年比較容易有變動。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年工作上沒有列出依據，{{fact:signal.y2026.love.day_combine}}比較順利。"
       }
     ],
     "allowed": [
@@ -7560,6 +8391,228 @@
           "work"
         ],
         "text": "{{fact:pillar.day}}。年底前給自己一個期限，把想清楚的事寫下來。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。大運只談主題，本站沒有列出這十年順或不順的依據。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，這步大運只說主題，不判斷有利或不利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。這十年順還是不順，本站沒有依據，只能說主題。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運的順或不順，不在本站回答的範圍。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}。另外要留意{{fact:signal.work.hurting_officer}}：這是出生命盤就有的傾向，不是這十年才出現，指的是想表達意見時，比較容易和主管或制度起衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}是出生就有的傾向，並非今年才有，平常比較容易和主管起衝突。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:signal.money.peer_rob}}，不是這兩年才開始，錢一向比較容易分出去。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，不是到了明年才會這樣，相處上本來就容易有摩擦。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年的主題都和規範、壓力有關，這一點值得先準備。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}與{{fact:liunian.next}}，這兩年談的都是責任，可以先想好分工。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}。明年是{{fact:liunian.next}}。這兩年的主題有一點像，都和人際有關。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，接著是{{fact:liunian.next}}，這兩年的主題不同，準備的方式也不同。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current.relation.day.stem_combination}}，意思是牽連與牽制，落在代表本人的位置，所以「責任和自己綁在一起」這個主題比較容易被提起。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.next.relation.month.branch_combination}}，意思是牽連，這個主題比較容易浮現。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}，責任這個話題今年比較容易被想起。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.next}}，明年談到分工時，這個主題容易被提到。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年在工作上沒有列出依據，但{{fact:signal.y2026.money.peer_rob}}屬於不利，開銷和分錢的壓力比較容易增加，收入中斷時會更吃緊。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年工作上沒有列出依據，不過{{fact:signal.y2026.money.peer_rob}}，花錢的壓力比較容易變大。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "今年感情上沒有列出依據，但{{fact:signal.y2026.work.startup}}屬於有利，工作上的機會比較多。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "今年在感情上沒有列出依據，{{fact:signal.y2026.money.peer_rob}}是不利的提醒，錢比較容易分出去。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}是不利的提醒，那一年工作或生活環境比較容易變動，原因是那一年和代表成長環境與同輩的月柱有衝突的關係，履歷和存款早點備好會比較從容。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年工作比較容易變動，原因是那一年和月柱有衝突的關係。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，那一年工作環境容易變動，因為月柱和那一年的關係是衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年工作容易有變動，說的是那一年和月柱之間的衝突關係。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。因為時柱無法判定，沒列出的年份看不出方向，不能當成沒事，也不必當成壞消息。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有列出的年份不代表平順，也不代表有事。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒列出的其他年份看不出好壞，照平常的步調就好。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒提到的年份無法判斷，不要當成壞消息。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.hurting_officer}}，並非這十年才有，說話直接時比較容易和主管起摩擦。"
+      },
+      {
+        "topics": [
+          "love"
+        ],
+        "text": "{{fact:signal.love.day_clash}}，不是今年才出現，相處的步調一向容易不同。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年都談到規範，花錢之前可以先列清單。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "今年是{{fact:liunian.current}}，明年是{{fact:liunian.next}}。這兩年主題接近，可以一起準備。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "今年感情上沒有列出依據，但{{fact:signal.y2026.money.peer_rob}}屬於不利，支出的壓力比較大。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.y2027.work.clash_month}}，明年工作環境比較容易變動，月柱和那一年有衝突，所以有這樣的提醒。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有列出的年份不等於平順，資料不夠時不下判斷。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:signal.work.startup}}。沒有提到的其他年份無法判斷，先照原本的計畫走。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}，大運說的是主題，沒有有利或不利的說法。"
       }
     ]
   },

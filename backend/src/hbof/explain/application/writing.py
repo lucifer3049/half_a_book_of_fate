@@ -1,10 +1,11 @@
 """Writes answers and reports with paid calls (003 T022, T030, T059b; FR-013, FR-039).
 
 A text passes the program checks and then the reviewer model; whatever either of them
-rejects is written again once. Only a text that passed both is judged for its quality,
-and a platitude is worth that one rewrite too, if nothing else has used it. Whatever
-becomes of that rewrite, the version that passed is still there (research R-16). A
-report is two calls at the same time, each with checks and a rewrite of its own.
+rejects is written again once, from its own words with the bad ones marked (`rewrite`).
+Only a text that passed both is judged for its quality, and a platitude is worth that
+one rewrite too, if nothing else has used it. Whatever becomes of that rewrite, the
+version that passed is still there (research R-16). A report is two calls at the same
+time, each with checks and a rewrite of its own.
 
 `metered` reserves and settles every call.
 """
@@ -12,7 +13,7 @@ report is two calls at the same time, each with checks and a rewrite of its own.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, replace
 from typing import Final
@@ -52,7 +53,7 @@ from hbof.explain.application.report import (
     check_report,
     combine,
 )
-from hbof.explain.domain.checks import find_platitudes
+from hbof.explain.application.rewrite import Rejected, find_vagueness, whole
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.question import Asked, read_question
@@ -132,51 +133,55 @@ class Writer:
             answer = await self._attempt_answer(question, asked)
         except RejectedDraftError as error:
             return await self._write_answer_again(question, asked, error)
-        if not _is_vague(answer.sections) or not self._has_time_for_an_answer():
+        vague = _vagueness_of(answer)
+        if not vague or not self._has_time_for_an_answer():
             return answer
         asked = _with_investment(asked, answer.is_on_investment)
         try:
-            rewritten = await self._attempt_answer(question, asked, {"platitude"})
+            rewritten = await self._attempt_answer(question, asked, vague)
         except RejectedDraftError, ExplainError:
             return answer
         if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
             return rewritten
-        is_better = rewritten.sections and not _is_vague(rewritten.sections)
+        is_better = rewritten.sections and not _vagueness_of(rewritten)
         return rewritten if is_better else answer
 
     async def _write_answer_again(
         self,
         question: Question,
         asked: Asked,
-        rejected: RejectedDraftError,
+        first: RejectedDraftError,
     ) -> Answer:
         """The fixed text when the rewrite is rejected too, or cannot be had."""
-        asked = _with_investment(asked, rejected.is_on_investment)
+        asked = _with_investment(asked, first.is_on_investment)
         fallback = Answer(
             AnswerKind.SAFE_FALLBACK,
-            topics=rejected.topics,
+            topics=first.topics,
             is_on_investment=asked.is_on_investment,
         )
         if not self._has_time_for_an_answer():
             return fallback
         try:
-            answer = await self._attempt_answer(question, asked, rejected.categories)
+            answer = await self._attempt_answer(question, asked, first.rejected)
         except RejectedDraftError as error:
-            return replace(fallback, topics=rejected.topics | error.topics)
+            return replace(fallback, topics=first.topics | error.topics)
         except ExplainError as error:
             if error.code in _NO_BUDGET:
                 return fallback
             raise
         # A refusal names no topics, and the page still has to tell about health.
-        return replace(answer, topics=rejected.topics | answer.topics)
+        return replace(answer, topics=first.topics | answer.topics)
 
     async def _attempt_answer(
         self,
         question: Question,
         asked: Asked,
-        rejected_for: Collection[str] = (),
+        rejected: Rejected | None = None,
     ) -> Answer:
-        """One answer that passed both checks, or `RejectedDraftError`."""
+        """One answer that passed both checks, or `RejectedDraftError`.
+
+        `rejected` is the version that this one replaces.
+        """
 
         def check(result: ProviderResult) -> Answer:
             is_on_investment = asked.is_on_investment
@@ -186,24 +191,24 @@ class Writer:
 
         async def judge(result: ProviderResult) -> tuple[Answer, str]:
             answer = await self._in_thread(lambda: check(result))
-            is_vague = _is_vague(answer.sections)
+            is_vague = _vagueness_of(answer) is not None
             return answer, _LOW_QUALITY if is_vague else answer.kind.value
 
         call = question_call(self.model, self.limits)
-        content = user_content(question, self.sheet, rejected_for=rejected_for)
+        content = user_content(question, self.sheet, rejected=rejected)
         answer = await self.metered.generate(call, content, judge)
         if not answer.sections:  # the page shows a fixed text
             return answer
         (section,) = answer.sections
         try:
-            rejected = await self._review({"body": section})
+            verdict = await self._review({"body": section})
         except ExplainError as error:
             if error.code in _NO_BUDGET:
                 return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
             raise
-        if rejected:
+        if verdict:
             raise RejectedDraftError(
-                rejected["body"],
+                whole(section.text, verdict["body"]),
                 answer.topics,
                 is_on_investment=answer.is_on_investment,
             )
@@ -254,7 +259,7 @@ class Writer:
     async def _attempt_sections(
         self,
         keys: tuple[ReportKey, ...],
-        rejected_for: Mapping[ReportKey, Collection[str]] | None = None,
+        rejected: Mapping[ReportKey, Rejected] | None = None,
     ) -> CheckedReport | None:
         async def judge(result: ProviderResult) -> tuple[CheckedReport | None, str]:
             checked = await self._in_thread(
@@ -267,19 +272,19 @@ class Writer:
             return checked, _LOW_QUALITY if checked.faults else AnswerKind.ANSWER.value
 
         call = _report_call(self.model, self.limits)
-        content = report_content(keys, self.sheet, rejected_for=rejected_for)
+        content = report_content(keys, self.sheet, rejected=rejected)
         checked = await self.metered.generate(call, content, judge)
         if checked is None or not checked.sections:
             return checked
         try:
-            rejected = await self._review(
+            verdict = await self._review(
                 {key.value: section for key, section in checked.sections.items()}
             )
         except ExplainError as error:
             if error.code in _NO_BUDGET:  # nothing was reviewed, so nothing is shown
                 return CheckedReport({}, {})
             raise
-        return checked.without(rejected)
+        return checked.without(verdict)
 
     def _has_time_for_a_half(self) -> bool:
         needed = self.limits.report_call_seconds + self.limits.review_seconds
@@ -320,5 +325,6 @@ def _with_investment(asked: Asked, is_found: bool) -> Asked:
     return replace(asked, is_on_investment=asked.is_on_investment or is_found)
 
 
-def _is_vague(sections: Collection[Section]) -> bool:
-    return any(find_platitudes(section.text) for section in sections)
+def _vagueness_of(answer: Answer) -> Rejected | None:
+    """An answer has one section, or none where the page shows a fixed text."""
+    return find_vagueness(answer.sections[0].text) if answer.sections else None

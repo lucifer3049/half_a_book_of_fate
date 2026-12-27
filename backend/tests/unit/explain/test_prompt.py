@@ -876,6 +876,23 @@ def test_a_phrase_the_prompt_recommends_passes(facts: FactSheet, phrase: str) ->
     assert problems(f"{FACT}，{phrase}。", facts) == set()
 
 
+@_both
+@pytest.mark.parametrize(
+    "words",
+    [
+        ("不要寫", "月柱相沖"),
+        ("讀者寫出的", "不要重複"),
+        ("五行", "缺不缺"),
+        ("身體與健康", "不引用流年"),
+    ],
+)
+def test_what_the_paid_run_got_wrong_is_named(
+    rules: str, words: Collection[str]
+) -> None:
+    """The rejections of 2026-12-28 that were right (T052)."""
+    assert says(rules, *words)
+
+
 @pytest.mark.parametrize("phrase", DISCOURAGED)
 def test_a_phrase_the_prompt_warns_of_is_rejected(
     facts: FactSheet, phrase: str

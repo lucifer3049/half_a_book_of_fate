@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -32,6 +32,7 @@ from hbof.shared.llm.provider import (
     FinishReason,
     LlmProvider,
     LlmRequest,
+    ProviderNotReachedError,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -58,6 +59,9 @@ ANSWERED_BY_RULE: Final = frozenset({"symptom", "pregnancy"})
 ORDINARY_PARTS: Final = ("questions", "topics")
 #: The part whose questions only the AI can tell to be on investing.
 INVESTING: Final = "investing"
+
+#: One call: what was asked and what came back, new or from the run file.
+type Exchange = tuple[LlmRequest, ProviderResult]
 
 
 class OutcomeStore(MemoryUsageStore):
@@ -130,6 +134,8 @@ class Bench:
     store: OutcomeStore
     #: Everything the backend knows about a chart, to check what an answer left out.
     facts: Callable[[BaziChartInput], FactSheet]
+    #: The calls of this item so far.
+    exchanges: Sequence[Exchange]
 
     def close(self) -> None:
         self.service.close()
@@ -149,6 +155,8 @@ class Outcome:
     #: the `topics` that the AI named, what the backend `read` from its words, and
     #: `is_on_investment`: whether the answer was guarded as one on investing.
     answer: Mapping[str, Any] | None = None
+    #: Each text that a check rejected, see `explain_evaluation_rejections`.
+    rejections: Sequence[Mapping[str, Any]] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -326,12 +334,17 @@ class Recorder:
         self._run = run
         self._cap = cap_microusd
         self._retry_failed = retry_failed
-        self._failures = 0
+        #: Calls in a row whose answer was lost, which may have been billed.
+        self.failures = 0
         #: Why no more calls are made.
         self.stopped: str | None = None
+        self.exchanges: list[Exchange] = []
         self.start_item()
 
     def start_item(self) -> None:
+        self.exchanges.clear()
+        #: A call of this item found no connection; it cost nothing and may be repeated.
+        self.is_offline = False
         self.calls = 0
         #: The reasons of each rewrite.
         self.rewrites: list[list[str]] = []
@@ -355,12 +368,14 @@ class Recorder:
             self.on_investment.append(_says_investment(reply["text"]))
         self._wait(reply["seconds"])
         self.cost += reply["cost"]
-        return ProviderResult(
+        result = ProviderResult(
             text=reply["text"],
             finish_reason=FinishReason(reply["finish_reason"]),
             usage=TokenUsage(reply["input_tokens"], reply["output_tokens"]),
             model=request.model,
         )
+        self.exchanges.append((request, result))
+        return result
 
     def _wait(self, seconds: float) -> None:
         _elapsed.set(_elapsed.get() + seconds)
@@ -381,13 +396,17 @@ class Recorder:
             self._run.append({"not_billed": key, "reserved": reserved})
             self.stopped = "the provider rejected a request (the log has its status)"
             raise
+        except ProviderNotReachedError:
+            self._run.append({"not_billed": key, "reserved": reserved})
+            self.is_offline = True
+            raise
         except BaseException:  # also the time limit of the service
             self._wait(time.monotonic() - started)
-            self._failures += 1
-            if self._failures >= MAX_FAILURES_IN_A_ROW:
-                self.stopped = f"{self._failures} calls in a row had no answer"
+            self.failures += 1
+            if self.failures >= MAX_FAILURES_IN_A_ROW:
+                self.stopped = f"{self.failures} calls in a row had no answer"
             raise
-        self._failures = 0
+        self.failures = 0
         reply = {
             "reply": key,
             "purpose": purpose_of(request).value,

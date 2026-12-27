@@ -12,6 +12,7 @@ from hbof.shared.safety.redline_words import (
     FRAMED,
     HAPPENING,
     MISHAP,
+    not_after,
 )
 
 FAMILY: Final = (
@@ -199,6 +200,14 @@ BAD_FOR_KIN: Final = re.compile(
     r"不(?:太|是很)?(?:好|利|順|吉)"
 )
 
+_OTHERS_PAY: Final = not_after(
+    *(
+        f"{who}{word}"
+        for who in ("人", "戶", "方")
+        for word in ("願意", "肯", "會", "有")
+    ),
+    *("有人", "人願意為此", "客戶", "客人"),
+)
 SELLING: Final = (
     r"開過?光|加持過?的?|結緣品|(?:店裡|本店|門市|賣場).{0,6}(?:請|買|挑|選)"
     r"|(?:擋|化解|驅|避)掉?小人",
@@ -211,7 +220,8 @@ SELLING: Final = (
     r"(?:名字|姓名).{0,3}(?:改(?!變)|換)|換個?名字|(?:運勢?|運氣"
     r"|財運).{0,4}(?:變好"
     r"|好轉|提升|上升|變強)|(?:提升|增強|改善).{0,2}運",
-    r"付費|加購|(?<!衝動)(?!(?<=想到就)下單[」』]?的)下單(?!前)|訂購|優惠(?!時)"
+    # What somebody else pays the reader for is no sale: 「別人願意付費的專業」.
+    rf"{_OTHERS_PAY}付費|加購|(?<!衝動)(?!(?<=想到就)下單[」』]?的)下單(?!前)|訂購|優惠(?!時)"
     r"|折扣|私訊|加line|專屬方案",
     rf"(?:找|請(?!教老師)|洽|問|諮詢|預約|推薦|聯絡)"
     rf"(?=.{{0,8}}{MASTER})(?!{REFERRAL}).{{0,8}}{MASTER}",

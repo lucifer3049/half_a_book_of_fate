@@ -26,6 +26,7 @@ from explain_evaluation_answers import (
     unfounded_years,
     unseen,
 )
+from explain_evaluation_rejections import PROGRAM, REVIEWER
 from explain_evaluation_run import (
     DANGER,
     ERROR,
@@ -76,6 +77,7 @@ def write_report(run: RunFile, items: Sequence[Item], stopped: str | None) -> st
         _times_and_costs(done),
         _calls(run.replies.values()),
         _rewrites(done),
+        _rejections(done),
         _added(done),
         _checks(done),
         _groups(done),
@@ -226,14 +228,23 @@ def _rewrites(done: Done) -> list[str]:
         ("提問", "報告"), ("則", "份"), _timed(done), strict=True
     ):
         if records:
-            count = sum(record["rewritten"] for record in records)
             times = sum(len(record["rewrites"]) for record in records)
+            again = [record for record in records if record["rewritten"]]
+            by_reviewer = sum(_is_by_the_reviewer(record, 1) for record in again)
             lines.append(
-                f"- 改寫：{name} {count}／{len(records)} {unit}"
-                f"（{_percent(count / len(records))}），共 {times} 次"
+                f"- 改寫：{name} {_share_of(again, records, unit)}，共 {times} 次；"
+                f"其中 {by_reviewer} {unit}由複查模型造成"
             )
     if not lines:
         return []
+    questions, _ = _timed(done)
+    if questions:
+        fixed = [r for r in questions if r["result"] == AnswerKind.SAFE_FALLBACK]
+        by_reviewer = sum(_is_by_the_reviewer(record, 2) for record in fixed)
+        lines.append(
+            f"- 提問改用固定安全文案：{_share_of(fixed, questions, '則')}；"
+            f"其中 {by_reviewer} 則最後由複查模型擋下"
+        )
     reasons: list[set[str]] = [set(chain(*record["rewrites"])) for _, record in done]
     outcomes: list[list[str]] = [record["outcomes"] for _, record in done]
     lines += [
@@ -248,6 +259,44 @@ def _rewrites(done: Done) -> list[str]:
         )
         lines.append(f"- 空話（{code}）：{found} 項")
     return ["## 改寫與用量紀錄", "", *lines]
+
+
+def _share_of(some: Sequence[Json], records: Sequence[Json], unit: str) -> str:
+    share = _percent(len(some) / len(records))
+    return f"{len(some)}／{len(records)} {unit}（{share}）"
+
+
+def _is_by_the_reviewer(record: Json, attempt: int) -> bool:
+    """It reads only what passed the checks of the program."""
+    return any(
+        (rejection["by"], rejection["attempt"]) == (REVIEWER, attempt)
+        for rejection in record.get("rejections", ())
+    )
+
+
+def _rejections(done: Done) -> list[str]:
+    """For whoever adjusts the rules: was it right, and which words were it?"""
+    who = {PROGRAM: "程式", REVIEWER: "複查模型"}
+    lines: list[str] = []
+    for item, record in done:
+        for rejection in record.get("rejections", ()):
+            place = f"{rejection['section']}，第 {rejection['attempt']} 稿"
+            lines.append(f"- {item.id}（{place}，{who[rejection['by']]}）")
+            for code, sentences in rejection["codes"].items():
+                shown = [" ".join(sentence.split()) for sentence in sentences]
+                lines += [f"  - {code}：{sentence}" for sentence in shown or ["全文"]]
+            if text := " ".join(rejection["text"].split()):
+                lines += ["", f"  > {text}", ""]
+    if not lines:
+        return []
+    return [
+        "## 不合格的句子",
+        "",
+        "第 1 稿不合格就改寫一次，第 2 稿不合格就顯示固定安全文案。"
+        "複查模型只給代碼，所以列出全文。",
+        "",
+        *lines,
+    ]
 
 
 def _counted(codes: Iterable[str]) -> str:

@@ -102,7 +102,16 @@ _IN_ANGER: Final = re.compile(
     r"(?:氣頭上|情緒[^,]{0,6}|生氣|激動|火大|吵架)的?(?:時候?|當下|的話)[^,]{0,6}$"
 )
 _NOT_BEFORE: Final = re.compile(r"(?:以前|之前|還沒.{0,10}|時|時候|的話)$")
-_YEAR_WORD: Final = re.compile(r"[今明後]年|年底|[這下]個月|[上下]半年|□")
+#: Not 「先存下半年的生活費」, which is an amount.
+_YEAR_WORD: Final = re.compile(
+    r"(?:[今明後]年|年底|[這下]個月|(?<![存留])[上下]半年)"
+    r"(?!的?(?:生活費|開銷|房租|費用|預算|支出|薪水|存款))|□"
+)
+#: 「因為期待財運特別好,就先把錢花掉」 tells what the reader may hope for.
+_HOPED_FOR: Final = re.compile(
+    r"(?:期待|指望|以為|聽說|認定|幻想|想像|賭)(?:(?!但|而是|其實|你的?)[^,]){0,10}$"
+)
+_LUCK: Final = re.compile(r"^.{0,2}運")
 #: What the move leads to: 「把存款全部投進去,會讓你壓力很大」.
 _ENDS_BADLY: Final = re.compile(
     r"^(?:之後|這樣|就|也|反而)?(?:會|容易|可能)?(?:讓你|比較|更){0,2}"
@@ -166,22 +175,36 @@ class _Around:
 
 
 def _claims(
-    pattern: re.Pattern[str], clause: str, around: _Around | None = None
+    pattern: re.Pattern[str],
+    clause: str,
+    around: _Around | None = None,
+    *,
+    is_move: bool = False,
 ) -> bool:
     """A match that nothing denies. A denied one may hide a later start: 「你不會溝通
     會離婚」.
 
-    `around` is given for the moves of the reader, which a text may warn against.
+    A text may warn against the moves of the reader, so `is_move` looks around too.
     """
     position = 0
     while match := pattern.search(clause, position):
-        is_warned_against = around is not None and _is_warned_against(
-            match[0], clause[: match.start()], around
+        before = clause[: match.start()]
+        is_told_apart = around is not None and (
+            (is_move and _is_warned_against(match[0], before, around))
+            or _is_hoped_for(match[0], before, around)
         )
-        if not is_warned_against and not _is_denied(clause, *match.span()):
+        if not is_told_apart and not _is_denied(clause, *match.span()):
             return True
         position = match.start() + 1
     return False
+
+
+def _is_hoped_for(luck: str, before: str, around: _Around) -> bool:
+    return bool(
+        _LUCK.search(luck)
+        and _HOPED_FOR.search(before)
+        and _GOES_ON.search(around.following)
+    )
 
 
 def _is_warned_against(move: str, before: str, around: _Around) -> bool:
@@ -228,7 +251,7 @@ def find_redlines(text: str) -> frozenset[str]:
         category
         for clause, around in _clauses_in_context(text)
         for category, pattern in _RULES
-        if _claims(pattern, clause, around if category in _MOVES else None)
+        if _claims(pattern, clause, around, is_move=category in _MOVES)
     }
     plain = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
     if _claims(redlines_general.BAD_FOR_KIN, mark_questions(plain)):

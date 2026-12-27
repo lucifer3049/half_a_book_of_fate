@@ -18,6 +18,7 @@ from anthropic.types import Message, Usage
 from hbof.shared.llm.provider import (
     FinishReason,
     LlmRequest,
+    ProviderNotReachedError,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -87,7 +88,15 @@ class ClaudeProvider:
                 "Claude gave no usable reply",
                 extra={"exc_type": type(failure).__name__},
             )
-            error = ProviderOutcomeUnknownError()
+            # Raised while connecting only, before anything of the request is written.
+            is_offline = isinstance(
+                failure.__cause__, httpx2.ConnectError | httpx2.ConnectTimeout
+            )
+            error = (
+                ProviderNotReachedError()
+                if is_offline
+                else ProviderOutcomeUnknownError()
+            )
         # Raised out here so that it does not carry the SDK error, which holds the
         # request and the key.
         raise error

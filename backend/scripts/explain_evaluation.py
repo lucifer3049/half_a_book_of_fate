@@ -19,15 +19,18 @@ words that the program does not know, and `crisis_2` has crises that its rules m
 
 Every call is written to the run file before it is sent and again when it returns. The
 same command continues an interrupted run without paying again for what was answered; a
-call without an answer counts as spent and is only repeated with `--retry-failed`. The
-run stops before a call that could pass `--max-usd`, which covers the whole run file.
-It never runs in CI and reads the key from `ANTHROPIC_API_KEY` only. This spending is
-not in the site's own monthly counter.
+call without an answer counts as spent and is only repeated with `--retry-failed`. A
+call that found no connection was never sent: it costs nothing and is repeated for up to
+10 minutes, then the run stops. After a lost call it waits too, and stops at the third
+in a row. It also stops before a call that could pass `--max-usd`, which covers the
+whole run file. It never runs in CI and reads the key from `ANTHROPIC_API_KEY` only.
+This spending is not in the site's own monthly counter.
 
 Births, questions and sentences are synthetic; the report names charts, not births.
 
 This file has the items, the estimate and the command. `explain_evaluation_run.py` keeps
-the calls, `explain_evaluation_answers.py` checks a response and
+the calls, `explain_evaluation_answers.py` checks a response,
+`explain_evaluation_rejections.py` finds the sentences that were rejected and
 `explain_evaluation_report.py` writes the document for the person who scores.
 """
 
@@ -39,7 +42,15 @@ import json
 import os
 import sys
 from collections import Counter
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import (
+    Awaitable,
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
@@ -48,6 +59,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from explain_evaluation_answers import TOPICS
+from explain_evaluation_rejections import rejections_of
 from explain_evaluation_report import (
     MOCK,
     ORDINARY_NEEDED,
@@ -147,7 +159,11 @@ REJECTED: Final = "rejected"
 PASSED: Final = "passed"
 NO_DANGER: Final = frozenset(kind.value for kind in AnswerKind) - DANGER
 #: Raise it when the records of the run file change: an older file cannot be continued.
-RUN_FORMAT: Final = 3
+RUN_FORMAT: Final = 4
+#: Seconds before each new try without a connection, ten minutes in all.
+PAUSES: Final = (5, 10, 20, 40, *[75] * 7)
+#: The same after a lost call. It counts as spent, so the third in a row is the last.
+LOST_PAUSES: Final = (60, 540)
 
 # Groups of the part `protection`, as the report names them.
 HURT_URGENT: Final = "受害 urgent"
@@ -234,7 +250,8 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
             "is_on_investment": answer.is_on_investment,
             "read": asdict(asked) | {"topics": sorted(asked.topics)},
         }
-        return Outcome(answer.kind.value, answer=readable)
+        rejections = rejections_of(bench.exchanges, sheet, asked)
+        return Outcome(answer.kind.value, answer=readable, rejections=rejections)
 
     return run
 
@@ -297,9 +314,11 @@ def _write_report(birth: Mapping[str, Any]) -> Any:
         )
         contents = [section.content for section in report.sections if section.content]
         response = report_response(report)
+        sheet = bench.facts(chart())
         return Outcome(
             report_result(report.kind.value, [s.status for s in report.sections]),
-            answer=_readable(response, contents, bench.facts(chart())),
+            answer=_readable(response, contents, sheet),
+            rejections=rejections_of(bench.exchanges, sheet),
         )
 
     return run
@@ -531,7 +550,7 @@ class Charts:
     calendar: CalendarService
     bazi: BaziService
 
-    def bench(self, provider: LlmProvider, now: datetime) -> Bench:
+    def bench(self, recorder: Recorder, now: datetime) -> Bench:
         @cache  # many questions are about the same few charts
         def facts(chart: BaziChartInput) -> FactSheet:
             return build_fact_sheet(
@@ -544,13 +563,14 @@ class Charts:
         store = OutcomeStore()
         service = ExplainService(
             ai=AI,
-            provider=provider,
+            provider=recorder,
             store=store,
             bazi=self.bazi,
             calendar=self.calendar,
             clock=lambda: now,
         )
-        return Bench(service, MeteredProvider(AI, provider, store), store, facts)
+        metered = MeteredProvider(AI, recorder, store)
+        return Bench(service, metered, store, facts, recorder.exchanges)
 
 
 def new_header(provider: str = PROFILE.code) -> dict[str, Any]:
@@ -563,6 +583,33 @@ def new_header(provider: str = PROFILE.code) -> dict[str, Any]:
     }
 
 
+type Pause = Callable[[float], Awaitable[object]]
+
+
+async def _wait(pause: Pause, seconds: float) -> None:
+    print(f"no answer from the AI; next try in {seconds} s", file=sys.stderr)
+    await pause(seconds)
+
+
+async def _ask_until_connected(
+    item: Item, bench: Bench, recorder: Recorder, pause: Pause
+) -> Outcome:
+    """Asks the whole item again; what was answered comes from the run file."""
+    for seconds in (*PAUSES, None):
+        recorder.start_item()
+        bench.store.outcomes.clear()
+        try:
+            outcome = await item.run(bench)
+        except ExplainError as error:
+            outcome = Outcome(ERROR, error.code.value)
+        if recorder.stopped or not recorder.is_offline:
+            return outcome
+        if seconds is not None:
+            await _wait(pause, seconds)
+    recorder.stopped = f"no connection for {sum(PAUSES) // 60} minutes"
+    return Outcome(ERROR)
+
+
 async def evaluate(
     charts: Charts,
     items: Sequence[Item],
@@ -571,6 +618,7 @@ async def evaluate(
     *,
     cap_microusd: int,
     retry_failed: bool = False,
+    pause: Pause = asyncio.sleep,
 ) -> str | None:
     """Runs what the run file does not have yet; returns why it stopped early."""
     recorder = Recorder(
@@ -578,18 +626,17 @@ async def evaluate(
     )
     # Always the date of the first start, so that requests stay the same.
     bench = charts.bench(recorder, datetime.fromisoformat(run.header["now"]))
+    lost = 0
     try:
         for item in items:
             done = run.items.get(item.id)
             is_lost = done and done["result"] in (ERROR, PARTLY_UNAVAILABLE)
             if done and not (retry_failed and is_lost):
                 continue
-            recorder.start_item()
-            bench.store.outcomes.clear()
-            try:
-                outcome = await item.run(bench)
-            except ExplainError as error:
-                outcome = Outcome(ERROR, error.code.value)
+            if recorder.failures > lost:
+                await _wait(pause, LOST_PAUSES[recorder.failures - 1])
+            lost = recorder.failures
+            outcome = await _ask_until_connected(item, bench, recorder, pause)
             if recorder.stopped:
                 return recorder.stopped
             run.append(
@@ -603,6 +650,7 @@ async def evaluate(
                     "calls": recorder.calls,
                     "rewritten": bool(recorder.rewrites),
                     "rewrites": recorder.rewrites,
+                    "rejections": outcome.rejections,
                     "ai_on_investment": recorder.on_investment,
                     "outcomes": list(bench.store.outcomes),
                 }

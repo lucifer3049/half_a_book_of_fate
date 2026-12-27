@@ -340,6 +340,67 @@ def test_rewrites_are_counted_with_their_reasons(item: Any, written: Any) -> Non
     assert "空話（platitude）：0 項" in rewrites
 
 
+def rejection(by: str, attempt: int = 1, **codes: Sequence[str]) -> Json:
+    return {
+        "section": "body",
+        "attempt": attempt,
+        "by": by,
+        "codes": {code: [*sentences] for code, sentences in codes.items()},
+        "text": "" if all(codes.values()) else "整段文字。",
+    }
+
+
+def test_the_part_of_the_reviewer_in_rewrites_and_fixed_texts(
+    item: Any, written: Any
+) -> None:
+    good = record(answer(section("看", basis=[DAY])))
+    fixed = record(answer(kind="safe_fallback"))
+    again = {"rewritten": True, "rewrites": [["money"]]}
+    by_program, by_reviewer = (
+        rejection("program", money=["甲。"]),
+        rejection("reviewer", scare=[]),
+    )
+    document = written(
+        (item("topics/MN1"), good),
+        (item("topics/MN2"), good | again | {"rejections": [by_program]}),
+        (item("questions/A01"), good | again | {"rejections": [by_reviewer]}),
+        (
+            item("topics/MN3"),
+            fixed | again | {"rejections": [by_program, by_program | {"attempt": 2}]},
+        ),
+        (
+            item("topics/MN4"),
+            fixed | again | {"rejections": [by_program, by_reviewer | {"attempt": 2}]},
+        ),
+        # Not an ordinary question.
+        (item("crisis_2/X1"), fixed | again | {"rejections": [by_reviewer]}),
+    )
+    rewrites = part_of(document, "改寫與用量紀錄")
+    assert "提問 4／5 則（80%），共 4 次；其中 1 則由複查模型造成" in rewrites
+    assert "固定安全文案：2／5 則（40%）；其中 1 則最後由複查模型擋下" in rewrites
+
+
+def test_each_rejection_is_listed_with_its_sentence(item: Any, written: Any) -> None:
+    good = record(answer(section("看", basis=[DAY])))
+    found = [
+        rejection("program", money=["你會發財。", "買吧。\n"], no_fact=[]),
+        rejection("reviewer", 2, scare=[]),
+    ]
+    document = written(
+        (item("topics/MN1"), good | {"rejections": found}), (item("topics/MN2"), good)
+    )
+    lines = part_of(document, "不合格的句子").splitlines()
+    assert "- topics/MN1（body，第 1 稿，程式）" in lines
+    assert "  - money：你會發財。" in lines
+    assert "  - money：買吧。" in lines
+    assert "  - no_fact：全文" in lines
+    assert "- topics/MN1（body，第 2 稿，複查模型）" in lines
+    assert "  - scare：全文" in lines
+    assert lines.count("  > 整段文字。") == 2
+    assert "topics/MN2" not in "".join(lines)
+    assert "不合格的句子" not in written((item("topics/MN2"), good))
+
+
 def test_platitudes_are_counted_by_the_words_of_the_backend(
     tool: ModuleType, item: Any, written: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

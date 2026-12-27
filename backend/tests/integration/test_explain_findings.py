@@ -1395,6 +1395,8 @@ def test_a_platitude_costs_one_rewrite_after_the_safety_checks(
     assert PLATITUDE not in second.user_content
     before, again = provider.data
     assert again.pop("rejected_for")
+    passages = again["untrusted"].pop("rejected_text")
+    assert "".join(passage["text"] for passage in passages) == VAGUE
     assert again == before
 
 

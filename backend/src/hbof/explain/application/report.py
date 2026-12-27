@@ -14,8 +14,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from hbof.explain.application.draft import (
     DATED_TOPICS,
+    UNREADABLE,
     basis_of,
-    find_problems,
+    find_rejection,
     luck_context,
 )
 from hbof.explain.application.models import (
@@ -26,7 +27,7 @@ from hbof.explain.application.models import (
     Section,
     UnavailableCode,
 )
-from hbof.explain.domain.checks import find_platitudes
+from hbof.explain.application.rewrite import Rejected, find_vagueness, whole
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.reading import Topic
@@ -87,25 +88,35 @@ REPORT_SCHEMA: Final[dict[str, Any]] = ReportDraft.model_json_schema()
 
 @dataclass(frozen=True, slots=True)
 class CheckedReport:
-    """The sections that passed, and the reasons against the others."""
+    """The sections that passed, and what is wrong with the others."""
 
     sections: Mapping[ReportKey, Section]
-    problems: Mapping[ReportKey, frozenset[str]]
+    rejected: Mapping[ReportKey, Rejected]
 
     @property
-    def faults(self) -> Mapping[ReportKey, frozenset[str]]:
+    def problems(self) -> Mapping[ReportKey, frozenset[str]]:
+        return {key: rejected.codes for key, rejected in self.rejected.items()}
+
+    @property
+    def faults(self) -> Mapping[ReportKey, Rejected]:
         """What a rewrite should do better, words that fit anybody included."""
         vague = {
-            key: frozenset({"platitude"})
+            key: fault
             for key, section in self.sections.items()
-            if find_platitudes(section.text)
+            if (fault := find_vagueness(section.text))
         }
-        return {**vague, **self.problems}
+        return {**vague, **self.rejected}
 
-    def without(self, rejected: Mapping[str, frozenset[str]]) -> CheckedReport:
+    def without(self, codes: Mapping[str, frozenset[str]]) -> CheckedReport:
+        """Without the sections that the reviewer model rejects."""
+        rejected = {
+            key: whole(section.text, codes[key])
+            for key, section in self.sections.items()
+            if key in codes
+        }
         return CheckedReport(
-            {key: s for key, s in self.sections.items() if key not in rejected},
-            {**self.problems, **{ReportKey(key): rejected[key] for key in rejected}},
+            {key: s for key, s in self.sections.items() if key not in codes},
+            {**self.rejected, **rejected},
         )
 
     def or_from(self, earlier: CheckedReport) -> CheckedReport:
@@ -115,8 +126,8 @@ class CheckedReport:
         """
         kept = {k: s for k, s in earlier.sections.items() if k in self.faults}
         sections = {**earlier.sections, **self.sections, **kept}
-        problems = {k: why for k, why in self.problems.items() if k not in sections}
-        return CheckedReport(sections, problems)
+        rejected = {k: why for k, why in self.rejected.items() if k not in sections}
+        return CheckedReport(sections, rejected)
 
 
 def writable_keys(sheet: FactSheet) -> tuple[ReportKey, ...]:
@@ -156,21 +167,21 @@ def check_report(
         return None
     texts = _texts(result, keys)
     sections: dict[ReportKey, Section] = {}
-    problems: dict[ReportKey, frozenset[str]] = {}
+    rejected: dict[ReportKey, Rejected] = {}
     for key in keys:
         text = texts.get(key, "")
         found = (
-            find_problems(
+            find_rejection(
                 text, AnswerKind.ANSWER, sheet, MAX_SECTION_LENGTH, _topics_of(key)
             )
             if text
-            else frozenset({"structure"})
+            else UNREADABLE
         )
         if found:
-            problems[key] = found
+            rejected[key] = found
         else:
             sections[key] = Section(text, basis_of(text, sheet))
-    return CheckedReport(sections, problems)
+    return CheckedReport(sections, rejected)
 
 
 def _topics_of(key: ReportKey) -> frozenset[Topic]:

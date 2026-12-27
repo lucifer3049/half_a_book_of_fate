@@ -61,6 +61,13 @@ class ProviderOutcomeUnknownError(Exception):
     """Timeout or lost connection: the provider may have billed the request."""
 
 
+class ProviderNotReachedError(ProviderOutcomeUnknownError):
+    """There was no connection, so the request was never sent and nothing was billed.
+
+    A caller that does not ask keeps the reservation, as for every lost call (R-09).
+    """
+
+
 class LlmProvider(Protocol):
     async def generate(self, request: LlmRequest) -> ProviderResult:
         """Generate once, without retrying; raises one of the two errors above."""

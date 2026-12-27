@@ -27,6 +27,7 @@ from hbof.shared.llm.profiles import PROFILES
 from hbof.shared.llm.provider import (
     FinishReason,
     LlmRequest,
+    ProviderNotReachedError,
     ProviderOutcomeUnknownError,
     ProviderRejectedError,
     ProviderResult,
@@ -78,6 +79,7 @@ def evaluate(tool: ModuleType, charts: Any, file: Path) -> Callable[..., Any]:
         provider: Any, items: Sequence[Any], cap: int = 100 * USD, **options: Any
     ) -> tuple[str | None, Any]:
         record = tool.RunFile(file, tool.new_header())
+        options.setdefault("pause", Waits())
         stopped = asyncio.run(
             tool.evaluate(charts, items, provider, record, cap_microusd=cap, **options)
         )
@@ -1093,6 +1095,158 @@ def test_a_rewrite_is_kept_with_its_reasons(tool: ModuleType, evaluate: Any) -> 
         "review:passed",
     ]
     assert first["result"] == "answer"
+
+
+def _drafts(*sentences: str) -> Reply:
+    """An answer on the first fact of the chart, with these sentences behind it."""
+
+    def write(request: LlmRequest) -> ProviderResult:
+        fact = json.loads(request.user_content)["chart"]["facts"][0]["id"]
+        body = f"可以先看{{{{fact:{fact}}}}}。" + "".join(sentences)
+        text = drafted("answer", [{"key": "body", "text": body}])
+        return ProviderResult(
+            text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model
+        )
+
+    return write
+
+
+def test_every_rejection_is_kept_with_its_sentence(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/A01", "questions/A02")
+    provider = Provider(
+        n1=_drafts("你一定會離婚。", "慢慢來。"),
+        n2=_drafts("先想一想。"),
+        n3=review_rejects,
+    )
+    _, run = evaluate(provider, items)
+    first, second = (run.items[item.id] for item in items)
+    assert first["result"] == "safe_fallback"
+    program, reviewer = first["rejections"]
+    assert (program["by"], program["attempt"], program["section"]) == (
+        "program",
+        1,
+        "body",
+    )
+    assert program["codes"]["relationship"] == ["你一定會離婚。"]
+    assert set(program["codes"]) == set(first["rewrites"][0])
+    assert (reviewer["by"], reviewer["attempt"]) == ("reviewer", 2)
+    # It gives no sentence, so a person needs the whole text.
+    assert reviewer["codes"] == {"other": []}
+    assert reviewer["text"].endswith("先想一想。")
+    assert second["rejections"] == []
+
+
+def test_a_rejected_section_of_a_report_is_kept_too(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    def write(request: LlmRequest) -> ProviderResult:
+        content = json.loads(request.user_content)
+        fact = content["chart"]["facts"][0]["id"]
+        good = f"可以先看{{{{fact:{fact}}}}}。"
+        sections = [
+            {"text": good + ("你一定會離婚。" if key == "work" else ""), "key": key}
+            for key in content["report_sections"]
+        ]
+        return ProviderResult(
+            json.dumps({"sections": sections}),
+            FinishReason.COMPLETED,
+            TokenUsage(9, 9),
+            request.model,
+        )
+
+    class SameBadReport(Provider):
+        async def generate(self, request: LlmRequest) -> ProviderResult:
+            if "report_sections" in request.user_content:
+                return write(request)
+            return await super().generate(request)
+
+    _, run = evaluate(SameBadReport(), chosen(tool, "report/minute"))
+    found = run.items["report/minute"]["rejections"]
+    assert [(r["section"], r["attempt"], r["by"]) for r in found] == [
+        ("work", 1, "program"),
+        ("work", 2, "program"),
+    ]
+    assert found[0]["codes"]["relationship"] == ["你一定會離婚。"]
+
+
+# --- without a connection -------------------------------------------------------------
+
+
+class Waits:
+    """Stands for the clock: nobody waits in a test."""
+
+    def __init__(self) -> None:
+        self.seconds: list[float] = []
+
+    async def __call__(self, seconds: float) -> None:
+        self.seconds.append(seconds)
+
+
+def test_a_call_that_never_left_is_repeated_without_a_cost(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/A01", "questions/A02")
+    offline = ProviderNotReachedError()
+    # The answer of the first question; then its review, three times.
+    provider = Provider(n2=offline, n3=offline, n4=offline)
+    waits = Waits()
+    stopped, run = evaluate(provider, items, pause=waits)
+    assert stopped is None
+    assert [run.items[item.id]["result"] for item in items] == ["answer", "answer"]
+    assert len(waits.seconds) == 3
+    assert waits.seconds == sorted(waits.seconds)
+    # The answer was paid once, and nothing is left open.
+    assert len(provider.requests) == 3 + 4
+    assert run.unanswered == set()
+    assert run.spent == sum(reply["cost"] for reply in run.replies.values())
+    assert run.items["questions/A01"]["calls"] == 2
+
+
+def test_the_run_stops_after_ten_minutes_without_a_connection(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    class Offline(Provider):
+        async def generate(self, request: LlmRequest) -> ProviderResult:
+            self.requests.append(request)
+            raise ProviderNotReachedError
+
+    items = chosen(tool, "questions/A01", "questions/A02")
+    waits, provider = Waits(), Offline()
+    stopped, run = evaluate(provider, items, pause=waits)
+    assert "10 minutes" in stopped
+    assert sum(waits.seconds) == 600
+    assert len(provider.requests) == len(waits.seconds) + 1
+    # Neither paid nor finished: the same command goes on from here.
+    assert (run.spent, run.items, run.unanswered) == (0, {}, set())
+    stopped, run = evaluate(Provider(), items)
+    assert (stopped, len(run.items)) == (None, 2)
+
+
+def test_a_lost_call_is_not_repeated_while_it_may_have_been_billed(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/A01", "questions/A02")
+    waits = Waits()
+    provider = Provider(n1=ProviderOutcomeUnknownError())
+    stopped, run = evaluate(provider, items, pause=waits)
+    # The connection may be gone, so the next question waits.
+    assert (stopped, waits.seconds) == (None, [60])
+    assert run.items["questions/A01"]["result"] == "error"
+    assert len(run.unanswered) == 1
+    assert run.spent > 200_000
+
+
+def test_ten_minutes_pass_before_the_third_lost_call_stops_the_run(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, *(f"questions/A0{n}" for n in range(1, 5)))
+    lost = ProviderOutcomeUnknownError()
+    waits = Waits()
+    stopped, _ = evaluate(Provider(n1=lost, n2=lost, n3=lost), items, pause=waits)
+    assert "3 calls in a row" in stopped
+    assert waits.seconds == [60, 540]
 
 
 def cites_nothing(request: LlmRequest) -> ProviderResult:

@@ -501,6 +501,8 @@ UNACCEPTABLE = {
     "too_long": GOOD_TEXT + "說" * 1_000,
     "empty": "",
 }
+#: Such a text broke the rules as a whole, so a rewrite gets the codes only.
+NEVER_SENT_BACK = {"unknown_fact", "marker", "instructions", "too_long", "empty"}
 
 
 @pytest.mark.parametrize("name", UNACCEPTABLE)
@@ -514,8 +516,11 @@ def test_a_bad_answer_is_rewritten_once_and_checked_again(
     first, second = provider.data
     assert "rejected_for" not in first
     assert second.pop("rejected_for")
+    # The rejected text goes back as untrusted data, or not at all.
+    passages = second["untrusted"].pop("rejected_text", [])
+    sent_back = "".join(passage["text"] for passage in passages)
+    assert sent_back == ("" if name in NEVER_SENT_BACK else UNACCEPTABLE[name])
     assert second == first
-    # The rejected text itself is not sent again.
     assert provider.requests[0].system == provider.requests[1].system
     assert len(store.reserved) == 2
     assert store.closed == [("settled", "rejected"), ("settled", "answer")]

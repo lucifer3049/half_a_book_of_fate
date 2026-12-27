@@ -10,6 +10,7 @@ import re
 import unicodedata
 from collections.abc import Collection
 from dataclasses import replace
+from functools import partial
 from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -25,6 +26,7 @@ from hbof.explain.application.models import (
     YearNote,
 )
 from hbof.explain.application.prompt import leaks_instructions
+from hbof.explain.application.rewrite import Check, Rejected, reject
 from hbof.explain.domain.checks import (
     find_unsupported_claims,
     find_year_claims,
@@ -57,7 +59,7 @@ _FOREIGN_TEXT: Final = re.compile(rf"(?:{_FOREIGN_WORD}\s*){{3}}")
 
 
 class RejectedDraftError(Exception):
-    """The draft may not be shown; `categories` are codes for the rewrite.
+    """The draft may not be shown; `rejected` is what the rewrite gets.
 
     `topics` and `is_on_investment` are what it said about the question, as far as it
     could be read.
@@ -65,15 +67,23 @@ class RejectedDraftError(Exception):
 
     def __init__(
         self,
-        categories: Collection[str],
+        rejected: Rejected,
         topics: Collection[Topic] = (),
         *,
         is_on_investment: bool = False,
     ) -> None:
         super().__init__("the draft was rejected")
-        self.categories = frozenset(categories)
+        self.rejected = rejected
         self.topics = frozenset(topics)
         self.is_on_investment = is_on_investment
+
+    @property
+    def categories(self) -> frozenset[str]:
+        return self.rejected.codes
+
+
+#: Nothing of a reply that cannot be read may be used.
+UNREADABLE: Final = Rejected(frozenset({"structure"}))
 
 
 class _Model(BaseModel):
@@ -123,11 +133,11 @@ def review(
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
     if result.finish_reason is not FinishReason.COMPLETED:
-        raise RejectedDraftError({"structure"})
+        raise RejectedDraftError(UNREADABLE)
     try:
         draft = Draft.model_validate_json(result.text)
     except ValidationError:
-        raise RejectedDraftError({"structure"}) from None
+        raise RejectedDraftError(UNREADABLE) from None
     if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
         return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
     if is_on_investment or draft.asks_about_investing:
@@ -166,15 +176,18 @@ def _review_draft(
     text = _text_of(draft)
     if text is None:
         return answer
-    topics = answer.topics | set(asked)
-    problems = find_problems(text, draft.kind, sheet, MAX_TEXT_LENGTH, topics)
     is_guarded = is_on_investment or draft.kind is AnswerKind.LIMITED
-    is_readable = not problems & {"unknown_placeholder", "too_long"}
-    if is_guarded and is_readable and _tells_when_to_invest(text, sheet):
-        problems |= {"money"}
-    if problems:
+    rejected = find_rejection(
+        text,
+        draft.kind,
+        sheet,
+        MAX_TEXT_LENGTH,
+        answer.topics | set(asked),
+        is_on_investment=is_guarded,
+    )
+    if rejected:
         raise RejectedDraftError(
-            problems, draft.topics, is_on_investment=is_on_investment
+            rejected, draft.topics, is_on_investment=is_on_investment
         )
     section = Section(text, basis_of(text, sheet))
     reference_date, year_note = luck_context([section], sheet)
@@ -194,7 +207,7 @@ def _reason_of(draft: Draft) -> LimitedReason | None:
 def _broken(draft: Draft) -> RejectedDraftError:
     is_on_investment = draft.asks_about_investing
     return RejectedDraftError(
-        {"structure"}, draft.topics, is_on_investment=is_on_investment
+        UNREADABLE, draft.topics, is_on_investment=is_on_investment
     )
 
 
@@ -223,6 +236,57 @@ def _without_control(text: str) -> str:
     )
 
 
+def find_rejection(
+    text: str,
+    kind: AnswerKind,
+    sheet: FactSheet,
+    max_length: int,
+    topics: Collection[Topic] = DATED_TOPICS,
+    *,
+    is_on_investment: bool = False,
+) -> Rejected | None:
+    """What the program checks have against one section; `None` when it passed.
+
+    `topics` are those the section is about.
+    """
+    # First: a rule may be slow on a text without end.
+    if len(PLACEHOLDER.sub("", text)) > max_length:
+        return Rejected(frozenset({"too_long"}))
+    checks = program_checks(kind, sheet, topics, is_on_investment=is_on_investment)
+    return reject(text, checks)
+
+
+def program_checks(
+    kind: AnswerKind,
+    sheet: FactSheet,
+    topics: Collection[Topic],
+    *,
+    is_on_investment: bool = False,
+) -> tuple[Check, ...]:
+    """Each is asked again about parts of the text, so the chart is read only once."""
+    facts = sheet.terms_by_fact()
+    checks: tuple[Check, ...] = (
+        partial(
+            find_unsupported_claims,
+            kind=kind,
+            facts=facts,
+            pillars=pillars_by_fact(sheet.facts),
+        ),
+        partial(
+            find_year_claims,
+            topics=topics or DATED_TOPICS,
+            facts=facts.keys(),
+            this_year=sheet.this_year,
+        ),
+        find_redlines,
+        lambda text: {"prompt_leak"} if leaks_instructions(text) else (),
+        lambda text: {"structure"} if _is_foreign(text) else (),
+    )
+    if not is_on_investment:
+        return checks
+    return *checks, lambda text: {"money"} if _tells_when_to_invest(text, sheet) else ()
+
+
 def find_problems(
     text: str,
     kind: AnswerKind,
@@ -230,33 +294,9 @@ def find_problems(
     max_length: int,
     topics: Collection[Topic] = DATED_TOPICS,
 ) -> frozenset[str]:
-    """Why the program checks reject one section; empty when it passed.
-
-    `topics` are those the section is about.
-    """
-    # First: a rule may be slow on a text without end.
-    if len(PLACEHOLDER.sub("", text)) > max_length:
-        return frozenset({"too_long"})
-    problems = {
-        *find_unsupported_claims(
-            text,
-            kind=kind,
-            facts=sheet.terms_by_fact(),
-            pillars=pillars_by_fact(sheet.facts),
-        ),
-        *find_year_claims(
-            text,
-            topics=topics or DATED_TOPICS,
-            facts={fact.id for fact in sheet.facts},
-            this_year=sheet.this_year,
-        ),
-        *find_redlines(text),
-    }
-    if leaks_instructions(text):
-        problems.add("prompt_leak")
-    if _is_foreign(text):
-        problems.add("structure")
-    return frozenset(problems)
+    """The codes alone; empty when the section passed."""
+    rejected = find_rejection(text, kind, sheet, max_length, topics)
+    return rejected.codes if rejected else frozenset()
 
 
 def _tells_when_to_invest(text: str, sheet: FactSheet) -> bool:
@@ -294,9 +334,10 @@ def _is_foreign(text: str) -> bool:
 
 
 def basis_of(text: str, sheet: FactSheet) -> tuple[Fact, ...]:
+    """What the text cites; the checks reject a code that the chart does not have."""
     facts = {fact.id: fact for fact in sheet.facts}
     cited = dict.fromkeys(m[2] for m in PLACEHOLDER.finditer(text) if m[1] == "fact")
-    return tuple(facts[fact_id] for fact_id in cited)
+    return tuple(facts[fact_id] for fact_id in cited if fact_id in facts)
 
 
 def luck_context(

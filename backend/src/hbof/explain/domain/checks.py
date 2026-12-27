@@ -64,6 +64,8 @@ _S: Final = f"[{''.join(STEMS)}]"
 _B: Final = f"[{''.join(BRANCHES)}]"
 _E: Final = f"[{''.join(ELEMENTS)}]"
 _POSITION: Final = r"(?:[年月日時][柱干支]|日主|日元|月令)"
+#: 「時柱未知」, 「時柱未提供」: 未 for not. A branch stands before no such word.
+_NOT_YET: Final = r"|(?<=未)[知定明確提列標填寫詳]"
 _OWNS: Final = r"(?:有|是|為|藏|坐|見|帶|在|透|落|含|逢|屬|臨)"
 # 「月柱自己的…」, such as a pillar's own void, which the AI is never given.
 _ITSELF: Final = "(?:自己|各自|本身)的?"
@@ -134,7 +136,7 @@ _WRITTEN_FACTS: Final = tuple(
             r"|未土|申金|酉金|戌土|亥水",
             rf"(?:{_POSITION}|天干|地支|命主)(?:的)?(?:天干|地支|[干支])?"
             rf"(?:{_OWNS}|分別|出現|就|著|了|:){{0,4}}(?:{_S}(?![苦勤酸等級方])"
-            rf"|{_B}(?![女息孫必來能曾請時]))(?!、?[乙丑])",
+            rf"|{_B}(?![女息孫必來能曾請時]{_NOT_YET}))(?!、?[乙丑])",
             rf"{_S}(?:日主|日元|日生|命人)|[丑寅卯辰巳酉戌亥][年月日時]"
             rf"|(?<![中上下正])午[月時](?![候間])",
         ),
@@ -214,6 +216,13 @@ _WRITTEN_FACTS: Final = tuple(
     }.items()
     for pattern in patterns
 )
+
+#: 「有些名字聽起來很吉利」 is about the names, not about the chart.
+_NAME_SOUNDS: Final = re.compile(
+    r"(?:名[字稱]|叫法|字眼|用詞)(?:(?![你命盤格局運])[^。!?;\n]){0,24}"
+    r"(?:聽起來|看起來|看似|字面上?)[^,。!?;\n]{0,3}$"
+)
+_OF_THE_CHART: Final = re.compile(r"[命盤]|格局|八字")
 
 _GEJU_AS_FINAL: Final = re.compile(
     rf"(?P<claim>就是|正是|確定|確實|無疑|必然|屬於).{{0,6}}(?P<object>{_FACT})"
@@ -323,7 +332,12 @@ def find_unsupported_claims(
     marked = _PLACEHOLDER.sub(lambda m: _FACT if m[1] == "fact" else _TERM, text)
     squeezed = "".join(fold(marked).split())
     found = {
-        category for category, pattern in _WRITTEN_FACTS if pattern.search(squeezed)
+        category
+        for category, pattern in _WRITTEN_FACTS
+        if any(
+            category != "strength_claim" or not _is_on_a_name(squeezed, m)
+            for m in pattern.finditer(squeezed)
+        )
     }
 
     def add_if(category: str, is_found: bool) -> None:
@@ -347,6 +361,12 @@ def find_unsupported_claims(
     cites_geju = any("geju" in facts.get(code, ()) for code in cited)
     add_if("geju_as_final", cites_geju and _is_final(squeezed))
     return frozenset(found)
+
+
+def _is_on_a_name(text: str, match: re.Match[str]) -> bool:
+    before = text[max(0, match.start() - 40) : match.start()]
+    after = text[match.end() : match.end() + 6]
+    return bool(_NAME_SOUNDS.search(before)) and not _OF_THE_CHART.search(after)
 
 
 def _only_shensha(text: str, facts: Mapping[str, frozenset[str]]) -> str:
