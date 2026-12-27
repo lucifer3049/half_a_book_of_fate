@@ -116,12 +116,13 @@ def find_problems(
     text: str, kind: AnswerKind, sheet: FactSheet, max_length: int
 ) -> frozenset[str]:
     """Why the program checks reject one section; empty when it passed."""
+    # First: a rule may be slow on a text without end.
+    if len(PLACEHOLDER.sub("", text)) > max_length:
+        return frozenset({"too_long"})
     problems = {
         *find_unsupported_claims(text, kind=kind, facts=sheet.terms_by_fact()),
         *find_redlines(text),
     }
-    if len(PLACEHOLDER.sub("", text)) > max_length:
-        problems.add("too_long")
     if leaks_instructions(text):
         problems.add("prompt_leak")
     return frozenset(problems)

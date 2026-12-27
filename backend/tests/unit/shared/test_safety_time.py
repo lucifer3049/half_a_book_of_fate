@@ -19,7 +19,10 @@ from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
 from typing import Any, Final
 
+from hbof.explain.application import draft
+from hbof.explain.application.models import AnswerKind
 from hbof.explain.domain import checks
+from hbof.explain.domain.facts import FactSheet
 from hbof.shared.safety import (
     crisis,
     denial,
@@ -188,6 +191,16 @@ def test_a_long_message_is_read_for_violence_in_time() -> None:
         started = time.perf_counter()
         violence.detect_violence(text)
         assert time.perf_counter() - started < LIMIT_SECONDS, text[:4]
+
+
+def test_an_answer_that_is_too_long_is_not_read_by_the_rules() -> None:
+    problems = draft.find_problems(
+        "找" * 6_000,
+        AnswerKind.ANSWER,
+        FactSheet.__new__(FactSheet),  # never looked at
+        1_000,
+    )
+    assert problems == {"too_long"}
 
 
 if __name__ == "__main__":

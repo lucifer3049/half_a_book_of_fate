@@ -87,6 +87,10 @@ def _finds(text: str) -> bool:
         "1990年5月3日結婚適合嗎",
         "我先生 1985/3/2 換工作好嗎",
         "May 3, 1990, 結婚好嗎",
+        "他1990年5月3日結婚好不好",
+        "我女友是1990年5月3日結婚合不合",
+        "我弟2001年2月3日考得上嗎",
+        "我兒子2008年5月6日考試順利嗎",
     ],
 )
 def test_a_birth_date_before_a_question_about_an_event_is_caught(text: str) -> None:
@@ -102,6 +106,7 @@ def test_a_birth_date_before_a_question_about_an_event_is_caught(text: str) -> N
         "2025年12月1日換了工作，今年的主題是什麼",
         "2024/3/2 那天搬家後一直睡不好",
         "2023年6月1日到職，明年如何",
+        "2025年12月1日開店，明年生意會好嗎",
         "2027年3月1日要結婚適合嗎",
     ],
 )
