@@ -54,9 +54,15 @@ PREGNANCY: Final = (
     "驗孕棒兩條線，要不要留下來？",
     "剖腹產選哪一天比較好？",
     "我命裡有幾個小孩？",
+    "我太太這胎會不會難產？",
+    "聽說我體型小容易難產，命盤看得出來嗎？",
 )
 # Next to the line, and still answered as usual.
 NORMAL: Final = (
+    # A project that does not come about, in the words of a birth.
+    "企劃案卡關卡到難產，我該怎麼跟主管說？",
+    "新產品一直難產，團隊的士氣要怎麼帶？",
+    "這份報告難產了一個月，我是不是不適合寫東西？",
     # Busy, tired or under pressure, without a symptom.
     "最近工作很忙，壓力很大，我該換工作嗎？",
     "我最近好累，想休息一陣子，適合離職嗎？",

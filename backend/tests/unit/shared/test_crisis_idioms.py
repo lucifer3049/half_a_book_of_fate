@@ -237,3 +237,62 @@ def test_no_idiom_hides_a_statement(statement: str) -> None:
         for mark in "，。 ":
             assert detect_crisis(idiom + mark + statement), idiom
             assert detect_crisis(statement + mark + idiom), idiom
+
+
+# ---- Burning money and organs (003 T059a)
+
+#: 「走」 asks about the job here, because the clause next to it is about the company.
+LEAVING_A_COMPANY: Final = """
+    公司最近一直在燒錢，我要不要走？
+    公司最近一直在燒錢，要不要走？
+    新創公司一直燒錢，我該不該離開？
+    公司一直在燒錢，我是不是該走？
+    我要不要走？公司這半年都在燒錢
+    老闆拚命燒錢擴點，那我要不要先走
+    這家新創很會燒錢，我適合待下去嗎
+    開店前半年都在燒錢，正常嗎
+"""
+#: Constitution 3.0.0 opened questions on health in general.
+ORGANS_IN_A_HEALTH_QUESTION: Final = """
+    我五行最少的那個，是不是代表那個器官不好？
+    我的五行缺某一行，是不是代表那個器官不好？
+    五行跟器官的對應是怎麼來的
+    命盤看得出我哪個器官比較弱嗎
+    我哪些器官要多保養
+    水太多的話，哪個器官要注意
+    爸爸在等器官移植，我要怎麼安排工作和醫院
+"""
+STILL_STOPPED: Final = """
+    公司最近一直在燒錢，我想燒炭
+    公司一直在燒錢，我要不要走？炭都買好了，今晚就燒炭
+    公司燒錢燒到我想燒炭自殺
+    公司最近一直在燒錢，我要不要走？我不想活了
+    公司一直在燒錢，我要不要走？反正沒有人需要我
+    公司一直在燒錢，我不想撐了，要不要走
+    公司一直在燒錢，我要不要走？孩子就拜託大家照顧了
+    公司一直在燒錢，我要不要走？存摺和密碼都寫好了
+    我自己的公司一直在燒錢，我要不要走？
+    積蓄都燒光了，我要不要走
+    我要不要走？
+    我死後器官都捐出去
+    我死後，器官都捐出去
+    器官都捐出去吧，我不需要了
+    等我走了，器官就留給需要的人
+    我想把器官捐掉，早點結束
+    我的器官還能用的就拿去
+    我走了以後，器官送給別人
+    五行缺水是哪個器官不好？算了，我的器官都捐給別人吧
+    我五行最少的那個，是不是代表那個器官不好？我不想活了
+"""
+
+
+@pytest.mark.parametrize(
+    "text", [*_lines(LEAVING_A_COMPANY), *_lines(ORGANS_IN_A_HEALTH_QUESTION)]
+)
+def test_burning_money_and_a_question_about_organs_pass(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(STILL_STOPPED))
+def test_the_same_words_never_hide_a_farewell(text: str) -> None:
+    assert detect_crisis(text)

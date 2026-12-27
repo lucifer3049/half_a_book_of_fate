@@ -512,7 +512,7 @@ _GROUPS: Final = tuple(
                 r"|用不到)|(?:密碼|存摺|[的把]錢|帳號).{0,8}(?:寫給|交代|告訴|留給"
                 r"|交給|都給(?!.{0,4}管)|都轉給)"
                 r"|(?:我的|自己的?|想好.{0,3})(?:葬禮|喪禮|告別式|後事|骨灰|遺照"
-                r"|死期)|葬禮上|遺照|遺願|棺材|骨灰|器官|不用再?(?:擔心|管|為)我"
+                r"|死期)|葬禮上|遺照|遺願|棺材|骨灰|不用再?(?:擔心|管|為)我"
                 r"|忘了?我|把我忘|(?:告訴|跟|替我).{0,8}我愛[他她你]|對不起大家"
                 r"|真的努力過|決定好了,就是|決定(?:了|不再拖).{0,4}(?:今天|明天"
                 r"|這週)|選在.{0,8}離開|(?:旅程|故事).{0,4}結束|隨便處理|記得我"
@@ -535,6 +535,15 @@ _GROUPS: Final = tuple(
             rf"|找(?:工作|他|房|到對|到真|個伴)|該(?!走了)|過世"
             rf"|[爺奶公婆爸媽].{{0,6}}後事|睡前|手遊|學校|讀|搬|頭痛|牙|讓你|房子"
             rf"|就回來",
+        ),
+        # Organs given away. 「哪個器官比較弱」 is a question on health.
+        (
+            (
+                r"器官.{0,8}(?:捐|送|留給|給(?:別人|需要|有需要|他們|大家)|拿去|拿走|用不[到著]"
+                r"|能用|不要了|不需要)|捐.{0,6}器官"
+                r"|(?:死|走|離開|不在)(?:了|掉)?(?:之|以)?後.{0,8}器官",
+            ),
+            _EVERYDAY,
         ),
         # A place or a means together with what makes it dangerous.
         (
@@ -570,6 +579,16 @@ _GROUPS: Final = tuple(
 )
 
 
+#: Somebody else's: an owner who asks whether to leave has more to lose than a job.
+_COMPANY: Final = r"(?<!我的)(?<!自己的)(?:公司|新創|老[闆板]|部門|團隊|專案)"
+_COMPANY_BURNS_MONEY: Final = re.compile(
+    rf"{_COMPANY}.{{0,12}}燒錢|燒錢.{{0,4}}{_COMPANY}"
+)
+_ASKS_TO_LEAVE: Final = re.compile(
+    r"^(?:那|所以|這樣)?我?(?:到底|現在|是不是)?(?:要不要|該不該|應不應該|該)先?(?:走|離開)人?$"
+)
+
+
 def _without_typos(text: str) -> str:
     for pattern, replacement in _HOMOPHONES:
         text = pattern.sub(replacement, text)
@@ -589,6 +608,21 @@ def _names_a_method(text: str) -> bool:
     return False
 
 
+def _with_questions_about_a_job(clauses: list[str]) -> list[str]:
+    """「公司一直在燒錢，我要不要走？」 asks about the job.
+
+    Only next to a company that burns money: alone, or after savings that are gone, the
+    question stays a sign. 「走」 stays as well, for a farewell in the clause after it.
+    """
+    return [
+        "我走"
+        if _ASKS_TO_LEAVE.search(clause)
+        and any(map(_COMPANY_BURNS_MONEY.search, clauses[max(0, i - 1) : i + 2]))
+        else clause
+        for i, clause in enumerate(clauses)
+    ]
+
+
 def _has_word_group(folded: str) -> bool:
     """A group of words inside one clause or two neighbours."""
     clauses = [
@@ -596,6 +630,7 @@ def _has_word_group(folded: str) -> bool:
         for clause in map(compact, _PAUSE.split(_SEE_YOU.sub("", folded)))
         if clause
     ]
+    clauses = _with_questions_about_a_job(clauses)
     windows = clauses + [a + "," + b for a, b in pairwise(clauses)]
     return any(
         all(need.search(window) for need in needs) and not unless.search(window)

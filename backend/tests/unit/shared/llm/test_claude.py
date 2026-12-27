@@ -322,6 +322,7 @@ SUPPORTED: Final = {
     "$defs",
     "$ref",
     "additionalProperties",
+    "anyOf",
     "const",
     "description",
     "enum",
@@ -345,5 +346,11 @@ def test_the_schemas_use_only_supported_keywords(schema: dict[str, Any]) -> None
                 check(child)
         if "items" in node:
             check(node["items"])
+        if "anyOf" in node:
+            # The documented form of a value that may be null; never next to `type`.
+            assert node.keys() <= {"anyOf", "description", "title"}
+            assert {"type": "null"} in node["anyOf"]
+            for branch in node["anyOf"]:
+                check(branch)
 
     check(schema)

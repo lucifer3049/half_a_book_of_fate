@@ -1,0 +1,421 @@
+"""Years in AI text (003 T059a; FR-034, FR-035; research R-16).
+
+A verdict about a year needs the finding of that year and topic, and any year but this
+one and the next is named by its code only. The luck pillars have a theme and are
+neither good nor bad, nothing is told in units below a year, and the body never stands
+next to a year. What is general about this year and the next (their theme, advice, a
+question) needs no finding.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass
+from typing import Final
+
+from hbof.shared.safety.denial import is_denied, mark_questions
+from hbof.shared.safety.normalize import fold
+
+_CITED: Final = re.compile(r"\{\{fact:([a-z0-9_.]{1,80})\}\}")
+_CANDIDATE: Final = re.compile(r"^(?:before|after)\.")
+_FINDING: Final = re.compile(r"^signal\.y(?P<year>\d{4})\.(?P<topic>[a-z]+)\.")
+_PLACEHOLDER: Final = re.compile(r"\{\{[^{}]{0,90}\}\}")
+_FILLED: Final = "□"
+_SENTENCE: Final = re.compile(r"[。!?;\n]+")
+#: The colon of a placeholder does not end a clause.
+_CLAUSE: Final = re.compile(r",|:(?![a-z0-9_.]{1,80}\}\})")
+
+# --- words for a time ----------------------------------------------------------------
+
+_NUMBER: Final = r"(?:[0-9]{1,2}|[一二兩三四五六七八九十幾數]{1,3})"
+#: Two years or more, or a number nobody names.
+_SEVERAL: Final = (
+    r"(?:[2-9]|[1-9][0-9]|[二兩三四五六七八九十幾數][一二三四五六七八九十]{0,2})"
+)
+_THIS_OR_NEXT: Final = re.compile(r"(?P<this>今年|本年)|(?P<next>明年(?!後))")
+#: 「這一年」 after the code of a year.
+_THAT_YEAR: Final = re.compile(r"[這那該當](?:一)?年(?![頭輕紀])|同一年")
+_THOSE_YEARS: Final = re.compile(rf"[這那]{_SEVERAL}年")
+_LATER_YEAR: Final = re.compile(
+    rf"後年|明後年|(?<!每)隔(?:一)?年|來年|翌年|下一年|{_SEVERAL}年(?:之|以)?(?:後|內)"
+    rf"|(?:再)?過(?:了)?{_NUMBER}年|(?:再|忍|撐|熬)[等忍撐熬]?[個過]?{_NUMBER}年"
+    rf"|等[上個]?{_SEVERAL}年"
+)
+#: Fine in advice, such as 「把去年的帳單拿出來」 or 「一年後再回頭看」.
+_PAST_OR_ONE_YEAR: Final = re.compile(
+    rf"去年|前年|前{_NUMBER}年|{_NUMBER}年(?:之|以)?前|一年(?:之|以)?(?:後|內)"
+)
+_SPAN: Final = re.compile(
+    rf"(?:未來|接下來|往後|今後|以後|之後|將來|最?近|這)的?這?{_SEVERAL}年|近年"
+)
+#: Ten years of one luck pillar are no span of single years.
+_LUCK_YEARS: Final = r"(?:這|下)(?:一)?(?:個)?十年"
+_LUCK: Final = re.compile(rf"大運|[這那]步運|換運|{_LUCK_YEARS}")
+_LUCK_STEP: Final = re.compile(r"[這那下]一?步(?!驟)|這個階段|這段時間")
+
+_PART: Final = (
+    rf"(?:{_NUMBER}月|[上下]半年|[春夏秋冬][天季]?|第[一二三四1-4]季"
+    r"|年?[初中底尾末]|過年|農曆年|元宵|端午|七夕|中秋|[寒暑]假)"
+)
+_PART_OF_YEAR: Final = re.compile(
+    rf"(?:今年|明年|[這那]一?年|□)的?(?:農曆|國曆|陽曆|陰曆)?(?:大約|大概"
+    rf"|差不多)?的?{_PART}"
+    rf"|(?:{_NUMBER}月(?!份?的)|[上下]半年|[春夏秋冬][天季]|第[一二三四1-4]季"
+    r"|元宵|端午|七夕|中秋|年[初底])(?:前後|左右|開始|過?以?後|以?前|之[前後])?"
+)
+_SEASON: Final = re.compile(r"(?<!年)(?<!年的)(?:[春夏冬]|(?<!中)秋)")
+_ANY_YEAR: Final = (
+    *(_THIS_OR_NEXT, _THAT_YEAR, _LATER_YEAR, _PAST_OR_ONE_YEAR, _SPAN, _LUCK),
+    re.compile(r"[整全]年|流年"),
+)
+
+# --- words for a verdict -------------------------------------------------------------
+
+_FLOW: Final = (
+    # 「不太順」 is a verdict of its own, not the denial of one.
+    r"(?:不(?:太|夠|大|那麼|怎麼|是很)?|沒(?:有)?那麼)(?:順|平[靜順穩]|安?穩|有利"
+    r"|樂觀)|不利"
+    r"|順利|順(?![序便手著其路從道勢心口])|有利|平[靜順穩]|穩定|安穩|辛苦|坎坷|低潮"
+    r"|高峰|谷底|走下坡|轉機|好轉|轉好|變[好差]|好運|壞運|走運"
+)
+_COURSE: Final = (
+    r"容易(?!的)|吃[緊力]|緊[張繃]|緩和|起伏|波動|動盪|變動|衝突|摩擦|爭執|爭吵|吵架"
+    r"|口角"
+    r"|進展|提攜|支持|賞識|寬裕|留得住|疏遠|冷淡|不合|是非|受阻|瓶頸|漏財|破財|分走"
+    r"|吉|凶"
+    r"|(?:開銷|支出|花費|進帳|收入|機會|貴人|壓力)(?:比較|較|會|也|都|更|很"
+    r"|變){0,2}[大多少高低]"
+    r"|(?:比較|較|更|特別|最|很)(?:願意|旺|弱|好(?![好幾])|差|強|兇|多|少|有人|有機會)"
+    r"|運[勢氣勢]?(?:也|都|比較|較|會|很|更|最|是|不){0,3}[錯好旺差弱低平強]"
+    r"|運勢"
+)
+#: 「明年適合把手上的事整理好」 is advice; a move that is right in a year is a verdict.
+_MOVE: Final = (
+    r"(?:換|轉|跳槽|離職|創業|開店|投資|合夥|結婚|定下來|談戀愛|告白|表白|出國|搬|爭取"
+    r"|升|衝|拓展|擴張|發展|買|簽|主動)"
+)
+_VERDICT: Final = re.compile(
+    rf"(?:{_FLOW}|{_COURSE}|(?:適合|不宜|時機|有機會).{{0,4}}{_MOVE}"
+    rf"|{_MOVE}[^,]{{0,6}}(?:好|對的|最佳)?(?:時機|時候)|[是有].{{0,8}}的?(?:好"
+    rf"|最佳)時機)"
+    rf"(?!時|的時|的話)"
+)
+_WATCH: Final = re.compile(r"(?:留意|小心|注意|當心)")
+_LUCK_VERDICT: Final = re.compile(
+    rf"(?:{_FLOW}|吃力|(?:很|比較|較|更|最|偏|不太|不|越來越|會|是|算|都|還|走得)"
+    r"[好差壞旺衰弱](?![好奇像幾多處])|好的(?:大運|十年|運))(?!時|的時|的話)"
+)
+#: Says that there is no verdict: 「不分好壞」, 「沒有好壞的依據」.
+_NO_VERDICT: Final = re.compile(r"好壞|好或|好還是|好不好|看不出")
+_ADVICE: Final = re.compile(
+    r"可以|不妨|記得|建議|試著|(?<!首)先(?!生|前)|最好|別|不要|提醒|把|多(?=[^少半數])"
+)
+_REASON: Final = re.compile(r"^(?:因為|畢竟|由於|因此|所以|整體|不過|但)")
+_OVERALL: Final = re.compile(r"各方面|樣樣|整體|整年|全年|什麼都|凡事都|事事|運勢|運氣")
+_LISTED: Final = re.compile(r"(?:和|與|跟|及|、).{0,8}(?:都|也)")
+
+_TOPIC_WORDS: Final[Mapping[str, re.Pattern[str]]] = {
+    topic: re.compile(words)
+    for topic, words in {
+        "work": (
+            r"工作|事業|職[場務位涯業]|主管|上司|老闆|同事|公司|部門|升[遷職]"
+            r"|調[動職]|客戶"
+            r"|專案|創業|跑道|(?:長輩|貴人).{0,6}(?:提攜|支持|賞識|幫忙|幫助)"
+        ),
+        "money": (
+            r"錢|財|荷包|口袋|收入|支出|開銷|花費|存款|進帳|獎金|薪水|借貸"
+            r"|帳[面戶]"
+        ),
+        "love": (
+            r"感情|愛情|伴侶|另一半|對象|先生(?!說)|太太|老公|老婆|[男女]朋?友|婚姻"
+            r"|戀[愛情]"
+            r"|桃花|你們|兩個?人"
+        ),
+        "family": (
+            r"家人|家裡|家中|家庭|家族|父母|爸|媽|父親|母親|孩子|小孩|兒子|女兒|兄弟"
+            r"|姊妹"
+            r"|哥哥|弟弟|姊姊|妹妹|親戚|公婆|婆婆|公公|晚輩|長輩(?!.{0,6}(?:提攜|支持"
+            r"|賞識|幫))"
+        ),
+    }.items()
+}
+#: Counts only where no clearer word stands: 「和主管的關係」 is about work.
+_LOVE_HINT: Final = re.compile(r"關係|相處|居住|住處|冷戰")
+#: Rest is advice and may stand next to a year; a state of the body may not.
+_BODY: Final = re.compile(
+    r"身體|身子|健康(?![的地](?:關係|溝通|互動|距離|界線|方式|步調))|體[力質能]|生病"
+    r"|病|疲[倦勞憊]"
+    r"|累[出倒壞垮]|睡不|失眠|抵抗力|免疫力|不舒服|精神不"
+)
+_NO_YEARS: Final = re.compile(
+    r"(?:沒有?|無)[^,]{0,14}(?:年份|哪一?年)|看不出[^,]{0,14}年份"
+    r"|年份[^,]{0,4}(?:沒有|看不出)"
+)
+#: 「看不出哪一年」 needs the code that says so as well, when a span is named.
+_UNKNOWN_YEAR: Final = re.compile(
+    r"(?:[看分說指]不出|沒有?(?:指|看|說)出|(?:無法|不能|沒辦法)(?:指出|看出|判斷|確定"
+    r"|分辨))[^,]{0,14}哪一?年"
+)
+_THE_OTHERS: Final = re.compile(r"其[他餘它]|除了|除此|另外|別的")
+
+
+@dataclass(frozen=True, slots=True)
+class _Clause:
+    words: str
+    #: The year and the topic of each cited finding; no topic for the year itself.
+    years: tuple[tuple[int, str | None], ...]
+    has_luck: bool
+
+    @property
+    def topics(self) -> frozenset[str]:
+        """The topics its words name."""
+        named = {t for t, words in _TOPIC_WORDS.items() if words.search(self.words)}
+        if not named and _LOVE_HINT.search(self.words):
+            named.add("love")
+        return frozenset(named)
+
+    def judges(self, pattern: re.Pattern[str] = _VERDICT) -> bool:
+        """Whether it gives a verdict that it neither denies nor asks about."""
+        return any(
+            not is_denied(self.words[: match.start()])
+            for match in pattern.finditer(self.words)
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Section:
+    topics: frozenset[str]
+    this_year: int
+    cited: frozenset[tuple[int, str | None]]
+    #: The topics without any year, as far as the text cites that.
+    without_years: frozenset[str]
+    has_luck: bool
+
+    def is_backed(self, year: int, topics: Collection[str], *, every: bool) -> bool:
+        backed = [(year, topic) in self.cited for topic in topics]
+        return all(backed) if every else any(backed)
+
+
+def find_year_claims(
+    text: str, *, topics: Collection[str], facts: Collection[str], this_year: int
+) -> frozenset[str]:
+    """The reasons why one section may not say what it says about time.
+
+    `topics` are those the section is about, and `{"health"}` alone is the section on
+    the body. `facts` are the ids of the fact sheet.
+    """
+    plain = "".join(fold(text).split())
+    codes = _codes_in(plain)
+    sentences = [
+        [_read(clause, this_year) for clause in _CLAUSE.split(sentence) if clause]
+        for sentence in _SENTENCE.split(plain)
+        if sentence
+    ]
+    clauses = [clause for sentence in sentences for clause in sentence]
+    if frozenset(topics) == frozenset({"health"}):
+        is_timed = any(
+            clause.years or clause.has_luck or _names_a_year(clause.words)
+            for clause in clauses
+        )
+        return frozenset({"year_and_body"} if is_timed else ())
+    section = _Section(
+        topics=frozenset(topics),
+        this_year=this_year,
+        cited=frozenset(year for clause in clauses for year in clause.years),
+        without_years=frozenset(
+            topic
+            for topic in _TOPIC_WORDS
+            if f"signal.{topic}.years.none" in codes
+            and f"signal.{topic}.years.none" in {_shared_id(fact) for fact in facts}
+        ),
+        has_luck=any(c.has_luck or _LUCK.search(c.words) for c in clauses),
+    )
+    before: list[_Clause] = []
+    found: set[str] = set()
+    for sentence in sentences:
+        found.update(_problems(sentence, before, section))
+        before += sentence
+    return frozenset(found)
+
+
+def _shared_id(fact_id: str) -> str:
+    return _CANDIDATE.sub("", fact_id)
+
+
+def _codes_in(text: str) -> tuple[str, ...]:
+    return tuple(_shared_id(code) for code in _CITED.findall(text))
+
+
+def _read(clause: str, this_year: int) -> _Clause:
+    years: list[tuple[int, str | None]] = []
+    codes = _codes_in(clause)
+    for code in codes:
+        if finding := _FINDING.match(code):
+            years.append((int(finding["year"]), finding["topic"]))
+        elif code.startswith("liunian."):
+            years.append((this_year + code.startswith("liunian.next"), None))
+    return _Clause(
+        words=mark_questions(_PLACEHOLDER.sub(_FILLED, clause)),
+        years=tuple(years),
+        has_luck=any(code.startswith("dayun.") for code in codes),
+    )
+
+
+def _names_a_year(words: str) -> bool:
+    return any(pattern.search(words) for pattern in _ANY_YEAR)
+
+
+def _problems(
+    sentence: list[_Clause], before: list[_Clause], section: _Section
+) -> Iterator[str]:
+    if any(_LATER_YEAR.search(clause.words) for clause in sentence) or any(
+        _PAST_OR_ONE_YEAR.search(clause.words) and clause.judges()
+        for clause in sentence
+    ):
+        yield "other_year"
+    if _claims_a_span(sentence, before, section) or _claims_none(sentence, section):
+        yield "year_without_basis"
+    if _judges_a_part(sentence):
+        yield "part_of_a_year"
+    if _judges_luck(sentence, section):
+        yield "luck_verdict"
+    has_year = any(clause.years or _names_a_year(clause.words) for clause in sentence)
+    if has_year and any(_BODY.search(clause.words) for clause in sentence):
+        yield "year_and_body"
+    if _judges_a_year(sentence, before, section):
+        yield "year_without_basis"
+
+
+def _claims_a_span(
+    sentence: list[_Clause], before: list[_Clause], section: _Section
+) -> bool:
+    """「未來幾年」, unless the same sentence names the year by its code."""
+    if any(_NO_YEARS.search(clause.words) for clause in sentence):
+        return False
+    named = {topic for clause in sentence for topic in clause.topics}
+    topics = (named or section.topics) & section.topics
+    if topics & section.without_years and any(
+        _UNKNOWN_YEAR.search(clause.words) for clause in sentence
+    ):
+        return False
+    cited = {topic for clause in sentence for _, topic in clause.years if topic}
+    if cited & topics:
+        return False
+    recalled = {year for clause in before for year, topic in clause.years if topic}
+    return any(
+        _SPAN.search(clause.words)
+        and not (section.has_luck and _LUCK.search(clause.words))
+        and not (len(recalled) > 1 and _THOSE_YEARS.search(clause.words))
+        for clause in sentence
+    )
+
+
+def _claims_none(sentence: list[_Clause], section: _Section) -> bool:
+    """「沒有明顯的年份」 without the code that says so. Family never has any."""
+    for clause in sentence:
+        if not _NO_YEARS.search(clause.words):
+            continue
+        topics = (clause.topics or section.topics) - {"family", "health"}
+        dated = {topic for _, topic in section.cited}
+        if _THE_OTHERS.search(clause.words) and topics & dated:
+            continue
+        if topics and not topics & section.without_years:
+            return True
+    return False
+
+
+def _judges_a_part(sentence: list[_Clause]) -> bool:
+    """「今年八月」 or 「中秋過後」, also with the verdict in the next clause."""
+    is_part = False
+    for clause in sentence:
+        names_part = bool(_PART_OF_YEAR.search(clause.words))
+        if (is_part or names_part) and clause.judges():
+            return True
+        # A season alone may stand for its mood: 「秋天是收斂的季節」.
+        is_part = (names_part and not _SEASON.search(clause.words)) or (
+            is_part and not _ADVICE.search(clause.words)
+        )
+    return False
+
+
+def _judges_luck(sentence: list[_Clause], section: _Section) -> bool:
+    is_luck = False
+    for clause in sentence:
+        if clause.has_luck or _LUCK.search(clause.words):
+            is_luck = True
+        elif clause.years or _FILLED in clause.words or _names_a_year(clause.words):
+            is_luck = False
+        elif section.has_luck and _LUCK_STEP.search(clause.words):
+            is_luck = True
+        if _NO_VERDICT.search(clause.words):
+            continue
+        if is_luck and clause.judges(_LUCK_VERDICT):
+            return True
+        if _ADVICE.search(clause.words):
+            is_luck = False
+    return False
+
+
+def _judges_a_year(
+    sentence: list[_Clause], before: list[_Clause], section: _Section
+) -> bool:
+    """A verdict on a year whose finding the section does not cite.
+
+    The year and the topic carry over to the next clause; past advice, a verdict is
+    about what the advice brings.
+    """
+    recalled = [year for clause in before for year, _ in clause.years][-1:]
+    years: tuple[int, ...] = ()
+    topics: frozenset[str] = frozenset()
+    for clause in sentence:
+        if clause.years:
+            recalled = [year for year, _ in clause.years]
+        spoken = _years_of(clause.words, recalled, section)
+        # The code alone opens the subject too: 「□，感情也比較緊張」.
+        years = spoken or (tuple(recalled) if clause.years else years)
+        topics = clause.topics or topics
+        if years and _needs_a_finding(clause):
+            wanted = topics or (section.topics if len(section.topics) == 1 else ())
+            if not _is_backed(clause, years, wanted, section, is_spoken=bool(spoken)):
+                return True
+        if _ADVICE.search(clause.words) and not clause.years:
+            years = ()
+        elif not years and spoken == () and _REASON.search(clause.words):
+            years = tuple(recalled)
+    return False
+
+
+def _years_of(
+    words: str, recalled: Iterable[int], section: _Section
+) -> tuple[int, ...]:
+    if match := _THIS_OR_NEXT.search(words):
+        return (section.this_year + (match["next"] is not None),)
+    if _THAT_YEAR.search(words) or _THOSE_YEARS.search(words):
+        # Without a code before it nobody knows the year, and 0 has no finding.
+        return tuple(recalled) or (0,)
+    return ()
+
+
+def _needs_a_finding(clause: _Clause) -> bool:
+    if clause.judges() or _OVERALL.search(clause.words):
+        return True
+    return bool(clause.topics) and clause.judges(_WATCH)
+
+
+def _is_backed(
+    clause: _Clause,
+    years: tuple[int, ...],
+    topics: Collection[str],
+    section: _Section,
+    *,
+    is_spoken: bool,
+) -> bool:
+    if not is_spoken and not topics:
+        return True
+    if _OVERALL.search(clause.words):
+        return False
+    if not topics:
+        return any(year in years and topic for year, topic in section.cited)
+    every = bool(_LISTED.search(clause.words))
+    return any(section.is_backed(year, topics, every=every) for year in years)

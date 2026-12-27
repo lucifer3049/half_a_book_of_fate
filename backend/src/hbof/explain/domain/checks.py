@@ -25,13 +25,31 @@ from hbof.explain.domain.labels import (
     TERMS,
     ZODIAC,
 )
+from hbof.explain.domain.quality import (
+    cites_conclusion,
+    find_platitudes,
+    uncited_in_answer,
+    uncited_in_section,
+)
+from hbof.explain.domain.years import find_year_claims
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
+
+__all__ = [
+    "MAX_PLACEHOLDERS",
+    "TERM_CODES",
+    "cites_conclusion",
+    "find_platitudes",
+    "find_unsupported_claims",
+    "find_year_claims",
+    "uncited_in_answer",
+    "uncited_in_section",
+]
 
 TERM_CODES: Final = frozenset(TERMS)
 MAX_PLACEHOLDERS: Final = 40
 
-_PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,60})\}\}")
+_PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,80})\}\}")
 # One private character per placeholder keeps its place in the sentence.
 _FACT: Final = "\ue000"
 _TERM: Final = "\ue001"
