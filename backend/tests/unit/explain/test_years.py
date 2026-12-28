@@ -382,6 +382,33 @@ def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "words", ["不必先打定主意再等幾年", "不用先決定要再等幾年", "要不要再等幾年"]
+)
+def test_the_readers_own_few_years_may_be_told_back(words: str) -> None:
+    """Asked 「今年有機會升遷嗎？還是要再等幾年？」 in run-19."""
+    text = "今年在工作上有利，依據是{{fact:signal.y2026.work.officer_seal}}，" + words
+    for end in ("。", "，由你決定。"):
+        assert not checks.find_year_claims(
+            text + end, topics=("work",), facts=_ON_LUCK, this_year=THIS_YEAR
+        )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "再等幾年就會升遷",
+        "不用再等幾年",
+        "要不要再等幾年都會順",
+        "不必先決定，再等幾年會更好",
+    ],
+)
+def test_a_few_years_from_now_are_no_forecast(words: str) -> None:
+    assert "other_year" in checks.find_year_claims(
+        words + "。", topics=("work",), facts=_ON_LUCK, this_year=THIS_YEAR
+    )
+
+
+@pytest.mark.parametrize(
     "text",
     [
         # The finding of the chart itself makes no year of it.
