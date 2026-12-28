@@ -1194,6 +1194,10 @@ def _judges_a_year(
         frozenset[str](),
     )
     in_words = {topic for clause in sentence for topic in clause.topics}
+    # What a sentence without such a word is about, when only one topic was asked.
+    about = in_words or (
+        set(section.topics) if len(section.topics) == 1 else set[str]()
+    )
     years: tuple[int, ...] = ()
     advised: tuple[int, ...] = ()
     topics: frozenset[str] = frozenset()
@@ -1247,7 +1251,7 @@ def _judges_a_year(
             and not clause.is_natal
             and _REASON.search(clause.words)
             # It follows from the finding of the chart: 「□提醒，……，所以……」.
-            and not (natal and in_words <= natal and _IS_CAUSE.search(clause.words))
+            and not (natal and about <= natal and _IS_CAUSE.search(clause.words))
             # 「不過忙著適應新環境時」 is no longer about that year.
             and not _IF.search(clause.words)
         ):

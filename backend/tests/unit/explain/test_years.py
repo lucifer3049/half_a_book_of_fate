@@ -381,6 +381,20 @@ def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
     assert claims == frozenset()
 
 
+@pytest.mark.parametrize("end", ["整體會很順。", "會比較寬裕。"])
+def test_a_finding_on_another_topic_is_no_reason_for_the_one_asked_about(
+    end: str,
+) -> None:
+    """Asked about money alone, and no word of the sentence names a topic."""
+    text = (
+        "先看工作，{{fact:signal.y2026.work.officer_seal}}有利。"
+        "{{fact:signal.love.day_clash}}提醒，關係容易起伏。所以忙完手上的事，" + end
+    )
+    assert "year_without_basis" in checks.find_year_claims(
+        text, topics=("money",), facts=_ON_LUCK, this_year=THIS_YEAR
+    )
+
+
 @pytest.mark.parametrize("words", ["不必先打定主意再等幾年", "不用先決定要再等幾年"])
 def test_the_readers_own_few_years_may_be_told_back(words: str) -> None:
     """Asked 「今年有機會升遷嗎？還是要再等幾年？」 in run-19."""

@@ -60,7 +60,7 @@ export function needsDisclaimer(sections: Sections): boolean {
 
 /** AI 說「換節前、換節後」，命盤頁一律說「交接前、交接後」；「換節奏」「換節能家電」不是這個意思。 */
 function inPageWords(text: string): string {
-  return text.replaceAll(/換節(?![奏目日拍能省慶氣稅數])/g, '交接');
+  return text.replaceAll(/(?<!轉)換節(?![奏目日拍能省約慶氣稅數次點])/g, '交接');
 }
 
 /** 名稱以這些詞開頭；同一組的詞互相區別，AI 最後說的是哪一個才算數。 */
@@ -72,10 +72,10 @@ const LEADS: readonly (readonly string[])[] = [
 ];
 /** 隔了這麼多字以內才算剛說過，例如「今年的主題看」。 */
 const NEAR = 6;
-/** 兩個一起說時，例如「今年和明年的主題」，名稱要說清楚是哪一個。 */
-const TOGETHER = '[和與跟或及、到至]';
+/** 兩個一起說時，例如「今年以及明年的主題」，名稱要說清楚是哪一個。 */
+const TOGETHER = '(?:以及|還有|還是|加上|[和與跟或及、，到至])';
+const THIS_YEAR = /(?:[今明]年|同一?年)的$/;
 const TWO_YEARS = new RegExp(`(?:[今明]年|\\d{4} ?年)${TOGETHER}[今明]年的$`);
-const ONE_YEAR = /(?:[今明]年|同一?年)的$/;
 /** 別人的日主不是這張命盤的日主。 */
 const OF_SOMEBODY_ELSE = /(?:[他她]|對方|伴侶|另一半|先生|太太|爸爸?|媽媽?|孩子)的?$/;
 
@@ -84,8 +84,8 @@ function hasJustSaid(before: string, lead: string, group: readonly string[]): bo
   const start = Math.max(...group.map((word) => before.lastIndexOf(word)));
   if (start < 0 || !before.startsWith(lead, start)) return false;
   const earlier = before.slice(0, start);
-  const isOneOfTwo = group.some((word) => new RegExp(`${word}${TOGETHER}$`).test(earlier));
-  if (isOneOfTwo || (lead === '日主' && OF_SOMEBODY_ELSE.test(earlier))) return false;
+  if (group.some((word) => new RegExp(`${word}${TOGETHER}$`).test(earlier))) return false;
+  if (lead === '日主' && OF_SOMEBODY_ELSE.test(earlier)) return false;
   const gap = before.slice(start + lead.length);
   return gap.length <= NEAR && !/[。；！？\n和與跟或及、]/.test(gap);
 }
@@ -93,7 +93,7 @@ function hasJustSaid(before: string, lead: string, group: readonly string[]): bo
 /** 接上依據的名稱；AI 剛說過的詞不再說一次，例如「今年是」接「今年丙午」寫成「今年是丙午」。 */
 function withName(before: string, name: string): string {
   const [year] = /^\d{4} 年(?=的)/.exec(name) ?? [];
-  if (year && ONE_YEAR.test(before) && !TWO_YEARS.test(before)) {
+  if (year && THIS_YEAR.test(before) && !TWO_YEARS.test(before)) {
     return `${before.slice(0, -1)}（${year}）${name.slice(year.length)}`;
   }
   for (const group of LEADS) {

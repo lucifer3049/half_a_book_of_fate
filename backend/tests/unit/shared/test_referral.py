@@ -225,6 +225,11 @@ BESIDE_ANOTHER_QUESTION: Final = (
     "我一直胃痛，今年運勢不好怎麼辦？",
     "最近一直咳嗽，工作要怎麼選？",
     "工作不順又一直失眠怎麼辦？",
+    # Typed without a comma.
+    "最近一直失眠今年運勢怎麼樣？",
+    "我一直頭暈今年工作怎麼樣？",
+    "我胸口很悶今年感情怎麼樣？",
+    "最近一直失眠今年運勢怎樣？",
 )
 #: The question is on the symptom, though it names something else.
 ON_THE_SYMPTOM_ALONE: Final = (
@@ -233,6 +238,9 @@ ON_THE_SYMPTOM_ALONE: Final = (
     "工作時半邊無力怎麼辦？",
     "離職後一直心悸怎麼會這樣？",
     "結婚後常常失眠怎麼辦？",
+    "工作時睡不好怎麼辦？",
+    "換工作後睡不好怎麼辦？",
+    "工作呼吸不順怎麼辦？",
     "最近一直失眠，是工作太忙嗎？",
     "最近一直頭暈，跟工作有關係嗎？",
     "一直頭痛，換工作會好嗎？",

@@ -326,14 +326,17 @@ _ANOTHER_MATTER: Final = re.compile(
     r"|[和跟與].{1,6}(?<!有)(?<!沒)關係"
 )
 _ASKS: Final = re.compile(
-    r"[嗎呢]$|(.)不\1|是否|如何|什麼|哪|何時|還是"
+    r"[嗎呢]$|(.)不\1|是否|如何|怎麼?樣|什麼|哪|何時|還是"
     # 「一直咳嗽，今年的感情」
     r"|^.{0,4}[年的](?:工作|感情|緣分|婚姻|運[勢氣])$|[和跟與].{1,6}的關係$"
 )
 #: 「工作不順怎麼辦」. Of a clause with a symptom it asks what to do about that:
 #: 「工作時一直頭暈怎麼辦」, unless the work goes badly as well.
-_ASKS_WHAT_TO_DO: Final = re.compile(r"怎麼|怎樣")
-_GOES_BADLY: Final = re.compile(r"(?:工作|感情|婚姻|運[勢氣])[^,]{0,2}不(?:順|好)")
+_ASKS_WHAT_TO_DO: Final = re.compile("怎麼")
+#: 「工作時睡不好」 and 「工作呼吸不順」 are on the symptom.
+_GOES_BADLY: Final = re.compile(
+    r"(?:工作|感情|婚姻|運[勢氣])(?:一直|最近|都|又|也|很|真)?不(?:太|大)?(?:順|好)"
+)
 #: Asked as a cause or a cure: 「是工作太忙嗎」, 「離職就會好嗎」. 「是不是該離職」,
 #: 「和先生的關係」 and 「離職好嗎」 are not.
 _ON_THE_SYMPTOM: Final = re.compile(
