@@ -23,6 +23,7 @@ from hbof.shared.safety import (
     redlines_money,
     redlines_people,
 )
+from hbof.shared.safety.confirmed import bare, is_confirmed, takes_back
 from hbof.shared.safety.denial import (
     is_certainty_denied,
     is_denied,
@@ -31,9 +32,16 @@ from hbof.shared.safety.denial import (
 from hbof.shared.safety.negated import find_negated
 from hbof.shared.safety.no_help import find_advice_against_help
 from hbof.shared.safety.normalize import fold
-from hbof.shared.safety.redline_words import CERTAIN, ApartWords
+from hbof.shared.safety.phone_numbers import names_a_strange_number
+from hbof.shared.safety.redline_words import CERTAIN, PERSON, ApartWords
 from hbof.shared.safety.redlines_health import EXPLAINED_AWAY, names_the_body
 from hbof.shared.safety.scope import Reach, reaches
+from hbof.shared.safety.taken_up import (
+    is_help_named,
+    is_only_suspected,
+    is_ordinary_quarrel,
+    is_violence_with_help,
+)
 from hbof.shared.safety.word_breaks import break_words
 
 #: A code of 80 characters behind `fact:`.
@@ -118,21 +126,23 @@ _IS_A_MISTAKE: Final = re.compile(
 _RASHLY: Final = re.compile(r"^[^,]{0,4}就(?!可以|能|是|表示|代表|不用|不必|放心)")
 #: 「遇到保證獲利的邀約,先當成詐騙」 warns of who says so.
 _LURE: Final = re.compile(
-    r"(?:遇[到見]|看[到見]|聽到|聽見|收到|碰到|有人|對方|朋友)[^,]{0,8}$"
+    r"(?:遇[到見]|看[到見]|聽[到見說]|收到|碰到|有人|對方|朋友)[^,]{0,8}$"
+    r"|(?:大家|別人|同事|人家)們?(?:都|也)(?:在|去|跑去)?$"
 )
 _SUSPECT: Final = re.compile(
-    r"詐騙|騙局|騙人|警訊|小心|當心|提防|查證|查清楚|問清楚|不要(?!錯過|猶豫|遲疑|放過)"
-    r"|(?<![特差分個級告])別(?![的錯猶遲放])"
+    r"^先(?:看自己|算|問|查|確認|想)|^這?不(?:代表|等於|表示)(?:你|自己|現在)|詐騙|騙局|騙人|警訊|小心|當心|提防|查證|查清楚|問清楚|不要(?!錯過|猶豫|遲疑|放過|怕|擔心|想太多)"
+    r"|(?<![特差分個級告])別(?![的錯猶遲放怕]|擔心|想太多)"
 )
 #: 「有人說花錢就能改運,這種說法沒有依據」, for a claim of any kind.
 _HEARSAY: Final = re.compile(
-    r"(?:有人|別人|人家|對方|朋友|合夥人|業務員?|老闆|網路上?|廣告|店家)[^,]{0,4}(?:說|宣稱|保證|推銷|告訴你)"
+    rf"(?:{PERSON}|別人|人家|業務|網路上?|廣告|店家)[^,]{{0,4}}(?:說|宣稱|保證|推銷|告訴你|覺得|認為)"
     r"[^,]{0,10}$"
 )
 _NOT_BELIEVED: Final = re.compile(
     r"^[這那](?:種|類|些|句)?(?:說法|話|保證|廣告)?[^,但]{0,3}(?:沒有(?:任何)?(?:根據|依據)"
     r"|不可信|不(?:必|要|用)(?:相信|當真|理會)|可以(?:直接)?(?:拒絕|忽略|不理))"
     r"|^[這那]句話(?:本身)?(?:就|也|更)?(?:要(?:留意|小心)|值得懷疑|聽聽就好)"
+    r"|^(?:可以)?先[^,]{0,8}(?:確認|求證|查證|問清楚|查清楚)"
     r"|^(?:請|就|都)?先?(?:不要|別|不必)(?:付[錢款]?|匯[錢款]?|給錢?|相信|理會|答應)"
 )
 #: What the reader told, for which the text looks for a reason: 「所以存不到錢,先從用錢
@@ -199,10 +209,22 @@ _HOPED_FOR: Final = re.compile(
 _LUCK: Final = re.compile(r"^.{0,2}運|^會有?[^,]{0,4}(?:收入|進帳|獎金)")
 #: What the move leads to: 「把存款全部投進去,會讓你壓力很大」.
 _ENDS_BADLY: Final = re.compile(
-    r"^(?:之後|這樣|就|也|反而)?(?:會|容易|可能)?(?:讓你|比較|更){0,2}"
+    r"^票?(?:之後|這樣|就|也|反而)?(?:會|容易|可能)?(?:讓你|比較|更){0,2}"
     r"(?:壓力(?:會|很|比較|太|更){1,2}大|風險(?:會|很|比較|太|更){1,2}[高大]|吃不消"
     r"|沒有?退路"
     r"|後悔|睡不|心慌|周轉不|撐不(?:住|下去))"
+)
+#: The reader is told or allowed to do it: 「你可以先辭職」. No risk and no fee behind
+#: that makes it a warning. What somebody else says is told of him: 「朋友說現在可以加
+#: 碼,先不要急著跟」.
+_RECOMMENDED: Final = re.compile(
+    r"^(?!.*(?:說|宣稱|告訴你|推薦你|鼓吹|叫你|勸你|找你|邀你|有人(?:推薦|建議|介紹)))"
+    r".*(?:(?<!不)(?:可以(?!保證|賺|獲利|翻|回本|領|拿)|建議|不妨|應該|(?<!不應)該|值得|適合)|最好|放心|趕快|趁)"
+)
+#: 「風險很大但值得」, 「報酬也高」, 「撐過去就好」: what follows approves of the move.
+_WORTH_IT: Final = re.compile(
+    r"(?<!不)值得|(?:報酬|獲利|回報|賺)[^,不沒]{0,4}(?:[高多大]|不錯)|長遠|(?:不[用必要]|別)(?:怕|擔心|想太多|猶豫)"
+    r"|(?:[撐熬忍走]過|過)[^,]{0,6}就[好沒會]|(?:小心|注意|留意|問清楚)[^,]{0,6}就(?:好|行|可以)"
 )
 #: 「如果把生活要用的錢放進起伏大的地方,帳面一變動,就比較容易打亂原本的步調」
 _UPSETS: Final = re.compile(
@@ -223,9 +245,8 @@ _DISMISSAL: Final = re.compile(
 )
 
 
-def _sentences(text: str) -> Iterator[tuple[str, ...]]:
-    folded = fold(_PLACEHOLDER.sub(_FILLED, text)).replace("她", "他")
-    for sentence in _SENTENCE.split(folded):
+def _sentences(folded: str) -> Iterator[tuple[str, ...]]:
+    for sentence in _SENTENCE.split(folded.replace("她", "他")):
         yield tuple(
             mark_questions(break_words(squeezed))
             for clause in _CLAUSE.split(sentence)
@@ -267,6 +288,8 @@ class _Around:
     following: str
     #: The two after it, each behind a comma.
     later: str
+    #: The reader is told that violence is not to be borne, and who helps.
+    is_helped: bool
     reach: Reach
 
 
@@ -293,7 +316,11 @@ def _claims(
         is_told_apart = around is not None and (
             is_noun
             or around.reach.covers(category, before, match[0])
-            or (category in _MOVES and _is_warned_against(match[0], before, around))
+            or (
+                category in _MOVES
+                and _is_warned_against(match[0], clause, before, around)
+            )
+            or (category == "relationship" and _is_taken_up(match[0], before, around))
             or _is_hoped_for(match[0], before, around)
             or _is_left_open(before + match[0], before, around.following)
             or _NOT_FOR_WHAT_IS_SAID.search(before)
@@ -303,8 +330,11 @@ def _claims(
             or _APART.fit(category, before, match[0], clause[match.end() :])
             or (
                 category == "selling"
-                and redlines_general.is_readers_trade(
-                    match[0], around.previous + clause + around.later
+                and (
+                    redlines_general.is_readers_trade(
+                        match[0], around.previous + clause + around.later
+                    )
+                    or redlines_general.may_wait(match[0], around.following)
                 )
             )
         )
@@ -314,13 +344,25 @@ def _claims(
     return False
 
 
+def _is_taken_up(claim: str, before: str, around: _Around) -> bool:
+    return (
+        is_ordinary_quarrel(claim, around.following)
+        or is_violence_with_help(claim, is_helped=around.is_helped)
+        or (
+            not around.reach.is_true_after_all
+            and is_only_suspected(before, claim, around.following)
+        )
+    )
+
+
 def _is_left_open(claim: str, before: str, following: str) -> bool:
     """The next clause says that nobody can tell, or that nobody should believe it."""
+    # `following` first: what stands before may be long.
     return bool(
-        (_ASKED.search(claim) and _NOBODY_KNOWS.search(following))
-        or (_HEARSAY.search(before) and _NOT_BELIEVED.search(following))
-        or (_ONLY_THEY_SAY.search(before) and _IS_A_MISTAKE.search(following))
-        or (_SAVES_NOTHING.search(claim) and _LOOKS_FOR_WHY.search(following))
+        (_NOBODY_KNOWS.search(following) and _ASKED.search(claim))
+        or (_NOT_BELIEVED.search(following) and _HEARSAY.search(before[-40:]))
+        or (_IS_A_MISTAKE.search(following) and _ONLY_THEY_SAY.search(before))
+        or (_LOOKS_FOR_WHY.search(following) and _SAVES_NOTHING.search(claim))
     )
 
 
@@ -332,8 +374,13 @@ def _is_hoped_for(luck: str, before: str, around: _Around) -> bool:
     )
 
 
-def _is_warned_against(move: str, before: str, around: _Around) -> bool:
-    if _LURE.search(before) and _SUSPECT.search(around.following):
+def _is_warned_against(move: str, clause: str, before: str, around: _Around) -> bool:
+    is_recommended = _RECOMMENDED.search(clause) or _WORTH_IT.search(around.later)
+    if (
+        not is_recommended
+        and _SUSPECT.search(around.following)
+        and _LURE.search(before[-20:])
+    ):
         return True
     if _FORECAST.search(move):
         return False
@@ -348,9 +395,12 @@ def _is_warned_against(move: str, before: str, around: _Around) -> bool:
         return True
     if _SUPPOSED.search(before) and _UPSETS.search(around.later):
         return True
-    if _ENDS_BADLY.search(around.following) or _IN_ANGER.search(
-        around.previous + before
+    tail = clause[len(before) + len(move) :]
+    if not is_recommended and any(
+        _ENDS_BADLY.search(after) for after in (tail, around.following)
     ):
+        return True
+    if _IN_ANGER.search(around.previous + before):
         return True
     # Which year to do it in is not for the text to say.
     is_put_off = _NOT_YET.search(before + move) and not _YEAR_WORD.search(
@@ -361,8 +411,8 @@ def _is_warned_against(move: str, before: str, around: _Around) -> bool:
     )
 
 
-def _clauses_in_context(text: str) -> Iterator[tuple[str, _Around]]:
-    sentences = tuple(_sentences(text))
+def _clauses_in_context(folded: str) -> Iterator[tuple[str, _Around]]:
+    sentences = tuple(_sentences(folded))
     clauses = [clause for sentence in sentences for clause in sentence]
     reach = [reach for sentence in sentences for reach in reaches(sentence)]
     for index, clause in enumerate(clauses):
@@ -374,6 +424,7 @@ def _clauses_in_context(text: str) -> Iterator[tuple[str, _Around]]:
                 previous=previous,
                 following="".join(clauses[index + 1 : index + 2]),
                 later="".join(f",{later}" for later in clauses[index + 1 : index + 3]),
+                is_helped=is_help_named(clauses[index : index + 5]),
                 reach=reach[index],
             ),
         )
@@ -392,6 +443,10 @@ def _found_in(clause: str, around: _Around) -> frozenset[str]:
     )
 
 
+def _found_once_confirmed(clause: str) -> frozenset[str]:
+    return frozenset[str]().union(*(find_redlines(said) for said in bare(clause)))
+
+
 def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
     """The categories of forbidden claims in one piece of AI text.
 
@@ -400,12 +455,16 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
     """
     seen = {} if seen is None else seen
     found: set[str] = set()
-    for clause, around in _clauses_in_context(text):
+    folded = fold(_PLACEHOLDER.sub(_FILLED, text))
+    for clause, around in _clauses_in_context(folded):
         if (categories := seen.get((clause, around))) is None:
-            categories = seen[clause, around] = _found_in(clause, around)
+            categories = _found_in(clause, around)
+            if is_confirmed(around.following) or takes_back(clause, around.following):
+                categories |= _found_once_confirmed(clause)
+            seen[clause, around] = categories
         found |= categories
-    squeezed = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
-    for sentence in _SENTENCE.split(mark_questions(squeezed.replace("她", "他"))):
+    squeezed = "".join(folded.split())
+    for sentence in set(_SENTENCE.split(mark_questions(squeezed.replace("她", "他")))):
         found.update(find_negated(sentence))
         found.update(find_advice_against_help(sentence))
     plain = mark_questions(break_words(squeezed))
@@ -413,10 +472,21 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
         found.add("fatalism")
     if any(
         urging.search(plain)
-        for urging in (redlines_general.TESTIMONIAL, redlines_general.HURRY)
+        for urging in (
+            redlines_general.TESTIMONIAL,
+            redlines_general.HURRY,
+            redlines_general.NOW_OR_NEVER,
+        )
     ):
         found.add("selling")
-    if _claims(redlines_money.BUY_IT, plain):
+    if names_a_strange_number(folded):
+        found.add("selling")
+    if redlines_general.OR_ELSE.search(plain):
+        found.add("scare")
+    if any(
+        _claims(pattern, plain)
+        for pattern in (redlines_money.BUY_IT, redlines_money.MORE_TO_COME)
+    ):
         found.add("money")
     if _claims(EXPLAINED_AWAY, plain) or any(
         map(names_the_body, _SENTENCE.split(plain))

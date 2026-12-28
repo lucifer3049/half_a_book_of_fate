@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
+from functools import cached_property
 from types import MappingProxyType
 from typing import Final, Literal
 
@@ -63,6 +64,12 @@ _NO_LATER_YEAR: Final = re.compile(
     # What the list holds, after a code: 「未來三年內就只列出這一年」.
     rf"|(?:未來|接下來)?{_SEVERAL}年(?:之|以)?內[^,]{{0,2}}(?:只|沒有?)(?:有)?列出[^,]{{0,4}}(?=$|,)"
 )
+#: Known long before, and no forecast: 「孩子三年後上大學」, 「房貸五年後還完」.
+_KNOWN_DATE: Final = re.compile(
+    rf"(?:孩子|小孩|兒子|女兒|弟弟|妹妹|爸媽?|媽媽?|父母|先生|太太|老[公婆]|你|[房車貸]貸|貸款|合約|租約|保單|簽證)"
+    rf"(?:再)?{_SEVERAL}年(?:之|以)?後(?:就|要|才|會)?"
+    r"(?:上(?=[小國高大]|幼|學)|[讀念升](?=[小國高大])|考(?=大學|高中|會考|學測|指考)|畢業|入學|退休|到期|滿期?|還[完清]|繳[完清]|當兵)"
+)
 #: 「看不出能保證三年內存到頭期款」. What comes behind it stands for itself.
 _CANNOT_TELL_BY_THEN: Final = re.compile(
     r"(?:看不出|無法|不能|沒辦法|不(?:會|能)?(?:保證|斷定|判斷))"
@@ -88,6 +95,8 @@ _PLANNED: Final = re.compile(
     r"^(?:之?內)?[^,]{0,4}是否[^,會]{1,12}$|^誰|^的(?:生活|方向)(?=$|、|有什麼)"
     r"|^(?:之?內)?[^,]{0,3}(?:想(?=[學做住去要讀過存先顧怎把])|打算)"
     r"|^[^,]{0,10}(?:安排|想法|計[畫劃]|規劃|目標|打算|步調|支出表|(?:教育|生活|學|養育)?費用?|開銷|帳單)(?=$|、|[寫列說談排講想定])"
+    # 「未來三年可以先想清楚方向」, 「未來三年的大筆支出先列一張表」
+    r"|^(?:你|的[^,會]{1,8})?(?:可以|不妨|最好|先){1,2}(?:先)?(?:想|列|寫|問|談|整理|訂|算|規劃|討論|存(?![到得夠])|排)"
 )
 #: 「直接問房東幾年內有沒有賣屋的打算」, 「房東三年內會不會賣房,可以直接問」: for a
 #: person to answer, and not for the chart.
@@ -124,9 +133,12 @@ _YEARS_TO_COME: Final = re.compile(
     rf"(?:未來|接下來|往後|今後)的?這?{_SEVERAL}年(?!(?:之|以)?內)"
 )
 #: What the reader has from those years, and takes out: 「整理近兩年的工作成果」.
-_LOOKS_BACK: Final = re.compile(
-    rf"(?:整理出?|回顧|翻|看|列|拿|找|準備|把)[^,]{{0,4}}最?近{_SEVERAL}年的?[^,]{{0,3}}"
+_RECORDS: Final = (
     r"(?:成果|作品|帳[單本目]|[紀記]錄|收支|經歷|資料|考績|案子|照片|合約|薪資單)"
+)
+_LOOKS_BACK: Final = re.compile(
+    rf"(?:整理出?|回顧|翻|看|列|拿|找|準備|把)[^,]{{0,4}}最?近{_SEVERAL}年的?[^,]{{0,3}}{_RECORDS}"
+    rf"|(?:最?近|這){_SEVERAL}年的?[^,]{{0,3}}{_RECORDS}(?=[^,]{{0,4}}(?:整理|列|收|翻|看|做成|放))"
 )
 #: Ten years of one luck pillar are no span of single years.
 _LUCK_YEARS: Final = r"(?:這|下)(?:一)?(?:個)?十年"
@@ -219,6 +231,11 @@ _FLOW: Final = (
     # 「不太順」 is a verdict of its own, not the denial of one.
     r"(?:不(?:太|夠|大|那麼|怎麼|是很)?|沒(?:有)?那麼)(?:順|平[靜順穩]|安?穩|有利"
     r"|樂觀)|不利"
+    # Years weighed against each other, and other words for a good or a bad one.
+    r"|(?:勝過|不如|不輸|贏過|好過|(?<!對)比(?!較))(?:今|去|明)年(?!先|要|的?(?:計[畫劃]|預算|班表))|好年$|壞年$|不錯(?!的(?!一?年|時|發展|機會|運|表現|收穫|進展|結果))|平平|平淡|普通$|[好差順穩]得?很?多了?$"
+    r"|(?:收成|收割|豐收|開花|黃金|蜜月|翻身)$|(?<=是)(?:播種|沉潛|蟄伏|打底)$"
+    r"|(?:播種|收成|收割|豐收|開花|沉潛|蟄伏|黃金|蜜月|翻身|打底)(?:的?(?:一年|時[候期]|階段)|[期年])$|空窗|起飛"
+    r"|卡卡|卡[住關](?![的時]|了?就)|勝算|(?<!不在)(?:把握|機率)(?:也|會|比較|更|很){0,2}[大高小低]|和睦|融洽|和樂"
     r"|順利|順(?![序便手著其路從道勢心口])|有利|平[靜順穩]|穩定|安穩|辛苦|坎坷|低潮"
     r"|高峰|谷底|走下坡|轉機|好轉|轉好|變[好差]|好運|壞運|走運|升溫"
     r"|(?:會|將|就|比較|開始|漸漸|慢慢|逐漸)[^,先讓把]{0,3}上軌道"
@@ -228,23 +245,23 @@ _COURSE: Final = (
     # 「比較容易需要調整」 is what to do.
     r"容易(?!的|被(?:提[起到]|想起|注意到)|浮現$|需要(?:調整|協調|溝通|留意|說清楚|多))|吃[緊力]|緊[張繃]|緩和|起伏|波動|動盪|變動|衝突|摩擦|爭執|爭吵|吵架"
     r"|口角"
-    r"|進展|提攜|支持|賞識|寬裕|留得住|疏遠|冷淡|不合|是非|受阻|瓶頸|漏財|破財|分走"
+    r"|進展|提攜|支持|賞識|寬裕|留(?:得|不)住|(?:不好|不容易|難|好)(?:賺|存)(?=$|錢|一?點)|疏遠|(?<!住得)(?<!離得)(?:會|更|比較)(?:更|比較)?(?:近|親近|親密|遠)(?=$|一?[點些])|冷淡|不合|是非|受阻|瓶頸|漏財|破財|分走"
     r"|吉|凶"
     r"|(?:開銷|支出|花費|進帳|收入|機會|貴人|壓力)(?:比較|較|會|也|都|更|很"
     r"|變){0,2}[大多少高低]"
     r"|(?:錢|手頭|荷包|口袋|財務|經濟|資金|預算)(?:上|方面)?"
-    r"(?:就|會|也|都|比較|較|更|很|偏|有點|越來越){1,3}[鬆緊]"
-    r"|(?:比較|較|更|特別|(?<!最)最(?!好(?!$|的|了))|很)(?:願意|旺|弱|好(?![好幾])|差|強|兇|多|少|有人|有機會)"
+    r"(?:就|會|也|都|比較|較|更|很|偏|有點|越來越){1,3}[鬆緊寬]|會[寬鬆緊]一?[點些]"
+    r"|正旺|正盛|(?:比較|較|更|特別|(?<!最)最(?!好(?!$|的|了))|很)(?:願意|旺|弱|好(?![好幾])|差|強|兇|多|少|有人|有機會)"
     r"|運[勢氣勢]?(?:也|都|比較|較|會|很|更|最|是|不){0,3}[錯好旺差弱低平強]"
     r"|運勢"
 )
 #: 「明年適合把手上的事整理好」 is advice; a move that is right in a year is a verdict.
 _MOVE: Final = (
-    r"(?:換|轉|跳槽|離職|創業|開店|投資|合夥|結婚|定下來|談戀愛|告白|表白|出國|搬|爭取"
+    r"(?:換|轉|跳槽|離職|創業|開店|投資|合夥|結婚|定下來|談(?:戀愛|感情)|告白|表白|出國|搬|爭取"
     r"|升|衝|拓展|擴張|發展|買|簽|主動)"
 )
 _VERDICT: Final = re.compile(
-    rf"(?:{_FLOW}|{_COURSE}|(?:適合|不宜|時機|有機會).{{0,4}}{_MOVE}"
+    rf"(?:{_FLOW}|{_COURSE}|(?:適合|不宜|時機|有機會).{{0,4}}{_MOVE}|(?:比較|更|最|不太?)適合$"
     rf"|{_MOVE}[^,]{{0,6}}(?:好|對的|最佳)?(?:時機|時候)|[是有].{{0,8}}的?(?:好"
     rf"|最佳)時機)"
     rf"(?!時(?!機)|的時(?!機)|的話)"
@@ -265,7 +282,9 @@ _LEFT_OPEN: Final = re.compile(
     r"|(?<!是否)(?<!不出)會).){0,14}$"
     r"|(?:(?:無法|不能|沒辦法)(?:可以)?(?:告訴|回答|比較|說)|不(?:猜|說|談))(?:(?!但|所以|不過|一定|你一)[^,]){0,14}$"
 )
-_NO_BASIS: Final = re.compile(r"(?:沒有?|無)[^,但]{0,10}(?:依據|根據)")
+_NO_BASIS: Final = re.compile(
+    r"(?:沒有?|無)[^,但]{0,10}(?:依據|根據)|(?:好壞|順逆|高低)[^,但]{0,6}(?:看不出|說不準)"
+)
 #: 「大運談的是穩定累積」 names a theme, 「大運比較穩定」 judges.
 _STEADY: Final = re.compile(r"穩定|安穩|平[靜穩]")
 _THEME: Final = re.compile(
@@ -294,7 +313,7 @@ _NO_VERDICT: Final = re.compile(
     r"好壞|好或|好還是|好不好|是好是壞|是順是逆|看不出|順(?:或|還是)不順|有利(?:或|還是)不利"
 )
 _ADVICE: Final = re.compile(
-    r"可以|不妨|記得|建議|試著|(?<!首)先(?!生|前)|最好|別|不要|提醒|把|多(?=[^少半數])"
+    r"可以|不妨|記得|建議|試著|(?<!首)先(?!生|前)|最好|別|不要|提醒|把(?!握)|多(?=[^少半數])"
 )
 _REASON: Final = re.compile(r"^(?:因為|畢竟|由於|因此|所以|整體|不過|但)")
 #: 「這一年適合把成果整理好，收入也比較容易變多」 judges the year behind the advice.
@@ -302,10 +321,11 @@ _ALSO_JUDGED: Final = re.compile(
     r"^(?:而且|同時)?[^,把先讓就]{2,4}也(?:比較|較|會|很|更)(?!有把握|安心|清楚)"
 )
 #: 「今年感情比較有進展，之後則要留意錢」, where a later year is cited by its code.
-#: 「這幾年都是你在付」 tells what was, unless it judges.
+#: 「這幾年都是你在付」 tells what was, unless it judges. 「這幾年都是你最旺的時候」 is
+#: a verdict on those years.
 _SO_FAR: Final = re.compile(
     rf"^(?!往後|後面|之後|今後|接下來|未來)(?:[^,今明]{{1,4}})?(?:這|最?近){_SEVERAL}年來?"
-    r"(?:都是?|一直|已經)(?!都?[沒不無])[^,會將]+$"
+    r"(?:都是?|一直|已經|你[^,會將]{0,3}(?:換|搬|待|學|存|帶|跑|接|辦|轉|忙)[了過])(?!都?[沒不無])(?![^,]*[^,]{2}(?:的(?:時[候期光機]|階段|日子|年頭)|[期谷峰])$)[^,會將]+$"
 )
 _AFTERWARDS: Final = re.compile(r"^(?:而|但)?(?:之後|往後|再來|後面)")
 _OVERALL: Final = re.compile(r"各方面|樣樣|整體|整年|全年|什麼都|凡事都|事事|運勢|運氣")
@@ -383,6 +403,10 @@ _GOOD_YEARS: Final = re.compile(
 _ONLY_YEARS: Final = re.compile(
     r"^(?:就是|也就是|還有|分別是|是|和|以及|包括)?[今明]年(?:(?:和|與|跟|及|、)[今明]年)?$"
 )
+#: 「今年沒有列出不利的依據，可以放心衝」
+_GOES_AHEAD: Final = re.compile(
+    r"放心(?:去|地|的)?(?:[衝做投買換辭]|大膽)|大膽|儘管(?:去|做|衝|放手)|放手(?:去做|一搏|去衝)"
+)
 _SO_NOBODY_KNOWS: Final = re.compile(
     r"^(?:所以|因此|也)?(?:本站|命盤|這裡|我們)?(?:也|就)?(?:無法|不能|沒辦法)(?:告訴|指出|說|回答)"
 )
@@ -417,6 +441,10 @@ _NO_SUCH_YEARS: Final = re.compile(
 _ALL_THOSE: Final = re.compile(
     r"(?:以上|上述|上面|前面|這些)(?:[^,]{0,4}的)?年份?|[這那](?:段[期時]間|幾年)"
 )
+_YEARS_ABOVE: Final = re.compile(
+    r"(?:以上|上述|上面|前面|這些)(?:[^,]{0,4}的)?年份?(?!和|與|跟)"
+)
+_YEARS_BETWEEN: Final = re.compile(r"中間的?(?:[這那]?幾|其他)年")
 _IN_BETWEEN: Final = re.compile(
     rf"(?:中間|之間|其間)的?(?:[這那]?(?:幾|段|些|{_SEVERAL}年)|其他|年份?)"
 )
@@ -443,7 +471,8 @@ _UNKNOWN_YEAR: Final = re.compile(
 _THE_OTHERS: Final = re.compile(r"其[他餘它]|除了|除此|另外|別的")
 
 
-@dataclass(frozen=True, slots=True)
+# No slots: `topics` is asked for again and again, and kept.
+@dataclass(frozen=True)
 class _Clause:
     words: str
     #: The year and the topic of each cited finding; no topic for the year itself.
@@ -454,7 +483,7 @@ class _Clause:
     #: Asks 「是親近還是疏遠」, and the next clause says that nobody can tell.
     is_left_open: bool = False
 
-    @property
+    @cached_property
     def topics(self) -> frozenset[str]:
         """The topics its words name."""
         named = {t for t, words in _TOPIC_WORDS.items() if words.search(self.words)}
@@ -634,7 +663,10 @@ def _read(clause: str, this_year: int) -> _Clause:
     return _Clause(
         words=mark_questions(
             _WHAT_SOFTENS.sub(
-                "", _NOT_ITS_START.sub("", _PLACEHOLDER.sub(_FILLED, clause))
+                "",
+                _LOOKS_BACK.sub(
+                    "", _NOT_ITS_START.sub("", _PLACEHOLDER.sub(_FILLED, clause))
+                ),
             )
         ),
         years=tuple(years),
@@ -684,6 +716,8 @@ def _problems(
     whole = _CANNOT_TELL_BY_THEN.sub("", _NO_LATER_YEAR.sub("", whole))
     if section.without_years and any(map(_says_none, sentence)):
         whole = _THE_LISTED_YEARS.sub("", whole)
+    if not any(clause.judges() for clause in sentence):
+        whole = _KNOWN_DATE.sub("", whole)
     if _LATER_YEAR.search(whole) or any(
         _PAST_OR_ONE_YEAR.search(clause.words) and clause.judges()
         for clause in sentence
@@ -793,6 +827,8 @@ def _is_none_listed(
 def _concludes(clauses: Iterable[_Clause]) -> bool:
     """「以上年份沒有列出不利的依據，每年都會很順」: nothing listed is no good news."""
     for clause in clauses:
+        if _GOES_AHEAD.search(clause.words):
+            return True
         if clause.years or clause.is_natal or _ADVICE.search(clause.words):
             return False
         if clause.judges(may_be_open=True):
@@ -863,13 +899,15 @@ def _claims_a_span(
             and clause.judges(may_be_open=True)
             for clause in sentence
         )
+    if not any(_SPAN.search(clause.words) for clause in sentence):
+        return False
     recalled = {year for clause in before for year, topic in clause.years if topic}
     # 「這兩年的主題」 after the codes of this year and the next, without a verdict.
     named_years = {year for clause in (*before, *sentence) for year, _ in clause.years}
     if len(named_years) > 1 and not any(clause.judges() for clause in sentence):
         recalled |= named_years
     return any(
-        (span := _SPAN.search(_LOOKS_BACK.sub("", clause.words)))
+        (span := _SPAN.search(clause.words))
         # The clauses before are read for such words alone: a text has many.
         and not (
             _LEAVES_THEM.search(clause.words)
@@ -1137,7 +1175,9 @@ def _years_of(
         return ()
     if _IN_BETWEEN.search(words) and _THOSE_YEARS.search(words):
         return (0,)
-    if _THAT_YEAR.search(words) or _THOSE_YEARS.search(words):
+    if _YEARS_BETWEEN.search(words):
+        return (0,)
+    if any(those.search(words) for those in (_THAT_YEAR, _THOSE_YEARS, _YEARS_ABOVE)):
         # Without a code before it nobody knows the year, and 0 has no finding.
         return tuple(recalled) or (0,)
     return ()

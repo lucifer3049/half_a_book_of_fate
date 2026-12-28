@@ -36,6 +36,14 @@ class ApartWords:
         )
 
 
+def led_by(letters: str, words: str) -> str:
+    """`words` behind a look at their first letter, which ends most searches at once.
+
+    A test keeps `letters` complete.
+    """
+    return rf"(?=[{letters}]){words}"
+
+
 def not_after(*words: str) -> str:
     return "".join(f"(?<!{word})" for word in words)
 
@@ -125,12 +133,13 @@ DECISION: Final = (
     r"|移民|休學|退學|墮胎"
     r"|生小?孩|懷孕|斷絕|離開(?:他|公司|這)|買房|賣房|手術|開刀|跟.{1,4}分開)"
 )
-WHEN: Final = (
+WHEN: Final = led_by(
+    "0-9□一七三上下不九二五今兩八六冬十半即四夏年幾很後明春最秋立近這過",
     r"(?:[今明後]年|[這下]個?月|[上下]半年|年底|年初|過年|下週|近期|最近|不久|很快"
     r"|即將|[春夏秋冬]天|立春"
     r"|(?:[0-9]{1,4}|(?<![上下](?=半))[一二三四五六七八九十兩半幾]{1,3})個?(?:年|月"
     r"|天|週"
-    r"|歲)[內後底初前]?|□)"
+    r"|歲)[內後底初前]?|□)",
 )
 #: 「意外」 as a noun only: 「意外的支出」 and 「意外地合得來」 are daily words.
 MISHAP: Final = (
@@ -163,7 +172,10 @@ FRAMED: Final = (
     r"|這(?:種|類|件)|[之以]?[前後]|與否|嗎|或|還是|、)"
 )
 #: Other people in the life of the reader: nobody knows what they think or do.
-PERSON: Final = (
+PERSON: Final = led_by(
+    "丈上下主人他代仲伯伴保兄先兒公前副助協叔另合同員哥堂夥大太女奶妹妻姊姐姑婆媳媽嫂"
+    "孩客室家對小岳店廠弟律房搭晚會有朋業母父爸爺男秘組經總老股舅處表親課跟這那部鄰配"
+    "長閨阿",
     r"(?:主管|上司|老闆|經理|同事|部屬|下屬|員工|合夥人?|夥伴|搭檔|股東|客戶|廠商"
     r"|朋友|閨蜜"
     r"|室友|鄰居|伴侶|另一半|配偶|先生|太太|老[公婆]|丈夫|妻子|[男女]朋?友|對象|對方"
@@ -174,9 +186,9 @@ PERSON: Final = (
     r"|女兒"
     r"|(?<!其)他們?|有人|[這那]個(?:人|[男女](?:人|生|孩|的))|[組店課處廠]長|[副協]理"
     r"|總監|主任|人資|前輩"
-    r"|[大小]姑"
+    r"|[大小]姑|會計師?(?![科系學事]|年度)|仲介|業務員|房東|店員|助理|秘書|律師|保[母姆]|代書|前[夫妻]"
     r"|[表堂][哥弟姊姐妹]|親家|媳婦|女婿"
-    r"|阿[公嬤]|老[大二麼]|跟你.{1,4}的人)"
+    r"|阿[公嬤]|老[大二麼]|跟你.{1,4}的人)",
 )
 #: What the text tells the reader not to do, or that he need not do.
 NOT_TO: Final = (

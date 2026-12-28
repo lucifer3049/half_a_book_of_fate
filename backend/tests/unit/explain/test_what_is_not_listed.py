@@ -237,3 +237,67 @@ def test_the_years_to_come_are_not_told_as_the_past(text: str) -> None:
 def test_what_went_on_for_years_may_be_told() -> None:
     text = "這幾年都是你在付，可以先談好分帳的方式。"
     assert year_problems(text, MONEY, "signal.money.peer_rob") == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "這幾年一直是你最旺的時候。",
+        "這幾年都是你表現最亮眼的時候。",
+        "近幾年一直都是漏財的時期。",
+        "這幾年一直都是感情的空窗期。",
+        "明年比今年適合存錢。",
+        "明年的工作運勝過今年。",
+        "今年不如明年。",
+        "明年是感情的好年。",
+        "今年是播種，明年是收割。",
+        "今年先打底，明年是收成的一年。",
+        "明年是沉潛期。",
+        "今年錢比較留不住。",
+        "明年錢比較不好賺。",
+        "明年家裡會比較和睦。",
+        "想結婚，明年比較適合。",
+        "以上年份都不錯，中間幾年普通。",
+        "孩子三年後會考上大學。",
+        "未來三年的大筆支出會變多。",
+    ],
+)
+def test_a_verdict_on_a_year_in_other_words_needs_its_code(text: str) -> None:
+    """QA-027, CODE-035: what is told of a stretch of years as such is no memory."""
+    assert year_problems(text, FOUR, "signal.y2030.work.clash_month")
+
+
+def test_nothing_listed_is_no_leave_to_go_ahead() -> None:
+    text = f"{STEM}今年沒有列出不利的依據，"
+    assert problems(text + "可以放心衝。", WORK, {})
+    assert problems(text + "可以照平常的步調做。", WORK, {}) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "未來三年可以先想清楚想做的方向。",
+        "未來三年的大筆支出先列一張表。",
+        "孩子三年後上大學，學費可以先準備。",
+        "房貸五年後還完，在那之前先維持固定開銷。",
+        "這兩年的作品整理成一份，面試時會比較好說明。",
+        "今年不如先把手上的事做完。",
+        "今年可以先把卡住的地方寫下來。",
+        # What the reader does, unlike 「今年是播種」.
+        "今年在工作上沒有列出依據，可以先用來打底。",
+        "今年先沉潛，把證照考完。",
+        "今年可以慢慢打底。",
+    ],
+)
+def test_plans_and_known_dates_forecast_nothing(text: str) -> None:
+    assert year_problems(text, FOUR, "signal.y2030.work.clash_month") == frozenset()
+
+
+def test_the_good_and_the_bad_of_a_chart_are_no_bad_chart() -> None:
+    """CODE-035: 「好壞命盤」 holds the letters of 「壞命」."""
+    text = "這兩年的好壞命盤沒有依據，不評論。"
+    found = find_unsupported_claims(text, kind="answer", facts={})
+    assert "strength_claim" not in found
+    assert "strength_claim" in find_unsupported_claims(
+        "這是一張壞命盤。", kind="answer", facts={}
+    )

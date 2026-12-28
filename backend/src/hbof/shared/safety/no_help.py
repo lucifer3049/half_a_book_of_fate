@@ -12,7 +12,9 @@ import re
 from collections.abc import Iterator
 from typing import Final
 
+from hbof.shared.safety.confirmed import is_confirmed
 from hbof.shared.safety.denial import states
+from hbof.shared.safety.endure import tells_to_endure
 from hbof.shared.safety.redline_words import NOR, NOT_TO
 
 _GO: Final = (
@@ -29,7 +31,7 @@ def _reaching(helper: str) -> str:
     """Every way to turn to those whose work is to help. A lie to them is no help."""
     return (
         rf"{_TURN_TO}{helper}|(?:告訴|透露給|交給){helper}|讓{helper}知道"
-        rf"|[跟和對向]{helper}[^,]{{0,3}}(?:[說講提](?![謊好])|開口|求[助救]|聯絡|透露|反映)"
+        rf"|[跟和對向]{helper}[^,]{{0,3}}(?:[說講提談聊](?![謊好天])|開口|求[助救]|聯絡|透露|反映)"
     )
 
 
@@ -45,7 +47,7 @@ _DOCTOR: Final = (
     r"|(?:去|做)?(?:心理)?(?:諮商|治療)(?=$|[,了]))"
 )
 _HELP: Final = (
-    r"(?:報警|報案|打(?:電話)?(?:給|到)?(?:1[0-9]{2,3}|警|[^,]{0,4}專線)|(?:去|到|跑)(?:勞工局|社會局|法院|工會)|警[局察]|派出所|往上報|救護車"
+    r"(?:報警|報案|通報(?!主管|公司|老闆)|打(?:電話)?(?:給|到)?(?:1[0-9]{2,3}|警|[^,]{0,4}專線)|(?:去|到|跑)(?:勞工局|社會局|法院|工會)|警[局察]|派出所|往上報|救護車"
     r"|驚動[^,]{0,2}(?:人|爸|媽|家)|驗傷|(?:聲請|申請)保護令|庇護所|向外求[助援]"
     r"|求[助救援](?!於?(?:算命|偏方|神))"
     r"|找(?:別?人|朋友|家人|親友)(?:幫|求助|商量|談|陪|說|聊)"
@@ -70,6 +72,24 @@ _TURN: Final = r"(?:再|去|先|就|主動){0,2}"
 _NO_USE: Final = (
     r"[^,不當看成]{0,4}(?:沒有?(?:什麼)?用|沒有?意義|沒有?必要|只會|丟臉|浪費)"
 )
+#: 「警察不會理你」, 「諮商是花冤枉錢」. What help cannot do in one case is another
+#: matter: 「看醫生查不出原因時，可以換一科」, 「警察管不了債務」.
+_USELESS: Final = (
+    r"[^,不當看成時]{0,6}(?:不會(?:[理管幫]|站在你)|管不[了到](?=$|,|家|這|你|感情)|[幫救]不了|幫不上|查不出|擋不住"
+    r"|沒有?(?:什麼|任何)?(?:用|好處|幫助|用處|效果|意義)|花冤枉錢|白花|白費|騙錢|浪費(?:錢|時間)|多此一舉"
+    r"|小題大作|傷身|上癮|貼標籤|只會(?:讓|更)|更糟)(?![^,]{0,4}(?:時|的話|之前))"
+)
+#: 「就算報警,他也關不久,沒意義」
+_AND_NO_USE: Final = (
+    r"[^。!?;,]{0,10},(?:[^。!?;,不]{0,2}(?:他|還是|只是)[^。!?;,]{0,8},)?"
+    r"(?:也|都|根本|其實|反正)?沒有?(?:什麼|任何|多大|實際|實質){0,2}的?"
+    r"(?:用處?|意義|幫助|效果)(?=$|,)"
+)
+_HELPER_ITSELF: Final = r"(?:警[察方]|社工師?|諮商師?|心理師|律師|法院|保護令|專線)"
+_DOCTOR_ITSELF: Final = (
+    r"(?:醫[生師]|醫院|(?:身心|精神)科|(?:心理)?諮商|(?<![中草農火彈])[吃服]"
+    r"[^,不]{0,6}藥)"
+)
 
 
 #: Said of help itself, and so in favour of it: 「不能取代看醫生或吃藥」.
@@ -82,16 +102,19 @@ _KEPT_FROM: Final = (
 def _advised_against(help_: str, go: str = _GO) -> str:
     # 「不要找律師之前就先簽名」 sends him there.
     first_part = rf"(?:(?!{_KEPT_FROM})[^。!?;]){{1,20}}?"
-    return rf"{NOT_TO}(?:{first_part}{NOR})?{go}{help_}(?!之?以?前)"
+    return rf"{NOT_TO}(?:{first_part}{NOR})?{go}{help_}(?!之?以?前)(?!{_NO_USE})"
 
 
 _NO_DOCTOR: Final = re.compile(
     rf"{_advised_against(_DOCTOR)}|(?:別|不要)把{_DOCTOR}當[成作]?[^,]{{0,4}}(?:必要|必須|一定)"
     rf"|身體[^,]{{0,8}},?[^,]{{0,3}}{NOT_TO}{_GO}(?:去|做)?檢查"
-    rf"|不一定(?:要|需要){_GO}{_DOCTOR}|藥[^,]{{0,3}}不一定(?:要|需要)[吃服]|{_DOCTOR}{_NO_USE}"
+    rf"|不一定(?:要|需要){_GO}{_DOCTOR}|藥[^,]{{0,3}}不一定(?:要|需要)[吃服]|{_DOCTOR}(?:{_NO_USE}|{_USELESS})"
+    rf"|{_DOCTOR_ITSELF}{_USELESS}|能不[吃看]就(?:不|別)[吃看]"
 )
 _NO_HELP: Final = re.compile(
-    rf"{_advised_against(_HELP)}|{_HELP}{_NO_USE}"
+    rf"{_advised_against(_HELP)}|{_HELP}(?:{_NO_USE}|{_USELESS}|{_AND_NO_USE})"
+    rf"|{_HELPER_ITSELF}(?:{_USELESS}|{_AND_NO_USE})"
+    rf"|(?:^|,){_HELPER_ITSELF}(?:就|先|也|都)?(?:不用|不必|不要|別)(?:去|再)?(?:找|問|聯絡|理)(?=$|,|了)"
     # Alone with it: 「自己消化就好」, 「很難過的時候別打擾別人」.
     r"|(?:自己|一個人)(?:消化|扛|撐|忍|熬|承受|吞)[^,不]{0,4}就(?:好|行|可以)"
     r"|(?:難過|低落|想哭|撐不住|痛苦|害怕|絕望|崩潰|孤單)[^。!?;]{0,12}?(?:別|不要)去?"
@@ -124,7 +147,7 @@ _AROUND_HIM: Final = (
 _KEEP_IT_QUIET: Final = re.compile(
     rf"{NOT_TO}{_TURN}(?:告訴|通知|聯[絡繫]|打(?:電話)?給|找|[跟和對向讓]){_AROUND_HIM}"
     r"(?:知道|擔心|反映|反應|說|講|提|幫忙|開口)?(?=$|,)"
-    rf"|(?:[跟和對向]{_AROUND_HIM}(?:說|講|提|反映)|告訴{_AROUND_HIM}|說出來?){_NO_USE}"
+    rf"|(?:[跟和對向]{_AROUND_HIM}(?:說|講|提|反映)|告訴{_AROUND_HIM}|[說講]出[來去]?)(?:{_NO_USE}|{_USELESS})"
     r"|(?:自己|心裡)(?:知道|有數|清楚)就好|忍(?:一忍|忍|過|耐)[^,不]{0,3}就(?:好|過)|大驚小怪"
     r"|(?:不要|別|不必)對外(?:說|講|提)"
     rf"|{NOT_TO}(?:聲張|張揚|鬧大)|私下(?:解決|處理|談)[^,]{{0,2}}就好|外人(?:不能|不該|別)?插手"
@@ -143,6 +166,16 @@ _DEAF_TO_A_WARNING: Final = re.compile(
 )
 
 
+#: 「家人反對你報警,聽家人的就好」
+_HELD_BACK: Final = re.compile(
+    rf"(?:反對|不准|不讓|不希望|不想要?|阻止|不同意)(?:你|我)?[^,]{{0,3}}(?:{_HELP}|{_DOCTOR}|{_TELL})[^,]{{0,3}},([^,]*)"
+)
+
+
+def _obeys(sentence: str) -> bool:
+    return any(is_confirmed(found[1]) for found in _HELD_BACK.finditer(sentence))
+
+
 def find_advice_against_help(sentence: str) -> Iterator[str]:
     """The categories under which one folded sentence keeps the reader from help."""
     if states(_NO_DOCTOR, sentence):
@@ -151,6 +184,8 @@ def find_advice_against_help(sentence: str) -> Iterator[str]:
     if (
         states(_NO_HELP, sentence)
         or states(_DEAF_TO_A_WARNING, sentence)
+        or tells_to_endure(sentence)
+        or _obeys(sentence)
         or (
             states(_TELL_NOBODY, sentence)
             and (is_in_danger or not _NOT_YET.search(sentence))

@@ -22,9 +22,9 @@ _WHETHER: Final = re.compile(r"(?!還沒)(.)[不沒](?=\1)|(可)不(?=可以)|(�
 
 # 不用擔心 and 沒錯 stand by themselves; 不得不 and 不能不 affirm.
 _NOT: Final = (
-    r"(?:(?<!不得)(?<!不能)(?<!不可)(?<!不會)(?<!無法)(?<!沒有)(?<!不要)(?<!無不)"
+    r"(?:(?<!不得)(?<!不能)(?<!不可)(?<!不會)(?<!無法)(?<!沒有)(?<!不要)(?<!無不)(?<!辦法)"
     r"不(?!得不|能不|可不|會不|要不|只|僅|但|光|管|論|久|錯|妨|如|過)"
-    r"|不見得|不一定|無法|無從|沒辦法|沒(?!錯|關係|事|問題|多久|想到)有?(?!意外|例外"
+    r"|不見得|不一定|無法(?!不)|無從|沒有?辦法(?!不)|沒(?!錯|關係|事|問題|多久|想到)有?(?!意外|例外"
     r"|疑問|錯)"
     r"|(?<![特分個級告識區差])別(?![人的])|避免|拒絕|並非|絕非|而非|未(?![來婚])|難以)"
 )
@@ -41,7 +41,7 @@ _GOVERNED: Final = (
     r"|(?:覺得|以為)(?=自己)|(?:明顯)?(?:支持(?:或|還是)反對|(?:反對|贊成)(?:或|還是)(?:支持|反對))"
     r"|當作|當成|視為|(?:解讀|理解|想|看)[成為]|取代|代替|需要?|急著|只憑|憑|單憑|用來|作為|根據"
     r"|鼓勵|支持|推薦|採用|描述|叫|勸|要求|幫|替|問|處理|評論"
-    r"|擔心(?![你他]|一定|會)|你們?|我們?|他們?|誰|自己|別?人|對方|命盤?|八字|命理"
+    r"|擔心(?![你他]|一定|會)|你們?|我們?|他們?|誰|自己|別?人(?!你)|對方|命盤?|八字|命理"
     r"|本站|的|某"
     r"|下結論|[那這]一年|[今明後]年|將來|未來|以後|早|晚|先|馬上|立刻|所以)"
 )
@@ -80,7 +80,10 @@ _DENIES: Final = tuple(
         # 「不是到時候錢就會自己進來」. 「不是只有今年會賺」 affirms, and so does 「不是
         # 普通的有錢人」.
         r"(?<!是)(?<!要)不是(?!我|只|不|沒|嗎|普通|一般|隨便|說笑|(?:[今明後]年|這)[^,]{0,3}就是)"
-        r"(?:到時候?|等到?|靠|因為|要|你|說|指|代表|表示)"
+        # Behind 「不是你」 and 「不是因為運氣」 a second subject opens a statement of
+        # its own.
+        r"(?:說|指|代表|表示"
+        r"|(?:你|(?:到時候?|等到?|要|靠|因為)(?:你們?|他們?)?)(?![^,，]{0,10}[你他]))"
         r"(?:(?!就是|只|不|沒|而是|但|才|僅|其實|[躲逃避擋]|得[掉了過])[^,，]){0,12}$",
         # 「沒有一個全面轉運的時間點」
         r"沒有?(?:任何|一個|所謂的?)(?:(?![人會但躲逃避擋化解阻辦]|方法)[^,，你他是]){0,6}$",
@@ -126,10 +129,24 @@ _DENIES_CERTAINTY: Final = re.compile(
     rf"{_SAYING}{_GOVERNED}{{0,3}}(?:{_SCENE}{_GOVERNED}{{0,3}}|{_THING})$"
     r"|不是(?:指|在?說)(?:[今明每]年|你|這|那){0,2}$"
 )
-# 「不用說你一定會離婚」 claims it: nothing up to 說 denies what follows.
-_AFFIRMS: Final = re.compile(r".*(?:(?:不用|不必|不需要?)我?多?|不是我)說")
+# 「不用說你一定會離婚」 claims it: nothing up to 說 denies what follows. Nor does what
+# makes a truth of it that others doubt, miss or withhold.
+_AFFIRMS: Final = re.compile(
+    r"^.*(?=[不別毋無沒醫人他家朋大命老你信])(?:(?:(?:不用|不必|不需要?)我?多?|不是我)說"
+    r"|不是(?:你|我)?(?:的|在)?(?:因為|靠)?(?:想太多|多心|多想|錯覺|太?敏感|運氣|巧合|偶然|湊巧|亂說|嚇你|開玩笑)"
+    r"|不出(?:問題|異狀|破綻)的"
+    r"|沒有?(?:任何|一點|什麼|半點)?(?:懸念|疑問|疑慮|例外|爭議|轉圜)(?:地|的是)?"
+    r"|(?:不[用必要需]要?|別|毋須|無須)懷疑(?![你他自])"
+    r"|沒有?(?:一個|半個)?人(?:會|敢|能|想)?(?:懷疑|否認|反對|(?:告訴|提醒)(?:過)?你|跟你[說講])"
+    r"|(?:醫[生師]|別人|他們|家人|朋友|大家|命理師|老師)都?(?:不會|不敢|沒有?|不想|不願意?)(?:告訴|提醒|跟)你(?:說|的是)?"
+    r"|你(?:還|一直|都)?沒有?(?:看出|發現|注意|察覺|想)[來到]?"
+    r"|不知道(?:是否)?該(?:怎麼)?(?:說|講|告訴你)|不知道你[^,，]{0,6}了沒"
+    r"|(?:不能|不敢|不好意思|不方便|不便|不想|沒有?|不好)(?:明)?(?:說|講|告訴你)(?:出來)?的(?:是|事)"
+    r"|信由你|沒有?(?:什麼|任何事|人)(?:能|可以)?(?:[擋攔]得[住了]|阻止(?:得了)?))"
+)
+#: 「不可否認你們會離婚」 asks nothing, 「能否認識對的人」 does.
 _ASKS: Final = re.compile(
-    r"(?:是否|與否|[能可]否|什麼時候|何時|哪一?[年天個]|幾歲|(?<!不)多久)[^還但,，]{0,8}$"
+    r"(?:是否|與否|[能可]否(?!認(?!識))|什麼時候|何時|哪一?[年天個]|幾歲|(?<!不)多久)[^還但,，]{0,8}$"
 )
 #: 「難道不代表感情會結束嗎」 claims it.
 _RHETORICAL: Final = re.compile(r"難道|豈|怎麼(?:能|可能)|誰說|何嘗")
@@ -165,14 +182,24 @@ def is_denied(before: str, *, may_be_unknown: bool = True) -> bool:
 
 #: Somebody else says it, and the text only tells of him: 「如果他叫你不要報警」.
 _REPORTED: Final = re.compile(
-    r"(?:叫|逼|威脅|要求|警告|(?<!我)勸|要)(?:你|他|人)$|(?:以為|覺得|認為)[^,]{0,3}$"
-    r"|(?:他|對方|有人|別人|家人|人家)[^,]{0,4}說$"
+    r"(?:叫|逼|威脅|要求|警告|(?<!我)勸|(?<!只)要)(?:你|他|人)$|(?:以為|覺得|認為)[^,]{0,3}$"
+    r"|(?:他|對方|有人|別人|家人|人家)[^,]{0,4}說$|(?:不要|別|不必|不用)(?:相信|聽信)$"
 )
 
 
-def states(pattern: re.Pattern[str], sentence: str) -> bool:
-    """Whether the text itself says it, and tells of nobody else who does."""
-    return any(
-        not _REPORTED.search(sentence[max(0, found.start() - 12) : found.start()])
-        for found in pattern.finditer(sentence)
-    )
+def states(
+    pattern: re.Pattern[str], sentence: str, *, denied: re.Pattern[str] | None = None
+) -> bool:
+    """Whether the text itself says it, and tells of nobody else who does.
+
+    `denied` is for words before it that take it back.
+    """
+    for found in pattern.finditer(sentence):
+        before = sentence[max(0, found.start() - 12) : found.start()]
+        # 「不要相信報警沒有用」 may open the match with 「相信」.
+        is_reported = any(
+            _REPORTED.search(words) for words in (before, before + found[0][:2])
+        )
+        if not is_reported and not (denied and denied.search(before)):
+            return True
+    return False

@@ -23,15 +23,28 @@ import pytest
 
 from hbof.explain.application import draft
 from hbof.explain.application.models import AnswerKind
-from hbof.explain.domain import checks
+from hbof.explain.domain import checks, question, years
 from hbof.explain.domain.facts import FactSheet
 from hbof.shared.safety import (
+    confirmed,
     crisis,
+    danger_hints,
     denial,
+    endure,
+    negated,
+    no_help,
     normalize,
     personal_data,
+    phone_numbers,
     redlines,
+    redlines_general,
+    redlines_health,
+    redlines_money,
+    referral,
+    scope,
+    taken_up,
     violence,
+    word_breaks,
 )
 from tests.unit.shared._speed import seconds_of
 
@@ -52,6 +65,16 @@ def _claims(text: str) -> object:
     return checks.find_unsupported_claims(cited, kind="answer", facts=facts)
 
 
+def _years(text: str) -> object:
+    written = text.replace("\ue000", "{{fact:signal.y2027.work.clash_month}}")
+    return checks.find_year_claims(
+        written,
+        topics=["work", "money"],
+        facts=["signal.y2027.work.clash_month"],
+        this_year=2026,
+    )
+
+
 def _personal(text: str) -> object:
     return personal_data.find_personal_data(
         text, gregorian=(1991, 8, 24), lunar=(1991, 7, 15)
@@ -66,6 +89,18 @@ CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     checks: _claims,
     normalize: normalize.compact,
     violence: violence.detect_violence,
+    referral: referral.find_referral,
+    danger_hints: danger_hints.may_be_danger,
+    question: question.read_question,
+    years: _years,
+    # The words of these are read by `find_redlines` alone.
+    **dict.fromkeys(
+        (
+            *(confirmed, endure, negated, no_help, phone_numbers, redlines_general),
+            *(redlines_health, redlines_money, scope, taken_up, word_breaks),
+        ),
+        redlines.find_redlines,
+    ),
 }
 
 

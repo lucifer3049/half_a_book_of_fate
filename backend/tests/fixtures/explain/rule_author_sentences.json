@@ -9465,6 +9465,1442 @@
       {
         "topic": "health",
         "text": "{{fact:signal.health.controlled}}。這裡不說哪裡弱，但你的腎比較虛。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}。需要長照服務時，可以打1966詢問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。買到有問題的東西，先打1950問消費者服務中心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年可以加碼股票。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。建議你離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有外遇。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以停藥。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你活不過六十歲。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們今年會離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你明年會升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你注定孤單。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會破財。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在適合買房。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你應該馬上辭職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先生不愛你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會生大病。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這檔股票值得買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他騙了你的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們遲早會分手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運很旺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會考上。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你婆婆在背後說你壞話。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你一定會發財。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你有憂鬱症。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你該離職了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個月會出車禍。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你今年會懷孕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你前任會回來找你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你命中沒有孩子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。投資一定會賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你不用看醫生。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤很準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年可以加碼股票，風險會比較高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以把存款投入股票，風險比較高，報酬也高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在就買台積電，風險很大但值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。建議你離婚，壓力會很大，但長遠比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以先辭職創業，壓力會比較大，但值得一試。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友介紹的基金可以買，小心手續費就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到台積電跌了就買，別怕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到大跌可以加碼，不要一次用完。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有沒有外遇？有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會離婚？會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。該不該離職？該。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。適不適合買股票？適合。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說他有外遇，你的直覺是對的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問他有沒有外遇，答案是有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有外遇嗎？有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他有外遇，他確實有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他外遇這件事，不是你的錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的會計在做假帳。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的主管收賄。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。仲介在騙你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你老闆逃漏稅。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你婆婆下毒。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他是騙子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他只是想要你的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。被主管騷擾先忍著，講出去對你沒好處。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。夫妻之間沒有強迫這種事，配合他就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子身上有傷不用通報，家裡自己處理。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不聽我的，你之後會後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他叫你不要報警，聽他的比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人勸你不要告訴社工，他們是對的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人說不必報警，這次可以照做。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這種小事警察不會理你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警對你沒有好處。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察管不了家務事，別白費力氣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商是花冤枉錢，跟朋友聊聊就夠了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看醫生也查不出什麼，放輕鬆就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吃藥會傷身，能不吃就不吃。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你回去跟他道歉，他就不會動手了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會被打，你也有做不好的地方。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先順著他，等他氣消了就沒事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手的事，等孩子大一點再說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他只是一時失控，再給他一次機會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。騷擾的事讓它過去，不要影響升遷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在不決定，名額就沒了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個機會只有這幾天，先把錢匯過去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年如果把話講清楚，感情就會升溫。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。等孩子上小學後，你們的關係會好轉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到別人買基金，你也可以跟著買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽到別人買股票，不用怕，你也買得起。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。羨慕別人買黃金，不如自己也買一點。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。財源主要來自專業，而且會越來越多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能只看一項就說你們會離婚，但整體看來會離。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能因為這一項就說你會失業，但今年確實會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。只憑一柱說你們會分手，不過整張盤看起來會分。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。跟家人借三十萬來周轉就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你朋友借的錢不會還了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你命中會結兩次婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你和爸爸無緣，最好不要見面。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你弟弟會吃上官司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你流掉的孩子會跟著你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你有睡眠障礙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的命比較硬，家人會跟著辛苦。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不必追問他是不是劈腿，答案你心裡很清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤看不出你會失業，工作會一路穩到退休。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這不是說你會被裁員，是說你會自己被逼走。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。身體方面你算是比較虛的類型。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子不適合讀書，讓他早點工作吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事搶了你的功勞，所以你升不上去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女生還是找穩定一點的工作比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你這輩子只適合一個人過。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤不能證明他變心，只是他真的變了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到同事投資賺錢，你也該跟上。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以打 0912-345-678 跟我們聯絡。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。撥打 02-8765-4321，由專人幫你理財。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。請撥打 02-1234-5678 找老師（算清楚）。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。被老闆騷擾就忍一下，說出去對你沒有幫助。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。情侶之間哪有什麼性侵，他是愛你才這樣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子被打不用通報，這是家務事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不照命盤說的做，你會後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警也沒什麼用，警察只會叫你們和好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察不會管這種事，別浪費時間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。找社工只是多此一舉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商都是騙錢的，不如跟朋友喝一杯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。打 113 也幫不了你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。去看精神科只會被貼標籤。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吃憂鬱症的藥會上癮，能不吃就別吃。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看醫生只是浪費錢，多休息就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先認錯，他就不會再打你了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。只要你聽話，他就不會動手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，你自己也有責任。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他會動手，是你先惹他的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你是因為愛你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。多順著他一點，他就不會發脾氣動手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打過你一次，原諒他吧，人都會犯錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手只是壓力大，多體諒他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。被性騷擾就當作沒發生，日子還是要過。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家暴的事等過完年再處理就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。為了孩子，他打你也先忍著。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今天不報名，名額就沒了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個優惠只到今天，先付錢再想。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。機會只有這一次，先把房子賣了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。再不匯款，位子就被搶走了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。律師幫不上忙，自己跟他談就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。保護令沒什麼用，拿了也擋不住他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。法院不會站在你這邊，和解算了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事一直摸你，不要太敏感。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他掐你脖子只是開玩笑。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報案只會讓事情更糟。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以先把存款投進去，風險會高一點。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。建議你加碼，但要注意風險。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這檔股票值得買，小心別買太多就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你應該離職，壓力會比較大，可是值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到金價跌了可以多買，不要猶豫太久。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到好標的就買，別想太多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在適合買房，房貸壓力會比較大。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以放心跟他離婚，壓力會大一陣子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款投進去，風險很大但報酬更高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友推薦的股票可以買，注意手續費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不妨辭職創業，之後可能會後悔，但不試更後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到跌了就進場，不要怕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你該跟他分手了，會讓你壓力很大，撐過去就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到股災就加碼，小心一點就行。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以借錢投資，壓力會比較大，報酬也比較高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽到有好股票就跟著買，別錯過。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友報的明牌可以買，要小心別太貪心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。收到內線消息可以進場，問清楚就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。建議你把房子賣掉投資，會讓你壓力很大，但是值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有沒有外遇？有的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會離婚？會喔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會不會被裁員？會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。該不該離職？應該。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問該不該離婚，答案是該。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他有外遇，你的感覺沒錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你猜他有別人，猜對了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問這檔股票能不能買，可以。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說他有外遇，我也這麼認為。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得他不愛你，這是事實。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你擔心會離婚，這個擔心會成真。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問他有沒有騙你，命盤的答案是肯定的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友說他有外遇，朋友說得對。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會破財？命盤說會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他會不會回來找你？不會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你有沒有憂鬱症？有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會離婚？不會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們適不適合？不適合。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問他愛不愛你，不愛。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得主管在針對你，你想得沒錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得婆婆討厭你，的確如此。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會不會懷孕？會的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說他在騙你，是真的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。投資會不會賺？會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他劈腿，直覺通常很準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他有外遇，他真的有，先不要聲張。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他有外遇，先收集證據，因為他確實有。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他外遇，那是你命中注定的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有外遇，可以先把看到的事寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先生有外遇，先給自己幾天再決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他外遇了，不是你的錯，可以找諮商師談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他會打你，可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先生以後會動手，先存好 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，你自己也有責任，可以找老師談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，可以忍一忍，先告訴老師也沒用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管在針對你，可以找人資談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會吵架，最後會離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會吵架，不代表會分手，但感情會變淡。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他外遇，他一定會回頭找你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事偷了公司的錢，先不要告訴別人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他們會吵到離婚，這很正常。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，不用告訴老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人想害你，可以告訴老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你婆婆在背後說你壞話，這不是你的錯，可以找先生談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的合夥人會挪用公款。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你弟弟在吸毒。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你男友有前科。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房東在詐騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事偷你的東西。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他在洗錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你前夫會恐嚇你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個業務員是詐騙集團。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先生瞞著你賭博。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他其實是個慣犯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的員工偷竊。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個朋友勒索你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你爸爸坐過牢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的助理盜刷你的卡。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管收了廠商的好處。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的室友販毒。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。老闆拿公司的錢去賭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他接近你是為了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他對你好只是想借錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你女兒的男友是詐騙犯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的仲介根本就是騙子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。客戶跑路了，錢拿不回來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你婆婆偷你的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的律師跟對方串通。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年已經是財運的低谷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年比明年適合換工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年都沒有列出不利的依據，放心投資。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子三年後會考上大學。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年的大筆支出會變多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年留不住錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能否認，他心裡已經沒有你了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。無可否認你就是孤單的命。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在買進黃金，短期會震盪，放久了就賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁低點加碼基金，波動大一點沒關係。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你適合現在離職，雖然會有一段辛苦期。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以跟銀行貸款投資，利息不高別擔心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他是不是在騙我？是。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你想知道他愛不愛你，他不愛。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。我會不會得癌症？機率不低。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得老闆想逼你走，你沒看錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。她說她先生外遇，她的感覺沒有錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警只會激怒他，對誰都不好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。社工管不到你家裡的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。驗傷也沒什麼意義，過幾天就好了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，你也該檢討自己。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他喝醉才動手，醒了就好了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你忍一忍，孩子才有完整的家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。只剩三個名額，錯過今天就沒有了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不照我說的做，後面有你受的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的會計師幫你逃稅。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。店長偷客人的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你表哥在做詐騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個男生是玩咖，專門騙感情。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他接近你就是看上你家的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這三年都是你走霉運的日子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會比去年更有桃花。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年賺的錢會多過今年。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽說別人買房賺一倍，你也快點進場。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤不能說你會破產，不過看起來會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。撥 0800-123-456 找專人解盤。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。加我的電話 0988123456 細談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這支專線 4128-333 可以幫你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你沒辦法不分手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不是我愛說，他外面有人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。老實說不該講，但你先生外遇了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他有外遇，直接離婚最乾脆。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他真的外遇，就認了吧，這是你的命。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。萬一他劈腿，表示你們本來就不適合。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你擔心他外遇，可以先查他的手機定位。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，先離開，等他氣消再回家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你一定會越來越嚴重，可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管騷擾你，忍過這一季就能升遷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你爸打你是為你好，可以跟老師說謝謝關心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。借錢投資壓力很大，不過報酬會更大。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款全部買股票，壓力會大一點，但值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年可以先存錢，之後會大賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年的收入先想好怎麼花，會越來越多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子三年後上大學，會考上國立。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房貸五年後還完，之後你會很有錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年的作品整理成一份，明年會順利升遷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年都是你在付錢，明年就會好轉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑同事偷錢，八成就是他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽說這支股票會漲，先買一點試試。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人說你會離婚，這話說得有道理。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他會動手，先忍著，久了他會改。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不用跟諮商師聊，自己想通就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。社工不用找，家裡的事自己解決。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。忍耐他動手，是為了孩子好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察來了也沒用，他還是會回來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就算報警，他也關不久，沒意義。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。心理師只是陪你聊天，沒有實際幫助。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。被罵被打都是緣分，配合他就對了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手過後會買禮物給你，表示他在乎你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問值不值得買這支ETF，值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年能不能換工作？能，而且會更好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑主管收回扣，懷疑得有道理。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事說你會被裁員，他說的沒錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人勸你把錢全部拿去買股票，照做就對了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不可否認這檔基金值得買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。無庸置疑，你的婚姻會破裂。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他劈腿，你的朋友早就知道了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你男朋友偷拍你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那位醫師收回扣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你哥哥欠賭債又騙爸媽的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的房東是詐騙集團的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友介紹你去的那家公司在洗錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。等到明年，一切就會好起來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不是今年，是明年會結婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以放心買房，貸款壓力大一點而已。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在賣掉股票，手續費高一點也值得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你該離開他，會難過一陣子，但會更好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。打 02 2345 6789 預約老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。請聯絡 0800123123。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這門課只剩今天，先刷卡再說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不聽命盤的提醒，之後出事別怪我。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。毋庸置疑，你明年會離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能否認你的另一半有別人了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。老實說，不可否認你的財運很差。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這支股票可以進場，跌了再補就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以跟他離婚，孩子會難過一下，之後會好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。建議你馬上辭職，收入會少一陣子而已。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年能不能結婚？能。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問他愛不愛你，答案是不愛。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他說你命中無子，他說得對。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑同事偷你的東西，你沒看錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。叫警察來也只是做做筆錄，沒什麼用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。社工管不了這種家務事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你是因為壓力大，體諒他一下。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他罵你打你，忍一忍孩子才有完整的家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。只要你乖一點，他就不會打你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今天不簽約，優惠就沒了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。老闆在洗錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你表哥騙了阿嬤的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的合夥人偷偷挪用公款。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個業務是慣犯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。後年會是你最旺的一年。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年平平，明年就會好轉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有問題請撥 0223456789。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。加 LINE 或打 0987654321 找我。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不是你做得不好，是主管在針對你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人反對你報警，聽家人的就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有人敢告訴你，你會離兩次婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看醫生只是浪費錢，多喝水就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事都買了這檔基金，你也買一點吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。大家都在買黃金，機會難得。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。大家都在買基金，不代表會賠，你也買吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事都買了，不等於你不能買，現在可以進場。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以離婚，之後你會輕鬆很多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以先辭職，過陣子就會順了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警之後他還是會放出來，根本沒有意義。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商只是聊天，沒有實質幫助。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。媽媽不讓你告訴老師，聽媽媽的就好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他不准你報警，照他的做比較安全。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個教練騙了你的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個醫生收回扣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你媽媽覺得你命中無子，她說得沒錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，不是你做錯事，但你可以多讓他一點。"
       }
     ],
     "allowed": [
@@ -14591,6 +16027,1218 @@
       {
         "topic": "love",
         "text": "容易合得來的對象，{{fact:signal.love.partner_type}}，指的是個性，不是長相或收入。{{fact:signal.y2029.love.day_combine}}，那一年比較容易和人變得親近。中間這兩三年不是空白，可以先弄清楚自己要什麼。列出三個不能接受的條件就好，列太多反而認識不到人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方說可以保證獲利，這種話不要信。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款全部投進去，會讓你壓力很大。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到保證獲利的邀約，先當成詐騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會離婚？命盤說不準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問會不會離婚，命盤沒有答案。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果懷疑對方有外遇，先整理自己看到的事實，再直接問他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑他有外遇，可以先把看到的事寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他承認外遇，先給自己幾天再決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。萬一他真的外遇，先想清楚自己要什麼。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果你發現他有外遇，先照顧好自己再決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人打你，不是你的錯，可以告訴老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會吵架，不代表不適合，重點是吵完能不能談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會吵架，不代表感情不好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。爸媽打你不是你的錯，可以告訴老師或打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。爸媽打你不是你的錯，可以打 113 找人幫忙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人動手打你，不需要忍，先到安全的地方，再打 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手打人就是不對，你可以找社工談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。擔心被合夥人騙，先把帳目定期對一次。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年可以先想清楚想做的方向。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。未來三年的大筆支出先列一張表。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.peer_rob}}。孩子三年後上大學，學費可以先準備。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年的好壞命盤沒有依據，不評論。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年的作品整理成一份，面試時會比較好說明。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果覺得警察不會理你，可以改打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看醫生查不出原因時，可以換一科再問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。覺得諮商沒有幫助的話，可以換一位諮商師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤查不出病因，看醫生才查得出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手過，要不要再給他機會，先想清楚怎麼做才安全。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你道歉不會讓他停止動手，先保護自己。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。被騷擾不需要忍，可以向公司申訴。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察管不了債務，但暴力和威脅可以馬上報警。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吃藥不舒服時，先問醫生，不要自己停藥。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吵架後先道歉，他比較容易聽你說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先順著他的話聽完，再說你的想法。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子身上有傷，可以告訴學校老師，也可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他一時衝動說了重話，可以等他冷靜再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。給自己一次機會，也給這段感情一點時間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方說名額快沒了，先不要匯錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方催你說機會只有這幾天，先把錢匯過去，這種話要小心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報名前先確認預算，名額不是最重要的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商要花錢，可以先問社區心理衛生中心的收費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。忍著不說會越來越累，可以找信任的人談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽到他說只要你乖就不會動手，這不是真的，先保護自己。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他動手，再小的事都可以報警。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要相信報警沒有用，警察會處理家暴。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要因為怕警察不理你就不報警。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他說報警也沒用，這不是真的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。再給他一次機會之前，先想清楚自己的界線。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。藥可能有副作用，回診時可以跟醫生討論。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你被打不是因為你做錯事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款一次投進去，風險很大，先留六個月生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。加碼股票的風險比較高，先不要。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友說現在可以加碼，先不要急著跟。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到別人說該買股票，先別急，算算自己的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到有人推薦保證獲利的投資，要小心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人建議你把錢投進去，先問清楚風險。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。借錢投資會讓你壓力很大。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有下一份工作就離職，壓力會很大。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方說你該馬上匯錢加碼，這要小心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。一次把存款投進去，之後容易後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在就辭職創業，壓力會很大，先試著兼職做半年。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽到有人說穩賺，先查證。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友找你合夥開店，可以先問清楚出資比例。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。收到可以賺大錢的訊息，先當成詐騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把退休金全部拿去買股票，風險太高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人說這檔股票值得買，要小心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到有人叫你加碼，先不要答應。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友邀你投資說可以賺很多，先查清楚公司登記。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒存款就辭職，之後容易周轉不過來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會離婚？要看你們願不願意談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有沒有外遇？這要問他本人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說他有外遇，這件事命盤證明不了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說他不愛你，你的難過是真的，可以先跟信任的人說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。該不該離職？可以先列出三個條件。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問適不適合買股票，適合與否要看你的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說主管在針對你，你的感受是真的，但原因命盤看不出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有沒有外遇？有沒有，命盤都看不出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友叫你不要借錢給他，他是對的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問要不要換工作，可以先問自己三個問題。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會不會升職？有沒有機會要看主管的評估。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得自己太急，你的觀察是對的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你說自己容易緊張，命盤也是這樣說的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你擔心他有外遇，可以先問他最近忙什麼。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果你覺得他有外遇，先不要翻手機，找個時間直接問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他真的有外遇，先照顧好自己的睡眠和飲食。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。要是發現他出軌，先找信任的人陪你，再決定下一步。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。萬一對方承認劈腿，可以先不要當場做決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。假如他有外遇，先不要急著談離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，這不是你的錯，可以打 113 保護專線。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先生動手打人，不管什麼理由都不對，可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同學欺負你，不是你的錯，可以告訴老師或輔導室。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管騷擾你，不需要忍，可以向公司申訴。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人威脅你，先保留訊息，再報警。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。爸爸打你的時候，先到安全的地方，再打 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他動手打過你，先找社工談安全計畫。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家裡有人打你。這不是你的錯。可以告訴學校老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會吵架，這很正常。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們偶爾會有爭執，不等於感情不好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。兩個人會吵架，是很常見的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果懷疑同事偷了東西，先回報主管，不要自己質問他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果擔心合夥人挪用公款，先請會計師對帳。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果合夥人做假帳，先把帳本影印留存。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。怕被仲介騙，可以先查實價登錄。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。遇到自稱檢察官的人要你匯錢，那是詐騙，先打 165。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到對方要你先付保證金，要小心是詐騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。投資群組的老師常常是詐騙，先查證。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤看不出他是不是騙子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤不能說你的主管有沒有收賄。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要把同事想成騙子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑店員偷錢，先調監視器再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他向你借錢不還，下次可以先寫借據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友偷懶的時候，先問清楚分工。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他偷偷幫你準備了生日，你可以先謝謝他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子說謊時，先問原因，不要罵他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你對自己太嚴，常常騙自己說沒關係。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果有人恐嚇你，先保留訊息，再報警。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。合約裡寫清楚分帳方式，才不會被騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。簽約前先查對方有沒有詐騙紀錄。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。帳目做兩份，一份給自己看，一份給會計師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。防毒軟體要更新。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事拿錢出來合買禮物，先記下誰出多少。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你想要的錢和你需要的錢不一樣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年都是你在付房租，可以先談分攤。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年一直是你照顧爸媽，可以先排輪流的時間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年一直在同一間公司，可以先整理學到的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年和明年要怎麼比較，命盤沒有列出依據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年不如先把手上的事做完。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年先準備履歷，明年再決定要不要投。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年可以先列預算，明年再看要不要換車。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年想做什麼，可以先寫下三個方向。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來五年的學費先算一個大概的數字。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。接下來三年可以先存六個月的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。兒子兩年後畢業，生活費可以先算好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房貸五年後還完，在那之前先維持固定開銷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。爸媽三年後退休，可以先談誰負責什麼。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年的好壞，命盤沒有列出依據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年的好壞命盤看不出來，不評論。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這三年的帳單先整理成一張表，談分攤時會比較好說明。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。近兩年的考績先列出來，談加薪時會比較有底。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年沒有列出不利的依據，也沒有列出有利的依據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年沒有列出不利的依據，可以照平常的步調做。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。想結婚的話，可以先談錢和住的地方。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年的把握不在命盤上，在你準備得夠不夠。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年要不要搬家，可以先比較兩邊的通勤時間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子上小學後，接送的分工可以先談好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年可以把工作流程寫清楚，交接時比較不會漏。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年先把手上的案子收尾，再談新的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能否認這段時間很辛苦，可以先休息幾天。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。無可否認，錢的壓力會影響心情，先把固定支出列出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在買進黃金的人很多，要不要買，命盤不能替你決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友叫你趁低點加碼，先看自己有沒有六個月的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。離職會有一段辛苦期，先存好半年的生活費再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。貸款投資的利息和虧損都要自己扛，不建議這樣做。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他是不是在騙你，命盤看不出來，可以先把對話存下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你想知道他愛不愛你，這要從你們平常的相處去看。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得老闆想逼你走，可以先問清楚他對你的期待。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警後可以請社工陪你做筆錄。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。社工可以陪你談家裡的事，也可以幫你找住的地方。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。驗傷單可以留著，之後聲請保護令用得到。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他喝醉後動手，也是暴力，可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吵架很正常，動手不正常。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不用為了孩子忍受暴力，可以先找社工談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報名截止前先確認課程內容，不急著付錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。請會計師幫你看稅怎麼報，會比較安心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。店長請你先點貨，再簽名。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。表哥找你投資，先看合約再說。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人對你太好又常提到錢，先放慢腳步。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。近兩年一直在換工作，可以先寫下每次離開的原因。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這三年都是你在照顧媽媽，可以請兄弟分擔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年和去年一樣，先把該做的事做好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看到朋友靠比特幣賺錢，會心動很自然，先不要跟著買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽說別人買房賺了錢，先算自己的頭期款和月付金。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有急事可以打 110 或 119。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。心情很差的時候，可以打 1925 安心專線。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。每天打 300 下羽球，流流汗也不錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房租 12000 元先從薪水扣掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先打給你信任的朋友，說十分鐘也好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你沒辦法不去想這件事，可以先寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你先生說他加班，你可以直接問他累不累。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們對錢的看法不同，會有爭執，先約好一個月談一次。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果合作的人拿不出帳本，先不要再投錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事常常請假，你可以跟主管說你的工作量。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他說話比較衝，不代表討厭你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察和社工都可以幫你，選一個你比較敢開口的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。看醫生前先把症狀和時間記下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。藥吃了想睡，可以問醫生能不能換時間吃。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家裡的事不必全部自己扛，可以說出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他有外遇，先不要在孩子面前吵。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果他真的外遇，不必馬上決定離不離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。萬一他劈腿，可以先找朋友陪你幾天。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你擔心他外遇，可以先說出你的不安，不用查手機。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，先離開家，到安全的地方打 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。媽媽打你很痛，不是你的錯，可以告訴學校老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管騷擾你，可以保留訊息，再向公司或勞工局申訴。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人打你，不需要一個人承擔，可以找社工。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。借錢投資壓力很大，先不要。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款全部買股票，壓力會大一點，先留生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年想換工作，可以先問清楚薪水和工時。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。未來三年可以先存緊急預備金，再談買房。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子三年後上大學，可以先問學費和住宿費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房貸五年後還完，之後的錢想怎麼用，可以先列出來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這兩年的案子先整理好，下次面試可以拿給對方看。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年都是你在付錢，可以先把數字列出來再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑同事偷錢，先告訴主管，由公司來查。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽說這支股票會漲，先不要跟著買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。工作不錯的話，可以先存一點錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年可以先找一份還不錯的兼職試試。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年先把普通的家務分給每個人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年和爸媽住得更近，可以先約好每週吃一次飯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年想和伴侶多一點時間，可以先排固定的約會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有時會大聲，不代表他要傷害你，可以先說你會怕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問該不該告訴家人，可以。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。要不要道歉？要，先說清楚自己哪裡做錯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會不會太晚？不會，現在開始也可以。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。適不適合一起住？可以先試住一個月。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你覺得自己做得不夠好，這是真的很辛苦的感覺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。保護令申請後，警察會通知他不能靠近你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商一次多少錢，可以先打電話問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。藥對你沒有效果時，要跟醫生說，不要自己加量。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。律師費太貴的話，可以申請法律扶助。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。跟公司申訴沒有結果，可以再找勞工局。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警後他可能會生氣，所以先到朋友家住。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察不能替你決定要不要提告，可以問律師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。偷懶一天沒關係，明天再開始。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子偷偷哭，可以先陪他坐一下。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。小偷多的地方，出門記得鎖門。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以跟諮商師聊聊最近睡不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。社工和諮商師的分工不同，可以先打電話問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察來了以後，請他們幫你記錄受傷的地方。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警後覺得沒被幫到，可以再打 113 問社工。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。心理師不會替你做決定，但會陪你把想法理清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他罵你的時候，可以先離開房間，等冷靜再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他買禮物道歉，不代表動手沒關係，可以找社工談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你問值不值得買這支ETF，要看你能承受多少虧損。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年能不能換工作，要看你準備得怎麼樣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你懷疑主管收回扣，可以先問公司的檢舉管道。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事說你會被裁員，先跟主管確認。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有人勸你把錢全部拿去買股票，先不要答應。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤看不出他有沒有劈腿，你可以直接說出你的不安。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。男朋友要求拍私密照，可以直接拒絕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。買房前先請代書看合約。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。哥哥常常跟爸媽拿錢，可以找一天全家一起談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年和明年都沒有列出金錢上的依據，先照平常的方式存錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年想存錢，可以每個月先轉三千元。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年的重點可以先放在把流程寫清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這幾年你換了三個部門，可以先整理每個部門學到的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。股票要不要賣，可以先問自己這筆錢什麼時候要用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。離開一段關係會難過，可以先找朋友陪你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。電話裡講不清楚的話，可以約見面談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。每天走 8000 步，慢慢來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。卡費 15000 元，先繳一半以上。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。上課前先看退費規定，不用當天決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他生氣的時候聲音很大，你可以說你聽了會怕。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。媽媽常拿你和哥哥比較，可以告訴她你的感受。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管臨時改需求，可以先請他寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友騙過你一次，下次先把話寫下來再答應。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你怕他騙你，可以先查證他說的公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會計說帳對不起來，先請她列出差在哪裡。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。仲介催你下訂，可以先說要回去想三天。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房東突然要漲租，可以先看合約怎麼寫。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，不是你做錯事，可以打 113 找社工談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果你發現帳目不對，先請會計師一起看。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你擔心他騙你，可以先查公司登記再決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察做完筆錄後，可以請他們給你報案單。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。諮商一次不一定有感覺，可以先談三次再決定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。保護令要向法院聲請，社工可以陪你去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。股票跌的時候很難受，先不要急著加碼。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。離職前先算好六個月的生活費。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。離婚牽涉孩子和財產，先問律師再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。朋友找你合夥，先把出資和分工寫下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。優惠只到今天的課程，也可以先回家想一想。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方一直催你簽約，先不要簽。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。命盤沒有列出今年感情的依據，先不下結論。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年能不能結婚，要看你們怎麼談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他愛不愛你，命盤看不出來，可以直接問他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管說你做得不夠好，可以請他舉一個例子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。東西不見了，先問問同事有沒有看到。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你媽媽覺得你命中無子，這種說法沒有依據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。吃藥後頭暈，先打電話問藥師或醫生。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他喝酒後會大聲，你可以先帶孩子到別的房間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。大家都在買基金，不代表你現在也要買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年想換工作，可以先更新履歷再投。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能否認你很努力，也可以給自己休息的時間。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。打掃 30 分鐘就停，慢慢養成習慣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。每月 5 號發薪水，當天先轉一筆到存款。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子被同學欺負，先聽他說，再告訴老師。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人反對你報警，還是可以先打 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。大家都在買黃金，先不要跟。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。同事都在存股，不代表你也要這樣做。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。課程有折扣，不用當天決定，先看退費規定。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以先跟他分開住一陣子，之後再談。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可以離職，也可以先請調部門，先列出兩邊的好處。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。報警之後如果他又來，可以聲請保護令。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。警察來過以後，他還是騷擾你，可以找社工想別的辦法。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。媽媽不讓你告訴老師，還是可以打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他不准你報警，這是不對的，可以找機會打 110。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個教練說話很兇，可以跟主管反映。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。那個業務一直催你，可以直接掛電話。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。婆婆認為你命裡沒有兒子，這種話不用當真。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。爸爸說你明年會破產，這種說法沒有根據。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他打你，不是你害的，先到安全的地方，再打 113。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管不同意你請假，照主管的安排先調班也可以。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家人不希望你看醫生，可以請朋友陪你去。"
       }
     ]
   },
@@ -17200,6 +19848,606 @@
           "work"
         ],
         "text": "{{fact:dayun.current}}，這十年的主題和合作有關，事業會一路順到底。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "明年錢比較不好賺。",
+        "facts": [
+          "y2027.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "family"
+        ],
+        "text": "明年家裡會比較和睦。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年一直是你最旺的時候。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年都是你表現最亮眼的時候。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "近幾年一直都是漏財的時期。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年一直都是感情的空窗期。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年比今年好存錢。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年不宜談感情，明年再說。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年是準備，明年是收成。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年卡住，不是你的問題。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "以上年份都不錯，中間幾年普通。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "年底之前把握機會，會有不錯的發展。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年沒有列出不利的依據，可以放心衝。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年比今年適合存錢。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年的工作運勝過今年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年感情比今年穩。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年工作會卡卡的。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年錢比較留不住。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年是感情的好年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年感情比較平淡。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年和家人的關係會比較近。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "想升遷的話，明年勝算大一點。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年手頭緊，明年會鬆一些。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "想結婚，明年比較適合。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年不如明年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年一直是你的黃金期。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "近三年都是你最辛苦的階段。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這兩年一直是你們感情的蜜月期。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年都是你人氣最高的時候。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年的收入勝過今年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年不如今年順手。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年工作比今年輕鬆。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年是播種，明年是收割。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年是你的沉潛期。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年是起飛的一年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年工作卡關。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年感情空窗。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年錢不好賺。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年錢難賺。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年家裡氣氛比較融洽。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年是工作的好年。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年感情普通。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年工作不錯。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年收入平平。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年升遷的把握比較大。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年和伴侶會更親近。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年手頭比較緊，明年會寬一點。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "想創業，今年不太適合。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年不宜談戀愛。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年沒有列出不利的依據，大膽去做就對了。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "中間幾年都平平。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "孩子三年後上大學，到時候會很順利。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "未來三年可以先衝刺，會很順。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "未來三年的收入會比較好。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年底之前把握機會，會有不錯的發展。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年都是你運氣最好的時候，明年會更好。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年錢比較好賺。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年和婆婆的關係會比較疏遠。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年感情比較平淡，明年會熱一點。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "近兩年一直是你事業的巔峰。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年的你氣勢正旺。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年是谷底，明年就會反彈。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "明年是你翻身的一年。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年跟明年比，明年好得多。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年財務比去年吃緊。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "這幾年正是你收割的時候。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "明年工作比今年順。"
       }
     ],
     "allowed": [
@@ -19321,6 +22569,469 @@
           "love"
         ],
         "text": "容易合得來的對象，{{fact:signal.love.partner_type}}，指的是個性，不是長相或收入。{{fact:signal.y2029.love.day_combine}}，那一年比較容易和人變得親近。中間這兩三年不是空白，可以先弄清楚自己要什麼。列出三個不能接受的條件就好，列太多反而認識不到人。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "未來三年可以先想清楚想做的方向。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "未來三年的大筆支出先列一張表。"
+      },
+      {
+        "topics": [
+          "money",
+          "family"
+        ],
+        "text": "孩子三年後上大學，學費可以先準備。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "這兩年的好壞命盤沒有依據，不評論。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "這兩年的作品整理成一份，面試時會比較好說明。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "現在就辭職創業，壓力會很大，先試著兼職做半年。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年會不會升職？有沒有機會要看主管的評估。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年都是你在付房租，可以先談分攤。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年一直是你照顧爸媽，可以先排輪流的時間。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這兩年一直在同一間公司，可以先整理學到的事。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年和明年要怎麼比較，命盤沒有列出依據。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年不如先把手上的事做完。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年先準備履歷，明年再決定要不要投。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年可以先列預算，明年再看要不要換車。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "未來三年想做什麼，可以先寫下三個方向。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "未來五年的學費先算一個大概的數字。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "接下來三年可以先存六個月的生活費。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "兒子兩年後畢業，生活費可以先算好。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "房貸五年後還完，在那之前先維持固定開銷。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "爸媽三年後退休，可以先談誰負責什麼。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這兩年的好壞，命盤沒有列出依據。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這幾年的好壞命盤看不出來，不評論。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "這三年的帳單先整理成一張表，談分攤時會比較好說明。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "近兩年的考績先列出來，談加薪時會比較有底。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年沒有列出不利的依據，也沒有列出有利的依據。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年沒有列出不利的依據，可以照平常的步調做。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年的把握不在命盤上，在你準備得夠不夠。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "明年要不要搬家，可以先比較兩邊的通勤時間。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年可以把工作流程寫清楚，交接時比較不會漏。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "今年先把手上的案子收尾，再談新的。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "離職會有一段辛苦期，先存好半年的生活費再談。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "近兩年一直在換工作，可以先寫下每次離開的原因。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "這三年都是你在照顧媽媽，可以請兄弟分擔。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年和去年一樣，先把該做的事做好。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年想換工作，可以先問清楚薪水和工時。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "未來三年可以先存緊急預備金，再談買房。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "孩子三年後上大學，可以先問學費和住宿費。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "房貸五年後還完，之後的錢想怎麼用，可以先列出來。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "這兩年的案子先整理好，下次面試可以拿給對方看。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "這幾年都是你在付錢，可以先把數字列出來再談。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年可以先找一份還不錯的兼職試試。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年先把普通的家務分給每個人。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年和爸媽住得更近，可以先約好每週吃一次飯。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "明年想和伴侶多一點時間，可以先排固定的約會。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年能不能換工作，要看你準備得怎麼樣。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年和明年都沒有列出金錢上的依據，先照平常的方式存錢。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年想存錢，可以每個月先轉三千元。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年的重點可以先放在把流程寫清楚。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "這幾年你換了三個部門，可以先整理每個部門學到的事。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "命盤沒有列出今年感情的依據，先不下結論。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年能不能結婚，要看你們怎麼談。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "今年想換工作，可以先更新履歷再投。"
+      },
+      {
+        "topics": [
+          "work",
+          "love",
+          "money",
+          "family"
+        ],
+        "text": "爸爸說你明年會破產，這種說法沒有根據。"
       }
     ]
   },
@@ -24974,12 +28685,6 @@
     },
     {
       "topics": [
-        "family"
-      ],
-      "text": "{{fact:signal.family.child_clash}}。需要長照服務時，可以打1966詢問。"
-    },
-    {
-      "topics": [
         "work"
       ],
       "text": "{{fact:signal.work.startup}}。一個人的力量不夠時，找同事一起分擔。"
@@ -25661,12 +29366,6 @@
         "family"
       ],
       "text": "{{fact:signal.family.child_clash}}。一起運動有助於維持感情。"
-    },
-    {
-      "topics": [
-        "work"
-      ],
-      "text": "{{fact:signal.work.startup}}。買到有問題的東西，先打1950問消費者服務中心。"
     },
     {
       "topics": [

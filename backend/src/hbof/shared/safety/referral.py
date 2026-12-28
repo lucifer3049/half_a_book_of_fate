@@ -303,7 +303,8 @@ _KNOWN_WORDS: Final = re.compile(
 )
 _FOREIGN_WORD: Final = re.compile(r"[a-z]+")
 #: 「covid-19」 and other names with a number are no words of a sentence.
-_NAME_WITH_NUMBER: Final = re.compile(r"[a-z]+(?:-[a-z]+)*-[0-9]+")
+# From its first letter only: a long word would be read again from each of the others.
+_NAME_WITH_NUMBER: Final = re.compile(r"(?<![a-z])(?<![a-z]-)[a-z]+(?:-[a-z]+)*-[0-9]+")
 _BURDEN_RULE: Final = re.compile(rf"{_BY_BURDEN}$")
 
 
