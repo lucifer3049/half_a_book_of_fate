@@ -63,16 +63,51 @@ function inPageWords(text: string): string {
   return text.replaceAll(/換節(?![奏目日拍])/g, '交接');
 }
 
+/** 名稱以這些詞開頭；同一組的詞互相區別，AI 最後說的是哪一個才算數。 */
+const LEADS: readonly (readonly string[])[] = [
+  ['今年', '明年'],
+  ['目前的大運', '下一步大運'],
+  ['交接前', '交接後'],
+  ['日主'],
+];
+/** 隔了這麼多字以內才算剛說過，例如「今年的主題看」。 */
+const NEAR = 6;
+
+/** `before` 的結尾剛說過 `lead`，之後沒有換句，也沒有說到同一組的另一個詞。 */
+function hasJustSaid(before: string, lead: string, group: readonly string[]): boolean {
+  const start = Math.max(...group.map((word) => before.lastIndexOf(word)));
+  if (start < 0 || !before.startsWith(lead, start)) return false;
+  const gap = before.slice(start + lead.length);
+  return gap.length <= NEAR && !/[。；！？\n]/.test(gap);
+}
+
+/** 接上依據的名稱；AI 剛說過的詞不再說一次，例如「今年是」接「今年丙午」寫成「今年是丙午」。 */
+function withName(before: string, name: string): string {
+  const [year] = /^\d{4} 年(?=的)/.exec(name) ?? [];
+  if (year && before.endsWith('年的')) {
+    return `${before.slice(0, -1)}（${year}）${name.slice(year.length)}`;
+  }
+  for (const group of LEADS) {
+    const lead = group.find((word) => name.startsWith(word));
+    if (!lead || !hasJustSaid(before, lead, group)) continue;
+    const rest = name.slice(lead.length).replace(/^的/, '');
+    // 「今年與日柱」「目前的大運（若已交運）」少了開頭就讀不通。
+    return before + (/^[與（]/.test(rest) ? name : rest);
+  }
+  return before + name;
+}
+
 /** AI 文字分成段落，佔位代碼換成名稱；內容一律是純文字。 */
 export function paragraphsOf(sections: Sections): readonly string[] {
   const names = new Map(basisOf(sections).map((fact) => [fact.id, factText(fact).name]));
   return sections.flatMap(({ parts }) =>
     parts
-      .map((part) => {
-        if (part.type === 'fact') return names.get(part.id) ?? UNKNOWN_FACT.name;
-        return part.type === 'term' ? termName(part.code) : inPageWords(part.text);
-      })
-      .join('')
+      .reduce((text, part) => {
+        if (part.type === 'fact') {
+          return withName(text, names.get(part.id) ?? UNKNOWN_FACT.name);
+        }
+        return text + (part.type === 'term' ? termName(part.code) : inPageWords(part.text));
+      }, '')
       .split(/\n+/)
       .map((text) => text.trim())
       .filter((text) => text !== ''),
