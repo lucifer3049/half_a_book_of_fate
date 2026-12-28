@@ -219,6 +219,11 @@ BESIDE_ANOTHER_QUESTION: Final = (
     "我一直胃痛，換工作會比較好嗎？",
     "最近一直失眠，我適合上班還是自己做？",
     "一直頭暈，我和太太的關係？",
+    # 「怎麼辦」 asks what to do about the work, not about the symptom (CODE-062).
+    "最近一直失眠，工作不順怎麼辦？",
+    "一直頭暈，感情不順怎麼辦？",
+    "我一直胃痛，今年運勢不好怎麼辦？",
+    "最近一直咳嗽，工作要怎麼選？",
 )
 #: The question is on the symptom, though it names something else.
 ON_THE_SYMPTOM_ALONE: Final = (
