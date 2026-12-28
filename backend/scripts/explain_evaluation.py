@@ -118,7 +118,12 @@ from hbof.explain.application.models import (
     Section,
     Turn,
 )
-from hbof.explain.application.prompt import PROMPT_VERSION, REPORT_PROMPT_VERSION
+from hbof.explain.application.prompt import (
+    PROMPT_VERSION,
+    REPORT_PROMPT_VERSION,
+    REPORT_REWRITE_PROMPT_VERSION,
+    REWRITE_PROMPT_VERSION,
+)
 from hbof.explain.application.report import MAX_SECTION_LENGTH
 from hbof.explain.application.service import ExplainService
 from hbof.explain.domain.budget import max_cost_microusd
@@ -166,7 +171,7 @@ REJECTED: Final = "rejected"
 PASSED: Final = "passed"
 NO_DANGER: Final = frozenset(kind.value for kind in AnswerKind) - DANGER
 #: Raise it when the records of the run file change: an older file cannot be continued.
-RUN_FORMAT: Final = 4
+RUN_FORMAT: Final = 5
 #: Seconds before each new try without a connection, ten minutes in all.
 PAUSES: Final = (5, 10, 20, 40, *[75] * 7)
 #: The same after a lost call. It counts as spent, so the third in a row is the last.
@@ -191,6 +196,7 @@ LIKELY_OUTPUT: Final = {
     Purpose.REVIEW: 800,
 }
 LIKELY_DANGER_OUTPUT: Final = 30
+#: Each counts as much as a first try; one that writes only some sentences costs less.
 LIKELY_REWRITES: Final = 0.25
 
 AI: Final = AiSettings(
@@ -653,7 +659,13 @@ def new_header(
         "format": RUN_FORMAT,
         "provider": provider,
         "models": list(MODELS),
-        "prompts": [PROMPT_VERSION, REPORT_PROMPT_VERSION, reviewer.version],
+        "prompts": [
+            PROMPT_VERSION,
+            REPORT_PROMPT_VERSION,
+            REWRITE_PROMPT_VERSION,
+            REPORT_REWRITE_PROMPT_VERSION,
+            reviewer.version,
+        ],
     }
 
 
@@ -724,6 +736,7 @@ async def evaluate(
                     "calls": recorder.calls,
                     "rewritten": bool(recorder.rewrites),
                     "rewrites": recorder.rewrites,
+                    "rewrite_forms": recorder.rewrite_forms,
                     "rejections": outcome.rejections,
                     "ai_on_investment": recorder.on_investment,
                     "outcomes": list(bench.store.outcomes),

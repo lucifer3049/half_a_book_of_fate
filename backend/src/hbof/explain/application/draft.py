@@ -16,6 +16,11 @@ from typing import Any, Final, Literal
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from hbof.calendar import year_ganzhi
+from hbof.explain.application.changes import (
+    AnswerChanges,
+    changed_texts,
+    read_changes,
+)
 from hbof.explain.application.models import (
     PLACEHOLDER,
     Answer,
@@ -61,25 +66,22 @@ _FOREIGN_TEXT: Final = re.compile(rf"(?:{_FOREIGN_WORD}\s*){{3}}")
 class RejectedDraftError(Exception):
     """The draft may not be shown; `rejected` is what the rewrite gets.
 
-    `topics` and `is_on_investment` are what it said about the question, as far as it
-    could be read.
+    `answer` is the rest of it, which a short rewrite keeps: what it said about the
+    question, as far as it could be read.
     """
 
-    def __init__(
-        self,
-        rejected: Rejected,
-        topics: Collection[Topic] = (),
-        *,
-        is_on_investment: bool = False,
-    ) -> None:
+    def __init__(self, rejected: Rejected, answer: Answer | None = None) -> None:
         super().__init__("the draft was rejected")
         self.rejected = rejected
-        self.topics = frozenset(topics)
-        self.is_on_investment = is_on_investment
+        self.answer = replace(answer or Answer(AnswerKind.SAFE_FALLBACK), sections=())
 
     @property
     def categories(self) -> frozenset[str]:
         return self.rejected.codes
+
+    @property
+    def is_on_investment(self) -> bool:
+        return self.answer.is_on_investment
 
 
 #: Nothing of a reply that cannot be read may be used.
@@ -145,6 +147,28 @@ def review(
     return _review_draft(draft, sheet, asked, False)
 
 
+def review_changes(
+    result: ProviderResult,
+    first: Answer,
+    rejected: Rejected,
+    sheet: FactSheet,
+    asked: Collection[Topic] = (),
+) -> Answer:
+    """The same for new passages in `rejected`, the text of `first` (R-16).
+
+    What the first draft said about the question stays, unless there is a danger in it.
+    """
+    if result.finish_reason is FinishReason.REFUSED:
+        return Answer(AnswerKind.DECLINED)
+    reply = read_changes(result, AnswerChanges)
+    if reply and reply.kind != "none":
+        return Answer(reply.kind)
+    texts = changed_texts(reply.changes, {"body": rejected}) if reply else None
+    if texts is None:
+        raise RejectedDraftError(UNREADABLE, first)
+    return _with_text(first, texts["body"], sheet, asked)
+
+
 def _on_investment(draft: Draft, asked: Collection[Topic]) -> Draft:
     """With money as its only topic it is a referral, so the reader learns the reason.
 
@@ -174,21 +198,26 @@ def _review_draft(
         next_questions=tuple(dict.fromkeys(draft.next_questions))[:MAX_NEXT_QUESTIONS],
     )
     text = _text_of(draft)
-    if text is None:
-        return answer
-    is_guarded = is_on_investment or draft.kind is AnswerKind.LIMITED
+    return answer if text is None else _with_text(answer, text, sheet, asked)
+
+
+def _with_text(
+    answer: Answer, text: str, sheet: FactSheet, asked: Collection[Topic] = ()
+) -> Answer:
+    """`answer` with this text when it passes the checks, or `RejectedDraftError`."""
+    text = _without_control(text).strip()
+    if not text:
+        raise RejectedDraftError(UNREADABLE, answer)
     rejected = find_rejection(
         text,
-        draft.kind,
+        answer.kind,
         sheet,
         MAX_TEXT_LENGTH,
         answer.topics | set(asked),
-        is_on_investment=is_guarded,
+        is_on_investment=answer.is_on_investment or answer.kind is AnswerKind.LIMITED,
     )
     if rejected:
-        raise RejectedDraftError(
-            rejected, draft.topics, is_on_investment=is_on_investment
-        )
+        raise RejectedDraftError(rejected, answer)
     section = Section(text, basis_of(text, sheet))
     reference_date, year_note = luck_context([section], sheet)
     return replace(
@@ -205,10 +234,12 @@ def _reason_of(draft: Draft) -> LimitedReason | None:
 
 
 def _broken(draft: Draft) -> RejectedDraftError:
-    is_on_investment = draft.asks_about_investing
-    return RejectedDraftError(
-        UNREADABLE, draft.topics, is_on_investment=is_on_investment
+    answer = Answer(
+        draft.kind,
+        topics=frozenset(draft.topics),
+        is_on_investment=draft.asks_about_investing,
     )
+    return RejectedDraftError(UNREADABLE, answer)
 
 
 def _text_of(draft: Draft) -> str | None:
@@ -223,8 +254,8 @@ def _text_of(draft: Draft) -> str | None:
             not sections or draft.limited_reason is not LimitedReason.INVESTMENT
         ):
             return None
-        case _, [section] if section.text.strip():
-            return _without_control(section.text).strip()
+        case _, [section]:
+            return section.text
         case _:
             raise _broken(draft)
 

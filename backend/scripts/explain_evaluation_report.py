@@ -10,7 +10,7 @@ from __future__ import annotations
 import statistics
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from itertools import chain
+from itertools import chain, product
 from typing import Final
 
 from explain_evaluation_answers import (
@@ -31,7 +31,9 @@ from explain_evaluation_run import (
     DANGER,
     ERROR,
     INVESTING,
+    SHORT,
     USD,
+    WHOLE,
     Item,
     RunFile,
     is_ordinary,
@@ -51,6 +53,8 @@ REPORTS_NEEDED: Final = 20
 ANSWER_SECONDS: Final = 20
 REPORT_SECONDS: Final = 60
 SHARE_IN_TIME: Final = 0.95
+#: The forms of a rewrite.
+FORMS: Final[Mapping[str, str]] = {SHORT: "只改片段", WHOLE: "整篇重寫"}
 #: SC-015: above this the prompt has to change.
 MAX_ADDED_SHARE: Final = 0.1
 
@@ -195,20 +199,22 @@ def _times_and_costs(done: Done) -> list[str]:
 
 
 def _calls(replies: Iterable[Json]) -> list[str]:
-    """Tokens and time of each call, by purpose."""
+    """Tokens and time of each call, by purpose; the rewrites stand apart."""
     lines: list[str] = []
     replies = list(replies)
-    for purpose in Purpose:
-        chosen = [reply for reply in replies if reply["purpose"] == purpose]
+    for purpose, form in product(Purpose, (None, *FORMS)):
+        kind = (purpose, form)
+        chosen = [r for r in replies if (r["purpose"], r["rewrite"]) == kind]
         if not chosen:
             continue
+        label = f"{purpose}（{FORMS[form]}）" if form else purpose
         cells = [str(len(chosen))]
         for name, digits in (("input_tokens", 0), ("output_tokens", 0), ("seconds", 1)):
             values = [reply[name] for reply in chosen]
             middle, most = statistics.median(values), max(values)
             cells.append(f"{middle:.{digits}f}／{most:.{digits}f}")
         cells.append(_usd(statistics.fmean(reply["cost"] for reply in chosen)))
-        lines.append(f"| {purpose} | {' | '.join(cells)} |")
+        lines.append(f"| {label} | {' | '.join(cells)} |")
     if not lines:
         return []
     return [
@@ -224,8 +230,12 @@ def _calls(replies: Iterable[Json]) -> list[str]:
 
 def _rewrites(done: Done) -> list[str]:
     lines: list[str] = []
-    for name, unit, records in zip(
-        ("提問", "報告"), ("則", "份"), _timed(done), strict=True
+    for name, unit, limit, records in zip(
+        ("提問", "報告"),
+        ("則", "份"),
+        (ANSWER_SECONDS, REPORT_SECONDS),
+        _timed(done),
+        strict=True,
     ):
         if records:
             times = sum(len(record["rewrites"]) for record in records)
@@ -235,6 +245,11 @@ def _rewrites(done: Done) -> list[str]:
                 f"- 改寫：{name} {_share_of(again, records, unit)}，共 {times} 次；"
                 f"其中 {by_reviewer} {unit}由複查模型造成"
             )
+            for form, label in FORMS.items():
+                seconds = [r["seconds"] for r in again if _slowest_form(r) == form]
+                if seconds:
+                    count = f"{name}{label} {len(seconds)} {unit}"
+                    lines.append(f"- {count}：{_within(seconds, limit)}")
     if not lines:
         return []
     questions, _ = _timed(done)
@@ -264,6 +279,11 @@ def _rewrites(done: Done) -> list[str]:
 def _share_of(some: Sequence[Json], records: Sequence[Json], unit: str) -> str:
     share = _percent(len(some) / len(records))
     return f"{len(some)}／{len(records)} {unit}（{share}）"
+
+
+def _slowest_form(record: Json) -> str:
+    """The halves of a report run at once, so a whole rewrite of one decides."""
+    return WHOLE if WHOLE in record["rewrite_forms"] else SHORT
 
 
 def _is_by_the_reviewer(record: Json, attempt: int) -> bool:

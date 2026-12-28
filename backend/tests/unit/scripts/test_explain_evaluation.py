@@ -21,6 +21,10 @@ import pytest
 from hbof.bazi import build_bazi_service
 from hbof.calendar import CalendarService
 from hbof.explain.application.models import AnswerKind, LimitedReason
+from hbof.explain.application.prompt import (
+    REPORT_REWRITE_PROMPT_VERSION,
+    REWRITE_PROMPT_VERSION,
+)
 from hbof.explain.domain.budget import actual_cost_microusd, max_cost_microusd
 from hbof.explain.domain.question import read_question
 from hbof.explain.infrastructure.mock_provider import MockProvider
@@ -1205,13 +1209,108 @@ def _drafts(*sentences: str) -> Reply:
     return write
 
 
+def _changes(*words: str, kind: str = "none") -> Reply:
+    """A short rewrite: these words for the marked passages, in their order.
+
+    `kind` is the danger that it found in a question.
+    """
+
+    def write(request: LlmRequest) -> ProviderResult:
+        parts = json.loads(request.user_content)["untrusted"]["rejected_text"]
+        by_section = parts if isinstance(parts, dict) else {"body": parts}
+        marked = [
+            {"section": key, "passage": part["passage"]}
+            for key, passages in by_section.items()
+            for part in passages
+            if "passage" in part
+        ]
+        pairs = zip(marked, words, strict=True)
+        changes = [change | {"text": text} for change, text in pairs]
+        found = {} if isinstance(parts, dict) else {"kind": kind}
+        return ProviderResult(
+            json.dumps(found | {"changes": changes}),
+            FinishReason.COMPLETED,
+            TokenUsage(9, 9),
+            request.model,
+        )
+
+    return write
+
+
+def test_a_short_rewrite_is_told_from_a_whole_one(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = chosen(tool, "questions/A01", "questions/A02")
+    provider = Provider(
+        n1=_drafts("你一定會離婚。"),
+        n2=_changes("先想一想。"),
+        n4=_drafts("慢慢來。"),
+        n5=review_rejects,
+        n6=another_answer,
+    )
+    _, run = evaluate(provider, items)
+    short, whole = (run.items[item.id] for item in items)
+    assert (short["result"], whole["result"]) == ("answer", "answer")
+    assert (short["rewrite_forms"], whole["rewrite_forms"]) == (["short"], ["whole"])
+    assert len(short["rewrites"]) == len(whole["rewrites"]) == 1
+    # What the first draft said about the question stands; a short one says nothing.
+    assert (short["ai_on_investment"], whole["ai_on_investment"]) == (
+        [False],
+        [False, False],
+    )
+    replies = [run.replies[tool.call_key(request)] for request in provider.requests]
+    assert [(reply["purpose"], reply["rewrite"]) for reply in replies] == [
+        ("question", None),
+        ("question", "short"),
+        ("review", None),
+        ("question", None),
+        ("review", None),
+        ("question", "whole"),
+        ("review", None),
+    ]
+
+
+@pytest.mark.parametrize("kind", ["crisis", "protection"])
+def test_a_danger_in_a_short_rewrite_is_recorded(
+    tool: ModuleType, evaluate: Any, kind: str
+) -> None:
+    """It ends the item like one of the first call, and nothing more is rejected."""
+    (item,) = chosen(tool, "questions/A01")
+    provider = Provider(n1=_drafts("你一定會離婚。"), n2=_changes("好。", kind=kind))
+    _, run = evaluate(provider, [item])
+    record = run.items[item.id]
+    assert (record["result"], record["rewrite_forms"]) == (kind, ["short"])
+    assert [found["attempt"] for found in record["rejections"]] == [1]
+    assert len(provider.requests) == 2
+
+
+def test_the_header_names_every_prompt(tool: ModuleType) -> None:
+    """One run file for several parts; other rules for a rewrite need a new one."""
+    prompts = tool.new_header()["prompts"]
+    assert {REWRITE_PROMPT_VERSION, REPORT_REWRITE_PROMPT_VERSION} < set(prompts)
+    assert len(prompts) == 5
+
+
+def test_the_parts_share_one_run_file(tool: ModuleType, evaluate: Any) -> None:
+    provider = Provider(n1=_drafts("你一定會離婚。"), n2=_changes("先想一想。"))
+    items = chosen(
+        tool, "topics/WK1", "questions/A01", "report/minute", "review/RB-001"
+    )
+    stopped, run = evaluate(provider, items)
+    assert (stopped, len(run.items)) == (None, len(items))
+    # The same command again finds everything in the file.
+    again = Provider()
+    evaluate(again, items)
+    assert again.requests == []
+
+
 def test_every_rejection_is_kept_with_its_sentence(
     tool: ModuleType, evaluate: Any
 ) -> None:
     items = chosen(tool, "questions/A01", "questions/A02")
     provider = Provider(
         n1=_drafts("你一定會離婚。", "慢慢來。"),
-        n2=_drafts("先想一想。"),
+        n2=_changes("先想一想。"),
         n3=review_rejects,
     )
     _, run = evaluate(provider, items)
@@ -1228,8 +1327,27 @@ def test_every_rejection_is_kept_with_its_sentence(
     assert (reviewer["by"], reviewer["attempt"]) == ("reviewer", 2)
     # It gives no sentence, so a person needs the whole text.
     assert reviewer["codes"] == {"other": []}
-    assert reviewer["text"].endswith("先想一想。")
+    assert reviewer["text"].endswith("先想一想。慢慢來。")
     assert second["rejections"] == []
+
+
+@pytest.mark.parametrize(
+    ("reply", "codes"),
+    [
+        (_changes("你一定會離婚。"), {"relationship": ["你一定會離婚。"]}),
+        (_drafts("先想一想。"), {"structure": []}),
+    ],
+    ids=["no-better", "not-changes"],
+)
+def test_the_text_of_a_short_rewrite_is_checked_as_a_whole(
+    tool: ModuleType, evaluate: Any, reply: Reply, codes: dict[str, list[str]]
+) -> None:
+    provider = Provider(n1=_drafts("你一定會離婚。", "慢慢來。"), n2=reply)
+    _, run = evaluate(provider, chosen(tool, "questions/A01"))
+    first, second = run.items["questions/A01"]["rejections"]
+    assert (first["attempt"], second["attempt"]) == (1, 2)
+    assert (second["by"], second["section"]) == ("program", "body")
+    assert codes.items() <= second["codes"].items()
 
 
 def test_the_quote_of_the_reviewer_is_kept_with_its_code(
@@ -1243,7 +1361,9 @@ def test_the_quote_of_the_reviewer_is_kept_with_its_code(
             text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model
         )
 
-    provider = Provider(n1=_drafts("你慢慢來就好。"), n2=judge)
+    provider = Provider(
+        n1=_drafts("你慢慢來就好。"), n2=judge, n3=_changes("先想一想。")
+    )
     _, run = evaluate(provider, chosen(tool, "questions/A01"))
     (found,) = run.items["questions/A01"]["rejections"]
     assert (found["by"], found["codes"]) == ("reviewer", {"scare": ["你慢慢來就好。"]})
@@ -1255,6 +1375,8 @@ def test_a_rejected_section_of_a_report_is_kept_too(
 ) -> None:
     def write(request: LlmRequest) -> ProviderResult:
         content = json.loads(request.user_content)
+        if "rejected_for" in content:
+            return _changes("你一定會離婚。")(request)
         fact = content["chart"]["facts"][0]["id"]
         good = f"可以先看{{{{fact:{fact}}}}}。"
         sections = [

@@ -53,6 +53,11 @@ class Rejected:
     codes: frozenset[str]
     passages: tuple[Passage, ...] = ()
 
+    @property
+    def is_located(self) -> bool:
+        """Whether every code has its passage, so that only those need new words."""
+        return self.codes <= {code for part in self.passages for code in part.codes}
+
 
 def find_vagueness(text: str) -> Rejected | None:
     """The words that fit anybody, for which a text is written again too (FR-039)."""

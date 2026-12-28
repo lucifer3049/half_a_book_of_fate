@@ -38,11 +38,13 @@ class Seconds(float):
         return f"{float(self):.3f} s (this machine counts as {self.pace:.2f}x slower)"
 
 
-def seconds_of(check: Callable[[], object]) -> Seconds:
+def seconds_of(check: Callable[[], object], rounds: int = 1) -> Seconds:
+    """The mean of the rounds. One is off by up to 16 ms, a step of the clock."""
     pace = _slowness()  # before the clock starts
     started = time.thread_time()
-    check()
-    return Seconds(time.thread_time() - started, pace)
+    for _ in range(rounds):
+        check()
+    return Seconds((time.thread_time() - started) / rounds, pace)
 
 
 @cache

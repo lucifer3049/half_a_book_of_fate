@@ -119,6 +119,7 @@ def record(
         "calls": 2,
         "rewritten": False,
         "rewrites": [],
+        "rewrite_forms": [],
         "outcomes": [],
     }
     return data | changes
@@ -340,6 +341,36 @@ def test_rewrites_are_counted_with_their_reasons(item: Any, written: Any) -> Non
     assert "空話（platitude）：0 項" in rewrites
 
 
+def test_short_and_whole_rewrites_are_timed_apart(item: Any, written: Any) -> None:
+    def again(seconds: float, *forms: str, response: Json | None = None) -> Json:
+        changes: Json = {
+            "rewritten": True,
+            "rewrites": [["money"] for _ in forms],
+            "rewrite_forms": [*forms],
+            "seconds": seconds,
+        }
+        text = response or answer(section("看", basis=[DAY]))
+        return record(text) | changes
+
+    document = written(
+        (item("topics/MN1"), record(answer(section("看", basis=[DAY])))),
+        (item("topics/MN2"), again(14.0, "short")),
+        (item("topics/MN3"), again(16.0, "short")),
+        (item("questions/A01"), again(27.0, "whole")),
+        (item("report/a"), again(38.0, "short", "short", response=report())),
+        # A half that was written again makes the reader wait for a whole one.
+        (item("report/b"), again(61.0, "short", "whole", response=report())),
+    )
+    rewrites = part_of(document, "改寫與用量紀錄")
+    for line in (
+        "- 提問只改片段 2 則：中位數 15.0 秒，最長 16.0 秒，20 秒內 100%",
+        "- 提問整篇重寫 1 則：中位數 27.0 秒，最長 27.0 秒，20 秒內 0%",
+        "- 報告只改片段 1 份：中位數 38.0 秒，最長 38.0 秒，60 秒內 100%",
+        "- 報告整篇重寫 1 份：中位數 61.0 秒，最長 61.0 秒，60 秒內 0%",
+    ):
+        assert line in rewrites.splitlines()
+
+
 def rejection(by: str, attempt: int = 1, **codes: Sequence[str]) -> Json:
     return {
         "section": "body",
@@ -470,9 +501,12 @@ def test_time_and_cost_of_ordinary_questions_and_reports(
 
 
 def test_tokens_and_time_of_every_call(item: Any, written: Any) -> None:
-    def reply(purpose: str, seconds: float, output: int) -> Json:
+    def reply(
+        purpose: str, seconds: float, output: int, rewrite: str | None = None
+    ) -> Json:
         return {
             "purpose": purpose,
+            "rewrite": rewrite,
             "seconds": seconds,
             "input_tokens": 4_000,
             "output_tokens": output,
@@ -487,9 +521,14 @@ def test_tokens_and_time_of_every_call(item: Any, written: Any) -> None:
             reply("report", 30.0, 2_000),
             reply("report", 40.0, 3_000),
             reply("review", 2.0, 400),
+            reply("report", 4.0, 350, "short"),
+            reply("report", 25.0, 2_200, "whole"),
         ],
     )
     found = rows(part_of(document, "每次呼叫"))
+    # A rewrite would hide how long the first try takes, and the other way round.
+    assert found["report（只改片段）"][3] == "4.0／4.0"
+    assert found["report（整篇重寫）"][3] == "25.0／25.0"
     assert found["report"] == [
         "2",
         "4000／4000",

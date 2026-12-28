@@ -12,6 +12,11 @@ from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from hbof.explain.application.changes import (
+    ReportChanges,
+    changed_texts,
+    read_changes,
+)
 from hbof.explain.application.draft import (
     DATED_TOPICS,
     UNREADABLE,
@@ -161,7 +166,24 @@ def check_report(
     """
     if result.finish_reason is FinishReason.REFUSED:
         return None
-    texts = _texts(result, keys)
+    return _check_texts(_texts(result, keys), keys, sheet)
+
+
+def check_changes(
+    result: ProviderResult, rejected: Mapping[ReportKey, Rejected], sheet: FactSheet
+) -> CheckedReport | None:
+    """The same for new passages in the rejected sections (R-16)."""
+    if result.finish_reason is FinishReason.REFUSED:
+        return None
+    reply = read_changes(result, ReportChanges)
+    texts = changed_texts(reply.changes, rejected) if reply else None
+    return _check_texts(texts or {}, rejected, sheet)
+
+
+def _check_texts(
+    texts: Mapping[ReportKey, str], keys: Collection[ReportKey], sheet: FactSheet
+) -> CheckedReport:
+    """A text that is missing is rejected as well."""
     sections: dict[ReportKey, Section] = {}
     rejected: dict[ReportKey, Rejected] = {}
     for key in keys:

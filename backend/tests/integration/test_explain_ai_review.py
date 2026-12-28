@@ -35,8 +35,10 @@ from tests.integration.explain_support import (
     ScriptedProvider,
     ask,
     ask_report,
+    asks_for_changes,
     born,
     capped_store,
+    changes_reply,
     explain_app,
     raw_reply,
     raw_verdict,
@@ -89,6 +91,7 @@ def test_the_reviewer_gets_the_displayed_text_and_nothing_else(
 
 ON_WORK: Final = "{{fact:signal.work.startup}}，可以先訂小目標再慢慢調整。"
 ON_MONEY: Final = "{{fact:signal.money.pattern}}，花錢前可以先想一晚再決定。"
+ON_LOVE: Final = "{{fact:signal.love.partner_type}}，"
 
 
 def basis_in(request: LlmRequest) -> dict[str, list[dict[str, str]]]:
@@ -144,22 +147,28 @@ def test_a_text_without_a_finding_has_an_empty_list(
 def test_a_rewrite_is_reviewed_with_its_own_findings(
     calendar_service: CalendarService, reason: str
 ) -> None:
+    """Those of the text as it will be shown, whether all of it is new or a part."""
     first = {
         "reviewer": ON_WORK,
-        "program": ON_WORK + "你一定會離婚。",
-        "platitude": ON_WORK + "其他的順其自然就好。",
+        "program": ON_WORK + ON_LOVE + "你一定會離婚。",
+        "platitude": ON_WORK + ON_LOVE + "其他的順其自然就好。",
     }[reason]
-    verdicts = [verdict("scare"), verdict()] if reason == "reviewer" else [verdict()]
+    # The reviewer names no sentence here, so nothing of the first text stays (R-16).
+    is_short = reason != "reviewer"
     provider = ScriptedProvider(
         reply(first, topics=["work"]),
-        reply(ON_MONEY, topics=["work"]),
-        reviews=verdicts,
+        changes_reply((2, ON_MONEY)) if is_short else reply(ON_MONEY, topics=["work"]),
+        reviews=[verdict()] if is_short else [verdict("scare"), verdict()],
     )
     body = ask("canary-question 我適合創業還是上班？")
     assert post(calendar_service, provider, body=body).json()["kind"] == "answer"
     reviews = provider.review_requests
     assert len(reviews) == (1 if reason == "program" else 2)
-    ((entry,),) = basis_in(reviews[-1]).values()
+    assert asks_for_changes(provider.requests[1]) is is_short
+    (basis,) = basis_in(reviews[-1]).values()
+    if is_short:  # the sentence on work stayed, the one on love is gone
+        assert "創業" in basis.pop(0)["name"]
+    (entry,) = basis
     assert "創業" not in entry["name"]
     assert "錢" in entry["name"] + entry["conclusion"]
     for request in reviews:

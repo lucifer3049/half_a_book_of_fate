@@ -30,8 +30,10 @@ from tests.integration.explain_support import (
     added,
     ask,
     ask_report,
+    asks_for_changes,
     born,
     capped_store,
+    changes_reply,
     explain_app,
     raw_reply,
     reply,
@@ -503,6 +505,9 @@ UNACCEPTABLE = {
 }
 #: Such a text broke the rules as a whole, so a rewrite gets the codes only.
 NEVER_SENT_BACK = {"unknown_fact", "marker", "instructions", "too_long", "empty"}
+#: Here one sentence broke a rule, and this is its place. New words are asked for that
+#: one alone; for the others, whose problem has no sentence, a whole answer (R-16).
+PLACES = {"redline": 1, "written_fact": 1, "strength": 1, "url": 2, "html": 2}
 
 
 @pytest.mark.parametrize("name", UNACCEPTABLE)
@@ -510,9 +515,13 @@ def test_a_bad_answer_is_rewritten_once_and_checked_again(
     calendar_service: CalendarService, name: str
 ) -> None:
     store = RecordingStore()
-    provider = ScriptedProvider(reply(UNACCEPTABLE[name]), reply())
+    is_short = name in PLACES
+    words = "先寫下來再決定。" if is_short else GOOD_TEXT.partition("，")[2]
+    rewrite = changes_reply((PLACES[name], words)) if is_short else reply()
+    provider = ScriptedProvider(reply(UNACCEPTABLE[name]), rewrite)
     body = post(explain_app(calendar_service, provider, store=store), ask())
     assert body["kind"] == "answer"
+    assert asks_for_changes(provider.requests[1]) is is_short
     first, second = provider.data
     assert "rejected_for" not in first
     assert second.pop("rejected_for")
@@ -520,10 +529,18 @@ def test_a_bad_answer_is_rewritten_once_and_checked_again(
     passages = second["untrusted"].pop("rejected_text", [])
     sent_back = "".join(passage["text"] for passage in passages)
     assert sent_back == ("" if name in NEVER_SENT_BACK else UNACCEPTABLE[name])
+    if is_short:
+        assert second.pop("first_kind") == "answer"
+        assert second.pop("is_on_investment") is False
+        assert UNACCEPTABLE[name] not in provider.requests[1].system
+    else:
+        assert provider.requests[0].system == provider.requests[1].system
     assert second == first
-    assert provider.requests[0].system == provider.requests[1].system
     assert len(store.reserved) == 2
     assert store.closed == [("settled", "rejected"), ("settled", "answer")]
+    # Only the text that passed the program goes to the reviewer, with the new words.
+    (review,) = provider.review_requests
+    assert words in review.user_content
 
 
 @pytest.mark.parametrize("name", UNACCEPTABLE)

@@ -202,6 +202,8 @@ class Limits:
     queue_seconds: float = 10
     max_output_tokens: int = 6_000
     max_review_tokens: int = 3_000
+    #: For the marked passages alone; the thinking before them counts as well.
+    max_rewrite_tokens: int = 3_000
     report_call_seconds: float = 60
     report_total_seconds: float = 125
     #: For each of the two halves.

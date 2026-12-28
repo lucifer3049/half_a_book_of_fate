@@ -2,6 +2,8 @@
 
 A text passes the program checks and then the reviewer model; whatever either of them
 rejects is written again once, from its own words with the bad ones marked (`rewrite`).
+Where every problem has its sentence that is only a few new sentences (`changes`), so
+that the reader does not wait for a whole text again (SC-007).
 Only a text that passed both is judged for its quality, and a platitude is worth that
 one rewrite too, if nothing else has used it. Whatever becomes of that rewrite, the
 version that passed is still there (research R-16). A report is two calls at the same
@@ -27,7 +29,16 @@ from hbof.explain.application.ai_review import (
     objections_of,
     review_content,
 )
-from hbof.explain.application.draft import OUTPUT_SCHEMA, RejectedDraftError, review
+from hbof.explain.application.changes import (
+    ANSWER_CHANGES_SCHEMA,
+    REPORT_CHANGES_SCHEMA,
+)
+from hbof.explain.application.draft import (
+    OUTPUT_SCHEMA,
+    RejectedDraftError,
+    review,
+    review_changes,
+)
 from hbof.explain.application.metered import MeteredProvider, PaidCall
 from hbof.explain.application.models import (
     Answer,
@@ -42,7 +53,13 @@ from hbof.explain.application.prompt import (
     PROMPT_VERSION,
     REPORT_PROMPT,
     REPORT_PROMPT_VERSION,
+    REPORT_REWRITE_PROMPT,
+    REPORT_REWRITE_PROMPT_VERSION,
+    REWRITE_PROMPT,
+    REWRITE_PROMPT_VERSION,
     SYSTEM_PROMPT,
+    answer_changes_content,
+    report_changes_content,
     report_content,
     user_content,
 )
@@ -50,6 +67,7 @@ from hbof.explain.application.report import (
     REPORT_SCHEMA,
     CheckedReport,
     WrittenHalf,
+    check_changes,
     check_report,
     combine,
 )
@@ -100,6 +118,27 @@ def _report_call(model: ModelProfile, limits: Limits) -> PaidCall:
     )
 
 
+def _answer_changes_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    """For new passages in an answer, not all of it."""
+    return replace(
+        question_call(model, limits),
+        system=REWRITE_PROMPT,
+        prompt_version=REWRITE_PROMPT_VERSION,
+        output_schema=ANSWER_CHANGES_SCHEMA,
+        max_output_tokens=limits.max_rewrite_tokens,
+    )
+
+
+def _report_changes_call(model: ModelProfile, limits: Limits) -> PaidCall:
+    return replace(
+        _report_call(model, limits),
+        system=REPORT_REWRITE_PROMPT,
+        prompt_version=REPORT_REWRITE_PROMPT_VERSION,
+        output_schema=REPORT_CHANGES_SCHEMA,
+        max_output_tokens=limits.max_rewrite_tokens,
+    )
+
+
 def _review_call(model: ModelProfile, limits: Limits) -> PaidCall:
     return PaidCall(
         purpose=Purpose.REVIEW,
@@ -142,7 +181,7 @@ class Writer:
             return answer
         asked = _with_investment(asked, answer.is_on_investment)
         try:
-            rewritten = await self._attempt_answer(question, asked, vague)
+            rewritten = await self._rewrite_answer(question, asked, answer, vague)
         except RejectedDraftError, ExplainError:
             return answer
         if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
@@ -157,24 +196,39 @@ class Writer:
         first: RejectedDraftError,
     ) -> Answer:
         """The fixed text when the rewrite is rejected too, or cannot be had."""
+        draft = first.answer
         asked = _with_investment(asked, first.is_on_investment)
         fallback = Answer(
             AnswerKind.SAFE_FALLBACK,
-            topics=first.topics,
+            topics=draft.topics,
             is_on_investment=asked.is_on_investment,
         )
         if not self._has_time_for_an_answer():
             return fallback
         try:
-            answer = await self._attempt_answer(question, asked, first.rejected)
+            answer = await self._rewrite_answer(question, asked, draft, first.rejected)
         except RejectedDraftError as error:
-            return replace(fallback, topics=first.topics | error.topics)
+            return replace(fallback, topics=draft.topics | error.answer.topics)
         except ExplainError as error:
             if error.code in _NO_BUDGET:
                 return fallback
             raise
         # A refusal names no topics, and the page still has to tell about health.
-        return replace(answer, topics=first.topics | answer.topics)
+        return replace(answer, topics=draft.topics | answer.topics)
+
+    async def _rewrite_answer(
+        self, question: Question, asked: Asked, first: Answer, rejected: Rejected
+    ) -> Answer:
+        """The second and last attempt; only new passages in `first` where they do."""
+        if not rejected.is_located:
+            return await self._attempt_answer(question, asked, rejected)
+
+        def check(result: ProviderResult) -> Answer:
+            return review_changes(result, first, rejected, self.sheet, asked.topics)
+
+        call = _answer_changes_call(self.model, self.limits)
+        content = answer_changes_content(question, self.sheet, first, rejected)
+        return await self._pay_for_answer(call, content, check)
 
     async def _attempt_answer(
         self,
@@ -182,10 +236,7 @@ class Writer:
         asked: Asked,
         rejected: Rejected | None = None,
     ) -> Answer:
-        """One answer that passed both checks, or `RejectedDraftError`.
-
-        `rejected` is the version that this one replaces.
-        """
+        """A whole answer; `rejected` is the version that it replaces."""
 
         def check(result: ProviderResult) -> Answer:
             is_on_investment = asked.is_on_investment
@@ -193,13 +244,20 @@ class Writer:
                 result, self.sheet, asked.topics, is_on_investment=is_on_investment
             )
 
+        call = question_call(self.model, self.limits)
+        content = user_content(question, self.sheet, rejected=rejected)
+        return await self._pay_for_answer(call, content, check)
+
+    async def _pay_for_answer(
+        self, call: PaidCall, content: str, check: Callable[[ProviderResult], Answer]
+    ) -> Answer:
+        """An answer that passed both checks, or `RejectedDraftError`."""
+
         async def judge(result: ProviderResult) -> tuple[Answer, str]:
             answer = await self._in_thread(lambda: check(result))
             is_vague = _vagueness_of(answer) is not None
             return answer, _LOW_QUALITY if is_vague else answer.kind.value
 
-        call = question_call(self.model, self.limits)
-        content = user_content(question, self.sheet, rejected=rejected)
         answer = await self.metered.generate(call, content, judge)
         if not answer.sections:  # the page shows a fixed text
             return answer
@@ -211,11 +269,7 @@ class Writer:
                 return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
             raise
         if verdict:
-            raise RejectedDraftError(
-                verdict["body"],
-                answer.topics,
-                is_on_investment=answer.is_on_investment,
-            )
+            raise RejectedDraftError(verdict["body"], answer)
         return answer
 
     def _has_time_for_an_answer(self) -> bool:
@@ -250,7 +304,7 @@ class Writer:
         if first is None or not first.faults or not self._has_time_for_a_half():
             return first
         try:
-            rewritten = await self._attempt_sections(keys, first.faults)
+            rewritten = await self._rewrite_sections(keys, first.faults)
         except ExplainError as error:
             if first.sections or error.code in _NO_BUDGET:
                 return first
@@ -260,23 +314,46 @@ class Writer:
             return first if first.sections else None
         return rewritten.or_from(first)
 
+    async def _rewrite_sections(
+        self, keys: tuple[ReportKey, ...], faults: Mapping[ReportKey, Rejected]
+    ) -> CheckedReport | None:
+        """All sections again, or only new passages in the bad ones where they do."""
+        if not all(rejected.is_located for rejected in faults.values()):
+            return await self._attempt_sections(keys, faults)
+
+        call = _report_changes_call(self.model, self.limits)
+        content = report_changes_content(faults, self.sheet)
+        return await self._pay_for_sections(
+            call, content, lambda result: check_changes(result, faults, self.sheet)
+        )
+
     async def _attempt_sections(
         self,
         keys: tuple[ReportKey, ...],
         rejected: Mapping[ReportKey, Rejected] | None = None,
     ) -> CheckedReport | None:
+        call = _report_call(self.model, self.limits)
+        content = report_content(keys, self.sheet, rejected=rejected)
+        return await self._pay_for_sections(
+            call, content, lambda result: check_report(result, keys, self.sheet)
+        )
+
+    async def _pay_for_sections(
+        self,
+        call: PaidCall,
+        content: str,
+        check: Callable[[ProviderResult], CheckedReport | None],
+    ) -> CheckedReport | None:
+        """What passed both checks and what did not; `None` for a refusal."""
+
         async def judge(result: ProviderResult) -> tuple[CheckedReport | None, str]:
-            checked = await self._in_thread(
-                lambda: check_report(result, keys, self.sheet)
-            )
+            checked = await self._in_thread(lambda: check(result))
             if checked is None:
                 return None, AnswerKind.DECLINED.value
             if checked.problems:
                 return checked, "rejected"
             return checked, _LOW_QUALITY if checked.faults else AnswerKind.ANSWER.value
 
-        call = _report_call(self.model, self.limits)
-        content = report_content(keys, self.sheet, rejected=rejected)
         checked = await self.metered.generate(call, content, judge)
         if checked is None or not checked.sections:
             return checked

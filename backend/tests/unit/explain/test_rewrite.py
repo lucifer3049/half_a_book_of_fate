@@ -218,8 +218,8 @@ def test_the_search_ends_in_time(sentence: str) -> None:
     ]
     for chosen in ([check] for check in checks):
         # The checks read the whole text in any case.
-        once = seconds_of(partial(chosen[0], text))
-        taken = seconds_of(partial(reject, text, chosen))
+        once = seconds_of(partial(chosen[0], text), rounds=8)
+        taken = seconds_of(partial(reject, text, chosen), rounds=8)
         assert taken - once < LIMIT_SECONDS, taken
     found = reject(text, [checks[-1]])
     assert found is not None

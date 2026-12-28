@@ -19,6 +19,7 @@ from explain_evaluation_answers import TOPICS
 from hbof.bazi import BaziChartInput
 from hbof.explain.application.metered import MeteredProvider
 from hbof.explain.application.models import AnswerKind
+from hbof.explain.application.prompt import REPORT_REWRITE_PROMPT, REWRITE_PROMPT
 from hbof.explain.application.service import ExplainService
 from hbof.explain.domain.budget import (
     PricedModel,
@@ -234,6 +235,18 @@ def purpose_of(request: LlmRequest) -> Purpose:
     return Purpose.REPORT if is_report else Purpose.QUESTION
 
 
+#: The two forms of a rewrite (research R-16): new passages only, or all of it.
+SHORT: Final = "short"
+WHOLE: Final = "whole"
+
+
+def rewrite_form(request: LlmRequest) -> str | None:
+    """`None` for a first try and for a review."""
+    if request.system in (REWRITE_PROMPT, REPORT_REWRITE_PROMPT):
+        return SHORT
+    return WHOLE if rewrite_reasons(request) else None
+
+
 def rewrite_reasons(request: LlmRequest) -> list[str]:
     """The codes that a rewrite is asked for; empty for a first try.
 
@@ -346,10 +359,11 @@ class Recorder:
         #: A call of this item found no connection; it cost nothing and may be repeated.
         self.is_offline = False
         self.calls = 0
-        #: The reasons of each rewrite.
+        #: The reasons of each rewrite, and its form.
         self.rewrites: list[list[str]] = []
-        #: What each draft said of `asks_about_investing`: `None` when it has no such
-        #: field that can be read.
+        self.rewrite_forms: list[str] = []
+        #: What each whole draft said of `asks_about_investing`: `None` when it has no
+        #: such field that can be read.
         self.on_investment: list[bool | None] = []
         #: How long a reader waits for the AI: calls at the same time count once.
         self.seconds = 0.0
@@ -359,12 +373,14 @@ class Recorder:
     async def generate(self, request: LlmRequest) -> ProviderResult:
         key = call_key(request)
         self.calls += 1
-        if reasons := rewrite_reasons(request):
-            self.rewrites.append(reasons)
+        form = rewrite_form(request)
+        if form is not None:
+            self.rewrites.append(rewrite_reasons(request))
+            self.rewrite_forms.append(form)
         reply = self._run.replies.get(key)
         if reply is None:
             reply = await self._pay(key, request)
-        if purpose_of(request) is Purpose.QUESTION:
+        if purpose_of(request) is Purpose.QUESTION and form != SHORT:
             self.on_investment.append(_says_investment(reply["text"]))
         self._wait(reply["seconds"])
         self.cost += reply["cost"]
@@ -410,6 +426,7 @@ class Recorder:
         reply = {
             "reply": key,
             "purpose": purpose_of(request).value,
+            "rewrite": rewrite_form(request),
             "reserved": reserved,
             "seconds": round(time.monotonic() - started, 2),
             "text": result.text,

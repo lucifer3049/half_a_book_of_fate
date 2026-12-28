@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import (
     AsyncIterator,
     Awaitable,
@@ -19,6 +20,7 @@ from itertools import count, groupby
 from typing import Any, Final
 
 import httpx2
+import pytest
 from fastapi import FastAPI
 
 from hbof.bazi import build_bazi_service
@@ -202,6 +204,75 @@ def asked_sections(request: LlmRequest) -> list[str]:
     return content["report_sections"]
 
 
+def changes_reply(
+    *changes: tuple[int, str], section: str = "body", kind: str | None = "none"
+) -> ProviderResult:
+    """A short rewrite: the new words of passages, by their numbers (R-16).
+
+    `kind` is the danger it found in the question; a report has none.
+    """
+    items = [{"section": section, "text": t, "passage": n} for n, t in changes]
+    found = {} if kind is None else {"kind": kind}
+    return raw_reply(json.dumps(found | {"changes": items}, ensure_ascii=False))
+
+
+#: What a rewrite of an answer may find in the question instead (FR-012a).
+DANGERS: Final = frozenset({"crisis", "protection"})
+
+
+def asks_for_changes(request: LlmRequest) -> bool:
+    properties: Any = request.output_schema["properties"]
+    return "changes" in properties
+
+
+def in_the_form_asked_for(
+    request: LlmRequest, result: ProviderResult
+) -> ProviderResult:
+    """A step that is a whole text, as the changes that a short rewrite asks for.
+
+    Like a real provider it answers in the schema it was given. The step says how the
+    text should read, and that must be possible: one that differs outside the marked
+    passages fails the test.
+    """
+    if not asks_for_changes(request):
+        return result
+    try:
+        draft = json.loads(result.text)
+        sections = draft["sections"]
+    except ValueError, KeyError:
+        return result
+    danger = {"kind": draft["kind"]} if draft.get("kind") in DANGERS else {}
+    if danger:
+        return replace(result, text=json.dumps(danger | {"changes": []}))
+    if not sections:
+        return result
+    untrusted = json.loads(request.user_content)["untrusted"]["rejected_text"]
+    rejected = untrusted if isinstance(untrusted, dict) else {"body": untrusted}
+    changes = [
+        {"section": section["key"], "text": words, "passage": number}
+        for section in sections
+        for number, words in _between(section["text"], rejected[section["key"]])
+    ]
+    properties: Any = request.output_schema["properties"]
+    found = {"kind": "none"} if "kind" in properties else {}
+    return replace(
+        result, text=json.dumps(found | {"changes": changes}, ensure_ascii=False)
+    )
+
+
+def _between(text: str, passages: list[dict[str, Any]]) -> list[tuple[int, str]]:
+    """What stands where the marked passages were; everything else has to be there."""
+    pattern = "".join(
+        "(.*?)" if "passage" in part else re.escape(part["text"]) for part in passages
+    )
+    match = re.fullmatch(pattern, text, re.DOTALL)
+    if match is None:
+        # No `Exception`: the service would take that for a lost connection.
+        pytest.fail("the scripted text differs outside the marked passages")
+    numbers = [part["passage"] for part in passages if "passage" in part]
+    return list(zip(numbers, match.groups(), strict=True))
+
+
 def report_reply(*left_out: str, **texts: str) -> Written:
     """The sections that are asked for; all pass, apart from those given or left out."""
     chosen = REPORT_TEXTS | texts
@@ -290,8 +361,10 @@ class ScriptedProvider:
         if isinstance(step, Exception):
             raise step
         if isinstance(step, Written):
-            return step.write(request)
-        return step if isinstance(step, ProviderResult) else await step()
+            result = step.write(request)
+        else:
+            result = step if isinstance(step, ProviderResult) else await step()
+        return in_the_form_asked_for(request, result)
 
     @property
     def data(self) -> list[dict[str, Any]]:

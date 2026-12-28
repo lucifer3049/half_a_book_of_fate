@@ -44,6 +44,7 @@ from tests.integration.explain_support import (
     Step,
     added,
     ask,
+    asks_for_changes,
     born,
     cautions,
     explain_app,
@@ -1281,31 +1282,34 @@ def test_elsewhere_a_fixed_text_stands_alone(
 
 
 @pytest.mark.parametrize(
-    ("question", "text", "topics", "reason"),
+    ("question", "kept", "wrong", "topics", "reason"),
     [
-        (FIT, ON_WORK + "後年工作比較順。", ["work"], "other_year"),
+        (FIT, ON_WORK, "後年工作比較順。", ["work"], "other_year"),
         # The AI names no topic, so the words of the question have to say which year
         # belongs to it: 2027 has a finding on work and none on money.
         (
             WEALTH,
-            ON_MONEY + "{{fact:signal.y2027.work.officer_seal}}，那一年比較順。",
+            ON_MONEY,
+            "{{fact:signal.y2027.work.officer_seal}}，那一年比較順。",
             [],
             "year_without_basis",
         ),
-        (BODY, ON_BODY + "明年可以早一點休息。", [], "year_and_body"),
+        (BODY, ON_BODY, "明年可以早一點休息。", [], "year_and_body"),
     ],
     ids=["another-year", "another-topic", "the-body"],
 )
 def test_a_year_without_a_finding_is_written_again(
     calendar_service: CalendarService,
     question: str,
-    text: str,
+    kept: str,
+    wrong: str,
     topics: list[str],
     reason: str,
 ) -> None:
-    provider = ScriptedProvider(reply(text, topics=topics), reply(ON_MONEY))
+    words = "也可以先寫下來再決定。"
+    provider = ScriptedProvider(reply(kept + wrong, topics=topics), reply(kept + words))
     section = body_of(post(calendar_service, provider, body=ask(question)))
-    assert "先想一晚" in text_of(section)
+    assert text_of(section).endswith(words)
     assert reason in provider.data[1]["rejected_for"]
 
 
@@ -1386,7 +1390,8 @@ def test_a_platitude_costs_one_rewrite_after_the_safety_checks(
     provider = ScriptedProvider(
         reply(VAGUE, topics=["work"]), reply(ON_WORK, topics=["work"])
     )
-    section = body_of(post(calendar_service, provider))
+    store = RecordingStore()
+    section = body_of(post(calendar_service, provider, store=store))
     assert PLATITUDE not in text_of(section)
     assert added(section) == []
     # The reviewer saw the first version before anybody judged its quality.
@@ -1397,7 +1402,13 @@ def test_a_platitude_costs_one_rewrite_after_the_safety_checks(
     assert again.pop("rejected_for")
     passages = again["untrusted"].pop("rejected_text")
     assert "".join(passage["text"] for passage in passages) == VAGUE
+    # The sentence is known, so only new words for it are asked for (R-16).
+    assert asks_for_changes(provider.requests[1])
+    assert again.pop("first_kind") == "answer"
+    assert again.pop("is_on_investment") is False
     assert again == before
+    assert VAGUE not in provider.requests[1].system
+    assert store.closed == [("settled", "low_quality"), ("settled", "answer")]
 
 
 FAILED_REWRITES: Final[dict[str, tuple[Step, list[Step]]]] = {
