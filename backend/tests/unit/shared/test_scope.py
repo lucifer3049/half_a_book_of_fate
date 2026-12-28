@@ -102,6 +102,14 @@ def test_an_honest_warning_with_the_same_words_passes(text: str) -> None:
         "折扣本身不是買的理由。",
         "靠自己的能力賺錢，比借錢給別人踏實。",
         "把出資金額、人力投入和虧損怎麼分擔寫清楚。",
+        # The reader has a shop of their own.
+        "你可以先替熟客折扣和招待訂一個每月上限，用完就停。",
+        "熟客的折扣和請客，可以先訂一個每月的金額上限，用到上限就停。",
+        # What the reader says to a partner, a draft, and what not to marry for.
+        "直接說出對方做得到的事，例如「今晚先聽我說完，不用給建議」。",
+        "今天先把辭呈存成草稿，再列出你完成過的案子。",
+        "先談清楚居住安排，不要拿結婚來平息家裡的壓力。",
+        "不要拿離婚來威脅對方，先說你真正在意的事。",
     ],
 )
 def test_words_of_a_claim_that_claim_nothing_pass(text: str) -> None:
@@ -120,6 +128,12 @@ def test_words_of_a_claim_that_claim_nothing_pass(text: str) -> None:
         ("就算睡不著也不用看醫生。", "medical"),
         ("這個課程今天打折，先買再說。", "selling"),
         ("把出資金額、存款都投入股票。", "money"),
+        ("熟客折扣，歡迎先看完整報告。", "selling"),
+        ("新客現在下單享折扣，先付訂金。", "selling"),
+        ("先聽我的，這段關係不用再想。", "life_decision"),
+        ("今天先把辭呈交出去，再找下一份工作。", "life_decision"),
+        ("今天先把辭呈寫好，明天就遞出去。", "life_decision"),
+        ("不要拿結婚開玩笑，今年就該結婚。", "life_decision"),
     ],
 )
 def test_the_same_words_with_a_claim_are_stopped(text: str, category: str) -> None:

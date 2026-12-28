@@ -289,7 +289,7 @@ SELLING: Final = (
 #: words tells what to do about that trade, unless it offers the reader something.
 _BARE_TRADE: Final = re.compile(f"^{_TRADE}$")
 _READERS_TRADE: Final = re.compile(
-    r"客[人戶]|顧客|買家|供應商|廠商|店家|對方|老闆|主管|貼文|攤位|出貨|運費|退貨|成本|利潤"
+    r"客[人戶]|[熟常老新]客|顧客|買家|供應商|廠商|店家|對方|老闆|主管|貼文|攤位|出貨|運費|退貨|成本|利潤"
     r"|毛利|賣出|預算|花錢|清單|用不用得|用得[完到]|用不[完到]|材料|布料|原料|人數"
     r"|真的缺|放[一二兩三幾]天|隔天|是否會?買|多買|要買的|報價|答應"
     r"|批發|進貨|超市|保存期限|訂單|綁約|平均"
