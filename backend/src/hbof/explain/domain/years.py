@@ -504,6 +504,10 @@ class _Clause:
     #: Said, and rightly, that the year has no finding.
     is_without: bool = False
 
+    @property
+    def cites_a_finding(self) -> bool:
+        return bool(self.years) or self.is_natal
+
     @cached_property
     def topics(self) -> frozenset[str]:
         """The topics its words name."""
@@ -1172,6 +1176,10 @@ def _judges_a_year(
     about what the advice brings.
     """
     recalled = [year for clause in before for year, _ in clause.years][-1:]
+    is_last_natal = next(
+        (not clause.years for clause in reversed(before) if clause.cites_a_finding),
+        False,
+    )
     in_words = {topic for clause in sentence for topic in clause.topics}
     years: tuple[int, ...] = ()
     advised: tuple[int, ...] = ()
@@ -1192,6 +1200,8 @@ def _judges_a_year(
             years = advised
         if clause.years:
             recalled = [year for year, _ in clause.years]
+        if clause.cites_a_finding:
+            is_last_natal = not clause.years
         spoken = _years_of(clause.words, recalled, section)
         is_done = is_done or clause.is_without
         is_on_the_chart = clause.is_natal and _OF_THE_CHART.search(clause.words)
@@ -1221,7 +1231,8 @@ def _judges_a_year(
         elif (
             not years
             and spoken == ()
-            and not clause.is_natal
+            # It gives the reason of the finding before it: 「□提醒，……，所以……」.
+            and not is_last_natal
             and _REASON.search(clause.words)
             # 「不過忙著適應新環境時」 is no longer about that year.
             and not _IF.search(clause.words)

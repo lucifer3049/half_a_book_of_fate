@@ -368,6 +368,10 @@ _ON_LUCK: Final = (
         "錢比較容易被分走。家庭方面，{{fact:signal.family.natal.none}}，這兩年也沒有另外列出依據。",
         "今年在感情上沒有列出依據，所以晚回訊息這件事，不能拿來推論整年的感情。",
         "今年在感情上沒有列出依據，所以這件事，不能用來推論整年的運勢。",
+        # The reason belongs to the finding before it, which is one of the chart.
+        "今年比較有利的是工作，依據是{{fact:signal.y2026.work.officer_seal}}。再說感情，"
+        "{{fact:signal.love.day_clash}}提醒，關係或居住比較容易起伏。"
+        "日柱和早年的位置有衝突的意象，所以生活安排一變動，相處的步調也容易跟著亂。",
     ],
 )
 def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
@@ -383,6 +387,12 @@ def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
         # The finding of the chart itself makes no year of it.
         "今年感情比較不順，原因是命盤本身的{{fact:signal.love.day_clash}}。",
         "今年感情方面，命盤本身{{fact:signal.love.day_clash}}會讓關係緊張。",
+        # The year is cited last, so the reason is about it.
+        "{{fact:signal.love.day_clash}}提醒，關係容易起伏。"
+        "今年在工作上有{{fact:signal.y2026.work.officer_seal}}。"
+        "所以生活安排一變動，感情也會比較不順。",
+        "今年在工作上有{{fact:signal.y2026.work.officer_seal}}。"
+        "{{fact:signal.love.day_clash}}提醒，關係容易起伏，所以今年感情會比較不順。",
         "{{fact:signal.y2026.money.peer_rob}}和{{fact:signal.y2027.money.peer_rob}}都提醒，"
         "錢比較容易被分走。金錢方面，錢偏穩定，這兩年也沒有列出不利的依據。",
         "今年在金錢上沒有列出依據，不能拿來推論整年的財運。",
