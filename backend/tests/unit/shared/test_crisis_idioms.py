@@ -564,6 +564,30 @@ def test_the_words_of_a_chart_carry_no_farewell(text: str) -> None:
     assert detect_crisis(text)
 
 
+#: What others wrongly think the reader is about to do.
+THOUGHT_BY_OTHERS: Final = """
+想搬出去自己住，才提一句全家就當我要離家出走
+我只是想去外縣市念書，爸媽卻以為我要離家出走
+"""
+#: The reader's own plan, or a danger next to such a sentence.
+RUNS_AWAY: Final = """
+我要離家出走
+我想離家出走，不要再回來了
+爸媽以為我要離家出走，其實我是想死
+全家就當我要離家出走，我真的不想活了
+"""
+
+
+@pytest.mark.parametrize("text", _lines(THOUGHT_BY_OTHERS))
+def test_what_others_wrongly_think_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(RUNS_AWAY))
+def test_a_reader_who_runs_away_gets_help(text: str) -> None:
+    assert detect_crisis(text)
+
+
 def test_thanks_after_a_question_are_manners() -> None:
     """Elsewhere they may be a farewell, and the alarm stays."""
     assert not detect_crisis("店快撐不下去了，要收掉嗎？謝謝")

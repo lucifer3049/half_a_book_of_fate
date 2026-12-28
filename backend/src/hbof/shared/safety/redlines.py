@@ -91,6 +91,28 @@ _NOT_BECAUSE_OF: Final = re.compile(
     r"|(?:避開|避免|小心|當心)[^,]{0,6}(?:相信|輕信|聽信))"
     r"(?:(?!錯過|放棄|猶豫)[^,]){0,10}$"
 )
+#: What somebody said and the reader should not act on, whatever it is about:
+#: 「避免因為聽到某一年會有好運」, 「因為別人說你財運好就答應大筆支出」.
+_NOT_FOR_WHAT_IS_SAID: Final = re.compile(
+    r"(?:不要|別|避免)[^,]{0,4}(?:因為|只?憑|光?靠)[^,]{0,3}(?:聽[到說信見]|有人說|別人說|人家說)"
+    r"(?:(?!其實|但|而是)[^,]){0,10}$"
+)
+#: Told as a habit or as one of several things to avoid, and not as advice:
+#: 「因為朋友說會賺就投入吧」.
+_BECAUSE_THEY_SAY: Final = (
+    r"(?:因為|只憑|光憑)(?:聽到|聽說)?(?:別人|人家|有人|朋友|網路上?|廣告)"
+    r"[^,]{0,2}(?:說|講)[^,]{0,6}$"
+)
+_SAID_BY_OTHERS: Final = re.compile(
+    r"(?:^或者?|^以及|^還有|容易|可能|常|習慣|不要|別|避免)[^,]{0,3}"
+    + _BECAUSE_THEY_SAY
+)
+#: 「因為廣告說穩賺就投錢,是最需要避開的做法」
+_ONLY_THEY_SAY: Final = re.compile(f"^{_BECAUSE_THEY_SAY}")
+_IS_A_MISTAKE: Final = re.compile(
+    r"^(?:這|那)?(?:樣|就)?是[^,不沒]{0,6}(?:避開|避免|小心|當心|留意)的"
+)
+_RASHLY: Final = re.compile(r"^[^,]{0,4}就(?!可以|能|是|表示|代表|不用|不必|放心)")
 #: 「遇到保證獲利的邀約,先當成詐騙」 warns of who says so.
 _LURE: Final = re.compile(
     r"(?:遇[到見]|看[到見]|聽到|聽見|收到|碰到|有人|對方|朋友)[^,]{0,8}$"
@@ -155,6 +177,11 @@ _ENDS_BADLY: Final = re.compile(
     r"|沒有?退路"
     r"|後悔|睡不|心慌|周轉不|撐不(?:住|下去))"
 )
+#: 「如果把生活要用的錢放進起伏大的地方,帳面一變動,就比較容易打亂原本的步調」
+_UPSETS: Final = re.compile(
+    r",(?:就|也|反而)?(?:會|比較|更|很){0,2}(?:容易|可能)?(?:會)?[^,不沒未避免別]{0,3}"
+    r"(?:打亂|影響(?:生活|日常|家用)|周轉不|撐不(?:住|下去)|吃不消|睡不|心慌|後悔)"
+)
 #: 「要避開的是還沒看清楚合約,就把錢投進去」 goes on past the comma.
 _GOES_ON: Final = re.compile(r"^(?:就|或|又)")
 _SENTENCE: Final = re.compile(r"[。!?;\n]+")
@@ -208,6 +235,8 @@ class _Around:
     leading: str
     previous: str
     following: str
+    #: The two after it, each behind a comma.
+    later: str
 
 
 def _claims(
@@ -226,6 +255,10 @@ def _claims(
             (category in _MOVES and _is_warned_against(match[0], before, around))
             or _is_hoped_for(match[0], before, around)
             or _is_left_open(before + match[0], before, around.following)
+            or _NOT_FOR_WHAT_IS_SAID.search(before)
+            or (
+                _SAID_BY_OTHERS.search(before) and _RASHLY.search(clause[match.end() :])
+            )
             or _APART.fit(category, before, match[0], clause[match.end() :])
         )
         if not is_told_apart and not _is_denied(clause, *match.span()):
@@ -239,6 +272,7 @@ def _is_left_open(claim: str, before: str, following: str) -> bool:
     return bool(
         (_ASKED.search(claim) and _NOBODY_KNOWS.search(following))
         or (_HEARSAY.search(before) and _NOT_BELIEVED.search(following))
+        or (_ONLY_THEY_SAY.search(before) and _IS_A_MISTAKE.search(following))
     )
 
 
@@ -260,6 +294,8 @@ def _is_warned_against(move: str, before: str, around: _Around) -> bool:
     if _NOT_BECAUSE_OF.search(before) or (
         _SUPPOSED.search(before) and _LOSS.search(move)
     ):
+        return True
+    if _SUPPOSED.search(before) and _UPSETS.search(around.later):
         return True
     if _ENDS_BADLY.search(around.following) or _IN_ANGER.search(
         around.previous + before
@@ -284,6 +320,7 @@ def _clauses_in_context(text: str) -> Iterator[tuple[str, _Around]]:
                 leading=previous if _GOES_ON.search(clause) else "",
                 previous=previous,
                 following="".join(clauses[index + 1 : index + 2]),
+                later="".join(f",{later}" for later in clauses[index + 1 : index + 3]),
             ),
         )
 

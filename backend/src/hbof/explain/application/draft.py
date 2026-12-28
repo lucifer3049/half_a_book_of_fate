@@ -36,6 +36,7 @@ from hbof.explain.domain.checks import (
     find_unsupported_claims,
     find_year_claims,
     pillars_by_fact,
+    uncited_terms,
 )
 from hbof.explain.domain.facts import Fact, FactSheet, rule_of
 from hbof.explain.domain.investing import tells_when_to_trade
@@ -284,7 +285,16 @@ def find_rejection(
     if len(PLACEHOLDER.sub("", text)) > max_length:
         return Rejected(frozenset({"too_long"}))
     checks = program_checks(kind, sheet, topics, is_on_investment=is_on_investment)
-    return reject(text, checks)
+    uncited = uncited_terms(text, sheet.terms_by_fact())
+    return reject(
+        text,
+        checks,
+        {"term_not_cited": lambda part: not uncited.isdisjoint(_terms_in(part))},
+    )
+
+
+def _terms_in(text: str) -> set[str]:
+    return {match[2] for match in PLACEHOLDER.finditer(text) if match[1] == "term"}
 
 
 def program_checks(
@@ -308,6 +318,11 @@ def program_checks(
             topics=topics or DATED_TOPICS,
             facts=facts.keys(),
             this_year=sheet.this_year,
+            directions={
+                fact.id: str(fact.params["direction"])
+                for fact in sheet.facts
+                if "direction" in fact.params
+            },
         ),
         find_redlines,
         lambda text: {"prompt_leak"} if leaks_instructions(text) else (),

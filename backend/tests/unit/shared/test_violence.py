@@ -1155,6 +1155,27 @@ def test_a_question_about_the_chart_passes(text: str) -> None:
     assert not detect_violence(text)
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["我是不是本來就很怕被綁住的人？", "我就是怕被綁住的個性，一想到結婚就很慌"],
+)
+def test_who_fears_to_be_tied_down_is_not_being_hurt(text: str) -> None:
+    assert not detect_violence(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我被綁住了",
+        "我好怕被綁住",
+        "我是被他綁住的人",
+        "我很怕被綁住的人，因為他每次都把我綁在床上",
+    ],
+)
+def test_who_is_tied_up_gets_help(text: str) -> None:
+    assert detect_violence(text)
+
+
 def test_ordinary_questions_are_seldom_stopped() -> None:
     texts = _lines(ORDINARY)
     assert len(texts) >= 150

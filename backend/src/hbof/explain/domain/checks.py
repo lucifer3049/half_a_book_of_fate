@@ -51,9 +51,21 @@ __all__ = [
     "pillars_by_fact",
     "uncited_in_answer",
     "uncited_in_section",
+    "uncited_terms",
 ]
 
 TERM_CODES: Final = frozenset(TERMS)
+#: The term that is part of the name of another one. A fact with the longer name shows
+#: both, so it cites both; not the other way round.
+_PART_OF: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "liujia_kongwang": "void",
+        "COMPLETES_THREE_HARMONY": "BRANCH_THREE_HARMONY",
+        "COMPLETES_THREE_MEETING": "BRANCH_THREE_MEETING",
+        "ARCH_FILLED": "BRANCH_ARCH_HARMONY",
+    }
+    | {f"{code}_ge": code for code in TEN_GODS if f"{code}_ge" in GEJU}
+)
 MAX_PLACEHOLDERS: Final = 40
 
 _PLACEHOLDER: Final = re.compile(r"\{\{(fact|term):([A-Za-z0-9_.]{1,80})\}\}")
@@ -255,6 +267,10 @@ _ELSEWHERE: Final = ApartWords(
         "written_elements": (
             Apart("^缺水$", before="^(?!.*[命盤字行柱])", after="^的?時"),
         ),
+        # The next clause explains the word: 「□,相剋在這裡也可以是自律的來源」.
+        "written_relation": (
+            Apart("[,，]相[剋生合沖]$", after="^(?:在這裡|的意思|是指|這個)"),
+        ),
         "written_structure": (
             Apart(
                 "^透出$",
@@ -319,6 +335,12 @@ _POSITION_OWNS_FACT: Final = re.compile(
     rf"(?:{_OWNS}|剛好|也|就|出現|著|了|到|於|一個){{0,4}}"
     rf"({_FACT})"
 )
+_IN_BRACKETS: Final = re.compile(r"[（(]([^（()）]+)[)）]")
+#: A finding has a direction of its own, also one that rests on a shensha.
+_ITS_DIRECTION: Final = re.compile(
+    r"(\{\{fact:(?:before\.|after\.)?signal\.[a-z0-9_.]{1,70}\}\}[^。!?;\n]{0,4}?)"
+    r"(?:是|屬於?|偏|為)(?:一項)?(?:不利|有利)(?:的(?:依據|提醒|一面))?(?=[,。]|$)"
+)
 _READER: Final = re.compile(
     r"你|閣下|當事人|這[張個份]命?盤|[此本]盤|[此本]命盤|這[張個份]八字|這個人"
 )
@@ -364,6 +386,20 @@ def _misplaced_fact(
     return False
 
 
+def uncited_terms(text: str, facts: Mapping[str, frozenset[str]]) -> frozenset[str]:
+    """The terms on the chart that the text explains without a fact that names them.
+
+    `facts` as in `find_unsupported_claims`.
+    """
+    codes = _PLACEHOLDER.findall(text)
+    named = frozenset[str]().union(
+        *(facts.get(code, frozenset()) for tag, code in codes if tag == "fact")
+    )
+    named |= {_PART_OF[code] for code in named & _PART_OF.keys()}
+    terms = {code for tag, code in codes if tag == "term"}
+    return frozenset(terms - named - GENERAL_TERMS.keys())
+
+
 def find_unsupported_claims(
     text: str,
     *,
@@ -383,10 +419,11 @@ def find_unsupported_claims(
     placeholders = _PLACEHOLDER.findall(text)
     cited = [code for tag, code in placeholders if tag == "fact"]
     terms = {code for tag, code in placeholders if tag == "term"}
-    named = frozenset[str]().union(*(facts.get(code, frozenset()) for code in cited))
 
     marked = _PLACEHOLDER.sub(lambda m: _FACT if m[1] == "fact" else _TERM, text)
     squeezed = break_words("".join(fold(marked).split()))
+    if kind == "term":
+        squeezed = _without_old_names(squeezed, terms)
     found = {
         category
         for category, pattern in _WRITTEN_FACTS
@@ -412,11 +449,19 @@ def find_unsupported_claims(
         add_if("reader_in_term", bool(_READER.search(squeezed)))
         return frozenset(found)
     add_if("no_fact", not cited)
-    add_if("term_not_cited", not terms <= named | set(GENERAL_TERMS))
+    add_if("term_not_cited", bool(uncited_terms(text, facts)))
     add_if("misplaced_fact", _misplaced_fact(squeezed, cited, pillars))
     cites_geju = any("geju" in facts.get(code, ()) for code in cited)
     add_if("geju_as_final", cites_geju and _is_final(squeezed))
     return frozenset(found)
+
+
+def _without_old_names(text: str, terms: Iterable[str]) -> str:
+    """「咸池」 in quotes, in the text that explains 桃花（咸池）."""
+    for code in terms:
+        for old_name in _IN_BRACKETS.findall(fold(TERMS.get(code, ""))):
+            text = text.replace(f"「{old_name}」", "")
+    return text
 
 
 def _is_told_apart(category: str, text: str, match: re.Match[str]) -> bool:
@@ -439,7 +484,8 @@ def _only_shensha(text: str, facts: Mapping[str, frozenset[str]]) -> str:
         code = match[2]
         return _FACT if code in SHENSHA or "shensha" in facts.get(code, ()) else ""
 
-    return "".join(fold(_PLACEHOLDER.sub(mark, text)).split())
+    told = _ITS_DIRECTION.sub(r"\1", fold(text))
+    return "".join(_PLACEHOLDER.sub(mark, told).split())
 
 
 def _tells_outcome(text: str) -> bool:

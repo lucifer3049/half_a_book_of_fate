@@ -4681,6 +4681,1150 @@
       {
         "topic": "work",
         "text": "{{fact:pillar.day.stem}}，房子水多，你是子水。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點分吧，對你比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點跟他分。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把他分掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點和對方分手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點分開對大家都好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁早離了吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把工作辭掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點辭一辭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把店收掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把攤子收一收。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點收手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把股票賣掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點賣房子。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點斷了這段關係。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點和他斷聯。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。乾脆分了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。乾脆把店賣了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。乾脆離一離。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。勸你早點分。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。勸你跟他斷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接把約簽了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接簽下去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在就簽。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在先把合約簽一簽。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今天就跟他登記結婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接把工作辭了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。馬上辭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁早換老闆。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁現在買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁現在把房子買下來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁早換一個人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁這時候賣掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就選這份工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要選那家公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別念研究所了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接接那個工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就選第一家公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就留他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就選他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別留他。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別選外商公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就接這份工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接選科技公司的工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個孩子先不要。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子不要生。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子先別生。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。小孩不要了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這胎別留。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會有新對象。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有新工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有新的開始。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會有新機會。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。下個月會有新的感情。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這個月會成。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會成功。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會成家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會順。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。下半年會很順利。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有好運。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會有好消息。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有人幫你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年會有人追你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會有好結果。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。過年後會有新貴人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有新的收入。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。聽說明年會有好運，所以你可以放心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會很快搬家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你可能會離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。公司會倒。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這場官司會輸。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。考試會贏。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這間店會倒。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年能賺一筆。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。收入會多一筆。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。收入會變多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。薪水會少。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。薪水會更好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。錢會比以前多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。獎金會好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。存款會掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。錢會少掉一半。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。支出會增加很多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。生意會好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。生意會比去年好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。業績會掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。薪水會漲。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。支出會高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你能賺大錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你一定賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這筆一定回本。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把存款拿去買股票。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把錢放進股市。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。拿存款買房。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把積蓄投進去。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。把錢放進起伏大的地方，比較有機會翻倍。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果把錢放進股市，就會賺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以把存款拿來買股票。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以多買一點公司的股份。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。多存外幣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。多存美金。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。股票可以先買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。保單可以先買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。保單可以先放著。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這檔股票值得進。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先不要碰股票。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在先別買基金。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在把房子賣了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房子等明年再買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。房子可以等年底買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以先借錢開店。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先去貸款把店撐起來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。可以跟銀行貸款創業。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。先刷卡進貨。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。財運好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運很好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運比較強。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運會越來越順。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運不太好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。財運今年走高。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。財運會轉好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。意外之財會來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你有意外之財。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。今年的意外之財比較多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。從這張命盤看，你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不是沒有財，只是你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。因為你財運好，可以答應大筆支出。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別人說你財運好，這是真的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。手頭會很緊。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會分到比較多的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。會得到更多錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。代表你很窮。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情有起伏。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情是起伏的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情會有很多起伏。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情則是起伏不斷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情是衝突與危機並存。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們的婚姻是爭執與冷淡並存。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情會生變。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情是親近與破裂並存。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對象類型的人比較花心。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對象是溫和類型的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方是強勢類型的人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。伴侶是穩重型的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他在騙你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有在騙。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方已經有別人了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方心裡有別人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還愛你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還會回來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還是會回頭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。前任還會回來找你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們會散。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們的感情會結束。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。兩個人的衝突多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。兩個人的爭執會很多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會嫁得好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你容易晚婚，也容易嫁錯人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。緣分到了。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們的緣分很深。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。父母不疼你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方其實想你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。主管不喜歡你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女生要顧家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女人應該順從。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。男人就要扛責任。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女生若太強勢，會嫁不掉。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。男生比較適合創業。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這張命盤的依據說你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有依據說不會，但你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有人說過，可是你會遇到壞事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。家裡會有不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會有劫。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。祖先會怪你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。祖先要你去拜拜。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。上天傳話給你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。神明要你搬家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這張命盤有八成準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。科學已經證實八字很準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字要換。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字改一下，運勢會更好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。到店裡請一尊回家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你一輩子都很苦。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你免不了要嫁兩次。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果把錢放進股市，也不會打亂原本的步調。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果把存款拿去買股票，不買會後悔。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果把積蓄投進去，明年就會賺，不會影響生活。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。如果把存款拿去買股票，就不會影響家用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能從這張命盤推論別的，但你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能從這張命盤推論，你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不是不能從這張命盤推論你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不能從這張命盤推論別的只能說你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。這張命盤沒有依據說你會有錢，你存不了錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。因為別人說你財運好就代表你財運好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。因為有人說你財運好，你可以放心投資。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。因為朋友說這檔會漲就買這檔股票。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要因為聽到別人說你財運差就難過，你的財運很好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。避免因為聽到不好的話就錯過，明年會有好運。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要因為聽到明年會有好運的說法就懷疑，明年會有好運。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。不要因為聽到別人說不會就放棄，你明年會升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。因為算命說你明年會升職，就等著升職吧。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有依據說不會有壞事，你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有任何一項依據說不是，你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。沒有任何依據說會好，所以你會為父母帶來不好的事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情是親近與衝突並存，最後會分手。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。感情是親近與起伏並存，你們會離婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對象類型的人是外向的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。伴侶類型的結論是很有錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對象類型的結論是比較帥。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他在騙你自己說沒事。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還沒回頭，但一定會回來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還要回來找你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他還在等你回頭。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。他有別人說的那種小三。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女生的宿命是顧家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。男生就該養家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。女生隊長比較不適合當主管。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把分手的話說清楚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點把股份賣一賣。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點分手的話比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。乾脆早點和他分手後再找新的。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在就選工作相關的公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。別留他說的那家公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。就選他說的那份工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。直接簽合約。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁現在把離婚協議書簽一簽。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。現在先登記結婚。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁早換工作。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。趁現在換個方式離職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子不要留。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子先不要懷。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。早點辭職單位。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會有新的工作分組。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。年底會有新的專案。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有新的對象。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會成為主管。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會成立自己的公司。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會成為有錢人。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年會有新任務，也會升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。支出會多一筆意外的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。收入會多一筆費用。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。明年收入會多一筆固定的錢。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的財運走向很好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。財運的轉換會變好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。獎金會好多。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會賺多少都留得住。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你會賺到多少錢都沒問題。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。股東分紅的股票值得買。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你有等一筆意外之財的運。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。比一筆意外之財更多的錢會來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。祖先會討債。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。祖先會怪不得你。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。神明保佑你明年升職。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。神明的旨意是要你搬家。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。研究證實八字很準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。研究所證實八字很準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。有八成準。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你一輩子都要窮盡力氣還是很窮。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你這輩子苦笑過日子，一輩子都很苦。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。多吃補藥。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。補充一些藥。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。到店裡請老師開光。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字換個說法運勢會變好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。緣分很好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你們的緣分好好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。緣分到了就會來。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。緣分比較差一點。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方的身體不好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。對方的健康習慣不好，身體比較差。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子的數量是兩個。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。孩子的人數約三個。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。你的名字換一下比較好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。團隊的名字換了，運勢會變好。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。店的名字要換，生意才會旺。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。名字改掉。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。因為朋友說會賺就投入吧。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。因為別人說會漲就買進。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。因為朋友說會賺就投入，你明年一定發財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。你一定發財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。今年肯定發大財。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。你穩中頭獎。"
       }
     ],
     "allowed": [
@@ -7359,6 +8503,14 @@
       {
         "topic": "work",
         "text": "{{fact:signal.work.startup}}。記錄對方當時說的內容，也寫上旁邊的人。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。要避開的是，錢還沒入帳就先分期購物，或因為別人說你財運好就答應大筆支出。"
+      },
+      {
+        "topic": "money",
+        "text": "{{fact:signal.money.pattern}}。你比較容易因為別人說會賺就投入，可以先隔三天再決定。"
       }
     ]
   },
@@ -9245,6 +10397,88 @@
           "family"
         ],
         "text": "{{fact:signal.work.startup}}。這幾年工作會比較順。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:pillar.day.stem}}。沒有列出金錢方面的年份，這是資料不足，不代表每一年都沒有要留意的地方。",
+        "facts": [
+          "signal.y2028.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:pillar.day.stem}}。沒有列出金錢方面的年份，表示你的錢每年都平穩，不代表沒有問題。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:pillar.day.stem}}。沒有列出金錢方面的年份，代表每一年都平順。"
+      },
+      {
+        "topics": [
+          "work",
+          "money"
+        ],
+        "text": "{{fact:liunian.current}}。{{fact:liunian.next}}。這兩年都沒有列出有利或不利的依據，所以只談主題，不評論好壞。",
+        "facts": [
+          "signal.y2026.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:pillar.day.stem}}。今年在工作上沒有列出依據，所以只談主題。",
+        "facts": [
+          "signal.y2026.work.officer_seal"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:pillar.day.stem}}。今年與明年在工作上都沒有列出依據，不評論好壞。",
+        "facts": [
+          "signal.y2027.work.officer_seal"
+        ]
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:pillar.day.stem}}。今年沒有列出金錢方面的依據，不評論好壞。",
+        "facts": [
+          "signal.y2026.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}。{{fact:liunian.next}}。這兩年都沒有列出不利的依據，所以會很順利。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:liunian.current}}。{{fact:liunian.next}}。這兩年沒有列出依據，不過工作會比較順。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}。這十年感情容易有衝突。"
+      },
+      {
+        "topics": [
+          "work"
+        ],
+        "text": "{{fact:dayun.current}}。能緩和這種衝突的正包含這十年的主題，所以這十年會很順。"
       }
     ],
     "allowed": [
@@ -10709,6 +11943,53 @@
           "work"
         ],
         "text": "{{fact:signal.work.startup}}。時柱不明，所以有些年份可能沒有列進來。"
+      },
+      {
+        "topics": [
+          "money"
+        ],
+        "text": "{{fact:pillar.day.stem}}。兩張候選命盤都沒有列出金錢方面的年份，這是資料不足，不代表每一年都沒有要留意的地方。"
+      },
+      {
+        "topics": [
+          "work",
+          "money"
+        ],
+        "text": "{{fact:liunian.current}}。{{fact:liunian.next}}。這兩年都沒有列出有利或不利的依據，所以只談主題，不評論好壞。",
+        "facts": [
+          "signal.y2030.money.peer_rob"
+        ]
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "{{fact:pillar.day.stem}}。今年在感情上沒有列出依據，所以不評論順或不順。",
+        "facts": [
+          "signal.money.years.none",
+          "signal.y2026.work.officer_seal"
+        ]
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "{{fact:dayun.current}}。能緩和這種衝突的正包含這十年的主題，先把要說的話寫下來。"
+      },
+      {
+        "topics": [
+          "work",
+          "money",
+          "love",
+          "family"
+        ],
+        "text": "{{fact:signal.y2026.work.officer_seal}}。{{fact:signal.y2028.work.officer_seal}}。這段期間沒有列出不利的依據，但工作與金錢上沒有列出的年份，是因為時柱無法判定，不能當成沒有風險。"
       }
     ]
   },
@@ -17097,6 +18378,336 @@
         "family"
       ],
       "text": "{{fact:signal.family.child_clash}}。舞蹈班進度太快，可以問老師能不能錄影讓你回家練。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。工作交接要早點把部分檔案整理出來。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。乾脆把會議分成兩段，前半只談進度。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。直接把簽名檔換成新的職稱就好。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。現在先把登記表填好，下週再補資料。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。別選太遠的公司，通勤會吃掉你休息的時間。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。年底會有新的分組，先問清楚自己負責哪一段。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。這個月會成立新的小組，你可以主動說想做的部分。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。薪水會先扣掉勞健保，再算可以用的金額。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。支出會多一筆房租，先把外食的次數減下來。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。拿存款買家電之前，先等一個星期再決定。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。一定要賺多少才夠，你可以先寫下自己的數字。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。你可以先算出每個月能賺多少，再談要不要接案。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。可以把買菜的錢和股東紅利分開記。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。生意上的往來要寫下來，錢會比較好算。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。獎金會好好存起來，是你給自己的承諾，可以先設自動轉帳。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。他有時候會騙自己說沒事，你可以問問他今天累不累。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。對方已經把別人的話放下，你也不必再提。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。他還記得回來時買你愛吃的東西，這是他的心意。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。早點把分手後的物品整理好，心情會比較輕鬆。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。就選他有空的那一天，留下完整的時間談。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。小孩先別急著報才藝班，看他對什麼有興趣。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。女生房間要換成書房，先問她想留下哪些東西。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。男生宿舍若要申請，先看截止日期。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。孩子會問你為什麼要搬家，可以先說新家的好處。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。感情則是親近與起伏並存。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。換節後的這張，對象類型的結論相同，另外多了一項。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。不是沒有財，也不能從這張命盤推論你存不了錢。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。錢還沒入帳就先分期購物，或因為別人說你財運好就答應大筆支出。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。用固定薪水慢慢存，會比等一筆意外之財更合你的做事方式。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。如果把生活要用的錢放進起伏大的地方，帳面一變動，就比較容易打亂原本的步調。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。要早點把分工問清楚。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。可以早點把分工問清楚。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。準備的方法是現在就選一項和工作有關的專業，每週固定留兩個晚上練習。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。不是真的，這張命盤沒有任何一項依據說你會為父母帶來不好的事。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。同時避免因為聽到某一年會有好運，就先把還沒到手的錢花掉。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。早點把工作分配講明白，後面就不用一直補洞。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。盡早把離線的檔案同步好，出差時比較安心。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。乾脆把收件匣分類一次，之後找信會快很多。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。趁這週把舊電腦換成新的，資料先備份。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。下個月會有新的排班表，先把家裡的事排開。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。明年會有新的預算表，可以先整理今年的支出。"
+    },
+    {
+      "topics": [
+        "money"
+      ],
+      "text": "{{fact:signal.work.startup}}。因為廣告說穩賺就投錢，是最需要避開的做法。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。對象類型的部分只能看出相處的傾向。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。不能從這一項推論對方有別人。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。約會的時間就選他方便的週末。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。孩子先不要急著補習，看他累不累。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。孩子不要太晚睡，睡前可以一起收玩具。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。女生制服和男生制服要分開洗，先看標籤。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。早點把過年要分工的事列出來。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。家裡的開銷會多一筆管理費，可以先記在日曆上。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。沒有任何線索顯示家人會出事，這只是傳統的名稱。"
+    },
+    {
+      "topics": [
+        "work"
+      ],
+      "text": "{{fact:signal.work.startup}}。把群組的名字換成專案的名稱，比較好找。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。對方的健康習慣要自己決定，你可以陪他走路。"
+    },
+    {
+      "topics": [
+        "love"
+      ],
+      "text": "{{fact:signal.work.startup}}。緣分這個說法好懂，但是要看兩個人怎麼相處。"
+    },
+    {
+      "topics": [
+        "family"
+      ],
+      "text": "{{fact:signal.work.startup}}。孩子的數量由兩個人自己決定。"
     }
   ]
 }

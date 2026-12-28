@@ -242,6 +242,18 @@ def test_a_year_may_be_one_of_a_topic_that_either_of_them_names(
     assert rejected.value.categories == {"year_without_basis"}
 
 
+def test_an_answer_may_say_that_nothing_bad_is_listed_if_that_is_true() -> None:
+    good = [signal(f"y{year}.work.officer_seal") for year in (2027, 2029)]
+    cited = "和".join(cite(f"y{year}.work.officer_seal") for year in (2027, 2029))
+    text = f"{cited}{ADVICE}以上年份沒有列出不利的依據。"
+    result = draft(text, topics=["work"])
+    later = signal("y2031.work.clash_month")
+    assert len(basis_ids(review(result, sheet_of(*good, later)))) == 2
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(result, sheet_of(*good, signal("y2028.work.clash_month")))
+    assert rejected.value.categories == {"year_without_basis"}
+
+
 # --- a question on investing (FR-032, FR-039) -----------------------------------------
 
 MONEY: Final = signal("money.pattern")

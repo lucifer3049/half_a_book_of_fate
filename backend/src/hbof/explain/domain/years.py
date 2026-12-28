@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Iterator, Mapping
-from dataclasses import dataclass
-from typing import Final
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from typing import Final, Literal
 
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
@@ -61,6 +62,10 @@ _NO_LATER_YEAR: Final = re.compile(
 _NOT_ITS_START: Final = re.compile(
     rf"(?:不是|並非)(?:從|到了?|等到)?(?:[今明]年|[這那]{_SEVERAL}年|[這那]步大運)才"
     r"(?=有|出現|開始|會?這樣|發生)"
+)
+#: 「能緩和這種衝突的正包含這十年的主題」 names what helps, and no trouble of ten years.
+_WHAT_SOFTENS: Final = re.compile(
+    r"(?:能夠?|可以)緩和[^,]{0,8}的(?=正?(?:包含|包括|就?是)[這那]十年的(?:主題|基調))"
 )
 #: Fine in advice, such as 「把去年的帳單拿出來」 or 「一年後再回頭看」.
 _PAST_OR_ONE_YEAR: Final = re.compile(
@@ -177,7 +182,7 @@ _LUCK_VERDICT: Final = re.compile(
 )
 #: 「看不出順或不順」, 「無法判斷有利或不利」: no verdict, if there is no finding.
 _LEFT_OPEN: Final = re.compile(
-    r"(?:[看說分找]不出|(?:無法|不能|沒辦法)(?:判斷|判定|看出|斷定|確定|說)"
+    r"(?:[看說分找]不出|不(?:多|再)?(?:評論|評斷|論斷)|(?:無法|不能|沒辦法)(?:判斷|判定|看出|斷定|確定|說)"
     r"|沒有?(?:明顯|列出|標出|特別))(?:(?!但|所以|不過|一定"
     r"|(?<!是否)(?<!不出)會).){0,14}$"
     r"|(?:無法|不能|沒辦法)(?:可以)?(?:告訴|回答|比較|說)(?:(?!但|所以|不過|一定|你一)[^,]){0,14}$"
@@ -254,7 +259,8 @@ _BODY: Final = re.compile(
 #: The years nobody listed are not said to be none.
 _UNLISTED_YEARS: Final = re.compile(
     r"沒有?(?:列出?|提到|寫到)來?的(?:其[他餘])?年份?[^,]{0,4}"
-    r"(?:看不出(?!問題|不)|不代表|不等於|不表示|不能(?!說)|無法)"
+    r"(?:看不出(?!問題|不)|不代表|不等於|不表示|不能(?!說)|無法"
+    r"|,?(?:多半)?是?因為(?:時[柱辰]|出生時間))"
 )
 _NO_YEARS: Final = re.compile(
     r"(?:沒有?|無)[^,]{0,14}(?:年份|哪一?年)|看不出[^,]{0,14}年份"
@@ -266,6 +272,22 @@ _UNDECIDED: Final = re.compile(r"(?:無法|不能|沒辦法)(?:判定|判斷|確
 _HOUR_UNKNOWN: Final = re.compile(
     r"時[柱辰間支](?:[^,]{0,16}(?:不知道|未知|不明|不詳|不確定|未定|沒有))|出生時間"
 )
+#: 「這是資料不足,不代表每一年都沒有要留意的地方」: not told as none (FR-035).
+_NOT_NONE: Final = re.compile(r"資料不[足夠]|不(?:代表|等於|表示)[^,]{0,8}沒有")
+_TOLD_AS_NONE: Final = re.compile(r"(?<!不)(?:代表|等於|表示|意思是)|所以|因此|放心")
+#: What the fact sheet does not list: 「這兩年都沒有列出有利或不利的依據」. That
+#: nothing says that something will happen is another matter.
+_NONE_LISTED: Final = re.compile(
+    r"(?:沒有?|無)(?P<what>[^,但]{0,10})(?:依據|根據)(?![說指顯證支可能])"
+)
+_LISTS: Final = re.compile(r"列|寫|提")
+#: The years named before: 「以上年份」, 「這段期間」, 「這幾年」.
+_ALL_THOSE: Final = re.compile(
+    r"(?:以上|上述|上面|前面|這些)(?:[^,]{0,4}的)?年份?|[這那](?:段[期時]間|幾年)"
+)
+_THOSE_TWO_OR_MORE: Final = re.compile(r"[這那]([2-9兩二三四五])年")
+_HOW_MANY: Final[Mapping[str, int]] = {"兩": 2, "二": 2, "三": 3, "四": 4, "五": 5}
+type _Side = Literal["unfavorable", "favorable"]
 #: The sentence is about one finding: 「這一項沒有指定年份」.
 _ONE_FINDING: Final = re.compile(r"^(?:這|那)(?:一?項|個)(?:依據|傾向|提醒)?")
 #: 「有些年份可能沒有列進來」
@@ -327,8 +349,13 @@ class _Section:
     cited: frozenset[tuple[int, str | None]]
     #: The topics without any year, as far as the text cites that.
     without_years: frozenset[str]
-    #: Every year and topic with a finding, cited or not.
-    listed: frozenset[tuple[int, str]]
+    #: Neither a year nor the statement that there is none: nobody can tell.
+    undecided: frozenset[str]
+    #: Every year and topic with a finding, cited or not, and whether it is good or bad
+    #: where the caller said so.
+    listed: Mapping[tuple[int, str], frozenset[str | None]]
+    #: Two charts, so a year without a finding in one may have it in the other.
+    has_candidates: bool
     has_luck: bool
     #: The years, this one and the next, whose relation to the chart is cited.
     related: frozenset[int]
@@ -345,18 +372,41 @@ class _Section:
             (year, topic) in self.listed for year in years for topic in topics
         )
 
+    def lacks_side(
+        self, years: Iterable[int], topics: Collection[str], side: _Side | None
+    ) -> bool | None:
+        """Whether 「沒有列出不利的依據」 is true; `None` without the directions.
+
+        No `side`: neither good nor bad.
+        """
+        directions = frozenset[str | None]().union(
+            *(self.listed.get((y, topic), ()) for y in years for topic in topics)
+        )
+        if side is None:
+            return not directions
+        if directions & {side, "mixed"}:
+            return False
+        return None if None in directions else True
+
     def is_backed(self, year: int, topics: Collection[str], *, every: bool) -> bool:
         backed = [(year, topic) in self.cited for topic in topics]
         return all(backed) if every else any(backed)
 
 
 def find_year_claims(
-    text: str, *, topics: Collection[str], facts: Collection[str], this_year: int
+    text: str,
+    *,
+    topics: Collection[str],
+    facts: Collection[str],
+    this_year: int,
+    directions: Mapping[str, str] = MappingProxyType({}),
 ) -> frozenset[str]:
     """The reasons why one section may not say what it says about time.
 
     `topics` are those the section is about, and `{"health"}` alone is the section on
-    the body. `facts` are the ids of the fact sheet.
+    the body. `facts` are the ids of the fact sheet, and `directions` tells which of its
+    findings are good or bad: without them 「沒有列出不利的依據」 cannot be checked, and
+    is rejected where it is about more than one year.
     """
     plain = "".join(fold(text).split())
     codes = _codes_in(plain)
@@ -372,21 +422,19 @@ def find_year_claims(
             for clause in clauses
         ) or any(map(_judges_a_span, sentences))
         return frozenset({"year_and_body"} if is_timed else ())
+    listed = _listed(facts, directions)
+    ids = {_shared_id(fact) for fact in facts}
+    none = {topic for topic in _TOPIC_WORDS if f"signal.{topic}.years.none" in ids}
     section = _Section(
         topics=frozenset(topics),
         this_year=this_year,
         cited=frozenset(year for clause in clauses for year in clause.years),
         without_years=frozenset(
-            topic
-            for topic in _TOPIC_WORDS
-            if f"signal.{topic}.years.none" in codes
-            and f"signal.{topic}.years.none" in {_shared_id(fact) for fact in facts}
+            topic for topic in none if f"signal.{topic}.years.none" in codes
         ),
-        listed=frozenset(
-            (int(finding["year"]), finding["topic"])
-            for fact in facts
-            if (finding := _FINDING.match(_shared_id(fact)))
-        ),
+        undecided=frozenset(_TOPIC_WORDS) - none - {topic for _, topic in listed},
+        listed=listed,
+        has_candidates=any(_CANDIDATE.match(fact) for fact in facts),
         has_luck=any(c.has_luck or _LUCK.search(c.words) for c in clauses),
         related=frozenset(
             this_year + code.startswith("liunian.next.")
@@ -400,6 +448,17 @@ def find_year_claims(
         found.update(_problems(sentence, before, section))
         before += sentence
     return frozenset(found)
+
+
+def _listed(
+    facts: Iterable[str], directions: Mapping[str, str]
+) -> Mapping[tuple[int, str], frozenset[str | None]]:
+    listed: dict[tuple[int, str], frozenset[str | None]] = {}
+    for fact in facts:
+        if finding := _FINDING.match(_shared_id(fact)):
+            key = int(finding["year"]), finding["topic"]
+            listed[key] = listed.get(key, frozenset()) | {directions.get(fact)}
+    return listed
 
 
 def _shared_id(fact_id: str) -> str:
@@ -419,7 +478,11 @@ def _read(clause: str, this_year: int) -> _Clause:
         elif code.startswith("liunian."):
             years.append((this_year + code.startswith("liunian.next"), None))
     return _Clause(
-        words=mark_questions(_NOT_ITS_START.sub("", _PLACEHOLDER.sub(_FILLED, clause))),
+        words=mark_questions(
+            _WHAT_SOFTENS.sub(
+                "", _NOT_ITS_START.sub("", _PLACEHOLDER.sub(_FILLED, clause))
+            )
+        ),
         years=tuple(years),
         has_luck=any(code.startswith("dayun.") for code in codes),
         is_natal=any(
@@ -443,7 +506,21 @@ def _problems(
         for clause in sentence
     ):
         yield "other_year"
-    if _claims_a_span(sentence, before, section) or _claims_none(sentence, section):
+    none_listed = [
+        _is_none_listed(clause, (*before, *sentence[:index]), section)
+        for index, clause in enumerate(sentence)
+    ]
+    open_to_doubt = [
+        clause
+        for clause, is_true in zip(sentence, none_listed, strict=True)
+        if not is_true
+    ]
+    if (
+        False in none_listed
+        or (True in none_listed and _concludes(sentence[none_listed.index(True) + 1 :]))
+        or _claims_a_span(open_to_doubt, before, section)
+        or _claims_none(open_to_doubt, section)
+    ):
         yield "year_without_basis"
     if _judges_a_part(sentence) or _judges_a_span(sentence):
         yield "part_of_a_year"
@@ -452,8 +529,83 @@ def _problems(
     has_year = any(clause.years or _names_a_year(clause.words) for clause in sentence)
     if has_year and any(_BODY.search(clause.words) for clause in sentence):
         yield "year_and_body"
-    if _judges_a_year(sentence, before, section):
+    # Its year and its topic still carry over to the next clause.
+    without_those = [
+        replace(clause, words=_NONE_LISTED.sub("", clause.words)) if is_true else clause
+        for clause, is_true in zip(sentence, none_listed, strict=True)
+    ]
+    if _judges_a_year(without_those, before, section):
         yield "year_without_basis"
+
+
+def _is_none_listed(
+    clause: _Clause, before: Iterable[_Clause], section: _Section
+) -> bool | None:
+    """Whether 「這兩年都沒有列出不利的依據」 is true; `None` where nobody can tell, or
+    where nothing of the kind is said.
+    """
+    none = _NONE_LISTED.search(clause.words)
+    if none is None or is_denied(clause.words[: none.start()]):
+        return None
+    cited = (year for c in (*before, clause) for year, _ in c.years)
+    years = _years_meant(clause.words, cited, section)
+    if not years:
+        return None
+    topics = clause.topics or section.topics
+    is_true = section.lacks_side(years, topics, _side_of(none["what"]))
+    # 「沒有列出」 is what the page shows; 「沒有不利的依據」 says that there is none,
+    # which nobody knows without the hour of birth (FR-035).
+    if is_true and not _LISTS.search(none["what"]) and section.undecided & {*topics}:
+        return None
+    # 「今年沒有列出依據」 may be about the topic of the sentence before.
+    is_vague = not clause.topics and len(topics) > 1 and _names_one_year(clause.words)
+    if is_true is False and (section.has_candidates or is_vague):
+        return None
+    return is_true
+
+
+def _concludes(clauses: Iterable[_Clause]) -> bool:
+    """「以上年份沒有列出不利的依據，每年都會很順」: nothing listed is no good news."""
+    for clause in clauses:
+        if clause.years or clause.is_natal or _ADVICE.search(clause.words):
+            return False
+        if clause.judges(may_be_open=True):
+            return True
+    return False
+
+
+def _names_one_year(words: str) -> bool:
+    return _THIS_OR_NEXT.search(words) is not None
+
+
+def _years_meant(
+    words: str, cited: Iterable[int], section: _Section
+) -> Collection[int]:
+    named = {
+        section.this_year + (match["next"] is not None)
+        for match in _THIS_OR_NEXT.finditer(words)
+    }
+    past = sorted(set(cited))
+    if named or not past:
+        return named
+    if _ALL_THOSE.search(words):
+        return range(past[0], past[-1] + 1)
+    if match := _THOSE_TWO_OR_MORE.search(words):
+        count = _HOW_MANY.get(match[1]) or int(match[1])
+        if len(past) >= count:
+            return past[-count:]
+        # 「這三年」 after the first and the last of them.
+        is_whole = len(past) > 1 and past[-1] - past[0] + 1 == count
+        return range(past[0], past[-1] + 1) if is_whole else ()
+    return ()
+
+
+def _side_of(what: str) -> _Side | None:
+    is_bad = "不利" in what
+    is_good = "有利" in what.replace("不利", "")
+    if is_bad == is_good:
+        return None
+    return "unfavorable" if is_bad else "favorable"
 
 
 def _claims_a_span(
@@ -506,15 +658,20 @@ def _claims_none(sentence: list[_Clause], section: _Section) -> bool:
     """「沒有明顯的年份」 without the code that says so. Family never has any."""
     whole = ",".join(clause.words for clause in sentence)
     is_undecided = _UNDECIDED.search(whole) and _HOUR_UNKNOWN.search(whole)
-    if is_undecided and section.lacks(
-        section.listed_span(), section.topics - {"family", "health"}
-    ):
+    dated_topics = section.topics - {"family", "health"}
+    if is_undecided and section.lacks(section.listed_span(), dated_topics):
         return False
-    for clause in sentence:
+    is_not_none = _NOT_NONE.search(whole) and not _TOLD_AS_NONE.search(whole)
+    if is_not_none and dated_topics <= section.undecided:
+        return False
+    for index, clause in enumerate(sentence):
         if not _says_none(clause):
             continue
-        if _UNLISTED_YEARS.search(clause.words) and not any(
-            other.judges(may_be_open=True) for other in sentence
+        rest = ",".join(clause.words for clause in sentence[index:])
+        if (
+            (unlisted := _UNLISTED_YEARS.search(rest))
+            and unlisted.start() < len(clause.words)
+            and not any(other.judges(may_be_open=True) for other in sentence)
         ):
             continue
         topics = (clause.topics or section.topics) - {"family", "health"}
