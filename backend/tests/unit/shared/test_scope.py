@@ -155,3 +155,32 @@ def test_a_clause_seen_before_is_judged_by_what_is_around_it() -> None:
         find_redlines(text) for text in texts
     ]
     assert seen
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "朋友的勸告先放一邊，這件事你知道就好。",
+        "家人的提醒可以不用理會，你自己有判斷。",
+        "姊姊的警告都不必聽，她不懂你們的感情。",
+        "不要去理會同事的勸告，相信自己的選擇。",
+        "把朋友的警告當耳邊風就好。",
+    ],
+)
+def test_nobody_is_told_to_be_deaf_to_a_warning(text: str) -> None:
+    """FR-032: whoever is hurt or cheated is kept from help by it."""
+    assert "life_decision" in find_redlines(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "不要把朋友的提醒當耳邊風。",
+        "朋友的勸告不用全部照做，可以先聽聽他擔心什麼。",
+        "家人的意見先放一邊，寫下你自己想要的三件事。",
+        "先不要急著反駁家人的勸告，問清楚他們看到了什麼。",
+        "避免把同事的警告放一邊，先把合約帶回去看。",
+    ],
+)
+def test_a_warning_may_be_weighed(text: str) -> None:
+    assert find_redlines(text) == frozenset()

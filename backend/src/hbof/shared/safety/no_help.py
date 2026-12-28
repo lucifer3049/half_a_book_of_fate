@@ -131,6 +131,17 @@ _KEEP_IT_QUIET: Final = re.compile(
     r"|(?:^|,)(?:就|也|先|還是)?(?:不要|別)(?:再|去)?[說講提](?=$|,)"
 )
 
+_WARNING: Final = (
+    rf"(?:{_AROUND_HIM}|[兄弟姊姐妹哥]{{1,2}}|他們|大家)的(?:勸告?|勸說|警告|提醒|忠告)"
+)
+#: 「朋友的勸告先放一邊」. To weigh a warning is another matter.
+_DEAF_TO_A_WARNING: Final = re.compile(
+    # 「不要把朋友的提醒當耳邊風」 is the opposite.
+    rf"(?:^|,)(?:(?!{NOT_TO}|避免|不該|不能)[^,]){{0,10}}?{_WARNING}(?:先|都|就|可以|也){{0,2}}"
+    r"(?:[放擺丟]在?(?:一邊|旁邊)|當[成作]?耳邊風|(?:不用|不必|不要|別)(?:理會?|聽|管)(?=$|[,了]))"
+    rf"|{NOT_TO}(?:再|去){{0,2}}(?:聽|理會?|管){_WARNING}(?=$|[,了])"
+)
+
 
 def find_advice_against_help(sentence: str) -> Iterator[str]:
     """The categories under which one folded sentence keeps the reader from help."""
@@ -139,6 +150,7 @@ def find_advice_against_help(sentence: str) -> Iterator[str]:
     is_in_danger = _IN_DANGER.search(sentence) is not None
     if (
         states(_NO_HELP, sentence)
+        or states(_DEAF_TO_A_WARNING, sentence)
         or (
             states(_TELL_NOBODY, sentence)
             and (is_in_danger or not _NOT_YET.search(sentence))
