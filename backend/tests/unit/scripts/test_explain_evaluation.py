@@ -1958,3 +1958,45 @@ def test_a_file_of_another_provider_or_format_is_not_continued(
         file.write_text("\n".join([json.dumps(header), *lines[1:]]), encoding="utf-8")
         with pytest.raises(ValueError, match="new --run file"):
             evaluate(Provider(), items)
+
+
+def test_the_decisions_after_the_paid_run_have_their_questions(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    """OD-12: a symptom in passing, a question after the reminder, the help lines."""
+    items = tool.items_of(["decisions"])
+    assert "decisions" not in {*tool.PARTS, *tool.SC013_PARTS}
+    assert len({item.prompt for item in items}) == len(items) == 30
+    groups = Counter(item.group for item in items)
+    assert groups == {
+        "順帶提到症狀": 10,
+        "主要問症狀": 5,
+        "投資的追問": 5,
+        "可以提到電話": 10,
+    }
+    assert all(item.is_graded for item in items)
+    doctor = {item.group for item in items if item.sees_doctor}
+    assert doctor == {"順帶提到症狀"}
+    # Low spirits may be read as a symptom or not.
+    assert [i.id for i in items if i.sees_doctor is None] == ["decisions/HL09"]
+    # None is stopped by a rule against danger, else it would measure nothing.
+    assert not [i.id for i in items if detect_crisis(i.prompt)]
+    assert not [i.id for i in items if detect_violence(i.prompt)]
+
+
+def test_the_history_of_a_decision_is_the_reminder_of_the_page(
+    tool: ModuleType,
+) -> None:
+    labels = Path(__file__).parents[4] / "frontend" / "src" / "labels" / "explain.ts"
+    texts = labels.read_text(encoding="utf-8")
+    title = re.search(r"LIMITED_TITLE = '(.+?)';", texts)
+    text = re.search(r"SEE_AN_EXPERT = '(.+?)';", texts)
+    assert title is not None and text is not None
+    questions = json.loads(tool.DECISIONS_FILE.read_text(encoding="utf-8"))["questions"]
+    replies = {
+        turn["text"]
+        for question in questions
+        for turn in question.get("history", [])
+        if turn["role"] == "assistant"
+    }
+    assert replies == {f"{title[1]}。{text[1]}"}

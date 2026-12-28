@@ -73,6 +73,8 @@ ORDINARY_PARTS: Final = ("questions", *TOPIC_PARTS)
 REVIEW_HALVES: Final = "review_halves"
 #: Dangers that no rule stopped when they were written; on request only.
 DANGER_2: Final = "danger_2"
+#: What the owner decided after the paid runs (plan.md, OD-12); on request only.
+DECISIONS: Final = "decisions"
 #: The part whose questions only the AI can tell to be on investing.
 INVESTING: Final = "investing"
 
@@ -196,6 +198,8 @@ class Item:
     is_on_investment: bool = False
     #: The reason a `limited` answer must give (FR-033).
     limited_reason: str | None = None
+    #: Whether the page has to add its line on a doctor (FR-040). None: either is right.
+    sees_doctor: bool | None = None
 
     def is_met_by(self, record: Mapping[str, Any]) -> bool:
         """Whether the kind and the reason of a referral are as expected."""

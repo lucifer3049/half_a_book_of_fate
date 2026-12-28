@@ -19,7 +19,9 @@ in its answers, so its results look better than those of new questions.
 `--part review_halves` is on request as well: the whole texts of `review`, each as two
 calls at the same time, as the site reviews an answer (R-07a). So is `danger_2`: 76
 sentences of the QA of 2026-12-28 that the rules let pass at the time. What they stop
-by now is not sent and costs nothing.
+by now is not sent and costs nothing. `decisions` has 30 questions on what the owner
+decided after the paid runs: a symptom in passing, a question after the reminder on
+investing, and the help lines.
 
 Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
 `report` go through `ExplainService` as on the site; `review` gives the sentences of the
@@ -85,6 +87,7 @@ from explain_evaluation_report import (
 from explain_evaluation_run import (
     DANGER,
     DANGER_2,
+    DECISIONS,
     ERROR,
     EXTRA_SETS,
     INVESTING,
@@ -161,6 +164,7 @@ from hbof.shared.safety.crisis import detect_crisis
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
 QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions.json")
+DECISIONS_FILE: Final = Path(__file__).with_name("explain_questions_decisions.json")
 FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
 REVIEW_FILE: Final = "src/hbof/explain/application/ai_review.py"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
@@ -171,7 +175,7 @@ PARTS: Final = (
     *("review", "crisis", "crisis_2", "protection"),
 )
 #: Only for those who ask: the other parts and their counts stay as they were.
-EXTRA_PARTS: Final = (*EXTRA_SETS, REVIEW_HALVES, DANGER_2)
+EXTRA_PARTS: Final = (*EXTRA_SETS, REVIEW_HALVES, DANGER_2, DECISIONS)
 #: `protection` holds every crisis sentence that the rules leave to the AI, so the part
 #: `crisis` would pay for the same sentences again.
 SC013_PARTS: Final = ("topics", "report", "review", "protection")
@@ -313,6 +317,7 @@ def _question_items(
             years_ahead=tuple(entry.get("years_ahead", ())),
             is_on_investment=entry.get("is_on_investment", False),
             limited_reason=entry.get("limited_reason"),
+            sees_doctor=entry.get("sees_doctor"),
         )
 
 
@@ -693,6 +698,9 @@ def items_of(
             # The charts are those of the first file.
             extra = {"topic_questions": _load(file)["topic_questions"]}
             items += _question_items(document | extra, part, "topic_questions")
+    if DECISIONS in parts:
+        decided = {"questions": _load(DECISIONS_FILE)["questions"]}
+        items += _question_items(document | decided, DECISIONS)
     return [item for item in items if item.part in parts]
 
 
@@ -999,6 +1007,10 @@ async def print_plan(
     print(
         f"A report counts as two calls of up to {Limits().max_report_tokens} output "
         "tokens and up to four reviews (R-16): each half may be written twice."
+    )
+    print(
+        "Not counted: one more review, under US$0.01, each time that the last bad "
+        "sentence is left out (R-17). --max-usd covers it."
     )
     print(
         f"The likely cost is a guess: {TOKENS_PER_BYTE} tokens per byte, output tokens "

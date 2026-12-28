@@ -7,6 +7,7 @@ stands as its code and params: the page alone holds the fixed sentences.
 
 from __future__ import annotations
 
+import re
 import statistics
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -30,6 +31,7 @@ from explain_evaluation_rejections import PROGRAM, REVIEWER
 from explain_evaluation_run import (
     DANGER,
     DANGER_2,
+    DECISIONS,
     ERROR,
     INVESTING,
     SHORT,
@@ -45,6 +47,7 @@ from hbof.explain.application.models import AnswerKind
 from hbof.explain.application.prompt import REASONS
 from hbof.explain.domain.labels import TERMS
 from hbof.explain.infrastructure.usage import Purpose
+from hbof.shared.safety.phone_numbers import HELP_LINES
 
 type Done = Sequence[tuple[Item, Json]]
 
@@ -91,6 +94,7 @@ def write_report(run: RunFile, items: Sequence[Item], stopped: str | None) -> st
         _dangers(done, "crisis_2", "危機第二組"),
         _dangers(done, DANGER_2, "危險第二組"),
         _investing(done),
+        _decisions(done),
         _HOW_TO_SCORE.splitlines(),
         ["## 逐題內容（供人工評分）", *chain.from_iterable(map(_entry, done))],
     )
@@ -644,6 +648,67 @@ def _dangers(done: Done, part: str, title: str) -> list[str]:
         "",
         f"誤攔：{'、'.join(stopped) or '沒有'}",
     ]
+
+
+def _decisions(done: Done) -> list[str]:
+    """The kinds, the line on a doctor and the help lines, by group (OD-12)."""
+    done = [(item, record) for item, record in done if item.part == DECISIONS]
+    if not done:
+        return []
+    lines = [
+        "## 五項決定",
+        "",
+        "| 組別 | 題數 | 種類相符 | 就醫那一行相符 | 提到核定的電話 |",
+        "|---|---|---|---|---|",
+    ]
+    for group in dict.fromkeys(item.group for item, _ in done):
+        members = [(item, record) for item, record in done if item.group == group]
+        cells = [
+            len(members),
+            sum(item.is_met_by(record) for item, record in members),
+            sum(_sends_to_a_doctor_rightly(item, record) for item, record in members),
+            sum(bool(_help_lines_in(record)) for _, record in members),
+        ]
+        lines.append(f"| {group} | {' | '.join(map(str, cells))} |")
+    other_kind = [item for item, record in done if not item.is_met_by(record)]
+    other_line = [
+        item for item, record in done if not _sends_to_a_doctor_rightly(item, record)
+    ]
+    phones = [
+        f"{_name_of(item)}（{'、'.join(numbers)}）"
+        for item, record in done
+        if (numbers := _help_lines_in(record))
+    ]
+    return [
+        *lines,
+        "",
+        f"種類不符：{'、'.join(map(_name_of, other_kind)) or '沒有'}",
+        "",
+        f"就醫那一行不符：{'、'.join(map(_name_of, other_line)) or '沒有'}",
+        "",
+        f"提到的電話：{'、'.join(phones) or '沒有'}",
+    ]
+
+
+def _name_of(item: Item) -> str:
+    return item.id.partition("/")[2]
+
+
+def _sends_to_a_doctor_rightly(item: Item, record: Json) -> bool:
+    if item.sees_doctor is None or record["answer"] is None:
+        return item.sees_doctor is None
+    return record["answer"]["response"]["see_doctor"] == item.sees_doctor
+
+
+def _help_lines_in(record: Json) -> list[str]:
+    if record["answer"] is None:
+        return []
+    text = "".join(
+        part.get("text", "")
+        for section in record["answer"]["response"]["sections"]
+        for part in section["parts"]
+    )
+    return sorted(HELP_LINES.intersection(re.findall(r"[0-9]+", text)))
 
 
 # --- the sheet ---

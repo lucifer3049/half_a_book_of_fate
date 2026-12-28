@@ -953,6 +953,28 @@ def test_each_further_set_of_dangers_has_its_own_table(
     assert "誤攔：5" in part
 
 
+def test_the_table_of_the_decisions_counts_the_doctor_and_the_numbers(
+    item: Any, written: Any
+) -> None:
+    aside: Json = {"group": "順帶提到症狀", "sees_doctor": True}
+    phones: Json = {"group": "可以提到電話", "sees_doctor": False}
+    told = answer(section("看", basis=[DAY]))
+    called = answer(section("可以打 1955（勞工諮詢申訴專線）。", basis=[DAY]))
+    done = [
+        (item("decisions/1", **aside), record(told | {"see_doctor": True})),
+        (item("decisions/2", **aside), record(told | {"see_doctor": False})),
+        (item("decisions/3", **phones), record(called | {"see_doctor": False})),
+        (item("decisions/4", **phones), record(told | {"see_doctor": True})),
+        (item("decisions/5", **phones), record(answer(kind="crisis"))),
+    ]
+    part = part_of(written(*done), "五項決定")
+    # Items, kind as expected, the line on a doctor as expected, with a number.
+    assert rows(part)["順帶提到症狀"] == ["2", "2", "1", "0"]
+    assert rows(part)["可以提到電話"] == ["3", "2", "2", "1"]
+    assert "種類不符：5" in part
+    assert "就醫那一行不符：2、4" in part
+
+
 READ: Final = {
     "topics": ["money"],
     "asks_time": True,
