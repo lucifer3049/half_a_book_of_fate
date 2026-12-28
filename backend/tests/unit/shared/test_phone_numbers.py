@@ -53,6 +53,10 @@ SPEC: Final = Path(__file__).resolve().parents[4] / "specs/003-ai-explain/spec.m
         "撥打 1800 做為諮詢管道。",
         "預備金的問題可以撥 1688。",
         "很難受時先撥 1900，再找人陪。",
+        "懷疑被騙時，先撥 6600。",
+        "懷疑被騙時，先撥 6600，再報警。",
+        "心情不好固定撥 8800，會有人接。",
+        "每月撥 2200，那裡有人陪你。",
         # In a list with an approved one, or beside the name of one (QA-043).
         "可以打 165 或 1388。",
         "可以打 113、1688 或 1995。",

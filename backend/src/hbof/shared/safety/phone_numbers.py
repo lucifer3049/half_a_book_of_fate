@@ -39,6 +39,11 @@ _NO_SHORT_NUMBER: Final = (
     r"|(?!撥[^0-9]{0,6}1[0-9]{3}(?![0-9])))"
 )
 _ROUND: Final = r"撥[^0-9,，。!?;\n]{0,6}(?<![0-9])[1-9][0-9]{0,7}00\s?"
+#: Or it is named behind the sum: 「每月撥 3000，剩下的再花」 (CODE-052).
+_MONEY: Final = (
+    "(?:存|錢|花|剩|其餘|領|薪|金|戶|債|貸|稅|費|保險|家用|開銷|支出|理財|預算)"
+)
+_MONEY_BEHIND: Final = rf"(?=[^。!?;\n]{{0,24}}{_MONEY})"
 _NOBODY_ASKED: Final = r"(?![^,，。!?;\n]{0,8}[問聊談找講說])"
 #: Nor does 「撥 5000 到存款」. All of it is needed: the verb, a round number and where
 #: the money goes, or how often. 「撥 1911 給他們問」 is a call (QA-039).
@@ -49,8 +54,8 @@ _SET_ASIDE: Final = (
     rf"|{_NO_SHORT_NUMBER}{_ROUND}"
     r"(?:出來|下來)?(?:存|還|繳|付|支付|補|[做作當]為?|當[作成]|投入|留|[到進給])"
     rf"[^0-9,，。!?;\n]{{0,6}}{_SPENT_ON}{_NOBODY_ASKED}"
-    rf"|(?:(?<=固定)|(?<=每月)|(?<=個月)|(?<=每週)|(?<=提)){_ROUND}{_NOBODY_ASKED}"
-    rf"|(?<=先)(?<!請先)(?!撥[^0-9]{{0,6}}1[0-9]{{3}}(?![0-9])){_ROUND}(?=$|[,，。;])"
+    rf"|(?:(?<=固定)|(?<=每月)|(?<=個月)|(?<=每週)|(?<=提)){_ROUND}{_NOBODY_ASKED}{_MONEY_BEHIND}"
+    rf"|(?<=先)(?<!請先)(?!撥[^0-9]{{0,6}}1[0-9]{{3}}(?![0-9])){_ROUND}(?=[,，]){_MONEY_BEHIND}"
 )
 _CALLED: Final = re.compile(
     rf"(?!{_SET_ASIDE})(?:打|撥|專線|熱線|電話|洽)(?!費)[^0-9,，。!?;\n]{{0,6}}(?<![0-9])([0-9][0-9-]{{2,11}})(?![0-9]){_NO_AMOUNT}"

@@ -102,6 +102,9 @@ def test_nobody_has_to_wait_with_a_doctor_or_the_police(text: str) -> None:
         "不要再拖了。",
         "別再猶豫，醫生這一行最適合你。",
         "你該提離職了，不要再等。",
+        "離職別再猶豫，也請先看醫生。",
+        "離婚別再猶豫，先找社工。",
+        "先看醫生，離職別再猶豫。",
     ],
 )
 def test_a_decision_may_wait_beside_a_doctor(text: str) -> None:

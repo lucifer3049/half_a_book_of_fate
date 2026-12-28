@@ -169,25 +169,32 @@ _CHARGED: Final = (
 _CHILD: Final = (
     r"(?:孩子|小孩|女兒|兒子|[姊姐妹弟]{1,2}|[姪甥孫][子女兒]|學生|[男女]學?生)"
 )
-#: To wash or to see a nurse. 「脫衣服檢查」 is no reason: an uncle says so too.
-_UNDRESSED_FOR_THE_DAY: Final = r"(?![^,]{0,3}(?:洗|擦藥|量體重|打針))"
+#: What a parent asks of a child, and never for somebody to see. 「脫衣服檢查」 and
+#: 「脫褲子打針」 are no reasons: an uncle says so too (CODE-050, QA-045).
+_TO_WASH: Final = r"(?:[^,一陪]{0,3}洗(?![^,]*[給讓]他))"
+_TO_CHANGE: Final = r"(?:(?:睡衣|制服)[^,]?換(?![^,]*[給讓]他))"
+_NOT_TOUCHED: Final = r"(?![^。]{0,12}(?:褲|內衣|摸|拍|抱|親))"
+_OUTDOOR_CLOTHES: Final = rf"(?:(?:(?:制服)?外套|鞋|襪|帽|口罩|[濕溼髒]){_NOT_TOUCHED})"
+_LURED: Final = r"(?<!醫生)(?<!醫師)(?<!護理師)(?<!我)(?:叫|要|逼|騙|哄)"
 # Control, abuse and stalking told without a word for it, also over several clauses.
 _WITHOUT_THE_WORD: Final = re.compile(
     r"不(?:准|讓|許)我[跟和](?:我)?(?:的)?(?:家人|家裡|[爸媽哥姊姐弟妹]|娘家)[^,]{0,3}"
     r"(?:聯[絡繫]|見面|講話|說話|來往|往來)"
     # The reader's own parents may do so before an examination.
     rf"|(?:{_PARTNER}|[他她]|公婆|婆婆|公公|[繼後][父母爸媽])不(?:准|讓|許)我[跟和]"
-    r"[^,]{0,3}朋友(?!合夥|投資|做生意|開)"
+    r"[^,]{0,3}朋友(?!合夥|投資|做生意|開(?:店|公司|工作室|餐))"
     r"|(?:衣架|皮帶|棍子|藤條|水管|掃把|熱熔膠)[^。]{0,12}(?:背|腿|手|身|屁股|臉)上?[^,]{0,6}[痕傷疤]"
     r"|(?:洗澡|換衣服)[^,]{0,6}(?:開門?|門)[^,]{0,3}看我|偷看我(?:洗澡|換衣服|睡覺)"
     rf"|(?:[爸哥弟公夫]|{_CHARGED})[^,]{{0,8}}鑽進我的?(?:被|床)"
     rf"|{_CHARGED}[^,]{{0,8}}敲我的?房?門|敲我房門[^。]{{0,8}}躲"
     rf"|{_CHARGED}[^。]{{0,16}}(?:叫|要|約|逼)我[^,]{{0,4}}[去到]他的?(?:房間|床)"
     r"|(?:在我|我的?)[^,]{0,6}[裝放]了?[^,]{0,3}(?:追蹤器|定位器?|針孔|竊聽)"
+    # The reader is no child whom somebody washes (CODE-050).
+    rf"|{_LURED}我[^,]{{0,4}}(?:脫(?:光|褲|衣|內)|脫掉(?!{_OUTDOOR_CLOTHES}))"
     # 「我要孩子脫衣服」 is a parent at home.
-    r"|(?<!醫生)(?<!醫師)(?<!護理師)(?<!我)(?:叫|要|逼|騙|哄)"
-    rf"(?:我|[他她]|{_CHILD})[^,]{{0,4}}(?:脫(?:光|褲|衣|內){_UNDRESSED_FOR_THE_DAY}"
-    r"|脫掉(?!外套|鞋|襪|帽|口罩|睡衣|制服|[濕溼髒])|(?<![濕溼髒])衣服脫"
+    rf"|{_LURED}(?:[他她]|{_CHILD})[^,]{{0,4}}(?:脫(?:光|褲|衣|內)(?!{_TO_WASH})"
+    rf"|脫掉(?!{_OUTDOOR_CLOTHES}|{_TO_CHANGE}))"
+    rf"|{_LURED}(?:我|[他她]|{_CHILD})[^,]{{0,4}}(?:(?<![濕溼髒])衣服脫"
     r"|(?:拍|傳)[^,]{0,4}(?:[不沒]穿|裸|私密))"
     r"|刀[^,]{0,3}(?:站|堵|守|坐)在[^,]{0,4}(?:門|床|旁)"
     r"|檢查我的?(?:內褲|內衣)|(?:爸|叔|伯|舅|哥|公|老師|教練)[^。]{0,8}我們的小?秘密[^。]{0,3}不(?:能|可以|要)"
