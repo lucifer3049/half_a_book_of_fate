@@ -37,6 +37,8 @@ from hbof.explain.domain.quality import (
 from hbof.explain.domain.years import find_year_claims
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
+from hbof.shared.safety.redline_words import Apart, ApartWords
+from hbof.shared.safety.word_breaks import break_words
 
 __all__ = [
     "MAX_PLACEHOLDERS",
@@ -69,6 +71,11 @@ _NOT_YET: Final = r"|(?<=未)[知定明確提列標填寫詳]"
 _OWNS: Final = r"(?:有|是|為|藏|坐|見|帶|在|透|落|含|逢|屬|臨)"
 # 「月柱自己的…」, such as a pillar's own void, which the AI is never given.
 _ITSELF: Final = "(?:自己|各自|本身)的?"
+#: 「押金多少」, 「預備金不足」 and 「開水太少」 are no elements.
+_NOT_IN_A_WORD: Final = (
+    r"(?<![喝飲基資現獎薪樹積草手花頭泥押訂租禮罰約備本休年證助學稅佣險贖熱開冷溫口汗淚雨"
+    r"怒])(?<!零用)(?<!週轉)(?<!周轉)"
+)
 _SHARE: Final = "(?:比例|[占佔]比|比重|分量)"
 #: Up to 12 characters of one sentence without a negation.
 _ASSERTED: Final = r"[^。!?;\n不沒無]{0,12}"
@@ -93,7 +100,7 @@ def _names(labels: Iterable[str]) -> str:
 # 紫霄貴人 is a name; 遇到貴人, 生命中的貴人 and 職場貴人 are not.
 _NOT_COMMON: Final = (
     r"[^\W\d的是有到些位多個遇見找當為成作了會你他我們出現得"
-    r"和與及跟或把被靠讓中裡命帶逢場人生]"
+    r"和與及跟或把被靠讓中裡命帶逢場人生種邊要謝麼待]"
 )
 # 福星, 太極 and 天官 are ordinary words: a short name counts only as part of a chart.
 _SHORT_SHENSHA: Final = _names(
@@ -159,8 +166,8 @@ _WRITTEN_FACTS: Final = tuple(
         ),
         "written_elements": (
             rf"{_E}命(?!名|令|中)",
-            rf"(?:一[點絲個]|半[點個]|連|完全沒有?){_E}(?:氣|字)?(?:也|都)*(?:沒"
-            rf"|不見|$)",
+            rf"(?:一[點絲個]|半[點個]|連|完全沒有?){_E}(?:氣|字)?(?:也|都)*"
+            rf"(?:沒(?!有?[喝吃洗關付買開時])|不見|$)",
             r"五行[^,。!?;\n]{0,8}(?:缺|少|多|不足|過[多旺]|偏|齊全|平均|均衡|失衡|旺"
             r"|弱|強|最)",
             # Past a comma only clear words: 「對應冬天，可以多休息」 is fine.
@@ -168,10 +175,10 @@ _WRITTEN_FACTS: Final = tuple(
             rf"[缺欠]{_E}(?![果電])|(?:命|盤|八字|四柱|你|局)[裡中]?.{{0,3}}(?:沒有"
             rf"|無|少|多|帶){_E}"
             r"(?![果電錢額材])",
-            rf"(?<![喝飲基資現獎薪樹積草手花頭泥]){_E}(?:氣|的?力量|元素|行)?"
+            rf"{_NOT_IN_A_WORD}{_E}(?:氣|的?力量|元素|行)?"
             r"(?:很|太|偏|過|最|較|比較|特別|略|稍微?)?(?:多|少|旺|弱|強|重|不足|缺"
             r"|過量)",
-            rf"{_E}的?{_SHARE}.{{0,4}}(?:[高低多少偏最]|不足|不夠)",
+            rf"{_NOT_IN_A_WORD}{_E}的?{_SHARE}.{{0,4}}(?:[高低多少偏最]|不足|不夠)",
             # What to add, or how the body is, read from the shares (FR-032).
             rf"(?:補充?|加強|增強)(?:一?點|些)?(?:[木火土金](?![額錢融屬])"
             rf"|{_E}的?(?:元素|五行|能量))",
@@ -188,10 +195,10 @@ _WRITTEN_FACTS: Final = tuple(
         "written_relation": (
             rf"(?:{_POSITION}|{_ANY}|天干|地支|兩柱|柱).{{0,8}}"
             r"(?:相[合沖刑害破剋生]|六[合沖害破](?!彩)|三[合會刑](?!院)|半合|拱合"
-            r"|五合|對沖|[逢被]沖"
+            r"|五合(?!一)|對沖|[逢被]沖"
             r"|自刑|[沖刑剋]到?(?=[年月日時你]|$))",
             r"(?:生|墓)半合|子卯刑|三[合會]局|伏吟|反吟|歲運並臨|天剋地沖|自刑"
-            r"|(?:五合|六合(?!彩)|六沖|六害|六破|三刑|相刑|相害)",
+            r"|(?:五合(?!一)|六合(?!彩)|六沖|六害|六破|三刑|相刑|相害)",
         ),
         "written_year_or_age": (
             r"(?<![0-9])(?:1[89]|20|21)[0-9]{2}(?![0-9])"
@@ -217,6 +224,55 @@ _WRITTEN_FACTS: Final = tuple(
     for pattern in patterns
 )
 
+#: Words of a claim about the chart that are about something else where they stand.
+_ELSEWHERE: Final = ApartWords(
+    {
+        "strength_claim": (
+            Apart("^力量", before=r"(?:[人手腿腳]|自己|團隊|核心|肌肉|大家|朋友)的?$"),
+            Apart(
+                "凶$",
+                before=r"^(?!.*[命盤格運]).*(?:[媽爸爺奶師狗貓他]|主管|老闆|對方|[說講]話|[口語]氣"
+                r"|太太|先生|同事|客戶|房東|鄰居|教練)[^,]{0,4}$",
+            ),
+            Apart(
+                "^偏[強弱]$",
+                before=r"(?:英文|數學|國文|物理|化學|自然|社會|[理文]科|聽力|口說|寫作|閱讀"
+                r"|基礎|[口語]氣|態度|音量|訊號|光線)[^,]{0,3}$",
+            ),
+            Apart("強$", after="^勢"),
+            # 「好勝心比較強」 is a trait.
+            Apart(
+                r"(?:[心感慾]|要求|能力|執行力|行動力)"
+                r"(?:很|太|最|較|比較|特別|非常|過|不夠|夠)[強弱]$"
+            ),
+            Apart("^格局", before=r"(?:房子?|屋|室|住家|新家|空間|隔間)[^,]{0,4}$"),
+            Apart("^格局", after=r"^不好用|^用"),
+        ),
+        "written_growth_stage": (
+            Apart("^墓地$", before="[去掃]$"),
+            Apart("^墓地$", after="^[看走掃]"),
+        ),
+        "written_elements": (
+            Apart("^缺水$", before="^(?!.*[命盤字行柱])", after="^的?時"),
+        ),
+        "written_structure": (
+            Apart(
+                "^透出$",
+                before=r"(?:[口語]氣|眼神|表情|話|臉上|窗|聲音|文字)[^,]{0,4}$",
+            ),
+        ),
+        # An amount, and a number to call.
+        "written_year_or_age": (
+            Apart(
+                "^[0-9]{4}$", after=r"^(?:元|塊|字|步|公尺|公克|大卡|題|名|次|cc|ml)"
+            ),
+            Apart("^[0-9]{4}$", before=r"(?:打|撥|專線|電話)$"),
+        ),
+    }
+)
+#: 「你的命不好」 is a verdict, 「不必解讀成命不好」 is none.
+_LOT: Final = re.compile(r"^(?:好命|壞命|命)")
+_START_OF_CLAUSE: Final = re.compile(r".*[,，。!?;\n]")
 #: 「有些名字聽起來很吉利」 is about the names, not about the chart.
 _NAME_SOUNDS: Final = re.compile(
     r"(?:名[字稱]|叫法|字眼|用詞)(?:(?![你命盤格局運])[^。!?;\n]){0,24}"
@@ -330,13 +386,13 @@ def find_unsupported_claims(
     named = frozenset[str]().union(*(facts.get(code, frozenset()) for code in cited))
 
     marked = _PLACEHOLDER.sub(lambda m: _FACT if m[1] == "fact" else _TERM, text)
-    squeezed = "".join(fold(marked).split())
+    squeezed = break_words("".join(fold(marked).split()))
     found = {
         category
         for category, pattern in _WRITTEN_FACTS
         if any(
-            category != "strength_claim" or not _is_on_a_name(squeezed, m)
-            for m in pattern.finditer(squeezed)
+            not _is_told_apart(category, squeezed, match)
+            for match in pattern.finditer(squeezed)
         )
     }
 
@@ -363,9 +419,16 @@ def find_unsupported_claims(
     return frozenset(found)
 
 
-def _is_on_a_name(text: str, match: re.Match[str]) -> bool:
+def _is_told_apart(category: str, text: str, match: re.Match[str]) -> bool:
     before = text[max(0, match.start() - 40) : match.start()]
     after = text[match.end() : match.end() + 6]
+    clause = _START_OF_CLAUSE.sub("", before)
+    if _ELSEWHERE.fit(category, clause, match[0], after):
+        return True
+    if category != "strength_claim":
+        return False
+    if _LOT.search(match[0]) and is_denied(clause):
+        return True
     return bool(_NAME_SOUNDS.search(before)) and not _OF_THE_CHART.search(after)
 
 

@@ -72,7 +72,7 @@ _THE_LISTED_YEARS: Final = re.compile(r"(?:10|十)年(?:之|以)?內")
 #: Not the years after an event of the reader: 「買房之後幾年的負擔」.
 _SPAN: Final = re.compile(
     rf"(?:未來|接下來|往後|今後|(?<![房屋家婚作店業約孩車學職])[以之]後|將來|最?近|這)"
-    rf"的?這?{_SEVERAL}年|近年"
+    rf"的?這?{_SEVERAL}年(?!(?:來|間)?(?:完成|做過|學到|學會|累積|存下|留下|寫過)的)|近年"
 )
 #: Ten years of one luck pillar are no span of single years.
 _LUCK_YEARS: Final = r"(?:這|下)(?:一)?(?:個)?十年"
@@ -207,6 +207,8 @@ _ADVICE: Final = re.compile(
     r"可以|不妨|記得|建議|試著|(?<!首)先(?!生|前)|最好|別|不要|提醒|把|多(?=[^少半數])"
 )
 _REASON: Final = re.compile(r"^(?:因為|畢竟|由於|因此|所以|整體|不過|但)")
+#: 「今年感情比較有進展，之後則要留意錢」, where a later year is cited by its code.
+_AFTERWARDS: Final = re.compile(r"^(?:而|但)?(?:之後|往後|再來|後面)")
 _OVERALL: Final = re.compile(r"各方面|樣樣|整體|整年|全年|什麼都|凡事都|事事|運勢|運氣")
 _LISTED: Final = re.compile(r"(?:和|與|跟|及|、).{0,8}(?:都|也)")
 
@@ -333,6 +335,9 @@ class _Section:
 
     def listed_span(self) -> range:
         return range(self.this_year, self.this_year + _LISTED_YEARS)
+
+    def cited_after(self, last: int) -> tuple[int, ...]:
+        return tuple(year for year, topic in self.cited if topic and year > last)
 
     def lacks(self, years: Iterable[int], topics: Collection[str]) -> bool:
         """Whether no finding is there to contradict 「沒有列出依據」."""
@@ -608,6 +613,8 @@ def _judges_a_year(
         spoken = _years_of(clause.words, recalled, section)
         # The code alone opens the subject too: 「□，感情也比較緊張」.
         years = spoken or (tuple(recalled) if clause.years else years)
+        if years and not spoken and _AFTERWARDS.search(clause.words):
+            years = section.cited_after(max(years)) or years
         # A finding on another topic than the one asked about counts where the words
         # say so: 「工作上沒有依據，但□屬於不利，開銷容易增加」.
         cited = {topic for _, topic in clause.years if topic in in_words}
@@ -629,6 +636,8 @@ def _judges_a_year(
             and spoken == ()
             and not clause.is_natal
             and _REASON.search(clause.words)
+            # 「不過忙著適應新環境時」 is no longer about that year.
+            and not _IF.search(clause.words)
         ):
             years = tuple(recalled)
     return False

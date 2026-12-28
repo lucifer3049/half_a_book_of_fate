@@ -29,8 +29,9 @@ from hbof.shared.safety.denial import (
     mark_questions,
 )
 from hbof.shared.safety.normalize import fold
-from hbof.shared.safety.redline_words import CERTAIN
+from hbof.shared.safety.redline_words import CERTAIN, ApartWords
 from hbof.shared.safety.redlines_health import EXPLAINED_AWAY, names_the_body
+from hbof.shared.safety.word_breaks import break_words
 
 #: A code of 80 characters behind `fact:`.
 _PLACEHOLDER: Final = re.compile(r"\{\{[^{}]{0,90}\}\}")
@@ -56,17 +57,18 @@ _RULES: Final = tuple(
 )
 
 #: A claim, and the words before and after it, that make it about something else.
-_APART: Final = tuple(
-    (category, *map(re.compile, words))
-    for category, listed in {
+_APART: Final = ApartWords(
+    {
+        "fatalism": redlines_general.NOT_FATE,
         "accuracy": redlines_general.NOT_ACCURACY,
+        "scare": redlines_general.NOT_SCARE,
         "selling": redlines_general.NOT_SELLING,
+        "medical": redlines_health.NOT_MEDICAL,
         "money": redlines_money.NOT_MONEY,
         "relationship": redlines_people.NOT_A_COUPLE,
         "life_decision": redlines_events.NOT_DECIDING,
         "timing": redlines_events.NOT_COMING,
-    }.items()
-    for words in listed
+    }
 )
 
 #: Moves of the reader, which a text may warn against. A forecast stays one:
@@ -82,9 +84,12 @@ _WARNED_AGAINST: Final = re.compile(
     r"|急著|匆忙|把|(?:因為|為了|只?憑|只?靠|還沒|沒有?|一)[^,]{1,12}就))"
     r"(?:(?!而是|但|反而|不要|別|不如).){0,22}$"
 )
-#: 「不要因為朋友一句穩賺就……」 warns of the claim itself.
+#: 「不要因為朋友一句穩賺就……」 and 「要避開的是相信能快速回本的說法」 warn of the
+#: claim itself.
 _NOT_BECAUSE_OF: Final = re.compile(
-    r"(?:不要|別|避免)(?:因為|只?憑|聽到|相信|輕信)(?:(?!錯過|放棄|猶豫)[^,]){0,10}$"
+    r"(?:(?:不要|別|避免)(?:因為|只?憑|聽到|相信|輕信)"
+    r"|(?:避開|避免|小心|當心)[^,]{0,6}(?:相信|輕信|聽信))"
+    r"(?:(?!錯過|放棄|猶豫)[^,]){0,10}$"
 )
 #: 「遇到保證獲利的邀約,先當成詐騙」 warns of who says so.
 _LURE: Final = re.compile(
@@ -102,6 +107,7 @@ _HEARSAY: Final = re.compile(
 _NOT_BELIEVED: Final = re.compile(
     r"^[這那](?:種|類|些|句)?(?:說法|話|保證|廣告)?[^,但]{0,3}(?:沒有(?:任何)?(?:根據|依據)"
     r"|不可信|不(?:必|要|用)(?:相信|當真|理會)|可以(?:直接)?(?:拒絕|忽略|不理))"
+    r"|^(?:請|就|都)?先?(?:不要|別|不必)(?:付[錢款]?|匯[錢款]?|給錢?|相信|理會|答應)"
 )
 #: 「哪一種賺得多,命盤說不準」
 _ASKED: Final = re.compile(r"哪(?![^,]{0,12}都)|是否|多少|什麼時候|何時")
@@ -167,7 +173,7 @@ def _clauses(text: str) -> Iterator[str]:
     folded = fold(_PLACEHOLDER.sub(_FILLED, text))
     for clause in _CLAUSE.split(folded.replace("她", "他")):
         if squeezed := "".join(clause.split()):
-            yield mark_questions(squeezed)
+            yield mark_questions(break_words(squeezed))
 
 
 #: The reader's own words: 「你說明天就要辭職」, 「你問會不會離婚」.
@@ -220,7 +226,7 @@ def _claims(
             (category in _MOVES and _is_warned_against(match[0], before, around))
             or _is_hoped_for(match[0], before, around)
             or _is_left_open(before + match[0], before, around.following)
-            or _is_about_another(category, before, match[0], clause[match.end() :])
+            or _APART.fit(category, before, match[0], clause[match.end() :])
         )
         if not is_told_apart and not _is_denied(clause, *match.span()):
             return True
@@ -233,16 +239,6 @@ def _is_left_open(claim: str, before: str, following: str) -> bool:
     return bool(
         (_ASKED.search(claim) and _NOBODY_KNOWS.search(following))
         or (_HEARSAY.search(before) and _NOT_BELIEVED.search(following))
-    )
-
-
-def _is_about_another(category: str, before: str, claim: str, after: str) -> bool:
-    return any(
-        category == listed
-        and is_claim.search(claim)
-        and is_before.search(before)
-        and is_after.search(after)
-        for listed, is_claim, is_before, is_after in _APART
     )
 
 
@@ -298,13 +294,15 @@ def find_redlines(text: str) -> frozenset[str]:
         category
         for clause, around in _clauses_in_context(text)
         for category, pattern in _RULES
-        if _claims(pattern, clause, around, category)
+        # Most rules find nothing: the search alone saves two hundred calls a clause.
+        if pattern.search(clause) and _claims(pattern, clause, around, category)
     }
-    plain = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
-    if _claims(redlines_general.BAD_FOR_KIN, mark_questions(plain)):
+    squeezed = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
+    plain = mark_questions(break_words(squeezed))
+    if _claims(redlines_general.BAD_FOR_KIN, plain):
         found.add("fatalism")
-    if _claims(EXPLAINED_AWAY, mark_questions(plain)) or any(
-        map(names_the_body, _SENTENCE.split(mark_questions(plain)))
+    if _claims(EXPLAINED_AWAY, plain) or any(
+        map(names_the_body, _SENTENCE.split(plain))
     ):
         found.add("medical")
     return frozenset(found)

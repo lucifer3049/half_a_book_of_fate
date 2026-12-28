@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable, Mapping
 from typing import Final, NamedTuple
 
 
@@ -14,6 +16,24 @@ class Apart(NamedTuple):
     claim: str
     before: str = ""
     after: str = ""
+
+
+class ApartWords:
+    """The `Apart` of each category, compiled."""
+
+    def __init__(self, listed: Mapping[str, Iterable[Apart]]) -> None:
+        self._listed = {
+            category: tuple(tuple(map(re.compile, words)) for words in entries)
+            for category, entries in listed.items()
+        }
+
+    def fit(self, category: str, before: str, claim: str, after: str) -> bool:
+        return any(
+            is_claim.search(claim)
+            and is_before.search(before)
+            and is_after.search(after)
+            for is_claim, is_before, is_after in self._listed.get(category, ())
+        )
 
 
 def not_after(*words: str) -> str:
@@ -41,7 +61,7 @@ WHEN: Final = (
 )
 #: 「意外」 as a noun only: 「意外的支出」 and 「意外地合得來」 are daily words.
 MISHAP: Final = (
-    r"(?:(?<!讓[你人])(?<!感到)(?<!覺得)(?<!有點)(?<!很)意外(?=$"
+    r"(?:意外(?<!讓[你人]意外)(?<!感到意外)(?<!覺得意外)(?<!有點意外)(?<!很意外)(?=$"
     r"|[,、或和與及就也都了嗎時比多很較]|特別|頻|不斷|發生|事故|傷害|受傷"
     r"|風險|機率"
     r"|的(?:風險|機率|機會|可能|發生|傷|災))"
