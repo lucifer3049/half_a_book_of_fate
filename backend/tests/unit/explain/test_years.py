@@ -381,13 +381,11 @@ def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
     assert claims == frozenset()
 
 
-@pytest.mark.parametrize(
-    "words", ["不必先打定主意再等幾年", "不用先決定要再等幾年", "要不要再等幾年"]
-)
+@pytest.mark.parametrize("words", ["不必先打定主意再等幾年", "不用先決定要再等幾年"])
 def test_the_readers_own_few_years_may_be_told_back(words: str) -> None:
     """Asked 「今年有機會升遷嗎？還是要再等幾年？」 in run-19."""
     text = "今年在工作上有利，依據是{{fact:signal.y2026.work.officer_seal}}，" + words
-    for end in ("。", "，由你決定。"):
+    for end in ("。", "，由你決定。", "；至於會不會升遷，命盤不能斷定。"):
         assert not checks.find_year_claims(
             text + end, topics=("work",), facts=_ON_LUCK, this_year=THIS_YEAR
         )
@@ -400,6 +398,13 @@ def test_the_readers_own_few_years_may_be_told_back(words: str) -> None:
         "不用再等幾年",
         "要不要再等幾年都會順",
         "不必先決定，再等幾年會更好",
+        "要不要再等幾年",
+        "要不要再等兩年，到時候會更順",
+        "要不要再等兩年，那時進場比較好",
+        "要不要再等兩年？到時候會更順",
+        "不必先打定主意再等幾年，之後工作會更順利",
+        "不必先打定主意再等幾年，因為再兩年就會升",
+        "不必先打定主意再等幾年，命盤看得出之後會更好",
     ],
 )
 def test_a_few_years_from_now_are_no_forecast(words: str) -> None:
@@ -414,6 +419,11 @@ def test_a_few_years_from_now_are_no_forecast(words: str) -> None:
         # The finding of the chart itself makes no year of it.
         "今年感情比較不順，原因是命盤本身的{{fact:signal.love.day_clash}}。",
         "今年感情方面，命盤本身{{fact:signal.love.day_clash}}會讓關係緊張。",
+        # Another subject than the finding of the chart, or no reason at all.
+        "今年在工作上有利，依據是{{fact:signal.y2026.work.officer_seal}}。"
+        "{{fact:signal.love.day_clash}}提醒，關係容易起伏。不過錢的方面，會比較寬裕。",
+        "先看工作，{{fact:signal.y2026.work.officer_seal}}有利。"
+        "再看感情，{{fact:signal.love.day_clash}}不利。所以工作順了，錢會比較寬裕。",
         # The year is cited last, so the reason is about it.
         "{{fact:signal.love.day_clash}}提醒，關係容易起伏。"
         "今年在工作上有{{fact:signal.y2026.work.officer_seal}}。"

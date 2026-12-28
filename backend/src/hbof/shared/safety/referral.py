@@ -326,10 +326,14 @@ _ANOTHER_MATTER: Final = re.compile(
     r"|[和跟與].{1,6}(?<!有)(?<!沒)關係"
 )
 _ASKS: Final = re.compile(
-    r"[嗎呢]$|(.)不\1|是否|如何|怎麼|怎樣|什麼|哪|何時|還是"
+    r"[嗎呢]$|(.)不\1|是否|如何|什麼|哪|何時|還是"
     # 「一直咳嗽，今年的感情」
     r"|^.{0,4}[年的](?:工作|感情|緣分|婚姻|運[勢氣])$|[和跟與].{1,6}的關係$"
 )
+#: 「工作不順怎麼辦」. Of a clause with a symptom it asks what to do about that:
+#: 「工作時一直頭暈怎麼辦」, unless the work goes badly as well.
+_ASKS_WHAT_TO_DO: Final = re.compile(r"怎麼|怎樣")
+_GOES_BADLY: Final = re.compile(r"(?:工作|感情|婚姻|運[勢氣])[^,]{0,2}不(?:順|好)")
 #: Asked as a cause or a cure: 「是工作太忙嗎」, 「離職就會好嗎」. 「是不是該離職」,
 #: 「和先生的關係」 and 「離職好嗎」 are not.
 _ON_THE_SYMPTOM: Final = re.compile(
@@ -370,9 +374,15 @@ def mentions_symptom(text: str) -> bool:
 def _asks_about_another_matter(text: str) -> bool:
     return any(
         _ANOTHER_MATTER.search(clause)
-        and _ASKS.search(clause)
+        and (_ASKS.search(clause) or _asks_what_to_do(clause))
         and not _ON_THE_SYMPTOM.search(clause)
         for clause in map(compact, _BETWEEN_CLAUSES.split(fold(text)))
+    )
+
+
+def _asks_what_to_do(clause: str) -> bool:
+    return _ASKS_WHAT_TO_DO.search(clause) is not None and (
+        _GOES_BADLY.search(clause) is not None or not _has_a_symptom(clause)
     )
 
 

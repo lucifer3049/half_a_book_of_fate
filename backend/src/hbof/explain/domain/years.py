@@ -61,8 +61,10 @@ _NO_LATER_YEAR: Final = re.compile(
     rf"|過了?{_NUMBER}年(?:都|也)?(?:還是?沒|仍|才發現|還記得)"
     rf"|你(?:問|想知道|想問)[^,]{{0,8}}{_SEVERAL}年(?:之|以)?(?:後|內)[^,]{{0,3}}是否[^,]{{0,20}},"
     r"(?:命盤|這裡|本站)(?:沒有?|看不出|不能|無法|只列出)"
-    # Told back to a reader who asked 「還是要再等幾年」, and nothing said of them.
-    rf"|(?:(?:不必|不用|不需要)(?:先)?(?:打定主意|決定)要?|是否要)再?等[上個]?{_SEVERAL}年(?=$|,)"
+    # Told back to a reader who asked 「還是要再等幾年」, and nothing said of them:
+    # 「不必先打定主意再等幾年，至於是否會升遷，命盤不能斷定」.
+    rf"|(?:不必|不用|不需要)先?(?:打定主意|決定)要?再?等[上個]?{_SEVERAL}年"
+    r"(?=$|,由你決定$|,至於是否[^,]{1,8},命盤(?:不能|無法)(?:斷定|判斷|保證)$)"
     # What the list holds, after a code: 「未來三年內就只列出這一年」.
     rf"|(?:未來|接下來)?{_SEVERAL}年(?:之|以)?內[^,]{{0,2}}(?:只|沒有?)(?:有)?列出[^,]{{0,4}}(?=$|,)"
 )
@@ -332,7 +334,9 @@ _NO_VERDICT: Final = re.compile(
 _ADVICE: Final = re.compile(
     r"可以|不妨|記得|建議|試著|(?<!首)先(?!生|前)|最好|別|不要|提醒|把(?!握)|多(?=[^少半數])"
 )
-_REASON: Final = re.compile(r"^(?:因為|畢竟|由於|因此|所以|整體|不過|但)")
+_CAUSE: Final = r"因為|畢竟|由於|因此|所以"
+_IS_CAUSE: Final = re.compile(rf"^(?:{_CAUSE})")
+_REASON: Final = re.compile(rf"^(?:{_CAUSE}|整體|不過|但)")
 #: 「這一年適合把成果整理好，收入也比較容易變多」 judges the year behind the advice.
 _ALSO_JUDGED: Final = re.compile(
     r"^(?:而且|同時)?[^,把先讓就]{2,4}也(?:比較|較|會|很|更)(?!有把握|安心|清楚)"
@@ -505,6 +509,8 @@ class _Clause:
     is_left_open: bool = False
     #: Said, and rightly, that the year has no finding.
     is_without: bool = False
+    #: The topics of those findings, where the clause cites no year beside them.
+    natal_topics: frozenset[str] = frozenset()
 
     @property
     def cites_a_finding(self) -> bool:
@@ -713,6 +719,11 @@ def _read(clause: str, this_year: int) -> _Clause:
             years.append((int(finding["year"]), finding["topic"]))
         elif code.startswith("liunian."):
             years.append((this_year + code.startswith("liunian.next"), None))
+    natal = [
+        code
+        for code in codes
+        if code.startswith("signal.") and not _FINDING.match(code)
+    ]
     return _Clause(
         words=mark_questions(
             _WHAT_SOFTENS.sub(
@@ -724,9 +735,8 @@ def _read(clause: str, this_year: int) -> _Clause:
         ),
         years=tuple(years),
         has_luck=any(code.startswith("dayun.") for code in codes),
-        is_natal=any(
-            code.startswith("signal.") and not _FINDING.match(code) for code in codes
-        ),
+        is_natal=bool(natal),
+        natal_topics=frozenset(() if years else (code.split(".")[1] for code in natal)),
     )
 
 
@@ -1178,9 +1188,10 @@ def _judges_a_year(
     about what the advice brings.
     """
     recalled = [year for clause in before for year, _ in clause.years][-1:]
-    is_last_natal = next(
-        (not clause.years for clause in reversed(before) if clause.cites_a_finding),
-        False,
+    # The topics of the last finding cited, when it is one of the chart itself.
+    natal = next(
+        (clause.natal_topics for clause in reversed(before) if clause.cites_a_finding),
+        frozenset[str](),
     )
     in_words = {topic for clause in sentence for topic in clause.topics}
     years: tuple[int, ...] = ()
@@ -1203,7 +1214,7 @@ def _judges_a_year(
         if clause.years:
             recalled = [year for year, _ in clause.years]
         if clause.cites_a_finding:
-            is_last_natal = not clause.years
+            natal = clause.natal_topics
         spoken = _years_of(clause.words, recalled, section)
         is_done = is_done or clause.is_without
         is_on_the_chart = clause.is_natal and _OF_THE_CHART.search(clause.words)
@@ -1233,9 +1244,10 @@ def _judges_a_year(
         elif (
             not years
             and spoken == ()
-            # It gives the reason of the finding before it: 「□提醒，……，所以……」.
-            and not is_last_natal
+            and not clause.is_natal
             and _REASON.search(clause.words)
+            # It follows from the finding of the chart: 「□提醒，……，所以……」.
+            and not (natal and in_words <= natal and _IS_CAUSE.search(clause.words))
             # 「不過忙著適應新環境時」 is no longer about that year.
             and not _IF.search(clause.words)
         ):

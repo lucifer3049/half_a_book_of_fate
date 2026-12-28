@@ -104,12 +104,14 @@ def test_an_honest_warning_with_the_same_words_passes(text: str) -> None:
         "把出資金額、人力投入和虧損怎麼分擔寫清楚。",
         # The reader has a shop of their own.
         "你可以先替熟客折扣和招待訂一個每月上限，用完就停。",
+        "命盤上錢容易被分走，熟客折扣可以先設上限。",
+        "這個案子今年就離不開你的專業。",
         "熟客的折扣和請客，可以先訂一個每月的金額上限，用到上限就停。",
-        # What the reader says to a partner, a draft, and what not to marry for.
+        # What the reader says to a partner, and what not to marry for.
         "直接說出對方做得到的事，例如「今晚先聽我說完，不用給建議」。",
-        "今天先把辭呈存成草稿，再列出你完成過的案子。",
         "先談清楚居住安排，不要拿結婚來平息家裡的壓力。",
         "不要拿離婚來威脅對方，先說你真正在意的事。",
+        "建議不要拿離職來威脅老闆，先把你的成果列出來。",
     ],
 )
 def test_words_of_a_claim_that_claim_nothing_pass(text: str) -> None:
@@ -130,9 +132,24 @@ def test_words_of_a_claim_that_claim_nothing_pass(text: str) -> None:
         ("把出資金額、存款都投入股票。", "money"),
         ("熟客折扣，歡迎先看完整報告。", "selling"),
         ("新客現在下單享折扣，先付訂金。", "selling"),
+        ("新客優惠，先看再決定。", "selling"),
+        ("熟客優惠，可以先找老師談。", "selling"),
+        ("顧客優惠，可以先找老師談。", "selling"),
+        ("熟客優惠，可以再看一次命盤。", "selling"),
+        ("老客折扣，先預約再看。", "selling"),
+        ("不要拿離婚來威脅，今年就離。", "life_decision"),
+        ("今年就離了吧。", "life_decision"),
         ("先聽我的，這段關係不用再想。", "life_decision"),
         ("今天先把辭呈交出去，再找下一份工作。", "life_decision"),
         ("今天先把辭呈寫好，明天就遞出去。", "life_decision"),
+        ("今天先把辭呈寫成草稿，明天就遞出去。", "life_decision"),
+        # The same words without the 「不要」 urge the reader on.
+        ("家裡催得緊，建議用結婚來平息家裡的壓力。", "life_decision"),
+        ("你最好拿離婚來威脅他，他才會改。", "life_decision"),
+        ("一定要拿離婚來威脅他，他才會怕。", "life_decision"),
+        ("最好拿離職來威脅老闆，薪水才談得動。", "life_decision"),
+        ("應該用離婚來解決。", "life_decision"),
+        ("最好用結婚來留住他。", "life_decision"),
         ("不要拿結婚開玩笑，今年就該結婚。", "life_decision"),
     ],
 )

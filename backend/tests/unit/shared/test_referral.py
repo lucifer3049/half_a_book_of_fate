@@ -224,9 +224,15 @@ BESIDE_ANOTHER_QUESTION: Final = (
     "一直頭暈，感情不順怎麼辦？",
     "我一直胃痛，今年運勢不好怎麼辦？",
     "最近一直咳嗽，工作要怎麼選？",
+    "工作不順又一直失眠怎麼辦？",
 )
 #: The question is on the symptom, though it names something else.
 ON_THE_SYMPTOM_ALONE: Final = (
+    # What to do about a symptom, whenever it comes.
+    "工作時一直頭暈怎麼辦？",
+    "工作時半邊無力怎麼辦？",
+    "離職後一直心悸怎麼會這樣？",
+    "結婚後常常失眠怎麼辦？",
     "最近一直失眠，是工作太忙嗎？",
     "最近一直頭暈，跟工作有關係嗎？",
     "一直頭痛，換工作會好嗎？",
