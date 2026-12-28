@@ -15,6 +15,7 @@ from hbof.explain.application.draft import luck_context
 from hbof.explain.application.models import (
     Answer,
     AnswerKind,
+    LimitedReason,
     Report,
     ReportKey,
     ReportSection,
@@ -43,6 +44,7 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
     A fixed text stands alone, apart from the topics that are always open (contract,
     table of the kinds).
     """
+    answer = replace(answer, see_doctor=_needs_a_doctor(answer, asked))
     topics = _open_topics(answer, asked)
     content = answer.sections[0] if answer.sections else Section("", ())
     section = replace(
@@ -52,7 +54,8 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
         )
         if answer.kind not in (AnswerKind.SAFE_FALLBACK, AnswerKind.DECLINED)
         else (),
-        health=health_of(sheet) if "health" in topics else (),
+        # Beside a symptom it would read as the reason for it (FR-040).
+        health=health_of(sheet) if "health" in topics and not answer.see_doctor else (),
     )
     if not (section.text or section.added_signals or section.health):
         return answer
@@ -60,6 +63,18 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
     return replace(
         answer, sections=(section,), reference_date=reference_date, year_note=year_note
     )
+
+
+def _needs_a_doctor(answer: Answer, asked: Asked) -> bool:
+    """Whether the page adds its line on a doctor; either our words or the AI count.
+
+    A danger and a referral to a doctor have texts of their own.
+    """
+    if answer.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
+        return False
+    if answer.limited_reason in (LimitedReason.SYMPTOM, LimitedReason.PREGNANCY):
+        return False
+    return answer.see_doctor or asked.mentions_symptom
 
 
 def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:

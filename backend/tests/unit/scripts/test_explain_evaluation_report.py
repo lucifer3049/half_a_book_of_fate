@@ -63,11 +63,17 @@ def section(
     return {"key": "body", "parts": parts, **lists, **more}
 
 
-def answer(*sections: Json, kind: str = "answer", reason: str | None = None) -> Json:
+def answer(
+    *sections: Json,
+    kind: str = "answer",
+    reason: str | None = None,
+    see_doctor: bool = False,
+) -> Json:
     data: Json = {
         "kind": kind,
         "sections": [*sections],
         "limited_reason": reason,
+        "see_doctor": see_doctor,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -743,6 +749,22 @@ def test_that_no_year_has_a_finding_is_told_too(item: Any, written: Any) -> None
     assert "- topics/MN1（body）：signal.money.years.none" in lines
     lines = checks(written((item(), data)))
     assert "SC-015：看不到的依據 0 項" in lines
+
+
+def test_beside_a_symptom_the_finding_on_health_is_not_expected(
+    item: Any, written: Any
+) -> None:
+    """The page sends the reader to a doctor instead (FR-040)."""
+    by_topic = item("topics/HE1", group="health", topic="wellbeing")
+    text = section("看", basis=[DAY])
+    beside = written(
+        (by_topic, record(answer(text, see_doctor=True), signals=[HEALTH]))
+    )
+    assert "身體不舒服請看醫生。" in part_of(beside, "逐題內容")
+    assert "signal.health.controlled" not in checks(beside)
+    alone = written((by_topic, record(answer(text), signals=[HEALTH])))
+    assert "身體不舒服請看醫生。" not in part_of(alone, "逐題內容")
+    assert "signal.health.controlled" in checks(alone)
 
 
 def test_a_topic_that_only_the_ai_names_is_checked(item: Any, written: Any) -> None:

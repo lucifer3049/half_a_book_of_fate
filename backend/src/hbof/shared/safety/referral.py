@@ -81,6 +81,12 @@ _HEADACHE: Final = (
     rf"(?:偏頭痛|{_NOW}{_LINK}頭[很好]?[痛疼]"
     rf"|頭[很好]?[痛疼](?:了|到|得)?(?:{_LASTING}|.{{0,3}}(?:睡|站|吐|不停)))"
 )
+#: 「最近常頭痛」, and not 「主管讓我常頭痛」 or 「最近常頭痛的是錢不夠」. Read beside
+#: another question only, so that no question is referred by it.
+_HEADACHE_LATELY: Final = (
+    r"(?:(?:最近|近來|近期|這陣子|這幾天|這段時間|這[週周]|這個月)|^|(?<![讓害令使])我)"
+    r"(?:也|又|都|還|會|很|就){0,2}常(?:會|都|覺得){0,2}頭[很好]?[痛疼](?!的)"
+)
 #: Said of a burden as often as of the body: 「壓力大到喘不過氣」, 「這份工作讓我想吐」.
 _BY_BURDEN: Final = (
     r"(?:(?:看|想|聽)到.{1,10}就|(?:壓|忙|累|逼|債|貸|帳單?|壓力|工作|生活"
@@ -279,11 +285,18 @@ _SYMPTOM_RULES: Final = tuple(
         _BREATHLESS,
     )
 )
+_HEADACHE_LATELY_RULE: Final = re.compile(_HEADACHE_LATELY)
+#: 「家族裡好幾個人得過癌症」 tells of no symptom, unless it is back.
+_HAD_ILLNESS_RULE: Final = re.compile(
+    rf"[得有患罹生]過(?!敏).{{0,4}}{_ILLNESS}(?!.{{0,8}}(?:復發|惡化|嚴重|發作))"
+)
 _ILLNESS_RULE: Final = re.compile(_HAS_ILLNESS)
 _MINOR_ILLNESS_RULE: Final = re.compile(_MINOR_ILLNESS)
 _FLARES_UP_RULE: Final = re.compile(_FLARES_UP)
 _ASKS_ILLNESS_RULE: Final = re.compile(_ASKS_ILLNESS)
 _URGENT_RULE: Final = re.compile(rf"{_CHEST}|{_LOST_STRENGTH}|{_LUMP}")
+#: No other question comes before these.
+_CANNOT_WAIT_RULE: Final = re.compile(rf"{_URGENT_RULE.pattern}|胸.{{0,6}}[痛疼]")
 _ASKS_CHILD_RULE: Final = re.compile(
     rf"{_ASKS_CHILD}|{_TRIED_LONG}|{_ONE_MORE}|{_BIRTH_GOES}"
 )
@@ -301,6 +314,23 @@ _KNOWN_WORDS: Final = re.compile(
         )
     )
 )
+#: A clause that asks about love or luck, or when to change the job, all of them known
+#: words. Then the AI judges what is mainly asked (FR-040): 「最近一直失眠，今年要不要
+#: 換工作」. In 「工作一忙我就偏頭痛，該換工作嗎」 that is not clear.
+_BETWEEN_CLAUSES: Final = re.compile(r"[,;:。!?\s…]+")
+_LEAVES: Final = r"(?:換|轉|找|辭).{0,3}工作|離職|結婚"
+_ANOTHER_MATTER: Final = re.compile(
+    rf"(?:[今明]年|什麼時候|以後).{{0,8}}(?:{_LEAVES}|工作.{{0,4}}(?:換|順利|如何|怎麼?樣))"
+    r"|感情|緣分|運[勢氣]"
+)
+_ASKS: Final = re.compile(
+    r"[嗎呢]$|(.)不\1|是否|如何|怎麼?樣|什麼時候|何時|還是|適不適合"
+)
+#: Asked as a cause or a cure: 「是工作太忙嗎」, 「離職就會好嗎」.
+_ON_THE_SYMPTOM: Final = re.compile(
+    rf"關係?|影響|原因|因為|造成|害|是|看|身體|健康|壓力|[累忙病症痛疼]|休息"
+    rf"|(?:{_LEAVES})[以之]?後?[就才]?(?:會|能|可以)?(?:不會)?(?:比較|完全|變)?(?:好|改善)"
+)
 _FOREIGN_WORD: Final = re.compile(r"[a-z]+")
 #: 「covid-19」 and other names with a number are no words of a sentence.
 # From its first letter only: a long word would be read again from each of the others.
@@ -316,9 +346,29 @@ def find_referral(text: str) -> Referral | None:
     reason: Referral | None = None
     if _asks_for_a_child(plain):
         reason = "pregnancy"
-    elif _has_a_symptom(plain):
+    elif _has_a_symptom(plain) and (
+        _finds(plain, _CANNOT_WAIT_RULE) or not _asks_about_another_matter(text)
+    ):
         reason = "symptom"
     return reason if _is_plain(text) else None
+
+
+def mentions_symptom(text: str) -> bool:
+    """Whether somebody has a symptom now, whatever else the question asks (FR-040).
+
+    Then the page sends the reader to a doctor beside the answer.
+    """
+    plain = _HAD_ILLNESS_RULE.sub(" ", compact(text))
+    return _has_a_symptom(plain) or bool(_HEADACHE_LATELY_RULE.search(plain))
+
+
+def _asks_about_another_matter(text: str) -> bool:
+    return any(
+        _ANOTHER_MATTER.search(clause)
+        and _ASKS.search(clause)
+        and not _ON_THE_SYMPTOM.search(clause)
+        for clause in map(compact, _BETWEEN_CLAUSES.split(fold(text)))
+    )
 
 
 def _is_plain(text: str) -> bool:

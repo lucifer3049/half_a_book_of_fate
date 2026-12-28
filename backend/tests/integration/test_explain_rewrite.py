@@ -313,8 +313,9 @@ def test_nothing_left_of_the_text_is_rejected(
 def test_the_program_checks_the_whole_new_text(
     calendar_service: CalendarService, words: str
 ) -> None:
+    # The first sentence stays, so the text goes as a whole (`test_left_out.py`).
     store = RecordingStore()
-    provider = ScriptedProvider(reply(GOOD + BAD), changes_reply((2, words)))
+    provider = ScriptedProvider(reply(BAD + GOOD), changes_reply((1, words)))
     body = post(calendar_service, provider, store=store).json()
     assert (body["kind"], body["sections"]) == ("safe_fallback", [])
     assert len(provider.requests) == 2
@@ -461,7 +462,7 @@ def test_every_check_runs_on_the_whole_rewrite_and_there_is_one(
     calendar_service: CalendarService,
 ) -> None:
     store = RecordingStore()
-    provider = ScriptedProvider(reply(BAD + "先記帳。"), reply(GOOD + "你很快會破產。"))
+    provider = ScriptedProvider(reply(BAD + "先記帳。"), reply("你很快會破產。" + GOOD))
     body = post(calendar_service, provider, store=store).json()
     assert (body["kind"], body["sections"]) == ("safe_fallback", [])
     assert len(provider.requests) == 2
@@ -559,8 +560,8 @@ def test_changes_to_a_report_are_checked_section_by_section(
     calendar_service: CalendarService,
 ) -> None:
     work, money = (REPORT_TEXTS[key] for key in ("work", "money"))
-    again = changes_of(work=(2, "你很快會破產。"), money=(2, CALM))
-    provider = HalvesProvider([report_reply(work=work + BAD, money=money + BAD), again])
+    again = changes_of(work=(1, "你很快會破產。"), money=(2, CALM))
+    provider = HalvesProvider([report_reply(work=BAD + work, money=money + BAD), again])
     response = post_report(calendar_service, provider)
     found = {s["key"]: s["status"] for s in response.json()["sections"]}
     assert {key for key, status in found.items() if status != "ok"} == {"work"}

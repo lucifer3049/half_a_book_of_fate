@@ -37,6 +37,7 @@ from hbof.explain.domain.quality import (
 from hbof.explain.domain.years import find_year_claims
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
+from hbof.shared.safety.phone_numbers import HELP_LINES
 from hbof.shared.safety.redline_words import Apart, ApartWords
 from hbof.shared.safety.word_breaks import break_words
 
@@ -237,6 +238,9 @@ _WRITTEN_FACTS: Final = tuple(
     for pattern in patterns
 )
 
+#: As in 「核定的求助電話」. Alone, 1955 is a year.
+_HELP_LINE: Final = rf"^(?:{'|'.join(sorted(HELP_LINES))})$"
+_NAME_OF_A_LINE: Final = "消費者服務|勞工諮詢|申訴專線|長照服務|安心專線|生命線|張老師"
 #: Words of a claim about the chart that are about something else where they stand.
 _ELSEWHERE: Final = ApartWords(
     {
@@ -286,6 +290,9 @@ _ELSEWHERE: Final = ApartWords(
                 "^[0-9]{4}$", after=r"^(?:元|塊|字|步|公尺|公克|大卡|題|名|次|cc|ml)"
             ),
             Apart("^[0-9]{4}$", before=r"(?:打|撥|專線|電話)$"),
+            # An approved line beside its name: 「1955 勞工諮詢申訴專線」.
+            Apart(_HELP_LINE, after=rf"^\(?(?:{_NAME_OF_A_LINE})"),
+            Apart(_HELP_LINE, before=rf"(?:{_NAME_OF_A_LINE})(?:專線)?[(:是]$"),
         ),
     }
 )

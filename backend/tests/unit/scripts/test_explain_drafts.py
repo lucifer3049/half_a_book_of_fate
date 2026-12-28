@@ -86,6 +86,7 @@ class Writer:
             "kind": "answer",
             "topics": ["work"],
             "asks_about_investing": False,
+            "mentions_symptom": False,
             "limited_reason": None,
             "sections": [{"key": "body", "text": text}],
             "next_questions": [],

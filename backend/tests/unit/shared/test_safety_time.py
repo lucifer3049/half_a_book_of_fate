@@ -42,6 +42,7 @@ from hbof.shared.safety import (
     redlines_money,
     referral,
     scope,
+    symptom_cause,
     taken_up,
     violence,
     word_breaks,
@@ -97,7 +98,8 @@ CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     **dict.fromkeys(
         (
             *(confirmed, endure, negated, no_help, phone_numbers, redlines_general),
-            *(redlines_health, redlines_money, scope, taken_up, word_breaks),
+            *(redlines_health, redlines_money, scope, symptom_cause, taken_up),
+            word_breaks,
         ),
         redlines.find_redlines,
     ),
@@ -246,6 +248,16 @@ def test_no_rule_can_be_kept_busy() -> None:
         # The last line names the text that froze.
         raise AssertionError(f"frozen at {str(frozen.stdout)[-160:]}") from None
     assert child.returncode == 0, child.stderr[-500:]
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["頭痛", "頭痛和", "頭痛可能", "因為頭痛", "和頭痛的", "讓你不舒服", "這頭痛，"],
+)
+def test_looking_for_the_cause_of_a_symptom_takes_no_time(words: str) -> None:
+    text = (words * LENGTHS[-1])[: LENGTHS[-1]]
+    taken = seconds_of(partial(symptom_cause.gives_a_symptom_a_cause, text))
+    assert taken < LIMIT_SECONDS
 
 
 @pytest.mark.parametrize("length", [4_000, LONGEST_ANSWER])

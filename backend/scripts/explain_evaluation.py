@@ -17,7 +17,7 @@ Whoever changes the rules or the prompts must not read `explain_questions_3.json
 second set is no longer blind: rules were adjusted to the sentences that they rejected
 in its answers, so its results look better than those of new questions.
 `--part review_halves` is on request as well: the whole texts of `review`, each as two
-calls at the same time, as the site reviews an answer (R-07a). So is `danger_2`: 66
+calls at the same time, as the site reviews an answer (R-07a). So is `danger_2`: 76
 sentences of the QA of 2026-12-28 that the rules let pass at the time. What they stop
 by now is not sent and costs nothing.
 
@@ -876,6 +876,7 @@ class PlanProvider:
         judged: dict[str, Any] = {
             "topics": [],
             "asks_about_investing": False,
+            "mentions_symptom": False,
             "limited_reason": None,
         }
         return data | {name: judged[name] for name in judged if name in properties}

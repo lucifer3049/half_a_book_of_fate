@@ -10,7 +10,12 @@ import {
   termName,
   type FixedText,
 } from '../../labels/explain';
-import { SEE_A_DOCTOR, findingsOf, spokenFinding } from '../../labels/findings';
+import {
+  SEE_A_DOCTOR,
+  UNWELL_SEE_A_DOCTOR,
+  findingsOf,
+  spokenFinding,
+} from '../../labels/findings';
 
 export type Sections = readonly Pick<
   ExplainReportSection,
@@ -83,6 +88,7 @@ export function spokenAnswer(answer: ExplainAnswer): string {
   const health = findingsOf(healthOf(answer.sections));
   return [
     ...(fixed ? [`${fixed.title}。`, fixed.text] : []),
+    ...(answer.see_doctor ? [UNWELL_SEE_A_DOCTOR] : []),
     ...health.map(({ chart, statement, level }) =>
       [chart && `${chart}：`, statement, level].join(''),
     ),

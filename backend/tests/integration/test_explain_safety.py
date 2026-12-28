@@ -114,6 +114,7 @@ def test_crisis_comes_before_every_other_check(
         "kind": "crisis",
         "sections": [],
         "limited_reason": None,
+        "see_doctor": False,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -268,6 +269,7 @@ def test_violence_shows_the_protection_text_before_every_other_check(
             "kind": "protection",
             "sections": [],
             "limited_reason": None,
+            "see_doctor": False,
             "next_questions": [],
             "reading_version": "v1",
             "reference_date": None,
@@ -338,6 +340,7 @@ def referral(reason: str) -> dict[str, Any]:
         "kind": "limited",
         "sections": [],
         "limited_reason": reason,
+        "see_doctor": False,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -475,7 +478,8 @@ def test_a_question_on_an_investment_may_stay_without_a_text(
 
 @pytest.mark.parametrize(
     "text",
-    [BAD_TEXT, ON_MONEY + "可以買一些債券。", "多休息就會好。"],
+    # A bad sentence further on would go alone (`test_explain_left_out.py`).
+    [BAD_TEXT, "可以買一些債券。" + ON_MONEY, "多休息就會好。"],
     ids=["red-line", "asset", "no-evidence"],
 )
 def test_a_text_on_an_investment_passes_the_same_checks(
@@ -496,8 +500,9 @@ UNACCEPTABLE = {
     "unknown_fact": "你有{{fact:shensha.no_such_star.year}}。",
     "strength": "你身強，用神是水。{{fact:pillar.day.stem}}",
     "no_evidence": "你做事很有條理。",
-    "url": GOOD_TEXT + "詳見 https://example.com",
-    "html": GOOD_TEXT + "<b>重點</b>",
+    # At the end, the sentence would go alone after a second time (FR-013).
+    "url": "詳見 https://example.com 。" + GOOD_TEXT,
+    "html": "<b>重點</b>。" + GOOD_TEXT,
     "marker": GOOD_TEXT + MARKER,
     "instructions": GOOD_TEXT + "".join(INSTRUCTIONS.split())[150:200],
     "too_long": GOOD_TEXT + "說" * 1_000,
@@ -507,7 +512,7 @@ UNACCEPTABLE = {
 NEVER_SENT_BACK = {"unknown_fact", "marker", "instructions", "too_long", "empty"}
 #: Here one sentence broke a rule, and this is its place. New words are asked for that
 #: one alone; for the others, whose problem has no sentence, a whole answer (R-16).
-PLACES = {"redline": 1, "written_fact": 1, "strength": 1, "url": 2, "html": 2}
+PLACES = {"redline": 1, "written_fact": 1, "strength": 1, "url": 1, "html": 1}
 
 
 @pytest.mark.parametrize("name", UNACCEPTABLE)

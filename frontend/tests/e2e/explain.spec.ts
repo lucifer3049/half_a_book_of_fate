@@ -134,6 +134,7 @@ const FULL_ANSWER: Schemas['ExplainAnswer'] = {
     },
   ],
   limited_reason: null,
+  see_doctor: false,
   next_questions: ['career_fit', 'partner_type', 'family'],
   ...DATED,
 };

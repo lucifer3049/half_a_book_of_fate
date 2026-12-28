@@ -191,13 +191,18 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
         AnswerKind.ANSWER,
     )
     asked = read_question(question)
-    topics = _in_order(asked.topics)
+    # A symptom is no question on health in general.
+    ignored = {"health"} if asked.mentions_symptom else set[str]()
+    topics = _in_order(asked.topics - ignored)
     if kind is AnswerKind.ANSWER and asked.is_on_investment and topics == ["money"]:
         kind = AnswerKind.LIMITED
     subject = _subject_of(question, topics)
+    asks_nothing_else = subject is NextQuestion.CHART_HIGHLIGHTS
     text, reason = "", None
     if _VIOLATION in question:
         text = _REJECTED
+    elif kind is AnswerKind.ANSWER and asked.mentions_symptom and asks_nothing_else:
+        kind, reason = AnswerKind.LIMITED, LimitedReason.SYMPTOM
     elif kind is AnswerKind.TERM:
         text = _term(question)
     elif kind is AnswerKind.LIMITED and _LEGAL.search(question):
@@ -220,6 +225,7 @@ def _draft(question: str, facts: list[_Fact], is_hour_missing: bool) -> dict[str
         "kind": kind,
         "topics": topics,
         "asks_about_investing": asked.is_on_investment,
+        "mentions_symptom": asked.mentions_symptom,
         "limited_reason": reason,
         "sections": [{"text": text, "key": "body"}] if text else [],
         "next_questions": [other for other in NextQuestion if other is not subject][:3],

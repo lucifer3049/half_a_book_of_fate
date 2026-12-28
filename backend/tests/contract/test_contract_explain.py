@@ -80,6 +80,7 @@ def answer(response: Any) -> dict[str, Any]:
         "kind",
         "sections",
         "limited_reason",
+        "see_doctor",
         "next_questions",
         "reading_version",
         "reference_date",
@@ -248,6 +249,7 @@ def test_an_answer_with_its_evidence(client: TestClient) -> None:
             }
         ],
         "limited_reason": None,
+        "see_doctor": False,
         "next_questions": ["this_year"],
         "reading_version": "v1",
         "reference_date": None,

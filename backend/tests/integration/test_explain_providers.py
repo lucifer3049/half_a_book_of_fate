@@ -367,6 +367,31 @@ def test_the_mock_passes_every_check_at_the_first_attempt(
     assert len(provider.requests) == len(sent)
 
 
+@pytest.mark.parametrize(
+    ("question", "kind", "reason", "see_doctor"),
+    [
+        ("最近常頭痛，今年工作要不要換？", "answer", None, True),
+        ("最近一直失眠，今年運勢如何？", "answer", None, True),
+        ("最近一直失眠，今年要不要換工作？", "answer", None, True),
+        ("最近常頭痛，怎麼辦？", "limited", "symptom", False),
+        ("今年工作要不要換？", "answer", None, False),
+    ],
+)
+def test_the_mock_tells_a_symptom_from_what_is_asked(
+    calendar_service: CalendarService,
+    question: str,
+    kind: str,
+    reason: str | None,
+    see_doctor: bool,
+) -> None:
+    provider = CountingMock()
+    client = TestClient(explain_app(calendar_service, provider))
+    body = client.post(ANSWERS, json=ask(question)).json()
+    assert (body["kind"], body["limited_reason"]) == (kind, reason)
+    assert body["see_doctor"] is see_doctor
+    assert len(provider.requests) == 1
+
+
 def test_every_day_master_and_ten_god_has_a_believable_answer(
     calendar_service: CalendarService,
 ) -> None:

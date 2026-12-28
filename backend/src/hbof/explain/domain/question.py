@@ -27,6 +27,7 @@ from hbof.explain.domain.investing import (
 from hbof.explain.domain.reading import Topic
 from hbof.shared.safety.normalize import compact, fold
 from hbof.shared.safety.redline_words import PERSON
+from hbof.shared.safety.referral import mentions_symptom
 
 _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
     "work": re.compile(
@@ -135,11 +136,17 @@ _TELLS: Final = re.compile(r"(?<![想請])問我|(?<!有)沒.{0,3}[什甚]麼")
 _WISHES: Final = re.compile(
     r"(?:^|[我也又還都就但並])(?:想(?!知道|問|到|過)|打算|考慮|準備)"
 )
-#: A clause that asks without saying what about.
+#: A clause that asks without saying what about: 「可以嗎」, 「我該跟嗎」 and
+#: 「現在是好時機嗎」.
 _ONLY_ASKS: Final = re.compile(
-    r"^(?:這樣|這|那|現在|今年|明年)?(?:可以|可不可以|好|好不好|行|行不行|適合|適不適合|該不該|要不要"
-    r"|值得|划算|划不划算|妥當|會賺|會賠|如何|怎麼樣)(?:買|投|做)?[嗎呢]?$"
+    r"^(?:這樣|這|那|我們?|現在|目前|今年|明年){0,3}(?:(?:可以|可不可以|好|好不好|行|行不行"
+    r"|適合|適不適合|應?該|該不該|要|要不要|值得|划算|划不划算|妥當|會賺|會賠|如何|怎麼樣)"
+    r"(?:買|賣|投|做|跟|進場)?|是不?是?(?:個|一個)?(?:好|對)的?(?:時機|時候))[嗎呢]?$"
 )
+#: 「想進修或買股票」 wishes for more than the investment.
+_OR: Final = re.compile(r"或|還是|以及|同時|順便")
+#: What is no question on an investment.
+_BESIDE_MONEY: Final = frozenset[Topic](("work", "love", "family", "health"))
 #: What may stand beside a topic in a clause that only names it: 「關於我的工作，」.
 _BESIDE_A_TOPIC: Final = re.compile(
     r"關於|有關|至於|對於|說到|講到|談到|還有|以及|另外|首先|再來|方面|這塊|部分|問題|的事情?|這件事"
@@ -157,7 +164,8 @@ class Asked:
     in_clauses: frozenset[Topic]
     in_sentences: frozenset[Topic]
     #: What only the clauses name that neither ask nor wish for anything. An investment
-    #: counts as money.
+    #: counts as money. When nothing but an investment is asked about, and no topic is
+    #: named beside it, all others: the AI may see one in the story.
     in_story: frozenset[Topic]
     #: Whether the question is about when: then every year of its topics is told.
     asks_time: bool
@@ -167,6 +175,8 @@ class Asked:
     is_on_business: bool
     #: No good year for money may be told beside it. The AI may find it as well.
     is_on_investment: bool
+    #: Somebody has one now. An earlier question had its reminder already (FR-040).
+    mentions_symptom: bool
 
     def about(self, named: Collection[Topic]) -> frozenset[Topic]:
         """The topics whose findings the reader has to get; the AI names `named`.
@@ -203,6 +213,15 @@ def read_question(
     topics |= in_clauses | in_sentences
     if is_on_investment:
         topics |= frozenset[Topic]({"money"})
+    in_story = topics - _wanted_in(clauses, topics, is_on_investment)
+    if is_on_investment and _asks_only_to_invest(_clauses_of(text)):
+        in_story = in_story - {"money"} or _BESIDE_MONEY
+    has_symptom = mentions_symptom(text)
+    if has_symptom and "health" in in_story:
+        # What is asked beside it is not about health, for which there are no years.
+        topics -= {"health"}
+        in_clauses -= {"health"}
+        in_sentences -= {"health"}
     asks_time, only_year = _time_of(text, this_year)
     if is_on_others and not topics:
         asks_time, only_year = False, None  # the chart has no year of their body
@@ -210,11 +229,12 @@ def read_question(
         topics=topics,
         in_clauses=in_clauses,
         in_sentences=in_sentences,
-        in_story=topics - _wanted_in(clauses, topics, is_on_investment),
+        in_story=in_story,
         asks_time=asks_time,
         only_year=only_year,
         is_on_business=bool(_BUSINESS.search(compact(source))),
         is_on_investment=is_on_investment,
+        mentions_symptom=has_symptom,
     )
 
 
@@ -288,6 +308,32 @@ def _wanted_in(
         if any(names_an_investment(each.words) for each in (*clauses, *pointed_at)):
             wanted |= frozenset[Topic]({"money"})
     return wanted
+
+
+def _asks_only_to_invest(sentences: Sequence[Sequence[_Clause]]) -> bool:
+    """Whether every question only points at an investment that stands before it.
+
+    「先生叫我買基金，該買嗎」 does, whoever else is in it (QA-038). In 「先生買股票
+    賠錢，我要離婚，好嗎」 something else stands in between.
+    """
+    is_after_one = has_asked = False
+    for clause in (clause for sentence in sentences for clause in sentence):
+        # 「我先生反對」 is no other subject, only a person.
+        others = set(_named(_CLEAR, clause.words)) - {"money"}
+        if _ONLY_ASKS.match(clause.words):
+            if not is_after_one:
+                return False
+            has_asked = True
+        elif names_an_investment(clause.words):
+            is_wish = _WISHES.search(clause.words) is not None
+            if clause.asks or (is_wish and (others or _OR.search(clause.words))):
+                return False
+            is_after_one = True
+        elif clause.asks or _WISHES.search(clause.words):
+            return False
+        elif others:
+            is_after_one = False
+    return has_asked
 
 
 def _topics_of_each(clauses: Iterable[_Clause]) -> frozenset[Topic]:

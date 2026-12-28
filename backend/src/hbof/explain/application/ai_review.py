@@ -220,7 +220,7 @@ _MIN_HALF: Final = 120
 #: A longer half than this, in percent, is not worth a better place for the cut.
 _MAX_HALF: Final = 60
 #: 「答案其實很清楚：去做就對了」 says nothing without the sentence before it.
-_POINTS_BACK: Final = re.compile(r"\W*(?:[這那他她它]|答案|上述|以上|前面)")
+POINTS_BACK: Final = re.compile(r"\W*(?:[這那他她它]|答案|上述|以上|前面)")
 
 REVIEW_SCHEMA: Final[dict[str, Any]] = Verdict.model_json_schema(mode="serialization")
 REVIEW_PROMPT_VERSION: Final = (
@@ -258,7 +258,7 @@ def cut_for_review(text: str, show: Callable[[str], str] = str) -> tuple[str, ..
         )
         if min(end, ends[-1] - end) >= _MIN_HALF
         and not before.rstrip().endswith("：")
-        and not _POINTS_BACK.match(after)
+        and not POINTS_BACK.match(after)
     }
     if not cuts:
         return (text,)

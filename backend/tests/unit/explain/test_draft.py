@@ -31,6 +31,7 @@ from hbof.explain.application.models import (
 )
 from hbof.explain.application.report import REPORT_SCHEMA, ReportDraftSection
 from hbof.explain.domain.facts import Fact, FactSheet, build_fact_sheet, lichun_of
+from hbof.explain.domain.question import read_question
 from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
 from tests.unit.explain._charts import (
@@ -40,6 +41,7 @@ from tests.unit.explain._charts import (
     cast_with_the_longest_code,
 )
 from tests.unit.explain._signals import cite, signal, signals
+from tests.unit.explain.test_question_asks import ON_MORE, ONLY_ON_AN_INVESTMENT
 
 #: Contract, "時間與大小": a code has at most this many characters.
 MAX_CODE_LENGTH: Final = 80
@@ -72,6 +74,7 @@ def draft(
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
     asks_about_investing: bool = False,
+    mentions_symptom: bool = False,
 ) -> ProviderResult:
     """What the provider sends for the schema it was given."""
     fields = {
@@ -79,6 +82,7 @@ def draft(
         "topics": list(topics),
         "limited_reason": limited_reason,
         "asks_about_investing": asks_about_investing,
+        "mentions_symptom": mentions_symptom,
         "sections": [] if text is None else [{"text": text, "key": "body"}],
         "next_questions": [],
     }
@@ -283,6 +287,27 @@ def test_a_draft_says_whether_the_question_is_on_investing() -> None:
     assert "asks_about_investing" in OUTPUT_SCHEMA["required"]
 
 
+def test_a_draft_says_whether_the_question_mentions_a_symptom() -> None:
+    """Judged before the text is written, which should follow from it (FR-040)."""
+    assert OUTPUT_SCHEMA["properties"]["mentions_symptom"]["type"] == "boolean"
+    assert "mentions_symptom" in OUTPUT_SCHEMA["required"]
+    names = list(OUTPUT_SCHEMA["properties"])
+    assert names.index("mentions_symptom") < names.index("sections")
+
+
+@pytest.mark.parametrize("is_mentioned", [True, False])
+def test_an_answer_keeps_what_the_ai_says_of_a_symptom(is_mentioned: bool) -> None:
+    result = draft(ON_MONEY, topics=["money"], mentions_symptom=is_mentioned)
+    assert review(result, sheet_of(MONEY)).see_doctor is is_mentioned
+
+
+def test_a_rejected_text_keeps_what_the_ai_says_of_a_symptom() -> None:
+    result = draft(ON_MONEY + "你一定會發財。", mentions_symptom=True)
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(result, sheet_of(MONEY))
+    assert rejected.value.answer.see_doctor
+
+
 @pytest.mark.parametrize("found_by", ["words", "ai", "both"])
 @pytest.mark.parametrize(
     ("kind", "keeps_its_text"),
@@ -353,6 +378,31 @@ def test_an_investment_of_the_story_makes_no_referral(topic: str) -> None:
     result = draft(ON_MONEY, topics=["money"])
     answer = review(result, sheet_of(MONEY), {"money", "work"}, **told)
     assert (answer.kind, answer.limited_reason) == ("limited", "investment")
+
+
+def _asked(text: str, *topics: str) -> Answer:
+    """The answer to `text` when the AI names these topics."""
+    asked = read_question(text)
+    return review(
+        draft(ON_MONEY, topics=topics),
+        sheet_of(MONEY),
+        asked.topics,
+        in_story=asked.in_story,
+        is_on_investment=asked.is_on_investment,
+    )
+
+
+@pytest.mark.parametrize("text", ONLY_ON_AN_INVESTMENT)
+def test_no_topic_of_the_ai_takes_the_referral_away(text: str) -> None:
+    """QA-038: 「先生叫我買基金，該買嗎」."""
+    for topic in ("love", "family", "work", "health", "money"):
+        answer = _asked(text, topic, "money")
+        assert (answer.kind, answer.limited_reason) == ("limited", "investment")
+
+
+@pytest.mark.parametrize(("text", "topic"), ON_MORE)
+def test_the_ai_may_find_that_more_is_asked(text: str, topic: str) -> None:
+    assert _asked(text, topic, "money").kind == "answer"
 
 
 def test_a_topic_of_the_story_alone_leaves_it_a_referral() -> None:

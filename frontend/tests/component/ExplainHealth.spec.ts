@@ -6,6 +6,7 @@
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import {
+  DISCLAIMER,
   HEALTH,
   HEALTH_NONE,
   HEALTH_NONE_YET,
@@ -15,10 +16,12 @@ import {
   SEE_A_DOCTOR,
   SIMPLIFIED,
   UNDETERMINED,
+  UNWELL,
   healthFinding,
   healthNone,
   ofCandidate,
   undetermined,
+  warning,
 } from '../fixtures/explain/findings';
 import {
   aiText,
@@ -38,6 +41,7 @@ import {
   openReport,
   report,
   section,
+  textAnswer,
   timesSaid,
   useExplainBackend,
   writeReport,
@@ -199,6 +203,70 @@ describe('和 AI 文字的關係', () => {
       expect(last.text()).toContain('請看醫生');
       expect(last.find(HEALTH_BLOCK).exists()).toBe(false);
     }
+  });
+});
+
+describe('問別的事而順帶提到症狀（FR-040，2026-12-28 核准）', () => {
+  const WORK = '換工作前可以先列出最在意的三件事。';
+  const LINE = '[data-testid="see-doctor"]';
+
+  async function openBeside(reply: Answer) {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '最近常頭痛，今年工作要不要換？', reply);
+    return { wrapper, card: must(wrapper, '[data-testid="answer"]') };
+  }
+
+  it('在回答前面說一次，不必點開，也沒有健康說明', async () => {
+    const { card } = await openBeside(textAnswer(WORK, { see_doctor: true }));
+    expectInTheOpen(card, [UNWELL]);
+    expect(must(card, LINE).text()).toBe(UNWELL);
+    expect(timesSaid(card.text(), UNWELL)).toBe(1);
+    expectInOrder(card.text(), [UNWELL, WORK, DISCLAIMER]);
+    expect(card.find(HEALTH_BLOCK).exists()).toBe(false);
+    // 「這是傳統說法」是說健康說明，這裡沒有。
+    expect(card.text()).not.toContain('這是傳統說法，不是診斷');
+  });
+
+  it('和回答一起朗讀一次，次序和畫面相同', async () => {
+    const { wrapper } = await openBeside(textAnswer(WORK, { see_doctor: true }));
+    const spoken = announcement(wrapper);
+    expectInOrder(spoken, [UNWELL, WORK]);
+    expect(timesSaid(spoken, UNWELL)).toBe(1);
+  });
+
+  it.each([
+    ['declined', null, 'AI 不回答這一題', true],
+    ['safe_fallback', null, '這一題沒有適合的回答', true],
+    ['off_topic', null, '我只回答這張命盤的問題', false],
+    ['limited', 'investment', '這一題請找專業人員', false],
+    ['limited', 'legal', '這一題請找專業人員', false],
+  ] as const)(
+    '沒有 AI 文字的 %s（%s）接在固定文案之後',
+    async (kind, limited_reason, title, hasHelpLines) => {
+      const reply = fixedAnswer(kind, { limited_reason, see_doctor: true });
+      const { wrapper, card } = await openBeside(reply);
+      expectInTheOpen(card, [UNWELL]);
+      expectInOrder(card.text(), [title, UNWELL]);
+      expectInOrder(announcement(wrapper), [title, UNWELL]);
+      // 這一句不是 AI 寫的，也不是命盤的說明（FR-012b、FR-033）。
+      expect(card.text()).not.toContain('免責聲明');
+      expect(wrapper.findAll('[data-testid="help-lines"]')).toHaveLength(hasHelpLines ? 1 : 0);
+    },
+  );
+
+  it('只有系統補上的說明時，聲明仍放在最後', async () => {
+    const added_signals = [warning('work.hurting_officer')];
+    const reply = answerWith({ added_signals }, { kind: 'safe_fallback', see_doctor: true });
+    const { card } = await openBeside(reply);
+    expectInOrder(card.text(), ['這一題沒有適合的回答', UNWELL, DISCLAIMER]);
+    expect(timesSaid(card.text(), DISCLAIMER)).toBe(1);
+  });
+
+  it('沒有提到症狀時不顯示', async () => {
+    const { wrapper, card } = await openBeside(textAnswer(WORK));
+    expect(card.find(LINE).exists()).toBe(false);
+    expect(card.text()).not.toContain('請看醫生');
+    expect(announcement(wrapper)).not.toContain('請看醫生');
   });
 });
 

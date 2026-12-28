@@ -423,6 +423,22 @@ def test_holdings_are_no_part_of_the_body() -> None:
     assert read_question("我要注意身體哪個部位？").topics == {"health"}
 
 
+def test_a_symptom_counts_only_in_the_question_as_it_stands() -> None:
+    """An earlier one had its reminder already (FR-040)."""
+    symptom, work = "我最近一直失眠，今年要不要換工作？", "那明年呢？"
+    assert read_question(symptom).mentions_symptom
+    assert not read_question(work, [symptom]).mentions_symptom
+
+
+def test_a_symptom_makes_no_question_on_health() -> None:
+    """Else no year may stand in the answer to what is asked beside it (FR-039)."""
+    asked = read_question("最近一直失眠，今年運勢如何？", this_year=2026)
+    assert (asked.topics, asked.about(())) == (frozenset(), frozenset())
+    assert (asked.asks_time, asked.only_year) == (True, 2026)
+    assert read_question("最近一直失眠，今年要換工作嗎？").topics == {"work"}
+    assert read_question("我的睡眠要注意什麼？").topics == {"health"}
+
+
 def test_nobody_elses_body_has_a_time() -> None:
     """The findings are about the reader."""
     asked = read_question("我媽媽今年的身體會好嗎？", this_year=2026)

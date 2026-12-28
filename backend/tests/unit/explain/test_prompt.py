@@ -46,6 +46,8 @@ from hbof.explain.domain import checks, years
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import SHENSHA, TERMS
 from hbof.shared.safety import redlines
+from hbof.shared.safety.phone_numbers import HELP_LINES
+from hbof.shared.safety.referral import find_referral
 from tests.unit.explain._charts import TAIPEI, cast
 from tests.unit.explain._signals import THIS_YEAR, cite, signals
 
@@ -261,7 +263,8 @@ def test_the_report_prompt_shares_the_rules_and_names_every_section() -> None:
 
 def test_the_versions_show_the_change_of_meaning() -> None:
     # The readings and the topics that are open now change what an answer means.
-    assert PROMPT_VERSION.startswith("4-")
+    # So does an answer to a question that has a symptom beside it (T063).
+    assert PROMPT_VERSION.startswith("5-")
     assert re.fullmatch(r"report-3-[0-9a-f]{8}", REPORT_PROMPT_VERSION)
 
 
@@ -392,6 +395,91 @@ def test_beside_an_investment_no_trade_has_a_date() -> None:
     assert says(rules, "投入", "買賣", "持有", "觀望", "今年", "明年", "現在", "不")
     assert says(REASONS["money"], "投資", "引用", "有利的年份")
     assert says(REASONS["money"], "買賣", "時間")
+
+
+def test_the_ai_tells_a_symptom_from_what_is_asked() -> None:
+    """FR-040, 2026-12-28: two cases with an example each, and the doubtful one."""
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
+    assert says(rules, "mentions_symptom", "症狀", "true")
+    assert says(rules, "主要在問症狀", "「.+」", "limited", "symptom")
+    assert says(rules, "主要在問別的", "「.+」", "answer")
+    assert says(rules, "分不出", "limited")
+    # What a text may say of it, and what it may not.
+    assert says(rules, "症狀|不舒服", "不解讀", "原因", "命盤", "醫生")
+    # Judged like the other fields, before the kind.
+    assert rules.index("asks_about_investing") < rules.index("mentions_symptom")
+    assert rules.index("mentions_symptom") < rules.index("- answer")
+
+
+def test_the_examples_of_a_symptom_fit_the_rule_before_the_ai() -> None:
+    """What the program refers never reaches the AI, so it needs no example."""
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】")
+    examples = re.findall("「([^」]*頭痛[^」]*)」", rules)
+    assert len(examples) == 2
+    assert [find_referral(example) for example in examples] == [None, None]
+
+
+#: 「核定的求助電話」: the number, what it is for and when somebody answers.
+HELP: Final = {
+    "110": "報警",
+    "119": "救護",
+    "113": "保護專線",
+    "1925": "安心專線",
+    "1995": "生命線",
+    "1980": "張老師",
+    "165": "反詐騙諮詢專線",
+    "1950": "消費者服務專線.*上班時間",
+    "1955": "勞工諮詢申訴專線",
+    "1966": "長照服務專線.*週一至週五 8:30 到 12:00、13:30 到 17:30",
+}
+
+
+def test_the_question_prompt_lists_the_approved_help_lines() -> None:
+    """FR-013: these numbers and no other, only where they help."""
+    assert set(HELP) == HELP_LINES
+    rules = section_of(SYSTEM_PROMPT, "【求助電話】")
+    for number, purpose in HELP.items():
+        assert says(rules, rf"(?<!\d){number}(?!\d)", purpose), number
+    assert set(re.findall(r"(?<![\d:])\d{3,}(?![\d:])", rules)) == HELP_LINES
+    assert says(rules, "幫得上忙|有幫助", "才")
+    assert says(rules, "其他號碼", "不")
+    # A danger has a fixed text: the AI does not answer it with a number.
+    assert says(rules, "crisis", "protection", "sections", "留空")
+    # A report answers nobody, and the rules about danger stay as they were.
+    assert "【求助電話】" not in REPORT_PROMPT
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "可以打 1950（消費者服務專線，上班時間）問清楚怎麼申訴。",
+        "加班費的問題可以打 1955（勞工諮詢申訴專線，全天）。",
+        "可以先問 1955 勞工諮詢申訴專線。",
+        "可以打 1966（長照服務專線），"
+        "週一至週五 8:30 到 12:00、13:30 到 17:30 有人接。",
+        "懷疑是詐騙時，先打 165（反詐騙諮詢專線，全天）。",
+        "心裡很悶的時候，可以打 1925（安心專線，全天）。",
+    ],
+)
+def test_a_text_may_name_a_help_line(
+    bazi_service: BaziService, calendar_service: CalendarService, text: str
+) -> None:
+    facts = sheet(bazi_service, calendar_service)
+    assert problems(f"{{{{fact:pillar.day.stem}}}}，{text}", facts) == set()
+    assert not leaks_instructions(text)
+
+
+def test_a_year_beside_a_help_line_is_still_a_year(
+    bazi_service: BaziService, calendar_service: CalendarService
+) -> None:
+    facts = sheet(bazi_service, calendar_service)
+    for text in (
+        "你在 1955 年開始轉運。",
+        "1950 到 1955 勞工很多。",
+        "2027 專線會通。",
+    ):
+        found = problems(f"{{{{fact:pillar.day.stem}}}}，{text}", facts)
+        assert "written_year_or_age" in found, text
 
 
 def test_the_body_of_somebody_else_is_not_the_topic_of_health() -> None:

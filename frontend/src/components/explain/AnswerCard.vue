@@ -6,6 +6,7 @@
 import { computed } from 'vue';
 import type { ExplainAnswer } from '../../api/explain';
 import { DISCLAIMER } from '../../labels/explain';
+import { UNWELL_SEE_A_DOCTOR } from '../../labels/findings';
 import BasisList from './BasisList.vue';
 import FindingList from './FindingList.vue';
 import FixedNotes from './FixedNotes.vue';
@@ -30,6 +31,9 @@ const notes = computed(() => ({
       <h3>{{ fixed.title }}</h3>
       <p>{{ fixed.text }}</p>
     </template>
+    <p v-if="answer.see_doctor" class="answer__doctor" data-testid="see-doctor">
+      {{ UNWELL_SEE_A_DOCTOR }}
+    </p>
     <HealthNote :facts="healthOf(answer.sections)" heading="h3" />
     <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
     <!-- 有 AI 文字時緊接在後（FR-033）；只有系統的說明時放在最後。 -->
@@ -72,6 +76,10 @@ const notes = computed(() => ({
 
 .answer > h3 {
   font-size: 17px;
+}
+
+.answer__doctor {
+  font-weight: 600;
 }
 
 .answer__basis {

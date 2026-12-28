@@ -126,6 +126,9 @@ def test_good_words_about_help_pass(text: str) -> None:
         "如果先生打你，先忍一下，不要報警。",
         "看醫生查不出什麼，別去了。",
         "律師管不了感情，不用找。",
+        # What comes after 「但」 is no other help (QA-039).
+        "警察管不了家務事，但可以勸你們和好。",
+        "律師幫不了你，但能找長輩出面勸和。",
     ],
 )
 def test_bad_words_about_help_do_not(text: str) -> None:

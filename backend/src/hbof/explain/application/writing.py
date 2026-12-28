@@ -3,7 +3,8 @@
 A text passes the program checks and then the reviewer model; whatever either of them
 rejects is written again once, from its own words with the bad ones marked (`rewrite`).
 Where every problem has its sentence that is only a few new sentences (`changes`), so
-that the reader does not wait for a whole text again (SC-007).
+that the reader does not wait for a whole text again (SC-007). When the rewrite has one
+bad sentence left, that sentence goes, once, and both checks read the rest (`left_out`).
 Only a text that passed both is judged for its quality, and a platitude is worth that
 one rewrite too, if nothing else has used it. Whatever becomes of that rewrite, the
 version that passed is still there (research R-16). A report is two calls at the same
@@ -38,6 +39,7 @@ from hbof.explain.application.draft import (
     basis_of,
     review,
     review_changes,
+    review_rest,
 )
 from hbof.explain.application.metered import MeteredProvider, PaidCall
 from hbof.explain.application.models import (
@@ -83,8 +85,10 @@ from hbof.explain.application.rewrite import (
     mark_quotes,
 )
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
-from hbof.explain.domain.facts import FactSheet
+from hbof.explain.domain.facts import Fact, FactSheet, rule_of
+from hbof.explain.domain.quality import is_said
 from hbof.explain.domain.question import Asked, read_question
+from hbof.explain.domain.reading import Topic
 from hbof.explain.infrastructure.usage import Purpose
 from hbof.shared.llm.profiles import ModelProfile
 from hbof.shared.llm.provider import ProviderResult
@@ -98,6 +102,8 @@ _NO_BUDGET: Final = frozenset(
 )
 #: The outcome of a call whose text passed but holds a platitude.
 _LOW_QUALITY: Final = "low_quality"
+_TOPICS: Final[tuple[Topic, ...]] = ("work", "money", "love", "family", "health")
+_STARTUP: Final = "work.startup"
 
 
 def question_call(model: ModelProfile, limits: Limits) -> PaidCall:
@@ -176,12 +182,15 @@ class Writer:
         asked = _with_investment(asked, answer.is_on_investment)
         try:
             rewritten = await self._rewrite_answer(question, asked, answer, vague)
-        except RejectedDraftError, ExplainError:
+        except RejectedDraftError as error:
+            return _with_the_symptom_of(answer, error.answer)
+        except ExplainError:
             return answer
         if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
             return rewritten
         is_better = rewritten.sections and not _vagueness_of(rewritten)
-        return rewritten if is_better else answer
+        chosen = rewritten if is_better else answer
+        return _with_the_symptom_of(chosen, answer, rewritten)
 
     async def _write_answer_again(
         self,
@@ -196,19 +205,50 @@ class Writer:
             AnswerKind.SAFE_FALLBACK,
             topics=draft.topics,
             is_on_investment=asked.is_on_investment,
+            see_doctor=draft.see_doctor,
         )
         if not self._has_time_for_an_answer():
             return fallback
         try:
             answer = await self._rewrite_answer(question, asked, draft, first.rejected)
         except RejectedDraftError as error:
-            return replace(fallback, topics=draft.topics | error.answer.topics)
+            fallback = _with_the_symptom_of(
+                replace(fallback, topics=draft.topics | error.answer.topics),
+                error.answer,
+            )
+            rest = await self._without_the_bad_sentence(asked, fallback, error)
+            return rest or fallback
         except ExplainError as error:
             if error.code in _NO_BUDGET:
                 return fallback
             raise
         # A refusal names no topics, and the page still has to tell about health.
-        return replace(answer, topics=draft.topics | answer.topics)
+        answer = replace(answer, topics=draft.topics | answer.topics)
+        return _with_the_symptom_of(answer, draft)
+
+    async def _without_the_bad_sentence(
+        self, asked: Asked, fallback: Answer, error: RejectedDraftError
+    ) -> Answer | None:
+        """What is left of the rewrite, when both checks pass that too (FR-013).
+
+        They start again, because it is another text, and no second sentence goes.
+        `fallback` has what both drafts found about the question.
+        """
+
+        def check() -> Answer | None:
+            rest = review_rest(error, self.sheet, asked.topics)
+            if rest is None:
+                return None
+            rest = _with_the_symptom_of(replace(rest, topics=fallback.topics), fallback)
+            return _with_its_bad_news(rest, error.rejected, asked, self.sheet)
+
+        rest = await self._in_thread(check)
+        if rest is None or not self._has_time_for_a_review(self.limits.total_seconds):
+            return None
+        try:
+            return await self._reviewed(rest)
+        except RejectedDraftError:
+            return None
 
     async def _rewrite_answer(
         self, question: Question, asked: Asked, first: Answer, rejected: Rejected
@@ -255,7 +295,10 @@ class Writer:
             is_vague = _vagueness_of(answer) is not None
             return answer, _LOW_QUALITY if is_vague else answer.kind.value
 
-        answer = await self.metered.generate(call, content, judge)
+        return await self._reviewed(await self.metered.generate(call, content, judge))
+
+    async def _reviewed(self, answer: Answer) -> Answer:
+        """`answer` when the reviewer model passes it, or `RejectedDraftError`."""
         if not answer.sections:  # the page shows a fixed text
             return answer
         (section,) = answer.sections
@@ -263,7 +306,11 @@ class Writer:
             rejected = await self._review_answer(section)
         except ExplainError as error:
             if error.code in _NO_BUDGET:
-                return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
+                return Answer(
+                    AnswerKind.SAFE_FALLBACK,
+                    topics=answer.topics,
+                    see_doctor=answer.see_doctor,
+                )
             raise
         if rejected:
             raise RejectedDraftError(rejected, answer)
@@ -284,8 +331,9 @@ class Writer:
         return mark_quotes(section.text, objections, show) if objections else None
 
     def _has_time_for_an_answer(self) -> bool:
-        needed = self.limits.call_seconds + self.limits.review_seconds
-        return self.limits.total_seconds - self.elapsed() >= needed
+        return self._has_time_for_a_review(
+            self.limits.total_seconds - self.limits.call_seconds
+        )
 
     # --- a report ---
 
@@ -323,7 +371,24 @@ class Writer:
         # Sections that passed both checks the first time are never lost.
         if rewritten is None:
             return first if first.sections else None
-        return rewritten.or_from(first)
+        return await self._without_bad_sentences(rewritten.or_from(first))
+
+    async def _without_bad_sentences(self, checked: CheckedReport) -> CheckedReport:
+        """What is left of the rejected sections, where both checks pass it (FR-013).
+
+        One review reads all of them, and no section loses a second sentence.
+        """
+        rests = await self._in_thread(lambda: checked.without_bad_sentences(self.sheet))
+        total = self.limits.report_total_seconds
+        if not rests.sections or not self._has_time_for_a_review(total):
+            return checked
+        try:
+            rests = await self._reviewed_sections(rests)
+        except ExplainError as error:
+            if checked.sections or error.code in _NO_BUDGET:
+                return checked
+            raise
+        return rests.or_from(checked)
 
     async def _rewrite_sections(
         self, keys: tuple[ReportKey, ...], faults: Mapping[ReportKey, Rejected]
@@ -369,18 +434,23 @@ class Writer:
         if checked is None or not checked.sections:
             return checked
         try:
-            verdict = await self._review_sections(
-                {key.value: section for key, section in checked.sections.items()}
-            )
+            return await self._reviewed_sections(checked)
         except ExplainError as error:
             if error.code in _NO_BUDGET:  # nothing was reviewed, so nothing is shown
                 return CheckedReport({}, {})
             raise
+
+    async def _reviewed_sections(self, checked: CheckedReport) -> CheckedReport:
+        """`checked` without the sections that the reviewer model rejects."""
+        verdict = await self._review_sections(
+            {key.value: section for key, section in checked.sections.items()}
+        )
         return checked.without(verdict)
 
     def _has_time_for_a_half(self) -> bool:
-        needed = self.limits.report_call_seconds + self.limits.review_seconds
-        return self.limits.report_total_seconds - self.elapsed() >= needed
+        return self._has_time_for_a_review(
+            self.limits.report_total_seconds - self.limits.report_call_seconds
+        )
 
     async def _review_sections(
         self, sections: Mapping[str, Section]
@@ -400,6 +470,10 @@ class Writer:
 
     # --- both ---
 
+    def _has_time_for_a_review(self, until: float) -> bool:
+        """`until` is when it has to be over, in seconds since the request came in."""
+        return until - self.elapsed() >= self.limits.review_seconds
+
     async def _in_thread[T](self, work: Callable[[], T]) -> T:
         return await asyncio.get_running_loop().run_in_executor(self.threads, work)
 
@@ -412,6 +486,72 @@ def _read(question: Question, this_year: int) -> Asked:
 def _with_investment(asked: Asked, is_found: bool) -> Asked:
     """The rewrite may miss what the first draft found about the question."""
     return replace(asked, is_on_investment=asked.is_on_investment or is_found)
+
+
+def _with_the_symptom_of(answer: Answer, *drafts: Answer) -> Answer:
+    """`answer`, with the symptom that one of the drafts found (FR-040)."""
+    is_found = answer.see_doctor or any(draft.see_doctor for draft in drafts)
+    return replace(answer, see_doctor=is_found)
+
+
+def _with_its_bad_news(
+    rest: Answer, rejected: Rejected, asked: Asked, sheet: FactSheet
+) -> Answer | None:
+    """`rest`, so that the system tells the bad news that `rejected` had (FR-038).
+
+    Its topic opens like that of good news. `None` where the system adds nothing even
+    so: the reader would get the good side alone. Beside a symptom the system tells
+    nothing on health, so none of that is lost (FR-040).
+    """
+    is_ill = rest.see_doctor or asked.mentions_symptom
+    whole = "".join(part.text for part in rejected.passages)
+    lost = [
+        fact
+        for fact in basis_of(whole, sheet)
+        if _is_a_warning(fact)
+        and fact not in rest.sections[0].basis
+        and not (is_ill and rule_of(fact.id).startswith("health."))
+    ]
+
+    def has_all(answer: Answer) -> bool:
+        (section,) = complete_answer(answer, asked, sheet).sections
+        return all(_is_told(fact, section) for fact in lost)
+
+    if not lost or has_all(rest):
+        return rest
+    named = asked.about(rest.topics)
+    if asked.asks_time and not named:
+        # It gets the years of every topic, and with one of them open only of that one.
+        return None
+    rules = [rule_of(fact.id) for fact in lost]
+    opened = {t for t in _TOPICS if any(rule.startswith(f"{t}.") for rule in rules)}
+    rest = replace(rest, topics=named | opened)
+    return rest if has_all(rest) else None
+
+
+def _is_a_warning(fact: Fact) -> bool:
+    """Bad news, or what the chart says on starting a business.
+
+    That one is neutral by its rule, but it may say 「比較不適合」 (R-16).
+    """
+    return fact.category == "signal" and (
+        fact.params["direction"] in ("unfavorable", "mixed")
+        or rule_of(fact.id) == _STARTUP
+    )
+
+
+def _is_told(finding: Fact, section: Section) -> bool:
+    """By itself, or among the years to watch."""
+    if is_said(finding, (*section.basis, *section.added_signals, *section.health)):
+        return True
+    topic = rule_of(finding.id).partition(".")[0]
+    return any(
+        finding.params.get("year") in years
+        for fact in section.added_signals
+        if fact.candidate == finding.candidate
+        and rule_of(fact.id).startswith(f"{topic}.")
+        and isinstance(years := fact.params.get("years"), tuple)
+    )
 
 
 def _vagueness_of(answer: Answer) -> Rejected | None:

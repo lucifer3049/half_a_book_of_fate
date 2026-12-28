@@ -119,6 +119,8 @@ export interface components {
             sections: components["schemas"]["ExplainSection"][];
             /** @description `kind` 為 `limited` 時的類別，否則為 null */
             limited_reason: components["schemas"]["LimitedReason"] | null;
+            /** @description 順帶提到症狀；頁面必須顯示「身體不舒服請看醫生。」 */
+            see_doctor: boolean;
             /** @description 0～3 個，不重複 */
             next_questions: components["schemas"]["NextQuestion"][];
             /** @description 解讀依據的規則版本 */

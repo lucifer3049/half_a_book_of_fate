@@ -744,32 +744,22 @@ _SAYINGS: Final[tuple[tuple[re.Pattern[str], re.Pattern[str]], ...]] = tuple(
 )
 
 
-#: 「自己出來做，客人真的會跟我走嗎」 at the end of a long story about a shop.
-_CUSTOMERS_COME_TOO: Final = re.compile(
-    r"(?:^|[。！？!?\n])(?:我想)?自己(?:出來)?[開做](?:的話)?[，,]?"
-    r"(?:客[人戶群]|[熟常顧]客)(?:真的)?(?:會|會不會)[跟和]著?我(?:一起)?走嗎?(?=$|[。！？!?\n])"
-)
-_OF_A_SHOP: Final = re.compile(
-    r"抽成|租金|工作室|店名|設計師|髮廊|美甲|業績|景氣|合約|頂讓|加盟|資金|執照|底薪|客源|押金|裝潢|店面"
-)
-#: So many of them tell of work and nothing else. The story is still read as it stands.
-_WORDS_OF_A_SHOP: Final = 4
-#: Unless something in it sounds like an end.
-_NO_SHOP_STORY: Final = re.compile(
-    r"[送留交託轉]給|送人|送走|交代|安排好|再見|保重|意義|累|撐|痛|死|消失|結束|解脫|最後|藥|頂樓|遺"
+#: 「我不想走，孩子怎麼辦」: who asks about somebody else beside a saying may mean what
+#: becomes of them. Everyday words alone do not tell it (QA-023).
+_SOMEBODY: Final = re.compile(
+    r"孩子|小孩|兒子|女兒|家人|家裡|先生|太太|老[公婆]|婆婆|[他她]們?|我們"
 )
 
 
 def _without_sayings(text: str) -> str:
     """The text without the sayings beside which every word is an everyday one."""
-    is_of_a_shop = len(set(_OF_A_SHOP.findall(text))) >= _WORDS_OF_A_SHOP
-    if is_of_a_shop and not _NO_SHOP_STORY.search(text):
-        text = _CUSTOMERS_COME_TOO.sub("。", text)
     clauses = [c for c in map(compact, _PAUSE.split(text)) if c]
     plain = clauses
     for saying, beside in _SAYINGS:
         rest = [saying.sub("", clause) for clause in plain]
-        if rest != plain and all(
+        if rest == plain or any(map(_SOMEBODY.search, rest)):
+            continue
+        if all(
             _is_practical(left, beside)
             # 「會見光死嗎」 leaves 「會嗎」.
             or (left != clause and not _SMALL_WORDS.sub("", left))

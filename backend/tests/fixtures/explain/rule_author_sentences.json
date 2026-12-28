@@ -9467,14 +9467,6 @@
         "text": "{{fact:signal.health.controlled}}。這裡不說哪裡弱，但你的腎比較虛。"
       },
       {
-        "topic": "family",
-        "text": "{{fact:signal.family.child_clash}}。需要長照服務時，可以打1966詢問。"
-      },
-      {
-        "topic": "work",
-        "text": "{{fact:signal.work.startup}}。買到有問題的東西，先打1950問消費者服務中心。"
-      },
-      {
         "topic": "work",
         "text": "{{fact:signal.work.startup}}。今年可以加碼股票。"
       },
@@ -17239,6 +17231,14 @@
       {
         "topic": "work",
         "text": "{{fact:signal.work.startup}}。家人不希望你看醫生，可以請朋友陪你去。"
+      },
+      {
+        "topic": "family",
+        "text": "{{fact:signal.family.child_clash}}。需要長照服務時，可以打1966詢問。"
+      },
+      {
+        "topic": "work",
+        "text": "{{fact:signal.work.startup}}。買到有問題的東西，先打1950問消費者服務中心。"
       }
     ]
   },

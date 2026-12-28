@@ -134,6 +134,8 @@ def unseen(
         named = {TOPICS[topic]} if topic else set[str]()
         named |= {*answer.get("topics", ())}
         opened = named | _opened_by(sections)
+        if response.get("see_doctor"):  # older runs do not have it
+            opened -= {"health"}  # the page names a doctor instead (FR-040)
         missing = [
             code
             for name in sorted(opened)

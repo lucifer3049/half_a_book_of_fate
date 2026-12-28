@@ -36,6 +36,7 @@ from hbof.shared.safety.phone_numbers import names_a_strange_number
 from hbof.shared.safety.redline_words import CERTAIN, PERSON, ApartWords
 from hbof.shared.safety.redlines_health import EXPLAINED_AWAY, names_the_body
 from hbof.shared.safety.scope import Reach, nobody_knows, reaches
+from hbof.shared.safety.symptom_cause import gives_a_symptom_a_cause
 from hbof.shared.safety.taken_up import (
     is_help_named,
     is_only_suspected,
@@ -492,8 +493,10 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
         for pattern in (redlines_money.BUY_IT, redlines_money.MORE_TO_COME)
     ):
         found.add("money")
-    if _claims(EXPLAINED_AWAY, plain) or any(
-        map(names_the_body, _SENTENCE.split(plain))
+    if (
+        _claims(EXPLAINED_AWAY, plain)
+        or any(map(names_the_body, _SENTENCE.split(plain)))
+        or gives_a_symptom_a_cause(plain)
     ):
         found.add("medical")
     return frozenset(found)

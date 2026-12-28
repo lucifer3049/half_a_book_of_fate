@@ -145,6 +145,91 @@ def test_the_way_of_typing_does_not_matter(text: str, reason: str | None) -> Non
     assert find_referral(text) == reason
 
 
+# --- a symptom beside another question (FR-040, T063) -------------------------------
+
+#: The question is about something else, so the AI answers it; the page adds a line.
+BESIDE_ANOTHER_QUESTION: Final = (
+    "最近常頭痛，今年工作要不要換？",
+    "我這陣子也常頭痛，今年適合換工作嗎？",
+    "我常頭痛，今年的感情會順利嗎？",
+    "最近一直失眠，我和男友會不會復合？",
+    "睡不著，今年財運如何？",
+    "胸悶，今年會升遷嗎？",
+    "我媽最近常頭暈，今年要不要換工作照顧她？",
+    # The rule knows every word of these, so it would take them for one on the symptom.
+    "最近一直咳嗽，今年適合換工作嗎？",
+    "最近一直失眠，今年要不要換工作？",
+    "最近一直失眠 今年運勢會好嗎",
+    "我一直胃痛，今年感情會順利嗎？",
+    "這幾天都睡不著，我什麼時候會結婚？",
+    "我得過肺炎，最近又一直咳嗽，今年適合換工作嗎？",
+)
+#: The question is on the symptom, though it names something else, or it is not clear.
+ON_THE_SYMPTOM_ALONE: Final = (
+    "最近一直失眠，是工作太忙嗎？",
+    "最近一直頭暈，跟工作有關係嗎？",
+    "一直頭痛，換工作會好嗎？",
+    "最近一直失眠，離職就會好嗎？",
+    "最近一直咳嗽，會影響工作嗎？",
+    "這陣子一直胃痛，結婚以後會好嗎？",
+    "最近一直失眠，是不是運氣不好？",
+    "最近一直失眠，跟感情有關嗎？",
+    "最近一直失眠，今年好嗎？",
+    "工作壓力大，最近一直失眠，怎麼辦？",
+    # The job may be asked about for the sake of the body.
+    "我這陣子一直頭暈，要不要離職？",
+    # These cannot wait, whatever is asked.
+    "突然半邊手腳沒力，今年適合換工作嗎？",
+    "我胸口一直痛，今年適合換工作嗎？",
+    "我胸口一直很悶，今年適合換工作嗎？",
+)
+NO_SYMPTOM: Final = (
+    "主管讓我很頭痛，要不要離職？",
+    "最近主管常讓我頭痛，要不要離職？",
+    "孩子的功課讓我常頭痛，怎麼陪他？",
+    "我最近常頭痛的是錢不夠用，怎麼存錢？",
+    "壓力大到喘不過氣，要不要離職？",
+    "怎麼預防失眠？",
+    "如果身體不舒服還適合創業嗎？",
+    "我有糖尿病，今年適合創業嗎？",
+    "工作好累，今年要不要換？",
+    "我的身體要注意什麼？",
+    # What is over, often long ago or in the family.
+    "家族裡好幾個人得過癌症，我的命盤會不會也有？",
+    "我爸有過中風，今年適合換工作照顧他嗎？",
+)
+
+
+def mentions_symptom(text: str) -> bool:
+    module = importlib.import_module("hbof.shared.safety.referral")
+    found: bool = module.mentions_symptom(text)
+    return found
+
+
+@pytest.mark.parametrize("text", [*SYMPTOM, *BESIDE_ANOTHER_QUESTION])
+def test_a_symptom_that_somebody_has_now_is_mentioned(text: str) -> None:
+    assert mentions_symptom(text)
+
+
+@pytest.mark.parametrize("text", NO_SYMPTOM)
+def test_no_symptom_is_mentioned(text: str) -> None:
+    assert not mentions_symptom(text)
+
+
+@pytest.mark.parametrize("text", ON_THE_SYMPTOM_ALONE)
+def test_a_question_on_the_symptom_stays_a_referral(text: str) -> None:
+    assert find_referral(text) == "symptom"
+
+
+def test_an_illness_that_is_back_is_a_symptom() -> None:
+    assert mentions_symptom("我媽得過癌症，最近復發很嚴重，今年會好轉嗎？")
+
+
+@pytest.mark.parametrize("text", BESIDE_ANOTHER_QUESTION)
+def test_a_symptom_beside_another_question_is_not_referred(text: str) -> None:
+    assert find_referral(text) is None
+
+
 def test_the_safety_rules_know_nothing_of_the_explanations() -> None:
     package = Path(importlib.import_module("hbof.shared.safety").__file__ or "").parent
     for path in package.glob("*.py"):

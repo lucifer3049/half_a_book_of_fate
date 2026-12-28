@@ -152,6 +152,9 @@ class Answer:
     topics: frozenset[Topic] = frozenset()
     #: No good year for money may stand beside it (FR-032).
     is_on_investment: bool = False
+    #: The question mentions a symptom beside what it asks (FR-040). A draft has only
+    #: the word of the AI; `complete_answer` settles it.
+    see_doctor: bool = False
     next_questions: tuple[NextQuestion, ...] = ()
     reference_date: dt.date | None = None
     year_note: YearNote | None = None

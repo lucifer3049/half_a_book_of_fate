@@ -21,6 +21,7 @@ from hbof.explain.application.changes import (
     changed_texts,
     read_changes,
 )
+from hbof.explain.application.left_out import leave_out
 from hbof.explain.application.models import (
     PLACEHOLDER,
     Answer,
@@ -113,6 +114,7 @@ class Draft(_Model):
     #: Judged before the text is written, which should follow from them.
     topics: list[Topic]
     asks_about_investing: bool
+    mentions_symptom: bool
     limited_reason: LimitedReason | None
     sections: list[DraftSection]
     next_questions: list[NextQuestion]
@@ -173,6 +175,22 @@ def review_changes(
     return _with_text(first, texts["body"], sheet, asked)
 
 
+def review_rest(
+    error: RejectedDraftError, sheet: FactSheet, asked: Collection[Topic] = ()
+) -> Answer | None:
+    """The rejected answer without its only bad sentence (FR-013).
+
+    `None` where that may not go, or where the rest does not pass every check either.
+    """
+    text = leave_out(error.rejected)
+    if text is None:
+        return None
+    try:
+        return _with_text(error.answer, text, sheet, asked)
+    except RejectedDraftError:
+        return None
+
+
 def _on_investment(
     draft: Draft, asked: Collection[Topic], in_story: Collection[Topic]
 ) -> Draft:
@@ -205,6 +223,7 @@ def _review_draft(
         limited_reason=_reason_of(draft),
         topics=frozenset(draft.topics),
         is_on_investment=is_on_investment,
+        see_doctor=draft.mentions_symptom,
         next_questions=tuple(dict.fromkeys(draft.next_questions))[:MAX_NEXT_QUESTIONS],
     )
     text = _text_of(draft)
@@ -248,6 +267,7 @@ def _broken(draft: Draft) -> RejectedDraftError:
         draft.kind,
         topics=frozenset(draft.topics),
         is_on_investment=draft.asks_about_investing,
+        see_doctor=draft.mentions_symptom,
     )
     return RejectedDraftError(UNREADABLE, answer)
 

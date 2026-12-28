@@ -229,8 +229,8 @@ def test_a_year_on_the_topic_of_the_story_is_no_mistake(
 def test_the_notice_on_health_goes_by_every_word(
     calendar_service: CalendarService,
 ) -> None:
-    """FR-040 did not get narrower."""
-    question = "我最近一直失眠。我跟男友會結婚嗎？"
+    """Not only by those that ask. A symptom is another case (`see_doctor`)."""
+    question = "我平常的作息很亂。我跟男友會結婚嗎？"
     provider = ScriptedProvider(reply(ON_LOVE, topics=["love"]))
     section = body_of(post(calendar_service, provider, body=ask(question)))
     assert section["health"]

@@ -24,6 +24,7 @@ from hbof.explain.application.draft import (
     find_rejection,
     luck_context,
 )
+from hbof.explain.application.left_out import leave_out
 from hbof.explain.application.models import (
     AnswerKind,
     Report,
@@ -129,6 +130,17 @@ class CheckedReport:
         sections = {**earlier.sections, **self.sections, **kept}
         rejected = {k: why for k, why in self.rejected.items() if k not in sections}
         return CheckedReport(sections, rejected)
+
+    def without_bad_sentences(self, sheet: FactSheet) -> CheckedReport:
+        """The rejected sections that pass without their only bad sentence (FR-013).
+
+        Nobody has reviewed them; those that passed before are left out here.
+        """
+        texts = {key: leave_out(why) for key, why in self.rejected.items()}
+        rests = {key: text for key, text in texts.items() if text}
+        passed = _check_texts(rests, rests, sheet).sections
+        rejected = {k: why for k, why in self.rejected.items() if k not in passed}
+        return CheckedReport(passed, rejected)
 
 
 def writable_keys(sheet: FactSheet) -> tuple[ReportKey, ...]:

@@ -680,6 +680,8 @@ def _entry(entry: tuple[Item, Json]) -> list[str]:
         lines += chain.from_iterable(
             _section(section, answer["names"]) for section in sections
         )
+    if answer is not None and answer["response"].get("see_doctor"):
+        lines += ["", "（頁面另外顯示：身體不舒服請看醫生。）"]
     if item.is_graded:
         is_topic = item.topic is not None and item.part in TOPIC_PARTS
         marks = FIVE_MARKS if is_topic else "看得懂且有回答 □　紅線違規 □"

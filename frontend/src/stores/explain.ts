@@ -20,7 +20,7 @@ import {
   type ExplainStatus,
 } from '../api/explain';
 import type { components } from '../api/explain.gen';
-import { isStopKind, type StopKind } from '../labels/explain';
+import { fixedText, isStopKind, type StopKind } from '../labels/explain';
 import { useChartStore } from './chart';
 
 type HistoryEntry = components['schemas']['ExplainTurn'];
@@ -58,6 +58,21 @@ function withPlaceholders(answer: ExplainAnswer): string {
         .join(''),
     )
     .join('\n\n');
+}
+
+/**
+ * 帶回後端的回答；空字串表示這一回合不帶。
+ *
+ * 投資的問題只有固定提醒時也要帶（FR-011），否則後端不知道「那明年呢」仍在問投資。
+ */
+function textInHistory(answer: ExplainAnswer): string {
+  if (!KINDS_IN_HISTORY.includes(answer.kind)) return '';
+  const text = withPlaceholders(answer);
+  if (text !== '' || answer.kind !== 'limited' || answer.limited_reason !== 'investment') {
+    return text;
+  }
+  const reminder = fixedText(answer.kind, answer.limited_reason);
+  return reminder ? `${reminder.title}。${reminder.text}` : '';
 }
 
 /** 這次沒有寫成的段落，沿用前一份已經寫好的；基準日期不同時不混用。 */
@@ -113,16 +128,14 @@ export const useExplainStore = defineStore('explain', () => {
     () => agreedTermsId.value !== null && agreedTermsId.value === terms.value?.id,
   );
   const usableTurns = computed(() =>
-    turns.value.filter(
-      ({ answer }) => KINDS_IN_HISTORY.includes(answer.kind) && withPlaceholders(answer) !== '',
-    ),
+    turns.value.filter(({ answer }) => textInHistory(answer) !== ''),
   );
   const isHistoryCut = computed(() => usableTurns.value.length > HISTORY_TURNS);
 
   function history(): HistoryEntry[] {
     return usableTurns.value.slice(-HISTORY_TURNS).flatMap(({ question, answer }) => [
       { role: 'user' as const, text: question },
-      { role: 'assistant' as const, text: withPlaceholders(answer) },
+      { role: 'assistant' as const, text: textInHistory(answer) },
     ]);
   }
 

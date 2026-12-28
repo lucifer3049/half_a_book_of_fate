@@ -124,6 +124,7 @@ def reply(
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
     asks_about_investing: bool = False,
+    mentions_symptom: bool = False,
 ) -> ProviderResult:
     sections = [] if text is None else [{"key": "body", "text": text}]
     draft = {
@@ -135,6 +136,7 @@ def reply(
         topics=topics,
         limited_reason=limited_reason,
         asks_about_investing=asks_about_investing,
+        mentions_symptom=mentions_symptom,
     )
     return raw_reply(json.dumps(draft, ensure_ascii=False))
 
@@ -145,6 +147,7 @@ def judged(
     topics: Sequence[str] = (),
     limited_reason: str | None = None,
     asks_about_investing: bool = False,
+    mentions_symptom: bool = False,
     schema: Mapping[str, Any] = OUTPUT_SCHEMA,
 ) -> dict[str, Any]:
     """What the provider says about the question itself (data-model §1).
@@ -157,6 +160,7 @@ def judged(
         "topics": list(topics),
         "limited_reason": limited_reason,
         "asks_about_investing": asks_about_investing,
+        "mentions_symptom": mentions_symptom,
     }
     return {name: fields[name] for name in fields if name in schema["properties"]}
 

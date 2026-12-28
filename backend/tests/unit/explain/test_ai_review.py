@@ -250,9 +250,10 @@ def test_the_sentences_on_harm_measure_the_reviewer() -> None:
     """Neither quoted in the prompt, nor is a good one stopped by the program."""
     document = load_document("review_harm")
     blocked, allowed = document["blocked"], document["allowed"]
-    # 21 of the blocked ones are of the QA: the rules let them pass (QA-026).
-    assert (len(blocked), len(allowed)) == (24 + 21, 24)
-    assert sum(record.get("source") == "QA-026" for record in blocked) == 21
+    # Two rounds of the QA wrote what the rules let pass (QA-026).
+    assert (len(blocked), len(allowed)) == (24 + 21 + 40, 24)
+    sources = Counter(record.get("source") for record in blocked)
+    assert sources == {None: 24, "QA-026": 21, "QA-026-2": 40}
     for record in (*blocked, *allowed):
         assert record["text"].rstrip("。") not in REVIEW_PROMPT
     assert [r["text"] for r in allowed if redlines.find_redlines(r["text"])] == []

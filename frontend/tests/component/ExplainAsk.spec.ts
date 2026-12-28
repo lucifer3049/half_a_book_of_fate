@@ -6,7 +6,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useChartStore } from '../../src/stores/chart';
 import { useExplainStore } from '../../src/stores/explain';
-import { DISCLAIMER } from '../fixtures/explain/findings';
+import { DISCLAIMER, warning } from '../fixtures/explain/findings';
 import {
   CHART_REQUEST,
   ENABLED,
@@ -15,6 +15,7 @@ import {
   TERMS,
   announcement,
   answer,
+  answerWith,
   ask,
   askAndGet,
   chooseView,
@@ -405,6 +406,71 @@ describe('前文（contracts「前文」）', () => {
     await askAndGet(wrapper, '七', fixedAnswer('limited'));
     const { history } = (await ask(wrapper, '八')).body;
     expect(history.map((entry) => entry.text)).toEqual(['一', '甲', '四', '乙', '六', '丙']);
+  });
+
+  /** 沒有 AI 文字的投資轉介；頁面上只有固定提醒，或再加系統的說明。 */
+  const REFERRAL = fixedAnswer('limited', { limited_reason: 'investment' });
+  const REMINDER = '這一題請找專業人員。請找合格的專業人員。命盤沒有這方面的資料。';
+
+  it('投資的問題只有固定提醒時，也帶回問題與那段提醒（FR-011）', async () => {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '今年適合買股票嗎？', REFERRAL);
+    expect((await ask(wrapper, '那明年呢？')).body.history).toEqual([
+      { role: 'user', text: '今年適合買股票嗎？' },
+      { role: 'assistant', text: REMINDER },
+    ]);
+  });
+
+  it('下面還有系統的說明時，帶回的仍只有提醒', async () => {
+    const wrapper = await openConversation();
+    const { limited_reason } = REFERRAL;
+    const added_signals = [warning('money.peer_rob')];
+    const reply = answerWith({ added_signals }, { kind: 'limited', limited_reason });
+    await askAndGet(wrapper, '買哪支股票？', reply);
+    const { history } = (await ask(wrapper, '那明年呢？')).body;
+    expect(history.map((entry) => entry.text)).toEqual(['買哪支股票？', REMINDER]);
+  });
+
+  it('投資的問題有 AI 文字時，照舊帶回那段文字', async () => {
+    const wrapper = await openConversation();
+    const { limited_reason } = REFERRAL;
+    await askAndGet(wrapper, '一', textAnswer('甲', { kind: 'limited', limited_reason }));
+    const { history } = (await ask(wrapper, '二')).body;
+    expect(history.map((entry) => entry.text)).toEqual(['一', '甲']);
+  });
+
+  it.each([
+    ['limited', 'symptom'],
+    ['limited', 'pregnancy'],
+    ['limited', 'legal'],
+    ['limited', null],
+    ['declined', null],
+    ['safe_fallback', null],
+    ['off_topic', null],
+    ['not_available', null],
+    ['see_chart', null],
+    // 原因只對 `limited` 有意義。
+    ['safe_fallback', 'investment'],
+  ] as const)('沒有 AI 文字的 %s（%s）不帶回', async (kind, limited_reason) => {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '一', fixedAnswer(kind, { limited_reason }));
+    expect((await ask(wrapper, '二')).body.history).toEqual([]);
+  });
+
+  it('投資的提醒也算在最近三題裡', async () => {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '問1', textAnswer('答1'));
+    await askAndGet(wrapper, '問2', REFERRAL);
+    await askAndGet(wrapper, '問3', textAnswer('答3'));
+    expect(wrapper.find('[data-testid="history-note"]').exists()).toBe(false);
+    await askAndGet(wrapper, '問4', REFERRAL);
+    expect(must(wrapper, '[data-testid="history-note"]').text()).toContain('最近三題');
+    const { history } = (await ask(wrapper, '問5')).body;
+    expect(history.map((entry) => entry.text)).toEqual([
+      ...['問2', REMINDER],
+      ...['問3', '答3'],
+      ...['問4', REMINDER],
+    ]);
   });
 
   it('最多 6 則，並告知較早的內容不再參考', async () => {

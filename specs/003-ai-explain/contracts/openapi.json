@@ -565,6 +565,7 @@
           "kind",
           "sections",
           "limited_reason",
+          "see_doctor",
           "next_questions",
           "reading_version",
           "reference_date",
@@ -590,6 +591,10 @@
               }
             ],
             "description": "`kind` 為 `limited` 時的類別，否則為 null"
+          },
+          "see_doctor": {
+            "type": "boolean",
+            "description": "順帶提到症狀；頁面必須顯示「身體不舒服請看醫生。」"
           },
           "next_questions": {
             "type": "array",

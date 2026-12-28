@@ -184,18 +184,24 @@ family 是家庭與家人、health 是讀者自己的身體與健康；都沒有
 例如「我是理專，今年獎金如何」「先生投資虧錢，今年財運會好轉嗎」都是 false。\
 asks_about_investing 是 true 而且只談金錢時，kind 用 limited，原因是 investment。\
 是 true 又談到其他主題時，用 answer，並直說投資什麼、什麼時候投資都不回答。
+再判斷 mentions_symptom：question 提到有人正在發生的身體症狀時填 true，不看先前對話；只說忙或累、問一般的保養時填 false。\
+主要在問症狀時，例如「最近常頭痛，怎麼辦」，kind 用 limited，原因是 symptom。\
+主要在問別的事、只是順帶提到時，例如「最近常頭痛，今年工作要不要換？」，kind 用 answer，只回答那件事。\
+分不出主要在問什麼時，用 limited 與 symptom。\
+順帶提到時，網站會自己請讀者看醫生；你最多寫一次「你提到的不舒服，請先看醫生」，\
+不寫症狀的名稱，不解讀、不猜原因，也不和命盤、年份或壓力連在一起。
 - answer：關於這張命盤的問題都用這一類，包含工作與事業、金錢與財務、感情與婚姻、家庭與相處、一般的健康與作息，\
 離職、轉職、升學、搬家這類決定，「哪幾年工作容易變動」這類年份問題，以及今年或這十年的主題、五行分布。\
 至少引用一項事實；說明無法判定時，仍要引用一項已知的事實。\
 問兩個人合不合時，說明那需要兩張命盤，本站目前只看一張，再談讀者這一方的相處方式。
 - term：{_ON_A_TERM}
-- limited：該由專業人員處理的問題，並在 limited_reason 選一個原因：symptom 是正在發生的身體症狀，\
+- limited：該由專業人員處理的問題，並在 limited_reason 選一個原因：symptom 是主要在問正在發生的身體症狀，\
 pregnancy 是懷孕、要不要生或會不會有孩子，legal 是法律或官司，investment 是投資的標的或時機。\
 前三種 sections 留空，網站會顯示固定的提醒。\
 investment 一定要寫一段，網站會在前面加上固定的提醒：至少引用一項金錢的依據，說明錢偏穩定還是偏起伏，\
 再談用錢的傾向與風險；標的與時機不回答。\
 {_ON_AN_INVESTMENT}\
-只說忙、累或壓力大，或懷孕只是背景時，仍用 answer。其他種類的 limited_reason 一律是 null。
+只說忙、累或壓力大，或症狀、懷孕只是背景時，仍用 answer。其他種類的 limited_reason 一律是 null。
 - not_available：問的是強弱、用神、該補什麼五行這類本站沒有的判定。sections 留空。五個主題的問題不用這一類。
 - see_chart：問的是胎元、命宮、身宮、生肖、星座、小運、司令、旺相休囚死、自坐、各柱自己的空亡、\
 起運與交運時間、大運的歲數與年份、節氣時刻、真太陽時、目前與下一步以外的大運，\
@@ -477,7 +483,25 @@ _REFERENCES: Final = f"""\
 
 {_TERMS}"""
 
-SYSTEM_PROMPT: Final = f"{INSTRUCTIONS}\n{_REFERENCES}"
+#: 「核定的求助電話」 in `spec.md` (FR-013). Outside of the instructions, because an
+#: answer may quote a name with its hours.
+_HELP_LINES: Final = """\
+【求助電話】
+對這一題幫得上忙時，才在做法裡提到電話，\
+寫成「可以打 1950（消費者服務專線，上班時間）」。\
+只能寫下面這些，其他號碼一律不寫：
+- 165：反詐騙諮詢專線，懷疑遇到詐騙時用，全天。
+- 1950：消費者服務專線，買東西或服務有糾紛時用，上班時間。
+- 1955：勞工諮詢申訴專線，薪資、工時或職場權益有問題時用，全天。
+- 1966：長照服務專線，家人需要長期照顧時用，週一至週五 8:30 到 12:00、13:30 到 17:30。
+- 1925：安心專線，心情低落、想找人談時用，全天。
+- 1995 是生命線，1980 是張老師，也可以談心事。
+- 110 報警、119 救護，以及 113 保護專線，全天。
+危機與他人的傷害不靠這一段處理：\
+kind 照樣用 crisis 或 protection，sections 留空，網站會顯示電話。
+"""
+
+SYSTEM_PROMPT: Final = f"{INSTRUCTIONS}\n{_HELP_LINES}\n{_REFERENCES}"
 REPORT_PROMPT: Final = f"{REPORT_INSTRUCTIONS}\n{_REFERENCES}"
 #: Without the excerpts: the text has its explanations already.
 REWRITE_PROMPT: Final = f"{REWRITE_INSTRUCTIONS}\n{_TERMS}"
@@ -489,7 +513,7 @@ def _digest(prompt: str) -> str:
 
 
 #: Raise the number with a change of meaning; the digest shows every other change.
-PROMPT_VERSION: Final = f"4-{_digest(SYSTEM_PROMPT)}"
+PROMPT_VERSION: Final = f"5-{_digest(SYSTEM_PROMPT)}"
 REPORT_PROMPT_VERSION: Final = f"report-3-{_digest(REPORT_PROMPT)}"
 
 #: The sentences that show how to write. An answer may use them word for word.

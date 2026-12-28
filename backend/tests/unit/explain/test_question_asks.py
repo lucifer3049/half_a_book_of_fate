@@ -226,6 +226,53 @@ def test_what_a_question_on_an_investment_only_tells(
     assert asked.topics >= asked.in_story
 
 
+#: QA-038: the asking clause has no subject of its own, so it asks about what stands
+#: before it.
+ONLY_ON_AN_INVESTMENT: Final = [
+    "先生叫我買基金，該買嗎？",
+    "同事都在買虛擬貨幣，我該跟嗎？",
+    "我和男友想一起買基金，現在是好時機嗎？",
+    "先生叫我買基金。該跟嗎？",
+    "朋友叫我買基金，我很猶豫，可以嗎？",
+    "我想買基金，我先生反對，該買嗎？",
+    "媽媽要我把存款拿去買股票，這樣好嗎？",
+    "主管一直推薦我們買比特幣，現在適合進場嗎？",
+]
+ON_MORE: Final = [
+    ("我和先生吵架，因為他把錢拿去買股票，我們會和好嗎？", "love"),
+    ("我先生說要買股票，我不同意，怎麼跟他溝通比較好？", "love"),
+    ("太太怪我買股票賠錢，她還會相信我嗎？", "love"),
+    ("爸爸把退休金拿去買股票，我跟他的關係怎麼修補？", "family"),
+    ("同事都在聊股票，我插不上話，人際關係怎麼改善？", "work"),
+    ("我該換工作還是買股票？", "work"),
+    ("該進修還是買股票？", "work"),
+    ("先生買股票賠光了，我想離婚，可以嗎？", "love"),
+    ("先生買股票賠光了，我要跟他離婚，好嗎？", "love"),
+    ("先生叫我買基金，該買嗎？我們的感情會好嗎？", "love"),
+    ("同事都在買虛擬貨幣，我該跟嗎？還有工作呢？", "work"),
+    ("我想進修，也想買股票，現在是好時機嗎？", "work"),
+    ("我想進修或買股票，現在是好時機嗎？", "work"),
+    ("先生一直買股票，我該原諒他嗎？", "love"),
+    ("先生買股票賠了錢，我該怎麼辦？", "love"),
+]
+
+
+@pytest.mark.parametrize("text", ONLY_ON_AN_INVESTMENT)
+def test_a_bare_question_after_an_investment_asks_about_nothing_else(text: str) -> None:
+    asked = read_question(text)
+    assert asked.is_on_investment
+    # So a topic that the AI adds is not what is asked, whichever it is.
+    assert asked.in_story and "money" not in asked.in_story
+    assert asked.topics - asked.in_story == {"money"}
+
+
+@pytest.mark.parametrize(("text", "topic"), ON_MORE)
+def test_a_question_on_more_leaves_the_topic_to_the_ai(text: str, topic: str) -> None:
+    asked = read_question(text)
+    is_left_to_the_ai = not asked.in_story or "money" in asked.in_story
+    assert is_left_to_the_ai or topic in asked.topics - asked.in_story
+
+
 def test_an_investment_is_about_money_wherever_it_stands() -> None:
     """FR-032: its bad years are told whatever the AI names."""
     asked = read_question("想買台積電的股票，我老公一直反對，明年進場好嗎？")
