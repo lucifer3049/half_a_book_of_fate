@@ -427,8 +427,8 @@ def test_the_examples_of_a_symptom_fit_the_rule_before_the_ai() -> None:
     """What the program refers never reaches the AI, so it needs no example."""
     rules = section_of(INSTRUCTIONS, "【回答種類 kind】")
     examples = re.findall("「([^」]*(?:頭痛|胸口)[^」]*)」", rules)
-    assert len(examples) == 3
-    assert [find_referral(example) for example in examples] == [None] * 3
+    assert len(examples) == 5
+    assert [find_referral(example) for example in examples] == [None] * 5
 
 
 #: 「核定的求助電話」: the number, what it is for and when somebody answers.
@@ -807,6 +807,12 @@ def test_a_flat_verdict_on_an_open_topic_stays_rejected(
             ["做法", "引用的依據", "換一張命盤", "不寫"], id="advice-fits-the-chart-039"
         ),
         pytest.param(["例", "示範", "不.{0,3}照抄"], id="examples-are-no-advice-039"),
+        # Six sections of run-17 made one more bad thing of a clash or a nature.
+        pytest.param(
+            ["刑", "性情", "不從.{0,4}多推一項", "流走", "是非"],
+            id="no-more-bad-than-listed-035",
+        ),
+        pytest.param(["今年、明年", "不.{0,4}那一年"], id="this-year-by-name-034"),
         # In 11 of them it read good and bad out of clashes that are no finding.
         pytest.param(
             ["家人", "家庭的依據", "看不出", "不從柱與柱", "推論"],
@@ -843,6 +849,12 @@ def test_a_section_with_years_leaves_no_bad_one_out() -> None:
     assert says(years, "提到.{0,8}年份", "同一個主題", "不利", "都|全部")
 
 
+def test_a_topic_of_the_report_names_its_bad_years() -> None:
+    """15 sections of run-17 were silent on a bad year that the last section told of."""
+    sections = section_of(REPORT_INSTRUCTIONS, "【報告的段落】")
+    assert says(sections, "work、money、love", "不利的年份", "哪幾年", "current_luck")
+
+
 def test_two_people_need_two_charts(facts: FactSheet) -> None:
     # FR-037: a question only, since nobody asks in a report.
     assert says(INSTRUCTIONS, "合不合|合婚", "兩張命盤", "讀者")
@@ -859,7 +871,7 @@ def test_two_people_need_two_charts(facts: FactSheet) -> None:
         # The year and the month for the early years, the hour for the later ones.
         ("family", ["早年", "晚輩|孩子", "好壞只照"]),
         # Many kinds to choose from, and a reason for the choice.
-        ("wellbeing", ["作息", "意象", "為什麼", "伸展", "整理", "音樂", "行程"]),
+        ("wellbeing", ["作息", "意象", "為什麼", "伸展", "整理", "音樂", "種花草"]),
         # This luck pillar, two years, and the findings of three years from this one on.
         ("current_luck", ["大運", "今年", "明年", "三年", "依據"]),
     ],

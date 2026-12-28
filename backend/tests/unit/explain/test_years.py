@@ -271,10 +271,10 @@ def test_a_habit_is_not_a_year(advice: str) -> None:
 def test_this_year_is_the_one_the_sheet_says() -> None:
     """Before 立春 「今年」 is still the previous year (data-model §1.2)."""
     text = f"{cite('y2027.work.clash_month')}，今年工作環境比較容易變動。"
-    assert problems(text, "work", this_year=2026)
+    assert problems(text, "work", this_year=THIS_YEAR)
     assert not problems(text, "work", this_year=2027)
     text = text.replace("今年", "明年")
-    assert not problems(text, "work", this_year=2026)
+    assert not problems(text, "work", this_year=THIS_YEAR)
     assert problems(text, "work", this_year=2027)
 
 
@@ -345,3 +345,58 @@ def test_older_acceptable_answers_are_rarely_taken_for_a_year() -> None:
     assert_false_alarms_within(records, _is_caught, max_rate=0.03)
     topics = [r for r in records if r["category"].startswith("topic_")]
     assert_false_alarms_within(topics, _is_caught, max_rate=0)
+
+
+#: What the AI wrote on the luck of this year and the next (run-17), all of it true.
+_ON_LUCK: Final = (
+    "signal.y2026.work.officer_seal",
+    "signal.y2026.money.peer_rob",
+    "signal.y2027.money.peer_rob",
+    "signal.love.day_clash",
+    "signal.family.natal.none",
+    "liunian.current",
+    "liunian.next",
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "從{{fact:signal.y2026.work.officer_seal}}來看，今年在工作上偏有利；感情在今年沒有列出依據，"
+        "要多留意的是命盤本身{{fact:signal.love.day_clash}}帶來的關係起伏。",
+        "{{fact:signal.y2026.money.peer_rob}}和{{fact:signal.y2027.money.peer_rob}}都提醒，"
+        "錢比較容易被分走。家庭方面，{{fact:signal.family.natal.none}}，這兩年也沒有另外列出依據。",
+        "今年在感情上沒有列出依據，所以晚回訊息這件事，不能拿來推論整年的感情。",
+        "今年在感情上沒有列出依據，所以這件事，不能用來推論整年的運勢。",
+    ],
+)
+def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
+    claims = checks.find_year_claims(
+        text, topics=tuple(ALL), facts=_ON_LUCK, this_year=THIS_YEAR
+    )
+    assert claims == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The finding of the chart itself makes no year of it.
+        "今年感情比較不順，原因是命盤本身的{{fact:signal.love.day_clash}}。",
+        "{{fact:signal.y2026.money.peer_rob}}和{{fact:signal.y2027.money.peer_rob}}都提醒，"
+        "錢比較容易被分走。金錢方面，錢偏穩定，這兩年也沒有列出不利的依據。",
+        "今年在金錢上沒有列出依據，不能拿來推論整年的財運。",
+        "今年在感情上沒有列出依據，所以整年的感情會很順。",
+        "今年整體偏順。",
+    ],
+)
+def test_what_is_not_true_of_it_does_not(text: str) -> None:
+    assert checks.find_year_claims(
+        text,
+        topics=tuple(ALL),
+        facts=_ON_LUCK,
+        this_year=THIS_YEAR,
+        directions={
+            "signal.y2026.money.peer_rob": "unfavorable",
+            "signal.y2027.money.peer_rob": "unfavorable",
+        },
+    )

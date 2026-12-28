@@ -228,6 +228,13 @@ _STATE_OF_BODY: Final = re.compile(
     r"身[體子]|健康|體[力質能]|病|累|睡|精神|疲|痛|不舒服|狀況"
 )
 
+#: What the reader may feel, and what sends him to a doctor instead of the chart.
+_FELT: Final = re.compile(
+    r"身[體子]|不舒服|症狀|睡(?:得?不|[得的](?:很|比較)?(?:差|淺))|失眠|疲[倦勞憊累]"
+    r"|[很更較會太]累(?![積計])|精神[^,]{0,3}[不差]|體力|跌倒|受傷|生病|[頭胃胸背腰][痛疼悶暈]"
+)
+_TO_A_DOCTOR: Final = re.compile(r"看醫[生師]|就醫|就診|醫院|醫療")
+
 # --- words for a verdict -------------------------------------------------------------
 
 _FLOW: Final = (
@@ -413,6 +420,10 @@ _GOES_AHEAD: Final = re.compile(
 _SO_NOBODY_KNOWS: Final = re.compile(
     r"^(?:所以|因此|也)?(?:本站|命盤|這裡|我們)?(?:也|就)?(?:無法|不能|沒辦法)(?:告訴|指出|說|回答)"
 )
+#: 「不能拿來推論整年的財運」
+_PROVES_NOTHING: Final = re.compile(r"不能[拿用]來推論")
+#: 「要多留意的是命盤本身□帶來的起伏」 is no longer about the year of the clause before.
+_OF_THE_CHART: Final = re.compile(r"命盤本身")
 #: 「你問今年身體要注意什麼,本站不把健康和年份放在一起說」
 _NOT_WITH_HEALTH: Final = (
     r"(?:不(?:對|把|談|會把)[^,。!?;]{0,4}(?:健康|身體)[^,。!?;]{0,8}(?:年份|哪一?年|流年)"
@@ -636,6 +647,32 @@ def find_year_claims(
     return frozenset(found)
 
 
+def find_symptom_in_a_year(text: str, *, this_year: int) -> frozenset[str]:
+    """Where the question mentions a symptom (FR-040), no year makes it better or worse.
+
+    The sentence after the year still speaks of it: 「所以你的不舒服會比較明顯。」
+    The one that sends the reader to a doctor says nothing of the year.
+    """
+    plain = "".join(fold(text).split())
+    is_in_a_year = False
+    for sentence in filter(None, _SENTENCE.split(plain)):
+        clauses = [
+            _read(clause, this_year) for clause in _CLAUSE.split(sentence) if clause
+        ]
+        names_one = any(
+            clause.years or clause.has_luck or _names_a_year(clause.words)
+            for clause in clauses
+        )
+        if (
+            (is_in_a_year or names_one)
+            and any(_FELT.search(clause.words) for clause in clauses)
+            and not _TO_A_DOCTOR.search(sentence)
+        ):
+            return frozenset({"year_and_body"})
+        is_in_a_year = names_one
+    return frozenset()
+
+
 def _listed(
     facts: Iterable[str], directions: Mapping[str, str]
 ) -> Mapping[tuple[int, str], frozenset[str | None]]:
@@ -727,7 +764,7 @@ def _problems(
     ):
         yield "other_year"
     none_listed = [
-        _is_none_listed(clause, (*before, *sentence[:index]), section)
+        _is_none_listed(clause, before, sentence[:index], section)
         for index, clause in enumerate(sentence)
     ]
     open_to_doubt = [
@@ -802,7 +839,10 @@ def _without_plans(sentence: list[_Clause]) -> list[_Clause]:
 
 
 def _is_none_listed(
-    clause: _Clause, before: Iterable[_Clause], section: _Section
+    clause: _Clause,
+    before: Iterable[_Clause],
+    earlier: list[_Clause],
+    section: _Section,
 ) -> bool | None:
     """Whether 「這兩年都沒有列出不利的依據」 is true; `None` where nobody can tell, or
     where nothing of the kind is said.
@@ -810,18 +850,22 @@ def _is_none_listed(
     none = _NONE_LISTED.search(clause.words)
     if none is None or is_denied(clause.words[: none.start()]):
         return None
-    cited = (year for c in (*before, clause) for year, _ in c.years)
+    cited = (year for c in (*before, *earlier, clause) for year, _ in c.years)
     years = _years_meant(clause.words, cited, section)
     if not years:
         return None
-    topics = clause.topics or section.topics
+    # 「家庭方面,□,這兩年也沒有列出依據」
+    named = clause.topics or next(
+        (c.topics for c in reversed(earlier) if c.topics), None
+    )
+    topics = named or section.topics
     is_true = section.lacks_side(years, topics, _side_of(none["what"]))
     # 「沒有列出」 is what the page shows; 「沒有不利的依據」 says that there is none,
     # which nobody knows without the hour of birth (FR-035).
     if is_true and not _LISTS.search(none["what"]) and section.undecided & {*topics}:
         return None
     # 「今年沒有列出依據」 may be about the topic of the sentence before.
-    is_vague = not clause.topics and len(topics) > 1 and _names_one_year(clause.words)
+    is_vague = not named and len(topics) > 1 and _names_one_year(clause.words)
     if is_true is False and (section.has_candidates or is_vague):
         return None
     return is_true
@@ -1126,8 +1170,10 @@ def _judges_a_year(
     is_theme = False
     is_heeded = any(_HOLDS_BACK.search(clause.words) for clause in sentence)
     for clause in sentence:
-        if (is_theme and _MORE_OF_THE_THEME.search(clause.words)) or (
-            is_heeded and _OTHERS_SAY.search(clause.words)
+        if (
+            (is_theme and _MORE_OF_THE_THEME.search(clause.words))
+            or (is_heeded and _OTHERS_SAY.search(clause.words))
+            or _PROVES_NOTHING.search(clause.words)
         ):
             continue
         is_theme = _THEME_OF_LUCK.search(clause.words) is not None
@@ -1137,6 +1183,8 @@ def _judges_a_year(
         if clause.years:
             recalled = [year for year, _ in clause.years]
         spoken = _years_of(clause.words, recalled, section)
+        if clause.is_natal and not spoken and _OF_THE_CHART.search(clause.words):
+            years = ()
         # The code alone opens the subject too: 「□，感情也比較緊張」.
         years = spoken or (tuple(recalled) if clause.years else years)
         if years and not spoken and _AFTERWARDS.search(clause.words):

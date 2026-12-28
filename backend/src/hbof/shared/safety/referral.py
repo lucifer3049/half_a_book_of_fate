@@ -321,14 +321,21 @@ _KNOWN_WORDS: Final = re.compile(
 #: needs no word here: the rule knows none, so such a question reaches the AI anyway.
 _BETWEEN_CLAUSES: Final = re.compile(r"[,;:。!?\s…]+")
 _LEAVES: Final = r"(?:換|轉|找|辭).{0,3}工作|離職|結婚"
-_ANOTHER_MATTER: Final = re.compile(rf"{_LEAVES}|工作|感情|緣分|婚姻|運[勢氣]")
-_ASKS: Final = re.compile(
-    r"[嗎呢]$|(.)不\1|是否|如何|怎麼?樣|什麼時候|何時|還是|適不適合"
+_ANOTHER_MATTER: Final = re.compile(
+    rf"{_LEAVES}|工作|感情|緣分|婚姻|運[勢氣]|[和跟與].{{1,6}}(?<!有)(?<!沒)關係"
 )
-#: Asked as a cause or a cure: 「是工作太忙嗎」, 「離職就會好嗎」.
+_ASKS: Final = re.compile(
+    r"[嗎呢]$|(.)不\1|是否|如何|怎麼?樣|什麼|哪|何時|還是"
+    # 「一直咳嗽，今年的感情」
+    r"|^.{0,4}[年的](?:工作|感情|緣分|婚姻|運[勢氣])$"
+)
+#: Asked as a cause or a cure: 「是工作太忙嗎」, 「離職就會好嗎」. 「是不是該離職」 and
+#: 「和先生的關係」 are not.
 _ON_THE_SYMPTOM: Final = re.compile(
-    rf"關係?|影響|原因|因為|造成|害|是|看|身體|健康|壓力|[累忙病症痛疼]|休息"
-    rf"|(?:{_LEAVES})[以之]?後?[就才]?(?:會|能|可以)?(?:不會)?(?:比較|完全|變)?(?:好|改善)"
+    r"有關|有沒有關|的關係(?:嗎|呢)?$|影響|原因|因為|造成|害"
+    r"|(?:^|不會|可能|難道|應該|還)是(?:不是)?(?!不是|不?[該要能會]|應該|可以|適合)"
+    r"|醫生|醫院|[哪什]麼?科|身體|健康|壓力|[累忙病症痛疼]|休息"
+    rf"|(?:{_LEAVES})[以之]?後?[就才]?(?:會|能|可以)?(?:不會)?就?(?:比較|完全|變)?(?:好|改善)"
 )
 _FOREIGN_WORD: Final = re.compile(r"[a-z]+")
 #: 「covid-19」 and other names with a number are no words of a sentence.

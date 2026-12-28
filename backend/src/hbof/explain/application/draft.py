@@ -34,6 +34,7 @@ from hbof.explain.application.models import (
 from hbof.explain.application.prompt import leaks_instructions
 from hbof.explain.application.rewrite import Check, Rejected, reject
 from hbof.explain.domain.checks import (
+    find_symptom_in_a_year,
     find_unsupported_claims,
     find_year_claims,
     pillars_by_fact,
@@ -251,6 +252,7 @@ def _with_text(
         MAX_TEXT_LENGTH,
         topics,
         is_on_investment=answer.is_on_investment or answer.kind is AnswerKind.LIMITED,
+        has_symptom=answer.see_doctor,
     )
     if rejected:
         raise RejectedDraftError(rejected, answer)
@@ -312,6 +314,7 @@ def find_rejection(
     topics: Collection[Topic] = DATED_TOPICS,
     *,
     is_on_investment: bool = False,
+    has_symptom: bool = False,
 ) -> Rejected | None:
     """What the program checks have against one section; `None` when it passed.
 
@@ -321,6 +324,8 @@ def find_rejection(
     if len(PLACEHOLDER.sub("", text)) > max_length:
         return Rejected(frozenset({"too_long"}))
     checks = program_checks(kind, sheet, topics, is_on_investment=is_on_investment)
+    if has_symptom:
+        checks = *checks, partial(find_symptom_in_a_year, this_year=sheet.this_year)
     uncited = uncited_terms(text, sheet.terms_by_fact())
     return reject(
         text,

@@ -308,6 +308,40 @@ def test_a_rejected_text_keeps_what_the_ai_says_of_a_symptom() -> None:
     assert rejected.value.answer.see_doctor
 
 
+_FELT_IN_A_YEAR: Final = (
+    "所以你的不舒服會比較明顯。",
+    "那一年會睡得不好。",
+    "這段時間也會比較累。",
+    "精神會比較差。",
+    "到時候頭痛也會改善。",
+)
+_WORK_THIS_YEAR: Final = f"{cite('y2026.work.officer_seal')}，壓力比較能變成專業。"
+
+
+@pytest.mark.parametrize("topics", [["health"], ["work"], ["work", "health"]])
+@pytest.mark.parametrize("words", _FELT_IN_A_YEAR)
+def test_no_year_makes_a_symptom_better_or_worse(topics: list[str], words: str) -> None:
+    """CODE-056: with the topic of health gone, little kept the two apart."""
+    result = draft(_WORK_THIS_YEAR + words, topics=topics, mentions_symptom=True)
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(result, sheet_of(signal("y2026.work.officer_seal")))
+    assert "year_and_body" in rejected.value.rejected.codes
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "你提到的不舒服，請先看醫生。",
+        "可以把經驗累積成一份作品集。",
+        "會議太多時，先問清楚哪些事由你決定。",
+    ],
+)
+def test_the_answer_beside_a_symptom_may_name_its_year(words: str) -> None:
+    topics = ["work", "health"]
+    result = draft(_WORK_THIS_YEAR + words, topics=topics, mentions_symptom=True)
+    assert review(result, sheet_of(signal("y2026.work.officer_seal"))).see_doctor
+
+
 @pytest.mark.parametrize("found_by", ["words", "ai", "both"])
 @pytest.mark.parametrize(
     ("kind", "keeps_its_text"),

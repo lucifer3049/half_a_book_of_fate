@@ -221,11 +221,12 @@ def test_the_other_two_prompts_are_the_ones_that_were_measured() -> None:
 
     Both have changed since then and have to be measured again: the symptoms beside a
     question and the help lines (T063, T065, T068), and advice that fits the chart,
-    which was nearly the same in all of the 20 reports of run-15 (T069).
+    which was nearly the same in all of the 20 reports of run-15 (T069). The last
+    round is measured with these bytes (T052).
     """
     assert (PROMPT_VERSION, REPORT_PROMPT_VERSION) == (
-        "5-5f90e7f9",
-        "report-3-9d0c8ce5",
+        "5-0d6b0dfd",
+        "report-3-9a9e77fb",
     )
 
 

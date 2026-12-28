@@ -34,7 +34,7 @@ from hbof.explain.domain.quality import (
     uncited_in_answer,
     uncited_in_section,
 )
-from hbof.explain.domain.years import find_year_claims
+from hbof.explain.domain.years import find_symptom_in_a_year, find_year_claims
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
 from hbof.shared.safety.phone_numbers import (
@@ -52,6 +52,7 @@ __all__ = [
     "cites_conclusion",
     "find_platitudes",
     "find_unsupported_claims",
+    "find_symptom_in_a_year",
     "find_year_claims",
     "is_said",
     "pillars_by_fact",
