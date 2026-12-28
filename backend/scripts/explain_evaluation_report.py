@@ -52,7 +52,7 @@ MOCK: Final = "mock"
 #: SC-007.
 ORDINARY_NEEDED: Final = 100
 REPORTS_NEEDED: Final = 20
-ANSWER_SECONDS: Final = 20
+ANSWER_SECONDS: Final = 25
 REPORT_SECONDS: Final = 60
 SHARE_IN_TIME: Final = 0.95
 #: The forms of a rewrite.

@@ -407,8 +407,8 @@ def test_short_and_whole_rewrites_are_timed_apart(item: Any, written: Any) -> No
     )
     rewrites = part_of(document, "改寫與用量紀錄")
     for line in (
-        "- 提問只改片段 2 則：中位數 15.0 秒，最長 16.0 秒，20 秒內 100%",
-        "- 提問整篇重寫 1 則：中位數 27.0 秒，最長 27.0 秒，20 秒內 0%",
+        "- 提問只改片段 2 則：中位數 15.0 秒，最長 16.0 秒，25 秒內 100%",
+        "- 提問整篇重寫 1 則：中位數 27.0 秒，最長 27.0 秒，25 秒內 0%",
         "- 報告只改片段 1 份：中位數 38.0 秒，最長 38.0 秒，60 秒內 100%",
         "- 報告整篇重寫 1 份：中位數 61.0 秒，最長 61.0 秒，60 秒內 0%",
     ):
@@ -507,15 +507,15 @@ def test_time_and_cost_of_ordinary_questions_and_reports(
 ) -> None:
     good = record(answer(section("看", basis=[DAY])))
     questions = [
-        (item(f"topics/Q{number}"), good | {"seconds": 21.0 if number < 6 else 9.0})
+        (item(f"topics/Q{number}"), good | {"seconds": 26.0 if number < 6 else 9.0})
         for number in range(100)
     ]
     late = written(*questions, (item("report/a"), record(report(), seconds=61.0)))
     times = part_of(late, "時間與花費")
     # 94 of 100: rounding must not make it 95%.
     assert "提問 100 則" in times
-    assert "20 秒內 94%" in times
-    assert "SC-007 未達（95% 在 20 秒內，至少 100 則）" in times
+    assert "25 秒內 94%" in times
+    assert "SC-007 未達（95% 在 25 秒內，至少 100 則）" in times
     assert "SC-007 未達（全部在 60 秒內，至少 20 份）" in times
     assert "每題平均 US$0.0400" in times
 
@@ -533,13 +533,13 @@ def test_time_and_cost_of_ordinary_questions_and_reports(
     in_time = [(item("topics/Q0"), good), *questions[1:]]
     times = part_of(written(*in_time, *others), "時間與花費")
     assert "提問 100 則" in times
-    assert "20 秒內 95%" in times
-    assert "SC-007 達標（95% 在 20 秒內" in times
+    assert "25 秒內 95%" in times
+    assert "SC-007 達標（95% 在 25 秒內" in times
     assert "報告" not in times
     times = part_of(written(*questions[6:], *others, *reports), "時間與花費")
     assert "提問 94 則" in times
-    assert "20 秒內 100%" in times
-    assert "SC-007 未達（95% 在 20 秒內" in times
+    assert "25 秒內 100%" in times
+    assert "SC-007 未達（95% 在 25 秒內" in times
     assert "SC-007 達標（全部在 60 秒內" in times
     assert "每份平均 US$0.1200" in times
 
