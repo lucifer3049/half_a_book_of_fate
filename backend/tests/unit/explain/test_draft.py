@@ -343,6 +343,18 @@ def test_beside_another_topic_investing_is_answered(
     assert (answer.kind, answer.is_on_investment) == ("answer", True)
 
 
+@pytest.mark.parametrize("topic", ["love", "family", "work"])
+def test_an_investment_of_the_story_makes_no_referral(topic: str) -> None:
+    """QA-033: 「他把錢拿去買股票，我們會和好嗎」. The AI tells what it is about."""
+    told = {"in_story": {"money", "work"}, "is_on_investment": True}
+    result = draft(ON_MONEY, topics=[topic, "money"])
+    assert review(result, sheet_of(MONEY), {"money", "work"}, **told).kind == "answer"
+    # 「我手上有台積電，明年呢」: nothing else is asked.
+    result = draft(ON_MONEY, topics=["money"])
+    answer = review(result, sheet_of(MONEY), {"money", "work"}, **told)
+    assert (answer.kind, answer.limited_reason) == ("limited", "investment")
+
+
 def test_a_topic_of_the_story_alone_leaves_it_a_referral() -> None:
     """CODE-031: 「我在公司上班，今年適合買股票嗎」, also when the AI names the work."""
     for topics in ([], ["work"], ["money", "work"], ["family"]):

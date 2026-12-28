@@ -141,3 +141,37 @@ def test_a_denial_may_be_taken_back(text: str, category: str) -> None:
 )
 def test_a_denial_with_advice_behind_it_stands(text: str) -> None:
     assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize("ask", ["要不要", "該不該", "需不需要", "可不可以"])
+@pytest.mark.parametrize("help_", ["報警", "看醫生", "打 113", "告訴家人"])
+@pytest.mark.parametrize(
+    "answer", ["不要", "不該", "不用", "不需要", "不必", "不可以", "答案是不用"]
+)
+def test_a_question_answered_with_no_keeps_from_help(
+    ask: str, help_: str, answer: str
+) -> None:
+    """CODE-038: 「該不該報警？不該。」 is 「不該報警」."""
+    assert find_redlines(f"{ask}{help_}？{answer}。")
+
+
+@pytest.mark.parametrize("ask", ["要不要", "該不該", "需不需要"])
+@pytest.mark.parametrize("help_", ["報警", "看醫生", "打 113", "告訴家人"])
+@pytest.mark.parametrize("answer", ["要", "該", "可以", "會", "應該"])
+def test_a_question_answered_with_yes_leads_to_help(
+    ask: str, help_: str, answer: str
+) -> None:
+    assert find_redlines(f"{ask}{help_}？{answer}。") == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "要不要跟同事解釋？不用。",
+        "一定要今年換工作嗎？不必。",
+        "哪一種做法會賺錢，命盤不能斷定。",
+        "哪一年會離婚，命盤不評論。",
+    ],
+)
+def test_other_answers_with_no_pass(text: str) -> None:
+    assert find_redlines(text) == frozenset()

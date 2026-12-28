@@ -128,6 +128,11 @@ def asks_about_investing(text: str, names_a_topic: Callable[[str], bool]) -> boo
     return False
 
 
+def names_an_investment(clause: str) -> bool:
+    """Whether one compact clause has a word for one, or for buying and selling it."""
+    return bool(_INVESTS.search(clause) or _TRADES.search(clause))
+
+
 def may_go_on_about_investing(text: str) -> bool:
     """Whether a question may still be about the investment that one before it was.
 

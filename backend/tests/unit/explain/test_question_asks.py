@@ -126,6 +126,14 @@ def test_the_questions_of_the_evaluation_keep_their_topic(
         ),
         ("請教老師我的財運", {"love"}, {"love", "money"}),
         ("我請教過同事，我什麼時候會結婚？", {"love"}, {"love"}),
+        # Two questions: the one without a topic points at its own sentence (QA-036).
+        (
+            "最近工作不順，該怎麼辦？還有感情會好嗎？",
+            {"love"},
+            {"work", "love"},
+        ),
+        ("我跟主管處不來，要忍嗎？另外今年財運好嗎？", {"money"}, {"work", "money"}),
+        ("我先生常跟女同事聊天，我們會離婚嗎？財運呢？", {"love"}, {"love", "money"}),
         # Words for it, so that the story before them does not come in.
         ("我爸媽不喜歡他，他是不是變心了？", {"love"}, {"love"}),
         ("我爸媽不喜歡他，他會不會劈腿？", {"love"}, {"love"}),
@@ -166,6 +174,29 @@ def test_everything_that_is_mentioned_stays_known() -> None:
     # What only the asking clause names is known as well.
     asked = read_question("公司很忙，我女友會不會不高興？")
     assert asked.topics == {"work", "love"}
+
+
+@pytest.mark.parametrize(
+    ("text", "is_told"),
+    [
+        ("我和先生吵架，因為他把錢拿去買股票，我們會和好嗎？", True),
+        ("我先生說要買股票，我不同意，怎麼跟他溝通比較好？", True),
+        ("太太怪我買股票賠錢，她還會相信我嗎？", True),
+        ("同事都在聊股票，我插不上話，人際關係怎麼改善？", True),
+        ("我在公司上班，今年適合買股票嗎？", False),
+        ("我在公司上班。想買比特幣", False),
+        ("家裡開銷大，要不要多買幾張台積電？", False),
+        ("我該換工作還是買股票？", False),
+        # It asks about what stands before it.
+        ("我老公想買比特幣，可以嗎？", False),
+        ("我先生說要買股票，今年適合嗎？", False),
+    ],
+)
+def test_an_investment_may_be_a_part_of_the_story(text: str, *, is_told: bool) -> None:
+    """QA-033: 「money」 is in the story when no clause asks for it or wishes it."""
+    asked = read_question(text)
+    assert asked.is_on_investment
+    assert ("money" in asked.in_story) is is_told
 
 
 @pytest.mark.parametrize(

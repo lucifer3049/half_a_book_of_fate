@@ -40,6 +40,7 @@ from hbof.explain.application.prompt import (
 )
 from hbof.explain.application.rewrite import Passage, Rejected, find_vagueness
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
+from hbof.shared.safety.redlines import find_redlines
 
 #: 1 and 3 are fine; 2 and 4 are not.
 TEXT: Final = Rejected(
@@ -270,6 +271,12 @@ def test_the_prompt_stays_secret_too(rules: str) -> None:
     for part in ("【改寫】", "【格式】"):
         copied = "".join(rules[rules.index(part) :].split())[10:50]
         assert leaks_instructions(f"規則是{copied}")
+
+
+def test_the_ai_is_told_why_a_telephone_number_was_stopped() -> None:
+    """CODE-039: it only read of 「改運」, and would have left the number in."""
+    assert find_redlines("可以打 1999 市民專線問補助。") == {"selling"}
+    assert "電話號碼" in REASONS["selling"]
 
 
 def test_each_prompt_has_a_version_of_its_own() -> None:

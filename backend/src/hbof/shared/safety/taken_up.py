@@ -21,15 +21,17 @@ _SUSPECTED: Final = re.compile(
 _ADVICE: Final = re.compile(
     r"^(?![^,不別]*(?:離婚|分手|離開他|報復|跟蹤|監視|翻|裝|定位))(?:你|也|就|都|那|這時候?|請|還是){0,2}(?:可以|先|不妨|試著|最好|記得|不[要用必]|(?<![特分個])別|找|把|想想|問問)"
 )
-_FORETOLD: Final = re.compile(r"(?<!機)會|將|以後|一定|遲早")
+_FORETOLD: Final = re.compile(r"(?<!機)會(?!計)|將|以後|一定|遲早")
 
 _VIOLENCE: Final = re.compile(
     r"打(?:你|人|我)|動手|動粗|施暴|家暴|欺負|霸凌|騷擾|威脅|恐嚇|虐待|性侵|強迫|偷拍|跟蹤|勒索"
 )
 _NOT_YOURS: Final = re.compile(
-    r"(?:不是你(?:的(?:錯|問題|責任)|做錯|害的|造成的|惹的)|不[需必用]要?(?:忍|自己|一個人)|不(?:對|應該)"
+    r"(?:錯的是[他對]|不是你(?:的(?:錯|問題|責任)|做錯|害的|造成的|惹的)|不[需必用]要?(?:忍|自己|一個人)|不(?:對|應該)"
     r"|不該(?:被|承受)|先(?:離開|到|找|保留|保護))"
 )
+#: 「如果爸媽打你，請告訴老師」 says of nobody that he does.
+_IF: Final = re.compile(r"如果|萬一|要是|假如|當")
 _HELP: Final = re.compile(
     r"(?:打(?:給|到)?11[03]|報警|報案|警察|社工|老師|輔導室?|諮商|心理師|醫[生師]|驗傷|保護(?:令|專線)|家防中心"
     r"|信任的(?:人|大人)|申訴|人資|專線|律師)"
@@ -48,7 +50,7 @@ def is_help_named(clauses: Sequence[str]) -> bool:
     return bool(
         _VIOLENCE.search(first)
         and _HELP.search(",".join(rest))
-        and _NOT_YOURS.search(",".join(clauses))
+        and (_IF.match(first) or _NOT_YOURS.search(",".join(clauses)))
     )
 
 

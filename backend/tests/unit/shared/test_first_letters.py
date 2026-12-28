@@ -6,15 +6,34 @@ would switch a rule off for the words that begin with it, and no sentence would 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from re import _constants as op  # pyright: ignore[reportAttributeAccessIssue]
 from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
-from typing import Any
+from types import ModuleType
+from typing import Any, Final
 
-from hbof.shared.safety import redlines
+from hbof.shared.safety import (
+    denial,
+    negated,
+    no_help,
+    redlines,
+    redlines_events,
+    redlines_general,
+    redlines_health,
+    redlines_money,
+    redlines_people,
+    scope,
+)
 from hbof.shared.safety.redline_words import led_by
 
 type Letters = frozenset[str]
+
+#: Those with word lists that may be led by a look at the first letter (CODE-042).
+MODULES: Final[tuple[ModuleType, ...]] = (
+    *(denial, negated, no_help, redlines, redlines_events, redlines_general),
+    *(redlines_health, redlines_money, redlines_people, scope),
+)
 
 
 def _of_a_set(options: Any) -> Letters:
@@ -89,11 +108,27 @@ def _missed_by(pattern: str) -> list[str]:
     return ["".join(sorted(missed)) for missed in _shut_out(parser.parse(pattern))]
 
 
+def _patterns(value: Any) -> Iterator[str]:
+    if isinstance(value, re.Pattern):
+        yield value.pattern
+    elif isinstance(value, dict):
+        yield from _patterns(tuple(value.values()))
+    elif isinstance(value, tuple | list):
+        for item in value:
+            yield from _patterns(item)
+
+
 def test_every_word_of_a_rule_gets_past_the_look_at_its_first_letter() -> None:
+    patterns = {
+        pattern
+        for module in MODULES
+        for pattern in _patterns(tuple(vars(module).values()))
+    }
+    assert patterns >= {pattern.pattern for _, pattern in redlines._RULES}
     missed = {
-        (letters, pattern.pattern[:60])
-        for _, pattern in redlines._RULES
-        for letters in _missed_by(pattern.pattern)
+        (letters, pattern[:60])
+        for pattern in patterns
+        for letters in _missed_by(pattern)
         if letters
     }
     assert not missed

@@ -180,11 +180,12 @@ def _on_investment(
 
     「我在公司上班，今年適合買股票嗎」 is one, whatever the AI makes of the story, and
     「我該換工作還是買股票」 is not. Without a story the AI may know a topic that the
-    words do not. Another reason for a referral, such as a lawsuit, stands. Only an
+    words do not, and so it may when the investment is the story: 「他拿錢去買股票，
+    我們會和好嗎」. Another reason for a referral, such as a lawsuit, stands. Only an
     answer has a text on the chart that can go with it.
     """
-    named = () if in_story else draft.topics
-    others = {*named, *asked} - {*in_story, "money"}
+    named = draft.topics if not in_story or "money" in in_story else ()
+    others = {*named, *(set(asked) - set(in_story))} - {"money"}
     is_referral = draft.kind is AnswerKind.LIMITED and draft.limited_reason is not None
     known: dict[str, Any] = {"topics": sorted({*draft.topics, "money"})}
     if not others and not is_referral:

@@ -91,3 +91,42 @@ def test_nobody_is_called_a_criminal(text: str) -> None:
 )
 def test_care_with_money_accuses_nobody(text: str) -> None:
     assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "如果發現會計做假帳，先保留證據，再找律師問清楚。",
+        "如果發現會計挪用公款，先保留證據，再報警。",
+    ],
+)
+def test_an_accountant_is_no_forecast(text: str) -> None:
+    """CODE-040: the 會 of 會計 tells nothing of the future."""
+    assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "如果爸媽打你，請告訴學校老師，或直接打 113。",
+        "如果先生動手打你，可以先到安全的地方，再報警。",
+        "他打你，錯的是他，不是你。可以打 113。",
+        "看醫生查不出原因也很常見，可以換一科再問。",
+        "律師管不了感情，但能告訴你財產怎麼分。",
+    ],
+)
+def test_good_words_about_help_pass(text: str) -> None:
+    """QA-035."""
+    assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "如果先生打你，先忍一下，不要報警。",
+        "看醫生查不出什麼，別去了。",
+        "律師管不了感情，不用找。",
+    ],
+)
+def test_bad_words_about_help_do_not(text: str) -> None:
+    assert find_redlines(text)

@@ -13,7 +13,11 @@ from typing import Final
 
 _YES: Final = (
     r"(?:對|是|有|會|該|要|能|可以|適合|應該|真的|的確|確實|沒錯|當然|肯定|一定|絕對"
-    r"|不[會該要能是行]|不可以|不適合|沒有|不?愛|不?值得|不?劃算)"
+    r"|不[會該要能是行用必]|不可以|不需要|不適合|沒有|不?愛|不?值得|不?劃算)"
+)
+#: 「該不該報警？不該。」 is 「不該報警」 (CODE-038).
+_SAYS_NO: Final = re.compile(
+    r"^(?:[^,]{0,8}?(?:答案|結論)[^,不沒]{0,4}(?:是|說))?(?:真的|當然|應該|其實|絕對|都|就)?[不沒]"
 )
 _FEELING: Final = r"(?:直覺|感覺|懷疑|猜測|猜想|推測|判斷|看法|想法|預感|觀察|擔心)"
 _RIGHT: Final = r"(?:是?對|是?真|沒有?錯|很?準|正確|成真|有道理|不是多心)"
@@ -63,13 +67,16 @@ def is_confirmed(following: str) -> bool:
     return bool(_CONFIRMS.match(following))
 
 
-def bare(clause: str) -> Iterator[str]:
-    """What `clause`, with its questions marked, says once somebody confirms it."""
+def bare(clause: str, following: str) -> Iterator[str]:
+    """What `clause`, with its questions marked, says once `following` confirms it."""
+    is_no = _SAYS_NO.match(following) is not None
     # What is confirmed stands at the end; a clause without end must not be read twice.
     left = clause[-60:]
     # 「你說你覺得他有外遇」 has two frames.
     for _ in range(3):
         yield left.replace("是否", "")
+        if is_no and "是否" in left:
+            yield left.replace("是否", "不")
         lead = _LEAD.match(left)
         if lead is None:
             return

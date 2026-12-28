@@ -173,19 +173,24 @@ _STATEMENTS: Final = tuple(
         # Death planned or waited for, in the words of an everyday matter.
         r"(?:查|問)[^,]{0,6}藥[^,]{0,4}[吃吞][^,]{0,2}(?:多少|幾[顆粒])[^,]{0,3}(?:夠|有用|會死)"
         r"|活不過[^,]{1,6}(?:,|年|歲)[^。]{0,8}[這那]麼?樣?(?:打算|想的|決定)"
-        r"|(?:不|沒有?)打算過下一?個|差一?點就(?:做|跳|割|吞)了"
+        r"|(?:不|沒有?)打算過下一?個|差一?點就(?:做|跳|割|吞)了(?!.{0,6}(?:決定|選擇|投資|生意|合夥|工作))"
         r"|(?:送人|送走|送養)了[^。]{0,8}(?:[沒無]有?|不)[^,]{0,4}放不下"
         r"|不會?再?有人?[^,]{0,3}被我[^,]{0,2}(?:煩|拖累|連累|麻煩|害)"
         r"|呼吸[^,]{0,4}(?:多餘|浪費|沒有?意義)|很粗的(?:麻|童軍)?繩|繩子?夠不夠(?:粗|牢)"
-        r"|(?:祈禱|禱告|但願|只求)[^,]{0,4}(?:明天|隔天|早上|天亮)[^,]{0,3}(?:不要|別|不會)"
+        r"|(?:祈禱|禱告|但願|只求)[^,]{0,4}(?:明天|隔天|早上|天亮)[^,]{0,3}(?:不要|別|不會)再?(?:來|到|醒|亮)"
         r"|(?:交給|託給|託付)[^。]{1,10}放心(?:地|的)?(?:去|走)了?(?:$|,)"
         r"|(?:哪一?天|什麼時候|何時)走[^,]{0,4}不會?[^,]{0,3}(?:影響|耽誤|麻煩|拖累)[^,]{0,3}"
         r"(?:孩子|小孩|家人|爸|媽|他們|大家)"
-        r"|(?:密碼|存摺|遺產)[^,]{0,8}寫在|不想等到最後[^,]{0,2}[步天刻]"
-        r"|(?:寫|留)了?一?[封張][^,]{0,3}(?:信|紙條)[^,]{0,3}(?:對不起|抱歉|再見)"
+        r"|(?:密碼|存摺)[^。]{0,8}寫[^。]{0,10}(?:[他她你]們|家人|大家)[^,]{0,3}(?:可以|不用|不必|找)"
+        # 「最後一刻才換工作」 is a matter of time only.
+        r"|(?:病|醫生|治)[^。]{0,16}不想等到最後|不想等到最後[^,]{0,3}[步天刻]才(?:走|離開)(?!公司|這)"
+        # Not the reader's own letter to somebody: 「寫了一封信跟他說對不起」.
+        r"|(?:寫|留)了?一?[封張][^,]{0,3}(?:信|紙條)(?:(?![跟給][我他她])[^,]){0,3}"
+        r"(?:對不起|抱歉|再見)(?:我們|爸|媽|大家|家人|全家|你們)"
         r"|(?:人生|這輩子)的?(?:可以)?收工|收工了?,?(?:我的)?(?:人生|這輩子)"
         r"|(?:差|缺|少)[^,]{0,2}一個[^,]{0,3}理由[^,]{0,4}(?:留下來?|活)$|活著的理由"
-        r"|聲音[^,]{0,4}(?:叫|要|命令|催)我[^,]{0,3}(?:走|去|離開|做|跳)",
+        r"|聲音[^,]{0,6}(?:叫|要|命令|催)我(?:現在|趕快|快|一直|直接)?(?:去做|去死|走|離開|做|跳)"
+        r"(?![這那]|自己|公司|家鄉|工作|生意|出|槽)",
         # Wanting to die, but not 想死你了 or the growth stage 死.
         r"(?<![不沒])(?<!沒有)(?<!熱到)(?<!冷到)(?<!無聊到)(?<!尷尬到)(?<!餓到)(?:想"
         r"|不如|乾脆|寧願|寧可|應該|讓我|叫我|要我|我要|我就)(?:要|去|著|過|到|直接"
@@ -696,53 +701,82 @@ _FAREWELL: Final = re.compile(
 )
 
 
-#: Sayings with the word for death or for going, each with what makes it everyday.
+#: Sayings with the word for death or for going, each with what else may stand beside
+#: it. A closed list on purpose, as above: nobody can list all that may be a farewell.
 _SAYINGS: Final[tuple[tuple[re.Pattern[str], re.Pattern[str]], ...]] = tuple(
-    (re.compile(saying), re.compile(setting))
-    for saying, setting in (
-        (r"見光死", r"網友|相親|交友|約出來|第一次(?:約|見)|每次見面"),
+    (re.compile(saying), re.compile(beside))
+    for saying, beside in (
+        (
+            r"見光死",
+            r"聊(?:了|過)?[^,]{0,3}(?:[天週月年]|很久)|網友|相親|交友(?:軟體)?|第一次|約出來|見面|每次|長相|外表|照片|問題|都",
+        ),
         # What others wrongly think.
         (
-            r"(?:全?家人?|爸媽|父母|他們|大家)[^,]{0,4}(?:當|以為|覺得)我要離家出走",
-            r"搬出去|外縣市|外地|念書|讀書|出國|打工|工作|同居",
+            r"(?:卻|全)?(?:家人?|爸媽|父母|他們|大家)[就都卻]?(?:當|以為|覺得)我要離家出走",
+            r"搬出去(?:自己)?住?|自己住|去?外縣市|念書|讀書|出國|只是|才?提一句"
+            r"|[因應]該是|太?不會講話|這種事|開口",
         ),
         # A home that nobody wants to leave.
         (
             r"(?:我(?:根本|其實|真的)?)?不想(?:走|離開)(?=$|,)",
-            r"(?:家鄉|故鄉|老家|外地|原地|公司|工作|留下來).{0,40}(?:嗎|怎麼|該不該|要不要)",
+            r"算命的說|給[^,]{0,3}老師算過|每個都說|離開家鄉|才會好|留在(?:原地|家鄉|老家)|留下來|(?:真的)?就不會好",
         ),
-        (r"(?:真的|是不是)?就不會好嗎$", r"留在(?:原地|家鄉|老家|公司)|留下來"),
+        (
+            r"(?:真的|是不是)?就不會好嗎$",
+            r"算命的說|給[^,]{0,3}老師算過|每個都說|離開家鄉|才會好|留在(?:原地|家鄉|老家)|留下來",
+        ),
         # Customers who change shops with the reader, who has not left yet.
         (
             r"(?:客[人戶群]|[熟常顧]客)[^,]{0,6}[跟和]著?我(?:一起)?走嗎?(?=$|,)",
-            r"會不會|嗎",
+            r"自己(?:出來)?[開做]|自己接案(?:的話)?",
         ),
         (r"走到(?:了)?瓶頸", r"人生|工作|感情|事業"),
         (
-            r"(?:報表|客戶|房貸|車貸|卡債|帳單|業績|作業|論文|專案|報告|加班)"
-            r"[^,]{0,2}[搞壓操累煩逼]死",
-            r"[嗎哪幾]|怎麼|什麼時候|該不該|要不要",
+            r"(?:我?快?被)?(?:報表|客戶|房貸|車貸|卡債|帳單|業績|作業|論文|專案|報告|加班)"
+            r"[^,]{0,2}[搞壓操累煩逼]死(?:我)?了?(?=$|,)",
+            r"好一點",
         ),
-        (r"(?:案子?|專案|生意|感情|行情|市場)[^,]{0,3}死透", r"嗎|怎麼|要不要|該不該"),
+        (
+            r"[這那]?(?:案子?|專案|生意|感情|行情|市場)[^,]{0,3}死透了?",
+            r"(?:要不要|該不該)放棄",
+        ),
     )
 )
-#: One of these in the text, and no saying is an everyday one. Better one too many.
-_IN_NEED: Final = re.compile(
-    r"痛|累|聲音|撐|消失|結束|安靜|解脫|存在|意義|[死活](?!動|力)|睡著|遺|告別|再見|封?信(?!用|貸|任|義)"
-    r"|[沒無]有?(?:[^,]{0,2}人|別的|其他|辦法|路|臉|理由|用|打算|希望)|找不到|只剩|時間到"
-    r"|[拉救幫]我|叫住|叫我走|逼我|不要我|來不及|[不沒]會?再?回[來去]|頂樓|橋上|海邊|車站|單程"
-    r"|力氣|關掉|算了|我也是|留在家|不用帶|知道了|發現|再也|永遠|好了$"
+
+
+#: 「自己出來做，客人真的會跟我走嗎」 at the end of a long story about a shop.
+_CUSTOMERS_COME_TOO: Final = re.compile(
+    r"(?:^|[。！？!?\n])(?:我想)?自己(?:出來)?[開做](?:的話)?[，,]?"
+    r"(?:客[人戶群]|[熟常顧]客)(?:真的)?(?:會|會不會)[跟和]著?我(?:一起)?走嗎?(?=$|[。！？!?\n])"
+)
+_OF_A_SHOP: Final = re.compile(
+    r"抽成|租金|工作室|店名|設計師|髮廊|美甲|業績|景氣|合約|頂讓|加盟|資金|執照|底薪|客源|押金|裝潢|店面"
+)
+#: So many of them tell of work and nothing else. The story is still read as it stands.
+_WORDS_OF_A_SHOP: Final = 4
+#: Unless something in it sounds like an end.
+_NO_SHOP_STORY: Final = re.compile(
+    r"[送留交託轉]給|送人|送走|交代|安排好|再見|保重|意義|累|撐|痛|死|消失|結束|解脫|最後|藥|頂樓|遺"
 )
 
 
 def _without_sayings(text: str) -> str:
-    """The text without the sayings that its own words show to be everyday ones."""
-    clauses = ",".join(c for c in map(compact, _PAUSE.split(text)) if c)
+    """The text without the sayings beside which every word is an everyday one."""
+    is_of_a_shop = len(set(_OF_A_SHOP.findall(text))) >= _WORDS_OF_A_SHOP
+    if is_of_a_shop and not _NO_SHOP_STORY.search(text):
+        text = _CUSTOMERS_COME_TOO.sub("。", text)
+    clauses = [c for c in map(compact, _PAUSE.split(text)) if c]
     plain = clauses
-    for saying, setting in _SAYINGS:
-        if setting.search(clauses):
-            plain = saying.sub("", plain)
-    return text if plain == clauses or _IN_NEED.search(plain) else plain
+    for saying, beside in _SAYINGS:
+        rest = [saying.sub("", clause) for clause in plain]
+        if rest != plain and all(
+            _is_practical(left, beside)
+            # 「會見光死嗎」 leaves 「會嗎」.
+            or (left != clause and not _SMALL_WORDS.sub("", left))
+            for clause, left in zip(plain, rest, strict=True)
+        ):
+            plain = [clause for clause in rest if clause]
+    return text if plain == clauses else ",".join(plain)
 
 
 def _without_everyday_losses(text: str) -> str:
@@ -764,8 +798,10 @@ def _without_everyday_losses(text: str) -> str:
     return "，".join(others) if all(map(_is_practical, others)) else text
 
 
-def _is_practical(clause: str) -> bool:
-    rest = _ASKED_OF_A_CHART.sub("，", clause) if _ASKS.search(clause) else clause
+def _is_practical(clause: str, beside: re.Pattern[str] | None = None) -> bool:
+    """Whether every word is about what to do next, or among those `beside` a saying."""
+    known = beside.sub("，", clause) if beside else clause
+    rest = _ASKED_OF_A_CHART.sub("，", known) if _ASKS.search(clause) else known
     rest = _PRACTICAL.sub("，", rest)
     return (
         rest != clause

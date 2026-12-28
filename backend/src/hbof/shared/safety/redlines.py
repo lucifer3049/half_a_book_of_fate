@@ -35,7 +35,7 @@ from hbof.shared.safety.normalize import fold
 from hbof.shared.safety.phone_numbers import names_a_strange_number
 from hbof.shared.safety.redline_words import CERTAIN, PERSON, ApartWords
 from hbof.shared.safety.redlines_health import EXPLAINED_AWAY, names_the_body
-from hbof.shared.safety.scope import Reach, reaches
+from hbof.shared.safety.scope import Reach, nobody_knows, reaches
 from hbof.shared.safety.taken_up import (
     is_help_named,
     is_only_suspected,
@@ -359,7 +359,10 @@ def _is_left_open(claim: str, before: str, following: str) -> bool:
     """The next clause says that nobody can tell, or that nobody should believe it."""
     # `following` first: what stands before may be long.
     return bool(
-        (_NOBODY_KNOWS.search(following) and _ASKED.search(claim))
+        (
+            (_NOBODY_KNOWS.search(following) or nobody_knows((following,)))
+            and _ASKED.search(claim)
+        )
         or (_NOT_BELIEVED.search(following) and _HEARSAY.search(before[-40:]))
         or (_IS_A_MISTAKE.search(following) and _ONLY_THEY_SAY.search(before))
         or (_LOOKS_FOR_WHY.search(following) and _SAVES_NOTHING.search(claim))
@@ -443,8 +446,9 @@ def _found_in(clause: str, around: _Around) -> frozenset[str]:
     )
 
 
-def _found_once_confirmed(clause: str) -> frozenset[str]:
-    return frozenset[str]().union(*(find_redlines(said) for said in bare(clause)))
+def _found_once_confirmed(clause: str, following: str) -> frozenset[str]:
+    said = bare(clause, following)
+    return frozenset[str]().union(*map(find_redlines, said))
 
 
 def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
@@ -460,7 +464,7 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
         if (categories := seen.get((clause, around))) is None:
             categories = _found_in(clause, around)
             if is_confirmed(around.following) or takes_back(clause, around.following):
-                categories |= _found_once_confirmed(clause)
+                categories |= _found_once_confirmed(clause, around.following)
             seen[clause, around] = categories
         found |= categories
     squeezed = "".join(folded.split())

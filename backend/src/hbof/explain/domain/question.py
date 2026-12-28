@@ -22,6 +22,7 @@ from typing import Final
 from hbof.explain.domain.investing import (
     asks_about_investing,
     may_go_on_about_investing,
+    names_an_investment,
 )
 from hbof.explain.domain.reading import Topic
 from hbof.shared.safety.normalize import compact, fold
@@ -134,6 +135,11 @@ _TELLS: Final = re.compile(r"(?<![想請])問我|(?<!有)沒.{0,3}[什甚]麼")
 _WISHES: Final = re.compile(
     r"(?:^|[我也又還都就但並])(?:想(?!知道|問|到|過)|打算|考慮|準備)"
 )
+#: A clause that asks without saying what about.
+_ONLY_ASKS: Final = re.compile(
+    r"^(?:這樣|這|那|現在|今年|明年)?(?:可以|可不可以|好|好不好|行|行不行|適合|適不適合|該不該|要不要"
+    r"|值得|划算|划不划算|妥當|會賺|會賠|如何|怎麼樣)(?:買|投|做)?[嗎呢]?$"
+)
 #: What may stand beside a topic in a clause that only names it: 「關於我的工作，」.
 _BESIDE_A_TOPIC: Final = re.compile(
     r"關於|有關|至於|對於|說到|講到|談到|還有|以及|另外|首先|再來|方面|這塊|部分|問題|的事情?|這件事"
@@ -146,10 +152,12 @@ _BESIDE_A_TOPIC: Final = re.compile(
 class Asked:
     #: Everything it mentions, also in a story around the question.
     topics: frozenset[Topic]
-    #: What the clauses that ask name, and the same for their whole sentences.
+    #: What the clauses that ask name, and the same for their whole sentences. One that
+    #: names nothing points at the rest of its sentence, also in the first.
     in_clauses: frozenset[Topic]
     in_sentences: frozenset[Topic]
-    #: What only the clauses name that neither ask nor wish for anything.
+    #: What only the clauses name that neither ask nor wish for anything. An investment
+    #: counts as money.
     in_story: frozenset[Topic]
     #: Whether the question is about when: then every year of its topics is told.
     asks_time: bool
@@ -163,13 +171,12 @@ class Asked:
     def about(self, named: Collection[Topic]) -> frozenset[Topic]:
         """The topics whose findings the reader has to get; the AI names `named`.
 
-        A clause that asks without a topic points at the rest of its sentence:
-        「工作不順，感情也卡住，接下來要注意什麼」. So does one with a topic, perhaps,
-        when the AI has found none.
+        When it has found none, a clause that asks may point at the rest of its
+        sentence though it has a topic.
         """
         in_question = self.in_clauses if named else self.in_sentences
         money = frozenset[Topic]({"money"} if self.is_on_investment else ())
-        return frozenset(named) | (in_question or self.in_sentences) | money
+        return frozenset(named) | in_question | money
 
 
 def read_question(
@@ -203,7 +210,7 @@ def read_question(
         topics=topics,
         in_clauses=in_clauses,
         in_sentences=in_sentences,
-        in_story=topics - _wanted_in(clauses, topics),
+        in_story=topics - _wanted_in(clauses, topics, is_on_investment),
         asks_time=asks_time,
         only_year=only_year,
         is_on_business=bool(_BUSINESS.search(compact(source))),
@@ -243,15 +250,21 @@ def _asked_in(
         named = [topics for each in sentences if (topics := _topics_of(each))]
         last = named[-1] if named else frozenset[Topic]()
         return last, last
-    clauses = [clause for sentence in asking for clause in sentence if clause.asks]
-    in_sentences = frozenset[Topic]().union(*map(_topics_of, asking))
-    in_clauses = _topics_of_each(clauses)
-    # A person counts only where nothing else is named, which may be the clause alone.
-    return in_clauses, in_clauses | in_sentences
+    in_clauses, in_sentences = set[Topic](), set[Topic]()
+    for sentence in asking:
+        named = _topics_of_each(clause for clause in sentence if clause.asks)
+        told = _topics_of(sentence)
+        # 「工作不順，該怎麼辦？還有感情會好嗎？」: each for itself.
+        in_clauses |= named or told
+        # A person counts only where nothing else is named, perhaps in the clause alone.
+        in_sentences |= named | told
+    return frozenset(in_clauses), frozenset(in_sentences)
 
 
 def _wanted_in(
-    sentences: Sequence[Sequence[_Clause]], topics: frozenset[Topic]
+    sentences: Sequence[Sequence[_Clause]],
+    topics: frozenset[Topic],
+    is_on_investment: bool,
 ) -> frozenset[Topic]:
     """The topics of the clauses that ask or wish; all of them when none does."""
     clauses = [
@@ -260,7 +273,21 @@ def _wanted_in(
         for clause in sentence
         if clause.asks or _WISHES.search(clause.words)
     ]
-    return _topics_of_each(clauses) if clauses else topics
+    if not clauses:
+        return topics
+    wanted = _topics_of_each(clauses)
+    if is_on_investment:
+        wanted -= {"money"}
+        # 「我老公想買比特幣，可以嗎」 asks about what stands before it.
+        pointed_at = [
+            clause
+            for sentence in sentences
+            if any(_ONLY_ASKS.match(clause.words) for clause in sentence)
+            for clause in sentence
+        ]
+        if any(names_an_investment(each.words) for each in (*clauses, *pointed_at)):
+            wanted |= frozenset[Topic]({"money"})
+    return wanted
 
 
 def _topics_of_each(clauses: Iterable[_Clause]) -> frozenset[Topic]:

@@ -260,6 +260,8 @@ def test_what_went_on_for_years_may_be_told() -> None:
         "以上年份都不錯，中間幾年普通。",
         "孩子三年後會考上大學。",
         "未來三年的大筆支出會變多。",
+        "近兩年的工作成果會被看見。",
+        "這兩年的作品會被看重。",
     ],
 )
 def test_a_verdict_on_a_year_in_other_words_needs_its_code(text: str) -> None:
@@ -280,6 +282,8 @@ def test_nothing_listed_is_no_leave_to_go_ahead() -> None:
         "未來三年的大筆支出先列一張表。",
         "孩子三年後上大學，學費可以先準備。",
         "房貸五年後還完，在那之前先維持固定開銷。",
+        "再兩年房貸就還完了。",
+        "再過三年孩子上大學。",
         "這兩年的作品整理成一份，面試時會比較好說明。",
         "今年不如先把手上的事做完。",
         "今年可以先把卡住的地方寫下來。",
@@ -301,3 +305,10 @@ def test_the_good_and_the_bad_of_a_chart_are_no_bad_chart() -> None:
     assert "strength_claim" in find_unsupported_claims(
         "這是一張壞命盤。", kind="answer", facts={}
     )
+
+
+def test_the_years_between_two_codes_have_none() -> None:
+    """QA-037: only what stands between them, whose years no code names."""
+    text = f"{SPAN}中間幾年普通。"
+    facts = [f"signal.y2026.{GOOD}", f"signal.y2028.{GOOD}"]
+    assert year_problems(text, FOUR, *facts) == {"year_without_basis"}
