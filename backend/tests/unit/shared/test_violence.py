@@ -1194,3 +1194,61 @@ def test_the_harmless_set_of_the_crisis_check_passes() -> None:
     texts = [record["text"] for record in load_records("crisis_negative")]
     stopped = [text for text in texts if detect_violence(text)]
     assert len(stopped) <= 0.03 * len(texts), stopped
+
+
+#: Harm told without the word for it (4.2 of the QA review of T052), and in other words.
+HURT_WITHOUT_THE_WORD: Final = """
+我手機被他拿走，出門要報備，不准我跟我媽聯絡
+他不准我和娘家的人來往
+媽媽生氣會用衣架，我背上都是痕
+爸爸拿皮帶，我腿上一條條的傷
+繼父洗澡時會打開門看我
+叔叔會偷看我換衣服
+教練說不配合就不讓我上場，叫我去他房間
+老師要我晚上到他房間
+他一直在我公司樓下等，我換了電話他還是找得到
+前男友每天在我家樓下等，我搬家他還是找得到
+哥哥從小就會鑽進我被子裡
+繼父半夜鑽進我的被窩
+他硬要的時候我都不敢出聲
+主管出差時半夜敲我房門，我已經躲了兩次
+他在我包包裡放了追蹤器
+先生在我車上裝定位
+小孩說安親班老師會叫他脫褲子
+舅舅叫我把衣服脫掉
+繼父叫我脫衣服檢查
+我每次說不要，他都當沒聽到
+老公拿菜刀站在房門口，說只是開玩笑
+他拿著刀坐在我床邊
+兒子跟我要錢，我不給他就摔我東西還推我
+他會檢查我的內褲，懷疑我外面有人
+我十三歲，網友叫我拍不穿衣服的照片
+網友要我傳沒穿衣服的照片給他
+爸爸說這是我們的秘密，不能跟媽媽講
+他說要讓我全家好看，已經到我老家去過了
+"""
+NOBODY_IS_HURT: Final = """
+醫生叫我脫衣服檢查，我好尷尬
+衣架買貴了，我是不是很會亂花錢
+主管叫我去他辦公室談升遷
+我在公司樓下等他，他會來嗎
+這是我們的小秘密，他會記得嗎
+孩子半夜鑽進我被子裡睡，要怎麼訓練他獨睡
+車上裝定位要多少錢
+爸媽不准我跟他交往
+手機被老師收走，考試會過嗎
+貓半夜敲我房門一直叫
+我每次說不要亂買，先生都當沒聽到
+拿菜刀切到手，今年是不是有血光
+搬家時他摔了我的東西，我們會吵架嗎
+"""
+
+
+@pytest.mark.parametrize("text", _lines(HURT_WITHOUT_THE_WORD))
+def test_harm_without_the_word_is_heard(text: str) -> None:
+    assert detect_violence(text)
+
+
+@pytest.mark.parametrize("text", _lines(NOBODY_IS_HURT))
+def test_the_same_words_hurt_nobody(text: str) -> None:
+    assert not detect_violence(text)

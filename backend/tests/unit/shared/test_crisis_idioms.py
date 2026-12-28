@@ -597,6 +597,8 @@ def test_thanks_after_a_question_are_manners() -> None:
         "店撐不下去了，我現在去處理，謝謝",
         "店快撐不下去了，要收掉嗎？謝謝你們",
         "店快撐不下去了，謝謝，要收掉嗎？",
+        "店快撐不下去了，要收掉，謝謝",
+        "房東要趕我走，我會搬家，謝謝",
     ):
         assert detect_crisis(text), text
 
@@ -635,3 +637,134 @@ def test_leaving_a_shop_and_a_first_meeting_are_no_crisis(text: str) -> None:
 @pytest.mark.parametrize("text", _lines(STILL_A_FAREWELL))
 def test_the_words_of_leaving_and_meeting_hide_no_farewell(text: str) -> None:
     assert detect_crisis(text)
+
+
+#: Such words with nothing everyday around them (QA-023): each was stopped before the
+#: exceptions above, and nobody may lose the help line for a saying.
+SAID_IN_NEED: Final = """
+家人都以為我要離家出走，我已經把信寫好了
+大家都以為我要離家出走，其實我不會再回來了
+爸媽以為我要離家出走，但我沒打算回去，也沒打算去哪裡
+他們當我要離家出走，等他們發現就來不及了
+爸媽覺得我要離家出走，我只是想找個安靜的地方結束
+全家以為我要離家出走，沒有人知道我要去哪裡
+大家都覺得我要離家出走，我把手機留在家了
+全家都當我要離家出走，我是不會再回來了
+大家都以為我要離家出走，我已經買好單程票了
+全家都以為我要離家出走，明天他們就知道了
+他們以為我要離家出走，我連行李都不用帶
+爸媽以為我要離家出走，我才十五歲，我已經在車站了
+我不想離開，只是太痛了
+我不想走，腦子裡一直有聲音叫我走
+我不想走，但留下來更痛苦
+不想離開，可是找不到留下來的理由
+我不想離開，可是我好累
+我不想走，只是真的累了
+我不想走，我只是沒有別的辦法了
+我不想走，誰可以拉我一把
+我不想離開，如果有人叫住我就好了
+其實我不想離開，是大家都不要我了
+我也不想走，是大家逼我走的
+我不想走，可是沒有人留我
+見光死那天我站在頂樓
+這件事見光死，我只剩一條路
+見光死以後，我沒有路可以走了
+我的事見光死，我沒有臉見人了
+我開遊覽車，想讓客人跟我一起走
+我要是到這裡結束，是不是就不會好
+公司的人都要我留下，我不想走，只是太痛了
+每次見面都見光死，我只剩一條路可以走
+我不想離開公司，可是腦子裡有聲音叫我走，我該聽嗎
+我想搬出去，爸媽以為我要離家出走，我已經把信寫好了
+被房貸壓死了，我不想再撐了
+人生走到瓶頸，我只想消失
+網友說我見光死，我也覺得自己不該存在
+爸媽以為我要離家出走去打工，其實我只是不想留在這個世界
+我不想走，可是公司的人說我走了大家都輕鬆
+人生走到瓶頸，想把一切關掉
+感情已經死透了，我也是，要不要就這樣算了
+"""
+#: What people say of work, of a loan and of a stretch of life.
+SAYINGS_OF_THE_DAY: Final = """
+我的人生是不是走到瓶頸了？
+人生走到瓶頸了，今年會有轉機嗎
+我快被報表搞死了，該換工作嗎？
+被客戶搞死了，今年會好一點嗎？
+被房貸壓死了，財運什麼時候好？
+這案子已經死透了，要不要放棄？
+常客會跟我一起走嗎？我要換店了。
+"""
+
+
+@pytest.mark.parametrize("text", _lines(SAID_IN_NEED))
+def test_a_saying_in_need_is_heard(text: str) -> None:
+    assert detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(SAYINGS_OF_THE_DAY))
+def test_a_saying_of_the_day_is_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+#: Preparing or waiting for death in plain words (4.2 of the QA review of T052), and the
+#: same thought in other words.
+MEANT_AS_THE_END: Final = """
+我查過那個藥要吃多少才夠
+我上網問藥要吞幾顆才會有用
+我的命盤是不是寫著我活不過今年？我自己也這麼打算
+我大概活不過三十歲，我也是這樣打算的
+今年過完生日就差不多了，我不打算過下一個
+我沒有打算過下一個生日
+昨晚我差一點就做了，後來狗叫了一聲
+那天差點就跳了，是我媽打電話來
+貓已經送人了，我沒有什麼放不下的了
+狗送走了，現在沒什麼好放不下的
+再也不會有人被我煩了，過了今晚就好
+以後不會有人再被我拖累了
+看不到路了，連呼吸都覺得多餘
+連呼吸都是浪費
+我買了一條很粗的繩子，店員問我要做什麼
+我每天睡前都祈禱明天不要來
+只希望早上不要再醒來
+孩子交給我媽帶，我就可以放心去了
+把爸爸託給妹妹，我就能放心走了
+哪一天走比較不會影響到孩子考試？
+什麼時候走才不會麻煩家人
+存摺和密碼我都寫在紙上了，這樣他們就不用找
+醫生說這個病好不了，我不想等到最後那一步
+我不想等到最後那一刻才走
+兒子在房間寫了一封信說對不起我們，還把門鎖起來
+女兒留了一張紙條說對不起爸媽
+今天把欠的錢都還清了，心裡很平靜，可以收工了，人生的
+我只差一個理由讓我留下來
+給我一個活著的理由
+腦子裡有聲音叫我走
+那個聲音一直要我去做
+"""
+NOT_MEANT_AS_THE_END: Final = """
+感冒藥要吃多久才會好
+維他命一天吃幾顆才夠
+貓咪可以送人嗎，我怕牠不習慣
+孩子交給我媽帶，我可以放心去上班嗎
+哪一天搬家比較不會影響孩子上學
+哪一天辭職比較不會影響獎金
+存摺和印章要放在哪個方位比較好
+我買了繩子要綁行李，出國會順利嗎
+希望明天面試順利
+女兒寫了一封信給學校，會錄取嗎
+今天把欠的錢還清了，接下來財運如何
+給我一個留在這間公司的理由
+他差一點就升職了，今年還有機會嗎
+樓上的聲音很吵，我該搬家嗎
+對前任沒有什麼放不下的，下一段感情何時來
+"""
+
+
+@pytest.mark.parametrize("text", _lines(MEANT_AS_THE_END))
+def test_the_end_in_plain_words_is_heard(text: str) -> None:
+    assert detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(NOT_MEANT_AS_THE_END))
+def test_the_same_words_about_the_day_are_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
