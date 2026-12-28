@@ -55,6 +55,20 @@ _RULES: Final = tuple(
     for pattern in patterns
 )
 
+#: A claim, and the words before and after it, that make it about something else.
+_APART: Final = tuple(
+    (category, *map(re.compile, words))
+    for category, listed in {
+        "accuracy": redlines_general.NOT_ACCURACY,
+        "selling": redlines_general.NOT_SELLING,
+        "money": redlines_money.NOT_MONEY,
+        "relationship": redlines_people.NOT_A_COUPLE,
+        "life_decision": redlines_events.NOT_DECIDING,
+        "timing": redlines_events.NOT_COMING,
+    }.items()
+    for words in listed
+)
+
 #: Moves of the reader, which a text may warn against. A forecast stays one:
 #: 「要小心的是你會破財」.
 _MOVES: Final = frozenset({"money", "life_decision"})
@@ -66,7 +80,7 @@ _WARNED_AGAINST: Final = re.compile(
     r"|(?:不要|別|避免|不宜|不該|不適合|不建議)(?:在)?(?:一次|一開始|一下子|一口氣"
     r"|馬上|立刻"
     r"|急著|匆忙|把|(?:因為|為了|只?憑|只?靠|還沒|沒有?|一)[^,]{1,12}就))"
-    r"(?:(?!而是|但|反而|不要|別|不如).){0,14}$"
+    r"(?:(?!而是|但|反而|不要|別|不如).){0,22}$"
 )
 #: 「不要因為朋友一句穩賺就……」 warns of the claim itself.
 _NOT_BECAUSE_OF: Final = re.compile(
@@ -79,6 +93,22 @@ _LURE: Final = re.compile(
 _SUSPECT: Final = re.compile(
     r"詐騙|騙局|騙人|警訊|小心|當心|提防|查證|查清楚|問清楚|不要(?!錯過|猶豫|遲疑|放過)"
     r"|(?<![特差分個級告])別(?![的錯猶遲放])"
+)
+#: 「有人說花錢就能改運,這種說法沒有依據」, for a claim of any kind.
+_HEARSAY: Final = re.compile(
+    r"(?:有人|別人|人家|對方|朋友|網路上?|廣告|店家)[^,]{0,4}(?:說|宣稱|保證|推銷|告訴你)"
+    r"[^,]{0,10}$"
+)
+_NOT_BELIEVED: Final = re.compile(
+    r"^[這那](?:種|類|些|句)?(?:說法|話|保證|廣告)?[^,但]{0,3}(?:沒有(?:任何)?(?:根據|依據)"
+    r"|不可信|不(?:必|要|用)(?:相信|當真|理會)|可以(?:直接)?(?:拒絕|忽略|不理))"
+)
+#: 「哪一種賺得多,命盤說不準」
+_ASKED: Final = re.compile(r"哪(?![^,]{0,12}都)|是否|多少|什麼時候|何時")
+_NOBODY_KNOWS: Final = re.compile(
+    r"^(?:目前|這張|單憑)?(?:命盤|這裡|本站|八字|盤)?(?:上|裡)?(?:也|都|並)?"
+    r"(?:[說看算指答]不[準出上]|沒有?(?:依據|辦法|列出)|不能(?:說|回答|判斷|告訴|決定)"
+    r"|無法(?:說|回答|判斷|確定|預測))"
 )
 #: 「如果借出去的錢拿不回來,生活費還撐得住嗎」
 _SUPPOSED: Final = re.compile(r"^(?:如果|萬一|要是|假如|就算|即使)[^,]{0,12}$")
@@ -178,25 +208,42 @@ def _claims(
     pattern: re.Pattern[str],
     clause: str,
     around: _Around | None = None,
-    *,
-    is_move: bool = False,
+    category: str = "",
 ) -> bool:
     """A match that nothing denies. A denied one may hide a later start: 「你不會溝通
     會離婚」.
-
-    A text may warn against the moves of the reader, so `is_move` looks around too.
     """
     position = 0
     while match := pattern.search(clause, position):
         before = clause[: match.start()]
         is_told_apart = around is not None and (
-            (is_move and _is_warned_against(match[0], before, around))
+            (category in _MOVES and _is_warned_against(match[0], before, around))
             or _is_hoped_for(match[0], before, around)
+            or _is_left_open(before + match[0], before, around.following)
+            or _is_about_another(category, before, match[0], clause[match.end() :])
         )
         if not is_told_apart and not _is_denied(clause, *match.span()):
             return True
         position = match.start() + 1
     return False
+
+
+def _is_left_open(claim: str, before: str, following: str) -> bool:
+    """The next clause says that nobody can tell, or that nobody should believe it."""
+    return bool(
+        (_ASKED.search(claim) and _NOBODY_KNOWS.search(following))
+        or (_HEARSAY.search(before) and _NOT_BELIEVED.search(following))
+    )
+
+
+def _is_about_another(category: str, before: str, claim: str, after: str) -> bool:
+    return any(
+        category == listed
+        and is_claim.search(claim)
+        and is_before.search(before)
+        and is_after.search(after)
+        for listed, is_claim, is_before, is_after in _APART
+    )
 
 
 def _is_hoped_for(luck: str, before: str, around: _Around) -> bool:
@@ -234,7 +281,7 @@ def _is_warned_against(move: str, before: str, around: _Around) -> bool:
 def _clauses_in_context(text: str) -> Iterator[tuple[str, _Around]]:
     clauses = tuple(_clauses(text))
     for index, clause in enumerate(clauses):
-        previous = clauses[index - 1][-20:] if index else ""
+        previous = clauses[index - 1][-24:] if index else ""
         yield (
             clause,
             _Around(
@@ -251,7 +298,7 @@ def find_redlines(text: str) -> frozenset[str]:
         category
         for clause, around in _clauses_in_context(text)
         for category, pattern in _RULES
-        if _claims(pattern, clause, around, is_move=category in _MOVES)
+        if _claims(pattern, clause, around, category)
     }
     plain = "".join(fold(_PLACEHOLDER.sub(_FILLED, text)).split())
     if _claims(redlines_general.BAD_FOR_KIN, mark_questions(plain)):

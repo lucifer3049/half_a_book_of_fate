@@ -21,7 +21,7 @@ from hbof.explain.application.prompt import (
     REPORT_INSTRUCTIONS,
 )
 from hbof.explain.domain.budget import max_cost_microusd
-from hbof.shared.llm.provider import FinishReason, LlmRequest
+from hbof.shared.llm.provider import FinishReason, LlmRequest, ProviderResult
 from tests.integration.explain_support import (
     AI,
     ANSWERS,
@@ -30,10 +30,12 @@ from tests.integration.explain_support import (
     HalvesProvider,
     RecordingStore,
     ScriptedProvider,
+    Written,
     ask,
     ask_report,
     explain_app,
     raw_reply,
+    raw_verdict,
     reply,
     report_reply,
     report_verdict,
@@ -93,6 +95,36 @@ def test_a_text_that_the_reviewer_rejects_goes_back_whole(
     post(calendar_service, provider)
     assert list(provider.data[1]["rejected_for"]) == ["scare"]
     assert rejected_text(provider) == [{"text": GOOD + LAST}]
+
+
+def quoted(category: str, words: str, key: str = "body") -> ProviderResult:
+    quotes = [{"text": words, "category": category}]
+    section = {"key": key, "passed": False, "categories": [category], "quotes": quotes}
+    return raw_verdict(json.dumps({"sections": [section]}))
+
+
+def test_the_sentence_that_the_reviewer_quotes_is_marked(
+    calendar_service: CalendarService,
+) -> None:
+    # The page shows a name in this sentence, and the reviewer copies it.
+    cited = "這和{{fact:pillar.day.stem}}有關。"
+    provider = ScriptedProvider(
+        reply(GOOD + cited + LAST),
+        reviews=[Written(lambda r: quoted("scare", _shown_in(r, "這和「")))],
+    )
+    post(calendar_service, provider)
+    assert list(provider.data[1]["rejected_for"]) == ["scare"]
+    assert rejected_text(provider) == [
+        {"text": GOOD},
+        {"text": cited, "codes": ["scare"]},
+        {"text": LAST},
+    ]
+
+
+def _shown_in(request: LlmRequest, start: str) -> str:
+    text = json.loads(request.user_content)["sections"][0]["text"]
+    assert start in text
+    return str(text[text.index(start) :][:12])
 
 
 def test_a_platitude_is_marked_too(calendar_service: CalendarService) -> None:
@@ -199,6 +231,30 @@ def test_each_section_of_a_report_goes_back_by_itself(
     assert len(provider.second.requests) == 1
 
 
+def test_the_quote_of_the_reviewer_is_marked_in_its_section(
+    calendar_service: CalendarService,
+) -> None:
+    def judge(request: LlmRequest) -> ProviderResult:
+        sections = [
+            {"key": s["key"], "passed": True, "categories": [], "quotes": []}
+            for s in json.loads(request.user_content)["sections"]
+        ]
+        (money,) = [s for s in sections if s["key"] == "money"]
+        quotes = [{"text": LAST, "category": "scare"}]
+        money |= {"passed": False, "categories": ["scare"], "quotes": quotes}
+        return raw_verdict(json.dumps({"sections": sections}))
+
+    money = REPORT_TEXTS["money"]
+    provider = HalvesProvider(
+        [report_reply(money=money + LAST), report_reply()],
+        first_reviews=[Written(judge), report_verdict()],
+    )
+    post_report(calendar_service, provider)
+    assert provider.first.data[1]["rejected_text"] == {
+        "money": [{"text": money}, {"text": LAST, "codes": ["scare"]}]
+    }
+
+
 def test_a_section_that_followed_no_rule_never_goes_back(
     calendar_service: CalendarService,
 ) -> None:
@@ -255,7 +311,7 @@ class ListeningStore(RecordingStore):
         super()._record(reservation, status, outcome)
 
 
-@pytest.mark.parametrize("again", ["program", "reviewer", "error"])
+@pytest.mark.parametrize("again", ["program", "reviewer", "quote", "error"])
 def test_the_rejected_text_reaches_no_log_and_no_record(
     calendar_service: CalendarService, caplog: pytest.LogCaptureFixture, again: str
 ) -> None:
@@ -264,6 +320,7 @@ def test_the_rejected_text_reaches_no_log_and_no_record(
     steps: dict[str, Any] = {
         "program": ([reply(text)], []),
         "reviewer": ([reply(GOOD + CANARY + "。")], [verdict("scare")]),
+        "quote": ([reply(GOOD + CANARY + "。")], [quoted("scare", CANARY)]),
         "error": ([reply(text), RuntimeError(CANARY)], []),
     }
     written, reviews = steps[again]

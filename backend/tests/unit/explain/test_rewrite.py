@@ -20,7 +20,13 @@ from hbof.explain.application.draft import (
 )
 from hbof.explain.application.models import AnswerKind
 from hbof.explain.application.prompt import MARKER, REASONS
-from hbof.explain.application.rewrite import Check, Passage, Rejected, reject, whole
+from hbof.explain.application.rewrite import (
+    Check,
+    Passage,
+    Rejected,
+    mark_quotes,
+    reject,
+)
 from tests.unit.explain._signals import cite, signal
 from tests.unit.explain.test_draft import MONEY, sheet_of
 from tests.unit.shared._speed import seconds_of
@@ -140,8 +146,8 @@ def test_the_codes_of_the_program_that_go_alone() -> None:
     assert set(NEVER_SENT) <= REASONS.keys()
 
 
-def test_the_reviewer_names_no_sentence() -> None:
-    found = whole("甲。乙。", {"scare"})
+def test_without_a_quote_the_text_goes_back_unmarked() -> None:
+    found = mark_quotes("甲。乙。", {"scare": []})
     assert found == Rejected(frozenset({"scare"}), (Passage("甲。乙。"),))
 
 
@@ -233,3 +239,50 @@ def test_the_search_reads_a_bounded_amount() -> None:
         reject("甲。" + _filled(sentence, 100_000) + "。乙。", [check])
         # The whole text once, and then no more than the limit.
         assert sum(read[1:]) + 10 * len(read[1:]) <= 5_000
+
+
+# --- the words that the reviewer model quotes -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "你會發財",
+        "你會發財！",
+        # It does not always copy the marks and the spaces.
+        "「你會，發財」",
+        " 會發 財",
+    ],
+)
+def test_the_sentence_with_the_quote_is_marked(quote: str) -> None:
+    text = "先記帳。你會發財！\n\n再存錢。想一想"
+    assert marked(mark_quotes(text, {"money": [quote]})) == {
+        "先記帳。": (),
+        "你會發財！\n\n": ("money",),
+        "再存錢。想一想": (),
+    }
+
+
+def test_a_quote_may_reach_over_two_sentences() -> None:
+    found = mark_quotes("甲。你先看。再買進。乙。", {"money": ["先看。再買"]})
+    assert marked(found) == {"甲。": (), "你先看。再買進。": ("money",), "乙。": ()}
+
+
+@pytest.mark.parametrize("quotes", [[], [""], ["。"], ["沒有這句話"]])
+def test_a_quote_that_is_not_in_the_text_marks_nothing(quotes: list[str]) -> None:
+    found = mark_quotes("甲。乙。", {"scare": quotes, "money": ["乙"]})
+    assert found.codes == {"scare", "money"}
+    assert marked(found) == {"甲。": (), "乙。": ("money",)}
+
+
+def test_the_quote_has_the_names_and_the_marked_text_the_codes() -> None:
+    """The reviewer reads what the page shows; the rewrite gets the placeholders."""
+    text = "{{fact:pillar.day.stem}}，先記帳。{{fact:pillar.year.stem}}說你會發財。"
+
+    def show(part: str) -> str:
+        shown = part.replace("{{fact:pillar.day.stem}}", "「日干：丙」")
+        return shown.replace("{{fact:pillar.year.stem}}", "「年干：丁」")
+
+    found = mark_quotes(text, {"money": ["年干：丁」說你會"]}, show)
+    first, second = text.split("。")[:2]
+    assert marked(found) == {f"{first}。": (), f"{second}。": ("money",)}

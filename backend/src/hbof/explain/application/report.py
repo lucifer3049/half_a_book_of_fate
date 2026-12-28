@@ -27,7 +27,7 @@ from hbof.explain.application.models import (
     Section,
     UnavailableCode,
 )
-from hbof.explain.application.rewrite import Rejected, find_vagueness, whole
+from hbof.explain.application.rewrite import Rejected, find_vagueness
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.reading import Topic
@@ -107,15 +107,11 @@ class CheckedReport:
         }
         return {**vague, **self.rejected}
 
-    def without(self, codes: Mapping[str, frozenset[str]]) -> CheckedReport:
+    def without(self, verdict: Mapping[str, Rejected]) -> CheckedReport:
         """Without the sections that the reviewer model rejects."""
-        rejected = {
-            key: whole(section.text, codes[key])
-            for key, section in self.sections.items()
-            if key in codes
-        }
+        rejected = {key: verdict[key] for key in self.sections if key in verdict}
         return CheckedReport(
-            {key: s for key, s in self.sections.items() if key not in codes},
+            {key: s for key, s in self.sections.items() if key not in verdict},
             {**self.rejected, **rejected},
         )
 

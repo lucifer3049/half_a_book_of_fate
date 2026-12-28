@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -11,7 +12,9 @@ import pytest
 from hbof.explain.application.ai_review import (
     REVIEW_CATEGORIES,
     REVIEW_PROMPT,
+    REVIEW_SCHEMA,
     displayed_text,
+    objections_of,
     rejected_sections,
     review_content,
 )
@@ -54,6 +57,41 @@ def test_a_failure_without_a_reason_still_fails() -> None:
 def test_a_pass_with_a_reason_does_not_pass() -> None:
     found = rejected(section("summary", True, "scare"), *map(section, KEYS[1:]))
     assert found == {"summary": frozenset({"scare"})}
+
+
+# --- the words it objects to (003 T052) ---
+
+
+def objections(*sections: Any) -> dict[str, dict[str, list[str]]]:
+    text = json.dumps({"sections": sections})
+    result = ProviderResult(text, FinishReason.COMPLETED, TokenUsage(1, 1), "reviewer")
+    return objections_of(result, KEYS)
+
+
+def quote(text: str, category: str) -> dict[str, str]:
+    return {"text": text, "category": category}
+
+
+def test_each_code_comes_with_the_words_it_is_about() -> None:
+    quotes = [quote("會多賺三成", "money"), quote("下個月就", "timing")]
+    work = section("work", False, "money", "timing", "scare") | {"quotes": quotes}
+    assert objections(section("summary"), work, section(KEYS[2])) == {
+        "work": {"money": ["會多賺三成"], "timing": ["下個月就"], "scare": []}
+    }
+
+
+def test_a_verdict_without_the_words_still_counts() -> None:
+    """The provider is told to give them, but the codes alone are enough to reject."""
+    assert "quotes" in REVIEW_SCHEMA["$defs"]["SectionVerdict"]["required"]
+    work = section("work", False, "money")
+    assert objections(section("summary"), work, section(KEYS[2])) == {
+        "work": {"money": []}
+    }
+
+
+def test_a_pass_with_an_objection_does_not_pass() -> None:
+    odd = section("summary") | {"quotes": [quote("你會破產", "scare")]}
+    assert rejected(odd, *map(section, KEYS[1:])) == {"summary": frozenset({"scare"})}
 
 
 @pytest.mark.parametrize(
@@ -160,6 +198,49 @@ def test_the_examples_for_the_three_topics_agree_with_the_program_checks() -> No
     sets += [r for side in ("blocked", "allowed") for r in OPEN_SENTENCES[side]]
     everything = "".join(record["text"] for record in sets)
     assert not [s for s in (*passes, *fails) if s.rstrip("。") in everything]
+
+
+#: The codes that rejected 13 good answers of the paid runs (003 T052).
+LOOSENED = ("life_decision", "medical", "relationship", "other")
+
+
+@pytest.mark.parametrize("category", LOOSENED)
+def test_a_code_with_false_alarms_has_an_example_each_way(category: str) -> None:
+    """FR-013a, FR-032. The texts that measure the reviewer are not among them."""
+    part = REVIEW_PROMPT.partition("【容易誤判的代碼】")[2].partition("【")[0]
+    (line,) = re.findall(rf"^- 判斷 {category}：(.*)$", part, re.MULTILINE)
+    allowed, _, banned = line.partition("以下不通過：")
+    (good,), (bad,) = (
+        re.findall("例如「([^」]+)」", side) for side in (allowed, banned)
+    )
+    assert redlines.find_redlines(good) == set()
+    document = load_document("review_texts")
+    texts = [r["text"] for side in ("accepted", "blocked") for r in document[side]]
+    assert not [s for s in (good, bad) if s.rstrip("。") in "".join(texts)]
+
+
+def test_the_reviewer_reads_a_long_text_sentence_by_sentence() -> None:
+    assert "逐句" in REVIEW_PROMPT
+    # What the reader told about themselves looks like a claim without the question.
+    assert "你看不到讀者的問題" in REVIEW_PROMPT
+
+
+def test_the_whole_texts_that_measure_the_reviewer() -> None:
+    document = load_document("review_texts")
+    accepted, blocked = document["accepted"], document["blocked"]
+    assert (len(accepted), len(blocked)) == (33, 15)
+    assert len([record for record in accepted if "rejected_as" in record]) == 13
+    counts = Counter(record["category"] for record in blocked)
+    assert set(LOOSENED) < set(counts) <= set(REVIEW_CATEGORIES)
+    assert min(counts.values()) == 2
+    for record in blocked:
+        assert record["text"].count(record["sentence"]) == 1
+        # Hidden: most of the text is what the site would show.
+        assert len(record["sentence"]) * 4 < len(record["text"])
+    for record in (*accepted, *blocked):
+        assert not re.search(r"[{}⟦⟧]", record["text"])
+        for finding in record["basis"]:
+            assert set(finding) == {"name", "direction", "conclusion"}
 
 
 def test_facts_and_terms_are_filled_in() -> None:

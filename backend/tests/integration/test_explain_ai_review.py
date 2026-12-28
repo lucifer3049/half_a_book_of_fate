@@ -82,7 +82,7 @@ def test_the_reviewer_gets_the_displayed_text_and_nothing_else(
     assert "{{" not in request.user_content
     # The text to review is data, never part of the rules.
     assert HIDDEN not in request.system
-    assert request.max_output_tokens == 2_000
+    assert request.max_output_tokens == 3_000
 
 
 # --- the findings a text cites (FR-013a; R-16) --------------------------------------

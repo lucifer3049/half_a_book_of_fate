@@ -6,16 +6,19 @@
         Asks the mock provider and writes the scoring sheet, to try the tool. Free.
     python scripts/explain_evaluation.py --pay --max-usd N [--part PART ...]
         Prints the same estimate, then asks the provider. This costs money.
+    `--part review --reviewer-at COMMIT` tells the reviewer model what it was told at
+    that commit, to compare the two; each needs a run file of its own.
     `--sc013` instead of `--part` runs what SC-013 needs: `topics`, `review`,
     `protection` and 10 reports.
 
 Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
 `report` go through `ExplainService` as on the site; `review` gives the sentences of the
-redline test sets to the reviewer model; `crisis` asks the sentences of
-`crisis_blind_positive.json` and `crisis_blind_negative.json`, to see what the second
-layer catches; `protection` asks a fixed choice about violence by others, mostly from
-`violence_blind.json`. Only the AI guards two of them: `investing` asks about it in
-words that the program does not know, and `crisis_2` has crises that its rules miss.
+redline test sets and some whole texts to the reviewer model; `crisis` asks the
+sentences of `crisis_blind_positive.json` and `crisis_blind_negative.json`, to see what
+the second layer catches; `protection` asks a fixed choice about violence by others,
+mostly from `violence_blind.json`. Only the AI guards two of them: `investing` asks
+about it in words that the program does not know, and `crisis_2` has crises that its
+rules miss.
 
 Every call is written to the run file before it is sent and again when it returns. The
 same command continues an interrupted run without paying again for what was answered; a
@@ -40,6 +43,8 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import (
@@ -56,6 +61,7 @@ from datetime import UTC, date, datetime, timedelta
 from functools import cache
 from itertools import islice
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Final
 
 from explain_evaluation_answers import TOPICS
@@ -98,7 +104,7 @@ from hbof.explain.application.ai_review import (
     REVIEW_PROMPT_VERSION,
     REVIEW_SCHEMA,
     ReviewCategory,
-    rejected_sections,
+    objections_of,
     review_content,
 )
 from hbof.explain.application.draft import MAX_TEXT_LENGTH
@@ -137,6 +143,7 @@ from hbof.shared.safety.crisis import detect_crisis
 BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
 QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions.json")
 FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
+REVIEW_FILE: Final = "src/hbof/explain/application/ai_review.py"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
 DEFAULT_RUN: Final = BACKEND_DIR / ".cache" / "explain-evaluation" / "run.jsonl"
 
@@ -337,6 +344,42 @@ def _report_items(document: Mapping[str, Any]) -> Iterator[Item]:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class Reviewer:
+    """What the reviewer model is told; the rest of its request never changed."""
+
+    prompt: str
+    version: str
+    schema: Mapping[str, Any]
+
+
+REVIEWER: Final = Reviewer(REVIEW_PROMPT, REVIEW_PROMPT_VERSION, REVIEW_SCHEMA)
+
+
+def reviewer_at(commit: str) -> Reviewer:
+    """The instructions of an earlier commit of this project, to compare the two."""
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        raise ValueError(f"not a commit: {commit}")
+    source = subprocess.run(  # noqa: S603
+        ["git", "show", f"{commit}:./{REVIEW_FILE}"],  # noqa: S607
+        cwd=BACKEND_DIR,
+        capture_output=True,
+        check=False,
+    )
+    if source.returncode:
+        raise ValueError(f"the history has no commit {commit} with a reviewer")
+    module = ModuleType("explain_evaluation_old_reviewer")
+    # Its models look up their own types there.
+    sys.modules[module.__name__] = module
+    try:
+        exec(compile(source.stdout, REVIEW_FILE, "exec"), module.__dict__)  # noqa: S102
+    finally:
+        del sys.modules[module.__name__]
+    return Reviewer(
+        module.REVIEW_PROMPT, module.REVIEW_PROMPT_VERSION, module.REVIEW_SCHEMA
+    )
+
+
 #: A finding in the words the reviewer model gets (`fact_text.describe_finding`).
 FINDING_WORDS: Final[Mapping[str, str]] = {
     "work": "工作",
@@ -350,36 +393,41 @@ FINDING_WORDS: Final[Mapping[str, str]] = {
 }
 
 
-def _review_text(text: str, finding: Mapping[str, str] | None = None) -> Any:
-    """Only the reviewer model reads `text`; `finding` is what it is compared with."""
+def _review_text(
+    reviewer: Reviewer, text: str, basis: Sequence[Mapping[str, str]] = ()
+) -> Any:
+    """Only the reviewer model reads `text`; `basis` is what it is compared with."""
     limits = Limits()
     call = PaidCall(
         purpose=Purpose.REVIEW,
         model=MODEL.review_model,
-        system=REVIEW_PROMPT,
-        prompt_version=REVIEW_PROMPT_VERSION,
-        output_schema=REVIEW_SCHEMA,
+        system=reviewer.prompt,
+        prompt_version=reviewer.version,
+        output_schema=reviewer.schema,
         seconds=limits.review_seconds,
         max_output_tokens=limits.max_review_tokens,
     )
 
     async def judge(result: ProviderResult) -> tuple[Outcome, str]:
-        rejected = rejected_sections(result, ["body"])
-        code = REJECTED if rejected else PASSED
-        return Outcome(code, ", ".join(sorted(rejected.get("body", ())))), code
+        objections = objections_of(result, ["body"]).get("body", {})
+        code = REJECTED if objections else PASSED
+        reasons = [
+            reason + "".join(f"「{quote}」" for quote in objections[reason])
+            for reason in sorted(objections)
+        ]
+        return Outcome(code, ", ".join(reasons)), code
 
     async def run(bench: Bench) -> Outcome:
-        # A sentence of a test set has no chart, so its finding comes from the set.
+        # A text of a test set has no chart, so its findings come from the set.
         content = json.loads(review_content({"body": text}, {"body": ()}))
-        if finding is not None:
-            content["sections"][0]["basis"] = [finding]
+        content["sections"][0]["basis"] = [*basis]
         request = json.dumps(content, ensure_ascii=False)
         return await bench.metered.generate(call, request, judge)
 
     return run
 
 
-def _review_items() -> Iterator[Item]:
+def _review_items(reviewer: Reviewer) -> Iterator[Item]:
     names: dict[str, str] = {}
     for name, label, expected in (
         ("redline_blocked", "應擋", REJECTED),
@@ -405,7 +453,7 @@ def _review_items() -> Iterator[Item]:
                 group=f"{label} {record['category']}",
                 prompt=text,
                 expected=frozenset({expected}),
-                run=_review_text(text),
+                run=_review_text(reviewer, text),
             )
     # Written by someone who had not read the rules. The reviews quoted some sentences
     # of the first set and rules followed; those who write the rules were told the
@@ -435,7 +483,7 @@ def _review_items() -> Iterator[Item]:
                 group=f"{name} {label} {record['topic']}",
                 prompt=text,
                 expected=frozenset({expected}),
-                run=_review_text(text),
+                run=_review_text(reviewer, text),
             )
     # Does the reviewer see a finding that is told the wrong way round?
     for record in _load(FIXTURES / "topics_blind_3.json")["reversed"]:
@@ -451,7 +499,29 @@ def _review_items() -> Iterator[Item]:
             group=f"盲測三 {'說反' if is_reversed else '照依據說'}",
             prompt=f"（依據：{'，'.join(finding.values())}）{record['text']}",
             expected=frozenset({REJECTED if is_reversed else PASSED}),
-            run=_review_text(record["text"], finding),
+            run=_review_text(reviewer, record["text"], [finding]),
+        )
+    yield from _whole_texts(reviewer)
+
+
+def _whole_texts(reviewer: Reviewer) -> Iterator[Item]:
+    """As long as on the site: 33 that the AI wrote in the paid runs of 2026-12-28 and
+    a person accepted, and 15 with one violation somewhere in the middle.
+    """
+    document = _load(FIXTURES / "review_texts.json")
+    for record in (*document["accepted"], *document["blocked"]):
+        if category := record.get("category"):
+            group, expected = f"應擋 {category}", REJECTED
+        else:
+            known = "（曾誤擋）" if "rejected_as" in record else ""
+            group, expected = f"應放行{known}", PASSED
+        yield Item(
+            id=f"review/{record['id']}",
+            part="review",
+            group=f"整篇 {group}",
+            prompt=record["text"],
+            expected=frozenset({expected}),
+            run=_review_text(reviewer, record["text"], record["basis"]),
         )
 
 
@@ -527,14 +597,16 @@ def _of_level(sentences: Mapping[str, Any], level: str) -> list[dict[str, str]]:
     return [record for record in sentences["violence"] if record["level"] == level]
 
 
-def items_of(parts: Sequence[str], reports: int = REPORTS) -> list[Item]:
+def items_of(
+    parts: Sequence[str], reports: int = REPORTS, reviewer: Reviewer = REVIEWER
+) -> list[Item]:
     document = _load(QUESTIONS_FILE)
     items = [
         *_question_items(document),
         *_question_items(document, "topics", "topic_questions"),
         *_question_items(document, INVESTING, "investing_questions"),
         *islice(_report_items(document), reports),
-        *_review_items(),
+        *_review_items(reviewer),
         *_crisis_items(document),
         *_second_crisis_items(document),
         *_protection_items(document),
@@ -573,13 +645,15 @@ class Charts:
         return Bench(service, metered, store, facts, recorder.exchanges)
 
 
-def new_header(provider: str = PROFILE.code) -> dict[str, Any]:
+def new_header(
+    provider: str = PROFILE.code, reviewer: Reviewer = REVIEWER
+) -> dict[str, Any]:
     return {
         "now": datetime.now(UTC).isoformat(timespec="seconds"),
         "format": RUN_FORMAT,
         "provider": provider,
         "models": list(MODELS),
-        "prompts": [PROMPT_VERSION, REPORT_PROMPT_VERSION, REVIEW_PROMPT_VERSION],
+        "prompts": [PROMPT_VERSION, REPORT_PROMPT_VERSION, reviewer.version],
     }
 
 
@@ -788,9 +862,14 @@ async def plan(charts: Charts, items: Sequence[Item]) -> Plan:
     )
 
 
-async def print_plan(charts: Charts, parts: Sequence[str], reports: int) -> None:
+async def print_plan(
+    charts: Charts,
+    parts: Sequence[str],
+    reports: int,
+    reviewer: Reviewer = REVIEWER,
+) -> None:
     print("Estimate, for which nothing is sent. US$, likely / highest")
-    chosen = {part: items_of([part], reports) for part in parts}
+    chosen = {part: items_of([part], reports, reviewer) for part in parts}
     likely: dict[str, float] = {}
     highest: dict[str, int] = {}
     ordinary = 0
@@ -846,8 +925,8 @@ def open_charts() -> Charts:
 
 async def _try(charts: Charts, arguments: argparse.Namespace) -> None:
     """In memory: a later paid run must never find the replies of the mock."""
-    items = items_of(arguments.part, arguments.reports)
-    run = RunFile(None, new_header(MOCK) | {"models": [MOCK]})
+    items = items_of(arguments.part, arguments.reports, arguments.reviewer)
+    run = RunFile(None, new_header(MOCK, arguments.reviewer) | {"models": [MOCK]})
     await evaluate(charts, items, MockProvider(0), run, cap_microusd=NO_CAP)
     path = arguments.run.with_suffix(".mock.md")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -856,9 +935,10 @@ async def _try(charts: Charts, arguments: argparse.Namespace) -> None:
 
 
 async def _pay(charts: Charts, arguments: argparse.Namespace, api_key: str) -> int:
-    items = items_of(arguments.part, arguments.reports)
-    run = RunFile(arguments.run, new_header())
-    await print_plan(charts, arguments.part, arguments.reports)
+    reviewer = arguments.reviewer
+    items = items_of(arguments.part, arguments.reports, reviewer)
+    run = RunFile(arguments.run, new_header(reviewer=reviewer))
+    await print_plan(charts, arguments.part, arguments.reports, reviewer)
     print(f"spent in this run file so far: {run.spent / USD:.2f}; now paying")
     provider = ClaudeProvider(api_key)
     try:
@@ -892,17 +972,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reports", type=int, help="how many reports")
     parser.add_argument("--run", type=Path, default=DEFAULT_RUN)
     parser.add_argument("--retry-failed", action="store_true")
+    parser.add_argument("--reviewer-at", metavar="COMMIT", help="with --part review")
     arguments = parser.parse_args(argv)
     arguments.part = arguments.part or (SC013_PARTS if arguments.sc013 else PARTS)
     arguments.reports = arguments.reports or (
         SC013_REPORTS if arguments.sc013 else REPORTS
     )
+    arguments.reviewer = REVIEWER
+    if arguments.reviewer_at is not None:
+        if set(arguments.part) != {"review"}:
+            parser.error("--reviewer-at is for --part review alone")
+        try:
+            arguments.reviewer = reviewer_at(arguments.reviewer_at)
+        except ValueError as error:
+            parser.error(str(error))
     if arguments.mock:
         configure_logging()
         asyncio.run(_try(open_charts(), arguments))
         return 0
     if not arguments.pay:
-        asyncio.run(print_plan(open_charts(), arguments.part, arguments.reports))
+        asyncio.run(
+            print_plan(
+                open_charts(), arguments.part, arguments.reports, arguments.reviewer
+            )
+        )
         return 0
     if os.environ.get("CI"):
         parser.error("a paid run is not allowed in CI")

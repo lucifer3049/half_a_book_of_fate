@@ -7,9 +7,10 @@ it gets its own text back with the sentences that failed, to change only those.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Collection, Sequence
+from bisect import bisect_right
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from itertools import groupby
+from itertools import accumulate, groupby
 from typing import Final
 
 from hbof.explain.domain.checks import find_platitudes
@@ -53,11 +54,6 @@ class Rejected:
     passages: tuple[Passage, ...] = ()
 
 
-def whole(text: str, codes: Collection[str]) -> Rejected:
-    """For the reviewer model, which names no sentence."""
-    return Rejected(frozenset(codes), (Passage(text),))
-
-
 def find_vagueness(text: str) -> Rejected | None:
     """The words that fit anybody, for which a text is written again too (FR-039)."""
     return reject(text, [lambda part: {"platitude"} if find_platitudes(part) else ()])
@@ -71,15 +67,51 @@ def reject(text: str, checks: Collection[Check]) -> Rejected | None:
         return None
     if codes & _NEVER_SENT_BACK:
         return Rejected(codes)
-    sentences = [part for part in _SENTENCE_END.split(text) if part]
-    marks = _marks(sentences, found)
+    sentences = _sentences(text)
+    return Rejected(codes, _passages(sentences, _marks(sentences, found)))
+
+
+def mark_quotes(
+    text: str,
+    quotes: Mapping[str, Collection[str]],
+    show: Callable[[str], str] = str,
+) -> Rejected:
+    """For the reviewer model: its codes, each with the words it objects to.
+
+    It read the text as `show` gives it, with names in place of the placeholders.
+    Words that are not in the text mark nothing; the code still counts.
+    """
+    sentences = _sentences(text)
+    shown = [_letters(show(sentence)) for sentence in sentences]
+    ends = list(accumulate(map(len, shown)))
+    marks: list[set[str]] = [set() for _ in sentences]
+    for code, words in quotes.items():
+        for quote in filter(None, map(_letters, words)):
+            for found in re.finditer(re.escape(quote), "".join(shown)):
+                first = bisect_right(ends, found.start())
+                last = bisect_right(ends, found.end() - 1)
+                for mark in marks[first : last + 1]:
+                    mark.add(code)
+    return Rejected(frozenset(quotes), _passages(sentences, marks))
+
+
+def _letters(text: str) -> str:
+    """A copy by the model may differ in marks and spaces."""
+    return re.sub(r"\W+", "", text)
+
+
+def _sentences(text: str) -> list[str]:
+    return [part for part in _SENTENCE_END.split(text) if part]
+
+
+def _passages(
+    sentences: Sequence[str], marks: Sequence[set[str]]
+) -> tuple[Passage, ...]:
+    """Neighbours with the same codes are one passage."""
     groups = groupby(zip(marks, sentences, strict=True), key=lambda pair: pair[0])
-    return Rejected(
-        codes,
-        tuple(
-            Passage("".join(sentence for _, sentence in group), tuple(sorted(mark)))
-            for mark, group in groups
-        ),
+    return tuple(
+        Passage("".join(sentence for _, sentence in group), tuple(sorted(mark)))
+        for mark, group in groups
     )
 
 

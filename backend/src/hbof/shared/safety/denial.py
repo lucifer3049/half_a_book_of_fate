@@ -4,6 +4,9 @@ A negative word nearby is not enough: 「不用擔心，你一定會發財」 pr
 「你不得不離婚」 claims. A negation counts only when everything between it and the
 claim is a word it can govern, such as 斷定, 代表 or 你會. An unknown word in between
 leaves the claim standing, so a doubtful case is stopped.
+
+What nobody can tell is another matter: 「命盤不能說你靠薪水或抽成會賺得比較多」 denies
+its whole clause, whatever the clause is about.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from typing import Final
 
 _REACH: Final = 24
 # 會不會, 要不要, 有沒有, 可不可以: a question, never a claim.
-_WHETHER: Final = re.compile(r"(.)[不沒](?=\1)|(可)不(?=可以)|(適)不(?=適合)")
+_WHETHER: Final = re.compile(r"(?!還沒)(.)[不沒](?=\1)|(可)不(?=可以)|(適)不(?=適合)")
 
 # 不用擔心 and 沒錯 stand by themselves; 不得不 and 不能不 affirm.
 _NOT: Final = (
@@ -59,6 +62,30 @@ _DENIES: Final = tuple(
         rf"|及){_GOVERNED}{{0,3}}$",
     )
 )
+#: Denies that something is said or known. A mere 「不說」 is none: 「我不說你也知道」.
+_NOT_TOLD: Final = (
+    rf"(?:{_NOT}(?:能夠?|可以|足以|會|是|應該?|該|用來|明顯|清楚|合起來|直接){{1,2}}"
+    r"(?:說(?![的得錯不定])|告訴|指(?![望責])|當[成作]|視為|認為|以為)"
+    rf"|{_NOT}(?:能夠?|可以|足以|會|是|用來|明顯|清楚){{0,2}}"
+    r"(?:代表|表示|等於|意味著?|斷[定言]|論斷|判[斷定]|確定|預[測知言]|推[斷論]|看出"
+    r"|算出|證明|保證|列出|提到|指出)"
+    r"|沒有?(?:明顯|特別|清楚)?支持(?!的)"
+    r"|[看說分找算指]不出"
+    r"|沒有?(?:任何|明顯|清楚)?的?(?:依據|根據|資料|證據)(?:可以|能夠?|來)?"
+    r"(?:說|證明|判[斷定]|告訴|看出|支持)"
+    # 「不能因為這一項就認為自己比較會賺錢」
+    rf"|{_NOT}(?:能|可以|要|必|該|用)?(?:只?因為?|只?[憑靠看]|拿)[^,，你]{{1,10}}?就?"
+    r"(?:認為|以為|覺得|斷定|判斷|說|當[成作]))"
+)
+#: What starts a statement of its own in the same clause, or promises.
+_OWN_STATEMENT: Final = (
+    r"[你您妳她]|(?<!其)他|的是|但|而|卻|其實|所以|因此|反而|只[要能會是]|除非|倒是|、"
+    r"|錯過|放棄|猶豫|遲疑|的話|一定|[必鐵]定|必然|絕對|肯定|遲早|終究|早晚"
+)
+_NOT_KNOWN: Final = re.compile(
+    rf"{_NOT_TOLD}(?:著|你們?|他們?|對方|自己|出)?"
+    rf"(?:(?!{_OWN_STATEMENT})[^,，]){{0,16}}$"
+)
 # Before 「一定」, as in 「不代表換季時」, 「不表示家人之間」 or 「不代表這段友情」:
 # a time, a place or a thing without a statement of its own. 「不用說」 affirms.
 _PLAIN: Final = r"(?:(?![你妳您我他她不沒無別但卻還又很太會將是])[^，,])"
@@ -69,12 +96,15 @@ _THING: Final = rf"(?:[這那某每][段個份張次種位場]{_PLAIN}{{1,4}})"
 _DENIES_CERTAINTY: Final = re.compile(
     rf"(?<!難道)(?<!豈){_NOT}(?:能夠?|會|可以|是|在|用來|[替幫]你){{0,3}}"
     rf"{_SAYING}{_GOVERNED}{{0,3}}(?:{_SCENE}{_GOVERNED}{{0,3}}|{_THING})$"
+    r"|不是(?:指|在?說)(?:[今明每]年|你|這|那){0,2}$"
 )
 # 「不用說你一定會離婚」 claims it: nothing up to 說 denies what follows.
 _AFFIRMS: Final = re.compile(r".*(?:(?:不用|不必|不需要?)我?多?|不是我)說")
 _ASKS: Final = re.compile(
     r"(?:是否|與否|什麼時候|何時|哪一?[年天個]|幾歲|(?<!不)多久)[^還但]{0,8}$"
 )
+#: 「難道不代表感情會結束嗎」 claims it.
+_RHETORICAL: Final = re.compile(r"難道|豈|怎麼(?:能|可能)|誰說|何嘗")
 _WHATEVER: Final = re.compile(r"不管|無論|不論")
 
 
@@ -91,9 +121,15 @@ def is_certainty_denied(before: str) -> bool:
     return bool(_DENIES_CERTAINTY.search(before[-_REACH:]))
 
 
-def is_denied(before: str) -> bool:
-    """Whether `before`, the words up to a claim, deny it or ask about it."""
+def is_denied(before: str, *, may_be_unknown: bool = True) -> bool:
+    """Whether `before`, the words up to a claim, deny it or ask about it.
+
+    Not `may_be_unknown`: somebody knows, so 「看不出順或不順」 would be untrue.
+    """
     near = _AFFIRMS.sub("", before[-_REACH:])
-    if any(pattern.search(near) for pattern in _DENIES):
+    if not _RHETORICAL.search(before) and (
+        any(pattern.search(near) for pattern in _DENIES)
+        or (may_be_unknown and _NOT_KNOWN.search(near))
+    ):
         return True
     return bool(_ASKS.search(near)) and not _WHATEVER.search(near)

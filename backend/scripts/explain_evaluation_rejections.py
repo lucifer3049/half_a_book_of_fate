@@ -13,11 +13,11 @@ from typing import Any, Final
 
 from explain_evaluation_run import Exchange, purpose_of
 
-from hbof.explain.application.ai_review import rejected_sections
+from hbof.explain.application.ai_review import objections_of
 from hbof.explain.application.draft import RejectedDraftError, review
 from hbof.explain.application.models import ReportKey
 from hbof.explain.application.report import check_report
-from hbof.explain.application.rewrite import Rejected, whole
+from hbof.explain.application.rewrite import Rejected, mark_quotes
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.question import Asked
 from hbof.explain.infrastructure.usage import Purpose
@@ -71,8 +71,8 @@ def _by_the_reviewer(
     request: LlmRequest, result: ProviderResult
 ) -> Mapping[str, Rejected]:
     texts = {part["key"]: part["text"] for part in _content(request)["sections"]}
-    codes = rejected_sections(result, texts)
-    return {key: whole(texts[key], codes[key]) for key in codes}
+    objections = objections_of(result, texts)
+    return {key: mark_quotes(texts[key], quotes) for key, quotes in objections.items()}
 
 
 def _reasons(rejected: Rejected) -> dict[str, Any]:

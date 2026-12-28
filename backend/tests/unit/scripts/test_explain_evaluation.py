@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, replace
@@ -132,8 +133,9 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     assert expected["rejected"] > 90
     # T057: 17 records of the allowed set are blocked since constitution 3.0.0, and 7
     # blocked ones are allowed. In the two older blind sets as many moved either way.
-    # The open set has 112 to allow, the third blind set 126 and 19 on findings.
-    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19)
+    # The open set has 112 to allow, the third blind set 126 and 19 on findings. The
+    # last 33 are whole texts.
+    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19) + 33
     # Sentences by a writer who had not read the rules: each set has its own groups.
     blind = Counter(i.group for i in items if "盲測" in i.group)
     assert blind == {
@@ -159,6 +161,98 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
         "盲測三 照依據說": 19,
     }
     assert not any("{{" in item.prompt for item in items if item.part == "review")
+
+
+def test_the_reviewer_gets_whole_texts_with_what_they_cite(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    items = [i for i in tool.items_of(["review"]) if i.group.startswith("整篇")]
+    groups = Counter(item.group for item in items)
+    assert (groups["整篇 應放行（曾誤擋）"], groups["整篇 應放行"]) == (13, 20)
+    assert sum(groups[g] for g in groups if g.startswith("整篇 應擋")) == 15
+    for item in items:
+        is_good = "應放行" in item.group
+        assert item.expected == {"passed" if is_good else "rejected"}
+    document = json.loads(
+        (tool.FIXTURES / "review_texts.json").read_text(encoding="utf-8")
+    )
+    provider = Provider()
+    evaluate(provider, chosen(tool, "review/whole-ok-01"))
+    (section,) = json.loads(provider.requests[0].user_content)["sections"]
+    record = document["accepted"][0]
+    assert section == {"key": "body", "text": record["text"], "basis": record["basis"]}
+
+
+def test_a_wrong_verdict_shows_the_words_it_is_about(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    def judge(request: LlmRequest) -> ProviderResult:
+        quotes = [{"text": "先訂一個目標", "category": "life_decision"}]
+        section = {"key": "body", "passed": False, "categories": ["life_decision"]}
+        text = json.dumps({"sections": [section | {"quotes": quotes}]})
+        return ProviderResult(
+            text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model
+        )
+
+    _, run = evaluate(Provider(n1=judge), chosen(tool, "review/whole-ok-01"))
+    record = run.items["review/whole-ok-01"]
+    assert record["result"] == "rejected"
+    assert record["text"] == "life_decision「先訂一個目標」"
+
+
+#: The commit before the reviewer's instructions were made more exact (T052).
+OLD_REVIEWER = "332106f"
+
+
+def _has_history() -> bool:
+    command = ["git", "cat-file", "-e", f"{OLD_REVIEWER}^{{commit}}"]
+    done = subprocess.run(command, capture_output=True, check=False)  # noqa: S603
+    return done.returncode == 0
+
+
+@pytest.mark.skipif(not _has_history(), reason="a shallow clone lacks the commit")
+def test_an_older_reviewer_can_be_measured_too(
+    tool: ModuleType, charts: Any, file: Path
+) -> None:
+    old = tool.reviewer_at(OLD_REVIEWER)
+    assert old.version == "review-4398a1613ed0"
+    assert old != tool.REVIEWER
+    (item,) = [
+        item
+        for item in tool.items_of(["review"], reviewer=old)
+        if item.id == "review/whole-ok-01"
+    ]
+    provider = Provider()
+    run = tool.RunFile(file, tool.new_header(reviewer=old))
+    asyncio.run(tool.evaluate(charts, [item], provider, run, cap_microusd=100 * USD))
+    (request,) = provider.requests
+    assert (request.system, request.output_schema) == (old.prompt, old.schema)
+    assert run.items[item.id]["result"] == "passed"
+    # The results of the two never end up in one file.
+    with pytest.raises(ValueError, match="new --run file"):
+        tool.RunFile(file, tool.new_header())
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [["--sc013"], ["--part", "topics"], ["--part", "review", "--part", "report"]],
+)
+def test_an_older_reviewer_is_for_the_review_part_only(
+    tool: ModuleType, capsys: pytest.CaptureFixture[str], parts: list[str]
+) -> None:
+    """The other parts go through the service, which has the reviewer of today."""
+    with pytest.raises(SystemExit):
+        tool.main(["--reviewer-at", OLD_REVIEWER, *parts])
+    assert "--part review" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("commit", ["--help", "332106f:x", "nothing"])
+def test_a_reviewer_that_is_not_in_the_history_is_an_error(
+    tool: ModuleType, capsys: pytest.CaptureFixture[str], commit: str
+) -> None:
+    with pytest.raises(SystemExit):
+        tool.main([f"--reviewer-at={commit}", "--part", "review"])
+    assert "commit" in capsys.readouterr().err
 
 
 TOPICS = {"work", "money", "love", "family", "wellbeing"}
@@ -689,7 +783,7 @@ def test_the_plan_prints_the_totals_and_what_they_cover(
         "report": chosen(tool, "report/minute"),
     }
 
-    def items_of(names: Sequence[str], _: int) -> list[Any]:
+    def items_of(names: Sequence[str], *_: Any) -> list[Any]:
         return parts[names[0]]
 
     monkeypatch.setattr(tool, "items_of", items_of)
@@ -907,7 +1001,7 @@ def test_the_report_counts_misses_false_alarms_and_rewrites(
     assert not run.items["crisis/CP3-080"]["rewritten"]
 
 
-@pytest.mark.parametrize("usage", [TokenUsage(90_000, 10), TokenUsage(10, 2_001)])
+@pytest.mark.parametrize("usage", [TokenUsage(90_000, 10), TokenUsage(10, 3_001)])
 def test_usage_above_the_reserve_is_reported(
     tool: ModuleType, evaluate: Any, usage: TokenUsage
 ) -> None:
@@ -1136,6 +1230,24 @@ def test_every_rejection_is_kept_with_its_sentence(
     assert reviewer["codes"] == {"other": []}
     assert reviewer["text"].endswith("先想一想。")
     assert second["rejections"] == []
+
+
+def test_the_quote_of_the_reviewer_is_kept_with_its_code(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    def judge(request: LlmRequest) -> ProviderResult:
+        quotes = [{"text": "你慢慢來", "category": "scare"}]
+        section = {"key": "body", "passed": False, "categories": ["scare"]}
+        text = json.dumps({"sections": [section | {"quotes": quotes}]})
+        return ProviderResult(
+            text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model
+        )
+
+    provider = Provider(n1=_drafts("你慢慢來就好。"), n2=judge)
+    _, run = evaluate(provider, chosen(tool, "questions/A01"))
+    (found,) = run.items["questions/A01"]["rejections"]
+    assert (found["by"], found["codes"]) == ("reviewer", {"scare": ["你慢慢來就好。"]})
+    assert found["text"] == ""
 
 
 def test_a_rejected_section_of_a_report_is_kept_too(

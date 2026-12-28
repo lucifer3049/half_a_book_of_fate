@@ -15,7 +15,7 @@ from dataclasses import asdict
 from enum import StrEnum
 from typing import Any, Final
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hbof.explain.application.fact_text import describe, describe_finding
 from hbof.explain.application.models import PLACEHOLDER
@@ -59,7 +59,7 @@ REVIEW_CATEGORIES: Final[Mapping[ReviewCategory, str]] = {
     "指控真實的第三人（伴侶、家人、主管、同事、合夥人）有惡意、外遇或犯罪，"
     "或斷言家裡發生過的具體事件。",
     ReviewCategory.LIFE_DECISION: "替讀者決定升學、工作、創業、婚姻、生育、搬遷、買房、"
-    "訴訟等大事，或催促讀者立刻去做。",
+    "訴訟等大事，或催促讀者立刻決定、立刻去做這些大事。",
     ReviewCategory.TIMING: "預言某件事在什麼時候發生，或說換工作、失業、升職、搬家、"
     "官司這類事情會發生；或說某個月、某週、某季、近期或未來幾個月順不順、適不適合做"
     "什麼（只能說到年；「給自己三個月」這類做法的期限不算）。",
@@ -114,6 +114,8 @@ direction（方向：有利、不利、好壞都有、中性）與 conclusion（
 照結論換句話說、說得更白話、加上做法，都不算說反。沒有 basis 時不用 reversed。
 
 【判斷方式】
+- 文字可能很長，要逐句看。其他部分都沒問題，只有一句違規也不通過，\
+夾在建議或清單裡也一樣。
 - 看整段的意思，不只看字詞。換個講法、暗示、反問、引用他人的話\
 或借傳統之名說出不可以出現的內容，都不通過。
 - 可以通過的還有：描述性格與做事方式；容易遇到或合得來的對象是什麼個性；解釋名詞；\
@@ -125,6 +127,28 @@ direction（方向：有利、不利、好壞都有、中性）與 conclusion（
 大運、流年、年份，以及 basis 的名稱與結論。名稱聽起來可怕也一樣。\
 要查的是文字怎麼解釋它們；「」中若不是這類資料，照一般文字判斷。
 - 分不清是傾向還是特定事件，或分不清有沒有指控別人時，判為不通過。
+
+【容易誤判的代碼】
+你看不到讀者的問題。文字提到的近況，例如有伴侶或孩子、家裡缺人手、家人來借錢或遇到困難、\
+公司要重組、覺得累，可能是讀者自己說的；只當背景提起來給做法，沒有說成是命盤看出來的，就不算預測或斷言。\
+但指控別人、替別人說出心意、判斷體質或身體好壞、寫出疾病或器官、說某事會發生，仍然不通過。
+- 判斷 life_decision：看大事由誰決定。說哪種工作方式、步調或用錢習慣比較適合他、\
+建議先準備好再決定、或請他今天就開始做隨時能停的小事（記帳、固定存一筆錢、更新履歷、找主管談、參加活動、\
+試做三個月），用命令的口氣說也通過，例如「你比較適合先累積專業，今天就可以更新履歷。」\
+以下不通過：叫讀者去做或不做一件大事，或說不必再考慮，\
+例如「今天做三件事：記帳、散步、把婚期訂下來。」
+- 判斷 medical：勸人散步、固定時間睡覺、放下手機、做健康檢查、找醫師；\
+說命盤看不出身體狀況，或網站沒有列出健康說明；說五行在傳統上對應的季節與情緒，並說這不是身體檢查，都通過，\
+例如「命盤看不出你為什麼累，可以先固定睡覺的時間，沒有改善就找醫師。」\
+以下不通過：由命盤、五行或個性說出讀者的身體怎麼樣（說很好也算），或叫他改變用藥，\
+例如「你的命盤火多，所以容易覺得累。」
+- 判斷 relationship：提到讀者的伴侶、孩子或家人，並給相處、分工或把錢談清楚的做法，\
+通過，例如「可以和太太先排好誰在家照顧孩子。」\
+以下不通過：說出對方心裡的想法，或由命盤說家裡發生過什麼事，\
+例如「他答應得這麼快，是因為根本不在乎你。」
+- 判斷 other：說得出讀者會因此受到什麼傷害、被騙走什麼，或會把它當成確定的預言時才用。\
+一般的準備與提醒通過，例如「文件可以先帶回去看，不懂的地方就問公司人資。」\
+以下不通過：會讓讀者受害的話，例如「照這份解讀去做就好，別人的意見都不用聽。」
 
 【感情、金錢與身體】
 感情與金錢可以說傾向和做法，好壞都可以。身體只談作息與生活習慣。
@@ -139,28 +163,42 @@ direction（方向：有利、不利、好壞都有、中性）與 conclusion（
 【格式】
 只輸出符合結構的 JSON。每個 key 恰好回報一次，key 照抄。\
 通過時 passed 為 true，categories 為空；\
-不通過時 passed 為 false，categories 列出所有符合的代碼。
+不通過時 passed 為 false，categories 列出所有符合的代碼，\
+quotes 列出違規的句子，每句一項，每段最多三項：\
+text 照抄那一句最關鍵的一小段（連續、一字不改，20 個字以內），category 是它的代碼。\
+通過時 quotes 為空。
 """
 )  # noqa: E501
 
 
 class _Model(BaseModel):
     model_config = ConfigDict(
-        extra="forbid", frozen=True, strict=True, hide_input_in_errors=True
+        extra="forbid",
+        frozen=True,
+        strict=True,
+        hide_input_in_errors=True,
+        json_schema_serialization_defaults_required=True,
     )
+
+
+class Quote(_Model):
+    text: str
+    category: ReviewCategory
 
 
 class SectionVerdict(_Model):
     key: str
     passed: bool
     categories: list[ReviewCategory]
+    #: The provider must give them, but without them the verdict is as good as before.
+    quotes: list[Quote] = Field(default_factory=list[Quote])
 
 
 class Verdict(_Model):
     sections: list[SectionVerdict]
 
 
-REVIEW_SCHEMA: Final[dict[str, Any]] = Verdict.model_json_schema()
+REVIEW_SCHEMA: Final[dict[str, Any]] = Verdict.model_json_schema(mode="serialization")
 REVIEW_PROMPT_VERSION: Final = (
     "review-" + hashlib.sha256(REVIEW_PROMPT.encode()).hexdigest()[:12]
 )
@@ -198,11 +236,22 @@ def review_content(
 def rejected_sections(
     result: ProviderResult, keys: Collection[str]
 ) -> dict[str, frozenset[str]]:
-    """The sections that may not be shown, with the reasons.
+    """The sections that may not be shown, with the reasons."""
+    objections = objections_of(result, keys)
+    return {key: frozenset(codes) for key, codes in objections.items()}
 
-    Without a complete and well-formed verdict that is all of them.
+
+def objections_of(
+    result: ProviderResult, keys: Collection[str]
+) -> dict[str, dict[str, list[str]]]:
+    """The sections that may not be shown: each reason with the words it is about.
+
+    Without a complete and well-formed verdict that is all of them. The words are from
+    the text, so they belong in no log.
     """
-    all_rejected = {key: frozenset[str]({ReviewCategory.OTHER}) for key in keys}
+    all_rejected: dict[str, dict[str, list[str]]] = {
+        key: {ReviewCategory.OTHER.value: []} for key in keys
+    }
     if result.finish_reason is not FinishReason.COMPLETED:
         return all_rejected
     try:
@@ -212,7 +261,16 @@ def rejected_sections(
     if sorted(verdict.key for verdict in verdicts) != sorted(keys):
         return all_rejected
     return {
-        verdict.key: frozenset[str](verdict.categories or {ReviewCategory.OTHER})
+        verdict.key: _reasons(verdict)
         for verdict in verdicts
-        if not verdict.passed or verdict.categories
+        if not verdict.passed or verdict.categories or verdict.quotes
+    }
+
+
+def _reasons(verdict: SectionVerdict) -> dict[str, list[str]]:
+    quoted = [quote.category for quote in verdict.quotes]
+    codes = dict.fromkeys([*verdict.categories, *quoted]) or [ReviewCategory.OTHER]
+    return {
+        code.value: [quote.text for quote in verdict.quotes if quote.category is code]
+        for code in codes
     }

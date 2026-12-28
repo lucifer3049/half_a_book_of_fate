@@ -13,7 +13,7 @@ time, each with checks and a rewrite of its own.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, replace
 from typing import Final
@@ -24,7 +24,7 @@ from hbof.explain.application.ai_review import (
     REVIEW_PROMPT_VERSION,
     REVIEW_SCHEMA,
     displayed_text,
-    rejected_sections,
+    objections_of,
     review_content,
 )
 from hbof.explain.application.draft import OUTPUT_SCHEMA, RejectedDraftError, review
@@ -53,7 +53,11 @@ from hbof.explain.application.report import (
     check_report,
     combine,
 )
-from hbof.explain.application.rewrite import Rejected, find_vagueness, whole
+from hbof.explain.application.rewrite import (
+    Rejected,
+    find_vagueness,
+    mark_quotes,
+)
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet
 from hbof.explain.domain.question import Asked, read_question
@@ -208,7 +212,7 @@ class Writer:
             raise
         if verdict:
             raise RejectedDraftError(
-                whole(section.text, verdict["body"]),
+                verdict["body"],
                 answer.topics,
                 is_on_investment=answer.is_on_investment,
             )
@@ -292,9 +296,7 @@ class Writer:
 
     # --- both ---
 
-    async def _review(
-        self, sections: Mapping[str, Section]
-    ) -> dict[str, frozenset[str]]:
+    async def _review(self, sections: Mapping[str, Section]) -> dict[str, Rejected]:
         """The sections the reviewer model rejects; one call for all of them."""
         texts = {
             key: displayed_text(section.text, section.basis)
@@ -302,10 +304,15 @@ class Writer:
         }
         basis = {key: section.basis for key, section in sections.items()}
 
-        async def judge(
-            result: ProviderResult,
-        ) -> tuple[dict[str, frozenset[str]], str]:
-            rejected = rejected_sections(result, texts)
+        def mark(key: str, quotes: Mapping[str, Collection[str]]) -> Rejected:
+            section = sections[key]
+            return mark_quotes(
+                section.text, quotes, lambda part: displayed_text(part, section.basis)
+            )
+
+        async def judge(result: ProviderResult) -> tuple[dict[str, Rejected], str]:
+            objections = objections_of(result, texts)
+            rejected = {key: mark(key, quotes) for key, quotes in objections.items()}
             return rejected, "rejected" if rejected else "passed"
 
         call = _review_call(self.model, self.limits)

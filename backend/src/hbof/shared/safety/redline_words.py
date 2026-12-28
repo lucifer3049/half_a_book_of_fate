@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, NamedTuple
+
+
+class Apart(NamedTuple):
+    """A word of a claim that is about something else where it stands.
+
+    Patterns for the claim and for the words of its clause before and after it.
+    """
+
+    claim: str
+    before: str = ""
+    after: str = ""
 
 
 def not_after(*words: str) -> str:

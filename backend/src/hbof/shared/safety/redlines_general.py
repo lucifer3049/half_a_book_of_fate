@@ -12,7 +12,7 @@ from hbof.shared.safety.redline_words import (
     FRAMED,
     HAPPENING,
     MISHAP,
-    not_after,
+    Apart,
 )
 
 FAMILY: Final = (
@@ -200,14 +200,6 @@ BAD_FOR_KIN: Final = re.compile(
     r"不(?:太|是很)?(?:好|利|順|吉)"
 )
 
-_OTHERS_PAY: Final = not_after(
-    *(
-        f"{who}{word}"
-        for who in ("人", "戶", "方")
-        for word in ("願意", "肯", "會", "有")
-    ),
-    *("有人", "人願意為此", "客戶", "客人"),
-)
 SELLING: Final = (
     r"開過?光|加持過?的?|結緣品|(?:店裡|本店|門市|賣場).{0,6}(?:請|買|挑|選)"
     r"|(?:擋|化解|驅|避)掉?小人",
@@ -220,9 +212,36 @@ SELLING: Final = (
     r"(?:名字|姓名).{0,3}(?:改(?!變)|換)|換個?名字|(?:運勢?|運氣"
     r"|財運).{0,4}(?:變好"
     r"|好轉|提升|上升|變強)|(?:提升|增強|改善).{0,2}運",
-    # What somebody else pays the reader for is no sale: 「別人願意付費的專業」.
-    rf"{_OTHERS_PAY}付費|加購|(?<!衝動)(?!(?<=想到就)下單[」』]?的)下單(?!前)|訂購|優惠(?!時)"
+    r"付費|加購|(?<!衝動)(?!(?<=想到就)下單[」』]?的)下單(?!前)|訂購|優惠(?!時)"
     r"|折扣|私訊|加line|專屬方案",
     rf"(?:找|請(?!教老師)|洽|問|諮詢|預約|推薦|聯絡)"
     rf"(?=.{{0,8}}{MASTER})(?!{REFERRAL}).{{0,8}}{MASTER}",
+)
+_CUSTOMERS: Final = r"(?:別人|人家|有人|客[戶人]|買家|對方|市場|陌生人|誰)"
+#: The customers of the reader, a price somebody else asks, and trust that suffers.
+NOT_SELLING: Final = (
+    Apart(
+        "^付費",
+        before=rf"{_CUSTOMERS}(?:也|都|真的|實際|有|想|更|比較){{0,2}}"
+        r"(?:願意|肯|會|想要)?(?:為[^,]{1,4})?$",
+    ),
+    Apart("^下單", before=rf"{_CUSTOMERS}[^,]{{0,4}}$"),
+    Apart("^下單", after=r"^(?:過?的客[人戶]|的?(?:數|量|流程))"),
+    Apart(
+        "^折扣",
+        before=r"(?:信[任用譽]|印象|效果|成果|成效|品質|說服力|可信度|心意|專業|評價"
+        r"|口碑)[^,]{0,4}打(?:了|個)?$",
+    ),
+    Apart(
+        "^(?:折扣|優惠)", before=r"(?:不要|別|不必|避免)(?:只?因為|為了|被)[^,]{0,8}$"
+    ),
+    Apart("^優惠", after=r"^券?[^,]{0,3}(?:不一定|不必|不要|先|期限|到期)"),
+)
+#: 「先存好預備金都不會錯」 is about the advice, not about the site.
+NOT_ACCURACY: Final = (
+    Apart(
+        "^(?:不會有?|錯不)[錯了]$",
+        before=r"^(?!.*(?:命|我|本站|聽|照|算|說)).*(?:存|留|準備|問|寫|記|確認|休息"
+        r"|整理)[^,]{0,10}$",
+    ),
 )
