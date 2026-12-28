@@ -6,6 +6,7 @@ for what comes back; `test_explain_rewrite.py` follows it through the service.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import replace
@@ -26,6 +27,7 @@ from hbof.explain.application.prompt import (
     INSTRUCTIONS,
     MARKER,
     PROMPT_VERSION,
+    REASONS,
     REPORT_PROMPT_VERSION,
     REPORT_REWRITE_INSTRUCTIONS,
     REPORT_REWRITE_PROMPT,
@@ -264,3 +266,17 @@ def test_the_prompt_stays_secret_too(rules: str) -> None:
 def test_each_prompt_has_a_version_of_its_own() -> None:
     assert REWRITE_PROMPT_VERSION.startswith("rewrite-1-")
     assert REPORT_REWRITE_PROMPT_VERSION.startswith("report-rewrite-1-")
+
+
+@pytest.mark.parametrize(
+    ("prompt", "version"),
+    [
+        (REWRITE_PROMPT, REWRITE_PROMPT_VERSION),
+        (REPORT_REWRITE_PROMPT, REPORT_REWRITE_PROMPT_VERSION),
+    ],
+)
+def test_the_reasons_are_part_of_the_version(prompt: str, version: str) -> None:
+    """They stand in the request, not in the prompt, but they tell the AI what to do."""
+    reasons = [f"{code}：{reason}" for code, reason in REASONS.items()]
+    told = "\n".join([prompt, *reasons])
+    assert version.endswith(hashlib.sha256(told.encode()).hexdigest()[:8])

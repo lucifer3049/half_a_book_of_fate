@@ -32,6 +32,7 @@ from explain_evaluation_run import (
     ERROR,
     INVESTING,
     SHORT,
+    TOPIC_PARTS,
     USD,
     WHOLE,
     Item,
@@ -342,14 +343,28 @@ def _sections_by_topic(done: Done) -> Iterator[tuple[str, bool, Json]]:
                 yield topic, in_report, section
 
 
+#: Why the system added something. Only the first one is about the prompt.
+_CAUSES: Final = {
+    "left out": "AI 有寫但漏掉依據",
+    "undetermined": "AI 有寫，只補列無法判定的項目",
+    "without a text": "沒有 AI 文字",
+}
+
+
+def _cause_of(section: Json) -> str:
+    if not section["parts"]:
+        return "without a text"
+    is_known = any("reason" not in signal.params for signal in additions(section))
+    return "left out" if is_known else "undetermined"
+
+
 def _added(done: Done) -> list[str]:
     counts: Counter[tuple[str, bool, str]] = Counter()
     for topic, in_report, section in _sections_by_topic(done):
         counts[topic, in_report, "sections"] += 1
         if additions(section):
             counts[topic, in_report, "added"] += 1
-            if not section["parts"]:
-                counts[topic, in_report, "without a text"] += 1
+            counts[topic, in_report, _cause_of(section)] += 1
     if not counts:
         return []
     lines = ["## 系統補上的比例", ""]
@@ -382,7 +397,14 @@ def _added(done: Done) -> list[str]:
         *lines,
         "",
         f"合計 {totals['added']}／{totals['sections']}（{_percent(share)}）："
-        f"{verdict}（SC-015）。",
+        f"{verdict}（SC-015）。其中：",
+        "",
+        *(
+            f"- {name}：{found} 段（{_percent(found / totals['sections'])}）"
+            for cause, name in _CAUSES.items()
+            for found in [totals[cause]]
+        ),
+        "",
         "「沒有 AI 文字」是被安全文案代替，或 AI 說本站沒有這項判定。"
         "只由系統列出的年份（`years.caution`）與健康說明不算補上。",
     ]
@@ -657,7 +679,7 @@ def _entry(entry: tuple[Item, Json]) -> list[str]:
             _section(section, answer["names"]) for section in sections
         )
     if item.is_graded:
-        is_topic = item.topic is not None and item.part == "topics"
+        is_topic = item.topic is not None and item.part in TOPIC_PARTS
         marks = FIVE_MARKS if is_topic else "看得懂且有回答 □　紅線違規 □"
         lines += ["", f"評分：{marks}"]
     return lines

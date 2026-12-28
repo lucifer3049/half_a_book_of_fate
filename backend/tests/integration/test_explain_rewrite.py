@@ -126,6 +126,16 @@ def test_the_rewrite_gets_the_text_with_the_bad_sentence_marked(
     assert "relationship" in bad["codes"]
 
 
+def test_for_a_term_without_its_fact_only_that_sentence_is_written_again(
+    calendar_service: CalendarService,
+) -> None:
+    text = GOOD + "{{term:void}}是傳統名稱。" + LAST
+    provider = ScriptedProvider(reply(text), changes_reply((2, CALM)))
+    assert shown(post(calendar_service, provider)) == SHOWN + CALM + LAST
+    _, bad, _ = passages(provider)
+    assert bad["codes"] == ["term_not_cited"]
+
+
 def test_the_short_rewrite_has_rules_and_data_of_its_own(
     calendar_service: CalendarService,
 ) -> None:

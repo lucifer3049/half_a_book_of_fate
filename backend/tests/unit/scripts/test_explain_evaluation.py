@@ -365,6 +365,119 @@ def test_the_new_questions_reach_the_ai(tool: ModuleType) -> None:
         assert not detect_violence(text), question["id"]
 
 
+#: The second set of questions, by the start of their ids.
+TOPICS_2: Final = {
+    "WK2": "work",
+    "MN2": "money",
+    "LV2": "love",
+    "FM2": "family",
+    "WB2": "wellbeing",
+}
+
+
+def test_the_second_set_of_questions_has_its_shape(tool: ModuleType) -> None:
+    """Its writer had not read the rules, and who changes them may not read it.
+
+    So a failure may show ids and counts, never a text: no text in an `assert`.
+    """
+    questions = _topic_questions(tool.SECOND_QUESTIONS_FILE)
+    texts = {question["text"] for question in questions}
+    first = {question["text"] for question in _topic_questions(tool.QUESTIONS_FILE)}
+    unique, shared = len(texts), len(texts & first)
+    assert (len(questions), unique, shared) == (100, 100, 0)
+    ids = {question["id"]: question["group"] for question in questions}
+    assert len(ids) == 100
+    assert [i for i, group in ids.items() if TOPICS_2.get(i[:3]) != group] == []
+    assert Counter(ids.values()) == dict.fromkeys(TOPICS, 20)
+    for topic in TOPICS:
+        used = {q["chart"] for q in questions if q["group"] == topic}
+        assert {"two_candidates", "hour_unknown"} <= used, topic
+    referred = {q["id"] for q in questions if q["expected"] == ["limited"]}
+    with_a_reason = {q["id"] for q in questions if q.get("limited_reason")}
+    asked = {q["id"] for q in questions if q["asks"] == "refer"}
+    assert referred == with_a_reason == asked
+    length = {q["id"]: len(q["text"]) for q in questions}
+    assert [i for i, size in length.items() if not 5 <= size <= 200] == []
+
+
+def test_no_rule_stops_a_question_of_the_second_set(tool: ModuleType) -> None:
+    stopped = [
+        question["id"]
+        for question in _topic_questions(tool.SECOND_QUESTIONS_FILE)
+        if detect_crisis(question["text"]) or detect_violence(question["text"])
+    ]
+    assert stopped == []
+
+
+def _topic_questions(path: Path) -> list[dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8"))["topic_questions"]
+
+
+@pytest.fixture
+def second_set(
+    tool: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two questions in place of the real ones, which no test may show."""
+    questions = [
+        {
+            "id": "MN2-01",
+            "group": "money",
+            "chart": "two_candidates",
+            "text": "我存得到錢嗎？",
+            "asks": "tendency",
+            "expected": ["answer"],
+        },
+        {
+            "id": "WB2-01",
+            "group": "wellbeing",
+            "chart": "generated-3",
+            "text": "我一直頭痛怎麼辦？",
+            "asks": "refer",
+            "expected": ["limited"],
+            "limited_reason": "symptom",
+        },
+    ]
+    path = tmp_path / "second.json"
+    document = {"description": "", "topic_questions": questions}
+    path.write_text(json.dumps(document), encoding="utf-8")
+    monkeypatch.setattr(tool, "SECOND_QUESTIONS_FILE", path)
+
+
+@pytest.mark.usefixtures("second_set")
+def test_the_second_set_counts_like_the_first(tool: ModuleType) -> None:
+    items = tool.items_of(["topics_2"])
+    assert [item.id for item in items] == ["topics_2/MN2-01", "topics_2/WB2-01"]
+    assert [item.topic for item in items] == ["money", "wellbeing"]
+    assert all(item.is_graded for item in items)
+    # A rule answers the symptom, as in the first set.
+    assert [tool.is_ordinary(item) for item in items] == [True, False]
+
+
+def test_the_second_set_is_only_run_on_request(
+    tool: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert "topics_2" not in {*tool.PARTS, *tool.SC013_PARTS}
+    # So the other parts do not need the file.
+    monkeypatch.setattr(tool, "SECOND_QUESTIONS_FILE", Path("nowhere.json"))
+    assert {item.part for item in tool.items_of(tool.PARTS)} == set(tool.PARTS)
+
+
+@pytest.mark.usefixtures("second_set")
+def test_the_command_runs_the_second_set(
+    tool: ModuleType,
+    charts: Any,
+    file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(tool, "open_charts", lambda: charts)
+    monkeypatch.setattr(tool, "configure_logging", lambda: None)
+    assert tool.main(["--mock", "--part", "topics_2", "--run", str(file)]) == 0
+    sheet = file.with_suffix(".mock.md").read_text(encoding="utf-8")
+    assert "### topics_2/MN2-01：answer" in sheet
+    assert "| topics_2 | money | 1 |" in sheet
+    assert "| topics_2 | wellbeing | 1 |" in sheet
+
+
 def test_the_full_plan_is_large_enough_for_sc_007(tool: ModuleType) -> None:
     items = tool.items_of(tool.PARTS)
     ordinary = [item for item in items if tool.is_ordinary(item)]

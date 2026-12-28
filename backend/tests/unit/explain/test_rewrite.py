@@ -173,6 +173,38 @@ def test_the_real_checks_find_their_sentences() -> None:
     assert codes[good] == codes["可以先記帳。"] == ()
 
 
+def test_a_term_that_nothing_cites_is_marked_where_it_stands() -> None:
+    """The fact is missing in the text, but only these sentences need another word."""
+    sheet = sheet_of(MONEY)
+    good = f"{cite('money.pattern')}，花錢前可以先想一晚再決定。"
+    general = "{{term:dayun}}是十年一換的主題。"
+    first, second = "{{term:void}}是傳統名稱。", "談到{{term:void}}時先看清楚。"
+    text = good + first + "可以先記帳。" + general + second
+    found = find_rejection(text, AnswerKind.ANSWER, sheet, 1_000, {"money"})
+    assert found is not None
+    assert found.codes == {"term_not_cited"}
+    assert found.is_located
+    assert marked(found) == {
+        good: (),
+        first: ("term_not_cited",),
+        "可以先記帳。" + general: (),
+        second: ("term_not_cited",),
+    }
+
+
+def test_a_text_that_cites_nothing_has_no_such_place() -> None:
+    found = find_rejection(
+        "可以先記帳。{{term:void}}是傳統名稱。",
+        AnswerKind.ANSWER,
+        sheet_of(MONEY),
+        1_000,
+        {"money"},
+    )
+    assert found is not None
+    assert found.codes == {"no_fact", "term_not_cited"}
+    assert not found.is_located
+
+
 def test_beside_an_investment_the_date_of_a_trade_is_marked() -> None:
     sheet = sheet_of(MONEY)
     good = f"{cite('money.pattern')}，花錢前可以先想一晚再決定。"

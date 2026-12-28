@@ -11,18 +11,22 @@ from bisect import bisect_right
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import accumulate, groupby
+from types import MappingProxyType
 from typing import Final
 
 from hbof.explain.domain.checks import find_platitudes
 
 #: The codes of what is wrong with a text, or with a part of it.
 type Check = Callable[[str], Collection[str]]
+#: Whether a sentence is where a problem of the whole text can be mended.
+type Place = Callable[[str], bool]
 
 #: Such a text did not follow the rules at all, or cites what does not exist.
 _NEVER_SENT_BACK: Final = frozenset(
     {"structure", "too_long", "prompt_leak", "unknown_placeholder"}
 )
-#: What is missing in the section is missing in most of its sentences as well.
+#: What is missing in the section is missing in most of its sentences as well, so a
+#: search finds no place for it.
 _OF_THE_WHOLE: Final = frozenset({"no_fact", "term_not_cited"})
 
 _MAX_SENTENCES: Final = 5
@@ -64,8 +68,15 @@ def find_vagueness(text: str) -> Rejected | None:
     return reject(text, [lambda part: {"platitude"} if find_platitudes(part) else ()])
 
 
-def reject(text: str, checks: Collection[Check]) -> Rejected | None:
-    """What the checks have against the text; `None` when it passed all of them."""
+def reject(
+    text: str,
+    checks: Collection[Check],
+    places: Mapping[str, Place] = MappingProxyType({}),
+) -> Rejected | None:
+    """What the checks have against the text; `None` when it passed all of them.
+
+    `places` are for codes that a search cannot place.
+    """
     found = [(check, frozenset(check(text))) for check in checks]
     codes = frozenset[str]().union(*(codes for _, codes in found))
     if not codes:
@@ -73,7 +84,12 @@ def reject(text: str, checks: Collection[Check]) -> Rejected | None:
     if codes & _NEVER_SENT_BACK:
         return Rejected(codes)
     sentences = _sentences(text)
-    return Rejected(codes, _passages(sentences, _marks(sentences, found)))
+    marks = _marks(sentences, found)
+    for code in codes & places.keys():
+        for mark, sentence in zip(marks, sentences, strict=True):
+            if places[code](sentence):
+                mark.add(code)
+    return Rejected(codes, _passages(sentences, marks))
 
 
 def mark_quotes(

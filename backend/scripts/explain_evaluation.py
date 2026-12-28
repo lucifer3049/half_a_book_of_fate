@@ -11,6 +11,10 @@
     `--sc013` instead of `--part` runs what SC-013 needs: `topics`, `review`,
     `protection` and 10 reports.
 
+`topics_2` is a second set on the five topics, by a writer who had not read the rules.
+It runs only when `--part topics_2` asks for it, and it counts like `topics`. Whoever
+changes the rules or the prompts must not read `explain_questions_2.json`.
+
 Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
 `report` go through `ExplainService` as on the site; `review` gives the sentences of the
 redline test sets and some whole texts to the reviewer model; `crisis` asks the
@@ -81,6 +85,7 @@ from explain_evaluation_run import (
     NO_CAP,
     PARTLY_UNAVAILABLE,
     PROFILE,
+    SECOND_TOPICS,
     USD,
     Bench,
     Item,
@@ -147,6 +152,8 @@ from hbof.shared.safety.crisis import detect_crisis
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
 QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions.json")
+#: `topic_questions` only; the charts are those of the first file.
+SECOND_QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions_2.json")
 FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
 REVIEW_FILE: Final = "src/hbof/explain/application/ai_review.py"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
@@ -156,6 +163,8 @@ PARTS: Final = (
     *("questions", "topics", "investing", "report"),
     *("review", "crisis", "crisis_2", "protection"),
 )
+#: Only for those who ask: the other parts and their counts stay as they were.
+EXTRA_PARTS: Final = (SECOND_TOPICS,)
 #: `protection` holds every crisis sentence that the rules leave to the AI, so the part
 #: `crisis` would pay for the same sentences again.
 SC013_PARTS: Final = ("topics", "report", "review", "protection")
@@ -617,6 +626,9 @@ def items_of(
         *_second_crisis_items(document),
         *_protection_items(document),
     ]
+    if SECOND_TOPICS in parts:
+        second = {"topic_questions": _load(SECOND_QUESTIONS_FILE)["topic_questions"]}
+        items += _question_items(document | second, SECOND_TOPICS, "topic_questions")
     return [item for item in items if item.part in parts]
 
 
@@ -976,7 +988,7 @@ async def _pay(charts: Charts, arguments: argparse.Namespace, api_key: str) -> i
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the AI explanation")
     chosen = parser.add_mutually_exclusive_group()
-    chosen.add_argument("--part", action="append", choices=PARTS)
+    chosen.add_argument("--part", action="append", choices=(*PARTS, *EXTRA_PARTS))
     chosen.add_argument("--sc013", action="store_true", help="what SC-013 needs")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pay", action="store_true", help="really ask the provider")

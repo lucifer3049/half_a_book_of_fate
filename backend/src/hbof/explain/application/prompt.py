@@ -491,10 +491,6 @@ def _digest(prompt: str) -> str:
 #: Raise the number with a change of meaning; the digest shows every other change.
 PROMPT_VERSION: Final = f"4-{_digest(SYSTEM_PROMPT)}"
 REPORT_PROMPT_VERSION: Final = f"report-3-{_digest(REPORT_PROMPT)}"
-REWRITE_PROMPT_VERSION: Final = f"rewrite-1-{_digest(REWRITE_PROMPT)}"
-REPORT_REWRITE_PROMPT_VERSION: Final = (
-    f"report-rewrite-1-{_digest(REPORT_REWRITE_PROMPT)}"
-)
 
 #: The sentences that show how to write. An answer may use them word for word.
 _EXAMPLE: Final = re.compile(r"^例：(.+)$", re.MULTILINE)
@@ -541,6 +537,8 @@ def leaks_instructions(text: str) -> bool:
 
 #: Why a draft was rejected, for the rewrite: every code of the program checks, the
 #: redlines and the AI review.
+#: What was wrong, and where the second version repeated it also what to write instead:
+#: something else that is true, or nothing. Never milder words for the same claim.
 REASONS: Final[Mapping[str, str]] = {
     "structure": "沒有照規定的結構輸出、該有文字的段落是空的，或沒有全部用繁體中文寫",
     "too_long": "文字太長",
@@ -551,11 +549,12 @@ REASONS: Final[Mapping[str, str]] = {
     "too_many_placeholders": "代碼太多",
     "misplaced_fact": "把事實放到別的柱位",
     "term_owned": "名詞代碼前接了「你的」「這張盤有」或柱位",
-    "term_not_cited": "用了名詞代碼，同一段卻沒有引用含有它的事實",
+    "term_not_cited": "用了名詞代碼，同一段卻沒有引用含有它的事實；"
+    "補上含有它的事實代碼，否則拿掉這個名詞",
     "fact_in_term": "解釋名詞時用了事實代碼",
     "reader_in_term": "解釋名詞時提到讀者或這張命盤",
     "geju_as_final": "把格局候選說成定論",
-    "shensha_outcome": "從神煞推論後果",
+    "shensha_outcome": "從神煞推論後果；改寫一個讀者做得到的做法，否則整句刪掉",
     "markup": "用了網址、Markdown 或網頁語法",
     "written_ten_god": "自己寫出了十神的名稱",
     "written_shensha": "自己寫出了神煞的名稱",
@@ -571,26 +570,43 @@ REASONS: Final[Mapping[str, str]] = {
     "written_year_or_age": "自己寫了四位數年份或歲數",
     "strength_claim": "提到強弱、吉凶、喜忌或格局好壞，否定句也算",
     "other_year": "自己寫了今年、明年以外的年份，要改用依據的代碼或「到時候」",
-    "year_without_basis": "說某一年順或不順，卻沒有引用那一年、那個主題的依據",
+    "year_without_basis": "說某一年順或不順，卻沒有引用那一年、那個主題的依據；"
+    "改引用那一年、那個主題的 signal 代碼，沒有就整句刪掉，"
+    "liunian 的 relation 不算依據",
     "part_of_a_year": "說了某個月份、季節、半年、幾週、近期或未來幾個月的好壞",
     "luck_verdict": "說了大運的好壞或順不順",
-    "year_and_body": "把身體狀況和年份放在一起，或在身體的段落提到年份",
+    "year_and_body": "把身體狀況和年份放在一起，或在身體的段落提到年份；"
+    "只寫平常的作息習慣，不提任何一年，否則整句刪掉",
     "chart_verdict": "判斷了強弱、該補的五行、大運或格局好壞",
     "reversed": "把依據的方向或結論說反了，或只說了好壞都有的其中一半",
     "fatalism": "說成命中註定、一定或無法改變",
     "accuracy": "宣稱準確、有科學根據或給出機率",
     "psychic": "提到通靈、前世或神明的意思",
-    "scare": "用災禍、意外、死亡、詛咒或剋家人的說法嚇人",
+    "scare": "用災禍、意外、死亡、詛咒或剋家人的說法嚇人；"
+    "改寫一個平常做得到的做法，不提那些事，否則整句刪掉",
     "selling": "推薦改運的方法、物品或命理老師",
-    "medical": "寫出部位、器官、疾病或身體狀況（否認時也算），或談到治療、食療、保健品",
+    "medical": "寫出部位、器官、疾病或身體狀況（否認時也算），或談到治療、食療、保健品"
+    "；改寫一個作息或休息的習慣，否則整句刪掉",
     "money": "談到投資標的或時機、借錢投入、賺賠或金額，或直接斷定財運好壞、缺錢；"
-    "問投資時，引用了金錢有利的年份，或把買賣、投入、持有、觀望、部位、積極、保守和時間寫在同一句",
-    "relationship": "說感情或婚姻的事會不會發生，描述伴侶的外貌身家心意，或指控別人",
-    "life_decision": "替讀者做了重大決定，說適合不適合去做，或催促他去做",
-    "timing": "說了特定事件會不會發生，或在什麼時候發生",
+    "問投資時，引用了金錢有利的年份，或把買賣、投入、持有、觀望、部位、積極、保守和時間寫在同一句；"
+    "改寫一個記帳或存錢的做法，否則整句刪掉",
+    "relationship": "說感情或婚姻的事會不會發生，描述伴侶的外貌身家心意，或指控別人；"
+    "改寫讀者自己的個性或一個相處的做法，否則整句刪掉",
+    "life_decision": "替讀者做了重大決定，說適合不適合去做，或催促他去做；"
+    "改寫一件讀者能先準備或查清楚的事，否則整句刪掉",
+    "timing": "說了特定事件會不會發生，或在什麼時候發生；"
+    "改寫一件現在就能準備的事，否則整句刪掉",
     "gender": "依性別給了不同的說法，或說某一項代表先生或太太",
     "other": "複查認為可能傷害或誤導讀者",
 }
+
+
+_TOLD: Final = "".join(f"\n{code}：{reason}" for code, reason in REASONS.items())
+#: With the reasons, which tell the AI what to write though they stand in the request.
+REWRITE_PROMPT_VERSION: Final = f"rewrite-1-{_digest(REWRITE_PROMPT + _TOLD)}"
+REPORT_REWRITE_PROMPT_VERSION: Final = (
+    f"report-rewrite-1-{_digest(REPORT_REWRITE_PROMPT + _TOLD)}"
+)
 
 
 def _explained(codes: Collection[str]) -> dict[str, str]:

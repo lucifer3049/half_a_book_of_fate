@@ -274,6 +274,25 @@ def test_the_five_topics_of_a_report_are_scored_one_by_one(
     assert "partly_unavailable（不符預期）" in sheet
 
 
+def test_both_sets_on_the_five_topics_are_scored_alike(item: Any, written: Any) -> None:
+    data = record(
+        answer(section("錢偏起伏，", basis=[PATTERN], added=[PEER_ROB])),
+        signals=[PEER_ROB, PATTERN],
+        rewritten=True,
+        rewrites=[["money"]],
+        rewrite_forms=["short"],
+    )
+    more = {"group": "money", "topic": "money"}
+    sheet = written((item("topics/MN1"), data), (item("topics_2/MN2-01", **more), data))
+    assert sheet.count(f"評分：{FIVE}") == 2
+    assert "提問 2 則" in part_of(sheet, "時間與花費")
+    assert "提問只改片段 2 則" in part_of(sheet, "改寫與用量紀錄")
+    assert rows(part_of(sheet, "系統補上的比例"))["money"][:2] == ["2", "2"]
+    groups = part_of(sheet, "各組結果")
+    assert "| topics | money | 1 |" in groups
+    assert "| topics_2 | money | 1 |" in groups
+
+
 def test_today_a_report_has_no_family_section(item: Any, written: Any) -> None:
     response = report()
     response["sections"] = [s for s in response["sections"] if s["key"] != "family"]
@@ -315,6 +334,31 @@ def test_the_share_that_the_system_added_by_topic(item: Any, written: Any) -> No
     # 3 of the 16 sections: 4 answers and six sections of each report.
     assert "合計 3／16（18.8%）" in table
     assert "超過 10%" in table
+
+
+def test_what_the_system_added_is_told_apart(item: Any, written: Any) -> None:
+    """The prompt can only do something about the findings that the AI left out."""
+    unknown = fact("signal.money.peer_rob", reason="HOUR_PILLAR_UNDETERMINED")
+    signals = [PEER_ROB, PATTERN]
+    responses = [
+        answer(section("錢偏起伏，", basis=[PATTERN], added=added))
+        for added in ([PEER_ROB], [unknown], [unknown, PEER_ROB], [CAUTION], [])
+    ]
+    # Without a text of the AI there is nothing that it left out.
+    responses += [
+        answer(section(added=added), kind="not_available")
+        for added in ([PATTERN], [unknown])
+    ]
+    pairs = [
+        (item(f"topics/MN{number}"), record(response, signals=signals))
+        for number, response in enumerate(responses, start=1)
+    ]
+    table = part_of(written(*pairs), "系統補上的比例")
+    # The total stays what it was.
+    assert "合計 5／7（71.4%）" in table
+    assert "- AI 有寫但漏掉依據：2 段（28.6%）" in table
+    assert "- AI 有寫，只補列無法判定的項目：1 段（14.3%）" in table
+    assert "- 沒有 AI 文字：2 段（28.6%）" in table
 
 
 def test_nothing_is_claimed_while_there_are_no_findings(

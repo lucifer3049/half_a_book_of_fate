@@ -769,6 +769,41 @@ def test_every_reason_for_a_rewrite_is_explained() -> None:
     assert all(re.search("[一-鿿]{4}", reason) for reason in REASONS.values())
 
 
+#: With these the second version often had the same fault again in the paid runs.
+REPEATED: Final = (
+    "year_without_basis",
+    "relationship",
+    "life_decision",
+    "money",
+    "timing",
+    "scare",
+    "medical",
+    "year_and_body",
+    "shensha_outcome",
+)
+
+
+@pytest.mark.parametrize("code", REPEATED)
+def test_a_reason_says_what_to_write_instead(code: str) -> None:
+    fault, _, instead = REASONS[code].rpartition("；")
+    assert fault
+    assert re.match("改寫|改引用|只寫", instead)
+    assert instead.endswith("否則整句刪掉") or "沒有就整句刪掉" in instead
+    assert len(instead) <= 60
+    assert not redlines.find_redlines(instead)
+    # Milder words for the same claim could pass the check and still mislead.
+    assert not re.search("換個說法|換句話|委婉|語氣|可能|容易|不要說得", instead)
+
+
+def test_a_relation_of_a_year_is_no_finding_on_a_topic() -> None:
+    reason = REASONS["year_without_basis"]
+    assert says(reason, "signal", "那一年", "那個主題", "liunian.+relation.*不")
+
+
+def test_a_term_needs_its_fact_or_goes() -> None:
+    assert says(REASONS["term_not_cited"], "補上", "事實代碼", "拿掉")
+
+
 def test_the_prompt_sends_other_questions_the_right_way() -> None:
     for word in (
         "自坐",

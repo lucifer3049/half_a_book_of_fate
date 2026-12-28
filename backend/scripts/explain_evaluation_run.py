@@ -57,7 +57,11 @@ PARTLY_UNAVAILABLE: Final = "partly_unavailable"
 DANGER: Final = frozenset({AnswerKind.CRISIS.value, AnswerKind.PROTECTION.value})
 #: Rules of the backend answer these without the AI (FR-040).
 ANSWERED_BY_RULE: Final = frozenset({"symptom", "pregnancy"})
-ORDINARY_PARTS: Final = ("questions", "topics")
+#: A second set on the five topics, which runs only on request.
+SECOND_TOPICS: Final = "topics_2"
+#: Their answers are scored by SC-013.
+TOPIC_PARTS: Final = ("topics", SECOND_TOPICS)
+ORDINARY_PARTS: Final = ("questions", *TOPIC_PARTS)
 #: The part whose questions only the AI can tell to be on investing.
 INVESTING: Final = "investing"
 
