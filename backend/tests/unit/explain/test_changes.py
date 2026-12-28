@@ -226,7 +226,7 @@ def test_the_other_two_prompts_are_the_ones_that_were_measured() -> None:
     """
     assert (PROMPT_VERSION, REPORT_PROMPT_VERSION) == (
         "5-0d6b0dfd",
-        "report-3-9a9e77fb",
+        "report-3-4754eab8",
     )
 
 

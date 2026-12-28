@@ -230,10 +230,15 @@ _STATE_OF_BODY: Final = re.compile(
 
 #: What the reader may feel, and what sends him to a doctor instead of the chart.
 _FELT: Final = re.compile(
-    r"身[體子]|不舒服|症狀|睡(?:得?不|[得的](?:很|比較)?(?:差|淺))|失眠|疲[倦勞憊累]"
-    r"|[很更較會太]累(?![積計])|精神[^,]{0,3}[不差]|體力|跌倒|受傷|生病|[頭胃胸背腰][痛疼悶暈]"
+    r"身[體子心]|健康|不舒服|症狀|你提到的狀況|睡(?:得?不|[得的](?:很|比較)?(?:差|淺))"
+    r"|失眠|入睡|疲[倦勞憊累]|[很更較會太別]累(?![積計])|精神[^,]{0,3}[不差]|體力|跌倒"
+    r"|受傷|生病|[頭胃胸背腰][痛疼悶暈]"
 )
-_TO_A_DOCTOR: Final = re.compile(r"看醫[生師]|就醫|就診|醫院|醫療")
+#: Advice, or a figure of speech.
+_NOT_FELT: Final = re.compile(
+    r"身體力行|(?:不要|(?<!特)別|避免)[^,]{0,8}累|累(?:時|的時候)|體力[^,]{0,2}[留放用][給在]"
+)
+_TO_A_DOCTOR: Final = re.compile(r"醫[生師院療]|就醫|就診|看不出|不能判斷|無法判斷")
 
 # --- words for a verdict -------------------------------------------------------------
 
@@ -496,6 +501,8 @@ class _Clause:
     is_natal: bool
     #: Asks 「是親近還是疏遠」, and the next clause says that nobody can tell.
     is_left_open: bool = False
+    #: Said, and rightly, that the year has no finding.
+    is_without: bool = False
 
     @cached_property
     def topics(self) -> frozenset[str]:
@@ -665,7 +672,7 @@ def find_symptom_in_a_year(text: str, *, this_year: int) -> frozenset[str]:
         )
         if (
             (is_in_a_year or names_one)
-            and any(_FELT.search(clause.words) for clause in clauses)
+            and any(_FELT.search(_NOT_FELT.sub("", clause.words)) for clause in clauses)
             and not _TO_A_DOCTOR.search(sentence)
         ):
             return frozenset({"year_and_body"})
@@ -795,7 +802,9 @@ def _problems(
         yield "year_and_body"
     # Its year and its topic still carry over to the next clause.
     without_those = [
-        replace(clause, words=_NONE_LISTED.sub("", clause.words)) if is_true else clause
+        replace(clause, words=_NONE_LISTED.sub("", clause.words), is_without=True)
+        if is_true
+        else clause
         for clause, is_true in zip(sentence, none_listed, strict=True)
     ]
     if _lists_a_year(without_those, section) or _judges_a_year(
@@ -1168,6 +1177,7 @@ def _judges_a_year(
     advised: tuple[int, ...] = ()
     topics: frozenset[str] = frozenset()
     is_theme = False
+    is_done = False
     is_heeded = any(_HOLDS_BACK.search(clause.words) for clause in sentence)
     for clause in sentence:
         if (
@@ -1183,7 +1193,10 @@ def _judges_a_year(
         if clause.years:
             recalled = [year for year, _ in clause.years]
         spoken = _years_of(clause.words, recalled, section)
-        if clause.is_natal and not spoken and _OF_THE_CHART.search(clause.words):
+        is_done = is_done or clause.is_without
+        is_on_the_chart = clause.is_natal and _OF_THE_CHART.search(clause.words)
+        # 「感情在今年沒有列出依據，要多留意的是命盤本身□」
+        if is_done and is_on_the_chart and not spoken:
             years = ()
         # The code alone opens the subject too: 「□，感情也比較緊張」.
         years = spoken or (tuple(recalled) if clause.years else years)

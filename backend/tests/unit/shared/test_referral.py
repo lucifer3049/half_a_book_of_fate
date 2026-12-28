@@ -211,6 +211,14 @@ BESIDE_ANOTHER_QUESTION: Final = (
     "最近一直失眠，我適合什麼工作？",
     "一直頭暈，工作和感情哪個比較好？",
     "最近一直咳嗽，今年的感情",
+    # 「A 還是 B」 names no cause, and 「好嗎」 asks about the step itself (CODE-058).
+    "一直頭暈，要離職還是留下來？",
+    "最近一直失眠，今年工作還是不順嗎？",
+    "最近一直失眠，今年結婚好嗎？",
+    "一直頭暈，我現在離職好嗎？",
+    "我一直胃痛，換工作會比較好嗎？",
+    "最近一直失眠，我適合上班還是自己做？",
+    "一直頭暈，我和太太的關係？",
 )
 #: The question is on the symptom, though it names something else.
 ON_THE_SYMPTOM_ALONE: Final = (

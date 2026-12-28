@@ -369,6 +369,8 @@ def program_checks(
         partial(find_redlines, seen={}),
         lambda text: {"prompt_leak"} if leaks_instructions(text) else (),
         lambda text: {"structure"} if _is_foreign(text) else (),
+        # A letter that the provider broke comes as this sign (run-18).
+        lambda text: {"garbled"} if "\ufffd" in text else (),
     )
     if not is_on_investment:
         return checks

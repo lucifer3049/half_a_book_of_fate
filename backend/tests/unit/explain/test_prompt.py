@@ -849,10 +849,11 @@ def test_a_section_with_years_leaves_no_bad_one_out() -> None:
     assert says(years, "提到.{0,8}年份", "同一個主題", "不利", "都|全部")
 
 
-def test_a_topic_of_the_report_names_its_bad_years() -> None:
-    """15 sections of run-17 were silent on a bad year that the last section told of."""
-    sections = section_of(REPORT_INSTRUCTIONS, "【報告的段落】")
-    assert says(sections, "work、money、love", "不利的年份", "哪幾年", "current_luck")
+def test_a_topic_of_the_report_names_its_good_and_bad_years() -> None:
+    """15 sections of run-17 were silent on a bad year, 12 of run-18 on a good one."""
+    sections = section_of(REPORT_INSTRUCTIONS, "【報告的段落】").replace("\\\n", "")
+    assert says(sections, "work、money、love", "有利的是哪幾年", "不利的是哪幾年")
+    assert says(sections, "兩邊都說", "三年以後的不利年份", "做法", "current_luck")
 
 
 def test_two_people_need_two_charts(facts: FactSheet) -> None:
@@ -895,7 +896,7 @@ def test_every_reason_for_a_rewrite_is_explained() -> None:
         *(category for category, _ in redlines._RULES),
         *re.findall(r'yield "([a-z_]+)"', inspect.getsource(years)),
         *ReviewCategory,
-        *("structure", "too_long", "prompt_leak"),
+        *("structure", "too_long", "prompt_leak", "garbled"),
         # FR-039: costs one rewrite after the safety checks, so it needs a reason too.
         "platitude",
     }

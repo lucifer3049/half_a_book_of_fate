@@ -382,6 +382,7 @@ def test_what_is_true_of_a_year_of_luck_passes(text: str) -> None:
     [
         # The finding of the chart itself makes no year of it.
         "今年感情比較不順，原因是命盤本身的{{fact:signal.love.day_clash}}。",
+        "今年感情方面，命盤本身{{fact:signal.love.day_clash}}會讓關係緊張。",
         "{{fact:signal.y2026.money.peer_rob}}和{{fact:signal.y2027.money.peer_rob}}都提醒，"
         "錢比較容易被分走。金錢方面，錢偏穩定，這兩年也沒有列出不利的依據。",
         "今年在金錢上沒有列出依據，不能拿來推論整年的財運。",

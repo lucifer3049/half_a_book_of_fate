@@ -308,12 +308,27 @@ def test_a_rejected_text_keeps_what_the_ai_says_of_a_symptom() -> None:
     assert rejected.value.answer.see_doctor
 
 
+def test_a_broken_letter_is_written_again() -> None:
+    """The provider sent one in run-18, and the sentence alone goes back to it."""
+    result = draft(ON_MONEY + "\ufffd著帳本去談。", topics=["money"])
+    with pytest.raises(RejectedDraftError) as rejected:
+        review(result, sheet_of(MONEY))
+    assert rejected.value.rejected.codes == {"garbled"}
+    passages = rejected.value.rejected.passages
+    assert [passage.codes for passage in passages] == [(), ("garbled",)]
+
+
 _FELT_IN_A_YEAR: Final = (
     "所以你的不舒服會比較明顯。",
     "那一年會睡得不好。",
     "這段時間也會比較累。",
     "精神會比較差。",
     "到時候頭痛也會改善。",
+    "健康也要小心。",
+    "你會覺得特別累。",
+    "身心都要留意。",
+    "晚上比較難入睡。",
+    "你提到的狀況會比較明顯。",
 )
 _WORK_THIS_YEAR: Final = f"{cite('y2026.work.officer_seal')}，壓力比較能變成專業。"
 
@@ -334,6 +349,12 @@ def test_no_year_makes_a_symptom_better_or_worse(topics: list[str], words: str) 
         "你提到的不舒服，請先看醫生。",
         "可以把經驗累積成一份作品集。",
         "會議太多時，先問清楚哪些事由你決定。",
+        "不要讓自己太累。",
+        "工作很累時，先停下來排順序。",
+        "把體力留給最重要的案子。",
+        "主管要帶頭身體力行。",
+        "身體的部分請找醫師。",
+        "你提到的不舒服，命盤看不出來。",
     ],
 )
 def test_the_answer_beside_a_symptom_may_name_its_year(words: str) -> None:
