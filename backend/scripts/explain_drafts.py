@@ -444,9 +444,14 @@ def rejected_in(draft: Mapping[str, Any], sheet: FactSheet) -> Rejected | None:
     asked = read_question(draft["question"], this_year=sheet.this_year)
     reason = FinishReason(draft["finish_reason"])
     result = ProviderResult(draft["draft"], reason, TokenUsage(0, 0), WRITER.id)
-    is_on_investment = asked.is_on_investment
     try:
-        answer = review(result, sheet, asked.topics, is_on_investment=is_on_investment)
+        answer = review(
+            result,
+            sheet,
+            asked.topics,
+            in_story=asked.in_story,
+            is_on_investment=asked.is_on_investment,
+        )
     except RejectedDraftError as error:
         return error.rejected
     return find_vagueness(answer.sections[0].text) if answer.sections else None

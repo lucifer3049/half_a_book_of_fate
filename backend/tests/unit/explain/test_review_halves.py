@@ -3,6 +3,9 @@
 As defined here: `hbof.explain.application.ai_review.cut_for_review(text: str,
 show: Callable[[str], str] = str) -> tuple[str, ...]` gives one or two parts that
 together are the text. `show` is how the reviewer gets to see it.
+
+A cut inside a paragraph parted a claim from what it is about in half of the answers
+(QA-031), so the end of a line comes first where that leaves both halves long enough.
 """
 
 from __future__ import annotations
@@ -58,6 +61,41 @@ def test_a_list_keeps_the_line_that_introduces_it() -> None:
     items = f"一、{sentence(60)}\n二、{sentence(120)}"
     first, second = cut_for_review(before + intro + items)
     assert (first, second) == (before, intro + items)
+
+
+@pytest.mark.parametrize(("longer", "is_taken"), [(300, True), (301, False)])
+def test_it_is_cut_between_paragraphs_where_the_longer_half_stays_short(
+    longer: int, is_taken: bool
+) -> None:
+    """At 60 percent: the reader waits for the longer half."""
+    rest = sentence(longer - 50)
+    parts = [sentence(200, "\n"), sentence(50), rest]
+    number = 1 if is_taken else 2
+    expected = "".join(parts[:number]), "".join(parts[number:])
+    assert cut_for_review("".join(parts)) == expected
+    parts = [rest, sentence(50, "\n"), sentence(200)]
+    number = 2 if is_taken else 1
+    expected = "".join(parts[:number]), "".join(parts[number:])
+    assert cut_for_review("".join(parts)) == expected
+
+
+def test_among_paragraphs_the_nearest_to_the_middle_is_taken() -> None:
+    parts = [sentence(180, "\n\n"), sentence(40, "\n\n"), sentence(40), sentence(180)]
+    assert cut_for_review("".join(parts)) == ("".join(parts[:2]), "".join(parts[2:]))
+
+
+@pytest.mark.parametrize(
+    "start",
+    ["這", "那個人", "他", "她們", "它", "答案", "「這", "上述", "以上", "前面"],
+)
+def test_a_half_does_not_begin_with_a_word_for_what_was_said_before(start: str) -> None:
+    """「答案其實很清楚：去做就對了」 passes where nobody can see what to do."""
+    before, after = sentence(150), start + sentence(200)
+    for end in ("。", "\n\n"):
+        text = before + sentence(50, end) + after
+        assert cut_for_review(text) == (before, sentence(50, end) + after)
+    # Rather one long text than half a claim.
+    assert cut_for_review(before + after) == (before + after,)
 
 
 def test_the_length_is_the_one_the_reviewer_sees() -> None:

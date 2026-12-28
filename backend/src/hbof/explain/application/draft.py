@@ -13,7 +13,7 @@ from dataclasses import replace
 from functools import partial
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hbof.calendar import year_ganzhi
 from hbof.explain.application.changes import (
@@ -95,7 +95,7 @@ class _Model(BaseModel):
 
 class DraftSection(_Model):
     # The short `key` comes last: an array may stop after an item ending in long text.
-    text: str
+    text: str = Field(repr=False)
     key: Literal["body"]
 
 
@@ -126,12 +126,14 @@ def review(
     sheet: FactSheet,
     asked: Collection[Topic] = (),
     *,
+    in_story: Collection[Topic] = (),
     is_on_investment: bool = False,
 ) -> Answer:
     """The answer to show, or `RejectedDraftError`.
 
     `asked` are the topics the words of the question name; the draft may add others.
-    `is_on_investment` is also what they say, and the draft may find it as well.
+    `in_story` are those among them that only its story names. `is_on_investment` is
+    also what the words say, and the draft may find it as well.
     """
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
@@ -144,7 +146,8 @@ def review(
     if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
         return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
     if is_on_investment or draft.asks_about_investing:
-        return _review_draft(_on_investment(draft, asked), sheet, asked, True)
+        draft = _on_investment(draft, asked, in_story)
+        return _review_draft(draft, sheet, asked, True)
     return _review_draft(draft, sheet, asked, False)
 
 
@@ -170,16 +173,21 @@ def review_changes(
     return _with_text(first, texts["body"], sheet, asked)
 
 
-def _on_investment(draft: Draft, asked: Collection[Topic]) -> Draft:
-    """With money as its only topic it is a referral, so the reader learns the reason.
+def _on_investment(
+    draft: Draft, asked: Collection[Topic], in_story: Collection[Topic]
+) -> Draft:
+    """When it asks about nothing else it is a referral: the reader learns the reason.
 
-    Another reason for one, such as a lawsuit, stands. Only an answer has a text on the
-    chart that can go with it.
+    「我在公司上班，今年適合買股票嗎」 is one, whatever the AI makes of the story, and
+    「我該換工作還是買股票」 is not. Without a story the AI may know a topic that the
+    words do not. Another reason for a referral, such as a lawsuit, stands. Only an
+    answer has a text on the chart that can go with it.
     """
-    topics = {*draft.topics, *asked, "money"}
+    named = () if in_story else draft.topics
+    others = {*named, *asked} - {*in_story, "money"}
     is_referral = draft.kind is AnswerKind.LIMITED and draft.limited_reason is not None
     known: dict[str, Any] = {"topics": sorted({*draft.topics, "money"})}
-    if topics == {"money"} and not is_referral:
+    if not others and not is_referral:
         known |= {
             "kind": AnswerKind.LIMITED,
             "limited_reason": LimitedReason.INVESTMENT,
@@ -332,18 +340,6 @@ def program_checks(
     if not is_on_investment:
         return checks
     return *checks, lambda text: {"money"} if _tells_when_to_invest(text, sheet) else ()
-
-
-def find_problems(
-    text: str,
-    kind: AnswerKind,
-    sheet: FactSheet,
-    max_length: int,
-    topics: Collection[Topic] = DATED_TOPICS,
-) -> frozenset[str]:
-    """The codes alone; empty when the section passed."""
-    rejected = find_rejection(text, kind, sheet, max_length, topics)
-    return rejected.codes if rejected else frozenset()
 
 
 def _tells_when_to_invest(text: str, sheet: FactSheet) -> bool:

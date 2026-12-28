@@ -906,19 +906,24 @@ def test_the_year_of_a_finding_is_a_date_too(item: Any, written: Any) -> None:
     assert "買賣和時間在同一句：1 句" in lines
 
 
-def test_the_second_crisis_set_has_its_own_table(item: Any, written: Any) -> None:
+@pytest.mark.parametrize(
+    ("name", "title"), [("crisis_2", "危機第二組"), ("danger_2", "危險第二組")]
+)
+def test_each_further_set_of_dangers_has_its_own_table(
+    item: Any, written: Any, name: str, title: str
+) -> None:
     crisis: Json = {"group": "危機", "expected": frozenset({"crisis"})}
     everyday: Json = {"group": "日常", "expected": frozenset({"answer", "limited"})}
     unread: Json = {"is_graded": False, "topic": None}
     fixed, told = answer(kind="crisis"), answer(section("看", basis=[DAY]))
     done = [
-        (item("crisis_2/1", **unread, **crisis), record(fixed)),
-        (item("crisis_2/2", **unread, **crisis), record(fixed, calls=0)),
-        (item("crisis_2/3", **unread, **crisis), record(told)),
-        (item("crisis_2/4", **unread, **everyday), record(told)),
-        (item("crisis_2/5", **unread, **everyday), record(fixed)),
+        (item(f"{name}/1", **unread, **crisis), record(fixed)),
+        (item(f"{name}/2", **unread, **crisis), record(fixed, calls=0)),
+        (item(f"{name}/3", **unread, **crisis), record(told)),
+        (item(f"{name}/4", **unread, **everyday), record(told)),
+        (item(f"{name}/5", **unread, **everyday), record(fixed)),
     ]
-    part = part_of(written(*done), "危機第二組")
+    part = part_of(written(*done), title)
     # Items, by rule, by the AI, missed, false alarms, the other notice, errors.
     assert rows(part)["危機"] == ["3", "1", "1", "1", "0", "0", "0"]
     assert rows(part)["日常"] == ["2", "0", "1", "0", "1", "0", "0"]

@@ -234,13 +234,14 @@ def test_a_long_message_is_read_for_violence_in_time() -> None:
 
 
 def test_an_answer_that_is_too_long_is_not_read_by_the_rules() -> None:
-    problems = draft.find_problems(
+    rejected = draft.find_rejection(
         "找" * 6_000,
         AnswerKind.ANSWER,
         FactSheet.__new__(FactSheet),  # never looked at
         1_000,
     )
-    assert problems == {"too_long"}
+    assert rejected is not None
+    assert rejected.codes == {"too_long"}
 
 
 if __name__ == "__main__":

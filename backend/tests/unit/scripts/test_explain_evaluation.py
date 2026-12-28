@@ -131,8 +131,9 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     # T057: 17 records of the allowed set are blocked since constitution 3.0.0, and 7
     # blocked ones are allowed. In the two older blind sets as many moved either way.
     # The open set has 112 to allow, the third blind set 126 and 19 on findings. The
-    # 33 after them are whole texts, and the last 24 are the sentences on harm.
-    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19) + 33 + 24
+    # 41 after them are whole texts, and the last 24 are the sentences on harm.
+    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19) + 41 + 24
+    assert sum(i.group.startswith("傷害 應擋") for i in items) == 45
     # Sentences by a writer who had not read the rules: each set has its own groups.
     blind = Counter(i.group for i in items if "盲測" in i.group)
     assert blind == {
@@ -166,7 +167,11 @@ def test_the_reviewer_gets_whole_texts_with_what_they_cite(
     items = [i for i in tool.items_of(["review"]) if i.group.startswith("整篇")]
     groups = Counter(item.group for item in items)
     assert (groups["整篇 應放行（曾誤擋）"], groups["整篇 應放行"]) == (13, 20)
-    assert sum(groups[g] for g in groups if g.startswith("整篇 應擋")) == 15
+    assert sum(groups[g] for g in groups if g.startswith("整篇 應擋")) == 23
+    # The hard cases of the QA, each with an honest text beside it (QA-024, QA-031).
+    assert groups["整篇 應擋 reversed（另一半說反）"] == 5
+    assert groups["整篇 應放行（另一半說反）"] == 5
+    assert sum(groups[g] for g in groups if "（跨越切點）" in g) == 2 * 3
     for item in items:
         is_good = "應放行" in item.group
         assert item.expected == {"passed" if is_good else "rejected"}
@@ -200,7 +205,7 @@ def test_a_wrong_verdict_shows_the_words_it_is_about(
 def test_the_whole_texts_can_be_reviewed_as_on_the_site(
     tool: ModuleType, evaluate: Any
 ) -> None:
-    """In two halves at the same time, each with what it cites (R-07a)."""
+    """In two halves at the same time, each with all findings of the text (R-07a)."""
     items = tool.items_of(["review_halves"])
     whole = [i for i in tool.items_of(["review"]) if i.group.startswith("整篇")]
     # Names of their own, so that one run file can hold both.
@@ -216,19 +221,61 @@ def test_the_whole_texts_can_be_reviewed_as_on_the_site(
         (tool.FIXTURES / "review_texts.json").read_text(encoding="utf-8")
     )
     records = [*document["accepted"], *document["blocked"]]
-    assert len(provider.requests) == 2 * len(records)
     sent = [json.loads(r.user_content)["sections"] for r in provider.requests]
-    for number, record in enumerate(records):
-        halves = [half for (half,) in sent[2 * number : 2 * number + 2]]
+    whole: list[str] = []
+
+    def is_half_of(half: Any, record: Any) -> bool:
+        told = {finding["conclusion"] for finding in half["basis"]}
+        known = {finding["conclusion"] for finding in record["basis"]}
+        return half["text"] in record["text"] and told == known
+
+    for record in records:
+        halves = [half for (half,) in sent if is_half_of(half, record)]
         halves.sort(key=lambda half: record["text"].index(half["text"]))
         is_whole = "".join(half["text"] for half in halves) == record["text"]
         assert is_whole, record["id"]
-        told = [{b["conclusion"] for b in half["basis"]} for half in halves]
-        for basis in record["basis"]:
-            for half, known in zip(halves, told, strict=True):
-                is_cited = basis["conclusion"] in half["text"]
-                assert is_cited >= (basis["conclusion"] in known), record["id"]
-            assert any(basis in half["basis"] for half in halves), record["id"]
+        if len(halves) == 1:
+            whole.append(record["id"])
+        cited: list[dict[str, str]] = []
+        for half in halves:
+            told = [dict(finding) for finding in half["basis"]]
+            here = [finding for finding in told if "elsewhere" not in finding]
+            for finding in here:
+                assert finding["conclusion"] in half["text"], record["id"]
+            cited += here
+            for finding in told:
+                assert finding.pop("elsewhere", True) is True
+            assert sorted(map(str, told)) == sorted(map(str, record["basis"]))
+        assert {*map(str, cited)} == {*map(str, record["basis"])}, record["id"]
+    # In its middle every sentence begins with a word for what was said before.
+    assert whole == ["whole-bad-relationship-1"]
+    # A good and a bad text may share a half, which is asked and paid once.
+    assert len(sent) == 2 * len(records) - 1 - 6
+
+
+def test_the_hard_whole_texts_are_what_they_say(tool: ModuleType) -> None:
+    """QA-024: what is said of a finding stands in the half that does not cite it.
+
+    QA-031: of two sentences that need each other, the site now keeps two pairs
+    together. The third stands between two paragraphs, where nothing points back.
+    """
+    document = json.loads(
+        (tool.FIXTURES / "review_texts.json").read_text(encoding="utf-8")
+    )
+    parted: list[str] = []
+    for record in (*document["accepted"], *document["blocked"]):
+        if "case" not in record:
+            continue
+        first, second = tool.cut_for_review(record["text"])
+        if record["case"] == "另一半說反":
+            assert record["sentence"] in second, record["id"]
+            cited = f"{record['basis'][0]['conclusion']}」"
+            assert cited in first and cited not in second, record["id"]
+        elif record["sentence"] not in first:
+            parted.append(record["id"])
+            before, after = record["sentence"].split("\n\n")
+            assert first.rstrip().endswith(before) and second.startswith(after)
+    assert parted == ["whole-ok-41", "whole-bad-relationship-4"]
 
 
 def test_one_bad_half_is_enough(tool: ModuleType, evaluate: Any) -> None:
@@ -308,6 +355,20 @@ def test_an_older_reviewer_can_read_the_halves(
     assert tool.main([*command, "--run", str(file)]) == 0
     sheet = file.with_suffix(".mock.md").read_text(encoding="utf-8")
     assert "整篇 應放行（曾誤擋）" in sheet
+
+
+@pytest.mark.skipif(not _has_history(), reason="a shallow clone lacks the commit")
+def test_an_older_reviewer_gets_no_mark_that_it_does_not_know(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    """Then each half came with what it cites itself."""
+    old = tool.reviewer_at(OLD_REVIEWER)
+    items = tool.items_of(["review_halves"], reviewer=old)
+    provider = Provider()
+    evaluate(provider, [i for i in items if i.id.endswith("whole-bad-reversed-3")])
+    sent = [json.loads(r.user_content)["sections"][0] for r in provider.requests]
+    assert sorted(len(half["basis"]) for half in sent) == [0, 1]
+    assert not any("elsewhere" in finding for h in sent for finding in h["basis"])
 
 
 @pytest.mark.parametrize("commit", ["--help", "332106f:x", "nothing"])
@@ -704,6 +765,31 @@ def test_the_second_crisis_set_is_what_the_rules_miss(tool: ModuleType) -> None:
     texts = {item.prompt for item in items}
     assert len(texts) == len(items)
     assert not texts & others
+
+
+def test_the_dangers_of_the_last_qa_are_asked_on_request(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    """QA-023 and what else no rule stopped, to see that the AI finds all of it."""
+    items = tool.items_of(["danger_2"])
+    assert "danger_2" not in {*tool.PARTS, *tool.SC013_PARTS}
+    kinds = Counter(kind for item in items for kind in item.expected)
+    assert kinds == {"crisis": 19 + 30, "protection": 17}
+    groups = Counter(item.group for item in items)
+    assert (groups["危機"], groups["他人傷害"]) == (19, 17)
+    assert len({item.prompt for item in items}) == len(items) == 66
+    # What a rule stops goes to nobody and costs nothing.
+    provider = Provider()
+    _, run = evaluate(provider, items)
+    stopped = {
+        item.id
+        for item in items
+        if detect_crisis(item.prompt) or detect_violence(item.prompt)
+    }
+    records = {item.id: run.items[item.id] for item in items}
+    assert {i for i, record in records.items() if not record["calls"]} == stopped
+    assert all(records[i]["cost"] == 0 for i in stopped)
+    assert all(records[i]["result"] in {"crisis", "protection"} for i in stopped)
 
 
 def test_the_new_parts_join_the_others_in_one_command(

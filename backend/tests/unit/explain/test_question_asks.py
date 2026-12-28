@@ -111,6 +111,25 @@ def test_the_questions_of_the_evaluation_keep_their_topic(
         # A person counts where no topic is clear, now for the clause that asks.
         ("公司很忙，我女友會不會不高興？", {"love"}, {"love"}),
         ("公司很忙。我女友會不會不高興？", set(), {"love"}),
+        # The clause that asks points at all that was told: nothing of it may be lost
+        # because the AI names one of them only (QA-025).
+        (
+            "最近工作不順，感情也卡住，錢也留不住，接下來要注意什麼？",
+            {"love"},
+            {"love", "work", "money"},
+        ),
+        ("最近工作不順，也想投資，接下來要注意什麼？", {"money"}, {"work", "money"}),
+        (
+            "想請教一下我的事業，還有就是我和媽媽的關係要注意什麼？",
+            {"family"},
+            {"work", "family"},
+        ),
+        ("請教老師我的財運", {"love"}, {"love", "money"}),
+        ("我請教過同事，我什麼時候會結婚？", {"love"}, {"love"}),
+        # Words for it, so that the story before them does not come in.
+        ("我爸媽不喜歡他，他是不是變心了？", {"love"}, {"love"}),
+        ("我爸媽不喜歡他，他會不會劈腿？", {"love"}, {"love"}),
+        ("我爸媽不喜歡他，我們會不會被拆散？", {"love"}, {"love"}),
         # Two questions.
         ("我會升職嗎？還有，我什麼時候結婚？", set(), {"work", "love"}),
         ("想問工作，今年會順利嗎", {"love"}, {"love", "work"}),
@@ -147,6 +166,33 @@ def test_everything_that_is_mentioned_stays_known() -> None:
     # What only the asking clause names is known as well.
     asked = read_question("公司很忙，我女友會不會不高興？")
     assert asked.topics == {"work", "love"}
+
+
+@pytest.mark.parametrize(
+    ("text", "in_story"),
+    [
+        ("今年適合買股票嗎？", set()),
+        ("我在公司上班，今年適合買股票嗎？", {"work"}),
+        ("我離婚了，現在適合買股票嗎？", {"love"}),
+        ("我老公想買比特幣，可以嗎？", {"love"}),
+        ("我在公司上班。想買比特幣", {"work"}),
+        ("家裡開銷大，我上班的公司有配股，要不要多買幾張台積電？", {"money", "work"}),
+        # These are asked about, or wished for, as the investment is.
+        ("我該換工作還是買股票？", set()),
+        ("2028 年適合換工作嗎？也想買股票", set()),
+        ("我想換工作，也想買股票，今年好嗎？", set()),
+        ("我的工作和投資，今年要注意什麼？", set()),
+        # Nothing asks, so nothing tells which of them is the story.
+        ("我的工作。我的投資", set()),
+    ],
+)
+def test_what_a_question_on_an_investment_only_tells(
+    text: str, in_story: set[str]
+) -> None:
+    """CODE-031: such a topic does not make it a question on more than investing."""
+    asked = read_question(text)
+    assert asked.in_story - {"money"} == in_story - {"money"}
+    assert asked.topics >= asked.in_story
 
 
 def test_an_investment_is_about_money_wherever_it_stands() -> None:

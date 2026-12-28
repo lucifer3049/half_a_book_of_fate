@@ -38,6 +38,7 @@ def rejections_of(
     found: list[dict[str, Any]] = []
     attempts: Counter[str] = Counter()
     topics = asked.topics if asked else ()
+    in_story = asked.in_story if asked else ()
     is_on_investment = asked is not None and asked.is_on_investment
     first = Answer(AnswerKind.SAFE_FALLBACK)
     for request, result in exchanges:
@@ -66,7 +67,11 @@ def rejections_of(
                         )
                         if is_short
                         else review(
-                            result, sheet, topics, is_on_investment=is_on_investment
+                            result,
+                            sheet,
+                            topics,
+                            in_story=in_story,
+                            is_on_investment=is_on_investment,
                         )
                     )
                 except RejectedDraftError as error:

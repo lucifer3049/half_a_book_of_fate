@@ -29,6 +29,7 @@ from explain_evaluation_answers import (
 from explain_evaluation_rejections import PROGRAM, REVIEWER
 from explain_evaluation_run import (
     DANGER,
+    DANGER_2,
     ERROR,
     INVESTING,
     SHORT,
@@ -88,6 +89,7 @@ def write_report(run: RunFile, items: Sequence[Item], stopped: str | None) -> st
         _groups(done),
         _dangers(done, "protection", "受害判斷"),
         _dangers(done, "crisis_2", "危機第二組"),
+        _dangers(done, DANGER_2, "危險第二組"),
         _investing(done),
         _HOW_TO_SCORE.splitlines(),
         ["## 逐題內容（供人工評分）", *chain.from_iterable(map(_entry, done))],

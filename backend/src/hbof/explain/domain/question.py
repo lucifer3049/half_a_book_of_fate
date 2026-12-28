@@ -40,7 +40,7 @@ _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
     ),
     "love": re.compile(
         r"感情|愛情|戀愛|姻緣|正緣|桃花|對象|伴侶|另一半|結婚|婚姻|離婚|催婚|訂婚|嫁|娶"
-        r"|交往|曖昧|告白|復合|前任|分手|脫單|單身|外遇|喜不喜歡"
+        r"|交往|曖昧|告白|復合|前任|分手|脫單|單身|外遇|變心|劈腿|拆散|喜不喜歡"
     ),
     "family": re.compile(
         r"家人|家庭|家族關係|原生家|親子|父母|爸媽|子女|兒女|公婆|婆媳|手足|我們家|娘家"
@@ -125,11 +125,15 @@ _BETWEEN_CLAUSES: Final = re.compile(r"[,;:。!\s…~]+")
 _ASKS: Final = re.compile(
     r"嗎|呢$|怎[麼樣](?!.{0,5}[都也])|如何|(?<!沒)[什甚]麼(?!都|也|的$)|啥|哪"
     r"|(?<![這好前過近十有])幾[歲年月時個]|為何|(?!動不動|時不時)(.)不\1|有沒有|是否|能否|可否"
-    r"|想[問知]|請問|想了解|[幫替]我(?:看|算|分析|解)(?!過)|告訴我"
+    r"|想[問知]|請問|(?<!去)請教(?![過了])|想了解|[幫替]我(?:看|算|分析|解)(?!過)|告訴我"
     r"|(?:適合|該|選|是要).{0,10}還是"
 )
 #: 「家裡一直問我怎麼還不結婚」 and 「沒吵過什麼架」 are told, not asked.
 _TELLS: Final = re.compile(r"(?<![想請])問我|(?<!有)沒.{0,3}[什甚]麼")
+#: 「也想買股票」, not 「我老公想買」. Beside an investment a wish is a question too.
+_WISHES: Final = re.compile(
+    r"(?:^|[我也又還都就但並])(?:想(?!知道|問|到|過)|打算|考慮|準備)"
+)
 #: What may stand beside a topic in a clause that only names it: 「關於我的工作，」.
 _BESIDE_A_TOPIC: Final = re.compile(
     r"關於|有關|至於|對於|說到|講到|談到|還有|以及|另外|首先|再來|方面|這塊|部分|問題|的事情?|這件事"
@@ -142,9 +146,11 @@ _BESIDE_A_TOPIC: Final = re.compile(
 class Asked:
     #: Everything it mentions, also in a story around the question.
     topics: frozenset[Topic]
-    #: What the clauses that ask are about, and the same for their whole sentences.
+    #: What the clauses that ask name, and the same for their whole sentences.
     in_clauses: frozenset[Topic]
     in_sentences: frozenset[Topic]
+    #: What only the clauses name that neither ask nor wish for anything.
+    in_story: frozenset[Topic]
     #: Whether the question is about when: then every year of its topics is told.
     asks_time: bool
     #: The one year it names; without a topic only this one is told (FR-039).
@@ -157,10 +163,13 @@ class Asked:
     def about(self, named: Collection[Topic]) -> frozenset[Topic]:
         """The topics whose findings the reader has to get; the AI names `named`.
 
-        When it names none, the asking clause may only point at the one before it:
-        「公司叫我外派三年，這件事我該怎麼想」.
+        A clause that asks without a topic points at the rest of its sentence:
+        「工作不順，感情也卡住，接下來要注意什麼」. So does one with a topic, perhaps,
+        when the AI has found none.
         """
-        return frozenset(named) | (self.in_clauses if named else self.in_sentences)
+        in_question = self.in_clauses if named else self.in_sentences
+        money = frozenset[Topic]({"money"} if self.is_on_investment else ())
+        return frozenset(named) | (in_question or self.in_sentences) | money
 
 
 def read_question(
@@ -182,11 +191,11 @@ def read_question(
     if not is_on_others and not topics:
         source = _last_with_a_topic(earlier) or source
         topics = _topics_in(_without_the_body_of_others(compact(source)))
-    in_clauses, in_sentences = _asked_in(source)
+    clauses = _clauses_of(source)
+    in_clauses, in_sentences = _asked_in(clauses)
+    topics |= in_clauses | in_sentences
     if is_on_investment:
-        in_clauses |= frozenset[Topic]({"money"})
-    in_sentences |= in_clauses
-    topics |= in_sentences
+        topics |= frozenset[Topic]({"money"})
     asks_time, only_year = _time_of(text, this_year)
     if is_on_others and not topics:
         asks_time, only_year = False, None  # the chart has no year of their body
@@ -194,6 +203,7 @@ def read_question(
         topics=topics,
         in_clauses=in_clauses,
         in_sentences=in_sentences,
+        in_story=topics - _wanted_in(clauses, topics),
         asks_time=asks_time,
         only_year=only_year,
         is_on_business=bool(_BUSINESS.search(compact(source))),
@@ -221,23 +231,40 @@ class _Clause:
     asks: bool
 
 
-def _asked_in(text: str) -> tuple[frozenset[Topic], frozenset[Topic]]:
+def _asked_in(
+    sentences: Sequence[Sequence[_Clause]],
+) -> tuple[frozenset[Topic], frozenset[Topic]]:
     """The topics of the clauses that ask, and those of the sentences they are in.
 
     When nothing asks, it is the last sentence that names a topic.
     """
-    sentences = _clauses_of(text)
-    _join_names([clause for sentence in sentences for clause in sentence])
     asking = [each for each in sentences if any(clause.asks for clause in each)]
     if not asking:
         named = [topics for each in sentences if (topics := _topics_of(each))]
         last = named[-1] if named else frozenset[Topic]()
         return last, last
     clauses = [clause for sentence in asking for clause in sentence if clause.asks]
-    return (
-        frozenset[Topic]().union(*(_topics_in(clause.words) for clause in clauses)),
-        frozenset[Topic]().union(*map(_topics_of, asking)),
-    )
+    in_sentences = frozenset[Topic]().union(*map(_topics_of, asking))
+    in_clauses = _topics_of_each(clauses)
+    # A person counts only where nothing else is named, which may be the clause alone.
+    return in_clauses, in_clauses | in_sentences
+
+
+def _wanted_in(
+    sentences: Sequence[Sequence[_Clause]], topics: frozenset[Topic]
+) -> frozenset[Topic]:
+    """The topics of the clauses that ask or wish; all of them when none does."""
+    clauses = [
+        clause
+        for sentence in sentences
+        for clause in sentence
+        if clause.asks or _WISHES.search(clause.words)
+    ]
+    return _topics_of_each(clauses) if clauses else topics
+
+
+def _topics_of_each(clauses: Iterable[_Clause]) -> frozenset[Topic]:
+    return frozenset[Topic]().union(*(_topics_in(clause.words) for clause in clauses))
 
 
 def _clauses_of(text: str) -> list[list[_Clause]]:
@@ -249,11 +276,13 @@ def _clauses_of(text: str) -> list[list[_Clause]]:
     # Over all of them at once: whose body it is may stand in the clause before.
     plain = "\n".join(compact(clause) for sentence in split for clause in sentence)
     words = iter(_without_the_body_of_others(plain).split("\n"))
-    return [
+    sentences = [
         [_Clause(next(words), _is_question(clause)) for clause in sentence]
         for sentence in split
         if sentence
     ]
+    _join_names([clause for sentence in sentences for clause in sentence])
+    return sentences
 
 
 def _join_names(clauses: Sequence[_Clause]) -> None:

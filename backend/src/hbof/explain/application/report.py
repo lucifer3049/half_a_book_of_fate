@@ -10,7 +10,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hbof.explain.application.changes import (
     ReportChanges,
@@ -80,7 +80,7 @@ class _Model(BaseModel):
 
 class ReportDraftSection(_Model):
     # The short `key` comes last: an array may stop after an item ending in long text.
-    text: str
+    text: str = Field(repr=False)
     key: ReportKey
 
 

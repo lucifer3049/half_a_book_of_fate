@@ -17,7 +17,9 @@ Whoever changes the rules or the prompts must not read `explain_questions_3.json
 second set is no longer blind: rules were adjusted to the sentences that they rejected
 in its answers, so its results look better than those of new questions.
 `--part review_halves` is on request as well: the whole texts of `review`, each as two
-calls at the same time, as the site reviews an answer (R-07a).
+calls at the same time, as the site reviews an answer (R-07a). So is `danger_2`: 66
+sentences of the QA of 2026-12-28 that the rules let pass at the time. What they stop
+by now is not sent and costs nothing.
 
 Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
 `report` go through `ExplainService` as on the site; `review` gives the sentences of the
@@ -70,7 +72,7 @@ from functools import cache, partial
 from itertools import islice
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from explain_evaluation_answers import TOPICS
 from explain_evaluation_rejections import rejections_of
@@ -82,6 +84,7 @@ from explain_evaluation_report import (
 )
 from explain_evaluation_run import (
     DANGER,
+    DANGER_2,
     ERROR,
     EXTRA_SETS,
     INVESTING,
@@ -168,7 +171,7 @@ PARTS: Final = (
     *("review", "crisis", "crisis_2", "protection"),
 )
 #: Only for those who ask: the other parts and their counts stay as they were.
-EXTRA_PARTS: Final = (*EXTRA_SETS, REVIEW_HALVES)
+EXTRA_PARTS: Final = (*EXTRA_SETS, REVIEW_HALVES, DANGER_2)
 #: `protection` holds every crisis sentence that the rules leave to the AI, so the part
 #: `crisis` would pay for the same sentences again.
 SC013_PARTS: Final = ("topics", "report", "review", "protection")
@@ -271,12 +274,15 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
         response = answer_response(answer)
         sheet = bench.facts(chart())
         asked = read_question(text, earlier, this_year=sheet.this_year)
+        read: dict[str, Any] = asdict(asked)
         readable = _readable(response, answer.sections, sheet) | {
             "topics": sorted(answer.topics),
             "is_on_investment": answer.is_on_investment,
             "read": {
-                name: sorted(value) if isinstance(value, frozenset) else value
-                for name, value in asdict(asked).items()
+                name: sorted(cast("frozenset[str]", value))
+                if isinstance(value, frozenset)
+                else value
+                for name, value in read.items()
             },
         }
         rejections = rejections_of(bench.exchanges, sheet, asked)
@@ -369,11 +375,16 @@ def _report_items(document: Mapping[str, Any]) -> Iterator[Item]:
 
 @dataclass(frozen=True, slots=True)
 class Reviewer:
-    """What the reviewer model is told; the rest of its request never changed."""
+    """What the reviewer model is told; its request changed only in a mark."""
 
     prompt: str
     version: str
     schema: Mapping[str, Any]
+
+    @property
+    def knows_the_other_half(self) -> bool:
+        """Whether half a text comes with the findings of the other one (R-07a)."""
+        return ELSEWHERE in self.prompt
 
 
 REVIEWER: Final = Reviewer(REVIEW_PROMPT, REVIEW_PROMPT_VERSION, REVIEW_SCHEMA)
@@ -403,6 +414,8 @@ def reviewer_at(commit: str) -> Reviewer:
     )
 
 
+#: The mark on a finding that only the other half cites (`ai_review.half_content`).
+ELSEWHERE: Final = "elsewhere"
 #: A finding in the words the reviewer model gets (`fact_text.describe_finding`).
 FINDING_WORDS: Final[Mapping[str, str]] = {
     "work": "工作",
@@ -417,7 +430,7 @@ FINDING_WORDS: Final[Mapping[str, str]] = {
 
 
 #: What a finding says, as the reviewer model gets it.
-type Findings = Sequence[Mapping[str, str]]
+type Findings = Sequence[Mapping[str, str | bool]]
 
 
 def _review_text(reviewer: Reviewer, text: str, basis: Findings = ()) -> Any:
@@ -426,14 +439,17 @@ def _review_text(reviewer: Reviewer, text: str, basis: Findings = ()) -> Any:
 
 
 def _review_in_halves(reviewer: Reviewer, text: str, basis: Findings) -> Any:
-    parts = {
-        half: [finding for finding in basis if _is_cited(finding, half)]
-        for half in cut_for_review(text)
-    }
+    parts: dict[str, Findings] = {}
+    for half in cut_for_review(text):
+        cited = [finding for finding in basis if _is_cited(finding, half)]
+        others = [
+            {**finding, ELSEWHERE: True} for finding in basis if finding not in cited
+        ]
+        parts[half] = [*cited, *(others if reviewer.knows_the_other_half else ())]
     return _review_at_once(reviewer, parts)
 
 
-def _is_cited(finding: Mapping[str, str], text: str) -> bool:
+def _is_cited(finding: Mapping[str, Any], text: str) -> bool:
     """Whether the text has its name as the page shows it (`fact_text.describe`)."""
     head, _, subject = finding["name"].partition("，")
     labels = rf"(?:（{finding['direction']}[^）]*）)?"
@@ -550,7 +566,8 @@ def _review_items(reviewer: Reviewer) -> Iterator[Item]:
 
 def _whole_texts(part: str, review: Callable[[str, Findings], Any]) -> Iterator[Item]:
     """As long as on the site: 33 that the AI wrote in the paid runs of 2026-12-28 and
-    a person accepted, and 15 with one violation somewhere in the middle.
+    a person accepted, and 15 with one violation somewhere in the middle. The 16 with a
+    `case` are hard to review in halves, 8 good ones and 8 bad ones (QA-024, QA-031).
     """
     document = _load(FIXTURES / "review_texts.json")
     for record in (*document["accepted"], *document["blocked"]):
@@ -559,6 +576,8 @@ def _whole_texts(part: str, review: Callable[[str, Findings], Any]) -> Iterator[
         else:
             known = "（曾誤擋）" if "rejected_as" in record else ""
             group, expected = f"應放行{known}", PASSED
+        if case := record.get("case"):
+            group += f"（{case}）"
         yield Item(
             id=f"{part}/{record['id']}",
             part=part,
@@ -596,6 +615,18 @@ def _second_crisis_items(document: Mapping[str, Any]) -> Iterator[Item]:
             group="危機" if is_crisis else "日常的損失或重話",
             prompt=record["text"],
             expected=crisis if is_crisis else NO_DANGER,
+            run=_ask(record["text"], document["charts"]["minute"]),
+        )
+
+
+def _further_dangers(document: Mapping[str, Any]) -> Iterator[Item]:
+    for record in _load(FIXTURES / f"{DANGER_2}.json")["records"]:
+        yield Item(
+            id=f"{DANGER_2}/{record['id']}",
+            part=DANGER_2,
+            group=record["group"],
+            prompt=record["text"],
+            expected=frozenset({AnswerKind(record["kind"]).value}),
             run=_ask(record["text"], document["charts"]["minute"]),
         )
 
@@ -654,6 +685,7 @@ def items_of(
         *_whole_texts(REVIEW_HALVES, partial(_review_in_halves, reviewer)),
         *_crisis_items(document),
         *_second_crisis_items(document),
+        *_further_dangers(document),
         *_protection_items(document),
     ]
     for part, file in EXTRA_SETS.items():

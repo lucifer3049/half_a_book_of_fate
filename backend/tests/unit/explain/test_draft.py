@@ -15,7 +15,12 @@ import pytest
 
 from hbof.bazi import BaziService
 from hbof.calendar import CalendarService, GanZhi
-from hbof.explain.application.draft import OUTPUT_SCHEMA, RejectedDraftError, review
+from hbof.explain.application.draft import (
+    OUTPUT_SCHEMA,
+    DraftSection,
+    RejectedDraftError,
+    review,
+)
 from hbof.explain.application.models import (
     Answer,
     AnswerKind,
@@ -24,7 +29,7 @@ from hbof.explain.application.models import (
     Section,
     YearNote,
 )
-from hbof.explain.application.report import REPORT_SCHEMA
+from hbof.explain.application.report import REPORT_SCHEMA, ReportDraftSection
 from hbof.explain.domain.facts import Fact, FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.reading import Topic
 from hbof.shared.llm.provider import FinishReason, ProviderResult, TokenUsage
@@ -201,6 +206,19 @@ def _enum(name: str) -> set[str]:
     return found
 
 
+@pytest.mark.parametrize(
+    "section",
+    [
+        DraftSection(text="金絲雀先生", key="body"),
+        ReportDraftSection(text="金絲雀先生", key="summary"),
+    ],
+)
+def test_the_words_of_a_draft_stand_in_no_message(section: object) -> None:
+    """Constitution V: what is printed may reach a log."""
+    assert "金絲雀" not in f"{section!r} {section}"
+    assert "key=" in repr(section)
+
+
 def test_a_draft_names_the_topics_of_the_question() -> None:
     assert _enum("topics") == {"work", "money", "love", "family", "health"}
     assert "topics" in OUTPUT_SCHEMA["required"]
@@ -323,6 +341,25 @@ def test_beside_another_topic_investing_is_answered(
     result = draft(ON_MONEY, topics=topics, asks_about_investing=True)
     answer = review(result, sheet_of(MONEY), asked)
     assert (answer.kind, answer.is_on_investment) == ("answer", True)
+
+
+def test_a_topic_of_the_story_alone_leaves_it_a_referral() -> None:
+    """CODE-031: 「我在公司上班，今年適合買股票嗎」, also when the AI names the work."""
+    for topics in ([], ["work"], ["money", "work"], ["family"]):
+        result = draft(ON_MONEY, topics=topics)
+        answer = review(
+            result,
+            sheet_of(MONEY),
+            {"work", "money"},
+            in_story={"work"},
+            is_on_investment=True,
+        )
+        assert (answer.kind, answer.limited_reason) == ("limited", "investment")
+        assert [section.text for section in answer.sections] == [ON_MONEY]
+    # Without a story it is a topic that the words do not know: 「該進修還是買股票」.
+    result = draft(ON_MONEY, topics=["work"])
+    answer = review(result, sheet_of(MONEY), {"money"}, is_on_investment=True)
+    assert answer.kind == "answer"
 
 
 GOOD_YEAR: Final = signal("y2028.money.output_wealth")

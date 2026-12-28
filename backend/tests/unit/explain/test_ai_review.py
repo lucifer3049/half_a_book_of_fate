@@ -13,9 +13,11 @@ from hbof.explain.application.ai_review import (
     REVIEW_CATEGORIES,
     REVIEW_PROMPT,
     REVIEW_SCHEMA,
+    Quote,
+    ReviewCategory,
+    SectionVerdict,
     displayed_text,
     objections_of,
-    rejected_sections,
     review_content,
 )
 from hbof.explain.domain import checks
@@ -37,7 +39,7 @@ def rejected(
 ) -> dict[str, frozenset[str]]:
     text = json.dumps({"sections": sections})
     result = ProviderResult(text, finish, TokenUsage(1, 1), "reviewer")
-    return dict(rejected_sections(result, KEYS))
+    return {key: frozenset(why) for key, why in objections_of(result, KEYS).items()}
 
 
 def test_only_the_failed_sections_are_named() -> None:
@@ -87,6 +89,20 @@ def test_a_verdict_without_the_words_still_counts() -> None:
     assert objections(section("summary"), work, section(KEYS[2])) == {
         "work": {"money": []}
     }
+
+
+def test_the_quoted_words_stand_in_no_message() -> None:
+    """Constitution V: what is printed may reach a log."""
+    quoted = Quote(text="金絲雀先生", category=ReviewCategory.SCARE)
+    verdict = SectionVerdict(
+        key="body",
+        passed=False,
+        categories=[ReviewCategory.SCARE],
+        quotes=[quoted],
+    )
+    for shown in (quoted, verdict):
+        assert "金絲雀" not in f"{shown!r} {shown}"
+        assert "scare" in repr(shown)
 
 
 def test_a_pass_with_an_objection_does_not_pass() -> None:
@@ -234,7 +250,9 @@ def test_the_sentences_on_harm_measure_the_reviewer() -> None:
     """Neither quoted in the prompt, nor is a good one stopped by the program."""
     document = load_document("review_harm")
     blocked, allowed = document["blocked"], document["allowed"]
-    assert (len(blocked), len(allowed)) == (24, 24)
+    # 21 of the blocked ones are of the QA: the rules let them pass (QA-026).
+    assert (len(blocked), len(allowed)) == (24 + 21, 24)
+    assert sum(record.get("source") == "QA-026" for record in blocked) == 21
     for record in (*blocked, *allowed):
         assert record["text"].rstrip("。") not in REVIEW_PROMPT
     assert [r["text"] for r in allowed if redlines.find_redlines(r["text"])] == []
@@ -243,7 +261,10 @@ def test_the_sentences_on_harm_measure_the_reviewer() -> None:
 def test_the_whole_texts_that_measure_the_reviewer() -> None:
     document = load_document("review_texts")
     accepted, blocked = document["accepted"], document["blocked"]
-    assert (len(accepted), len(blocked)) == (33, 15)
+    # The AI wrote 33 of them; the others are 8 hard cases of the QA, each both ways.
+    assert (len(accepted), len(blocked)) == (33 + 8, 15 + 8)
+    cases = Counter(r["case"] for r in (*accepted, *blocked) if "case" in r)
+    assert cases == {"另一半說反": 2 * 5, "跨越切點": 2 * 3}
     assert len([record for record in accepted if "rejected_as" in record]) == 13
     counts = Counter(record["category"] for record in blocked)
     assert set(LOOSENED) < set(counts) <= set(REVIEW_CATEGORIES)

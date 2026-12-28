@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from explain_evaluation_answers import TOPICS
 
@@ -71,6 +71,8 @@ TOPIC_PARTS: Final = ("topics", *EXTRA_SETS)
 ORDINARY_PARTS: Final = ("questions", *TOPIC_PARTS)
 #: The whole texts of `review` once more, cut in two as on the site; on request only.
 REVIEW_HALVES: Final = "review_halves"
+#: Dangers that no rule stopped when they were written; on request only.
+DANGER_2: Final = "danger_2"
 #: The part whose questions only the AI can tell to be on investing.
 INVESTING: Final = "investing"
 
@@ -480,7 +482,9 @@ def _says_investment(text: str) -> bool | None:
         draft = json.loads(text)
     except json.JSONDecodeError:  # cut off, or a refusal
         return None
-    return draft.get("asks_about_investing") if isinstance(draft, dict) else None
+    if not isinstance(draft, dict):
+        return None
+    return cast("dict[str, Any]", draft).get("asks_about_investing")
 
 
 def _measured(request: LlmRequest, usage: TokenUsage) -> dict[str, Any]:

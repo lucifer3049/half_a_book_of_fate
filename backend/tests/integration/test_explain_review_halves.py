@@ -134,20 +134,65 @@ def test_both_halves_are_read_at_the_same_time(
     assert store.reviews == [("settled", "passed")] * 2
 
 
-def test_each_half_gets_the_findings_that_it_cites(
+def test_each_half_gets_all_findings_of_the_answer(
     calendar_service: CalendarService,
 ) -> None:
+    """QA-024: what one half cites, the other may turn round. A mark tells which."""
     provider = ScriptedProvider(long_reply())
     post(calendar_service, provider)
-    told: dict[bool, list[str]] = {}
+    told: dict[bool, list[dict[str, Any]]] = {}
     for request in provider.review_requests:
         assert "canary" not in request.system + request.user_content
         assert "{{" not in request.user_content
         section = section_of(request)
-        told[IN_THE_FIRST in section["text"]] = [b["name"] for b in section["basis"]]
-    (work,), (money,) = told[True], told[False]
-    assert "創業" in work
-    assert "金錢" in money
+        told[IN_THE_FIRST in section["text"]] = section["basis"]
+        # Not the words of the other half: reading them takes the time that this saves.
+        assert (IN_THE_FIRST in section["text"]) != (IN_THE_SECOND in section["text"])
+    work, money = told[True]
+    assert "創業" in work["name"] and "elsewhere" not in work
+    assert "金錢" in money["name"] and money["elsewhere"] is True
+    assert told[False] == [
+        {key: money[key] for key in ("name", "direction", "conclusion")},
+        work | {"elsewhere": True},
+    ]
+
+
+def test_a_finding_that_both_halves_cite_has_no_mark(
+    calendar_service: CalendarService,
+) -> None:
+    text = TEXT.replace("{{fact:signal.money.pattern}}", "{{fact:signal.work.startup}}")
+    provider = ScriptedProvider(long_reply(text))
+    post(calendar_service, provider)
+    for request in provider.review_requests:
+        (finding,) = section_of(request)["basis"]
+        assert set(finding) == {"name", "direction", "conclusion"}
+
+
+def test_a_finding_turned_round_in_the_other_half_is_not_shown(
+    calendar_service: CalendarService,
+) -> None:
+    """QA-024: the request alone lets a reviewer see it."""
+    turned = "總結來說，錢的型態每個月都一樣多。"
+    text = (
+        "{{fact:signal.money.pattern}}，"
+        + f"{IN_THE_FIRST}。{FILLER}\n\n{turned}{IN_THE_SECOND}。{FILLER}"
+    )
+
+    def judge(request: LlmRequest) -> ProviderResult:
+        section = section_of(request)
+        knows = any("金錢" in finding["name"] for finding in section["basis"])
+        if turned in section["text"] and knows:
+            return objects("reversed", turned)
+        return pass_everything(request)
+
+    provider = ScriptedProvider(
+        long_reply(text),
+        changes_reply((2, "總結來說，可以先看自己的收支。")),
+        reviews=[Written(judge)],
+    )
+    response = post(calendar_service, provider)
+    assert "都一樣多" not in response.text
+    assert list(provider.data[1]["rejected_for"]) == ["reversed"]
 
 
 @pytest.mark.parametrize(("words", "place"), [(IN_THE_FIRST, 1), (IN_THE_SECOND, 2)])

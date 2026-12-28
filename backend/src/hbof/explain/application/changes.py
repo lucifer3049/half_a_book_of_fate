@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Final, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from hbof.explain.application.models import AnswerKind
 from hbof.explain.application.rewrite import Passage, Rejected
@@ -24,8 +24,8 @@ class _Model(BaseModel):
 class Change(_Model):
     #: `body` for an answer, or the key of a section of a report.
     section: str
-    #: Empty when the passage goes.
-    text: str
+    #: Empty when the passage goes. Left out of `repr`, so that it cannot reach a log.
+    text: str = Field(repr=False)
     # The number comes last: an array may stop after an item ending in long text.
     passage: int
 

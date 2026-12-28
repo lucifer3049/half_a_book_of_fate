@@ -25,6 +25,7 @@ from hbof.explain.application.additions import complete_answer, complete_report
 from hbof.explain.application.ai_review import (
     cut_for_review,
     displayed_text,
+    half_content,
     review_content,
 )
 from hbof.explain.application.changes import (
@@ -232,9 +233,12 @@ class Writer:
         """A whole answer; `rejected` is the version that it replaces."""
 
         def check(result: ProviderResult) -> Answer:
-            is_on_investment = asked.is_on_investment
             return review(
-                result, self.sheet, asked.topics, is_on_investment=is_on_investment
+                result,
+                self.sheet,
+                asked.topics,
+                in_story=asked.in_story,
+                is_on_investment=asked.is_on_investment,
             )
 
         call = question_call(self.model, self.limits)
@@ -268,10 +272,13 @@ class Writer:
     async def _review_answer(self, section: Section) -> Rejected | None:
         """In two halves where it is long: the reader waits for the slower one only."""
         show = _shown(section)
-        contents = [
-            review_content({BODY: show(half)}, {BODY: basis_of(half, self.sheet)})
-            for half in cut_for_review(section.text, show)
-        ]
+
+        def content(half: str) -> str:
+            cited = basis_of(half, self.sheet)
+            elsewhere = [fact for fact in section.basis if fact not in cited]
+            return half_content(BODY, show(half), cited, elsewhere)
+
+        contents = list(map(content, cut_for_review(section.text, show)))
         call = review_call(self.model, self.limits)
         objections = await review_parts(self.metered, call, contents)
         return mark_quotes(section.text, objections, show) if objections else None

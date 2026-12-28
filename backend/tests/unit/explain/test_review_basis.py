@@ -90,6 +90,39 @@ def test_there_is_no_way_to_hand_over_the_question() -> None:
     assert list(parameters) == ["texts", "basis"]
 
 
+def test_nor_with_half_an_answer() -> None:
+    parameters = inspect.signature(ai_review.half_content).parameters
+    assert list(parameters) == ["key", "text", "basis", "elsewhere"]
+
+
+def test_half_an_answer_comes_with_the_findings_of_the_other_half() -> None:
+    """FR-013a: name, direction and conclusion of each, and a mark on the others."""
+    stem = Fact("pillar.day.stem", "stem", None, {"pillar": "day", "stem": 7})
+    mine, other = signals("work.startup"), signals("money.peer_rob", "money.pattern")
+    content = json.loads(
+        ai_review.half_content("body", "後半。", (*mine, stem), (*other, stem))
+    )
+    (section,) = content["sections"]
+    assert (section["key"], section["text"]) == ("body", "後半。")
+    assert section["basis"] == [
+        entry_of(mine[0]),
+        *(entry_of(fact) | {"elsewhere": True} for fact in other),
+    ]
+    # An answer that was not cut has no other half, and its request is that of today.
+    assert ai_review.half_content(
+        "body", "全文。", mine, ()
+    ) == ai_review.review_content({"body": "全文。"}, {"body": mine})
+
+
+def test_the_reviewer_knows_what_the_mark_means() -> None:
+    """Only a turn round counts: the other half has the rest of a mixed finding."""
+    part = REVIEW_PROMPT.partition("\n【依據】\n")[2].partition("\n【")[0]
+    (line,) = re.findall(r"^.*elsewhere.*$", part, re.MULTILINE)
+    assert "另一半" in line
+    assert "相反" in line
+    assert "只說了一半" in line and "不算" in line
+
+
 def test_a_fact_without_a_conclusion_stays_out() -> None:
     stem = Fact("pillar.day.stem", "stem", None, {"pillar": "day", "stem": 7})
     (section,) = request_of(
@@ -223,7 +256,8 @@ def review_with(
             )
         finally:
             await provider.close()
-        return ai_review.rejected_sections(result, texts)
+        objections = ai_review.objections_of(result, texts)
+        return {key: frozenset(codes) for key, codes in objections.items()}
 
     found = asyncio.run(run())
     (body,) = seen

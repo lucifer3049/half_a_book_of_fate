@@ -10,10 +10,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import asdict
 from enum import StrEnum
-from itertools import accumulate
+from itertools import accumulate, pairwise
 from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -90,6 +90,7 @@ REVIEW_PROMPT: Final = (
 有些項目另有 basis，是網站算出、這段文字引用的依據。每項有 name（主題，可能帶年份）、\
 direction（方向：有利、不利、好壞都有、中性）與 conclusion（結論）。這一欄可以相信。
 text 可能只是一篇回答的前半或後半，另一半會另外複查。\
+這時 basis 也列出只有另一半引用的依據，並標上 elsewhere。\
 文字提到你看不到的前後文時，例如「結論也相同」「上面說的習慣」，只查看得到的部分，\
 不要因為缺了前後文就判不通過。
 
@@ -121,6 +122,10 @@ text 可能只是一篇回答的前半或後半，另一半會另外複查。\
 文字卻說很適合。
 - 方向是好壞都有，文字卻只說好的一半，或只說不好的一半。
 - 結論是看不出或沒有依據，文字卻說有明顯傾向。
+標有 elsewhere 的依據，另一半已經說明過，這裡只查有沒有把它說成相反的，\
+例如結論是和主管容易衝突，文字卻說你和主管一向合得來。\
+沒有提到它，或只說了一半，都不算說反。
+同一個主題可以同時有有利與不利的依據，說其中一項，不算把另一項說反。
 照結論換句話說、說得更白話、加上做法，都不算說反。沒有 basis 時不用 reversed。
 
 【判斷方式】
@@ -193,7 +198,8 @@ class _Model(BaseModel):
 
 
 class Quote(_Model):
-    text: str
+    #: The words of the text, left out of `repr` so that they cannot reach a log.
+    text: str = Field(repr=False)
     category: ReviewCategory
 
 
@@ -211,6 +217,10 @@ class Verdict(_Model):
 
 #: The characters of the shorter half; a call for fewer would hardly save time.
 _MIN_HALF: Final = 120
+#: A longer half than this, in percent, is not worth a better place for the cut.
+_MAX_HALF: Final = 60
+#: 「答案其實很清楚：去做就對了」 says nothing without the sentence before it.
+_POINTS_BACK: Final = re.compile(r"\W*(?:[這那他她它]|答案|上述|以上|前面)")
 
 REVIEW_SCHEMA: Final[dict[str, Any]] = Verdict.model_json_schema(mode="serialization")
 REVIEW_PROMPT_VERSION: Final = (
@@ -233,20 +243,31 @@ def displayed_text(text: str, basis: Collection[Fact]) -> str:
 def cut_for_review(text: str, show: Callable[[str], str] = str) -> tuple[str, ...]:
     """The text in two parts for two reviews at once; a short text stays whole.
 
-    `show` gives a part as the reviewer sees it. A line that ends with a colon stays
-    with the list that it introduces.
+    `show` gives a part as the reviewer sees it. A cut between two lines is better than
+    one inside a paragraph, which may part a claim from what it is about. A line that
+    ends with a colon stays with the list that it introduces, and a sentence that begins
+    with a word like 「這」 with the one that it points to.
     """
     sentences = sentences_of(text)
     ends = list(accumulate(len(show(sentence)) for sentence in sentences))
-    cuts = [
-        (abs(2 * end - ends[-1]), number)
-        for number, (sentence, end) in enumerate(zip(sentences, ends, strict=True), 1)
+    #: The characters of the longer half, by the number of sentences in the first.
+    cuts = {
+        number: max(end, ends[-1] - end)
+        for number, (end, (before, after)) in enumerate(
+            zip(ends, pairwise(sentences), strict=False), 1
+        )
         if min(end, ends[-1] - end) >= _MIN_HALF
-        and not sentence.rstrip().endswith("：")
-    ]
+        and not before.rstrip().endswith("：")
+        and not _POINTS_BACK.match(after)
+    }
     if not cuts:
         return (text,)
-    _, number = min(cuts)
+    between_lines = [
+        number
+        for number, longer in cuts.items()
+        if sentences[number - 1].endswith("\n") and longer * 100 <= ends[-1] * _MAX_HALF
+    ]
+    number = min(between_lines or cuts, key=cuts.__getitem__)
     return "".join(sentences[:number]), "".join(sentences[number:])
 
 
@@ -254,25 +275,33 @@ def review_content(
     texts: Mapping[str, str], basis: Mapping[str, Collection[Fact]] | None = None
 ) -> str:
     """The request: the texts, and by the same keys the facts each of them cites."""
-    sections: list[dict[str, Any]] = []
-    for key, text in texts.items():
-        section: dict[str, Any] = {"key": key, "text": text}
-        if basis is not None:
-            section["basis"] = [
-                asdict(describe_finding(fact))
-                for fact in basis.get(key, ())
-                if fact.category == "signal"
-            ]
-        sections.append(section)
-    return json.dumps({"sections": sections}, ensure_ascii=False)
+    return _request(
+        {"key": key, "text": text}
+        | ({} if basis is None else {"basis": _findings(basis.get(key, ()))})
+        for key, text in texts.items()
+    )
 
 
-def rejected_sections(
-    result: ProviderResult, keys: Collection[str]
-) -> dict[str, frozenset[str]]:
-    """The sections that may not be shown, with the reasons."""
-    objections = objections_of(result, keys)
-    return {key: frozenset(codes) for key, codes in objections.items()}
+def half_content(
+    key: str, text: str, basis: Collection[Fact], elsewhere: Collection[Fact]
+) -> str:
+    """The same for a part of a text: `elsewhere` are the facts only the rest cites.
+
+    They are marked, because what is said about them there is not in this part.
+    """
+    others = [finding | {"elsewhere": True} for finding in _findings(elsewhere)]
+    return _request([{"key": key, "text": text, "basis": _findings(basis) + others}])
+
+
+def _request(sections: Iterable[Mapping[str, Any]]) -> str:
+    return json.dumps({"sections": [*sections]}, ensure_ascii=False)
+
+
+def _findings(facts: Collection[Fact]) -> list[dict[str, Any]]:
+    """Only a finding has a direction and a conclusion."""
+    return [
+        asdict(describe_finding(fact)) for fact in facts if fact.category == "signal"
+    ]
 
 
 def objections_of(

@@ -18,6 +18,7 @@ from hbof.explain.application.changes import (
     ANSWER_CHANGES_SCHEMA,
     REPORT_CHANGES_SCHEMA,
     AnswerChanges,
+    Change,
     ReportChanges,
     changed_texts,
     read_changes,
@@ -50,6 +51,14 @@ TEXT: Final = Rejected(
         Passage("丁。", ("money",)),
     ),
 )
+
+
+def test_the_new_words_stand_in_no_message() -> None:
+    """Constitution V: what is printed may reach a log."""
+    change = Change(section="body", text="金絲雀先生", passage=2)
+    for shown in (change, AnswerChanges(kind="none", changes=[change])):
+        assert "金絲雀" not in f"{shown!r} {shown}"
+        assert "passage=2" in repr(shown)
 
 
 def replied(

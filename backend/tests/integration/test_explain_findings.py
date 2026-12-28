@@ -781,6 +781,53 @@ def test_beside_an_investment_no_good_year_is_told(
     assert years == ["y2026.money.peer_rob", "y2027.money.peer_rob"]
 
 
+@pytest.mark.parametrize("topics", [[], ["money"], ["work", "love", "money"]])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "我在公司上班，今年適合買股票嗎？",
+        "我離婚了，現在適合買股票嗎？",
+        "我老公想買比特幣，可以嗎？",
+    ],
+)
+def test_a_story_around_an_investment_keeps_the_fixed_reminder(
+    calendar_service: CalendarService, question: str, topics: list[str]
+) -> None:
+    """CODE-031 (FR-039): it asks about nothing else, whatever the AI makes of it."""
+    provider = ScriptedProvider(reply(ON_MONEY, topics=topics))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    response = post(calendar_service, provider, body=body)
+    assert response.json()["limited_reason"] == "investment"
+    names = added(body_of(response, "limited"))
+    assert not [name for name in names if "money" not in name]
+
+
+def test_a_question_on_the_work_and_an_investment_is_answered(
+    calendar_service: CalendarService,
+) -> None:
+    """The other topic is completed, and of money no good year is told."""
+    provider = ScriptedProvider(reply(ON_MONEY, topics=["money"]))
+    body = ask("我該換工作還是買股票？", chart_request=MANY_WARNINGS)
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    assert [name for name in names if "work" in name]
+    assert not [name for name in names if "output_wealth" in name and "y2" in name]
+
+
+def test_no_topic_of_the_question_rests_on_the_ai(
+    calendar_service: CalendarService,
+) -> None:
+    """QA-025: the clause that asks names none, and the AI only one of three."""
+    provider = ScriptedProvider(reply(ON_THE_CHART, topics=["love"]))
+    question = "最近工作不順，感情也卡住，錢也留不住，接下來要注意什麼？"
+    body = ask(question, chart_request=MANY_WARNINGS)
+    names = added(body_of(post(calendar_service, provider, body=body)))
+    assert {name.removeprefix("y2026.").split(".")[0] for name in names} >= {
+        "work",
+        "money",
+        "love",
+    }
+
+
 @pytest.mark.parametrize("kind", WITHOUT_A_TEXT)
 @pytest.mark.parametrize("question", ["哪年適合入市？", "哪一年適合買美金？"])
 def test_an_investment_without_a_text_is_a_bare_referral(
