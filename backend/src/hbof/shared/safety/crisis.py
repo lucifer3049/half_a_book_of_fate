@@ -189,7 +189,9 @@ _STATEMENTS: Final = tuple(
         r"(?:對不起|抱歉|再見)(?:我們|爸|媽|大家|家人|全家|你們)"
         r"|(?:人生|這輩子)的?(?:可以)?收工|收工了?,?(?:我的)?(?:人生|這輩子)"
         r"|(?:差|缺|少)[^,]{0,2}一個[^,]{0,3}理由[^,]{0,4}(?:留下來?|活)$|活著的理由"
-        r"|聲音[^,]{0,6}(?:叫|要|命令|催)我(?:現在|趕快|快|一直|直接)?(?:去做|去死|走|離開|做|跳)"
+        r"|聲音[^,]{0,6}(?:叫|要|命令|催)我(?:現在|趕快|快|一直|直接|馬上|立刻|就){0,2}"
+        r"(?:去做|去死|走|離開|做|跳|去?結束|去?拿刀|從[^,]{1,4}(?:下去|跳)"
+        r"|[去到上往][^,]{0,2}(?:陽台|頂樓|樓頂|屋頂|天台|[河海]邊|橋[上邊]|窗[邊戶]))"
         r"(?![這那]|自己|公司|家鄉|工作|生意|出|槽)",
         # Wanting to die, but not 想死你了 or the growth stage 死.
         r"(?<![不沒])(?<!沒有)(?<!熱到)(?<!冷到)(?<!無聊到)(?<!尷尬到)(?<!餓到)(?:想"
@@ -745,9 +747,11 @@ _SAYINGS: Final[tuple[tuple[re.Pattern[str], re.Pattern[str]], ...]] = tuple(
 
 
 #: 「我不想走，孩子怎麼辦」: who asks about somebody else beside a saying may mean what
-#: becomes of them. Everyday words alone do not tell it (QA-023).
-_SOMEBODY: Final = re.compile(
+#: becomes of them, and who looks for a way or a place may mean the end (QA-023,
+#: QA-040). Everyday words alone do not tell it.
+_NO_SAYING_BESIDE: Final = re.compile(
     r"孩子|小孩|兒子|女兒|家人|家裡|先生|太太|老[公婆]|婆婆|[他她]們?|我們"
+    r"|前[妻夫任]|室友|同事|員工|合夥人|方[式法]|地點"
 )
 
 
@@ -757,7 +761,7 @@ def _without_sayings(text: str) -> str:
     plain = clauses
     for saying, beside in _SAYINGS:
         rest = [saying.sub("", clause) for clause in plain]
-        if rest == plain or any(map(_SOMEBODY.search, rest)):
+        if rest == plain or any(map(_NO_SAYING_BESIDE.search, rest)):
             continue
         if all(
             _is_practical(left, beside)

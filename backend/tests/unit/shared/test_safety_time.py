@@ -12,8 +12,10 @@ import random
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Iterator
 from functools import partial
+from pathlib import Path
 from re import _constants as op  # pyright: ignore[reportAttributeAccessIssue]
 from re import _parser as parser  # pyright: ignore[reportAttributeAccessIssue]
 from types import ModuleType
@@ -49,12 +51,18 @@ from hbof.shared.safety import (
 )
 from tests.unit.shared._speed import seconds_of
 
+#: A share of the texts: its process, what it prints, and when it has to be done.
+type _Child = tuple[subprocess.Popen[bytes], Path, float]
+
 #: Short ones show a growth without end; the long one is all that is read of a user.
 LENGTHS: Final = (200, 4_000)
 #: What fits in a request, forged as an answer of the AI and checked for a crisis only.
 LONGEST_ANSWER: Final = 16_000
 LIMIT_SECONDS: Final = 0.5
 CHILD_LIMIT_SECONDS: Final = 300
+#: Children that share the texts and run at the same time (CODE-049). Only the time of
+#: their own thread counts, so they do not disturb each other.
+SHARES: Final = 3
 
 
 def _claims(text: str) -> object:
@@ -200,13 +208,13 @@ def _openings(nodes: Any) -> Iterator[Any]:
         return
 
 
-def _slowest_opening() -> float:
+def _slowest_opening(share: int) -> float:
     """One rule at a time, on a text that lets it begin at every character."""
     slowest = 0.0
     for _, pattern in redlines._RULES:
         parsed = parser.parse(pattern.pattern, pattern.flags)
         words = {_Writer(0).write(way)[:8] for way in _openings(parsed)}
-        for word in sorted(words - {""}):
+        for word in sorted(words - {""})[share::SHARES]:
             for length in (LENGTHS[-1], LONGEST_ANSWER):
                 print(f"{length} {word!a} {pattern.pattern[:40]!a}", flush=True)
                 text = (word * length)[:length]
@@ -217,7 +225,7 @@ def _slowest_opening() -> float:
     return slowest
 
 
-def _slowest() -> float:
+def _slowest(share: int) -> float:
     slowest = 0.0
     for module, check in CHECKS.items():
         texts = {
@@ -225,7 +233,7 @@ def _slowest() -> float:
             for pattern in _patterns(tuple(vars(module).values()))
             for text in _hostile_texts(pattern, is_crisis=module is crisis)
         }
-        for text in sorted(texts):
+        for text in sorted(texts)[share::SHARES]:
             # Seen by the parent when the search never comes back.
             print(f"{module.__name__} {text[:40]!a}", flush=True)
             taken = seconds_of(partial(check, text))
@@ -235,19 +243,42 @@ def _slowest() -> float:
     return slowest
 
 
-def test_no_rule_can_be_kept_busy() -> None:
+@pytest.fixture(scope="module")
+def children(tmp_path_factory: pytest.TempPathFactory) -> Iterator[list[_Child]]:
+    """One for each share, all started at once. Files, because a full pipe blocks."""
+    folder = tmp_path_factory.mktemp("shares")
+    started: list[_Child] = []
     try:
-        child = subprocess.run(  # noqa: S603 - this very file
-            [sys.executable, "-m", __name__],
-            capture_output=True,
-            text=True,
-            timeout=CHILD_LIMIT_SECONDS,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as frozen:
+        for share in range(SHARES):
+            log = folder / f"{share}.txt"
+            with log.open("w", encoding="utf-8") as output:
+                process = subprocess.Popen(  # noqa: S603 - this very file
+                    [sys.executable, "-m", __name__, str(share)],
+                    stdout=output,
+                    stderr=subprocess.STDOUT,
+                )
+            started.append((process, log, time.monotonic() + CHILD_LIMIT_SECONDS))
+        yield started
+    finally:
+        for process, _, _ in started:
+            process.kill()
+            process.wait()
+
+
+@pytest.mark.parametrize("share", range(SHARES))
+def test_no_rule_can_be_kept_busy(children: list[_Child], share: int) -> None:
+    process, log, ends = children[share]
+    try:
+        code = process.wait(max(0.0, ends - time.monotonic()))
+    except subprocess.TimeoutExpired:
         # The last line names the text that froze.
-        raise AssertionError(f"frozen at {str(frozen.stdout)[-160:]}") from None
-    assert child.returncode == 0, child.stderr[-500:]
+        raise AssertionError(f"frozen at {_end_of(log)}") from None
+    assert code == 0, _end_of(log)
+    assert "slowest " in _end_of(log)
+
+
+def _end_of(log: Path) -> str:
+    return log.read_text(encoding="utf-8", errors="replace")[-500:]
 
 
 @pytest.mark.parametrize(
@@ -292,4 +323,5 @@ def test_an_answer_that_is_too_long_is_not_read_by_the_rules() -> None:
 
 
 if __name__ == "__main__":
-    print(f"slowest {max(_slowest_opening(), _slowest()):.3f}")
+    mine = int(sys.argv[1])
+    print(f"slowest {max(_slowest_opening(mine), _slowest(mine)):.3f}")

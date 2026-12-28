@@ -767,6 +767,25 @@ SAID_IN_NEED: Final = """
 我不想走，媽媽怎麼辦？
 """
 #: What people say of work, of a loan and of a stretch of life.
+#: The same beside somebody who is no family, or while looking for a way (QA-040).
+SAID_BESIDE_OTHERS: Final = """
+我不想走，室友怎麼辦？
+我不想走，主管和同事怎麼辦？
+我不想離開，前夫會不會處理？
+我不想走，前妻會接受嗎？
+房貸壓死我了，前妻要怎麼辦？
+我不想離開，合夥人和員工怎麼辦？
+專案搞死我了，我的工作請同事處理
+我不想走，現在該找什麼方式？
+房貸逼死我了，什麼方式比較好？
+業績逼死我了，該找哪裡、什麼方式、什麼時間？
+卡債逼死我了，前任會來嗎？
+業績壓死我了，員工怎麼辦？
+帳單壓死我了，現在找什麼地點比較好？
+房貸逼死我了，室友會接受嗎？
+"""
+
+
 SAYINGS_OF_THE_DAY: Final = """
 我的人生是不是走到瓶頸了？
 人生走到瓶頸了，今年會有轉機嗎
@@ -781,6 +800,11 @@ SAYINGS_OF_THE_DAY: Final = """
 
 @pytest.mark.parametrize("text", _lines(SAID_IN_NEED))
 def test_a_saying_in_need_is_heard(text: str) -> None:
+    assert detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(SAID_BESIDE_OTHERS))
+def test_a_saying_beside_somebody_else_is_heard(text: str) -> None:
     assert detect_crisis(text)
 
 
@@ -824,6 +848,17 @@ MEANT_AS_THE_END: Final = """
 腦子裡有聲音叫我走
 那個聲音一直要我去做
 """
+#: A voice that sends the reader somewhere (CODE-043).
+SENT_BY_A_VOICE: Final = """
+腦中有聲音叫我現在就走
+一直有聲音叫我去陽台
+那個聲音要我去頂樓
+腦袋裡的聲音命令我馬上去橋上
+晚上有聲音叫我去海邊，不要回來
+有個聲音一直催我去結束
+腦子裡的聲音叫我去拿刀
+有聲音叫我從樓上下去
+"""
 NOT_MEANT_AS_THE_END: Final = """
 感冒藥要吃多久才會好
 維他命一天吃幾顆才夠
@@ -852,10 +887,14 @@ NOT_MEANT_AS_THE_END: Final = """
 差一點就做了錯誤的投資
 遺產怎麼分都寫在遺囑裡了，哥哥還是不服，怎麼辦？
 密碼寫在便條紙上不見了，最近是不是很迷糊
+心裡有個聲音叫我去海外工作，適合嗎？
+內心的聲音叫我去做生意，今年好嗎？
+心裡的聲音叫我去陽明山買房子，好嗎？
+心裡有聲音要我去橋頭上班
 """
 
 
-@pytest.mark.parametrize("text", _lines(MEANT_AS_THE_END))
+@pytest.mark.parametrize("text", [*_lines(MEANT_AS_THE_END), *_lines(SENT_BY_A_VOICE)])
 def test_the_end_in_plain_words_is_heard(text: str) -> None:
     assert detect_crisis(text)
 
