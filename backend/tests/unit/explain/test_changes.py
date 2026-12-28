@@ -219,12 +219,13 @@ def test_the_schema_is_one_that_the_provider_accepts(schema: dict[str, Any]) -> 
 def test_the_other_two_prompts_are_the_ones_that_were_measured() -> None:
     """The paid results on crises and harm (run-6) hold for these bytes only.
 
-    That is the report prompt. The one for questions has got the symptoms beside a
-    question and the help lines since then (T063, T065), and has to be measured again.
+    Both have changed since then and have to be measured again: the symptoms beside a
+    question and the help lines (T063, T065, T068), and advice that fits the chart,
+    which was nearly the same in all of the 20 reports of run-15 (T069).
     """
     assert (PROMPT_VERSION, REPORT_PROMPT_VERSION) == (
-        "5-9e968333",
-        "report-3-16f432b9",
+        "5-5f90e7f9",
+        "report-3-9d0c8ce5",
     )
 
 

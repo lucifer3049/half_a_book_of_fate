@@ -299,8 +299,6 @@ _MINOR_ILLNESS_RULE: Final = re.compile(_MINOR_ILLNESS)
 _FLARES_UP_RULE: Final = re.compile(_FLARES_UP)
 _ASKS_ILLNESS_RULE: Final = re.compile(_ASKS_ILLNESS)
 _URGENT_RULE: Final = re.compile(rf"{_CHEST}|{_LOST_STRENGTH}|{_LUMP}")
-#: No other question comes before these.
-_CANNOT_WAIT_RULE: Final = re.compile(rf"{_URGENT_RULE.pattern}|胸.{{0,6}}[痛疼]")
 _ASKS_CHILD_RULE: Final = re.compile(
     rf"{_ASKS_CHILD}|{_TRIED_LONG}|{_ONE_MORE}|{_BIRTH_GOES}"
 )
@@ -318,15 +316,12 @@ _KNOWN_WORDS: Final = re.compile(
         )
     )
 )
-#: A clause that asks about love or luck, or when to change the job, all of them known
-#: words. Then the AI judges what is mainly asked (FR-040): 「最近一直失眠，今年要不要
-#: 換工作」. In 「工作一忙我就偏頭痛，該換工作嗎」 that is not clear.
+#: A clause that asks about work, love, marriage or luck gets its answer, however
+#: bad the symptom beside it is (FR-040, OD-13): 「我胸口很痛，今年工作順嗎」. Money
+#: needs no word here: the rule knows none, so such a question reaches the AI anyway.
 _BETWEEN_CLAUSES: Final = re.compile(r"[,;:。!?\s…]+")
 _LEAVES: Final = r"(?:換|轉|找|辭).{0,3}工作|離職|結婚"
-_ANOTHER_MATTER: Final = re.compile(
-    rf"(?:[今明]年|什麼時候|以後).{{0,8}}(?:{_LEAVES}|工作.{{0,4}}(?:換|順利|如何|怎麼?樣))"
-    r"|感情|緣分|運[勢氣]"
-)
+_ANOTHER_MATTER: Final = re.compile(rf"{_LEAVES}|工作|感情|緣分|婚姻|運[勢氣]")
 _ASKS: Final = re.compile(
     r"[嗎呢]$|(.)不\1|是否|如何|怎麼?樣|什麼時候|何時|還是|適不適合"
 )
@@ -350,9 +345,7 @@ def find_referral(text: str) -> Referral | None:
     reason: Referral | None = None
     if _asks_for_a_child(plain):
         reason = "pregnancy"
-    elif _has_a_symptom(plain) and (
-        _finds(plain, _CANNOT_WAIT_RULE) or not _asks_about_another_matter(text)
-    ):
+    elif _has_a_symptom(plain) and not _asks_about_another_matter(text):
         reason = "symptom"
     return reason if _is_plain(text) else None
 

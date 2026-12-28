@@ -279,6 +279,7 @@ class Writer:
                 asked.topics,
                 in_story=asked.in_story,
                 is_on_investment=asked.is_on_investment,
+                has_symptom=asked.mentions_symptom,
             )
 
         call = question_call(self.model, self.limits)

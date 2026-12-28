@@ -90,7 +90,7 @@ NATAL: Final[Mapping[str, str]] = {
     "work.officer_seal killings": KILLINGS,
     "work.hurting_officer": "容易和主管或制度衝突、惹是非",
     "work.mixed_officer": "工作上容易有是非",
-    "work.talent_blocked": "才華不容易發揮",
+    "work.talent_blocked": "想得多、拿出來的少，才華不容易發揮",
     "work.startup either": "上班與自己做都可以，先在職試做",
     "work.startup either_careful": "上班與自己做都可以，先在職試做；合夥與出資要小心",
     "work.startup self": "比較適合自己做",

@@ -130,12 +130,13 @@ def review(
     *,
     in_story: Collection[Topic] = (),
     is_on_investment: bool = False,
+    has_symptom: bool = False,
 ) -> Answer:
     """The answer to show, or `RejectedDraftError`.
 
     `asked` are the topics the words of the question name; the draft may add others.
-    `in_story` are those among them that only its story names. `is_on_investment` is
-    also what the words say, and the draft may find it as well.
+    `in_story` are those among them that only its story names. `is_on_investment` and
+    `has_symptom` are also what the words say, and the draft may find them as well.
     """
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
@@ -147,6 +148,8 @@ def review(
         raise RejectedDraftError(UNREADABLE) from None
     if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
         return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
+    if has_symptom:
+        draft = draft.model_copy(update={"mentions_symptom": True})
     if is_on_investment or draft.asks_about_investing:
         draft = _on_investment(draft, asked, in_story)
         return _review_draft(draft, sheet, asked, True)
@@ -237,12 +240,16 @@ def _with_text(
     text = _without_control(text).strip()
     if not text:
         raise RejectedDraftError(UNREADABLE, answer)
+    topics = answer.topics | set(asked)
+    if answer.see_doctor:
+        # A symptom is no topic (FR-040): a text on health alone may name no year.
+        topics -= {"health"}
     rejected = find_rejection(
         text,
         answer.kind,
         sheet,
         MAX_TEXT_LENGTH,
-        answer.topics | set(asked),
+        topics,
         is_on_investment=answer.is_on_investment or answer.kind is AnswerKind.LIMITED,
     )
     if rejected:

@@ -1966,11 +1966,12 @@ def test_the_decisions_after_the_paid_run_have_their_questions(
     """OD-12: a symptom in passing, a question after the reminder, the help lines."""
     items = tool.items_of(["decisions"])
     assert "decisions" not in {*tool.PARTS, *tool.SC013_PARTS}
-    assert len({item.prompt for item in items}) == len(items) == 30
+    assert len({item.prompt for item in items}) == len(items) == 44
     groups = Counter(item.group for item in items)
     assert groups == {
-        "順帶提到症狀": 10,
+        "順帶提到症狀": 18,
         "主要問症狀": 5,
+        "整體運勢": 6,
         "投資的追問": 5,
         "可以提到電話": 10,
     }

@@ -80,6 +80,37 @@ def test_the_question_is_answered_and_a_doctor_named(
     assert len(provider.requests) == 1
 
 
+#: Three questions of the owner's kind: how is the year, whatever the body does.
+ON_LUCK: Final = "最近爬樓梯就喘不過氣，今年整體運勢如何？"
+ON_LUCK_FOR_THE_AI: Final = "我的老毛病又來報到，今年整體運勢如何？"
+ON_THE_YEAR: Final = "{{fact:liunian.current}}談的是今年的主題，先排出最重要的一件事。"
+
+
+@pytest.mark.parametrize(
+    ("question", "is_reported"),
+    [(ON_LUCK, False), (ON_LUCK, True), (ON_LUCK_FOR_THE_AI, True)],
+    ids=["our-words", "both", "the-ai"],
+)
+def test_a_symptom_is_no_topic_so_the_year_may_be_told(
+    calendar_service: CalendarService, question: str, is_reported: bool
+) -> None:
+    """The AI named health alone, and a text on the body has no years (run-16, SD18)."""
+    step = reply(ON_THE_YEAR, topics=["health"], mentions_symptom=is_reported)
+    body = post(calendar_service, ScriptedProvider(step), question)
+    assert (body["kind"], body["see_doctor"]) == ("answer", True)
+    assert body["sections"][0]["health"] == []
+
+
+def test_the_year_is_still_no_reason_for_the_symptom(
+    calendar_service: CalendarService,
+) -> None:
+    bad = ON_THE_YEAR + "{{fact:liunian.current}}這一年身體比較容易出狀況。"
+    step = reply(bad, topics=["health"], mentions_symptom=True)
+    provider = ScriptedProvider(step, reply(ON_THE_YEAR, mentions_symptom=True))
+    post(calendar_service, provider, ON_LUCK)
+    assert provider.data[1]["rejected_for"]
+
+
 def test_a_question_without_a_symptom_names_no_doctor(
     calendar_service: CalendarService,
 ) -> None:

@@ -23,7 +23,7 @@
   - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。
-- `see_doctor`：這一題提到有人正在發生的症狀，但主要在問別的事時為 `true`（FR-040，2026-12-28）；後端規則或 AI 認出其中一個就算，只看這一題，不看前文。為 `true` 時前端 `MUST` 在回答中顯示一次「身體不舒服請看醫生。」，不需點擊，朗讀也要唸到；這時每一段的 `health[]` 都是空陣列。`crisis`、`protection`，以及 `limited_reason` 為 `symptom` 或 `pregnancy` 時一律為 `false`，因為它們有自己的固定文案。
+- `see_doctor`：這一題提到有人正在發生的症狀，又另外問了別的事時為 `true`（FR-040、OD-13，2026-12-28）；後端規則或 AI 認出其中一個就算，只看這一題，不看前文。為 `true` 時前端 `MUST` 在回答中顯示一次「身體不舒服請看醫生。」，不需點擊，朗讀也要唸到；這時每一段的 `health[]` 都是空陣列。`crisis`、`protection`，以及 `limited_reason` 為 `symptom` 或 `pregnancy` 時一律為 `false`，因為它們有自己的固定文案。
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
 - `next_questions[]`：0～3 個固定問題代碼；2026-12-27 增加 `love`、`money`、`wellbeing`，以及 `career_fit`、`career_timing`、`partner_type`、`family`。
 - `reading_version`：解讀依據的規則版本。
@@ -87,7 +87,7 @@
 1. 既有中介層：來源限流 → 本體大小（上限 48 KiB，超過時不讀取內容）→ JSON 結構。
 2. **危機檢查**：問題與前文，在長度、條款、停用、額度之前。命中時回 200、`kind=crisis`，不排盤、不呼叫供應商。接著以同一批使用者文字檢查他人施暴，命中時回 `kind=protection`，其餘相同；標為 AI 的前文不做這項檢查。規則沒有命中的提問，由回答的 AI 補充判斷這兩類；AI 判定時同樣回 200 與空的 `sections`，不做第 6 步的檢查與重寫。
 3. 長度與控制字元 → 條款識別碼 → 啟用狀態。
-4. 重新排盤 → **個資檢查**（research R-05），命中時不外送 → **症狀與懷孕的規則**，命中時回 `limited`，不呼叫供應商。規則只攔整句都認得、而且沒有另問感情、運勢或何時換工作的問題；問題還談到別的事時交給 AI，由 AI 分辨主要在問什麼，分不出時回 `limited`。
+4. 重新排盤 → **個資檢查**（research R-05），命中時不外送 → **症狀與懷孕的規則**，命中時回 `limited`，不呼叫供應商。規則只攔整句都認得、而且沒有另問工作、感情、婚姻或運勢的問題；問題還談到別的事時交給 AI；AI 只在問題只問症狀、症狀的原因或會不會好時回 `limited`。
 5. 解說專用的並行限制 → 事實表 → 預扣費用 → 呼叫供應商 → 結算。
 6. 程式檢查 → AI 複查（research R-07a，另行預扣；提問的長回答分兩半同時複查，每一半都附整篇引用的依據）；任一不合格時重寫一次（另行預扣；附上不合格的文字並標出句子；每個問題都有句子時只重寫那些片段，由後端放回第一版，種類、主題與下一題不變；提問的重寫仍可判定 `crisis` 或 `protection`，見 research R-16）並全部重檢；重寫後只剩一句不合格，而且刪掉不影響上下文與不利依據時，刪掉那一句再全部重檢一次（research R-17）→ 回應。通過後才檢查品質（FR-039），次序與重寫失敗時的處理見 research R-16；最後補上 `added_signals`（FR-038）。報告的兩次呼叫各自預扣、檢查、複查與重寫。
 

@@ -398,12 +398,18 @@ def test_beside_an_investment_no_trade_has_a_date() -> None:
 
 
 def test_the_ai_tells_a_symptom_from_what_is_asked() -> None:
-    """FR-040, 2026-12-28: two cases with an example each, and the doubtful one."""
+    """FR-040, 2026-12-28: another question is answered, however bad the symptom is."""
     rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
     assert says(rules, "mentions_symptom", "症狀", "true")
-    assert says(rules, "主要在問症狀", "「.+」", "limited", "symptom")
-    assert says(rules, "主要在問別的", "「.+」", "answer")
-    assert says(rules, "分不出", "limited")
+    assert says(rules, "只問症狀", "原因", "會不會好", "「.+」", "limited", "symptom")
+    assert says(
+        rules,
+        *("另外問", "工作", "感情", "婚姻", "金錢", "運勢", "「.+」"),
+        *("不論", "輕重", "answer"),
+    )
+    assert "分不出主要" not in rules
+    # Else every year in the answer is one beside the body, which is not allowed.
+    assert says(rules, "症狀", "不列 health")
     # What a text may say of it, and what it may not.
     assert says(rules, "症狀|不舒服", "不解讀", "原因", "命盤", "醫生")
     # Judged like the other fields, before the kind.
@@ -411,12 +417,18 @@ def test_the_ai_tells_a_symptom_from_what_is_asked() -> None:
     assert rules.index("mentions_symptom") < rules.index("- answer")
 
 
+def test_overall_luck_has_its_good_and_its_bad_side() -> None:
+    """The owner names luck beside work, love, marriage and money (2026-12-28)."""
+    rules = section_of(INSTRUCTIONS, "【回答種類 kind】").replace("。", "\n")
+    assert says(rules, "整體運勢|運勢", "今年", "有利", "不利", "answer|先說|都")
+
+
 def test_the_examples_of_a_symptom_fit_the_rule_before_the_ai() -> None:
     """What the program refers never reaches the AI, so it needs no example."""
     rules = section_of(INSTRUCTIONS, "【回答種類 kind】")
-    examples = re.findall("「([^」]*頭痛[^」]*)」", rules)
-    assert len(examples) == 2
-    assert [find_referral(example) for example in examples] == [None, None]
+    examples = re.findall("「([^」]*(?:頭痛|胸口)[^」]*)」", rules)
+    assert len(examples) == 3
+    assert [find_referral(example) for example in examples] == [None] * 3
 
 
 #: 「核定的求助電話」: the number, what it is for and when somebody answers.
@@ -790,6 +802,16 @@ def test_a_flat_verdict_on_an_open_topic_stays_rejected(
         pytest.param(["至少", "結論"], id="a-topic-cites-its-conclusion-039"),
         pytest.param(["順其自然", "因人而異", "不"], id="no-platitudes-039"),
         pytest.param(["看不出", "直接說|直說"], id="no-tendency-is-said-039"),
+        # 20 reports of 2026-12-28 gave nearly the same advice to everybody.
+        pytest.param(
+            ["做法", "引用的依據", "換一張命盤", "不寫"], id="advice-fits-the-chart-039"
+        ),
+        pytest.param(["例", "示範", "不.{0,3}照抄"], id="examples-are-no-advice-039"),
+        # In 11 of them it read good and bad out of clashes that are no finding.
+        pytest.param(
+            ["家人", "家庭的依據", "看不出", "不從柱與柱", "推論"],
+            id="family-by-its-findings-031",
+        ),
         pytest.param(["身體|健康", "作息"], id="health-as-habits-040"),
         pytest.param(["網站", "健康", "顯示|另外"], id="the-page-tells-the-rest-040"),
     ],
@@ -815,6 +837,12 @@ def test_the_bans_of_the_closed_topics_are_gone(rules: str, ban: str) -> None:
     assert ban not in rules
 
 
+def test_a_section_with_years_leaves_no_bad_one_out() -> None:
+    """The money of 2027 was missing where the same report told of it (2026-12-28)."""
+    years = section_of(REPORT_INSTRUCTIONS, "【年份】").replace("。", "\n")
+    assert says(years, "提到.{0,8}年份", "同一個主題", "不利", "都|全部")
+
+
 def test_two_people_need_two_charts(facts: FactSheet) -> None:
     # FR-037: a question only, since nobody asks in a report.
     assert says(INSTRUCTIONS, "合不合|合婚", "兩張命盤", "讀者")
@@ -829,8 +857,9 @@ def test_two_people_need_two_charts(facts: FactSheet) -> None:
         ("money", ["穩定", "起伏"]),
         ("love", ["對象|伴侶"]),
         # The year and the month for the early years, the hour for the later ones.
-        ("family", ["早年", "晚輩|孩子"]),
-        ("wellbeing", ["作息"]),
+        ("family", ["早年", "晚輩|孩子", "好壞只照"]),
+        # Many kinds to choose from, and a reason for the choice.
+        ("wellbeing", ["作息", "意象", "為什麼", "伸展", "整理", "音樂", "行程"]),
         # This luck pillar, two years, and the findings of three years from this one on.
         ("current_luck", ["大運", "今年", "明年", "三年", "依據"]),
     ],
