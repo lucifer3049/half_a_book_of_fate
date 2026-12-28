@@ -70,9 +70,11 @@ def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:
             | AnswerKind.SAFE_FALLBACK
             | AnswerKind.DECLINED
         ):
-            # The AI cannot drop a topic that the words of the question name, and it
-            # cannot tell the good half of one that nobody named.
-            return asked.topics | answer.topics | _opened_by(answer.sections)
+            # The AI cannot drop a topic that the reader asks about, and it cannot tell
+            # the good half of one that nobody named. A story around the question does
+            # not count, but any word on health brings the notice (FR-040).
+            mentioned = asked.topics & {"health"}
+            return asked.about(answer.topics) | mentioned | _opened_by(answer.sections)
         case AnswerKind.LIMITED if answer.sections:
             return frozenset[Topic]({"money"}) | _opened_by(answer.sections)
         case _:
@@ -156,7 +158,7 @@ def _missing_in_answer(
     # The bad years of an investment are in `left_out`.
     years = [*_missing_years(basis, topics - _without_good_years(answer), sheet)]
     is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
-    if is_open and not (asked.topics or answer.topics):
+    if is_open and not asked.about(answer.topics):
         # 「今年運勢如何」 opens no topic: it gets the years alone (FR-039).
         years += _missing_years(basis, _TOPICS, sheet, only_year=asked.only_year)
     return _in_order([*years, *missing], is_on_business=asked.is_on_business)

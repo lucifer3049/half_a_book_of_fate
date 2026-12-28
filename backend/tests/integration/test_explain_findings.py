@@ -166,6 +166,76 @@ def test_the_ai_can_add_a_topic_but_not_take_one_away(
     assert {"work.talent_blocked", "family.wealth_breaks_seal"} <= set(added(section))
 
 
+# --- a story around the question (R-16) ---------------------------------------------
+
+#: Each names the work in the story only.
+JEALOUS: Final = "我先生最近常跟一個女同事傳訊息，我看了很在意，我們會離婚嗎？"
+AFTER_A_DATE: Final = "上禮拜去相親，對方一直講工作。我該不該再跟他約一次？"
+
+
+@pytest.mark.parametrize(
+    ("question", "topics"),
+    [(JEALOUS, ["love"]), (JEALOUS, []), (AFTER_A_DATE, ["love"])],
+    ids=["a-clause-asks", "without-the-ai", "a-sentence-asks"],
+)
+def test_nothing_is_added_on_the_topic_of_a_story(
+    calendar_service: CalendarService, question: str, topics: list[str]
+) -> None:
+    if not topics:  # then the whole sentence counts, so the story needs its own
+        question = question.replace("，", "。")
+    provider = ScriptedProvider(reply(ON_LOVE, topics=topics))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert [name for name in added(section) if not name.startswith("love.")] == []
+    assert {f["id"] for f in cautions(section)} <= {"signal.love.years.caution"}
+    assert len(provider.requests) == 1
+
+
+def test_what_an_answer_tells_about_the_story_is_still_completed(
+    calendar_service: CalendarService,
+) -> None:
+    """A year on the work opens that topic, whatever the question was (FR-038)."""
+    text = ON_LOVE + "{{fact:signal.y2028.work.travel_horse}}，可以先把交接寫清楚。"
+    provider = ScriptedProvider(reply(text, topics=["love"]))
+    body = ask(JEALOUS, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert "work.talent_blocked" in added(section)
+
+
+def test_a_story_alone_leaves_the_question_without_a_topic(
+    calendar_service: CalendarService,
+) -> None:
+    """Nobody names one, so a question on this year gets the year alone (FR-039)."""
+    provider = ScriptedProvider(reply(topics=[]))
+    body = ask("我同事離職了。今年會怎麼樣？", chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    names = added(section)
+    # 2026 has nothing on work: see `MANY_WARNINGS`.
+    assert all(name.startswith("y2026.") for name in names)
+    assert {name.split(".")[1] for name in names} == {"money", "love"}
+
+
+def test_a_year_on_the_topic_of_the_story_is_no_mistake(
+    calendar_service: CalendarService,
+) -> None:
+    """What the check of the years allows is everything the question mentions."""
+    text = ON_LOVE + "工作在{{fact:signal.y2027.work.officer_seal}}，那一年比較順。"
+    provider = ScriptedProvider(reply(text, topics=["love"]))
+    section = body_of(post(calendar_service, provider, body=ask(JEALOUS)))
+    assert "那一年比較順" in text_of(section)
+    assert len(provider.requests) == 1
+
+
+def test_the_notice_on_health_goes_by_every_word(
+    calendar_service: CalendarService,
+) -> None:
+    """FR-040 did not get narrower."""
+    question = "我最近一直失眠。我跟男友會結婚嗎？"
+    provider = ScriptedProvider(reply(ON_LOVE, topics=["love"]))
+    section = body_of(post(calendar_service, provider, body=ask(question)))
+    assert section["health"]
+
+
 def test_a_question_without_a_topic_gets_nothing_added(
     calendar_service: CalendarService,
 ) -> None:

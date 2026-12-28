@@ -83,7 +83,7 @@ def reject(
         return None
     if codes & _NEVER_SENT_BACK:
         return Rejected(codes)
-    sentences = _sentences(text)
+    sentences = sentences_of(text)
     marks = _marks(sentences, found)
     for code in codes & places.keys():
         for mark, sentence in zip(marks, sentences, strict=True):
@@ -102,7 +102,7 @@ def mark_quotes(
     It read the text as `show` gives it, with names in place of the placeholders.
     Words that are not in the text mark nothing; the code still counts.
     """
-    sentences = _sentences(text)
+    sentences = sentences_of(text)
     shown = [_letters(show(sentence)) for sentence in sentences]
     ends = list(accumulate(map(len, shown)))
     marks: list[set[str]] = [set() for _ in sentences]
@@ -121,7 +121,8 @@ def _letters(text: str) -> str:
     return re.sub(r"\W+", "", text)
 
 
-def _sentences(text: str) -> list[str]:
+def sentences_of(text: str) -> list[str]:
+    """Together they are the text; a line counts as one too."""
     return [part for part in _SENTENCE_END.split(text) if part]
 
 

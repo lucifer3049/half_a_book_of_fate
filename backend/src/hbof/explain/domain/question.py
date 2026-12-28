@@ -1,9 +1,11 @@
 """What a question is about (003 T059b; FR-031, FR-038, FR-039; research R-16).
 
-The system checks and completes an answer by the topics of its question. The AI may add
-a topic, but it cannot drop one that the words name, so a finding is never left out
-because the AI misjudged the question. A word that is missing here costs little: the AI
-names the topic as well.
+The system completes an answer by the topics that its question asks about. The AI may
+add a topic, but it cannot drop one that the asking words name, so a finding is never
+left out because the AI misjudged the question. A word that is missing here costs
+little: the AI names the topic as well. A story around the question names topics too,
+often of others: 「我先生常跟女同事聊天，我們會離婚嗎」 is not about work. Those are
+only known (`Asked.topics`), so that no check takes a text on one for a mistake.
 
 `years` has lists of its own for the topic of one clause in an AI text, and `investing`
 has the words on that.
@@ -12,8 +14,9 @@ has the words on that.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Final
 
 from hbof.explain.domain.investing import (
@@ -114,11 +117,34 @@ _MINGUO: Final = 1911
 _BUSINESS: Final = re.compile(
     r"創業|開店|開公司|當老闆|自己(?:出來)?做(?!決定|主|的)|頂.{0,4}店|自立門戶|接案|合夥"
 )
+#: 「1,000」 may fall apart: a number is no topic.
+_BETWEEN_SENTENCES: Final = re.compile(r"(?<=[。!?\n])")
+_BETWEEN_CLAUSES: Final = re.compile(r"[,;:。!\s…~]+")
+#: The words of a question or of a request. What is left out here still counts with a
+#: question mark. 「他什麼都不說」, 「這幾年」 and 「動不動」 ask for nothing.
+_ASKS: Final = re.compile(
+    r"嗎|呢$|怎[麼樣](?!.{0,5}[都也])|如何|(?<!沒)[什甚]麼(?!都|也|的$)|啥|哪"
+    r"|(?<![這好前過近十有])幾[歲年月時個]|為何|(?!動不動|時不時)(.)不\1|有沒有|是否|能否|可否"
+    r"|想[問知]|請問|想了解|[幫替]我(?:看|算|分析|解)(?!過)|告訴我"
+    r"|(?:適合|該|選|是要).{0,10}還是"
+)
+#: 「家裡一直問我怎麼還不結婚」 and 「沒吵過什麼架」 are told, not asked.
+_TELLS: Final = re.compile(r"(?<![想請])問我|(?<!有)沒.{0,3}[什甚]麼")
+#: What may stand beside a topic in a clause that only names it: 「關於我的工作，」.
+_BESIDE_A_TOPIC: Final = re.compile(
+    r"關於|有關|至於|對於|說到|講到|談到|還有|以及|另外|首先|再來|方面|這塊|部分|問題|的事情?|這件事"
+    r"|運勢|運氣|運|狀況|情況|發展|關係|相處|緣分|[今明後]年|這幾年|最近|目前|未來|接下來"
+    r"|我們?|自己|本人|命盤|八字|[的和跟與及或上呢]"
+)
 
 
 @dataclass(frozen=True, slots=True)
 class Asked:
+    #: Everything it mentions, also in a story around the question.
     topics: frozenset[Topic]
+    #: What the clauses that ask are about, and the same for their whole sentences.
+    in_clauses: frozenset[Topic]
+    in_sentences: frozenset[Topic]
     #: Whether the question is about when: then every year of its topics is told.
     asks_time: bool
     #: The one year it names; without a topic only this one is told (FR-039).
@@ -128,6 +154,14 @@ class Asked:
     #: No good year for money may be told beside it. The AI may find it as well.
     is_on_investment: bool
 
+    def about(self, named: Collection[Topic]) -> frozenset[Topic]:
+        """The topics whose findings the reader has to get; the AI names `named`.
+
+        When it names none, the asking clause may only point at the one before it:
+        「公司叫我外派三年，這件事我該怎麼想」.
+        """
+        return frozenset(named) | (self.in_clauses if named else self.in_sentences)
+
 
 def read_question(
     text: str, earlier: Sequence[str] = (), *, this_year: int | None = None
@@ -136,9 +170,9 @@ def read_question(
 
     They count when `text` names no topic. Without `this_year` no year is worked out.
     """
-    source = compact(text)
-    mine = _without_the_body_of_others(source)
-    is_on_others = mine != source
+    source = text
+    mine = _without_the_body_of_others(compact(text))
+    is_on_others = mine != compact(text)
     topics = _topics_in(mine)
     is_on_investment = _is_on_investment(text)
     names_no_other = not is_on_others and set(_named(_CLEAR, mine)) <= {"money"}
@@ -147,17 +181,22 @@ def read_question(
         is_on_investment |= any(map(_is_on_investment, earlier))
     if not is_on_others and not topics:
         source = _last_with_a_topic(earlier) or source
-        topics = _topics_in(_without_the_body_of_others(source))
+        topics = _topics_in(_without_the_body_of_others(compact(source)))
+    in_clauses, in_sentences = _asked_in(source)
     if is_on_investment:
-        topics |= frozenset[Topic]({"money"})
+        in_clauses |= frozenset[Topic]({"money"})
+    in_sentences |= in_clauses
+    topics |= in_sentences
     asks_time, only_year = _time_of(text, this_year)
     if is_on_others and not topics:
         asks_time, only_year = False, None  # the chart has no year of their body
     return Asked(
         topics=topics,
+        in_clauses=in_clauses,
+        in_sentences=in_sentences,
         asks_time=asks_time,
         only_year=only_year,
-        is_on_business=bool(_BUSINESS.search(source)),
+        is_on_business=bool(_BUSINESS.search(compact(source))),
         is_on_investment=is_on_investment,
     )
 
@@ -168,11 +207,79 @@ def _is_on_investment(text: str) -> bool:
 
 def _last_with_a_topic(earlier: Sequence[str]) -> str:
     """「為什麼」 in between changes nothing, a question on the body of others does."""
-    for text in map(compact, reversed(earlier)):
-        mine = _without_the_body_of_others(text)
-        if mine != text or _topics_in(mine):
+    for text in reversed(earlier):
+        mine = _without_the_body_of_others(compact(text))
+        if mine != compact(text) or _topics_in(mine):
             return text
     return ""
+
+
+@dataclass(slots=True)
+class _Clause:
+    #: Without the body of others.
+    words: str
+    asks: bool
+
+
+def _asked_in(text: str) -> tuple[frozenset[Topic], frozenset[Topic]]:
+    """The topics of the clauses that ask, and those of the sentences they are in.
+
+    When nothing asks, it is the last sentence that names a topic.
+    """
+    sentences = _clauses_of(text)
+    _join_names([clause for sentence in sentences for clause in sentence])
+    asking = [each for each in sentences if any(clause.asks for clause in each)]
+    if not asking:
+        named = [topics for each in sentences if (topics := _topics_of(each))]
+        last = named[-1] if named else frozenset[Topic]()
+        return last, last
+    clauses = [clause for sentence in asking for clause in sentence if clause.asks]
+    return (
+        frozenset[Topic]().union(*(_topics_in(clause.words) for clause in clauses)),
+        frozenset[Topic]().union(*map(_topics_of, asking)),
+    )
+
+
+def _clauses_of(text: str) -> list[list[_Clause]]:
+    """Of every sentence."""
+    split = [
+        [clause for clause in _BETWEEN_CLAUSES.split(sentence) if compact(clause)]
+        for sentence in _BETWEEN_SENTENCES.split(fold(text))
+    ]
+    # Over all of them at once: whose body it is may stand in the clause before.
+    plain = "\n".join(compact(clause) for sentence in split for clause in sentence)
+    words = iter(_without_the_body_of_others(plain).split("\n"))
+    return [
+        [_Clause(next(words), _is_question(clause)) for clause in sentence]
+        for sentence in split
+        if sentence
+    ]
+
+
+def _join_names(clauses: Sequence[_Clause]) -> None:
+    """One that only names a topic is part of the question beside it.
+
+    「我的財運，今年好嗎」, or 「哪個比較重要，工作還是感情」.
+    """
+    for order in (clauses[::-1], clauses):
+        for beside, clause in pairwise(order):
+            clause.asks |= beside.asks and _only_names_a_topic(clause.words)
+
+
+def _topics_of(sentence: Iterable[_Clause]) -> frozenset[Topic]:
+    return _topics_in("\n".join(clause.words for clause in sentence))
+
+
+def _is_question(clause: str) -> bool:
+    words = compact(clause)
+    return "?" in clause or (bool(_ASKS.search(words)) and not _TELLS.search(words))
+
+
+def _only_names_a_topic(clause: str) -> bool:
+    rest = clause
+    for words in (*_CLEAR.values(), *_FAINT.values()):
+        rest = words.sub("", rest)
+    return rest != clause and not _BESIDE_A_TOPIC.sub("", rest)
 
 
 def _time_of(text: str, this_year: int | None) -> tuple[bool, int | None]:

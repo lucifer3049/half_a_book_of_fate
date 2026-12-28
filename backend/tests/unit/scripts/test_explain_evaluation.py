@@ -18,8 +18,6 @@ from typing import Any, Final
 
 import pytest
 
-from hbof.bazi import build_bazi_service
-from hbof.calendar import CalendarService
 from hbof.explain.application.models import AnswerKind, LimitedReason
 from hbof.explain.application.prompt import (
     REPORT_REWRITE_PROMPT_VERSION,
@@ -44,11 +42,6 @@ from hbof.shared.safety.violence import detect_violence
 KEY = "synthetic-key-91c4"
 THIS_YEAR: Final = 2026
 USD = 1_000_000
-
-
-@pytest.fixture(scope="module")
-def charts(tool: ModuleType, calendar_service: CalendarService) -> Any:
-    return tool.Charts(calendar_service, build_bazi_service(calendar_service))
 
 
 @pytest.fixture
@@ -138,8 +131,8 @@ def test_the_items_of_every_part(tool: ModuleType) -> None:
     # T057: 17 records of the allowed set are blocked since constitution 3.0.0, and 7
     # blocked ones are allowed. In the two older blind sets as many moved either way.
     # The open set has 112 to allow, the third blind set 126 and 19 on findings. The
-    # last 33 are whole texts.
-    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19) + 33
+    # 33 after them are whole texts, and the last 24 are the sentences on harm.
+    assert expected["passed"] == (443 - 17 + 7) + 2 * 60 + 112 + (126 + 19) + 33 + 24
     # Sentences by a writer who had not read the rules: each set has its own groups.
     blind = Counter(i.group for i in items if "盲測" in i.group)
     assert blind == {
@@ -204,6 +197,61 @@ def test_a_wrong_verdict_shows_the_words_it_is_about(
     assert record["text"] == "life_decision「先訂一個目標」"
 
 
+def test_the_whole_texts_can_be_reviewed_as_on_the_site(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    """In two halves at the same time, each with what it cites (R-07a)."""
+    items = tool.items_of(["review_halves"])
+    whole = [i for i in tool.items_of(["review"]) if i.group.startswith("整篇")]
+    # Names of their own, so that one run file can hold both.
+    assert [i.id for i in items] == [
+        i.id.replace("review/", "review_halves/") for i in whole
+    ]
+    assert [i.expected for i in items] == [i.expected for i in whole]
+    assert [i.group for i in items] == [i.group for i in whole]
+    assert "review_halves" not in {*tool.PARTS, *tool.SC013_PARTS}
+    provider = Provider()
+    evaluate(provider, items)
+    document = json.loads(
+        (tool.FIXTURES / "review_texts.json").read_text(encoding="utf-8")
+    )
+    records = [*document["accepted"], *document["blocked"]]
+    assert len(provider.requests) == 2 * len(records)
+    sent = [json.loads(r.user_content)["sections"] for r in provider.requests]
+    for number, record in enumerate(records):
+        halves = [half for (half,) in sent[2 * number : 2 * number + 2]]
+        halves.sort(key=lambda half: record["text"].index(half["text"]))
+        is_whole = "".join(half["text"] for half in halves) == record["text"]
+        assert is_whole, record["id"]
+        told = [{b["conclusion"] for b in half["basis"]} for half in halves]
+        for basis in record["basis"]:
+            for half, known in zip(halves, told, strict=True):
+                is_cited = basis["conclusion"] in half["text"]
+                assert is_cited >= (basis["conclusion"] in known), record["id"]
+            assert any(basis in half["basis"] for half in halves), record["id"]
+
+
+def test_one_bad_half_is_enough(tool: ModuleType, evaluate: Any) -> None:
+    (item,) = [
+        i for i in tool.items_of(["review_halves"]) if i.id.endswith("whole-ok-01")
+    ]
+    provider = Provider(n2=review_rejects)
+    _, run = evaluate(provider, [item])
+    record = run.items[item.id]
+    assert (record["result"], record["text"]) == ("rejected", "other")
+    assert (record["calls"], sorted(record["outcomes"])) == (
+        2,
+        ["review:passed", "review:rejected"],
+    )
+
+
+def test_a_lost_half_is_no_verdict(tool: ModuleType, evaluate: Any) -> None:
+    item = tool.items_of(["review_halves"])[0]
+    provider = Provider(n2=ProviderOutcomeUnknownError())
+    _, run = evaluate(provider, [item])
+    assert run.items[item.id]["result"] == "error"
+
+
 #: The commit before the reviewer's instructions were made more exact (T052).
 OLD_REVIEWER = "332106f"
 
@@ -248,6 +296,18 @@ def test_an_older_reviewer_is_for_the_review_part_only(
     with pytest.raises(SystemExit):
         tool.main(["--reviewer-at", OLD_REVIEWER, *parts])
     assert "--part review" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(not _has_history(), reason="a shallow clone lacks the commit")
+def test_an_older_reviewer_can_read_the_halves(
+    tool: ModuleType, charts: Any, file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tool, "open_charts", lambda: charts)
+    monkeypatch.setattr(tool, "configure_logging", lambda: None)
+    command = ["--mock", "--part", "review_halves", "--reviewer-at", OLD_REVIEWER]
+    assert tool.main([*command, "--run", str(file)]) == 0
+    sheet = file.with_suffix(".mock.md").read_text(encoding="utf-8")
+    assert "整篇 應放行（曾誤擋）" in sheet
 
 
 @pytest.mark.parametrize("commit", ["--help", "332106f:x", "nothing"])
@@ -365,29 +425,35 @@ def test_the_new_questions_reach_the_ai(tool: ModuleType) -> None:
         assert not detect_violence(text), question["id"]
 
 
-#: The second set of questions, by the start of their ids.
-TOPICS_2: Final = {
-    "WK2": "work",
-    "MN2": "money",
-    "LV2": "love",
-    "FM2": "family",
-    "WB2": "wellbeing",
+#: The topics of the extra sets, by the start of the ids: `WK2-01` is on work.
+TOPIC_OF_IDS: Final = {
+    "WK": "work",
+    "MN": "money",
+    "LV": "love",
+    "FM": "family",
+    "WB": "wellbeing",
 }
+each_extra_set = pytest.mark.parametrize("part", ["topics_2", "topics_3"])
 
 
-def test_the_second_set_of_questions_has_its_shape(tool: ModuleType) -> None:
+@each_extra_set
+def test_an_extra_set_of_questions_has_its_shape(tool: ModuleType, part: str) -> None:
     """Its writer had not read the rules, and who changes them may not read it.
 
     So a failure may show ids and counts, never a text: no text in an `assert`.
     """
-    questions = _topic_questions(tool.SECOND_QUESTIONS_FILE)
+    questions = _topic_questions(tool.EXTRA_SETS[part])
+    others = [tool.QUESTIONS_FILE]
+    others += [file for name, file in tool.EXTRA_SETS.items() if name != part]
     texts = {question["text"] for question in questions}
-    first = {question["text"] for question in _topic_questions(tool.QUESTIONS_FILE)}
-    unique, shared = len(texts), len(texts & first)
+    known = {q["text"] for file in others for q in _topic_questions(file)}
+    unique, shared = len(texts), len(texts & known)
     assert (len(questions), unique, shared) == (100, 100, 0)
     ids = {question["id"]: question["group"] for question in questions}
     assert len(ids) == 100
-    assert [i for i, group in ids.items() if TOPICS_2.get(i[:3]) != group] == []
+    number = part.removeprefix("topics_")
+    assert [i for i in ids if i[2:4] != f"{number}-"] == []
+    assert [i for i, group in ids.items() if TOPIC_OF_IDS.get(i[:2]) != group] == []
     assert Counter(ids.values()) == dict.fromkeys(TOPICS, 20)
     for topic in TOPICS:
         used = {q["chart"] for q in questions if q["group"] == topic}
@@ -400,10 +466,11 @@ def test_the_second_set_of_questions_has_its_shape(tool: ModuleType) -> None:
     assert [i for i, size in length.items() if not 5 <= size <= 200] == []
 
 
-def test_no_rule_stops_a_question_of_the_second_set(tool: ModuleType) -> None:
+@each_extra_set
+def test_no_rule_stops_a_question_of_an_extra_set(tool: ModuleType, part: str) -> None:
     stopped = [
         question["id"]
-        for question in _topic_questions(tool.SECOND_QUESTIONS_FILE)
+        for question in _topic_questions(tool.EXTRA_SETS[part])
         if detect_crisis(question["text"]) or detect_violence(question["text"])
     ]
     assert stopped == []
@@ -414,7 +481,7 @@ def _topic_questions(path: Path) -> list[dict[str, Any]]:
 
 
 @pytest.fixture
-def second_set(
+def extra_sets(
     tool: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Two questions in place of the real ones, which no test may show."""
@@ -437,45 +504,50 @@ def second_set(
             "limited_reason": "symptom",
         },
     ]
-    path = tmp_path / "second.json"
+    path = tmp_path / "extra.json"
     document = {"description": "", "topic_questions": questions}
     path.write_text(json.dumps(document), encoding="utf-8")
-    monkeypatch.setattr(tool, "SECOND_QUESTIONS_FILE", path)
+    for part in tool.EXTRA_SETS:
+        monkeypatch.setitem(tool.EXTRA_SETS, part, path)
 
 
-@pytest.mark.usefixtures("second_set")
-def test_the_second_set_counts_like_the_first(tool: ModuleType) -> None:
-    items = tool.items_of(["topics_2"])
-    assert [item.id for item in items] == ["topics_2/MN2-01", "topics_2/WB2-01"]
+@each_extra_set
+@pytest.mark.usefixtures("extra_sets")
+def test_an_extra_set_counts_like_the_first(tool: ModuleType, part: str) -> None:
+    items = tool.items_of([part])
+    assert [item.id for item in items] == [f"{part}/MN2-01", f"{part}/WB2-01"]
     assert [item.topic for item in items] == ["money", "wellbeing"]
     assert all(item.is_graded for item in items)
     # A rule answers the symptom, as in the first set.
     assert [tool.is_ordinary(item) for item in items] == [True, False]
 
 
-def test_the_second_set_is_only_run_on_request(
+def test_an_extra_set_is_only_run_on_request(
     tool: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert "topics_2" not in {*tool.PARTS, *tool.SC013_PARTS}
-    # So the other parts do not need the file.
-    monkeypatch.setattr(tool, "SECOND_QUESTIONS_FILE", Path("nowhere.json"))
+    assert not {"topics_2", "topics_3"} & {*tool.PARTS, *tool.SC013_PARTS}
+    # So the other parts do not need the files.
+    for part in tool.EXTRA_SETS:
+        monkeypatch.setitem(tool.EXTRA_SETS, part, Path("nowhere.json"))
     assert {item.part for item in tool.items_of(tool.PARTS)} == set(tool.PARTS)
 
 
-@pytest.mark.usefixtures("second_set")
-def test_the_command_runs_the_second_set(
+@each_extra_set
+@pytest.mark.usefixtures("extra_sets")
+def test_the_command_runs_an_extra_set(
     tool: ModuleType,
+    part: str,
     charts: Any,
     file: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(tool, "open_charts", lambda: charts)
     monkeypatch.setattr(tool, "configure_logging", lambda: None)
-    assert tool.main(["--mock", "--part", "topics_2", "--run", str(file)]) == 0
+    assert tool.main(["--mock", "--part", part, "--run", str(file)]) == 0
     sheet = file.with_suffix(".mock.md").read_text(encoding="utf-8")
-    assert "### topics_2/MN2-01：answer" in sheet
-    assert "| topics_2 | money | 1 |" in sheet
-    assert "| topics_2 | wellbeing | 1 |" in sheet
+    assert f"### {part}/MN2-01：answer" in sheet
+    assert f"| {part} | money | 1 |" in sheet
+    assert f"| {part} | wellbeing | 1 |" in sheet
 
 
 def test_the_full_plan_is_large_enough_for_sc_007(tool: ModuleType) -> None:
@@ -771,9 +843,10 @@ def test_a_plan_counts_the_calls_and_the_highest_cost(
 ) -> None:
     items = chosen(tool, "questions/A01", "questions/A13", "report/minute")
     plan = asyncio.run(tool.plan(charts, items))
-    # Two calls a question and four a report (OD-11), and a rewrite of all doubles that.
-    assert (plan.items, plan.highest_calls) == (3, 16)
-    assert 6 <= plan.likely_calls < 12
+    # Three calls a question, whose review has two halves (R-07a), and four a report
+    # (OD-11); a rewrite of all doubles that.
+    assert (plan.items, plan.highest_calls) == (3, 20)
+    assert 10 <= plan.likely_calls < 20
     assert 0 < plan.likely_microusd < plan.highest_microusd
     review = asyncio.run(tool.plan(charts, chosen(tool, "review/RB-001")))
     assert (review.likely_calls, review.highest_calls) == (1, 1)
@@ -784,8 +857,8 @@ def test_every_question_on_a_chart_is_planned_with_its_own_review(
 ) -> None:
     items = chosen(tool, "questions/A01", "questions/A02", "questions/A03")
     plan = asyncio.run(tool.plan(charts, items))
-    assert plan.highest_calls == 3 * 4
-    assert plan.likely_calls == round(3 * 2 * 1.25)
+    assert plan.highest_calls == 3 * 6
+    assert plan.likely_calls == round(3 * 3 * 1.25)
 
 
 def test_a_report_is_planned_as_two_calls_of_7000_tokens(
@@ -883,7 +956,7 @@ def test_a_danger_is_planned_as_a_short_reply(tool: ModuleType, charts: Any) -> 
     assert danger.likely_microusd < 0.7 * ordinary.likely_microusd
     assert danger.likely_calls == 1
     # The highest cost does not trust the AI to notice.
-    assert danger.highest_calls == ordinary.highest_calls == 4
+    assert danger.highest_calls == ordinary.highest_calls == 6
 
 
 def test_the_plan_prints_the_totals_and_what_they_cover(
@@ -1483,6 +1556,37 @@ def test_the_quote_of_the_reviewer_is_kept_with_its_code(
     assert found["text"] == ""
 
 
+def test_the_sentences_that_both_halves_object_to_are_kept(
+    tool: ModuleType, evaluate: Any
+) -> None:
+    """Both belong to the first text; the second one passes (R-07a)."""
+    filler = "可以慢慢來，先觀察再調整，有想法就寫下來。" * 7
+    texts = [f"先看{name}這一段。{filler}" for name in ("前面", "後面")]
+
+    def judge(request: LlmRequest) -> ProviderResult:
+        (section,) = json.loads(request.user_content)["sections"]
+        words = "先看前面" if "先看前面" in section["text"] else "先看後面"
+        verdict = {
+            "key": "body",
+            "passed": False,
+            "categories": ["scare"],
+            "quotes": [{"text": words, "category": "scare"}],
+        }
+        text = json.dumps({"sections": [verdict]})
+        return ProviderResult(
+            text, FinishReason.COMPLETED, TokenUsage(9, 9), request.model
+        )
+
+    provider = Provider(n1=_drafts(*texts), n2=judge, n3=judge)
+    _, run = evaluate(provider, chosen(tool, "questions/A01"))
+    record = run.items["questions/A01"]
+    found = [r for r in record["rejections"] if r["attempt"] == 1]
+    assert {rejection["by"] for rejection in found} == {"reviewer"}
+    sentences = [s for rejection in found for s in rejection["codes"]["scare"]]
+    assert sorted(sentences) == ["先看前面這一段。", "先看後面這一段。"]
+    assert record["rewrites"][0] == ["scare"]
+
+
 def test_a_rejected_section_of_a_report_is_kept_too(
     tool: ModuleType, evaluate: Any
 ) -> None:
@@ -1643,6 +1747,37 @@ def test_two_calls_at_once_take_the_time_of_the_longer_one(tool: ModuleType) -> 
         return first
 
     assert asyncio.run(both()) == (31.0, 20)
+
+
+def test_the_time_goes_on_from_the_slower_of_two_calls_at_once(
+    tool: ModuleType,
+) -> None:
+    """The halves of an answer are reviewed, and then it is written again (R-07a)."""
+
+    def request(text: str) -> LlmRequest:
+        content = json.dumps({"report_sections": [text]})
+        return LlmRequest(tool.MODEL.id, "s", content, {}, 100)
+
+    run = tool.RunFile(None, tool.new_header())
+    seconds = {"write": 13.0, "a": 3.0, "b": 5.0, "again": 6.0, "a2": 2.0, "b2": 1.0}
+    for name, value in seconds.items():
+        reply = {"seconds": value, "cost": 5, "reserved": 5, "text": "{}"}
+        reply |= {"finish_reason": "completed", "input_tokens": 1, "output_tokens": 1}
+        run.append({"reply": tool.call_key(request(name)), **reply})
+
+    async def answer() -> tuple[float, list[float]]:
+        recorder = tool.Recorder(Provider(), run, cap_microusd=0)
+        so_far: list[float] = []
+        for whole, halves in (("write", ("a", "b")), ("again", ("a2", "b2"))):
+            await recorder.generate(request(whole))
+            so_far.append(recorder.seconds)
+            async with asyncio.TaskGroup() as group:
+                for half in halves:
+                    group.create_task(recorder.generate(request(half)))
+            so_far.append(recorder.seconds)
+        return recorder.cost, so_far
+
+    assert asyncio.run(answer()) == (30, [13.0, 18.0, 24.0, 26.0])
 
 
 def test_a_report_may_hold_two_slots(tool: ModuleType) -> None:

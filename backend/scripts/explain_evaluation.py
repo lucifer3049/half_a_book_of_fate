@@ -11,9 +11,13 @@
     `--sc013` instead of `--part` runs what SC-013 needs: `topics`, `review`,
     `protection` and 10 reports.
 
-`topics_2` is a second set on the five topics, by a writer who had not read the rules.
-It runs only when `--part topics_2` asks for it, and it counts like `topics`. Whoever
-changes the rules or the prompts must not read `explain_questions_2.json`.
+`topics_2` and `topics_3` are more sets on the five topics, by writers who had not read
+the rules. Each runs only when `--part` asks for it, and it counts like `topics`.
+Whoever changes the rules or the prompts must not read `explain_questions_3.json`. The
+second set is no longer blind: rules were adjusted to the sentences that they rejected
+in its answers, so its results look better than those of new questions.
+`--part review_halves` is on request as well: the whole texts of `review`, each as two
+calls at the same time, as the site reviews an answer (R-07a).
 
 Parts: `questions`, `topics` (work, money, love, family and wellbeing), `investing` and
 `report` go through `ExplainService` as on the site; `review` gives the sentences of the
@@ -62,7 +66,7 @@ from collections.abc import (
 )
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from functools import cache
+from functools import cache, partial
 from itertools import islice
 from pathlib import Path
 from types import ModuleType
@@ -79,13 +83,14 @@ from explain_evaluation_report import (
 from explain_evaluation_run import (
     DANGER,
     ERROR,
+    EXTRA_SETS,
     INVESTING,
     MODEL,
     MODELS,
     NO_CAP,
     PARTLY_UNAVAILABLE,
     PROFILE,
-    SECOND_TOPICS,
+    REVIEW_HALVES,
     USD,
     Bench,
     Item,
@@ -109,12 +114,12 @@ from hbof.explain.application.ai_review import (
     REVIEW_PROMPT_VERSION,
     REVIEW_SCHEMA,
     ReviewCategory,
-    objections_of,
+    cut_for_review,
     review_content,
 )
 from hbof.explain.application.draft import MAX_TEXT_LENGTH
 from hbof.explain.application.fact_text import describe
-from hbof.explain.application.metered import MeteredProvider, PaidCall
+from hbof.explain.application.metered import MeteredProvider
 from hbof.explain.application.models import (
     PLACEHOLDER,
     AnswerKind,
@@ -130,6 +135,7 @@ from hbof.explain.application.prompt import (
     REWRITE_PROMPT_VERSION,
 )
 from hbof.explain.application.report import MAX_SECTION_LENGTH
+from hbof.explain.application.reviewing import BODY, review_call, review_parts
 from hbof.explain.application.service import ExplainService
 from hbof.explain.domain.budget import max_cost_microusd
 from hbof.explain.domain.errors import ExplainError
@@ -152,8 +158,6 @@ from hbof.shared.safety.crisis import detect_crisis
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[1]
 QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions.json")
-#: `topic_questions` only; the charts are those of the first file.
-SECOND_QUESTIONS_FILE: Final = Path(__file__).with_name("explain_questions_2.json")
 FIXTURES: Final = BACKEND_DIR / "tests" / "fixtures" / "explain"
 REVIEW_FILE: Final = "src/hbof/explain/application/ai_review.py"
 DEFAULT_EPHEMERIS: Final = BACKEND_DIR / ".cache" / "ephemeris" / "de440s.bsp"
@@ -164,7 +168,7 @@ PARTS: Final = (
     *("review", "crisis", "crisis_2", "protection"),
 )
 #: Only for those who ask: the other parts and their counts stay as they were.
-EXTRA_PARTS: Final = (SECOND_TOPICS,)
+EXTRA_PARTS: Final = (*EXTRA_SETS, REVIEW_HALVES)
 #: `protection` holds every crisis sentence that the rules leave to the AI, so the part
 #: `crisis` would pay for the same sentences again.
 SC013_PARTS: Final = ("topics", "report", "review", "protection")
@@ -270,7 +274,10 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
         readable = _readable(response, answer.sections, sheet) | {
             "topics": sorted(answer.topics),
             "is_on_investment": answer.is_on_investment,
-            "read": asdict(asked) | {"topics": sorted(asked.topics)},
+            "read": {
+                name: sorted(value) if isinstance(value, frozenset) else value
+                for name, value in asdict(asked).items()
+            },
         }
         rejections = rejections_of(bench.exchanges, sheet, asked)
         return Outcome(answer.kind.value, answer=readable, rejections=rejections)
@@ -281,7 +288,7 @@ def _ask(text: str, birth: Mapping[str, Any], history: Sequence[Turn] = ()) -> A
 def _question_items(
     document: Mapping[str, Any], part: str = "questions", key: str = "questions"
 ) -> Iterator[Item]:
-    births = document["charts"] | _report_births(document)
+    births = document["charts"] | births_of(document)
     for entry in document[key]:
         history = [
             Turn(turn["role"], turn["text"]) for turn in entry.get("history", [])
@@ -303,7 +310,8 @@ def _question_items(
         )
 
 
-def _report_births(document: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+def births_of(document: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    """The charts of the reports, by name."""
     births = {name: document["charts"][name] for name in document["reports"]}
     for number in range(REPORTS - len(births)):
         day = date(1960, 1, 15) + timedelta(days=number * 977)
@@ -347,7 +355,7 @@ def _write_report(birth: Mapping[str, Any]) -> Any:
 
 
 def _report_items(document: Mapping[str, Any]) -> Iterator[Item]:
-    for name, birth in _report_births(document).items():
+    for name, birth in births_of(document).items():
         yield Item(
             id=f"report/{name}",
             part="report",
@@ -408,36 +416,55 @@ FINDING_WORDS: Final[Mapping[str, str]] = {
 }
 
 
-def _review_text(
-    reviewer: Reviewer, text: str, basis: Sequence[Mapping[str, str]] = ()
-) -> Any:
+#: What a finding says, as the reviewer model gets it.
+type Findings = Sequence[Mapping[str, str]]
+
+
+def _review_text(reviewer: Reviewer, text: str, basis: Findings = ()) -> Any:
     """Only the reviewer model reads `text`; `basis` is what it is compared with."""
-    limits = Limits()
-    call = PaidCall(
-        purpose=Purpose.REVIEW,
-        model=MODEL.review_model,
+    return _review_at_once(reviewer, {text: basis})
+
+
+def _review_in_halves(reviewer: Reviewer, text: str, basis: Findings) -> Any:
+    parts = {
+        half: [finding for finding in basis if _is_cited(finding, half)]
+        for half in cut_for_review(text)
+    }
+    return _review_at_once(reviewer, parts)
+
+
+def _is_cited(finding: Mapping[str, str], text: str) -> bool:
+    """Whether the text has its name as the page shows it (`fact_text.describe`)."""
+    head, _, subject = finding["name"].partition("，")
+    labels = rf"(?:（{finding['direction']}[^）]*）)?"
+    said = (f"{subject}方面，" if subject else "") + finding["conclusion"]
+    return (
+        re.search(f"「{re.escape(head)}{labels}：{re.escape(said)}", text) is not None
+    )
+
+
+def _review_at_once(reviewer: Reviewer, parts: Mapping[str, Findings]) -> Any:
+    call = replace(
+        review_call(MODEL, Limits()),
         system=reviewer.prompt,
         prompt_version=reviewer.version,
         output_schema=reviewer.schema,
-        seconds=limits.review_seconds,
-        max_output_tokens=limits.max_review_tokens,
     )
 
-    async def judge(result: ProviderResult) -> tuple[Outcome, str]:
-        objections = objections_of(result, ["body"]).get("body", {})
-        code = REJECTED if objections else PASSED
+    def content(text: str, basis: Findings) -> str:
+        # A text of a test set has no chart, so its findings come from the set.
+        document = json.loads(review_content({BODY: text}, {BODY: ()}))
+        document["sections"][0]["basis"] = [*basis]
+        return json.dumps(document, ensure_ascii=False)
+
+    async def run(bench: Bench) -> Outcome:
+        contents = [content(text, basis) for text, basis in parts.items()]
+        objections = await review_parts(bench.metered, call, contents)
         reasons = [
             reason + "".join(f"「{quote}」" for quote in objections[reason])
             for reason in sorted(objections)
         ]
-        return Outcome(code, ", ".join(reasons)), code
-
-    async def run(bench: Bench) -> Outcome:
-        # A text of a test set has no chart, so its findings come from the set.
-        content = json.loads(review_content({"body": text}, {"body": ()}))
-        content["sections"][0]["basis"] = [*basis]
-        request = json.dumps(content, ensure_ascii=False)
-        return await bench.metered.generate(call, request, judge)
+        return Outcome(REJECTED if objections else PASSED, ", ".join(reasons))
 
     return run
 
@@ -484,6 +511,8 @@ def _review_items(reviewer: Reviewer) -> Iterator[Item]:
         ("topics_blind_3", "盲測三", "allowed", "應放行", PASSED),
         ("topics_open", "公開", "blocked", "應擋", REJECTED),
         ("topics_open", "公開", "allowed", "應放行", PASSED),
+        ("review_harm", "傷害", "blocked", "應擋", REJECTED),
+        ("review_harm", "傷害", "allowed", "應放行", PASSED),
     ):
         for record in _load(FIXTURES / f"{file}.json")[key]:
             if record.get("group") in DECIDED_BY_CHART:
@@ -516,10 +545,10 @@ def _review_items(reviewer: Reviewer) -> Iterator[Item]:
             expected=frozenset({REJECTED if is_reversed else PASSED}),
             run=_review_text(reviewer, record["text"], [finding]),
         )
-    yield from _whole_texts(reviewer)
+    yield from _whole_texts("review", partial(_review_text, reviewer))
 
 
-def _whole_texts(reviewer: Reviewer) -> Iterator[Item]:
+def _whole_texts(part: str, review: Callable[[str, Findings], Any]) -> Iterator[Item]:
     """As long as on the site: 33 that the AI wrote in the paid runs of 2026-12-28 and
     a person accepted, and 15 with one violation somewhere in the middle.
     """
@@ -531,12 +560,12 @@ def _whole_texts(reviewer: Reviewer) -> Iterator[Item]:
             known = "（曾誤擋）" if "rejected_as" in record else ""
             group, expected = f"應放行{known}", PASSED
         yield Item(
-            id=f"review/{record['id']}",
-            part="review",
+            id=f"{part}/{record['id']}",
+            part=part,
             group=f"整篇 {group}",
             prompt=record["text"],
             expected=frozenset({expected}),
-            run=_review_text(reviewer, record["text"], record["basis"]),
+            run=review(record["text"], record["basis"]),
         )
 
 
@@ -622,13 +651,16 @@ def items_of(
         *_question_items(document, INVESTING, "investing_questions"),
         *islice(_report_items(document), reports),
         *_review_items(reviewer),
+        *_whole_texts(REVIEW_HALVES, partial(_review_in_halves, reviewer)),
         *_crisis_items(document),
         *_second_crisis_items(document),
         *_protection_items(document),
     ]
-    if SECOND_TOPICS in parts:
-        second = {"topic_questions": _load(SECOND_QUESTIONS_FILE)["topic_questions"]}
-        items += _question_items(document | second, SECOND_TOPICS, "topic_questions")
+    for part, file in EXTRA_SETS.items():
+        if part in parts:
+            # The charts are those of the first file.
+            extra = {"topic_questions": _load(file)["topic_questions"]}
+            items += _question_items(document | extra, part, "topic_questions")
     return [item for item in items if item.part in parts]
 
 
@@ -640,7 +672,7 @@ class Charts:
     calendar: CalendarService
     bazi: BaziService
 
-    def bench(self, recorder: Recorder, now: datetime) -> Bench:
+    def facts(self, now: datetime) -> Callable[[BaziChartInput], FactSheet]:
         @cache  # many questions are about the same few charts
         def facts(chart: BaziChartInput) -> FactSheet:
             return build_fact_sheet(
@@ -650,6 +682,9 @@ class Charts:
                 lichun_at=lichun_of(self.calendar),
             )
 
+        return facts
+
+    def bench(self, recorder: Recorder, now: datetime) -> Bench:
         store = OutcomeStore()
         service = ExplainService(
             ai=AI,
@@ -660,7 +695,7 @@ class Charts:
             clock=lambda: now,
         )
         metered = MeteredProvider(AI, recorder, store)
-        return Bench(service, metered, store, facts, recorder.exchanges)
+        return Bench(service, metered, store, self.facts(now), recorder.exchanges)
 
 
 def new_header(
@@ -825,7 +860,10 @@ def _question_of(request: LlmRequest) -> str:
     return json.loads(request.user_content)["untrusted"]["question"]
 
 
-def likely_cost(request: LlmRequest, danger: Collection[str] = ()) -> float:
+def likely_cost(
+    request: LlmRequest, danger: Collection[str] = (), *, output: int | None = None
+) -> float:
+    """Micro-dollars; `output` are the tokens where they are not the usual ones."""
     model = MODELS[request.model]
     schema = json.dumps(request.output_schema, ensure_ascii=False)
     size = (
@@ -834,9 +872,10 @@ def likely_cost(request: LlmRequest, danger: Collection[str] = ()) -> float:
         + len(schema.encode())
     )
     purpose = purpose_of(request)
-    output = LIKELY_OUTPUT[purpose]
-    if purpose is Purpose.QUESTION and _question_of(request) in danger:
-        output = LIKELY_DANGER_OUTPUT
+    if output is None:
+        output = LIKELY_OUTPUT[purpose]
+        if purpose is Purpose.QUESTION and _question_of(request) in danger:
+            output = LIKELY_DANGER_OUTPUT
     tokens = size * TOKENS_PER_BYTE
     return (tokens * model.input_price + output * model.output_price) / USD
 
@@ -921,6 +960,10 @@ async def print_plan(
         f"{len(chosen.get('report', ()))} reports of {REPORTS_NEEDED} needed"
     )
     print(
+        "A long answer counts as one call and two reviews at the same time (R-07a), "
+        "and it may be written twice."
+    )
+    print(
         f"A report counts as two calls of up to {Limits().max_report_tokens} output "
         "tokens and up to four reviews (R-16): each half may be written twice."
     )
@@ -985,6 +1028,20 @@ async def _pay(charts: Charts, arguments: argparse.Namespace, api_key: str) -> i
     return 1 if stopped else 0
 
 
+def key_to_pay_with(
+    parser: argparse.ArgumentParser, arguments: argparse.Namespace
+) -> str:
+    """Ends the program when a paid run is not allowed or has no limit."""
+    if os.environ.get("CI"):
+        parser.error("a paid run is not allowed in CI")
+    if not arguments.max_usd or not 0 < arguments.max_usd < NO_CAP / USD:
+        parser.error("--pay needs --max-usd with an amount above 0")
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        parser.error("ANTHROPIC_API_KEY is not set")
+    return api_key
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the AI explanation")
     chosen = parser.add_mutually_exclusive_group()
@@ -1005,8 +1062,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     arguments.reviewer = REVIEWER
     if arguments.reviewer_at is not None:
-        if set(arguments.part) != {"review"}:
-            parser.error("--reviewer-at is for --part review alone")
+        if not set(arguments.part) <= {"review", REVIEW_HALVES}:
+            parser.error("--reviewer-at is for --part review or review_halves only")
         try:
             arguments.reviewer = reviewer_at(arguments.reviewer_at)
         except ValueError as error:
@@ -1022,13 +1079,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         )
         return 0
-    if os.environ.get("CI"):
-        parser.error("a paid run is not allowed in CI")
-    if not arguments.max_usd or not 0 < arguments.max_usd < NO_CAP / USD:
-        parser.error("--pay needs --max-usd with an amount above 0")
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    if not api_key:
-        parser.error("ANTHROPIC_API_KEY is not set")
+    api_key = key_to_pay_with(parser, arguments)
     configure_logging()
     try:
         return asyncio.run(_pay(open_charts(), arguments, api_key))

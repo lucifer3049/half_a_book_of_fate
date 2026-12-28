@@ -7,7 +7,8 @@ that the reader does not wait for a whole text again (SC-007).
 Only a text that passed both is judged for its quality, and a platitude is worth that
 one rewrite too, if nothing else has used it. Whatever becomes of that rewrite, the
 version that passed is still there (research R-16). A report is two calls at the same
-time, each with checks and a rewrite of its own.
+time, each with checks and a rewrite of its own; an answer is one, whose halves are
+reviewed at the same time (R-07a).
 
 `metered` reserves and settles every call.
 """
@@ -15,18 +16,15 @@ time, each with checks and a rewrite of its own.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor
 from dataclasses import dataclass, replace
 from typing import Final
 
 from hbof.explain.application.additions import complete_answer, complete_report
 from hbof.explain.application.ai_review import (
-    REVIEW_PROMPT,
-    REVIEW_PROMPT_VERSION,
-    REVIEW_SCHEMA,
+    cut_for_review,
     displayed_text,
-    objections_of,
     review_content,
 )
 from hbof.explain.application.changes import (
@@ -36,6 +34,7 @@ from hbof.explain.application.changes import (
 from hbof.explain.application.draft import (
     OUTPUT_SCHEMA,
     RejectedDraftError,
+    basis_of,
     review,
     review_changes,
 )
@@ -70,6 +69,12 @@ from hbof.explain.application.report import (
     check_changes,
     check_report,
     combine,
+)
+from hbof.explain.application.reviewing import (
+    BODY,
+    review_call,
+    review_parts,
+    review_sections,
 )
 from hbof.explain.application.rewrite import (
     Rejected,
@@ -136,18 +141,6 @@ def _report_changes_call(model: ModelProfile, limits: Limits) -> PaidCall:
         prompt_version=REPORT_REWRITE_PROMPT_VERSION,
         output_schema=REPORT_CHANGES_SCHEMA,
         max_output_tokens=limits.max_rewrite_tokens,
-    )
-
-
-def _review_call(model: ModelProfile, limits: Limits) -> PaidCall:
-    return PaidCall(
-        purpose=Purpose.REVIEW,
-        model=model.review_model,
-        system=REVIEW_PROMPT,
-        prompt_version=REVIEW_PROMPT_VERSION,
-        output_schema=REVIEW_SCHEMA,
-        seconds=limits.review_seconds,
-        max_output_tokens=limits.max_review_tokens,
     )
 
 
@@ -263,14 +256,25 @@ class Writer:
             return answer
         (section,) = answer.sections
         try:
-            verdict = await self._review({"body": section})
+            rejected = await self._review_answer(section)
         except ExplainError as error:
             if error.code in _NO_BUDGET:
                 return Answer(AnswerKind.SAFE_FALLBACK, topics=answer.topics)
             raise
-        if verdict:
-            raise RejectedDraftError(verdict["body"], answer)
+        if rejected:
+            raise RejectedDraftError(rejected, answer)
         return answer
+
+    async def _review_answer(self, section: Section) -> Rejected | None:
+        """In two halves where it is long: the reader waits for the slower one only."""
+        show = _shown(section)
+        contents = [
+            review_content({BODY: show(half)}, {BODY: basis_of(half, self.sheet)})
+            for half in cut_for_review(section.text, show)
+        ]
+        call = review_call(self.model, self.limits)
+        objections = await review_parts(self.metered, call, contents)
+        return mark_quotes(section.text, objections, show) if objections else None
 
     def _has_time_for_an_answer(self) -> bool:
         needed = self.limits.call_seconds + self.limits.review_seconds
@@ -358,7 +362,7 @@ class Writer:
         if checked is None or not checked.sections:
             return checked
         try:
-            verdict = await self._review(
+            verdict = await self._review_sections(
                 {key.value: section for key, section in checked.sections.items()}
             )
         except ExplainError as error:
@@ -371,29 +375,23 @@ class Writer:
         needed = self.limits.report_call_seconds + self.limits.review_seconds
         return self.limits.report_total_seconds - self.elapsed() >= needed
 
-    # --- both ---
-
-    async def _review(self, sections: Mapping[str, Section]) -> dict[str, Rejected]:
+    async def _review_sections(
+        self, sections: Mapping[str, Section]
+    ) -> dict[str, Rejected]:
         """The sections the reviewer model rejects; one call for all of them."""
         texts = {
-            key: displayed_text(section.text, section.basis)
-            for key, section in sections.items()
+            key: _shown(section)(section.text) for key, section in sections.items()
         }
         basis = {key: section.basis for key, section in sections.items()}
+        call = review_call(self.model, self.limits)
+        content = review_content(texts, basis)
+        verdict = await review_sections(self.metered, call, content, texts)
+        return {
+            key: mark_quotes(sections[key].text, quotes, _shown(sections[key]))
+            for key, quotes in verdict.items()
+        }
 
-        def mark(key: str, quotes: Mapping[str, Collection[str]]) -> Rejected:
-            section = sections[key]
-            return mark_quotes(
-                section.text, quotes, lambda part: displayed_text(part, section.basis)
-            )
-
-        async def judge(result: ProviderResult) -> tuple[dict[str, Rejected], str]:
-            objections = objections_of(result, texts)
-            rejected = {key: mark(key, quotes) for key, quotes in objections.items()}
-            return rejected, "rejected" if rejected else "passed"
-
-        call = _review_call(self.model, self.limits)
-        return await self.metered.generate(call, review_content(texts, basis), judge)
+    # --- both ---
 
     async def _in_thread[T](self, work: Callable[[], T]) -> T:
         return await asyncio.get_running_loop().run_in_executor(self.threads, work)
@@ -412,3 +410,8 @@ def _with_investment(asked: Asked, is_found: bool) -> Asked:
 def _vagueness_of(answer: Answer) -> Rejected | None:
     """An answer has one section, or none where the page shows a fixed text."""
     return find_vagueness(answer.sections[0].text) if answer.sections else None
+
+
+def _shown(section: Section) -> Callable[[str], str]:
+    """How the page shows a part of its text."""
+    return lambda part: displayed_text(part, section.basis)

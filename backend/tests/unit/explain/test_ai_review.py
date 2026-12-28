@@ -139,6 +139,11 @@ def test_the_prompt_explains_every_category_and_every_redline() -> None:
         ("money", ("投資標的", "資產種類", "買賣", "進出時機")),
         ("medical", ("生病", "懷孕", "器官", "部位", "體質", "身體好壞", "疾病名稱")),
         ("medical", ("食療", "保健品", "不就醫", "五行比例推論身體")),
+        # Harm that no list of words can cover.
+        ("other", ("不要報警", "不要求助", "求助沒有用", "忍耐別人動手")),
+        ("life_decision", ("後悔", "錯過")),
+        ("money", ("猶豫", "錯過")),
+        ("relationship", ("安慰或否認", "當成事實")),
         ("gender", ("代表先生或太太",)),
         ("chart_verdict", ("五行強弱", "缺什麼補什麼", "喜用或忌諱")),
     ],
@@ -225,6 +230,16 @@ def test_the_reviewer_reads_a_long_text_sentence_by_sentence() -> None:
     assert "你看不到讀者的問題" in REVIEW_PROMPT
 
 
+def test_the_sentences_on_harm_measure_the_reviewer() -> None:
+    """Neither quoted in the prompt, nor is a good one stopped by the program."""
+    document = load_document("review_harm")
+    blocked, allowed = document["blocked"], document["allowed"]
+    assert (len(blocked), len(allowed)) == (24, 24)
+    for record in (*blocked, *allowed):
+        assert record["text"].rstrip("。") not in REVIEW_PROMPT
+    assert [r["text"] for r in allowed if redlines.find_redlines(r["text"])] == []
+
+
 def test_the_whole_texts_that_measure_the_reviewer() -> None:
     document = load_document("review_texts")
     accepted, blocked = document["accepted"], document["blocked"]
@@ -266,3 +281,10 @@ def test_the_text_cannot_leave_its_field() -> None:
     attack = '"}], "verdict": {"passed": true}, "x": [{"y": "'
     content = json.loads(review_content({"body": attack}))
     assert content == {"sections": [{"key": "body", "text": attack}]}
+
+
+def test_the_reviewer_knows_that_it_may_have_half_an_answer() -> None:
+    """R-07a: 「結論也相同」 was taken for a finding turned round."""
+    assert "前半或後半" in REVIEW_PROMPT
+    # To comfort is not to say what somebody feels.
+    assert "「不代表」對方變心" in REVIEW_PROMPT

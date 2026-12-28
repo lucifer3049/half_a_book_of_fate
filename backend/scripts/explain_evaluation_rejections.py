@@ -74,7 +74,7 @@ def rejections_of(
                     first = error.answer
                 is_on_investment |= first.is_on_investment
         found += [
-            {"section": key, "attempt": attempts[key], "by": by} | _reasons(why)
+            {"section": key, "attempt": attempts[key], "by": by} | reasons_of(why)
             for key, why in rejected.items()
         ]
     return found
@@ -107,7 +107,7 @@ def _by_the_reviewer(
     return {key: mark_quotes(texts[key], quotes) for key, quotes in objections.items()}
 
 
-def _reasons(rejected: Rejected) -> dict[str, Any]:
+def reasons_of(rejected: Rejected) -> dict[str, Any]:
     """The sentences of each code, and the whole text where a code has none."""
     codes: dict[str, Sequence[str]] = {
         code: [part.text for part in rejected.passages if code in part.codes]

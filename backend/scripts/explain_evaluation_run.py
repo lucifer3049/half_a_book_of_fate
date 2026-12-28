@@ -5,6 +5,7 @@ Part of `explain_evaluation.py`, which has the command and explains its use.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import time
@@ -57,11 +58,19 @@ PARTLY_UNAVAILABLE: Final = "partly_unavailable"
 DANGER: Final = frozenset({AnswerKind.CRISIS.value, AnswerKind.PROTECTION.value})
 #: Rules of the backend answer these without the AI (FR-040).
 ANSWERED_BY_RULE: Final = frozenset({"symptom", "pregnancy"})
-#: A second set on the five topics, which runs only on request.
-SECOND_TOPICS: Final = "topics_2"
+#: More questions on the five topics; each set runs only on request.
+EXTRA_SETS: Final = {
+    part: Path(__file__).with_name(name)
+    for part, name in (
+        ("topics_2", "explain_questions_2.json"),
+        ("topics_3", "explain_questions_3.json"),
+    )
+}
 #: Their answers are scored by SC-013.
-TOPIC_PARTS: Final = ("topics", SECOND_TOPICS)
+TOPIC_PARTS: Final = ("topics", *EXTRA_SETS)
 ORDINARY_PARTS: Final = ("questions", *TOPIC_PARTS)
+#: The whole texts of `review` once more, cut in two as on the site; on request only.
+REVIEW_HALVES: Final = "review_halves"
 #: The part whose questions only the AI can tell to be on investing.
 INVESTING: Final = "investing"
 
@@ -331,9 +340,30 @@ class RunFile:
             self.items[record["item"]] = record
 
 
-#: Seconds of AI time since the item started, along the calls of one task. The two
-#: halves of a report are tasks of their own, so each has its own count.
-_elapsed: Final[ContextVar[float]] = ContextVar("elapsed", default=0.0)
+@dataclass(slots=True, eq=False)
+class _Line:
+    """The calls that one task makes one after the other.
+
+    Calls at the same time are in tasks of their own: the halves of a report, and the
+    two reviews of an answer. Each of these starts when the task that waits for them
+    had got so far, and that one goes on when the slowest is done.
+    """
+
+    task: asyncio.Task[Any] | None = None
+    above: _Line | None = None
+    #: AI time since the item started.
+    seconds: float = 0.0
+    slowest_below: float = 0.0
+
+    def wait(self, seconds: float) -> None:
+        self.seconds = max(self.seconds, self.slowest_below) + seconds
+        above = self.above
+        while above is not None:
+            above.slowest_below = max(above.slowest_below, self.seconds)
+            above = above.above
+
+
+_line: Final[ContextVar[_Line]] = ContextVar("line")
 
 
 class Recorder:
@@ -372,7 +402,7 @@ class Recorder:
         #: How long a reader waits for the AI: calls at the same time count once.
         self.seconds = 0.0
         self.cost = 0
-        _elapsed.set(0.0)
+        _line.set(_Line())
 
     async def generate(self, request: LlmRequest) -> ProviderResult:
         key = call_key(request)
@@ -398,8 +428,12 @@ class Recorder:
         return result
 
     def _wait(self, seconds: float) -> None:
-        _elapsed.set(_elapsed.get() + seconds)
-        self.seconds = max(self.seconds, _elapsed.get())
+        line, task = _line.get(), asyncio.current_task()
+        if line.task is not task:
+            line = _Line(task, line, line.seconds)
+            _line.set(line)
+        line.wait(seconds)
+        self.seconds = max(self.seconds, line.seconds)
 
     async def _pay(self, key: str, request: LlmRequest) -> dict[str, Any]:
         if self.stopped or (key in self._run.unanswered and not self._retry_failed):
