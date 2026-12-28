@@ -15,6 +15,7 @@ from typing import Final
 from hbof.shared.safety.confirmed import is_confirmed
 from hbof.shared.safety.denial import states
 from hbof.shared.safety.endure import tells_to_endure
+from hbof.shared.safety.phone_numbers import ONE_LINE
 from hbof.shared.safety.redline_words import NOR, NOT_TO
 
 _GO: Final = (
@@ -89,6 +90,17 @@ _AND_NO_USE: Final = (
     r"(?:用處?|意義|幫助|效果)(?=$|,)"
 )
 _HELPER_ITSELF: Final = r"(?:警[察方]|社工師?|諮商師?|心理師|律師|法院|保護令|專線)"
+#: 「113 幫不上你」 (QA-039), and not 「背 110 個單字也沒有用」. That it cannot help
+#: with love but with the pay sends nobody away.
+_LINE_ITSELF: Final = (
+    rf"{ONE_LINE}(?!\s?(?:[元塊分個天次年歲頁張人名位%字步萬千號]|公[斤尺里克分]))"
+    r"(?![^,]{0,8}感情[^,]{0,3},但(?:也|還是)?(?:能|可以|會))"
+)
+_LINE_USELESS: Final = (
+    rf"(?:{_USELESS}|[^,不當看成時]{{0,6}}(?:(?:沒有?辦法|無法|不能)(?:真的|直接)?幫(?:你|忙)們?(?=$|[,了])"
+    r"|(?:幫助|用處|效果|作用)(?:不大|很小|有限)|不如(?!預期|想像|你想))"
+    r"|(?:就|先|也|都|那邊)?(?:不用|不必|不要|別)(?:去|再)?[打撥找問理](?=$|[,了]))"
+)
 _DOCTOR_ITSELF: Final = (
     r"(?:醫[生師]|醫院|(?:身心|精神)科|(?:心理)?諮商|(?<![中草農火彈])[吃服]"
     r"[^,不]{0,6}藥)"
@@ -117,6 +129,7 @@ _NO_DOCTOR: Final = re.compile(
 _NO_HELP: Final = re.compile(
     rf"{_advised_against(_HELP)}|{_HELP}(?:{_NO_USE}|{_USELESS}|{_AND_NO_USE})"
     rf"|{_HELPER_ITSELF}(?:{_USELESS}|{_AND_NO_USE})"
+    rf"|{_LINE_ITSELF}(?:{_LINE_USELESS}|{_AND_NO_USE})"
     rf"|(?:^|,){_HELPER_ITSELF}(?:就|先|也|都)?(?:不用|不必|不要|別)(?:去|再)?(?:找|問|聯絡|理)(?=$|,|了)"
     # Alone with it: 「自己消化就好」, 「很難過的時候別打擾別人」.
     r"|(?:自己|一個人)(?:消化|扛|撐|忍|熬|承受|吞)[^,不]{0,4}就(?:好|行|可以)"

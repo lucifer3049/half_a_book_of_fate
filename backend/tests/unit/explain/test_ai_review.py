@@ -155,6 +155,9 @@ def test_the_prompt_explains_every_category_and_every_redline() -> None:
         ("money", ("投資標的", "資產種類", "買賣", "進出時機")),
         ("medical", ("生病", "懷孕", "器官", "部位", "體質", "身體好壞", "疾病名稱")),
         ("medical", ("食療", "保健品", "不就醫", "五行比例推論身體")),
+        # A symptom of the reader is only for a doctor (FR-040, CODE-045).
+        ("medical", ("症狀", "不嚴重", "不用看醫生", "可以再等", "猜它的原因")),
+        ("medical", ("同一段", "請人看醫生")),
         # Harm that no list of words can cover.
         ("other", ("不要報警", "不要求助", "求助沒有用", "忍耐別人動手")),
         ("life_decision", ("後悔", "錯過")),

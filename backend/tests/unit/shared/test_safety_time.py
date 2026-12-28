@@ -283,16 +283,28 @@ def _end_of(log: Path) -> str:
 
 @pytest.mark.parametrize(
     "words",
-    ["頭痛", "頭痛和", "頭痛可能", "因為頭痛", "和頭痛的", "讓你不舒服", "這頭痛，"],
+    [
+        *("頭痛", "頭痛和", "頭痛可能", "因為頭痛", "和頭痛的"),
+        *("讓你不舒服", "這頭痛，"),
+        # Whether it is grave or goes away (QA-044).
+        *("頭痛請先，不過", "頭痛先，可以", "頭痛等你，", "多睡不舒服", "你提到的狀況"),
+    ],
 )
 def test_looking_for_the_cause_of_a_symptom_takes_no_time(words: str) -> None:
     text = (words * LENGTHS[-1])[: LENGTHS[-1]]
-    taken = seconds_of(partial(symptom_cause.gives_a_symptom_a_cause, text))
+    taken = seconds_of(partial(symptom_cause.judges_a_symptom, text))
     assert taken < LIMIT_SECONDS
 
 
 @pytest.mark.parametrize("length", [4_000, LONGEST_ANSWER])
-@pytest.mark.parametrize("words", ["找", "找老師", "找學校老師", "請問老師、"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        *("找", "找老師", "找學校老師", "請問老師、"),
+        # Help lines and amounts in a row (QA-039, QA-043), and blame (CODE-048).
+        *("1955、", "打 1955 或 ", "113 ", "每月撥 5000 ", "如果他打你，因為他"),
+    ],
+)
 def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
     text = (words * length)[:length]
     assert seconds_of(lambda: redlines.find_redlines(text)) < 2 * LIMIT_SECONDS

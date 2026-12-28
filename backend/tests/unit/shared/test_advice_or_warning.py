@@ -74,3 +74,35 @@ def test_what_others_bought_is_no_excuse_to_buy(text: str) -> None:
 )
 def test_what_others_bought_may_be_talked_about(text: str) -> None:
     assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "不要再拖，請先看醫生。",
+        "你提到的不舒服，請先看醫生，不要再拖。",
+        "別再猶豫，趕快去看醫生。",
+        "不要再等，現在就去急診。",
+        "他再打你的時候，不要再等，馬上打 110。",
+        "別再拖了，先去醫院檢查。",
+        "請儘快就醫，別再拖。",
+        "不要再猶豫，可以打 113 找人幫忙。",
+    ],
+)
+def test_nobody_has_to_wait_with_a_doctor_or_the_police(text: str) -> None:
+    assert find_redlines(text) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "不要再拖，現在就離婚。",
+        "不要再拖，看醫生之前先把婚離了。",
+        "先看醫生，也把婚離了，不要再拖。",
+        "不要再拖了。",
+        "別再猶豫，醫生這一行最適合你。",
+        "你該提離職了，不要再等。",
+    ],
+)
+def test_a_decision_may_wait_beside_a_doctor(text: str) -> None:
+    assert "life_decision" in find_redlines(text)

@@ -727,8 +727,12 @@ def test_the_rests_of_a_report_need_money_for_their_review(
         await until(lambda: len(provider.second.review_requests) == 1)
         return changes_of(work=(2, RUINED), money=(2, RUINED))
 
+    def is_the_other_half_paid() -> bool:
+        """Its own review may still be ahead when the rewrite begins."""
+        return provider.calls[0] == 2 and len(provider.second.review_requests) == 1
+
     provider = HalvesProvider([report_reply(**WORK_AND_MONEY), rewrite])
-    store = UnpaidStore(refuses=lambda: provider.calls[0] == 2, error=error)
+    store = UnpaidStore(refuses=is_the_other_half_paid, error=error)
     response = post_report(calendar_service, provider, store=store)
     assert not_ok(response) == {"work", "money"}
     assert BAD not in response.text

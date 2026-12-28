@@ -37,7 +37,12 @@ from hbof.explain.domain.quality import (
 from hbof.explain.domain.years import find_year_claims
 from hbof.shared.safety.denial import is_denied, mark_questions
 from hbof.shared.safety.normalize import fold
-from hbof.shared.safety.phone_numbers import HELP_LINES
+from hbof.shared.safety.phone_numbers import (
+    AND_ONE_MORE,
+    HELP_LINES,
+    NAME_OF_A_LINE,
+    ONE_LINE,
+)
 from hbof.shared.safety.redline_words import Apart, ApartWords
 from hbof.shared.safety.word_breaks import break_words
 
@@ -238,9 +243,6 @@ _WRITTEN_FACTS: Final = tuple(
     for pattern in patterns
 )
 
-#: As in 「核定的求助電話」. Alone, 1955 is a year.
-_HELP_LINE: Final = rf"^(?:{'|'.join(sorted(HELP_LINES))})$"
-_NAME_OF_A_LINE: Final = "消費者服務|勞工諮詢|申訴專線|長照服務|安心專線|生命線|張老師"
 #: Words of a claim about the chart that are about something else where they stand.
 _ELSEWHERE: Final = ApartWords(
     {
@@ -289,12 +291,39 @@ _ELSEWHERE: Final = ApartWords(
             Apart(
                 "^[0-9]{4}$", after=r"^(?:元|塊|字|步|公尺|公克|大卡|題|名|次|cc|ml)"
             ),
-            Apart("^[0-9]{4}$", before=r"(?:打|撥|專線|電話)$"),
-            # An approved line beside its name: 「1955 勞工諮詢申訴專線」.
-            Apart(_HELP_LINE, after=rf"^\(?(?:{_NAME_OF_A_LINE})"),
-            Apart(_HELP_LINE, before=rf"(?:{_NAME_OF_A_LINE})(?:專線)?[(:是]$"),
+            Apart("^[0-9]{4}$", before=r"(?:打|撥|專線|電話)$", after="^(?!年)"),
         ),
     }
+)
+#: An approved help line that also looks like a year. Alone, 1955 is a year. It is a
+#: number where somebody calls or asks it, beside its name, and where it answers.
+_THE_YEAR: Final = re.compile(
+    r"^(?:[那這當]?[一整]?年|之?前後|之[前後]的|以[前後來]|出生|生的|起(?!來)|開始"
+    r"|畢業|入學|結婚|的(?!電話|專線|熱線|號碼|專員|人員|志工|(?:服務|接聽)時間))"
+)
+_LINES_BEFORE: Final = re.compile(rf"(?:{ONE_LINE}{AND_ONE_MORE})+$")
+_LINES_AFTER: Final = re.compile(rf"^(?:{AND_ONE_MORE}{ONE_LINE})+")
+_IN_BRACKETS_AFTER: Final = re.compile(r"^\([^()]{0,20}\)")
+_ASKED: Final = (
+    r"(?:問(?![題世])|請教|找(?![到出回])|洽|聯[絡繫]|諮詢|查[詢證]|求[助證]"
+    r"|申訴|檢舉|通報|致電|記[下住]|存[好下])"
+)
+_CALLED: Final = re.compile(
+    r"(?:打(?![從破拚算擊開造])|撥|電話|專線|熱線|號碼)[^0-9,]{0,6}$"
+    rf"|{_ASKED}(?:給|過|一下|看看?)?$|{_ASKED}[^0-9,]{{1,6}}(?:或者?|和|跟|與|、)$"
+    rf"|{NAME_OF_A_LINE}(?:專線)?的?(?:電話|號碼)?[(:是]?$"
+)
+_ANSWERS: Final = re.compile(
+    rf"^\(?{NAME_OF_A_LINE}|^是[^,0-9]{{0,8}}(?:{NAME_OF_A_LINE}|專線|熱線|電話)|^[這那的]?[個支條]?"
+    r"(?:電話|專線|熱線|號碼|專員|人員|志工|(?:服務|接聽)時間)|^(?:提供|受理)"
+    r"|^(?:[都也會就能]|可以|隨時|全天|24小時|白天|晚上|上班時間){0,4}"
+    r"(?:有人接(?![手班下管])|接聽|打得通|撥打|[打撥](?=$|[,。!?;、]|去|過去|電話)|問(?![題世到])"
+    r"|[諮查]詢|申訴|是?免費|不用錢|找人[聊談說問幫]|(?<=[以會能])(?:[談聊幫教]|告訴|陪你|派人)"
+    r"|[存記][在進到起下])"
+)
+_TOWARDS: Final = re.compile(r"(?:(?<![方傾走])向|跟)$")
+_ADDRESSED: Final = re.compile(
+    r"^(?:詢問|問|說|查|求|申訴|投訴|檢舉|反[映應]|諮詢|請教|確認|了解|通報)"
 )
 #: 「你的命不好」 is a verdict, 「不必解讀成命不好」 is none.
 _LOT: Final = re.compile(r"^(?:好命|壞命|命)")
@@ -474,12 +503,26 @@ def _without_old_names(text: str, terms: Iterable[str]) -> str:
     return text
 
 
+def _is_help_line(before: str, after: str) -> bool:
+    if _THE_YEAR.search(after):
+        return False
+    after = _IN_BRACKETS_AFTER.sub("", _LINES_AFTER.sub("", after))
+    before = _LINES_BEFORE.sub("", before)
+    return bool(
+        _CALLED.search(before)
+        or _ANSWERS.search(after)
+        or (_TOWARDS.search(before) and _ADDRESSED.search(after))
+    )
+
+
 def _is_told_apart(category: str, text: str, match: re.Match[str]) -> bool:
     before = text[max(0, match.start() - 40) : match.start()]
     after = text[match.end() : match.end() + 6]
     clause = _START_OF_CLAUSE.sub("", before)
     if _ELSEWHERE.fit(category, clause, match[0], after):
         return True
+    if match[0] in HELP_LINES:
+        return _is_help_line(clause, text[match.end() : match.end() + 40])
     if category != "strength_claim":
         return False
     if _LOT.search(match[0]) and is_denied(clause):

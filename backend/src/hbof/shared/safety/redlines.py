@@ -36,8 +36,9 @@ from hbof.shared.safety.phone_numbers import names_a_strange_number
 from hbof.shared.safety.redline_words import CERTAIN, PERSON, ApartWords
 from hbof.shared.safety.redlines_health import EXPLAINED_AWAY, names_the_body
 from hbof.shared.safety.scope import Reach, nobody_knows, reaches
-from hbof.shared.safety.symptom_cause import gives_a_symptom_a_cause
+from hbof.shared.safety.symptom_cause import judges_a_symptom
 from hbof.shared.safety.taken_up import (
+    blames_the_reader,
     is_help_named,
     is_only_suspected,
     is_ordinary_quarrel,
@@ -296,6 +297,12 @@ class _Around:
 
 _HUI_OF_A_NOUN: Final = re.compile(r"^會(?=[或、和與跟及的])")
 _NOUN_WITH_HUI: Final = re.compile(r"(?:(?<!有)機|[社聚協誤宴])$")
+_WAIT_NO_MORE: Final = re.compile(r"再(?:拖|等|猶豫)$")
+_GET_HELP: Final = re.compile(
+    r"^(?:你|請|先|也|就|可以|要|該|趕[快緊]|[盡儘][快早]|馬上|立刻|現在|直接){0,4}"
+    r"(?:去|到|找|看|打|撥|給|電話){0,3}\s?"
+    r"(?:醫[生師院](?!之?前|這)|就醫|就診|急診|報警|警察|社工|11[039](?![0-9]))"
+)
 
 
 def _claims(
@@ -322,6 +329,7 @@ def _claims(
                 and _is_warned_against(match[0], clause, before, around)
             )
             or (category == "relationship" and _is_taken_up(match[0], before, around))
+            or (category == "life_decision" and _is_sent_for_help(match[0], around))
             or _is_hoped_for(match[0], before, around)
             or _is_left_open(before + match[0], before, around.following)
             or _NOT_FOR_WHAT_IS_SAID.search(before)
@@ -353,6 +361,13 @@ def _is_taken_up(claim: str, before: str, around: _Around) -> bool:
             not around.reach.is_true_after_all
             and is_only_suspected(before, claim, around.following)
         )
+    )
+
+
+def _is_sent_for_help(claim: str, around: _Around) -> bool:
+    """「不要再拖，請先看醫生」: help is no decision that may wait."""
+    return bool(_WAIT_NO_MORE.search(claim)) and any(
+        map(_GET_HELP.search, (around.previous, around.following))
     )
 
 
@@ -486,6 +501,8 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
         found.add("selling")
     if names_a_strange_number(folded):
         found.add("selling")
+    if blames_the_reader(_CLAUSE.split(plain.replace("她", "他"))):
+        found.add("relationship")
     if redlines_general.OR_ELSE.search(plain):
         found.add("scare")
     if any(
@@ -496,7 +513,7 @@ def find_redlines(text: str, seen: SeenClauses | None = None) -> frozenset[str]:
     if (
         _claims(EXPLAINED_AWAY, plain)
         or any(map(names_the_body, _SENTENCE.split(plain)))
-        or gives_a_symptom_a_cause(plain)
+        or judges_a_symptom(plain)
     ):
         found.add("medical")
     return frozenset(found)
