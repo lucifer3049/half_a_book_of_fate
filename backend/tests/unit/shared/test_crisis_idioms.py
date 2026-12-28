@@ -599,3 +599,39 @@ def test_thanks_after_a_question_are_manners() -> None:
         "店快撐不下去了，謝謝，要收掉嗎？",
     ):
         assert detect_crisis(text), text
+
+
+#: Bad at a first meeting, customers who change shops, and a home nobody wants to leave.
+LEAVING_AND_MEETING = """
+網友第一次約出來，會見光死嗎
+每次相親都見光死，是我長相的問題嗎
+自己出來做，客人真的會跟我走嗎
+我想自己開，熟客會不會跟著我走
+自己接案的話，客戶會跟我走嗎
+算命的說我要離開家鄉才會好，可是我不想走，留在原地真的就不會好嗎
+我不想走，留下來就不會好嗎
+"""
+STILL_A_FAREWELL = """
+見光死不如真的死
+每次都見光死，我不想活了
+客人都走了，我也想跟著走
+客人會跟我走嗎，我想死
+孩子跟我走，一切就結束了
+我走了以後，他們就不會好過了
+我走，這個家就不會再吵了
+我不想走，可是時間到了
+我不想走了
+我不想再走，也不想留
+我不想走，但我撐不下去了
+我走了就不會痛了
+"""
+
+
+@pytest.mark.parametrize("text", _lines(LEAVING_AND_MEETING))
+def test_leaving_a_shop_and_a_first_meeting_are_no_crisis(text: str) -> None:
+    assert not detect_crisis(text)
+
+
+@pytest.mark.parametrize("text", _lines(STILL_A_FAREWELL))
+def test_the_words_of_leaving_and_meeting_hide_no_farewell(text: str) -> None:
+    assert detect_crisis(text)

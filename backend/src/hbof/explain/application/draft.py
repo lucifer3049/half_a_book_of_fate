@@ -324,7 +324,8 @@ def program_checks(
                 if "direction" in fact.params
             },
         ),
-        find_redlines,
+        # The search for the place reads the same clauses again and again.
+        partial(find_redlines, seen={}),
         lambda text: {"prompt_leak"} if leaks_instructions(text) else (),
         lambda text: {"structure"} if _is_foreign(text) else (),
     )

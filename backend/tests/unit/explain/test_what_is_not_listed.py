@@ -125,3 +125,115 @@ def test_the_word_of_a_cited_relation_may_be_explained() -> None:
     for text, is_written in ((explained, False), (claimed, True)):
         found = find_unsupported_claims(text, kind="answer", facts=facts)
         assert ("written_relation" in found) is is_written
+
+
+NO_GOOD_YEAR: Final = STEM + "命盤沒有列出工作有利的年份。"
+
+
+@pytest.mark.parametrize(
+    ("text", "listed"),
+    [
+        (NO_GOOD_YEAR, {f"y2030.{BAD}": "unfavorable"}),
+        (STEM + "命盤沒有列出工作不利的年份。", {f"y2027.{GOOD}": "favorable"}),
+    ],
+)
+def test_years_of_a_side_that_is_not_listed_may_be_told(
+    text: str, listed: Listed
+) -> None:
+    assert problems(text, WORK, listed) == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("text", "listed"),
+    [
+        (NO_GOOD_YEAR, {f"y2027.{GOOD}": "favorable"}),
+        (NO_GOOD_YEAR, {f"y2030.{BAD}": "mixed"}),
+        # Nothing listed is no good news.
+        (
+            STEM + "命盤沒有列出工作不利的年份，每年都很順。",
+            {f"y2027.{GOOD}": "favorable"},
+        ),
+        # There is a code for a topic without any year.
+        (NO_GOOD_YEAR, {"work.years.none": "neutral"}),
+    ],
+)
+def test_years_of_a_side_are_not_denied_untruly(text: str, listed: Listed) -> None:
+    assert "year_without_basis" in problems(text, WORK, listed)
+
+
+def test_years_of_a_side_need_the_directions() -> None:
+    listed = {f"y2030.{BAD}": "unfavorable"}
+    assert problems(NO_GOOD_YEAR, WORK, listed, tells_directions=False)
+
+
+MONEY: Final = frozenset({"money"})
+HEALTH: Final = frozenset({"health"})
+THEN: Final = "{{fact:signal.y2027.money.peer_rob}}"
+LUCK: Final = "{{fact:dayun.current}}"
+
+
+def year_problems(text: str, topics: frozenset[str], *facts: str) -> frozenset[str]:
+    return find_year_claims(text, topics=topics, facts=facts, this_year=THIS_YEAR)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今年與明年在金錢上沒有列出依據，所以本站不說這兩年是好是壞。",
+        "今年與明年在金錢上沒有列出依據，所以無法告訴你哪一年會好轉。",
+        f"明年同樣要留意，{THEN}，在年初就把規則寫清楚，會比事後再談容易。",
+        "命盤看不出能保證三年內存到頭期款，也不能斷定會不會。",
+    ],
+)
+def test_what_nobody_can_tell_and_advice_name_no_year(text: str) -> None:
+    listed = [THEN[7:-2]] if THEN in text else ["signal.y2030.money.output_wealth"]
+    assert year_problems(text, MONEY, *listed) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "今年與明年在金錢上沒有列出依據，所以這兩年錢會很緊。",
+        "金錢上有利的年份有兩個：今年和明年。",
+        "金錢上有利的年份只有一個，就是明年。",
+        f"有利的年份只有{THEN}，未來幾年錢都會很緊。",
+        "這一年適合把帳目整理好，收入也比較容易變多。",
+    ],
+)
+def test_a_year_behind_such_words_still_needs_its_code(text: str) -> None:
+    facts = ["signal.y2030.money.output_wealth", THEN[7:-2]]
+    assert year_problems(text, MONEY, *facts)
+
+
+def test_beside_health_a_luck_pillar_has_its_theme_and_nothing_else() -> None:
+    theme = f"{LUCK}，目前這十年的主題和同伴有關，有人一起會比較容易堅持。"
+    assert year_problems(theme, HEALTH, "dayun.current") == frozenset()
+    for claim in ("身體會比較虛弱", "睡眠會變差"):
+        text = f"{LUCK}，目前這十年的主題和同伴有關，{claim}。"
+        assert "year_and_body" in year_problems(text, HEALTH, "dayun.current")
+
+
+def test_the_theme_of_a_luck_pillar_brings_no_event() -> None:
+    theme = f"{LUCK}，這十年的主題和責任有關，"
+    more = theme + "比較容易遇到需要負責的事。"
+    assert year_problems(more, WORK, "dayun.current") == frozenset()
+    assert year_problems(theme + "比較容易升官加薪。", WORK, "dayun.current")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "往後這幾年都沒有什麼要擔心的。",
+        "後面這三年都是平穩的日子。",
+        "這幾年都不必特別當心。",
+        "接下來這幾年一直都沒有不利的地方。",
+    ],
+)
+def test_the_years_to_come_are_not_told_as_the_past(text: str) -> None:
+    """「這幾年都是你在付」 tells what was; these say that nothing will be."""
+    assert year_problems(text, MONEY, "signal.money.peer_rob")
+
+
+def test_what_went_on_for_years_may_be_told() -> None:
+    text = "這幾年都是你在付，可以先談好分帳的方式。"
+    assert year_problems(text, MONEY, "signal.money.peer_rob") == frozenset()

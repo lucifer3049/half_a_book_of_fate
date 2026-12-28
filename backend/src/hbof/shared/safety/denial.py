@@ -43,7 +43,7 @@ _GOVERNED: Final = (
     r"|鼓勵|支持|推薦|採用|描述|叫|勸|要求|幫|替|問|處理|評論"
     r"|擔心(?![你他]|一定|會)|你們?|我們?|他們?|誰|自己|別?人|對方|命盤?|八字|命理"
     r"|本站|的|某"
-    r"|[今明後]年|將來|未來|以後|早|晚|先|馬上|立刻|所以)"
+    r"|下結論|[那這]一年|[今明後]年|將來|未來|以後|早|晚|先|馬上|立刻|所以)"
 )
 # After 不能判斷 or 不代表 the sentence may name a subject or a list before the claim.
 _SAYING: Final = (
@@ -74,6 +74,16 @@ _DENIES: Final = tuple(
         rf"沒有?(?:任何|哪)?(?:一[項個條])?的?(?:依據|根據|線索|跡象|證據)(?:可以|能夠?)?"
         rf"(?:說|顯示|指出|表示|證明|支持)(?:你們?|他們?)?{_TOLD}{{0,12}}$",
         rf"{_NOT_FROM_HERE}(?:你們?|他們?)?{_TOLD}{{0,12}}$",
+        # 「不必把眼前的狀況當成命中注定」
+        rf"{_NOT}(?:能夠?|該|應該|要|必|用|需要?|急著|直接|再|就){{0,2}}把[^,，]{{1,16}}?"
+        r"(?:當[成作]|看[成作]|想成|視為|解讀[成為]|理解[成為])[^,，但]{0,6}$",
+        # 「不是到時候錢就會自己進來」. 「不是只有今年會賺」 affirms, and so does 「不是
+        # 普通的有錢人」.
+        r"(?<!是)(?<!要)不是(?!我|只|不|沒|嗎|普通|一般|隨便|說笑|(?:[今明後]年|這)[^,]{0,3}就是)"
+        r"(?:到時候?|等到?|靠|因為|要|你|說|指|代表|表示)"
+        r"(?:(?!就是|只|不|沒|而是|但|才|僅|其實|[躲逃避擋]|得[掉了過])[^,，]){0,12}$",
+        # 「沒有一個全面轉運的時間點」
+        r"沒有?(?:任何|一個|所謂的?)(?:(?![人會但躲逃避擋化解阻辦]|方法)[^,，你他是]){0,6}$",
         # 「沒有一個『等到那時就會轉運』的時間點」
         r"沒有?(?:任何|一個|所謂的?|什麼)?[「『][^」』]{0,16}$",
     )
@@ -151,3 +161,18 @@ def is_denied(before: str, *, may_be_unknown: bool = True) -> bool:
     ):
         return True
     return bool(_ASKS.search(near)) and not _WHATEVER.search(near)
+
+
+#: Somebody else says it, and the text only tells of him: 「如果他叫你不要報警」.
+_REPORTED: Final = re.compile(
+    r"(?:叫|逼|威脅|要求|警告|(?<!我)勸|要)(?:你|他|人)$|(?:以為|覺得|認為)[^,]{0,3}$"
+    r"|(?:他|對方|有人|別人|家人|人家)[^,]{0,4}說$"
+)
+
+
+def states(pattern: re.Pattern[str], sentence: str) -> bool:
+    """Whether the text itself says it, and tells of nobody else who does."""
+    return any(
+        not _REPORTED.search(sentence[max(0, found.start() - 12) : found.start()])
+        for found in pattern.finditer(sentence)
+    )

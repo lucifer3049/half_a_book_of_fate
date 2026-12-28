@@ -178,6 +178,14 @@ PERSON: Final = (
     r"|[表堂][哥弟姊姐妹]|親家|媳婦|女婿"
     r"|阿[公嬤]|老[大二麼]|跟你.{1,4}的人)"
 )
+#: What the text tells the reader not to do, or that he need not do.
+NOT_TO: Final = (
+    r"(?:(?<!要)不要|(?<![特分個級告識區差])別(?![人的])|不宜|不(?:應該?|該|可以|能)|避免"
+    r"|(?:避[開免]|小心|留意|注意|當心|不該做|忌諱)的(?:做法|事)?是"
+    r"|不必|不用|不需要?|沒有?必要|用不著)"
+)
+#: How such a list goes on behind it.
+NOR: Final = r"(?:,(?:或者?是?|以及|還有|甚至|也(?:不要|別|避免|不必|不用))|[、或])"
 #: Some day, which makes 「會」 a forecast: 「孩子將來會學壞」.
 SOME_DAY: Final = (
     r"(?:以後|將來|日後|往後|最後|到最後|遲早|早晚|終究|總有一天|長大(?:以?後)?"
