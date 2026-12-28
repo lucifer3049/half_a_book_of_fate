@@ -62,7 +62,8 @@ type Text = string | Names;
 interface Rule {
   /** 傳統名稱；沒有時用白話。放進句子裡也要讀得順。 */
   readonly name: string;
-  readonly nameByValue?: Names;
+  /** 有結論時的名稱。AI 看到整句結論，所以名稱要說出「沒有」或是哪一種，句子才接得上。 */
+  readonly conclusionName?: Text;
   readonly natal?: Text;
   readonly year?: Text;
   /** 命盤有能緩和的十神時才顯示。 */
@@ -109,9 +110,14 @@ const RULES: Readonly<Record<string, Rule>> = {
     name: '和人一起做的傾向',
     natal: '傳統上認為比較適合和人一起做、帶團隊。',
   },
-  'work.style.none': { name: '做事傾向', natal: '從命盤看不出明顯的做事傾向。' },
+  'work.style.none': {
+    name: '做事傾向',
+    conclusionName: '做事傾向不明顯',
+    natal: '從命盤看不出明顯的做事傾向。',
+  },
   'work.startup': {
     name: '創業傾向',
+    conclusionName: { unclear: '創業傾向不明顯' },
     natal: {
       either: '本站依傳統說法整理：上班與自己做都可以，先在職試做。',
       either_careful: '本站依傳統說法整理：上班與自己做都可以，先在職試做；合夥與出資要小心。',
@@ -125,7 +131,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   },
   'work.officer_seal': {
     name: '官印相生或殺印相生',
-    nameByValue: { officer: '官印相生', killings: '殺印相生', both: '官印相生、殺印相生' },
+    conclusionName: { officer: '官印相生', killings: '殺印相生', both: '官印相生、殺印相生' },
     natal: {
       officer: OFFICER_SEAL,
       killings: KILLINGS_SEAL,
@@ -177,6 +183,12 @@ const RULES: Readonly<Record<string, Rule>> = {
   },
   'money.pattern': {
     name: '錢的型態',
+    conclusionName: {
+      steady: '錢偏穩定累積',
+      swinging: '錢偏起伏',
+      mixed: '錢的來源兩種都有',
+      unclear: '錢的型態不明顯',
+    },
     natal: {
       steady: '本站依傳統說法整理：錢比較偏穩定累積。',
       swinging: '本站依傳統說法整理：錢比較偏起伏、機會型。',
@@ -208,6 +220,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   },
   'love.partner_type': {
     name: '對象類型',
+    conclusionName: '容易遇到的對象',
     natal: Object.fromEntries(
       Object.entries(PARTNER_TRAITS).map(([code, traits]) => [
         code,
@@ -255,6 +268,7 @@ const RULES: Readonly<Record<string, Rule>> = {
   },
   'health.natal.none': {
     name: '要多留意的部位',
+    conclusionName: '健康沒有明顯跡象',
     natal: '從命盤看不出特別需要留意的部位。',
   },
 };
@@ -272,10 +286,12 @@ const TOPIC_NAMES: Names = { work: '工作', money: '金錢', love: '感情', fa
 const TOPIC_RULES: Readonly<Record<string, (topic: string) => Rule>> = {
   'natal.none': (topic) => ({
     name: `${topic}在命盤上的傾向`,
+    conclusionName: `命盤上${topic}沒有明顯的好壞`,
     natal: '從命盤本身看不出這方面有明顯的有利或不利。',
   }),
   'years.none': (topic) => ({
     name: `${topic}的年份依據`,
+    conclusionName: `${topic}沒有年份依據`,
     natal: '接下來十年，沒有這方面的年份依據。',
   }),
   years: (topic) => ({ name: `${topic}的年份依據` }),
@@ -410,7 +426,7 @@ function describe(fact: ExplainFact): Finding | null {
   return {
     hasConclusion: true,
     chart,
-    names: [nameIn(rule.nameByValue ?? {}, String(params.value)) ?? rule.name],
+    names: [pick(rule.conclusionName, params.value) ?? rule.name],
     years: year ? [Number(year)] : [],
     direction: nameIn(DIRECTIONS, String(params.direction)) ?? null,
     statement,
@@ -473,10 +489,14 @@ export function findingsOf(facts: readonly ExplainFact[]): readonly Finding[] {
   return [...merged.values()];
 }
 
+function yearsOf({ years }: Finding): string {
+  return years.length > 0 ? `${years.join('、')} 年的` : '';
+}
+
 /** 例如「交接前・2027、2029 年的比劫奪財」。 */
-export function findingTitle({ chart, names, years }: Finding): string {
-  const when = years.length > 0 ? `${years.join('、')} 年的` : '';
-  return `${chart ? `${chart}・` : ''}${when}${names.join('、')}`;
+export function findingTitle(finding: Finding): string {
+  const { chart, names } = finding;
+  return `${chart ? `${chart}・` : ''}${yearsOf(finding)}${names.join('、')}`;
 }
 
 /** 依據的位置；年份依據是流年遇到命盤的這些位置。 */
@@ -492,15 +512,19 @@ export function spokenFinding(finding: Finding): string {
   return [title, statement, advice, relief, level].join('');
 }
 
-/** AI 引用這一項時，句子裡的名稱與「命盤依據」的一行；不認得時為 null。 */
+/**
+ * AI 引用這一項時，句子裡的名稱與「命盤依據」的一行；不認得時為 null。
+ *
+ * 名稱可能本身就是一句話，在句子裡加引號才分得清楚，例如「依據是『錢偏穩定累積』」。
+ */
 export function citedFinding(
   fact: ExplainFact,
 ): { readonly name: string; readonly line: string } | null {
   const finding = describe(fact);
   if (!finding) return null;
-  const { chart, direction, statement, notes } = finding;
-  const name = findingTitle({ ...finding, chart: null });
-  const line = `${name}${direction ? `（${direction}）` : ''}：${statement}${notes.join('')}`;
+  const { chart, names, direction, statement, notes } = finding;
+  const name = `${yearsOf(finding)}「${names.join('、')}」`;
+  const line = `${findingTitle({ ...finding, chart: null })}${direction ? `（${direction}）` : ''}：${statement}${notes.join('')}`;
   return chart ? { name: `${chart}的${name}`, line: `${chart}・${line}` } : { name, line };
 }
 

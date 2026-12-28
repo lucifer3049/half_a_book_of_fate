@@ -58,6 +58,11 @@ export function needsDisclaimer(sections: Sections): boolean {
   );
 }
 
+/** AI 說「換節前、換節後」，命盤頁一律說「交接前、交接後」；「換節奏」不是這個意思。 */
+function inPageWords(text: string): string {
+  return text.replaceAll(/換節(?![奏目日拍])/g, '交接');
+}
+
 /** AI 文字分成段落，佔位代碼換成名稱；內容一律是純文字。 */
 export function paragraphsOf(sections: Sections): readonly string[] {
   const names = new Map(basisOf(sections).map((fact) => [fact.id, factText(fact).name]));
@@ -65,7 +70,7 @@ export function paragraphsOf(sections: Sections): readonly string[] {
     parts
       .map((part) => {
         if (part.type === 'fact') return names.get(part.id) ?? UNKNOWN_FACT.name;
-        return part.type === 'term' ? termName(part.code) : part.text;
+        return part.type === 'term' ? termName(part.code) : inPageWords(part.text);
       })
       .join('')
       .split(/\n+/)

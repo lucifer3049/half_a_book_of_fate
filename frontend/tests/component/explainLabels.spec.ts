@@ -23,6 +23,7 @@ import {
   HEALTH_NONE,
   UNDETERMINED,
   WARNINGS,
+  conclusion,
   healthFinding,
   healthNone,
   inYear,
@@ -139,6 +140,42 @@ describe('解讀依據的文字（FR-034、FR-035、FR-038、FR-039）', () => {
     });
     expect(findings).toHaveLength(64);
     expect(wrong, '沒有名稱，或那一行沒有說出結論').toEqual([]);
+  });
+
+  /**
+   * AI 看到的是整句結論，頁面換成名稱。名稱沒有說出「沒有」時，句子讀起來意思相反，例如
+   * 「看不出有特別要留意的健康方面，依據是要多留意的部位」。
+   */
+  it.each([
+    ['work.style.none', { value: 'none' }, '做事傾向不明顯'],
+    ['work.startup', { value: 'unclear' }, '創業傾向不明顯'],
+    ['money.pattern', { value: 'unclear' }, '錢的型態不明顯'],
+    ['work.natal.none', {}, '命盤上工作沒有明顯的好壞'],
+    ['family.natal.none', {}, '命盤上家庭沒有明顯的好壞'],
+    ['money.years.none', {}, '金錢沒有年份依據'],
+  ])('看不出或沒有時，名稱就說出來：%s', (id, more, name) => {
+    expect(factText(conclusion(id, more)).name).toBe(`「${name}」`);
+  });
+
+  it('沒有健康提醒的名稱，和有提醒的不同', () => {
+    expect(factText(healthNone()).name).toBe('「健康沒有明顯跡象」');
+    expect(factText(healthNone({ partial: true })).name).toBe('「健康沒有明顯跡象」');
+    expect(factText(healthFinding('wood', 'clear')).name).toBe('「要多留意的部位」');
+  });
+
+  it.each([
+    ['steady', '錢偏穩定累積'],
+    ['swinging', '錢偏起伏'],
+    ['mixed', '錢的來源兩種都有'],
+  ])('錢的型態直接說是哪一種：%s', (value, name) => {
+    expect(factText(conclusion('money.pattern', { value })).name).toBe(`「${name}」`);
+  });
+
+  it('資料不足時只說是哪一項，不說成沒有', () => {
+    const open = (id: string) => factText(undetermined(id, 'HOUR_PILLAR_UNDETERMINED')).name;
+    expect(open('money.pattern')).toBe('「錢的型態」');
+    expect(open('money.natal.none')).toBe('「金錢在命盤上的傾向」');
+    expect(open('love.partner_type')).toBe('「對象類型」');
   });
 
   it('同一個主題的不同規則名稱不同，讀者分得出來', () => {

@@ -487,6 +487,15 @@ describe('兩張候選命盤', () => {
     expectNoCodes(card.text());
   });
 
+  it('AI 寫的「換節」和命盤頁一樣說成「交接」，也這樣朗讀', async () => {
+    const { wrapper, card } = await openAnswer({
+      parts: [{ type: 'text', text: '時間靠近換節，換節前偏穩定，換節後偏起伏。工作可以換節奏。' }],
+    });
+    const text = '時間靠近交接，交接前偏穩定，交接後偏起伏。工作可以換節奏。';
+    expect(card.text()).toContain(text);
+    expect(announcement(wrapper)).toContain(text);
+  });
+
   it('AI 只引用一張時，補上的另一張標明是哪一張，也這樣朗讀', async () => {
     const cited = ofCandidate('before', conclusion('work.startup', { value: 'self' }));
     const other = ofCandidate('after', conclusion('work.startup', { value: 'with_partners' }));
@@ -498,7 +507,7 @@ describe('兩張候選命盤', () => {
       basis: [cited],
       added_signals: [other],
     });
-    expect(card.text()).toContain('交接前的創業傾向，可以先在職試做。');
+    expect(card.text()).toContain('交接前的「創業傾向」，可以先在職試做。');
     expect(must(card, '[data-testid="basis"] li').text()).toMatch(/^交接前・創業傾向/);
     const items = addedItems(card);
     expect(items).toHaveLength(1);
@@ -506,7 +515,7 @@ describe('兩張候選命盤', () => {
     expect(items[0]!.text()).not.toContain('交接前');
     expectInTheOpen(items[0]!, [textOf('work.startup', 'with_partners')]);
     expectInOrder(announcement(wrapper), [
-      '交接前的創業傾向',
+      '交接前的「創業傾向」',
       '交接後・創業傾向',
       textOf('work.startup', 'with_partners'),
     ]);
