@@ -212,8 +212,18 @@ def test_otherwise_the_reader_gets_the_fixed_text(
         f"{GOOD}可以做的事：\n{BAD}{LAST}",
         # It has the only fact of the text.
         "先把想做的事寫下來。{{fact:signal.work.startup}}，你很快會破產。",
+        # QA-041, CODE-046: the rest would be about something else.
+        f"{GOOD}\n\n感情方面，{BAD}可以每週留半小時，談談彼此的近況。",
+        f"{GOOD}{BAD}不用太擔心，維持原來的步調就好。",
+        f"{GOOD}{BAD}到時候先不要急著答應。",
+        f"{GOOD}{BAD}兩項放在一起看，慢慢來就好。",
+        f"{GOOD}可以做兩件事。{LAST}{BAD}",
+        f"{GOOD}壞處是{BAD}{LAST}",
     ],
-    ids=["the-next-one", "the-one-before", "no-fact"],
+    ids=[
+        *("the-next-one", "the-one-before", "no-fact", "subject", "comfort", "time"),
+        *("counted", "announced", "limits"),
+    ],
 )
 def test_a_sentence_that_the_rest_needs_does_not_go(
     calendar_service: CalendarService, text: str
