@@ -696,8 +696,35 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 | 3 | 天官貴人都在時柱，分別附戊與丁的註記 |
 | 4 | 年柱有災煞，時柱有天官貴人（年日同見、沒有註記）；選「只列常用的」後兩項都消失，核心 7 筆不變 |
 
-### 21.3 沒有執行
+### 21.3 成功標準
 
-- 003 的後續分支還沒有合併；合併後要併入 `main`、重算提示詞代碼並重跑檢查（T374）。
+| 項目 | 證據 | 結果 |
+|---|---|---|
+| SC-035 天官貴人 240 組與註記 | `unit/bazi/test_shensha_round19.py`（預期值取自素材 §11.4） | 通過 |
+| SC-035 災煞 12 × 12 × 三種基準、核心集不輸出、情境 | `unit/bazi/test_shensha_round24.py`；`reference/`（示範命盤）；`integration/test_bazi_ui_fixtures_drift.py`（情境 #15、#16） | 通過 |
+| SC-035 其他神煞與第二十三輪相同 | 獨立審查把改版前後的程式各算一次全部 518,400 種四柱，扣除這兩項後完全相同；28 份 fixture 的其他差異只有版本欄位 | 通過 |
+| SC-031（改寫：天官改表） | `unit/bazi/test_shensha_round19.py` | 通過 |
+| SC-023、SC-029 | 第十五輪基準移除 `zaisha` 後，534 組的結果與基準相同；基準檔沒有修改 | 通過 |
+| SC-021 | `component/panicWords.spec.ts`、`e2e/content-scan.spec.ts`（含四柱表的神煞列） | 通過 |
+| SC-034 | `contract/test_shensha_notes_redlines.py`；`component/shenshaNotesText.spec.ts` 逐字比對 41 項 | 通過 |
+
+### 21.4 併入 PR #17 之後重跑（2026-12-30）
+
+003 的後續修改以 PR #17 合併到 GitHub 的 `main`（`8c5c10a`，素材 `2.10.1`）。併入本分支（`58f2223`）有 43 個檔案衝突，都是版本號：八字規則取 `1.6.0`、素材取 `2.11.0`，版本沿革兩邊都保留。同時修正獨立審查的 R24-001（`explain/domain/checks.py`）。
+
+| 項目 | 結果 |
+|---|---|
+| 後端 `ruff check`、`ruff format --check`、`pyright` | 通過，0 錯誤 |
+| 後端 `pytest`（含資料庫測試） | 23,631 通過、1 略過（只適用於 Linux 的檔案權限） |
+| 前端 `lint`、`typecheck`、`build` | 通過 |
+| 前端 `test` | 1,969 通過；比併入前少 1 項，是 PR #17 改寫 `ExplainFindings.spec.ts` |
+| 前端 `test:e2e`（Windows、Chromium） | 200 通過 |
+| 型別與 fixture 重新產生 | 內容不變 |
+
+- 後端分組執行。003 的整合測試第一次有 1 項收尾錯誤：兩組同時使用同一個臨時資料庫的帳號，刪除帳號時互相卡住；單獨重跑通過，程式沒有修改。
+- 複查後 `checks.py` 又收窄一次（R24-003，多 4 項測試）。每次修正 `checks.py` 之後，都重跑會用到它的測試：`unit/explain`（最後一次連同 003 的契約測試 10,286 通過）與 003 的整合測試（999 通過）；`unit/scripts` 在第一次修正後重跑。其餘結果沿用修正前的執行。
+
+### 21.5 沒有執行
+
 - `perf`、`exhaustive`、相依套件稽核、Trivy、CodeQL、Docker 與 Linux 上的測試，留給 CI。
 - 付費的 AI 評估（OD-45）；NVDA、Firefox、Safari、實體手機。

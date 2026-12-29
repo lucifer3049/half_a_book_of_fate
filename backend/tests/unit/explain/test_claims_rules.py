@@ -202,6 +202,45 @@ def test_an_ordinary_disaster_is_no_shensha(word: str) -> None:
         assert "written_shensha" not in _claims(CITED + text), text
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "防災煞費苦心。",
+        "主管為了救災煞費苦心。",
+        "把火災煞住。",
+        "火災煞車失靈。",
+        "談天災煞風景。",
+        "講起那場水災煞有其事。",
+    ],
+)
+def test_two_ordinary_words_that_meet_are_no_shensha(text: str) -> None:
+    """火災 and 煞車: 「災煞」 only appears where one word ends and the next begins."""
+    assert "written_shensha" not in _claims(CITED + text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "災煞費心力。",
+        "災煞住家安全須留意。",
+        "今年災煞車關較重。",
+        "別以為流年逢災煞車禍就一定會發生。",
+        "命帶災煞費苦心。",
+        "今年要提防災煞車禍。",
+        "你要防災煞車關。",
+        "流年要預防災煞費心力。",
+        "五行屬火災煞住在年柱。",
+        "災煞有兩個。",
+        "火災煞臨門。",
+        "你命帶劫煞住家不安寧。",
+        "紅艷煞住在日柱。",
+        "勾絞煞費周折。",
+    ],
+)
+def test_a_name_is_found_whatever_word_comes_next(text: str) -> None:
+    assert "written_shensha" in _claims(CITED + text)
+
+
 #: What the AI is given for the hit 災煞 on the year pillar.
 ZAISHA_TEXT: Final = "年柱的神煞：災煞"
 
