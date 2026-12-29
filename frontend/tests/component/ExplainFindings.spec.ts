@@ -215,6 +215,23 @@ describe('沒有問到時間：列出要留意的年份（§16.10.6 `years.cauti
     expectNoCodes(card.text());
   });
 
+  it('同一主題有利的年份一起列出，看得出哪些有利、哪些要留意（FR-038、OD-14）', async () => {
+    const { card, items } = await openAdded(
+      inYear(2028, 'money.output_wealth'),
+      inYear(2029, 'money.output_wealth'),
+      caution('money', [2027, 2030]),
+    );
+    expect(items).toHaveLength(2);
+    expect(items[0]!.text()).toContain(yearText('money.output_wealth'));
+    expect(items[0]!.text()).toMatch(/有利/);
+    expect(items[0]!.text()).toMatch(/2028.*2029/s);
+    expect(items[0]!.text()).not.toMatch(/2027|2030/);
+    expect(squash(items[1]!.text())).toContain(squash(CAUTION[0]!));
+    expect(items[1]!.text()).toMatch(/2027.*2030/s);
+    expect(items[1]!.text()).not.toMatch(/2028|2029/);
+    expectNoCodes(card.text());
+  });
+
   it('兩個主題都有時，看得出哪一句說的是哪個主題', async () => {
     const { card } = await openAnswer({
       ...aiText(TEXT),

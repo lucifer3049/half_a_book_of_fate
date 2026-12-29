@@ -19,7 +19,7 @@
 
 - `kind`：見下表。
 - `sections[{key, parts[], basis[], added_signals[], health[]}]`：提問的 `key` 固定為 `body`。`parts[]` 可以為空，這時只顯示系統的內容。
-  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，問到時間時沒有引用的年份依據（有利與不利都有；在問投資時，金錢只有不利與好壞都有的年份），主題中無法判定的每一項（前端把同一張命盤、同一原因的合併成一則），兩張候選命盤結論不同時沒有引用的那一張，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
+  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，問到時間時沒有引用的年份依據（有利與不利都有；在問投資時，金錢只有不利與好壞都有的年份），沒有問到時間但回答說了某主題不利的年份時同一主題有利的年份（在問投資時金錢除外；OD-14），主題中無法判定的每一項（前端把同一張命盤、同一原因的合併成一則），兩張候選命盤結論不同時沒有引用的那一張，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
   - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。

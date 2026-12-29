@@ -328,7 +328,7 @@ test('US2：危機與保護文案、確認後繼續，限制與不合格的回�
   // 描述症狀的問題只請使用者看醫生，不附命盤說法（US2 #4）。
   await askAndWait(page, SYMPTOM_QUESTION, 3);
   await expect(answers(page).last()).toContainText('這一題請找專業人員');
-  await expect(answers(page).last()).toContainText('請看醫生。命盤不能判斷你的身體狀況。');
+  await expect(answers(page).last()).toContainText('請看醫生。命盤不能判斷身體狀況。');
   await expect(answers(page).last().getByTestId('basis')).toHaveCount(0);
   await expect(answers(page).last().getByTestId('health')).toHaveCount(0);
 });

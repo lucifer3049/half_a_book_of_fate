@@ -278,7 +278,7 @@ describe('提問與回答（FR-001、FR-003、FR-005、FR-015、FR-028）', () =
     expect(text).not.toMatch(/由 AI 產生|免責聲明/);
   });
 
-  const SEE_DOCTOR = '請看醫生。命盤不能判斷你的身體狀況。';
+  const SEE_DOCTOR = '請看醫生。命盤不能判斷身體狀況。';
   const SEE_EXPERT = '請找合格的專業人員。命盤沒有這方面的資料。';
 
   it.each([

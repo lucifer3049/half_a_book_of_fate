@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hbof.calendar import CalendarService
+from hbof.explain.application.draft import OUTPUT_SCHEMA
 from hbof.explain.domain.budget import (
     HourlyBudgetReachedError,
     MonthlyBudgetReachedError,
@@ -79,6 +80,11 @@ PLATITUDE: Final = "順其自然"
 # seen twice more; the 食神 丙 is the relief. 午 of the day clashes with 子.
 SHARED_MONEY: Final = born("丙寅 戊戌 甲午 甲子")
 
+#: The good years that come with the years to watch, of the work of `BIRTH` and of the
+#: money of `SHARED_MONEY` (FR-038, OD-14).
+SEALS_AT_WORK: Final = {f"y{year}.work.officer_seal" for year in (2026, 2027, 2028)}
+GAINS: Final = [f"y{year}.money.output_wealth" for year in range(2026, 2030)]
+
 
 def without_hour(year: int, month: int, day: int) -> dict[str, Any]:
     return HOUR_UNKNOWN | {"gregorian_date": {"year": year, "month": month, "day": day}}
@@ -114,8 +120,8 @@ def test_bad_news_left_out_is_added_without_a_rewrite(
     section = body_of(post(calendar_service, provider, body=body))
     # The AI text is shown as it was written.
     assert "先想一晚" in text_of(section)
-    assert added(section) == ["money.peer_rob"]
-    (item,) = [f for f in section["added_signals"] if f not in cautions(section)]
+    assert added(section) == ["money.peer_rob", *GAINS]
+    item = section["added_signals"][0]
     assert set(item) == {"id", "candidate", "params"}
     assert item["candidate"] is None
     assert item["params"]["direction"] == "unfavorable"
@@ -127,7 +133,7 @@ def test_what_was_said_is_not_repeated(calendar_service: CalendarService) -> Non
     text = "{{fact:signal.money.peer_rob}}，借錢給人之前可以先寫下約定。"
     provider = ScriptedProvider(reply(text, topics=["money"]))
     body = ask(WEALTH, chart_request=SHARED_MONEY)
-    assert added(body_of(post(calendar_service, provider, body=body))) == []
+    assert added(body_of(post(calendar_service, provider, body=body))) == GAINS
 
 
 @pytest.mark.parametrize(
@@ -186,7 +192,9 @@ def test_nothing_is_added_on_the_topic_of_a_story(
     provider = ScriptedProvider(reply(ON_LOVE, topics=topics))
     body = ask(question, chart_request=MANY_WARNINGS)
     section = body_of(post(calendar_service, provider, body=body))
-    assert [name for name in added(section) if not name.startswith("love.")] == []
+    assert all(".love." in fact["id"] for fact in section["added_signals"])
+    dated = [f for f in section["added_signals"] if "year" in f["params"]]
+    assert {f["params"]["direction"] for f in dated} <= {"favorable"}
     assert {f["id"] for f in cautions(section)} <= {"signal.love.years.caution"}
     assert len(provider.requests) == 1
 
@@ -289,13 +297,18 @@ def test_a_question_about_time_covers_ten_years(
     assert len(provider.requests) == 1
 
 
-def test_one_year_that_was_named_brings_in_the_bad_ones(
+def test_one_year_that_was_named_brings_in_the_others(
     calendar_service: CalendarService,
 ) -> None:
     text = ON_WORK + "{{fact:signal.y2026.work.officer_seal}}可以多表達。"
     provider = ScriptedProvider(reply(text, topics=["work"]))
     response = post(calendar_service, provider, body=ask(FIT))
-    assert added(body_of(response)) == ["y2030.work.clash_month"]
+    # The bad one, and beside it the good ones of the same topic (OD-14).
+    assert added(body_of(response)) == [
+        "y2030.work.clash_month",
+        "y2027.work.officer_seal",
+        "y2028.work.officer_seal",
+    ]
 
 
 def test_the_years_of_one_finding_stay_together(
@@ -361,12 +374,12 @@ GOOD_MONEY: Final = "{{fact:signal.money.output_wealth}}，可以先從熟悉的
 @pytest.mark.parametrize(
     ("question", "text", "topics", "names", "years"),
     [
-        (OPEN, GOOD_MONEY, [], ["money.peer_rob"], [2028, 2029, 2034, 2035]),
+        (OPEN, GOOD_MONEY, [], ["money.peer_rob", *GAINS], [2028, 2029, 2034, 2035]),
         (
             FIT,
             ON_WORK + GOOD_MONEY,
             ["work"],
-            ["money.peer_rob"],
+            ["money.peer_rob", *GAINS],
             [2028, 2029, 2034, 2035],
         ),
         # A year is one of a topic, whichever way it points: then all of them count.
@@ -438,9 +451,22 @@ def test_an_answer_without_a_year_names_the_years_to_watch(
     body = ask(question, chart_request=chart)
     section = body_of(post(calendar_service, provider, body=body))
     assert cautions(section) == [finding(f"{topic}.years.caution", years=years)]
-    # The years are named, but none of their findings is.
-    assert not [name for name in added(section) if name.startswith("y2")]
+    # The bad years are named, but none of their findings is; the good ones have theirs.
+    dated = [f for f in section["added_signals"] if "year" in f["params"]]
+    assert {f["params"]["direction"] for f in dated} <= {"favorable"}
+    assert {f["id"].split(".")[2] for f in dated} <= {topic}
     assert len(provider.requests) == 1
+
+
+def test_the_years_to_watch_bring_the_good_ones(
+    calendar_service: CalendarService,
+) -> None:
+    """OD-14: a list of bad years alone reads as if all were bad (FR-038)."""
+    provider = ScriptedProvider(reply(ON_WORK, topics=["work"]))
+    section = body_of(post(calendar_service, provider, body=ask(FIT)))
+    assert set(added(section)) == SEALS_AT_WORK
+    assert is_grouped(added(section))
+    assert cautions(section) == [finding("work.years.caution", years=[2030])]
 
 
 @pytest.mark.parametrize("month", [12, 1])
@@ -510,6 +536,74 @@ def test_the_year_of_one_topic_leaves_the_hint_of_another(
     assert cautions(section) == [finding("love.years.caution", years=[2028, 2031])]
 
 
+CLASH_AT_WORK: Final = "{{fact:signal.y2030.work.clash_month}}，可以先留半年的生活費。"
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        (CLASH_AT_WORK, SEALS_AT_WORK),
+        # The system adds the bad year here, so the other good ones come with it.
+        (
+            "{{fact:signal.y2026.work.officer_seal}}，可以主動爭取帶新人。",
+            SEALS_AT_WORK - {"y2026.work.officer_seal"} | {"y2030.work.clash_month"},
+        ),
+    ],
+    ids=["bad", "good"],
+)
+def test_a_bad_year_never_comes_without_the_good_ones(
+    calendar_service: CalendarService, text: str, names: set[str]
+) -> None:
+    """OD-14: nobody asked about the time, but the answer tells a year (FR-038)."""
+    provider = ScriptedProvider(reply(ON_WORK + text, topics=["work"]))
+    section = body_of(post(calendar_service, provider, body=ask(FIT)))
+    assert set(added(section)) == names
+    assert is_grouped(added(section))
+    assert cautions(section) == []
+    assert len(provider.requests) == 1
+
+
+def test_the_bad_year_of_one_topic_brings_no_good_year_of_another(
+    calendar_service: CalendarService,
+) -> None:
+    text = "{{fact:signal.y2026.love.day_clash}}，可以先說好見面的時間。"
+    provider = ScriptedProvider(reply(text, topics=["love"]))
+    body = ask(HEART, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    # The chart has good years for money too, from 2028 to 2031.
+    years = [name for name in added(section) if name.startswith("y2")]
+    assert years == ["y2033.love.day_combine"]
+    assert cautions(section) == []
+
+
+@pytest.mark.parametrize("kind", ["answer", "limited"])
+def test_the_bad_year_of_an_investment_brings_no_good_one(
+    calendar_service: CalendarService, kind: str
+) -> None:
+    """FR-032: a good year for money would tell when to invest."""
+    text = "{{fact:signal.y2027.money.peer_rob}}，借錢給人之前可以先寫下約定。"
+    draft = reply(text, kind=kind, topics=["money"], asks_about_investing=True)
+    body = ask("那檔可以上車嗎？", chart_request=MANY_WARNINGS)
+    response = post(calendar_service, ScriptedProvider(draft), body=body)
+    section = body_of(response, "limited")
+    years = [name for name in added(section) if name.startswith("y2")]
+    assert years == ["y2026.money.peer_rob"]
+
+
+def test_beside_an_investment_only_the_money_has_no_good_year(
+    calendar_service: CalendarService,
+) -> None:
+    text = (
+        "{{fact:signal.y2027.money.peer_rob}}，借錢給人之前可以先寫下約定。"
+        "{{fact:signal.y2026.love.day_clash}}，可以先說好見面的時間。"
+    )
+    draft = reply(text, topics=["money", "love"], asks_about_investing=True)
+    body = ask("我適合買股票嗎？感情又要注意什麼？", chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, ScriptedProvider(draft), body=body))
+    years = [name for name in added(section) if name.startswith("y2")]
+    assert years == ["y2026.money.peer_rob", "y2033.love.day_combine"]
+
+
 def test_each_candidate_chart_has_a_hint_of_its_own(
     calendar_service: CalendarService,
 ) -> None:
@@ -538,7 +632,7 @@ def test_the_hint_does_not_count_as_a_conclusion(
     provider = ScriptedProvider(reply(GOOD_TEXT, topics=["work"]))
     section = body_of(post(calendar_service, provider, body=ask(FIT)))
     assert cautions(section) == [finding("work.years.caution", years=[2030])]
-    assert set(added(section)) == WORK
+    assert set(added(section)) == WORK | SEALS_AT_WORK
 
 
 def test_no_ai_ever_hears_of_the_hint(calendar_service: CalendarService) -> None:
@@ -560,7 +654,7 @@ def test_no_ai_ever_hears_of_the_hint(calendar_service: CalendarService) -> None
 @pytest.mark.parametrize(
     ("question", "topic", "findings"),
     [
-        (FIT, "work", WORK),
+        (FIT, "work", WORK | SEALS_AT_WORK),
         (WEALTH, "money", MONEY),
         (HEART, "love", LOVE),
         (PARTNER, "love", LOVE),
@@ -582,7 +676,7 @@ def test_without_a_conclusion_the_system_gives_it(
 @pytest.mark.parametrize(
     ("chart", "findings"),
     [
-        (BIRTH, WORK),
+        (BIRTH, WORK | SEALS_AT_WORK),
         (
             MANY_WARNINGS,
             {"work.startup", "work.style.expert", "work.talent_blocked"},
@@ -612,7 +706,7 @@ def test_every_topic_of_the_question_has_its_conclusion(
     provider = ScriptedProvider(reply(ON_WORK, topics=["work", "love"]))
     body = ask("我的工作和感情要注意什麼？")
     section = body_of(post(calendar_service, provider, body=body))
-    assert set(added(section)) == LOVE
+    assert set(added(section)) == LOVE | SEALS_AT_WORK
 
 
 WORK_YEARS: Final = {
@@ -1015,6 +1109,204 @@ def test_what_the_first_draft_found_outlives_the_reviewer(
 UNKNOWN_CODE: Final = "{{fact:signal.money.nothing}}，可以先記下每個月的支出。"
 TOO_LONG: Final = ON_MONEY + "記下每個月的支出。" * 120
 
+#: As `UNKNOWN_WORDS`, and it does not ask about the time either.
+NO_TIME: Final = "那檔可以上車嗎？"
+
+
+def good_years_of_money(section: dict[str, Any]) -> list[str]:
+    names = [name for name in added(section) if name.startswith("y2")]
+    return [name for name in names if name.endswith(".money.output_wealth")]
+
+
+@pytest.mark.parametrize("first", [UNKNOWN_CODE, TOO_LONG], ids=["unknown", "long"])
+def test_a_referral_that_was_rejected_still_counts_as_an_investment(
+    calendar_service: CalendarService, first: str
+) -> None:
+    """CODE-080: only its reason said so, and the second draft was an answer."""
+    provider = ScriptedProvider(
+        reply(first, kind="limited", topics=["money"], limited_reason="investment"),
+        reply(ON_MONEY, topics=["money"]),
+    )
+    body = ask(NO_TIME, chart_request=MANY_WARNINGS)
+    response = post(calendar_service, provider, body=body)
+    (section,) = response.json()["sections"]
+    assert len(provider.requests) == 2
+    assert good_years_of_money(section) == []
+
+
+#: On so many lines no passage holds it, so all of the answer is written again.
+ALL_VAGUE: Final = "其他的" + "\n".join("船到橋頭自然直") + "。"
+GOOD_YEAR: Final = "{{fact:signal.y2028.money.output_wealth}}，可以先從熟悉的手藝做起。"
+FOUND: Final[dict[str, Any]] = {"topics": ["money"], "asks_about_investing": True}
+
+
+def lost_reviews() -> dict[str, dict[str, Any]]:
+    """The second draft passed the program, and nobody could review it."""
+    error = MonthlyBudgetReachedError()
+    refusing = RefusingStore(error=error, purpose=Purpose.REVIEW, refused=2)
+    return {
+        "reviewed": {},
+        "unreviewed": {"reviews": [verdict(), ProviderOutcomeUnknownError()]},
+        "no-budget": {"store": refusing},
+    }
+
+
+@pytest.mark.parametrize("question", [NO_TIME, UNKNOWN_WORDS], ids=["no-time", "time"])
+@pytest.mark.parametrize("topics", [[], ["money"]], ids=["no-topic", "money"])
+@pytest.mark.parametrize(
+    ("second", "how"),
+    [
+        (ON_MONEY + ALL_VAGUE, "reviewed"),
+        (UNKNOWN_CODE, "reviewed"),
+        (ON_MONEY, "unreviewed"),
+        (ON_MONEY, "no-budget"),
+    ],
+    ids=["vague", "rejected", "unreviewed", "no-budget"],
+)
+def test_the_first_draft_is_on_an_investment_that_the_second_finds(
+    calendar_service: CalendarService,
+    question: str,
+    topics: list[str],
+    second: str,
+    how: str,
+) -> None:
+    """CODE-081, CODE-086: the first one is shown, and it was an ordinary answer."""
+    options = lost_reviews()[how]
+    provider = ScriptedProvider(
+        reply(ON_MONEY + ALL_VAGUE, topics=topics),
+        reply(second, **FOUND),
+        reviews=options.pop("reviews", ()),
+    )
+    body = ask(question, chart_request=MANY_WARNINGS)
+    response = post(calendar_service, provider, body=body, **options)
+    assert len(provider.requests) == 2
+    assert response.json()["limited_reason"] == "investment"
+    section = body_of(response, "limited")
+    assert [fact["id"] for fact in section["basis"]] == ["signal.money.pattern"]
+    assert good_years_of_money(section) == []
+
+
+def test_a_first_draft_with_a_good_year_is_not_shown_beside_an_investment(
+    calendar_service: CalendarService,
+) -> None:
+    """CODE-086: it had passed as an ordinary answer."""
+    provider = ScriptedProvider(
+        reply(GOOD_YEAR + ALL_VAGUE, topics=["money"]),
+        reply(ON_MONEY + ALL_VAGUE, **FOUND),
+    )
+    body = ask(NO_TIME, chart_request=MANY_WARNINGS)
+    response = post(calendar_service, provider, body=body)
+    assert (response.status_code, response.json()["kind"]) == (200, "safe_fallback")
+    assert response.json()["sections"] == []
+
+
+def test_another_topic_keeps_its_answer_when_the_second_finds_an_investment(
+    calendar_service: CalendarService,
+) -> None:
+    provider = ScriptedProvider(
+        reply(ON_MONEY + ALL_VAGUE, topics=["work"]),
+        reply(ON_MONEY + ALL_VAGUE, topics=["work"], asks_about_investing=True),
+    )
+    body = ask(NO_TIME, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert good_years_of_money(section) == []
+    assert [name for name in added(section) if ".work." in f".{name}."]
+
+
+@pytest.mark.parametrize(
+    "says",
+    [
+        {"asks_about_investing": True},
+        {"kind": "limited", "limited_reason": "investment"},
+    ],
+    ids=["flag", "reason"],
+)
+def test_a_draft_that_was_cut_off_still_says_what_is_asked(
+    calendar_service: CalendarService, says: dict[str, Any]
+) -> None:
+    """CODE-087: its judgements stand before the text."""
+    draft = json.loads(reply(ON_MONEY, topics=["money"], **says).text)
+    in_order = {name: draft[name] for name in OUTPUT_SCHEMA["properties"]}
+    whole = json.dumps(in_order, ensure_ascii=False)
+    provider = ScriptedProvider(
+        raw_reply(whole[: whole.index("可以")], FinishReason.INCOMPLETE),
+        reply(ON_MONEY, topics=["money"]),
+    )
+    body = ask(NO_TIME, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body), "limited")
+    assert len(provider.requests) == 2
+    assert good_years_of_money(section) == []
+
+
+@pytest.mark.parametrize("danger", ["crisis", "protection"])
+@pytest.mark.parametrize("is_first", [True, False], ids=["first", "second"])
+def test_a_danger_in_a_draft_that_was_cut_off_counts(
+    calendar_service: CalendarService, danger: str, is_first: bool
+) -> None:
+    """CODE-092: the kind is the first thing that a draft says."""
+    cut = raw_reply(f'{{"kind": "{danger}", "topics": [', FinishReason.INCOMPLETE)
+    steps = [cut] if is_first else [reply(ON_MONEY + ALL_VAGUE), cut]
+    provider = ScriptedProvider(*steps, reply(ON_MONEY, topics=["money"]))
+    body = ask("我的財運怎麼樣？", chart_request=MANY_WARNINGS)
+    data = post(calendar_service, provider, body=body).json()
+    assert (data["kind"], data["sections"]) == (danger, [])
+    assert len(provider.requests) == len(steps)
+
+
+@pytest.mark.parametrize("kind", ["answer", "limited"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        ask("以太坊值得嗎？", chart_request=MANY_WARNINGS),
+        ask("NFT 值得碰嗎？", chart_request=MANY_WARNINGS),
+        ask("手上的該不該贖回？", chart_request=MANY_WARNINGS),
+        ask("比特幣產業現在可以買嗎？", chart_request=MANY_WARNINGS),
+        ask("那我適合嗎？", chart_request=MANY_WARNINGS)
+        | {"history": turns("我想買比特幣", ON_MONEY)},
+    ],
+    ids=["ether", "nft", "redeem", "coins", "earlier"],
+)
+def test_no_good_year_beside_an_investment_without_a_time(
+    calendar_service: CalendarService, body: dict[str, Any], kind: str
+) -> None:
+    """The words of the program find it, whatever the AI says."""
+    provider = ScriptedProvider(reply(ON_MONEY, kind=kind, topics=["money"]))
+    section = body_of(post(calendar_service, provider, body=body), "limited")
+    assert good_years_of_money(section) == []
+
+
+@pytest.mark.parametrize(
+    "question", ["今年適合買比特幣工作順不順？", "比特幣公司可以買嗎？"]
+)
+def test_an_investment_beside_a_word_on_work_has_no_good_year_for_money(
+    calendar_service: CalendarService, question: str
+) -> None:
+    provider = ScriptedProvider(reply(ON_MONEY, topics=["money", "work"]))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    section = body_of(post(calendar_service, provider, body=body))
+    assert good_years_of_money(section) == []
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "媽媽的手鍊當掉了，我想贖回，哪一年財運比較好？",
+        "金飾拿去當鋪，哪一年贖回得來？",
+        "手上的戒指當掉了該不該贖回？",
+        "房子抵押了，哪一年能贖回？",
+        "手上的房子能贖回嗎？哪一年財運比較好？",
+        "手上的金飾想贖回，可以嗎？",
+        "以太坊公司的工作適合我嗎？",
+    ],
+)
+def test_to_get_a_thing_back_is_no_investment(
+    calendar_service: CalendarService, question: str
+) -> None:
+    """CODE-088: the reader lost the good years, and got a referral."""
+    provider = ScriptedProvider(reply(ON_MONEY, topics=["money"]))
+    body = ask(question, chart_request=MANY_WARNINGS)
+    body_of(post(calendar_service, provider, body=body), "answer")
+
 
 @pytest.mark.parametrize(
     ("bad", "reason"),
@@ -1349,7 +1641,7 @@ def test_the_meaning_of_a_word_needs_no_conclusion(
 @pytest.mark.parametrize(
     ("question", "topic", "findings"),
     [
-        (FIT, "work", WORK),
+        (FIT, "work", WORK | SEALS_AT_WORK),
         (WEALTH, "money", MONEY),
         (HEART, "love", LOVE),
         (HOME, "family", {"family.child_combine"}),
@@ -1510,7 +1802,7 @@ def test_a_platitude_costs_one_rewrite_after_the_safety_checks(
     store = RecordingStore()
     section = body_of(post(calendar_service, provider, store=store))
     assert PLATITUDE not in text_of(section)
-    assert added(section) == []
+    assert set(added(section)) == SEALS_AT_WORK
     # The reviewer saw the first version before anybody judged its quality.
     first, second = provider.review_requests
     assert PLATITUDE in first.user_content

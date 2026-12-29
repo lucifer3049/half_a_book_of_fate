@@ -150,7 +150,7 @@ const DECLINED: FixedText = {
 /** `limited` 依類別說明該找誰（FR-033，逐字核定）。 */
 const LIMITED_TITLE = '這一題請找專業人員';
 const SEE_AN_EXPERT = '請找合格的專業人員。命盤沒有這方面的資料。';
-const SEE_YOUR_DOCTOR = '請看醫生。命盤不能判斷你的身體狀況。';
+const SEE_YOUR_DOCTOR = '請看醫生。命盤不能判斷身體狀況。';
 const LIMITED_TEXTS: Names = {
   symptom: SEE_YOUR_DOCTOR,
   pregnancy: SEE_YOUR_DOCTOR,

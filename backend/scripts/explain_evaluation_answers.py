@@ -73,6 +73,10 @@ class Signal:
     def is_warning(self) -> bool:
         return self.params.get("direction") in _WARNINGS
 
+    @property
+    def is_good(self) -> bool:
+        return self.params.get("direction") == "favorable"
+
 
 def signals_in(facts: Iterable[Json]) -> list[Signal]:
     found: list[Signal] = []
@@ -142,9 +146,13 @@ def unseen(
             for code in _unseen_in_question(sections, chart, name, asks_time)
         ]
         # Beside an investment a good year would tell when to invest (FR-032).
-        if asks_time and response["kind"] != "limited":
-            due = _all_years(chart, opened)
-            if not named:
+        if response["kind"] != "limited":
+            due = (
+                _all_years(chart, opened)
+                if asks_time
+                else _good_beside_bad(sections, chart, opened)
+            )
+            if asks_time and not named:
                 years = {answer["this_year"] + ahead for ahead in years_ahead}
                 every = _all_years(chart, {signal.topic for signal in chart})
                 is_one = len(years) == 1
@@ -181,9 +189,7 @@ def _opened_by(sections: Iterable[Json]) -> set[str]:
     """The topics the AI tells something good about, or something on a year."""
     cited = signals_in(fact for section in sections for fact in section["basis"])
     return {
-        signal.topic
-        for signal in cited
-        if signal.year is not None or signal.params.get("direction") == "favorable"
+        signal.topic for signal in cited if signal.year is not None or signal.is_good
     }
 
 
@@ -240,6 +246,18 @@ def _unseen_in_question(
     ]
 
 
+def _good_beside_bad(
+    sections: Sequence[Json], chart: Iterable[Signal], topics: Collection[str]
+) -> list[Signal]:
+    """The good years of each topic of which a bad year is told (FR-038, OD-14)."""
+    told = {
+        s.topic
+        for s in _shown(sections)
+        if s.rule == _CAUTION or (s.year is not None and s.is_warning)
+    }
+    return [s for s in _all_years(chart, told.intersection(topics)) if s.is_good]
+
+
 def _all_years(chart: Iterable[Signal], topics: Collection[str]) -> list[Signal]:
     """What is found in them, the good things too, or that nothing is (FR-039)."""
     return [
@@ -275,8 +293,7 @@ def told_beside_investment(answer: Json) -> Iterator[tuple[str, str]]:
 
 
 def _tells_when(signal: Signal) -> bool:
-    is_good = signal.params.get("direction") == "favorable"
-    is_told = signal.rule == _NO_YEARS or (signal.year is not None and is_good)
+    is_told = signal.rule == _NO_YEARS or (signal.year is not None and signal.is_good)
     return signal.topic == "money" and is_told
 
 

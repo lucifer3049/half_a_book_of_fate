@@ -99,8 +99,15 @@ def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:
 def _opened_by(sections: Collection[Section]) -> frozenset[Topic]:
     """The topics a text says something good about, or something on a year."""
     basis = [fact for section in sections for fact in section.basis]
-    good = [f for f in basis if f.params.get("direction") == "favorable"]
-    return _topics_of(good) | _dated_topics(basis)
+    return _topics_of(filter(_is_good, basis)) | _dated_topics(basis)
+
+
+def _is_good(fact: Fact) -> bool:
+    return fact.params.get("direction") == "favorable"
+
+
+def _is_warning(fact: Fact) -> bool:
+    return fact.params.get("direction") in ("unfavorable", "mixed")
 
 
 def _dated_topics(basis: Iterable[Fact]) -> frozenset[Topic]:
@@ -168,8 +175,13 @@ def _missing_in_answer(
         *_missing_conclusions(text, basis, topics, sheet),
     ]
     if not asked.asks_time:
+        to_watch = [*_years_to_watch(basis, topics, sheet)]
+        warned = _dated_topics(filter(_is_warning, (*basis, *missing)))
+        # A bad year never comes without the good ones of its topic (FR-038, OD-14).
+        both = (warned | _topics_of(to_watch)) & topics - _without_good_years(answer)
+        missing += filter(_is_good, _missing_years(basis, both, sheet))
         ordered = _in_order(missing, is_on_business=asked.is_on_business)
-        return (*ordered, *_years_to_watch(basis, topics, sheet))
+        return (*ordered, *to_watch)
     # The bad years of an investment are in `left_out`.
     years = [*_missing_years(basis, topics - _without_good_years(answer), sheet)]
     is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
@@ -342,7 +354,7 @@ def _years_to_watch(
             years = {
                 year
                 for fact in _findings(sheet, topic, candidate)
-                if fact.params["direction"] in ("unfavorable", "mixed")
+                if _is_warning(fact)
                 and isinstance(year := fact.params.get("year"), int)
             }
             if years:

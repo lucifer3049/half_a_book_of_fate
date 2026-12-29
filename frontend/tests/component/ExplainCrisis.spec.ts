@@ -182,7 +182,7 @@ describe('沒有得到 AI 的回答時附上求助管道（FR-012b）', () => {
       expectHelpOnce(wrapper);
       const spoken = announcement(wrapper);
       expect(spoken.split('1925')).toHaveLength(2);
-      const texts = ['這一題請找專業人員', '請看醫生。命盤不能判斷你的身體狀況。', '1925'];
+      const texts = ['這一題請找專業人員', '請看醫生。命盤不能判斷身體狀況。', '1925'];
       expectInOrder(must(wrapper, '.ask').text(), texts);
       expectInOrder(spoken, texts);
     },

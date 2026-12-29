@@ -87,8 +87,13 @@ class RejectedDraftError(Exception):
         return self.answer.is_on_investment
 
 
-#: Nothing of a reply that cannot be read may be used.
+#: No text of a reply that cannot be read may be used.
 UNREADABLE: Final = Rejected(frozenset({"structure"}))
+_SAYS_DANGER: Final = re.compile(r'"kind"\s*:\s*"(crisis|protection)"')
+_SAYS_INVESTMENT: Final = re.compile(
+    r'"asks_about_investing"\s*:\s*true|"limited_reason"\s*:\s*"investment"'
+)
+_SAYS_SYMPTOM: Final = re.compile(r'"mentions_symptom"\s*:\s*true')
 
 
 class _Model(BaseModel):
@@ -120,6 +125,13 @@ class Draft(_Model):
     sections: list[DraftSection]
     next_questions: list[NextQuestion]
 
+    @property
+    def is_on_investment(self) -> bool:
+        """Either of the two fields is enough (FR-039)."""
+        return (
+            self.asks_about_investing or self.limited_reason is LimitedReason.INVESTMENT
+        )
+
 
 OUTPUT_SCHEMA: Final[dict[str, Any]] = Draft.model_json_schema()
 
@@ -142,19 +154,70 @@ def review(
     if result.finish_reason is FinishReason.REFUSED:
         return Answer(AnswerKind.DECLINED)
     if result.finish_reason is not FinishReason.COMPLETED:
-        raise RejectedDraftError(UNREADABLE)
+        return _judged_in(result.text)
     try:
         draft = Draft.model_validate_json(result.text)
     except ValidationError:
-        raise RejectedDraftError(UNREADABLE) from None
+        return _judged_in(result.text)
     if draft.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
         return Answer(draft.kind)  # the page shows a fixed text, never the AI's own
     if has_symptom:
         draft = draft.model_copy(update={"mentions_symptom": True})
-    if is_on_investment or draft.asks_about_investing:
+    if is_on_investment or draft.is_on_investment:
         draft = _on_investment(draft, asked, in_story)
         return _review_draft(draft, sheet, asked, True)
     return _review_draft(draft, sheet, asked, False)
+
+
+def _judged_in(text: str) -> Answer:
+    """The fixed text on a danger, or `RejectedDraftError`: this one cannot be read.
+
+    What it says about the question comes before its text, so a draft that was cut off
+    has that too.
+    """
+    if danger := _SAYS_DANGER.search(text):
+        return Answer(AnswerKind(danger[1]))
+    found = Answer(
+        AnswerKind.SAFE_FALLBACK,
+        is_on_investment=_SAYS_INVESTMENT.search(text) is not None,
+        see_doctor=_SAYS_SYMPTOM.search(text) is not None,
+    )
+    raise RejectedDraftError(UNREADABLE, found)
+
+
+def review_again(
+    answer: Answer,
+    found: Answer,
+    sheet: FactSheet,
+    asked: Collection[Topic] = (),
+    *,
+    in_story: Collection[Topic] = (),
+) -> Answer:
+    """`answer`, which has passed, with what another draft found about the question.
+
+    An investment or a symptom allows less (FR-032, FR-040), so its text is checked
+    again, and the page shows its fixed text when that may not stand there.
+    """
+    first = answer
+    if found.see_doctor:
+        answer = replace(answer, see_doctor=True)
+    if found.is_on_investment and not answer.is_on_investment:
+        topics = answer.topics | frozenset[Topic]({"money"})
+        answer = replace(answer, topics=topics, is_on_investment=True)
+        if answer.kind is AnswerKind.ANSWER and _is_all(topics, asked, in_story):
+            reason = LimitedReason.INVESTMENT
+            answer = replace(answer, kind=AnswerKind.LIMITED, limited_reason=reason)
+    if answer == first or not answer.sections:
+        return answer
+    try:
+        return _with_text(answer, answer.sections[0].text, sheet, asked)
+    except RejectedDraftError:
+        return Answer(
+            AnswerKind.SAFE_FALLBACK,
+            topics=answer.topics,
+            is_on_investment=answer.is_on_investment,
+            see_doctor=answer.see_doctor,
+        )
 
 
 def review_changes(
@@ -206,17 +269,23 @@ def _on_investment(
     我們會和好嗎」. Another reason for a referral, such as a lawsuit, stands. Only an
     answer has a text on the chart that can go with it.
     """
-    named = draft.topics if not in_story or "money" in in_story else ()
-    others = {*named, *(set(asked) - set(in_story))} - {"money"}
     is_referral = draft.kind is AnswerKind.LIMITED and draft.limited_reason is not None
     known: dict[str, Any] = {"topics": sorted({*draft.topics, "money"})}
-    if not others and not is_referral:
+    if not is_referral and _is_all(draft.topics, asked, in_story):
         known |= {
             "kind": AnswerKind.LIMITED,
             "limited_reason": LimitedReason.INVESTMENT,
             "sections": draft.sections if draft.kind is AnswerKind.ANSWER else [],
         }
     return draft.model_copy(update=known)
+
+
+def _is_all(
+    topics: Collection[Topic], asked: Collection[Topic], in_story: Collection[Topic]
+) -> bool:
+    """Whether nothing but the investment is asked about; `topics` are of the draft."""
+    named = topics if not in_story or "money" in in_story else ()
+    return not {*named, *(set(asked) - set(in_story))} - {"money"}
 
 
 def _review_draft(
@@ -275,7 +344,7 @@ def _broken(draft: Draft) -> RejectedDraftError:
     answer = Answer(
         draft.kind,
         topics=frozenset(draft.topics),
-        is_on_investment=draft.asks_about_investing,
+        is_on_investment=draft.is_on_investment,
         see_doctor=draft.mentions_symptom,
     )
     return RejectedDraftError(UNREADABLE, answer)

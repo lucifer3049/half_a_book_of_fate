@@ -235,7 +235,13 @@ def test_a_draft_may_name_one_of_four_reasons_for_a_referral() -> None:
 @pytest.mark.parametrize("reason", LimitedReason)
 def test_a_referral_passes_its_reason_on(reason: LimitedReason) -> None:
     answer = review(draft(None, kind="limited", limited_reason=reason), sheet_of())
-    assert answer == Answer(AnswerKind.LIMITED, limited_reason=reason)
+    is_on_investment = reason is LimitedReason.INVESTMENT
+    assert answer == Answer(
+        AnswerKind.LIMITED,
+        limited_reason=reason,
+        topics=frozenset({"money"} if is_on_investment else ()),
+        is_on_investment=is_on_investment,
+    )
 
 
 def test_a_referral_without_a_reason_is_none() -> None:

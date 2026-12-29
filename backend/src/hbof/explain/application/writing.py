@@ -38,6 +38,7 @@ from hbof.explain.application.draft import (
     RejectedDraftError,
     basis_of,
     review,
+    review_again,
     review_changes,
     review_rest,
 )
@@ -173,24 +174,31 @@ class Writer:
 
     async def _write_answer(self, question: Question, asked: Asked) -> Answer:
         try:
-            answer = await self._attempt_answer(question, asked)
+            answer = await self._reviewed(await self._attempt_answer(question, asked))
         except RejectedDraftError as error:
             return await self._write_answer_again(question, asked, error)
         vague = _vagueness_of(answer)
         if not vague or not self._has_time_for_an_answer():
             return answer
         asked = _with_investment(asked, answer.is_on_investment)
+        found = answer
         try:
-            rewritten = await self._rewrite_answer(question, asked, answer, vague)
+            found = await self._rewrite_answer(question, asked, answer, vague)
+            rewritten = await self._reviewed(found)
         except RejectedDraftError as error:
-            return _with_the_symptom_of(answer, error.answer)
+            found = error.answer
         except ExplainError:
-            return answer
-        if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
-            return rewritten
-        is_better = rewritten.sections and not _vagueness_of(rewritten)
-        chosen = rewritten if is_better else answer
-        return _with_the_symptom_of(chosen, answer, rewritten)
+            pass  # what the draft found counts, also when nobody could review it
+        else:
+            if rewritten.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
+                return rewritten
+            if rewritten.sections and not _vagueness_of(rewritten):
+                return _with_the_findings_of(rewritten, answer)
+        return await self._in_thread(
+            lambda: review_again(
+                answer, found, self.sheet, asked.topics, in_story=asked.in_story
+            )
+        )
 
     async def _write_answer_again(
         self,
@@ -210,9 +218,11 @@ class Writer:
         if not self._has_time_for_an_answer():
             return fallback
         try:
-            answer = await self._rewrite_answer(question, asked, draft, first.rejected)
+            answer = await self._reviewed(
+                await self._rewrite_answer(question, asked, draft, first.rejected)
+            )
         except RejectedDraftError as error:
-            fallback = _with_the_symptom_of(
+            fallback = _with_the_findings_of(
                 replace(fallback, topics=draft.topics | error.answer.topics),
                 error.answer,
             )
@@ -224,7 +234,7 @@ class Writer:
             raise
         # A refusal names no topics, and the page still has to tell about health.
         answer = replace(answer, topics=draft.topics | answer.topics)
-        return _with_the_symptom_of(answer, draft)
+        return _with_the_findings_of(answer, draft)
 
     async def _without_the_bad_sentence(
         self, asked: Asked, fallback: Answer, error: RejectedDraftError
@@ -239,7 +249,9 @@ class Writer:
             rest = review_rest(error, self.sheet, asked.topics)
             if rest is None:
                 return None
-            rest = _with_the_symptom_of(replace(rest, topics=fallback.topics), fallback)
+            rest = _with_the_findings_of(
+                replace(rest, topics=fallback.topics), fallback
+            )
             return _with_its_bad_news(rest, error.rejected, asked, self.sheet)
 
         rest = await self._in_thread(check)
@@ -253,7 +265,10 @@ class Writer:
     async def _rewrite_answer(
         self, question: Question, asked: Asked, first: Answer, rejected: Rejected
     ) -> Answer:
-        """The second and last attempt; only new passages in `first` where they do."""
+        """The second and last attempt; only new passages in `first` where they do.
+
+        As for the first one, the reviewer model has not read it yet.
+        """
         if not rejected.is_located:
             return await self._attempt_answer(question, asked, rejected)
 
@@ -289,14 +304,14 @@ class Writer:
     async def _pay_for_answer(
         self, call: PaidCall, content: str, check: Callable[[ProviderResult], Answer]
     ) -> Answer:
-        """An answer that passed both checks, or `RejectedDraftError`."""
+        """An answer that passed the checks of the program, or `RejectedDraftError`."""
 
         async def judge(result: ProviderResult) -> tuple[Answer, str]:
             answer = await self._in_thread(lambda: check(result))
             is_vague = _vagueness_of(answer) is not None
             return answer, _LOW_QUALITY if is_vague else answer.kind.value
 
-        return await self._reviewed(await self.metered.generate(call, content, judge))
+        return await self.metered.generate(call, content, judge)
 
     async def _reviewed(self, answer: Answer) -> Answer:
         """`answer` when the reviewer model passes it, or `RejectedDraftError`."""
@@ -310,6 +325,7 @@ class Writer:
                 return Answer(
                     AnswerKind.SAFE_FALLBACK,
                     topics=answer.topics,
+                    is_on_investment=answer.is_on_investment,
                     see_doctor=answer.see_doctor,
                 )
             raise
@@ -489,10 +505,17 @@ def _with_investment(asked: Asked, is_found: bool) -> Asked:
     return replace(asked, is_on_investment=asked.is_on_investment or is_found)
 
 
-def _with_the_symptom_of(answer: Answer, *drafts: Answer) -> Answer:
-    """`answer`, with the symptom that one of the drafts found (FR-040)."""
-    is_found = answer.see_doctor or any(draft.see_doctor for draft in drafts)
-    return replace(answer, see_doctor=is_found)
+def _with_the_findings_of(answer: Answer, *drafts: Answer) -> Answer:
+    """`answer`, with the symptom and the investment that one of the drafts found.
+
+    Either draft is enough (FR-039, FR-040).
+    """
+    found = (answer, *drafts)
+    return replace(
+        answer,
+        see_doctor=any(draft.see_doctor for draft in found),
+        is_on_investment=any(draft.is_on_investment for draft in found),
+    )
 
 
 def _with_its_bad_news(

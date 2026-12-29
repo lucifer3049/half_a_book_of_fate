@@ -652,8 +652,8 @@ MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
 @pytest.mark.parametrize(
     ("shown", "asks_time", "unseen"),
     [
-        ({"basis": [PEER_ROB], "added": [CAUTION]}, False, []),
-        ({"basis": [PATTERN], "added": [PEER_ROB, CAUTION]}, False, []),
+        ({"basis": [PEER_ROB], "added": [GOOD_YEAR, CAUTION]}, False, []),
+        ({"basis": [PATTERN], "added": [PEER_ROB, GOOD_YEAR, CAUTION]}, False, []),
         # A warning and the years nobody mentions.
         (
             {"basis": [PATTERN]},
@@ -677,11 +677,28 @@ MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
             ["signal.y2028.money.peer_rob", "signal.y2031.money.peer_rob"],
         ),
         ({"basis": [PEER_ROB], "added": [Y2028, Y2031, GOOD_YEAR]}, True, []),
+        # A bad year that is told brings the good ones of its topic (OD-14).
+        (
+            {"basis": [PEER_ROB, Y2028], "added": [Y2031]},
+            False,
+            ["signal.y2027.money.output_wealth"],
+        ),
+        ({"basis": [PEER_ROB, Y2028], "added": [Y2031, GOOD_YEAR]}, False, []),
+        # So does the list of the years to watch.
+        (
+            {"basis": [PEER_ROB], "added": [CAUTION]},
+            False,
+            ["signal.y2027.money.output_wealth"],
+        ),
         # No conclusion about the topic at all.
         (
             {"basis": [DAY], "added": [CAUTION]},
             False,
-            ["signal.money.peer_rob", "money：沒有任何結論"],
+            [
+                "signal.money.peer_rob",
+                "money：沒有任何結論",
+                "signal.y2027.money.output_wealth",
+            ],
         ),
     ],
 )
@@ -785,6 +802,17 @@ def test_beside_an_investment_the_good_year_is_not_expected(
     # The bad ones are.
     assert "SC-015：看不到的依據 1 項" in lines
     assert "- topics/MN1（body）：signal.y2031.money.peer_rob" in lines
+
+
+@pytest.mark.parametrize("kind", ["answer", "limited"])
+def test_the_bad_year_of_an_investment_needs_no_good_one(
+    item: Any, written: Any, kind: str
+) -> None:
+    shown = section("看", basis=[PATTERN, Y2028], added=[PEER_ROB, Y2031])
+    reason = "investment" if kind == "limited" else None
+    data = record(answer(shown, kind=kind, reason=reason), signals=MONEY)
+    lines = checks(written((item(is_on_investment=True), data)))
+    assert "SC-015：看不到的依據 0 項" in lines
 
 
 def test_an_investment_hides_the_good_years_of_money_alone(
