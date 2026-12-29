@@ -188,9 +188,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.5.0",
-    "bazi_version_summary_code": "be5b774c52a300a9c96f2b257c8e0db894350c655133b55ae36d3cf81631ce86",
-    "material_version": "2.10.0",
+    "bazi_rule_version": "1.6.0",
+    "bazi_version_summary_code": "c2876ffe63de308328f615b2e33b42f9755581ababddc74af8385ea938ddf583",
+    "material_version": "2.11.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -1525,6 +1525,35 @@
           "is_day_stem_hit": false,
           "note_codes": [],
           "rule_code": "SHENSHA_DEXIU_GUIREN"
+        },
+        {
+          "code": "tianguan_guiren",
+          "set": "extended",
+          "basis": "day_stem",
+          "basis_position": "day",
+          "source_groups": ["day_stem_group"],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [2],
+            "ganzhi_indices": []
+          },
+          "position": "hour",
+          "grounds": [
+            {
+              "basis": "day_stem",
+              "target": {
+                "stems": [],
+                "branches": [2],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": ["TIANGUAN_CLASSICAL_TABLE"],
+          "rule_code": "SHENSHA_TIANGUAN_GUIREN"
         }
       ],
       "self_seat_flags": [

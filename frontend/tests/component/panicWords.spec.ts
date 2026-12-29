@@ -108,4 +108,12 @@ describe('讀出文字節點', () => {
       { place: 'source', text: '丙' },
     ]);
   });
+
+  it('名稱裡另有文字時不算名稱，「災煞」不放行', () => {
+    const block = document.createElement('div');
+    block.innerHTML = '<strong class="shensha-name">災煞<b>臨門</b></strong>';
+    expect(panicWordsIn(placedTexts(block), PANIC_WORDS)).toEqual(['災']);
+    block.innerHTML = '<strong class="shensha-name">災煞</strong>';
+    expect(panicWordsIn(placedTexts(block), PANIC_WORDS)).toEqual([]);
+  });
 });

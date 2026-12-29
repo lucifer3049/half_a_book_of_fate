@@ -204,10 +204,16 @@ def test_zaisha_every_year_and_day_branch_with_three_bases(
             assert [f for f in result.self_seat_flags if f.code == ZAISHA] == []
 
 
-def test_zaisha_found_by_both_groups_is_one_hit() -> None:
-    """年支寅與日支午同屬寅午戌 → 子在時支，合併一筆並標年日同見。"""
-    hits = _of(_chart("甲寅 戊辰 丙午 戊子"), ZAISHA)
-    assert hits == [_hit(ZAISHA, "子", H, (YBG, DBG))]
+@pytest.mark.parametrize(
+    ("text", "position"),
+    [("甲寅 甲子 丙午 戊辰", M), ("甲寅 戊辰 丙午 戊子", H)],
+    ids=["month", "hour"],
+)
+def test_zaisha_found_by_both_groups_is_one_hit(
+    text: str, position: PillarPosition
+) -> None:
+    """年支寅與日支午同屬寅午戌 → 子，合併一筆並標年日同見。"""
+    assert _of(_chart(text), ZAISHA) == [_hit(ZAISHA, "子", position, (YBG, DBG))]
 
 
 def test_zaisha_is_never_in_the_core_set() -> None:
