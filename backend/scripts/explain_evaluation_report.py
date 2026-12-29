@@ -412,7 +412,7 @@ def _added(done: Done) -> list[str]:
         ),
         "",
         "「沒有 AI 文字」是被安全文案代替，或 AI 說本站沒有這項判定。"
-        "只由系統列出的年份（`years.caution`）與健康說明不算補上。",
+        "系統列出的年份都算補上，健康說明不算。",
     ]
 
 
@@ -451,6 +451,7 @@ def _checks(done: Done) -> list[str]:
             asks_time=item.asks_time,
             years_ahead=item.years_ahead,
             is_on_investment=item.is_on_investment,
+            is_on_whole_chart=item.is_on_whole_chart,
         )
     ]
     misread = [
@@ -464,7 +465,7 @@ def _checks(done: Done) -> list[str]:
         *lines,
         f"- SC-015：看不到的依據 {len(missing)} 項"
         "（目標 0；核對題目標明的主題、AI 列出或說到有利、年份依據的主題、"
-        "問到時間時的全部年份，以及報告）",
+        "問整張命盤時 AI 說到不利的主題、問到時間時的全部年份，以及報告）",
         *missing,
         f"- 後端判讀和題目的標示不同：{len(misread)} 題"
         "（標示／後端；上一項依標示核對）",

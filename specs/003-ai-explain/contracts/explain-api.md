@@ -19,7 +19,7 @@
 
 - `kind`：見下表。
 - `sections[{key, parts[], basis[], added_signals[], health[]}]`：提問的 `key` 固定為 `body`。`parts[]` 可以為空，這時只顯示系統的內容。
-  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，問到時間時沒有引用的年份依據（有利與不利都有；在問投資時，金錢只有不利與好壞都有的年份），沒有問到時間但回答說了某主題不利的年份時同一主題有利的年份（在問投資時金錢除外；OD-14），主題中無法判定的每一項（前端把同一張命盤、同一原因的合併成一則），兩張候選命盤結論不同時沒有引用的那一張，以及 `signal.<主題>.years.caution`；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
+  - `added_signals[]`：由系統補上的依據：AI 沒有提到的不利或好壞都有的項目，段落沒有結論時的主題結論，問到時間時沒有引用的年份依據（有利與不利都有；在問投資時，金錢只有不利與好壞都有的年份），沒有問到時間時同一主題不利或好壞都有的年份依據，以及說了這種年份時同一主題有利的年份（在問投資時金錢除外；OD-14、OD-15），問整張命盤時 AI 說到不利的主題的年份依據（可能只有有利的；OD-15），主題中無法判定的每一項（前端把同一張命盤、同一原因的合併成一則），以及兩張候選命盤結論不同時沒有引用的那一張；結構與 `basis[]` 相同，同一項的多個年份相鄰排列；前端 `MUST` 在該段後顯示它們的固定說明、做法與依據，同一項的多個年份合併成一句（FR-038、FR-039）。
   - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。
@@ -27,8 +27,8 @@
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
 - `next_questions[]`：0～3 個固定問題代碼；2026-12-27 增加 `love`、`money`、`wellbeing`，以及 `career_fit`、`career_timing`、`partner_type`、`family`。
 - `reading_version`：解讀依據的規則版本。
-- `reference_date`：用到大運、流年、年份依據或 `years.caution` 時的基準日期，否則 `null`。
-- `year_note`：用到流年、年份依據或 `years.caution`，且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
+- `reference_date`：用到大運、流年或年份依據時的基準日期，否則 `null`。
+- `year_note`：用到流年或年份依據，且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。
 
 | `kind` | 內容 | 可再試 |
 |---|---|---|

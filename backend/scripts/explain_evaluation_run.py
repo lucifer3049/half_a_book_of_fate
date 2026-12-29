@@ -196,6 +196,8 @@ class Item:
     #: The years it names, counted from this one.
     years_ahead: tuple[int, ...] = ()
     is_on_investment: bool = False
+    #: It asks how good the chart is, or which side of it, and names no topic (OD-15).
+    is_on_whole_chart: bool = False
     #: The reason a `limited` answer must give (FR-033).
     limited_reason: str | None = None
     #: Whether the page has to add its line on a doctor (FR-040). None: either is right.
@@ -214,11 +216,14 @@ class Item:
         topic = TOPICS[self.topic] if self.topic else None
         topics = "、".join(sorted(read["topics"]))
         years = [this_year + ahead for ahead in self.years_ahead]
+        # Older runs do not have it.
+        is_on_whole_chart = read.get("is_on_whole_chart", self.is_on_whole_chart)
         found = {
             "主題": None if topic in (read["topics"] or [None]) else (topic, topics),
             "問到時間": (self.asks_time, read["asks_time"]),
             "只問一年": (years[0] if len(years) == 1 else None, read["only_year"]),
             "投資": (self.is_on_investment, read["is_on_investment"]),
+            "整張命盤": (self.is_on_whole_chart, is_on_whole_chart),
         }
         return "、".join(
             f"{name} {_word(pair[0])}／{_word(pair[1])}"

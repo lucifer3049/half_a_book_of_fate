@@ -539,7 +539,8 @@ def _with_its_bad_news(
 
     def has_all(answer: Answer) -> bool:
         (section,) = complete_answer(answer, asked, sheet).sections
-        return all(_is_told(fact, section) for fact in lost)
+        told = (*section.basis, *section.added_signals, *section.health)
+        return all(is_said(fact, told) for fact in lost)
 
     if not lost or has_all(rest):
         return rest
@@ -561,20 +562,6 @@ def _is_a_warning(fact: Fact) -> bool:
     return fact.category == "signal" and (
         fact.params["direction"] in ("unfavorable", "mixed")
         or rule_of(fact.id) == _STARTUP
-    )
-
-
-def _is_told(finding: Fact, section: Section) -> bool:
-    """By itself, or among the years to watch."""
-    if is_said(finding, (*section.basis, *section.added_signals, *section.health)):
-        return True
-    topic = rule_of(finding.id).partition(".")[0]
-    return any(
-        finding.params.get("year") in years
-        for fact in section.added_signals
-        if fact.candidate == finding.candidate
-        and rule_of(fact.id).startswith(f"{topic}.")
-        and isinstance(years := fact.params.get("years"), tuple)
     )
 
 

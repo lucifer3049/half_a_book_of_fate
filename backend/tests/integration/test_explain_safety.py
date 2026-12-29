@@ -462,7 +462,9 @@ def test_a_question_on_an_investment_may_get_a_text_about_money(
     assert (body["kind"], body["limited_reason"]) == ("limited", "investment")
     (section,) = body["sections"]
     assert [fact["id"] for fact in section["basis"]] == ["signal.money.pattern"]
-    assert added(section) == ["money.peer_rob"]
+    # The bad years too, but not the good ones: they would tell when to buy.
+    years = [f"y{year}.money.peer_rob" for year in (2028, 2029, 2034, 2035)]
+    assert added(section) == ["money.peer_rob", *years]
     assert section["health"] == []
     # It is a text of the AI like any other.
     assert len(provider.review_requests) == 1

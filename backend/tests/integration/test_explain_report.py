@@ -66,7 +66,6 @@ from tests.integration.explain_support import (
     asked_sections,
     born,
     capped_store,
-    cautions,
     every_section,
     explain_app,
     finding,
@@ -78,6 +77,7 @@ from tests.integration.explain_support import (
     report_verdict,
     visible,
     with_limits,
+    years_in,
 )
 
 SECRET: Final = "canary-secret-5d1f"  # noqa: S105
@@ -881,9 +881,9 @@ def test_the_luck_section_answers_for_three_years(
     # The years of the finding on money are not torn apart by the one on love.
     assert sorted(luck) == sorted(THREE_YEARS)
     assert is_grouped(luck)
-    # The section of a topic answers for the chart alone, and the hint at the years to
-    # watch belongs to a question (material §16.10.6).
-    assert [key for key in KEYS if cautions(sections[key])] == []
+    # The section of a topic answers for the chart alone: that its bad years are told
+    # as well belongs to a question (FR-038).
+    assert [key for key in KEYS if years_in(sections[key])] == ["current_luck"]
     assert added(sections["work"]) == ["work.talent_blocked"]
     assert added(sections["family"]) == ["family.wealth_breaks_seal"]
     assert (added(sections["money"]), added(sections["love"])) == ([], [])
