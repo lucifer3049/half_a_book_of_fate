@@ -46,7 +46,7 @@ _logger = logging.getLogger(ERRORS_LOGGER_NAME)
 
 
 class ErrorCode(StrEnum):
-    """Site-wide codes in contract order (001 and 002)."""
+    """Site-wide codes in contract order (001, 002 and 003)."""
 
     CAL_TIMEZONE_MISSING = "CAL_TIMEZONE_MISSING"
     CAL_TIMEZONE_INVALID = "CAL_TIMEZONE_INVALID"
@@ -65,6 +65,15 @@ class ErrorCode(StrEnum):
     BAZI_GENDER_INVALID = "BAZI_GENDER_INVALID"
     BAZI_UNKNOWN_RULE_SETTING = "BAZI_UNKNOWN_RULE_SETTING"
     BAZI_RATE_LIMITED = "BAZI_RATE_LIMITED"
+    EXPLAIN_INVALID_QUESTION = "EXPLAIN_INVALID_QUESTION"
+    EXPLAIN_PERSONAL_DATA = "EXPLAIN_PERSONAL_DATA"
+    EXPLAIN_CONSENT_REQUIRED = "EXPLAIN_CONSENT_REQUIRED"
+    EXPLAIN_REPORT_NOT_SUPPORTED = "EXPLAIN_REPORT_NOT_SUPPORTED"
+    EXPLAIN_DISABLED = "EXPLAIN_DISABLED"
+    EXPLAIN_BUDGET_REACHED = "EXPLAIN_BUDGET_REACHED"
+    EXPLAIN_HOURLY_BUDGET_REACHED = "EXPLAIN_HOURLY_BUDGET_REACHED"
+    EXPLAIN_RATE_LIMITED = "EXPLAIN_RATE_LIMITED"
+    EXPLAIN_PROVIDER_UNAVAILABLE = "EXPLAIN_PROVIDER_UNAVAILABLE"
     API_REQUEST_MALFORMED = "API_REQUEST_MALFORMED"
     API_PAYLOAD_TOO_LARGE = "API_PAYLOAD_TOO_LARGE"
     API_ORIGIN_NOT_ALLOWED = "API_ORIGIN_NOT_ALLOWED"
@@ -94,6 +103,15 @@ _STATUS: Final[Mapping[ErrorCode, int]] = MappingProxyType(
         ErrorCode.BAZI_GENDER_INVALID: 422,
         ErrorCode.BAZI_UNKNOWN_RULE_SETTING: 422,
         ErrorCode.BAZI_RATE_LIMITED: 429,
+        ErrorCode.EXPLAIN_INVALID_QUESTION: 422,
+        ErrorCode.EXPLAIN_PERSONAL_DATA: 422,
+        ErrorCode.EXPLAIN_CONSENT_REQUIRED: 409,
+        ErrorCode.EXPLAIN_REPORT_NOT_SUPPORTED: 409,
+        ErrorCode.EXPLAIN_DISABLED: 503,
+        ErrorCode.EXPLAIN_BUDGET_REACHED: 503,
+        ErrorCode.EXPLAIN_HOURLY_BUDGET_REACHED: 503,
+        ErrorCode.EXPLAIN_RATE_LIMITED: 429,
+        ErrorCode.EXPLAIN_PROVIDER_UNAVAILABLE: 503,
         ErrorCode.API_REQUEST_MALFORMED: 400,
         ErrorCode.API_PAYLOAD_TOO_LARGE: 413,
         ErrorCode.API_ORIGIN_NOT_ALLOWED: 403,
@@ -134,6 +152,17 @@ _MESSAGES: Final[Mapping[ErrorCode, str]] = MappingProxyType(
         ErrorCode.BAZI_GENDER_INVALID: "Gender is invalid.",
         ErrorCode.BAZI_UNKNOWN_RULE_SETTING: "Unknown BaZi rule setting.",
         ErrorCode.BAZI_RATE_LIMITED: "Rate limit exceeded.",
+        ErrorCode.EXPLAIN_INVALID_QUESTION: (
+            "The question or its history is not usable."
+        ),
+        ErrorCode.EXPLAIN_PERSONAL_DATA: "The text contains personal data.",
+        ErrorCode.EXPLAIN_CONSENT_REQUIRED: "Consent to the current terms is required.",
+        ErrorCode.EXPLAIN_REPORT_NOT_SUPPORTED: "Two candidate charts have no report.",
+        ErrorCode.EXPLAIN_DISABLED: "The AI explanation is not available.",
+        ErrorCode.EXPLAIN_BUDGET_REACHED: "The monthly budget is used up.",
+        ErrorCode.EXPLAIN_HOURLY_BUDGET_REACHED: "The hourly budget is used up.",
+        ErrorCode.EXPLAIN_RATE_LIMITED: "Rate limit exceeded.",
+        ErrorCode.EXPLAIN_PROVIDER_UNAVAILABLE: "The AI provider did not answer.",
         ErrorCode.API_REQUEST_MALFORMED: "The request is malformed.",
         ErrorCode.API_PAYLOAD_TOO_LARGE: "The request body is too large.",
         ErrorCode.API_ORIGIN_NOT_ALLOWED: "The request origin is not allowed.",
@@ -190,6 +219,7 @@ class ErrorDetails(BaseModel):
     field: str | None = None
     allowed_values: list[str] | None = None
     fields: list[str] | None = None
+    categories: list[str] | None = None
 
 
 class ErrorBody(BaseModel):

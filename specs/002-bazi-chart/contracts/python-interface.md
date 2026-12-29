@@ -246,3 +246,7 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 
 - **值改變**：`TenGodStatus.is_hidden_only` 在 `count` 為 0 時一律為 `False`；以前只要同五行的藏干使它有根就是 `True`。`roots`、`is_floating` 與其餘欄位不變。
 - `BAZI_RULE_VERSION` 升為 `1.4.0`，`BAZI_MATERIAL_VERSION` 升為 `2.7.1`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。
+
+## 12. 素材 2.8.0（2026-12-27；Feature 003 OD-09）
+
+- `BAZI_MATERIAL_VERSION` 升為 `2.8.0`，`BAZI_RULE_VERSION` 維持 `1.4.0`。素材只改解讀限制並新增 §16.10，命盤的欄位、值與方法簽章都不變。

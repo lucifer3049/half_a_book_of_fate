@@ -7,6 +7,7 @@
 !uv.lock
 !src/
 !scripts/
+!migrations/
 # Optional local ephemeris for `--build-arg EPHEMERIS_LOCAL_FILE=...` (still SHA-256
 # verified at build time).
 !.cache/ephemeris/de440s.bsp

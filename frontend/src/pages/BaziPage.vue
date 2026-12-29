@@ -16,6 +16,7 @@ import ChartView from '../components/bazi/ChartView.vue';
 import ErrorPanel from '../components/bazi/ErrorPanel.vue';
 import { TRUE_SOLAR_SWITCH_ID } from '../components/bazi/trueSolarTime';
 import { usePressedControl } from '../components/bazi/usePressedControl';
+import ExplainTabs from '../components/explain/ExplainTabs.vue';
 import { BIRTH_DATA_CHANGED_REMEDY, LONGITUDE_NOT_SENT_REMEDY, errorLabel } from '../labels';
 import { useChartStore } from '../stores/chart';
 import { useViewPrefsStore } from '../stores/viewPrefs';
@@ -151,12 +152,13 @@ function onSubmit(request: BaziChartRequest): void {
             :code="chart.failure?.code ?? null"
             :remedy="failureLabel?.remedy"
           />
-          <ChartView
-            v-else-if="visibleResponse"
-            :key="chart.chartRevision"
-            :response="visibleResponse"
-            :previous-settings="chart.isSwitchingSettings"
-          />
+          <ExplainTabs v-else-if="visibleResponse">
+            <ChartView
+              :key="chart.chartRevision"
+              :response="visibleResponse"
+              :previous-settings="chart.isSwitchingSettings"
+            />
+          </ExplainTabs>
           <div v-else class="empty">
             <p v-if="chart.isLoading">排盤中，請稍候。</p>
             <p v-else>填好出生資料並送出，命盤會排在這裡。</p>

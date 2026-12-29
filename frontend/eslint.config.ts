@@ -8,6 +8,7 @@ export default defineConfig([
     'node_modules/**',
     'tools/openapi/**',
     'src/api/schema.gen.ts',
+    'src/api/explain.gen.ts',
     'playwright-report/**',
     'test-results/**',
   ]),

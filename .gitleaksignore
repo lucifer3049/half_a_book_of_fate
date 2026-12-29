@@ -5,3 +5,11 @@
 # Same false positive re-quoted in the fix commit 4da4d5c's own comment and report text (no credential).
 4da4d5cc5582c6afad085376b95a0c74fba4723e:.gitleaksignore:generic-api-key:2
 4da4d5cc5582c6afad085376b95a0c74fba4723e:specs/001-calendar-foundation/verification-report.md:generic-api-key:142
+# 2026-12-29, false positives of the 003 tests (rule generic-api-key), each line read by
+# hand: two made-up values that start with "synthetic" or "canary" and stand in for a
+# provider credential. The real one was compared with every file of the branch: absent.
+86436fe6618fa81c14aaf6eea55d90110da5c3e8:backend/tests/integration/explain_support.py:generic-api-key:69
+86436fe6618fa81c14aaf6eea55d90110da5c3e8:backend/tests/integration/test_explain_availability.py:generic-api-key:53
+86436fe6618fa81c14aaf6eea55d90110da5c3e8:backend/tests/integration/test_explain_availability.py:generic-api-key:515
+d7d16db2e1e44d93ef3d5a26b3275d59f40c9717:backend/tests/unit/scripts/test_explain_evaluation.py:generic-api-key:31
+d7d16db2e1e44d93ef3d5a26b3275d59f40c9717:backend/tests/unit/shared/llm/test_claude_wiring.py:generic-api-key:20

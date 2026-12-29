@@ -101,6 +101,8 @@ RUN install -d -o root -g root -m 0755 /opt/hbof /opt/hbof/ephemeris
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=root:root --chmod=0444 \
     /opt/hbof/ephemeris/de440s.bsp /opt/hbof/ephemeris/de440s.bsp
+# 003 T016: read by `python -m hbof.shared.database`, never by the web process.
+COPY migrations /opt/hbof/migrations
 
 USER 10001:10001
 WORKDIR /opt/hbof

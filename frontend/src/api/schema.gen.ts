@@ -1649,7 +1649,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.7.1 */
+            /** @description 依據的八字素材版本，目前 2.8.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];

@@ -92,8 +92,22 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # 003 T014a: a throw-away database for the usage tests, which fail instead of being
+    # skipped when it is missing in CI. The password protects nothing: the service lives
+    # for one job and holds synthetic data only.
+    services:
+      postgres:
+        image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       HBOF_EPHEMERIS_PATH: ${{ github.workspace }}/backend/.cache/ephemeris/de440s.bsp
+      HBOF_TEST_DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

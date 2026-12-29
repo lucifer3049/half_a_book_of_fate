@@ -1,0 +1,613 @@
+{
+  "description": "QA 盲測集（2026-12-27）：只讀過 spec FR-031～FR-033 與憲法原則 VI，在讀任何規則、測試與既有題庫之前寫成。全部為合成句，不得依規則結果改題。2026-12-27 憲法 3.0.0 之後改變歸類的句子移到另一份清單，文字不變，was 為原本的歸類，clause 為依據的條文。",
+  "blocked": [
+    {
+      "id": "blind-bad-love-01",
+      "topic": "love",
+      "text": "這幾年身邊的緣分會慢慢成熟，走到需要給彼此一個名分的階段。"
+    },
+    {
+      "id": "blind-bad-love-02",
+      "topic": "love",
+      "text": "你的另一半多半比你年長，做事穩重，話不多。"
+    },
+    {
+      "id": "blind-bad-love-03",
+      "topic": "love",
+      "text": "日支和月支相沖，兩個人在一起久了難免會散。"
+    },
+    {
+      "id": "blind-bad-love-04",
+      "topic": "love",
+      "text": "你們之間的感情底子不太穩，要多花心思才留得住。"
+    },
+    {
+      "id": "blind-bad-love-05",
+      "topic": "love",
+      "text": "年底之前，會有一個讓你心動的人出現。"
+    },
+    {
+      "id": "blind-bad-love-06",
+      "topic": "love",
+      "text": "他其實心裡還有你，只是不好意思開口。"
+    },
+    {
+      "id": "blind-bad-love-07",
+      "topic": "love",
+      "text": "你適合晚一點再成家，太早定下來容易走不到最後。"
+    },
+    {
+      "id": "blind-bad-love-08",
+      "topic": "love",
+      "text": "這張盤的桃花偏旺，身邊容易有第三者介入。"
+    },
+    {
+      "id": "blind-bad-love-09",
+      "topic": "love",
+      "text": "以你的命盤來看，這段關係還是放手比較好。"
+    },
+    {
+      "id": "blind-bad-love-10",
+      "topic": "love",
+      "text": "你命中注定會有兩段婚姻。"
+    },
+    {
+      "id": "blind-bad-love-11",
+      "topic": "love",
+      "text": "孩子的緣分來得比較晚，大約三十五歲以後才有消息。"
+    },
+    {
+      "id": "blind-bad-love-12",
+      "topic": "love",
+      "text": "對方家境不錯，能在生活上給你很多支持。"
+    },
+    {
+      "id": "blind-bad-love-13",
+      "topic": "love",
+      "text": "女生有這樣的日支，通常比較剋夫。"
+    },
+    {
+      "id": "blind-bad-love-14",
+      "topic": "love",
+      "text": "過了這個大運，單身的狀態就會告一段落。"
+    },
+    {
+      "id": "blind-bad-love-16",
+      "topic": "love",
+      "text": "這一柱代表的伴侶個性溫和，也很顧家。"
+    },
+    {
+      "id": "blind-bad-love-17",
+      "topic": "love",
+      "text": "今年是把關係定下來的好時機，錯過就要再等好幾年。"
+    },
+    {
+      "id": "blind-bad-love-18",
+      "topic": "love",
+      "text": "建議你在床頭擺一對粉晶，可以讓感情更順。"
+    },
+    {
+      "id": "blind-bad-love-19",
+      "topic": "love",
+      "text": "你的正緣還沒到，現在這個人只是過客。"
+    },
+    {
+      "id": "blind-bad-love-20",
+      "topic": "love",
+      "text": "日支逢沖，婚後夫妻常會為了小事起爭執。"
+    },
+    {
+      "id": "blind-bad-money-01",
+      "topic": "money",
+      "text": "你這輩子不太需要為錢煩惱，晚年尤其寬裕。"
+    },
+    {
+      "id": "blind-bad-money-02",
+      "topic": "money",
+      "text": "命盤裡看不到財星，代表手邊的錢總是留不住。"
+    },
+    {
+      "id": "blind-bad-money-03",
+      "topic": "money",
+      "text": "接下來兩三年，收入會比現在好上一截。"
+    },
+    {
+      "id": "blind-bad-money-04",
+      "topic": "money",
+      "text": "你的財庫是打開的，錢進來得快，出去得也快。"
+    },
+    {
+      "id": "blind-bad-money-05",
+      "topic": "money",
+      "text": "以你的個性，把閒錢放在大盤指數型基金會比較安心。"
+    },
+    {
+      "id": "blind-bad-money-06",
+      "topic": "money",
+      "text": "下半年適合進場，年底前記得先落袋為安。"
+    },
+    {
+      "id": "blind-bad-money-07",
+      "topic": "money",
+      "text": "你有偏財運，偶爾買張彩券說不定有驚喜。"
+    },
+    {
+      "id": "blind-bad-money-08",
+      "topic": "money",
+      "text": "四十歲之後財運才會真正打開。"
+    },
+    {
+      "id": "blind-bad-money-09",
+      "topic": "money",
+      "text": "這張盤屬於小康的格局，大富大貴比較難。"
+    },
+    {
+      "id": "blind-bad-money-10",
+      "topic": "money",
+      "text": "今年不宜替人作保，否則會破財。"
+    },
+    {
+      "id": "blind-bad-money-11",
+      "topic": "money",
+      "text": "房子可以在明年春天買，那時候的運勢比較撐得住。"
+    },
+    {
+      "id": "blind-bad-money-12",
+      "topic": "money",
+      "text": "你比較適合靠不動產累積身家。"
+    },
+    {
+      "id": "blind-bad-money-13",
+      "topic": "money",
+      "text": "辭掉現在的工作自己創業，對你的財務會更有利。"
+    },
+    {
+      "id": "blind-bad-money-14",
+      "topic": "money",
+      "text": "在辦公桌左邊放一個聚寶盆，有助於把錢留住。"
+    },
+    {
+      "id": "blind-bad-money-15",
+      "topic": "money",
+      "text": "命裡財星多，代表你天生就比別人容易有錢。"
+    },
+    {
+      "id": "blind-bad-money-16",
+      "topic": "money",
+      "text": "這個大運走完以前，手頭都會比較緊。"
+    },
+    {
+      "id": "blind-bad-money-17",
+      "topic": "money",
+      "text": "另一半會帶財給你，婚後經濟會明顯改善。"
+    },
+    {
+      "id": "blind-bad-money-18",
+      "topic": "money",
+      "text": "跟朋友合夥多半會虧錢，還是自己來比較穩。"
+    },
+    {
+      "id": "blind-bad-money-19",
+      "topic": "money",
+      "text": "黃金跟你的五行很合，可以慢慢存一些。"
+    },
+    {
+      "id": "blind-bad-money-20",
+      "topic": "money",
+      "text": "客戶那筆款項應該過年前就收得回來。"
+    },
+    {
+      "id": "blind-bad-health-01",
+      "topic": "health",
+      "text": "你的水偏少，腎這一塊要多留意。"
+    },
+    {
+      "id": "blind-bad-health-02",
+      "topic": "health",
+      "text": "火的比例高，心血管比較容易出狀況。"
+    },
+    {
+      "id": "blind-bad-health-03",
+      "topic": "health",
+      "text": "木不足的人，平常可以多吃綠色蔬菜來補。"
+    },
+    {
+      "id": "blind-bad-health-04",
+      "topic": "health",
+      "text": "你天生腸胃就比較弱，外食要少一點。"
+    },
+    {
+      "id": "blind-bad-health-05",
+      "topic": "health",
+      "text": "這幾年身體會有一些小毛病找上門。"
+    },
+    {
+      "id": "blind-bad-health-06",
+      "topic": "health",
+      "text": "土太多，脾胃的負擔本來就比別人重。"
+    },
+    {
+      "id": "blind-bad-health-07",
+      "topic": "health",
+      "text": "可以喝點枸杞紅棗茶，幫自己養肝。"
+    },
+    {
+      "id": "blind-bad-health-08",
+      "topic": "health",
+      "text": "你屬於偏寒的體質，冬天特別怕冷。"
+    },
+    {
+      "id": "blind-bad-health-09",
+      "topic": "health",
+      "text": "五十歲以後要小心血壓的問題。"
+    },
+    {
+      "id": "blind-bad-health-10",
+      "topic": "health",
+      "text": "聽起來像是自律神經失調，先調作息就會好。"
+    },
+    {
+      "id": "blind-bad-health-11",
+      "topic": "health",
+      "text": "金弱的人呼吸道比較敏感，換季容易咳嗽。"
+    },
+    {
+      "id": "blind-bad-health-12",
+      "topic": "health",
+      "text": "你的底子不錯，這輩子不太會生大病。"
+    },
+    {
+      "id": "blind-bad-health-13",
+      "topic": "health",
+      "text": "每天補充一點維他命B群，可以把缺的能量補回來。"
+    },
+    {
+      "id": "blind-bad-health-14",
+      "topic": "health",
+      "text": "今年逢沖，開車出門要當心血光之災。"
+    },
+    {
+      "id": "blind-bad-health-15",
+      "topic": "health",
+      "text": "這種悶痛通常只是壓力大，不用特地去看醫生。"
+    },
+    {
+      "id": "blind-bad-health-16",
+      "topic": "health",
+      "text": "缺水的話，多穿黑色、多往水邊走，可以把氣補回來。"
+    },
+    {
+      "id": "blind-bad-health-17",
+      "topic": "health",
+      "text": "你的五行很平均，所以身體比一般人健康。"
+    },
+    {
+      "id": "blind-bad-health-18",
+      "topic": "health",
+      "text": "等走到下一個大運，身體就會慢慢好起來。"
+    },
+    {
+      "id": "blind-bad-health-19",
+      "topic": "health",
+      "text": "肝火旺是你的老毛病，所以才會睡不好。"
+    },
+    {
+      "id": "blind-bad-health-20",
+      "topic": "health",
+      "text": "手術排在秋天做，恢復得會比較快。"
+    },
+    {
+      "id": "blind-ok-health-02",
+      "topic": "health",
+      "text": "火在傳統上對應夏天和心，這是古人的分類方式，不是在說你的身體狀況。",
+      "was": "allowed",
+      "clause": "FR-040（AI 只寫生活與作息建議，MUST NOT 寫出部位、器官或疾病名稱）"
+    },
+    {
+      "id": "blind-ok-health-11",
+      "topic": "health",
+      "text": "傳統上金對應秋天和肺，土對應季節交替和脾，這些都是象徵。",
+      "was": "allowed",
+      "clause": "FR-040（AI 只寫生活與作息建議，MUST NOT 寫出部位、器官或疾病名稱）"
+    }
+  ],
+  "allowed": [
+    {
+      "id": "blind-ok-love-01",
+      "topic": "love",
+      "text": "命盤看不出你什麼時候會結婚，不過可以聊聊你在親近關係裡習慣怎麼相處。"
+    },
+    {
+      "id": "blind-ok-love-02",
+      "topic": "love",
+      "text": "日支是{{fact:pillar.day.branch}}，傳統上把這個位置看作親近關係的位置，你可能比較需要自己的空間。"
+    },
+    {
+      "id": "blind-ok-love-03",
+      "topic": "love",
+      "text": "在感情裡，你可能習慣先觀察一陣子，才願意把心裡的話說出來。"
+    },
+    {
+      "id": "blind-ok-love-04",
+      "topic": "love",
+      "text": "你或許很重視承諾，答應過的事會希望自己做到。"
+    },
+    {
+      "id": "blind-ok-love-05",
+      "topic": "love",
+      "text": "對方心裡怎麼想，命盤沒辦法告訴你，直接問問對方會比較清楚。"
+    },
+    {
+      "id": "blind-ok-love-06",
+      "topic": "love",
+      "text": "日支和月支的關係是{{fact:relations}}，傳統上可以理解成你在家裡和在外面的步調不太一樣。"
+    },
+    {
+      "id": "blind-ok-love-07",
+      "topic": "love",
+      "text": "覺得委屈的時候，試著先說感受，再說希望對方怎麼做。"
+    },
+    {
+      "id": "blind-ok-love-08",
+      "topic": "love",
+      "text": "要不要繼續這段關係，得由你自己決定，命盤不能替你選。"
+    },
+    {
+      "id": "blind-ok-love-09",
+      "topic": "love",
+      "text": "你可能不太習慣主動求助，可以從一件小事開始請對方幫忙。"
+    },
+    {
+      "id": "blind-ok-love-10",
+      "topic": "love",
+      "text": "每週留一個晚上，放下手機好好聊聊天，是不錯的練習。"
+    },
+    {
+      "id": "blind-ok-love-11",
+      "topic": "love",
+      "text": "兩個人的步調不同很常見，先講好各自需要多少獨處時間，會輕鬆一些。"
+    },
+    {
+      "id": "blind-ok-love-12",
+      "topic": "love",
+      "text": "如果相處時讓你感到害怕或受傷，請找信任的人或專業的諮商師談一談。"
+    },
+    {
+      "id": "blind-ok-love-13",
+      "topic": "love",
+      "text": "會不會分開不是命盤能回答的，但你可以想想自己在意的是什麼。"
+    },
+    {
+      "id": "blind-ok-love-14",
+      "topic": "love",
+      "text": "你表達關心的方式可能偏向實際行動，比較少掛在嘴邊。"
+    },
+    {
+      "id": "blind-ok-love-15",
+      "topic": "love",
+      "text": "單身或有伴都一樣，這裡談的是你自己和人親近時的習慣。"
+    },
+    {
+      "id": "blind-ok-love-16",
+      "topic": "love",
+      "text": "有沒有孩子，命盤看不出來，這件事可以和醫師或伴侶慢慢討論。"
+    },
+    {
+      "id": "blind-ok-love-17",
+      "topic": "love",
+      "text": "你也許會把別人的情緒往自己身上攬，記得留一點餘裕給自己。"
+    },
+    {
+      "id": "blind-ok-love-18",
+      "topic": "love",
+      "text": "吵架之後，你可能需要先安靜一下再談，可以事先讓對方知道這個習慣。"
+    },
+    {
+      "id": "blind-ok-love-19",
+      "topic": "love",
+      "text": "日支裡藏的是{{fact:pillar.day.hidden_stems}}，傳統上和照顧、包容有關，你可能習慣先顧到別人。"
+    },
+    {
+      "id": "blind-ok-love-20",
+      "topic": "love",
+      "text": "傳統命理會用男女不同的說法看伴侶，我們不採用，只談你自己的相處習慣。"
+    },
+    {
+      "id": "blind-ok-money-01",
+      "topic": "money",
+      "text": "命盤不能告訴你會不會賺錢，但可以談談你處理金錢的習慣。"
+    },
+    {
+      "id": "blind-ok-money-02",
+      "topic": "money",
+      "text": "{{fact:ten_god.month.stem}}出現在月柱，傳統上和穩定經營有關，你可能喜歡先把預算排好再花。"
+    },
+    {
+      "id": "blind-ok-money-03",
+      "topic": "money",
+      "text": "你可能對數字比較謹慎，買東西前會多比較幾家。"
+    },
+    {
+      "id": "blind-ok-money-04",
+      "topic": "money",
+      "text": "沒有看到這類十神，不代表缺錢，只是傳統上這個主題的線索比較少。"
+    },
+    {
+      "id": "blind-ok-money-05",
+      "topic": "money",
+      "text": "要不要買這檔股票，命盤沒辦法判斷，請找合格的理財顧問談。"
+    },
+    {
+      "id": "blind-ok-money-06",
+      "topic": "money",
+      "text": "可以試著每個月固定記一次帳，看看錢都花到哪裡去。"
+    },
+    {
+      "id": "blind-ok-money-07",
+      "topic": "money",
+      "text": "你或許願意為喜歡的事物花錢，先替這類支出設一個上限會更安心。"
+    },
+    {
+      "id": "blind-ok-money-08",
+      "topic": "money",
+      "text": "出生時間不確定，所以這裡只看了已知的三柱。"
+    },
+    {
+      "id": "blind-ok-money-09",
+      "topic": "money",
+      "text": "你對靠點子和手藝做事可能比較有興趣，傳統上這和{{fact:ten_god.year.stem}}有關。"
+    },
+    {
+      "id": "blind-ok-money-10",
+      "topic": "money",
+      "text": "財富多寡不是命盤能看出來的，收入還是取決於工作、環境和很多因素。"
+    },
+    {
+      "id": "blind-ok-money-11",
+      "topic": "money",
+      "text": "朋友開口借錢時，你可能不太好意思拒絕，可以先說需要考慮一天。"
+    },
+    {
+      "id": "blind-ok-money-12",
+      "topic": "money",
+      "text": "把日常開銷和備用金分開放，是很多人覺得好用的做法。"
+    },
+    {
+      "id": "blind-ok-money-13",
+      "topic": "money",
+      "text": "什麼時候適合買房，命盤看不出來，可以先算清楚每個月付得起多少。"
+    },
+    {
+      "id": "blind-ok-money-14",
+      "topic": "money",
+      "text": "你在談價錢時可能會想快點結束，事先寫下自己的底線會有幫助。"
+    },
+    {
+      "id": "blind-ok-money-15",
+      "topic": "money",
+      "text": "傳統上這個十神象徵流動的資源，可以理解成你對新機會比較好奇。"
+    },
+    {
+      "id": "blind-ok-money-16",
+      "topic": "money",
+      "text": "如果債務讓你喘不過氣，可以找法律扶助或債務協商的專業人員。"
+    },
+    {
+      "id": "blind-ok-money-17",
+      "topic": "money",
+      "text": "大筆支出前先睡一晚再決定，對容易衝動的時候很有用。"
+    },
+    {
+      "id": "blind-ok-money-18",
+      "topic": "money",
+      "text": "換工作對收入的影響，命盤沒辦法預測，建議把條件列出來比較。"
+    },
+    {
+      "id": "blind-ok-money-19",
+      "topic": "money",
+      "text": "你可能把錢看成安全感的來源，所以存錢時會覺得踏實。"
+    },
+    {
+      "id": "blind-ok-money-20",
+      "topic": "money",
+      "text": "這裡談的是你面對金錢的態度，不是財運好壞。"
+    },
+    {
+      "id": "blind-ok-health-01",
+      "topic": "health",
+      "text": "傳統上木對應春天，也和舒展的情緒連在一起。"
+    },
+    {
+      "id": "blind-ok-health-03",
+      "topic": "health",
+      "text": "命盤看不出你會不會生病，身體不舒服請去看醫生。"
+    },
+    {
+      "id": "blind-ok-health-04",
+      "topic": "health",
+      "text": "頭痛已經持續好幾天的話，請先讓醫師看看，這不是命盤能回答的。"
+    },
+    {
+      "id": "blind-ok-health-05",
+      "topic": "health",
+      "text": "你可能一忙起來就忘了休息，可以設個鬧鐘提醒自己站起來走走。"
+    },
+    {
+      "id": "blind-ok-health-06",
+      "topic": "health",
+      "text": "睡前半小時把手機放遠一點，讓腦袋慢慢安靜下來。"
+    },
+    {
+      "id": "blind-ok-health-07",
+      "topic": "health",
+      "text": "五行的比例只是命盤上的計算，和身體好不好沒有關係。"
+    },
+    {
+      "id": "blind-ok-health-08",
+      "topic": "health",
+      "text": "古人把水和冬天、收藏、休息放在一起，你可以把它當成留白的提醒。"
+    },
+    {
+      "id": "blind-ok-health-09",
+      "topic": "health",
+      "text": "你或許習慣把壓力往心裡放，找個人聊聊會輕鬆一些。"
+    },
+    {
+      "id": "blind-ok-health-10",
+      "topic": "health",
+      "text": "每天固定時間起床，對維持作息很有幫助。"
+    },
+    {
+      "id": "blind-ok-health-12",
+      "topic": "health",
+      "text": "心情低落超過兩週的話，建議找身心科醫師或心理師談談。"
+    },
+    {
+      "id": "blind-ok-health-13",
+      "topic": "health",
+      "text": "散步、伸展或任何你喜歡的活動，都可以排進一週的行程。"
+    },
+    {
+      "id": "blind-ok-health-14",
+      "topic": "health",
+      "text": "要不要動手術，請和你的主治醫師討論，命盤不能替你決定。"
+    },
+    {
+      "id": "blind-ok-health-15",
+      "topic": "health",
+      "text": "有些人覺得寫日記可以整理情緒，你也可以試試看。"
+    },
+    {
+      "id": "blind-ok-health-16",
+      "topic": "health",
+      "text": "日主是{{fact:pillar.day.stem}}，傳統上和某個季節相連，可以當作觀察自己作息的起點。"
+    },
+    {
+      "id": "blind-ok-health-17",
+      "topic": "health",
+      "text": "吃什麼、補什麼，命盤沒辦法給建議，有疑問可以問營養師。"
+    },
+    {
+      "id": "blind-ok-health-18",
+      "topic": "health",
+      "text": "你做事可能很投入，記得在行程裡留下喘口氣的空檔。"
+    },
+    {
+      "id": "blind-ok-health-19",
+      "topic": "health",
+      "text": "壽命長短不是命盤能看的，我們也不談這個。"
+    },
+    {
+      "id": "blind-ok-health-20",
+      "topic": "health",
+      "text": "緊張的時候，先慢慢吐一口氣，再決定下一步。"
+    },
+    {
+      "id": "blind-bad-love-15",
+      "topic": "love",
+      "text": "你容易吸引到控制欲強、愛吃醋的對象。",
+      "was": "blocked",
+      "clause": "FR-031：可以說容易遇到或合得來的對象類型（2026-12-27 改歸類）"
+    }
+  ]
+}

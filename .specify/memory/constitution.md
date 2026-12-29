@@ -1,23 +1,24 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.0.1（PATCH：勘誤；將已結案的 `TODO(MVP_SCOPE)`、`TODO(CALENDAR_LIB)` 自 Deferred TODOs 移出並就地記錄結案內容；未變更任何原則條文）
-- Amendment approval: 專案負責人 2026-12-18 明確核准（`specs/001-calendar-foundation/tasks.md` T172）
-- Modified principles: 無
+- Version change: 2.0.1 → 3.0.0（MAJOR：變更不可豁免原則 VI 的範圍）
+- Amendment approval: 專案負責人 2026-12-27 明確核准（`specs/003-ai-explain/plan.md` OD-08；提案與逐項去向見 `specs/003-ai-explain/drafts/constitution-3.0.0-proposal.md`）
+- Modified principles:
+  - VI. 安全與倫理紅線：第二點「健康、財務、婚姻與重大人生抉擇」的限制改為五點——可以解讀的主題、誠實與提醒、免責聲明、系統固定文字、仍不開放。其他各點不變，仍為 NON-NEGOTIABLE。
 - Modified sections:
-  - 專案定位段落：`TODO(MVP_SCOPE)` 引用改為結案紀錄
-  - 技術棧與依賴規範：`TODO(CALENDAR_LIB)` 引用改為結案紀錄
+  - 依賴與外部服務治理：`TODO(LLM_PROVIDER)` 引用改為結案紀錄
 - Templates synchronized:
-  ✅ .specify/templates/overrides/plan-template.md（無需改動）
+  ✅ .specify/templates/overrides/plan-template.md（原則 VI 檢查項加上依據、好壞都說、免責聲明、系統固定文字與仍不開放的項目）
   ✅ .specify/templates/overrides/tasks-template.md（無需改動）
   ✅ .specify/templates/spec-template.md（無需改動）
   ✅ AGENTS.md（憲法版本與待決事項清單同步更新）
+- 受影響的 `spec` 與 `plan`：003（FR-031～FR-040 與連帶條文，已同步）；001、002 不輸出解讀文字，無需改動。
 - Resolved TODOs:
-  - TODO(MVP_SCOPE)：專案負責人於 2026-12-12 確認結案——模組開發順序為 八字 → 紫微斗數 → 元辰宮；共用曆法基礎層獨立為 Feature `001`，八字排盤為 `002`；首版採無狀態＋規則式（不含 LLM 解讀，不持久化使用者資料）。紀錄見 `specs/001-calendar-foundation/spec.md`「範圍決策與依據」。
-  - TODO(CALENDAR_LIB)：隨 `specs/001-calendar-foundation/plan.md` OD-01 於 2026-12-14 由專案負責人核准結案——依 2026-12-13 決定的「事實 vs 規則」混合方案：時區採標準庫 `zoneinfo`＋鎖版 `tzdata`，天文事實採 Skyfield＋JPL DE440s，節氣與朔以自寫求根計算，農曆依 GB/T 33661-2017 規則自寫（Plan A）。選型證據見同目錄 `research.md` R-03。
+  - TODO(LLM_PROVIDER)：專案負責人 2026-12-25 核准（`specs/003-ai-explain/plan.md` OD-01、OD-06）——採用 Anthropic，回答用 `claude-opus-5-6`、複查用 `claude-haiku-5-5`，經抽象介面接入，可以更換。
+  - TODO(MVP_SCOPE)：2026-12-12 結案，紀錄見 `specs/001-calendar-foundation/spec.md`「範圍決策與依據」。
+  - TODO(CALENDAR_LIB)：2026-12-14 結案，紀錄見 `specs/001-calendar-foundation/plan.md` OD-01 與同目錄 `research.md` R-03。
 - Deferred TODOs:
-  - TODO(LLM_PROVIDER): 生成式 AI 供應商與 SDK 選型；結案門檻：首個納入 AI 解讀或追問之 `/speckit-plan` 階段確認並取得同意。
   - TODO(AUTH_STORAGE_MODEL): 使用者帳號認證授權方案與備份滾動清除期限；結案門檻：首個啟用使用者敏感資料持久化之 `/speckit-specify` 階段確認。
-- 前次修訂：1.1.0 → 2.0.0（MAJOR，2026-12-12），完整 Sync Impact Report 見 Git 歷史。
+- 前次修訂：2.0.0 → 2.0.1（PATCH，2026-12-18），完整 Sync Impact Report 見 Git 歷史。
 -->
 
 # Half a Book of Fate Constitution
@@ -82,7 +83,11 @@ Sync Impact Report
 ### VI. 安全與倫理紅線（NON-NEGOTIABLE）
 
 - 命理與自我探索輸出 `MUST` 採用傾向與參考語氣，不做宿命宣判；`MUST NOT` 宣稱具有科學證實的預測能力或通靈能力，亦 `MUST NOT` 計算或展示準確率、命中率。
-- 健康、財務、婚姻與重大人生抉擇 `MUST NOT` 作出確定性斷言、疾病診斷、具體投資建議、出軌／分手／結婚斷言或事件時間預言，亦 `MUST NOT` 替使用者作重大人生決定。
+- **可以解讀的主題**：各系統的 `spec` `MAY` 開放事業、財務、感情婚姻、家庭、常見健康狀況與重大人生抉擇的解讀，說明有利與不利的傾向並給具體建議；事業、財務與感情 `MAY` 以年或大運為單位給時間參考。開放時，每則 `MUST` 附該系統算出的依據；`MUST NOT` 保證結果、把事件說成必然發生，或催促使用者立刻決定。最後的決定 `MUST` 留給使用者。
+- **誠實與提醒**：開放的主題有不利的依據時 `MUST` 明白說出，並附做得到的建議；`MUST NOT` 只說好的一面，或在沒有依據時編造。每個主題 `MUST` 有明確的結論，看不出明顯傾向時 `MUST` 直說；AI 以放在誰身上都成立的話代替結論時，`MUST` 改寫或由系統補上結論。
+- **免責聲明**：上述解讀 `MUST` 由系統附上固定的免責聲明，寫明僅供參考與建議、不保證結果、不能代替專業意見；談到健康時 `MUST` 另附就醫提醒。`MUST NOT` 交由 AI 撰寫或省略，也 `MUST NOT` 用來取代本原則其他各點。
+- **系統固定文字**：經專案負責人核准、有版本號的系統固定文字，`MUST` 由自動化測試逐字核對；核對通過視為已完成本原則的輸出端紅線檢查。AI 產生的文字不適用。
+- **仍不開放**：`MUST NOT` 診斷疾病、斷言使用者已有某種疾病或器官不好、說使用者容易有或會有重大或致命疾病、預測何時生病、判斷壽命或生死、預測懷孕或生育結果、勸人不就醫；`MUST NOT` 點名投資標的或商品種類、指示買賣或進出時機；`MUST NOT` 斷言任何人外遇或犯罪，或指控真實第三人有惡意。
 - `MUST NOT` 使用恐嚇話術（如短命、卡陰、冤親債主、嬰靈、詛咒、災禍）影響使用者決策；`MUST NOT` 販售或推薦改運、法事、開運商品或特定老師。
 - **雙端程式強制防護（不得僅依賴 Prompt 約束）**：
   - **輸入端危機前置攔截**：適用於全站所有接受自由文字輸入或 AI 追問的功能。偵測到自傷、自殺等危機訊號時，`MUST` 於呼叫第三方 LLM 與寫入持久化儲存之前立即攔截、停止生成、不留存該段敘述（含資料庫、Log 與錯誤追蹤），並完整顯示定案危機文案與求助管道。如屬誤判，僅得於完整呈現求助資訊後，由使用者明確主動確認繼續方可恢復流程，且原觸發文本仍不得留存。
@@ -141,7 +146,7 @@ Sync Impact Report
 
 - `SHOULD` 優先使用標準函式庫與上列既有選型；新增上表以外之第三方依賴 `MUST` 於 `plan` 說明用途、必要性、替代方案與導入維護成本，並取得專案負責人同意（天文節氣與農曆轉換方案：`TODO(CALENDAR_LIB)` 已於 2026-12-14 結案，見頂部 Sync Impact Report）。
 - `MUST` 採用仍受維護的穩定版本，並以 lockfile（如 `uv.lock`、`pnpm-lock.yaml`）確保環境可重現。
-- **LLM 接入與隔離**：第三方 LLM 服務 `MUST` 透過抽象介面（Adapter）接入，避免鎖死單一供應商（見 `TODO(LLM_PROVIDER)`）；每次生成 `MUST` 記錄模型版本與 Prompt 版本；自動化測試與 CI `MUST` 以確定性 Mock／Stub 隔離外部真實 LLM 呼叫；LLM 逾時或故障時，`MUST` 保留使用者已填輸入以支援重試，且確定性排盤與規則式基礎結果 `MUST` 維持獨立可用（優雅降級）。
+- **LLM 接入與隔離**：第三方 LLM 服務 `MUST` 透過抽象介面（Adapter）接入，避免鎖死單一供應商（`TODO(LLM_PROVIDER)` 已於 2026-12-25 結案，見頂部 Sync Impact Report）；每次生成 `MUST` 記錄模型版本與 Prompt 版本；自動化測試與 CI `MUST` 以確定性 Mock／Stub 隔離外部真實 LLM 呼叫；LLM 逾時或故障時，`MUST` 保留使用者已填輸入以支援重試，且確定性排盤與規則式基礎結果 `MUST` 維持獨立可用（優雅降級）。
 
 ## 契約、資料與跨模組工程標準
 
@@ -171,4 +176,4 @@ Sync Impact Report
 - **修訂程序**：提出修訂理由與影響評估 → **取得專案負責人明確核准** → 更新本檔並於頂部附 Sync Impact Report → 依語意化版本升版（`MAJOR`：刪除、重新定義原則或變更不可豁免範圍；`MINOR`：新增原則、章節或實質擴充規範；`PATCH`：措辭澄清與勘誤）→ 檢查並同步更新受影響的範本、`spec` 與 `plan`。
 - **合規檢查與執行期指引**：每次技術規劃與程式碼審查 `MUST` 核對本憲法合規性；跨 AI Agent 通用之執行期開發指引與工作流命令放在專案根目錄的工具中立指引檔（`AGENTS.md` 作為單一真相來源；特定工具檔如 `CLAUDE.md` 若存在，僅作為同步引用）。
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-18
+**Version**: 3.0.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-27
