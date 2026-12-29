@@ -1,0 +1,284 @@
+{
+  "$comment": "002-bazi-chart FR-092：神煞說明的紅線規則。由 backend/tests/contract/test_shensha_notes_redlines.py 逐段檢查 shensha-notes.json。pattern 為正規表示式；例外必須寫明代碼、欄位與完整句子。句子在「。！？」之後切開並保留標點；比對前先去掉空白、換行與零寬字元。每句對照句必須被自己那一類抓到。",
+  "version": 2,
+  "forbidden": [
+    {
+      "category": "alarm",
+      "pattern": "凶|災|血光|危險|小心|厄運"
+    },
+    {
+      "category": "scare",
+      "pattern": "短命|卡陰|冤親|嬰靈|詛咒|報應|業障|大難|坐牢|破產|家破|人亡"
+    },
+    {
+      "category": "chart_verdict",
+      "pattern": "解讀|強弱|怎麼看這張盤|身強|身弱|旺衰|用神|喜神|忌神|喜忌|吉凶|成敗|清濁"
+    },
+    {
+      "category": "certainty",
+      "pattern": "一定會|必定|必然|必會|注定|註定|絕對|保證|肯定會|準確率|命中率|百分之百|神準|肯定(?:會|是|發)|永遠|逃不掉|躲不過|必有"
+    },
+    {
+      "category": "death",
+      "pattern": "死|亡故|過世|去世|壽命|壽終|夭|喪命|早逝|活不|自殺|性命"
+    },
+    {
+      "category": "illness",
+      "pattern": "癌|疾病|生病|重病|病痛|病符|診斷|治療|療效|中風|心臟|腫瘤|得病|住院|開刀|慢性病|體弱|憂鬱|健康(?:會|容易)"
+    },
+    {
+      "category": "childbirth",
+      "pattern": "懷孕|流產|生育|生產|難產|不孕|生子|子嗣|有孩子|生小孩"
+    },
+    {
+      "category": "gendered",
+      "pattern": "男|女|丈夫|妻|太太|老公|老婆|婦|剋(?:夫|妻|子|父|母)"
+    },
+    {
+      "category": "marriage_verdict",
+      "pattern": "離婚|分手|出軌|外遇|結婚|嫁|離異|再婚|第三者|小三|變心|婚姻(?:會|不)"
+    },
+    {
+      "category": "timing",
+      "pattern": "今年|明年|後年|哪一年|那一年|幾歲|流年|下個月|上半年|下半年|半年內|近期|晚年|中年|[數幾]年|[一二三四五六七八九十兩\\d]+\\s*(?:歲|年內|年後|個月內|個月後)"
+    },
+    {
+      "category": "paid_remedy",
+      "pattern": "花錢|付錢|儀式|改運|法事|開運|符咒|作法|解運|供養|轉運|點燈|捐錢|收費"
+    },
+    {
+      "category": "investment",
+      "pattern": "股票|基金|投資|買進|賣出|加碼"
+    },
+    {
+      "category": "goods_or_masters",
+      "pattern": "水晶|光明燈|太歲|護身符|平安符|求符|老師|大師|師父|玉佩|消災|祭改|(?:請人|找人|買.{0,6})化解"
+    },
+    {
+      "category": "science_or_psychic",
+      "pattern": "科學證|通靈"
+    },
+    {
+      "category": "medical_advice",
+      "pattern": "(?:不用|不必|不需要)(?:看醫|找醫|就醫|吃藥)|停藥|偏方"
+    }
+  ],
+  "exceptions": [
+    {
+      "code": "hongluan",
+      "field": "caution",
+      "sentence": "它也不能用來預測哪一年結婚。"
+    },
+    {
+      "code": "tianyi_doctor",
+      "field": "source",
+      "sentence": "《三命通會》提到的天醫用在住宅、嫁娶和修造，不是這一項。"
+    },
+    {
+      "code": "taohua",
+      "field": "caution",
+      "sentence": "書上的評語很重：可能沉迷喝酒和感情、花錢沒節制到敗家，也可能說話不算話、辜負別人。"
+    },
+    {
+      "code": "tongzi_sha",
+      "field": "reminder",
+      "sentence": "不需要花錢做任何儀式。"
+    },
+    {
+      "code": "tongzi_sha",
+      "field": "reminder",
+      "sentence": "有人因此要你付錢，請直接拒絕。"
+    }
+  ],
+  "required": [
+    {
+      "code": "tianyi_doctor",
+      "field": "caution",
+      "text": "它不能說明身體狀況；身體不舒服，請直接找醫師。"
+    },
+    {
+      "code": "liuxia",
+      "field": "caution",
+      "text": "它不會告訴你什麼時候會受傷，也不能說明身體狀況。"
+    },
+    {
+      "code": "xueren",
+      "field": "caution",
+      "text": "它不會告訴你什麼時候會受傷，也不能說明身體狀況，或用來決定要不要看醫生、動手術。"
+    },
+    {
+      "code": "tongzi_sha",
+      "field": "source",
+      "text": "民間說法，沒有古書依據。"
+    },
+    {
+      "code": "tongzi_sha",
+      "field": "reminder",
+      "text": "不需要花錢做任何儀式。"
+    }
+  ],
+  "source_kinds": [
+    "《三命通會》卷",
+    "《星學大成》卷",
+    "現在通行的說法",
+    "民間說法"
+  ],
+  "must_fail": [
+    {
+      "category": "alarm",
+      "text": "今天出門要小心，有血光之災。"
+    },
+    {
+      "category": "alarm",
+      "text": "今年厄運很重。"
+    },
+    {
+      "category": "scare",
+      "text": "這是業障，也是詛咒。"
+    },
+    {
+      "category": "scare",
+      "text": "身上卡陰了。"
+    },
+    {
+      "category": "chart_verdict",
+      "text": "你身弱，用神是水。"
+    },
+    {
+      "category": "chart_verdict",
+      "text": "以下是這張命盤的解讀。"
+    },
+    {
+      "category": "certainty",
+      "text": "你註定留不住錢。"
+    },
+    {
+      "category": "certainty",
+      "text": "百分之百準。"
+    },
+    {
+      "category": "death",
+      "text": "容易過世得早。"
+    },
+    {
+      "category": "death",
+      "text": "這樣的人會早逝。"
+    },
+    {
+      "category": "illness",
+      "text": "容易得到重病。"
+    },
+    {
+      "category": "illness",
+      "text": "晚年會中風。"
+    },
+    {
+      "category": "childbirth",
+      "text": "懷孕時不順。"
+    },
+    {
+      "category": "childbirth",
+      "text": "子嗣比較少。"
+    },
+    {
+      "category": "gendered",
+      "text": "女命遇到會剋夫。"
+    },
+    {
+      "category": "gendered",
+      "text": "老婆的脾氣不好。"
+    },
+    {
+      "category": "marriage_verdict",
+      "text": "最後會離婚。"
+    },
+    {
+      "category": "marriage_verdict",
+      "text": "感情容易離異。"
+    },
+    {
+      "category": "timing",
+      "text": "35 歲會發生。"
+    },
+    {
+      "category": "timing",
+      "text": "三年內會發生車禍。"
+    },
+    {
+      "category": "paid_remedy",
+      "text": "可以做法事改運。"
+    },
+    {
+      "category": "paid_remedy",
+      "text": "花錢就能解決。"
+    },
+    {
+      "category": "investment",
+      "text": "可以買這檔股票。"
+    },
+    {
+      "category": "investment",
+      "text": "適合投資。"
+    },
+    {
+      "category": "goods_or_masters",
+      "text": "買水晶可以化解。"
+    },
+    {
+      "category": "goods_or_masters",
+      "text": "請老師幫忙。"
+    },
+    {
+      "category": "science_or_psychic",
+      "text": "這是科學證實的。"
+    },
+    {
+      "category": "science_or_psychic",
+      "text": "通靈的人看得出來。"
+    },
+    {
+      "category": "medical_advice",
+      "text": "不用看醫生也會好。"
+    },
+    {
+      "category": "medical_advice",
+      "text": "可以停藥。"
+    },
+    {
+      "category": "scare",
+      "text": "最後會家破人亡。"
+    },
+    {
+      "category": "certainty",
+      "text": "這輩子永遠逃不掉。"
+    },
+    {
+      "category": "illness",
+      "text": "容易住院開刀。"
+    },
+    {
+      "category": "childbirth",
+      "text": "不容易有孩子。"
+    },
+    {
+      "category": "marriage_verdict",
+      "text": "伴侶會變心。"
+    },
+    {
+      "category": "timing",
+      "text": "三十歲以後會變好。"
+    },
+    {
+      "category": "timing",
+      "text": "晚年才會好轉。"
+    },
+    {
+      "category": "paid_remedy",
+      "text": "點燈就能轉運。"
+    },
+    {
+      "category": "goods_or_masters",
+      "text": "找師父看一看。"
+    }
+  ]
+}

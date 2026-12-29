@@ -1,6 +1,7 @@
-"""T198, T263, T289, T314: responses differ from the baseline only as listed here.
+"""T198, T263, T289, T314, T349: responses differ from the baseline only as listed here.
 
-SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42.
+SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42 and
+R-46.
 
 `bazi_round15_baseline.json` holds 534 requests and the SHA-256 of the response that
 the backend of commit `c364dec` gave, without what later rounds add or re-version. The
@@ -8,7 +9,8 @@ same request must give the same digest today. The baseline is the system's own o
 so this is a regression check only, never evidence of correctness (constitution V).
 
 Round 19 made `extended` the default Shensha set, so a request that names no set is sent
-with `core`, the default when the baseline was made.
+with `core`, the default when the baseline was made. Round 22 changed the default
+Xueren method, so a request that names none is sent with `month_branch_common`.
 
 Round 20 changed one value: a ten god that does not occur is no longer hidden only. Each
 raw response is checked against that rule first; then `normalised_response` puts the old
@@ -71,10 +73,12 @@ def service(calendar_service: CalendarService) -> BaziService:
 
 
 def _round15_request(request: Mapping[str, Any]) -> dict[str, Any]:
-    """Request `shensha_set=core` when omitted so round-15 defaults match (R-41)."""
+    """Name the round-15 defaults that later rounds changed, unless the request names
+    its own: the core set (R-41) and Xueren by the month branch (R-46)."""
     body = copy.deepcopy(dict(request))
     settings = dict(body.get("bazi_settings") or {})
     settings.setdefault("shensha_set", "core")
+    settings.setdefault("xueren_method", "month_branch_common")
     body["bazi_settings"] = settings
     return body
 

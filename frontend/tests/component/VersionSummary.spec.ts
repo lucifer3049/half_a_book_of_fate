@@ -2,7 +2,7 @@
  * T118（VersionSummary）：版本摘要列出素材版本、八字與曆法規則版本，以及採用設定（FR-061；SC-015）。
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
- * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.7.1 與八字規則版本 1.4.0
+ * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.9.0 與八字規則版本 1.5.0
  * 取自 FR-041；八字版本摘要代碼是後端 `test_rule_version.py` 手寫的正規化 JSON（預設設定）的 SHA-256，
  * 不抄 fixture；其餘是曆法規則版本 1.0.1、tzdb 2026f 與設定代碼的繁中名稱。
  */
@@ -39,8 +39,8 @@ function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): s
 describe('VersionSummary（T118）', () => {
   it('列出素材版本、八字規則版本與曆法規則版本', () => {
     const wrapper = mountSummary(DEFAULT);
-    expect(settingValue(wrapper, '素材版本')).toContain('2.7.1');
-    expect(settingValue(wrapper, '八字規則版本')).toContain('1.4.0');
+    expect(settingValue(wrapper, '素材版本')).toContain('2.9.0');
+    expect(settingValue(wrapper, '八字規則版本')).toContain('1.5.0');
     expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');
   });
@@ -59,7 +59,7 @@ describe('VersionSummary（T118）', () => {
       神煞集合: '擴充集',
       學堂查法: '子平本',
       童子煞: '關閉',
-      血刃查法: '月支通行版',
+      血刃查法: '年支版（《星學大成》卷三）',
       天德四仲月取法: '換支版',
       小運: '時柱的下一組為虛歲 1',
       伏吟範圍: '含原局伏吟',
@@ -94,7 +94,7 @@ describe('VersionSummary（T118）', () => {
 
   it('顯示八字與曆法的版本摘要代碼', () => {
     const text = mountSummary(DEFAULT).text();
-    expect(text).toContain('a43e0fe3af05d1de068f5cfdbeb45a62b280aeecbb519d01ef3123e6e0a44997');
+    expect(text).toContain('be5b774c52a300a9c96f2b257c8e0db894350c655133b55ae36d3cf81631ce86');
     expect(text).toContain('1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
   });
 });

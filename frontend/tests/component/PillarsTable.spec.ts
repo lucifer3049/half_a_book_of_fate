@@ -7,7 +7,8 @@
  *
  * T211 (FR-058, FR-065, FR-074; US9 #6; contracts/ui-simplified-page.md §3): shensha row and the
  * dayun and liunian columns, mounted through ChartView. Shensha expectations are the §18.1 lists of
- * the material (core, extended and tongzi_sha).
+ * the material (core, extended and tongzi_sha). T350: 血刃 is looked up by the year branch by default,
+ * so 午 finds 辰 in the day pillar (US2 #9, #13).
  *
  * T272 (FR-074, FR-080; US10 #4; contracts/ui-content.md §3): collapsed detail rows and 自坐. The
  * 自坐 values of 1988-04-25 are copied from quickstart §5.7: 冠帶、冠帶、衰、病.
@@ -19,6 +20,9 @@
  * characters, element and yin-yang of the dayun and liunian columns, and the years in their headers.
  * §18.1 step 3 is 甲申, from 2017-08-26; 2025 is 乙巳. 甲 is yang wood, 申 yang metal, 乙 yin wood and
  * 巳 yin fire.
+ *
+ * T359 (FR-074, FR-092; US4 #16; contracts/ui-content.md §11): where the shensha notes sit in the area
+ * below the table. The notes themselves are tested in ShenshaNotes.spec.ts.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -270,7 +274,9 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
     const [year, month, day, hour] = shenshaCells(wrapper);
     expect(year).toBe('月德貴人擴充福星貴人德秀貴人');
     expect(month).toBe('劫煞亡神天德貴人擴充學堂德秀貴人');
-    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客童子煞德秀貴人');
+    expect(day).toBe(
+      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客童子煞德秀貴人',
+    );
     expect(hour).toBe('劫煞亡神天德貴人擴充學堂童子煞德秀貴人');
     const lines = pillarCells(wrapper, '神煞')[2]!.findAll('[data-shensha-set]');
     expect(lines.map((line) => line.attributes('data-shensha-set'))).toEqual(['core', 'extended']);
@@ -281,7 +287,7 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
     expect(shenshaCells(mountCase(COMPLETE, pinia).scope)).toEqual([
       '月德貴人擴充福星貴人德秀貴人',
       '劫煞亡神天德貴人擴充學堂德秀貴人',
-      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客德秀貴人',
+      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人',
       '劫煞亡神天德貴人擴充學堂德秀貴人',
     ]);
   });
@@ -684,7 +690,7 @@ describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)',
     const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia);
     const [year, , day] = pillarCells(scope, '神煞').map((cell) => squash(cell.text()));
     expect(year).toBe('將星月德貴人擴充福星貴人德秀貴人');
-    expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞弔客德秀貴人');
+    expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人');
     expect(selfSeatLine(scope)).toBeNull();
     for (const text of ['不算命中', '未計為命中', '神煞自坐']) expectNoText(scope, text);
   });
@@ -712,5 +718,61 @@ describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)',
       chart.shensha.hits.find((hit) => hit.code === 'jiangxing')!.position = 'hour';
     });
     expect(selfSeatLine(scope)).toBe(`${NOT_COUNTED}將星（年柱）`);
+  });
+});
+
+describe('shensha notes below the table (T359 / FR-092, FR-074; US4 #16; ui-content §11)', () => {
+  const NOTES = '[data-testid="shensha-notes"]';
+
+  let pinia: Pinia;
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+  });
+
+  function pillarNotes(scope: Scope) {
+    return must(section(scope, 'pillars-title'), '[data-testid="pillar-notes"]');
+  }
+
+  it('come after the self-seat line and before the 空亡 line', () => {
+    const notes = pillarNotes(mountCase(COMPLETE, pinia).scope);
+    const block = must(notes, NOTES);
+    expectBefore(must(notes, '[data-testid="self-seat-line"]'), block);
+    expectBefore(block, notes.findAll('.foot').at(-1)!);
+    expectText(notes.findAll('.foot').at(-1)!, '空亡');
+    expect(must(block, 'h3').text()).toBe('這張命盤的神煞說明');
+  });
+
+  it('appear and disappear together with the detail rows', async () => {
+    const { scope } = mountCase(COMPLETE, pinia);
+    const notes = pillarNotes(scope);
+    must(notes, NOTES);
+    const button = must(section(scope, 'pillars-title'), 'button[aria-expanded]');
+    expect((notes.element as HTMLElement).style.display).toBe('none');
+    await button.trigger('click');
+    expect((notes.element as HTMLElement).style.display).toBe('');
+  });
+
+  it('are left out when the chart has no shensha at all', () => {
+    must(pillarNotes(mountCase(COMPLETE, pinia).scope), NOTES);
+    const { scope } = mountCase(COMPLETE, pinia, (chart) => {
+      chart.shensha.hits = [];
+      chart.shensha.self_seat_flags = [];
+    });
+    expect(pillarNotes(scope).find(NOTES).exists()).toBe(false);
+  });
+
+  it('list the same shensha as the row and the self-seat line above them', () => {
+    for (const testCase of [COMPLETE, HOUR_UNKNOWN, AFTER_LICHUN, SELF_SEAT_INCLUDED]) {
+      const { chart, scope } = mountCase(testCase, pinia);
+      const notes = pillarNotes(scope);
+      const codes = [...chart.shensha.hits, ...chart.shensha.self_seat_flags].map(
+        ({ code }) => code,
+      );
+      expect(must(notes, NOTES).findAll('details'), testCase.title).toHaveLength(
+        new Set(codes).size,
+      );
+    }
   });
 });

@@ -18,6 +18,10 @@
 
 > **第二十一輪修訂（plan v1.7.0，2026-12-26）**　只改頁面呈現三處：收合時顯示已填的時刻、並列的四柱表逐列同高、放大文字時不切字。內容在文末「第二十一輪增補」。**設計與實作都已通過獨立審查，專案負責人 2026-12-27 核准做法與合併（PR #14）。**
 
+> **第二十二輪修訂（plan v1.8.0，2026-12-28）**　血刃的預設由月支通行版改為年支版，內容在文末「第二十二輪增補」。**專案負責人 2026-12-28 要求改；設計與實作都已通過獨立審查，尚未合併。**
+
+> **第二十三輪修訂（plan v1.9.0，2026-12-28）**　四柱表的神煞列下方加上神煞說明，點開才顯示，內容在文末「第二十三輪增補」。**專案負責人 2026-12-28 同意做法；設計審查首輪未通過，修正後複審通過；實作完成並通過獨立審查（T363）；畫面與內容 2026-12-29 核准（OD-38），等待核准合併（T365）。**
+
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
 > **決策關卡**　專案負責人於 2026-12-19 在對話中明確核准本版 OD-01～05、08。OD-06、07 不阻擋 tasks。核准條件列入下方驗收表，後續 tasks 必須追蹤。spec、plan、tasks 齊備後仍須獨立審查，設計核准不等同實作通過。
@@ -766,3 +770,119 @@ frontend/tests/{component,e2e}/…  frontend/tests/requirements-map.ts
 | 改到共用的資料格樣式，影響其他區塊 | 改前與改後的建置，在 40 種命盤、19 種寬度、兩種系統逐一比對每個區塊與每行文字的位置 |
 | 各系統的字寬不同，在一種系統量到的結果到另一種不成立 | 測試當場量字寬，只檢查「放得下就寫在一行」；CI 在 Linux 執行，本機在 Windows 與 Linux 都執行 |
 | 003 的分支同時修改頁面 | 不動 003 改過的檔案（`BaziPage.vue`、`main.ts`、`playwright.config.ts` 等）；合併後由 003 併入 `main` |
+
+## 第二十二輪增補（plan v1.8.0，2026-12-28）
+
+**狀態**　獨立設計審查 PASS WITH WARNINGS，沒有阻擋項，8 項問題均已修正（T348）；實作完成，獨立審查 PASS（T355），等待核准合併（T356）。基準 commit：`be02beb`（`main` 的 PR #14）。依據：spec 第二十二輪、八字素材 `2.9.0`。
+
+**由來**　核對《三命通會》神煞時發現血刃的預設和書上不同。主對話原本建議和其他神煞修訂一起處理；專案負責人 2026-12-28 答覆「改了吧 不然又要拖」，所以單獨先做。
+
+### 摘要
+
+- **後端**：`xueren_method` 的預設由 `month_branch_common` 改為 `year_branch_xingxue`。查法、對照表、註記代碼與規則代碼都已存在，不改。八字規則版本 `1.4.0` → `1.5.0`，素材 `2.7.1` → `2.9.0`。
+- **前端**：`schoolSettings.ts` 的預設同步；「流派細項」的選項改為「年柱／月柱」，預設在前，和其他設定一致。
+- **不變**：API 欄位、列舉、錯誤碼、其他設定，以及血刃以外的神煞。明確傳入 `month_branch_common` 時，命盤內容與 `1.4.0` 相同（版本欄位除外）。年柱無法判定的部分命盤，血刃改為不查（R-46）。
+
+取捨見 research R-46。需求總數不變：91 項 FR、33 項 SC、127 個驗收情境。
+
+### 檔案變動
+
+```text
+backend/src/hbof/bazi/domain/{settings,rule_version}.py            # 預設、1.5.0、2.9.0
+backend/tests/{unit,contract,integration,reference}/…              # 預設、版本、US2 情境 9、12～14
+frontend/src/components/bazi/{schoolSettings.ts,ExpertSettings.vue}
+frontend/src/api/schema.gen.ts                                     # 以 gen:api 產生，只有兩處說明不同
+frontend/tests/fixtures/*.json                                     # 由匯出腳本重新產生
+frontend/tests/{component,e2e}/…
+specs/002-bazi-chart/contracts/openapi.json                        # 手寫契約；兩處說明已在設計階段改好
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動 | ✅ | ✅ | 先改素材、spec、plan 與 tasks，獨立審查後才實作 |
+| II 確定性、前端不計算（NON-NEGOTIABLE） | ✅ | ✅ | 神煞只在後端計算；前端只改預設值的常數與選項次序 |
+| III 參數化與版本化 | ✅ | ✅ | 兩種查法都保留為設定；改變預設即升 `1.5.0`，附回歸測試（FR-042） |
+| IV 可回溯、不確定就明說 | ✅ | ✅ | 每筆血刃照舊附查法版本與口徑註記 |
+| V 測試先行（NON-NEGOTIABLE） | ✅ | ✅ | 先改測試並記錄 Red；預期值取自素材的表與 spec 的情境 |
+| VI 倫理紅線（NON-NEGOTIABLE） | ✅ | ✅ | 血刃照 FR-065 附中性說明，不加斷語；書上的斷語不收錄 |
+| VII 隱私（NON-NEGOTIABLE 核心基線） | ✅ | ✅ | 沒有新的輸入、儲存或日誌；測試只用素材與合成日期 |
+| VIII 簡單、單一實作 | ✅ | ✅ | 不加設定、欄位或依賴 |
+| 兩道審查關卡 | ✅ | ✅ | T348（設計）、T355（實作），審查者不得是撰寫者 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-37 | 血刃的預設由月支通行版改為年支版；素材升 `2.9.0`，八字規則版本升 `1.5.0` | 專案負責人 2026-12-28 要求改；合併另外核准（T356） |
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 血刃的結果和問真、多數網站不同 | 每筆血刃都寫出「年支版（《星學大成》卷三）」；「流派細項」可以改回月柱 |
+| 003 的分支也改了素材（`2.8.0`）、`rule_version.py`、`spec.md`、`data-model.md`、`quickstart.md`、`openapi.json`、`python-interface.md`、`schema.gen.ts`、全部 28 份頁面 fixture 與多個八字測試檔，並把神煞交給 AI | 本輪跳過 `2.8.0`，也不動 003 的工作目錄。**合併規則**：後合併的一方把兩邊內容合在一起，素材另取一個比兩邊都新的版本號，並刪掉 2.9.0 紀錄裡「不含 2.8.0」那一句；`python-interface.md` 的 §12 由後合併的一方順延；fixture 與型別重新產生，全部測試重跑。003 的評估題目若用到血刃，也要一起確認 |
+| 第十五輪回歸基準的採用設定跟著預設改變 | 比照 R-41：送出時明確帶 `month_branch_common`，基準檔與其中的請求本文不改 |
+
+## 第二十三輪增補（plan v1.9.0，2026-12-28）
+
+**狀態**　首次獨立設計審查 FAIL（P1 一項、P2 九項、P3 四項），修正後複審 PASS WITH WARNINGS（P2 三項、P3 兩項），已再修正（T357）。疊在第二十二輪之上。依據：spec 第二十三輪、[contracts/shensha-notes.json](./contracts/shensha-notes.json)、[contracts/shensha-notes-rules.json](./contracts/shensha-notes-rules.json)、[contracts/ui-content.md](./contracts/ui-content.md) §11。
+
+### 摘要
+
+- **前端**：新增 40 項固定說明與一個元件，放在四柱表細項內的神煞列下方；每項預設收合。
+- **後端**：只加一個測試，檢查 40 項文字的紅線；產品程式碼不改。
+- **不變**：API、設定、素材與規則版本，以及神煞列、進階資料的神煞清單。
+
+取捨見 research R-47。數量：92 項 FR（新增 FR-092）、34 項 SC（新增 SC-034）、130 個驗收情境（新增 US4 #16～#18）；修改 FR-024、FR-047、FR-055、FR-058、FR-059、FR-065、FR-074、FR-087、SC-021、SC-030。
+
+### 檔案變動
+
+```text
+backend/tests/contract/test_shensha_notes_redlines.py  # 讀兩個 JSON，逐句檢查
+frontend/src/labels/shenshaNotes.ts                    # 40 項文字與型別
+frontend/src/labels/index.ts                           # 匯出
+frontend/src/components/bazi/ShenshaNotes.vue          # 新元件
+frontend/src/components/bazi/PillarsTable.vue          # 放入新元件
+frontend/tests/component/{ShenshaNotes,shenshaNotesText}.spec.ts
+frontend/tests/component/PillarsTable.spec.ts
+frontend/tests/requirements-map.ts                     # 加上 FR-092
+frontend/tests/e2e/flows.spec.ts                       # US4 #16～#18
+frontend/tests/e2e/content-scan.spec.ts                # 掃描全部點開的說明（SC-021）
+```
+
+### Constitution Check（本輪）
+
+未申請偏離。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動 | ✅ | ✅ | 先改 spec、plan 與 tasks，獨立審查後才實作 |
+| II 確定性、前端不計算（NON-NEGOTIABLE） | ✅ | ✅ | 前端只把後端的代碼對應到固定文字，不判斷也不組合 |
+| III 參數化與版本化 | ✅ | ✅ | 命盤結果不變，不升版；文字不因設定改變 |
+| IV 可回溯、不確定就明說 | ✅ | ✅ | 每項都寫出處；引申、通行與民間說法分開標明 |
+| V 測試先行（NON-NEGOTIABLE） | ✅ | ✅ | 先寫文字、元件與 E2E 測試並記錄 Red |
+| VI 倫理紅線（NON-NEGOTIABLE） | ✅ | ✅ | 傾向語氣；不寫死亡、疾病、生育、性別斷語、時間預測與付費化解；傳統說法與本站提醒分段；每一段在合併前由後端測試檢查，沒有通過不能合併（T358；R-47、OD-39） |
+| VII 隱私（NON-NEGOTIABLE 核心基線） | ✅ | ✅ | 沒有新的輸入、儲存、請求或日誌；開合狀態不保存 |
+| VIII 簡單、單一實作 | ✅ | ✅ | 用原生 `<details>`；不加依賴、設定或 API 欄位 |
+| 兩道審查關卡 | ✅ | ✅ | T357（設計）、T363（實作），審查者不得是撰寫者 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-38 | 40 項說明的內容；放寬 FR-065，允許固定說明寫出好的與不好的一面；以「點開才顯示」放在四柱表的神煞列下方 | 做法：專案負責人 2026-12-28 同意（「可以 驗證完就接著改規格 用點開才顯示」）。重寫後的內容（JSON 版本 2）與畫面：專案負責人 2026-12-29 看過預覽後同意（「感覺不錯 先這樣吧」）。合併另外核准（T365） |
+| OD-39 | 說明是固定文字，不是執行時產生的。以「合併前由後端測試檢查每一段，且頁面文字與檢查過的逐字相同」來符合憲法原則 VI 的「於呈現前經後端程式化紅線檢查」 | 待確認，合併前必須有答覆，不阻擋寫測試與實作。003 的憲法 3.0.0（未合併）已有相同意思的「系統固定文字」條文；003 先合併就依該條文處理。負責人認為不符合時，改為每次由後端檢查，T359、T362 會有部分重做 |
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 讀者把說明當成對自己的斷言 | 區塊開頭寫明只能當輔助、每個人看到的都一樣；每項附中性說明；條件一起寫出 |
+| 與 003 的 AI 解讀說法不一致 | 003 規定提到神煞時只附中性說明、不推論後果，兩者不衝突；003 合併後再核對一次用語（T364） |
+| JSON 與前端兩份文字日後不同步 | 測試逐字比對 |
+| 讀者以為列出來就代表書上的條件成立 | 開頭寫明本站沒有判斷條件；各項用白話寫出條件 |
+| 天官貴人的查表與災煞之後會改 | 屆時一併更新該項說明，並補上災煞 |

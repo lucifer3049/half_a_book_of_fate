@@ -1,5 +1,5 @@
 /**
- * T160（原 AdvancedSettings）、T237（ExpertSettings）：13 項可切換設定與曆法層設定（FR-040、FR-056、
+ * T160（原 AdvancedSettings）、T237（ExpertSettings）、T350（血刃的預設）：13 項可切換設定與曆法層設定（FR-040、FR-056、
  * FR-067、FR-077；SC-015；US5 #9、US7；contracts/ui-easy-input.md §6.3）。
  *
  * - 設定與選項的值、預設值的字面值抄自 spec FR-040 與 `contracts/openapi.json` 的 enum；白話名稱、
@@ -161,8 +161,8 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     label: '「血刃」從哪一柱找',
     hint: '血刃查法',
     options: [
-      ['month_branch_common', '月柱（月支通行版）'],
       ['year_branch_xingxue', '年柱（年支版）'],
+      ['month_branch_common', '月柱（月支通行版）'],
     ],
   },
   {
@@ -356,7 +356,7 @@ describe('有作用時才顯示的項目（契約 §6.3）', () => {
     await chooseOption(wrapper, 'shensha_set', 'extended');
     expect(idsIn(panel)).toEqual(expect.arrayContaining(EXTENDED_ONLY));
 
-    await must(wrapper, '#bazi-xueren-method').setValue('year_branch_xingxue');
+    await must(wrapper, '#bazi-xueren-method').setValue('month_branch_common');
     await chooseOption(wrapper, 'shensha_set', 'core');
     expect(idsIn(panel)).toContain('bazi-xueren-method');
     expect(idsIn(panel)).not.toContain('bazi-xuetang-method');
@@ -445,5 +445,17 @@ describe('送出的設定（T160；FR-040、R-05）', () => {
     await select.setValue('software');
     const request = await submitForm(wrapper);
     expect([null, 'software']).toContain(request.bazi_settings?.hidden_stem_order);
+  });
+
+  it('血刃改成月柱算一項改動；改回年柱就不算，送出的是預設值（T350；US2 #13）', async () => {
+    const { wrapper } = mountForm();
+    const select = must(wrapper, 'select#bazi-xueren-method');
+    const summary = must(wrapper, '[data-testid="pro-settings"] > summary');
+    await select.setValue('month_branch_common');
+    expect(squash(summary.text())).toContain('已改1項');
+    await select.setValue('year_branch_xingxue');
+    expect(squash(summary.text())).not.toContain('已改');
+    const request = await submitForm(wrapper);
+    expect([null, 'year_branch_xingxue']).toContain(request.bazi_settings?.xueren_method);
   });
 });

@@ -12,8 +12,8 @@ from typing import Final
 
 from hbof.bazi.domain.models import BaziRuleSettings
 
-BAZI_RULE_VERSION: Final = "1.4.0"
-BAZI_MATERIAL_VERSION: Final = "2.7.1"
+BAZI_RULE_VERSION: Final = "1.5.0"
+BAZI_MATERIAL_VERSION: Final = "2.9.0"
 
 
 def bazi_version_summary_code(

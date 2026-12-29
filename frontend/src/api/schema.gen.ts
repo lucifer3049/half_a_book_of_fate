@@ -686,7 +686,7 @@ export interface components {
              */
             tongzi_sha: string | null;
             /**
-             * @description 血刃查法（只在 extended 作用）；允許值 ['month_branch_common', 'year_branch_xingxue']，預設 `month_branch_common`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @description 血刃查法（只在 extended 作用）；允許值 ['month_branch_common', 'year_branch_xingxue']，預設 `year_branch_xingxue`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
              * @default null
              */
             xueren_method: string | null;
@@ -1649,7 +1649,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.7.1 */
+            /** @description 依據的八字素材版本，目前 2.9.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];

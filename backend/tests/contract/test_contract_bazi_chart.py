@@ -158,8 +158,8 @@ def test_demo_chart_is_200_and_matches_the_contract(
     assert chart["geju"]["month_order"]["names"] == ["qisha_ge"]
     assert len(chart["dayun"]["steps"]) == 10
     assert chart["liunian"]
-    assert body["meta"]["bazi_rule_version"] == "1.4.0"
-    assert body["meta"]["material_version"] == "2.7.1"
+    assert body["meta"]["bazi_rule_version"] == "1.5.0"
+    assert body["meta"]["material_version"] == "2.9.0"
     assert body["meta"]["settings_applied"]["shensha_set"] == "extended"
     assert body["meta"]["notice_codes"] == ["TRADITIONAL_CULTURE_REFERENCE"]
 

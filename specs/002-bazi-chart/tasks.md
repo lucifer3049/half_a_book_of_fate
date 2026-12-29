@@ -3348,3 +3348,164 @@ T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
   - QA21-008：屬實。plan 的例外補上命宮標題由一行變兩行；OD-36 改為指向那份清單。
 - **CI（2026-12-27，PR #14，`5f83c1a`）**：全部通過，E2E 172 passed（Linux），上次沒有執行到的依賴稽核與映像掃描也通過。之後的提交只改文件，合併前同樣要等 CI 全部通過。
 - **T347（2026-12-27）**：主對話列出三項的做法、另外修好的、還沒處理的與沒有測試的，並附改前與改後的對照頁。專案負責人回覆「同意 合併吧」，確認 OD-34～OD-36 並核准合併 PR #14。
+
+---
+
+# 第二十二輪任務（2026-12-28）
+
+依據 plan v1.8.0「第二十二輪增補」、research R-46、[contracts/python-interface.md](./contracts/python-interface.md) §12、[contracts/ui-easy-input.md](./contracts/ui-easy-input.md) §6.3。格式、Red 認定與 🔒⛔ 規則沿用第十六輪。
+
+- 只改血刃的預設與相關文字。查法、對照表、註記代碼、API 欄位與其他神煞不變。
+- 預期值取自素材 §11.4 的表與 spec 的情境；`MUST NOT` 執行程式後抄結果。版本摘要的雜湊由測試中的字面 JSON 以獨立工具計算。
+- 測試只用素材 §18.1、spec 既有案例與合成日期。
+- 不動 003 的工作目錄與分支。
+
+## Phase 33：設計審查（第二十二輪）
+
+- [x] T348 以 `sdd-review` 的 spec 角色獨立審查第二十二輪的文件（素材 2.9.0、spec、plan、research、data-model、contracts、quickstart、tasks）。重點：預設改變後，還有沒有條文、情境或數量沒有跟著改；月支版的既有條文是否都保留。報告寫入 `reviews/20261228-round22-spec-review.md`。有阻擋項就修正後複審。⛔ 未通過不得開始 Phase 34。
+
+## Phase 34：US2、US7 - 血刃的預設（Priority: P2、P7）
+
+**Goal**: 沒有指定查法時，血刃看年支；仍可改回月支版。
+**Independent Test**: §18.1 示範命盤用預設設定時，血刃成立於日支；改為月支通行版時沒有血刃，其餘神煞相同。
+
+### 測試（先寫，確認 Red）⚠️
+
+- [x] T349 [P] [US2] 後端（`backend/tests/`）。〔FR-022、FR-040～FR-042；SC-001、SC-002、SC-023、SC-029；US2 #9～#14〕
+  - 預設與版本：`unit/bazi/test_settings.py`、`test_chart_meta.py`、`test_rule_version.py`（字面 JSON、摘要、`xueren_method` 的案例改為月支版）、`test_chart_invariants.py`、`test_public_interface.py`、`test_structure.py`、`contract/test_contract_bazi_chart.py`、`contract/test_contract_bazi_settings.py`（預設不是第一個列舉值，比照 `shensha_set` 列為例外）。
+  - 情境：`reference/bazi_material_cases.py` 與 `test_bazi_fixture_provenance.py`（US2 #9、#10、#11、#13）、`unit/bazi/test_shensha_extended.py`、`test_settings_effects.py`。`test_shensha_extended.py` 檢查核心集不受擴充設定影響的那一項，「非預設值」改用月支版，否則對血刃不再檢查任何東西。
+  - 新增：年柱無法判定、月柱已知時，預設設定不列血刃命中與旗標（R-46）；`contracts/openapi.json` 中 `xueren_method` 的說明寫的預設，與 `BaziRuleSettings` 的預設相同，素材版本的說明與 `BAZI_MATERIAL_VERSION` 相同。
+  - 回歸（實作前就會通過，不算 Red）：`integration/test_bazi_round15_baseline.py` 送出時帶 `month_branch_common`；明確指定月支版的 12 月支與 US2 #12；US2 #14。
+- [x] T350 [P] [US7] 前端（`frontend/tests/`）。〔FR-040、FR-055、FR-065、FR-077；US4 #1、#11〕
+  - `component/ExpertSettings.spec.ts`：選項次序與預設、改成月柱、改回預設；`setValue` 那一項改用月支版。`component/VersionSummary.spec.ts` 的顯示。
+  - `component/PillarsTable.spec.ts`、`component/ShenshaList.spec.ts`、`e2e/flows.spec.ts`：§18.1 多一項血刃，附查法版本與中性說明，呈現和其他神煞相同；改成月柱只送出一次請求，血刃消失。
+- [x] T351 確認 Red：執行 T349、T350，記錄失敗數與原因，並列出哪些是回歸。⛔
+
+### 實作
+
+- [x] T352 [US2] `settings.py` 的預設、`rule_version.py` 的兩個版本；以 `gen:api` 產生 `schema.gen.ts`（`contracts/openapi.json` 是手寫契約，兩處說明已在設計階段改好）；以匯出腳本重新產生頁面 fixture，確認差異只有血刃、`xueren_method`、兩個版本號與版本摘要；再執行全部後端檢查。
+- [x] T353 [US7] `schoolSettings.ts` 的預設、`ExpertSettings.vue` 的選項次序；執行全部前端檢查與 E2E。
+
+## Phase 35：驗證與合併關卡（第二十二輪）
+
+- [x] T354 依 quickstart §5.11 走查；更新 `verification-report.md`。
+- [x] T355 以 `sdd-review` 的 code、qa 角色獨立審查；有阻擋項就修正後複審。
+- [ ] T356 🔒 專案負責人核准合併。T355 完成且 CI 全部通過後才合併；和 003 的合併次序一起確認。⛔
+
+依賴：T348 → T349、T350 → T351 → T352 → T353 → T354 → T355 → T356。
+
+## 第二十二輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-022、FR-040（改寫） | T349、T350、T352、T353 |
+| FR-041、FR-042（版本） | T349、T352 |
+| FR-037、FR-038（年柱無法判定） | T349 |
+| FR-053、FR-054（契約說明） | T349、T352 |
+| FR-055、FR-065、FR-077（回歸） | T350、T353 |
+| US2 #9～#14 | T349 |
+| US4 #1、#11 | T350、T353 |
+| SC-001、SC-002、SC-023、SC-029 | T349、T352 |
+| OD-37 | T348、T356 |
+
+## 第二十二輪紀錄（實作時填寫；不得捏造）
+
+- **範圍（2026-12-28）**：主對話問「命盤頁的血刃要不要改成看出生年？」，並建議先不動。專案負責人答覆「改了吧 不然又要拖」。提問時寫「預設的月支版在素材裡沒寫古書出處」，並不正確：素材 §11.4 寫明源自《千金要方》血忌表，也寫了選它當預設是為了和問真一致。主對話發現後立即更正並告知專案負責人，再照要求進行。
+- **T348（2026-12-28）**：獨立審查 PASS WITH WARNINGS，P2 七項、P3 一項，沒有阻擋項（`reviews/20261228-round22-spec-review.md`）。主對話逐項核對，全部屬實，處理如下。修正後沒有再送複審。
+  - SPEC22-001：US4 #1 改為 7 項，US4 #11 加上血刃；素材的影響清單與追溯表補上。
+  - SPEC22-002：SC-023、SC-029、R-24 與 quickstart 補上本輪的比對方式。
+  - SPEC22-003：R-46 原寫「標為無法判定」，與程式不符，改為現況；Edge Cases 補上只看年支的項目；T349 加一例。
+  - SPEC22-004：`openapi.json` 是手寫契約，兩處說明直接改好；T349 加檢查，避免以後漏改。
+  - SPEC22-005：匯出 fixture 移到 T352 執行後端檢查之前。
+  - SPEC22-006：T349、T350 逐檔列出，並寫明哪些是回歸。
+  - SPEC22-007：plan 寫明合併規則，重疊檔案改列實際的範圍。
+  - SPEC22-008：補檢核紀錄；草稿和本輪文件一起提交。
+- **T349～T351（2026-12-28，實作代理執行）**：產品程式未動時，後端 70 失敗、5,804 通過（`unit/bazi`、`reference`、`contract`、`integration`）；元件測試 4 個檔案 10 失敗、101 通過。原因都是預設值、兩個版本號、版本摘要、血刃命中或選項次序仍為舊值。
+  - 實作前就通過的回歸：第十五輪基準（明確帶月支版）、月支版全表與 US2 #12、#14、#13 後半、只有月柱的部分命盤、核心集不輸出、fixture 一致性。
+  - E2E 沒有在實作前先跑 Red。
+- **T352、T353（2026-12-28）**：產品程式只改 `settings.py`、`rule_version.py`、`schoolSettings.ts`、`ExpertSettings.vue`；`schema.gen.ts` 由 `gen:api` 產生，差異只有兩處說明。
+  - 28 份頁面 fixture 重新匯出。主對話另外逐份比對：扣除血刃、`xueren_method`、兩個版本號與版本摘要後完全相同；血刃有變的 12 份（8 份多出命中、3 份命中消失、1 份多出落在本柱的旗標）。
+  - T350 沒列的 `e2e/responsive.spec.ts` 只改測試名稱（日柱 10 筆改為 11 筆），斷言不變。
+- **T354（2026-12-28）**：主對話重跑全部檢查並走查 quickstart §5.11，結果見 `verification-report.md` 第 18 節。
+- **T355（2026-12-28）**：獨立審查 PASS，P3 兩項（`reviews/20261228-round22-code-qa-review.md`）。主對話核對屬實並修正：SC-002 的證據改指 `unit/bazi/test_shensha_extended.py`；本輪改寫的三個 US2 案例，來源版本改為第二十二輪。
+
+# 第二十三輪任務（2026-12-28）
+
+依據 plan v1.9.0「第二十三輪增補」、research R-47、[contracts/ui-content.md](./contracts/ui-content.md) §11、[contracts/shensha-notes.json](./contracts/shensha-notes.json)。格式、Red 認定與 🔒⛔ 沿用第十六輪的規則。前提：第二十二輪已實作（示範命盤含血刃）。
+
+## Phase 36：設計審查（第二十三輪）
+
+- [x] T357 以 `sdd-review` 的 spec 角色獨立審查第二十三輪的文件。重點：FR-065 放寬後和 FR-024、FR-047、FR-059、SC-021 有沒有矛盾；40 項文字是否符合 FR-092 與憲法原則 VI；版面規則能不能直接寫成測試。結果寫進 `reviews/`。🔒⛔
+
+## Phase 37：測試與實作（第二十三輪）
+
+### 測試先行 🔒
+
+- [x] T358 [P] [US4] 〔FR-092；SC-021、SC-034；憲法原則 VI〕
+  - 後端 `backend/tests/contract/test_shensha_notes_redlines.py`：讀 `contracts/shensha-notes.json` 與 `shensha-notes-rules.json`；代碼與 openapi 的 `ShenshaCode` 相同、六段都不是空的；`intro` 與每一句都沒有違規；例外都有用到；必備句子與出處種類齊全；每句對照句都被自己那一類抓到；規則涵蓋 `content-scan.spec.ts` 的詞彙。文字在設計階段已定，所以前述檢查實作前就會通過，記為回歸；Red 以對照句先用空的檢查函式證明。
+  - 前端 `component/shenshaNotesText.spec.ts`：40 項與開頭文字和 JSON 逐字相同。
+- [x] T359 [P] [US4] `frontend/tests/component/ShenshaNotes.spec.ts` 與 `PillarsTable.spec.ts`：同一代碼合併、柱位次序、四段排序（示範命盤的華蓋、將星只落在本柱，排在核心集命中之後、擴充集之前）、沒有項目時不渲染、部分命盤與候選命盤、預設收合、按「全部展開」後仍收合、重新排盤後收合、不發請求、樣式一致；性別與四柱不同時文字相同。`requirements-map.ts` 加上 FR-092。〔FR-065、FR-074、FR-092；US4 #16、#17〕
+- [x] T360 [US4] E2E：`flows.spec.ts` 加 US4 #16～#18（鍵盤、320／360／1280 px、並列的候選命盤、200% 文字、標題列至少 44 px）；`content-scan.spec.ts` 的恐慌用語掃描加上新區塊，並先點開全部說明。`support.ts` 的 `expandAll` 會直接打開每個 `<details>`，所以 SC-034「全部展開後仍收合」`MUST` 用頁面上的按鈕測。〔SC-021、SC-034〕
+- [x] T361 先建空殼（`labels/shenshaNotes.ts`、`ShenshaNotes.vue` 只有型別與 props），再執行 T358～T360，記錄失敗數、原因與回歸項目。⛔
+
+### 實作
+
+- [x] T362 [US4] `labels/shenshaNotes.ts`、`ShenshaNotes.vue`、`PillarsTable.vue`；執行全部後端與前端檢查與 E2E；依 [quickstart.md](./quickstart.md) §5.12 走查並記錄。
+
+## Phase 38：驗證與合併關卡（第二十三輪）
+
+- [x] T363 以 `sdd-review` 的 code 與 qa 角色獨立審查實作，並逐項讀過 40 項文字的語氣與條件；結果寫進 `reviews/`，修正後更新 `verification-report.md`。🔒⛔
+- [ ] T364 003 合併後：T358 的後端測試加跑 003 的共用紅線檢查，並核對 AI 解讀提到神煞時的用語。本輪的後端檢查已由 T358 完成，所以這一項不阻擋合併。
+- [ ] T365 專案負責人核准 OD-38 的內容、確認 OD-39，並核准合併。前提：T358 的後端紅線檢查通過。🔒⛔
+
+**依賴**：T357 → T358～T360 → T361 → T362 → T363 → T365。
+
+## 第二十三輪需求追溯
+
+| 需求 | 任務 |
+|---|---|
+| FR-024、FR-087（寫明範圍；後端結果不變） | 既有的後端測試回歸（T362 執行全部） |
+| FR-047、FR-055、FR-058、FR-059、FR-065（改寫） | T358、T359 |
+| FR-074（收合） | T359、T360 |
+| FR-092 | T358～T360、T362 |
+| US4 #16～#18 | T359、T360 |
+| SC-021、SC-030（改寫）、SC-034 | T358～T360 |
+| 憲法原則 VI（後端紅線檢查）、OD-39 | T358、T364、T365 |
+| OD-38 | T357、T365 |
+
+## 第二十三輪紀錄（實作時填寫；不得捏造）
+
+- **範圍（2026-12-28）**：主對話把 40 項初稿的重點與血刃全文給專案負責人看，並建議「點開才顯示」。專案負責人先要求「讓agy跟codex也去驗證」，再答覆「可以 驗證完就接著改規格 用點開才顯示」。驗證後 40 項全部重寫，重寫後的內容當時還沒有給專案負責人看過，核准情形見本節最後一項。
+- **T357 首次審查（2026-12-28）**：FAIL，P1 一項、P2 九項、P3 四項（`reviews/20261228-round23-spec-review.md`）。主對話逐項核對，全部屬實，處理如下，等待複審。
+  - SPEC23-001：後端紅線檢查移到本輪（T358），列為合併的前提；是否符合「於呈現前」列為 OD-39，請負責人確認。
+  - SPEC23-002：新增 `contracts/shensha-notes-rules.json`，列出詞彙、逐句例外、必備句子、出處種類與對照句。
+  - SPEC23-003：排序改成四段，FR-092 與 ui-content §11 一致；範例的柱位改正。
+  - SPEC23-004、005：六甲空亡與「落空亡」的差別、天喜的篇名改正。
+  - SPEC23-006：FR-024、FR-055、FR-058、FR-087 與 ui-content §3 補上。
+  - SPEC23-007：補列 `content-scan.spec.ts`、`requirements-map.ts`、空殼與走查。
+  - SPEC23-008：刪掉保留開合的規則，重新排盤一律收合；寬度寫明是容器寬度；44 px 與窄版列入 E2E。
+  - SPEC23-009～013：條件寫具體、「本身有力量」改為神煞落在有力的位置、斷言改為可能、補上「預設」與必備句子；開頭加上「本站沒有判斷條件是否成立」，並解釋沖、剋與空亡。
+  - SPEC23-014：中性說明的涵蓋方式、天官的例子與驗證輪數改正。
+- **T357 複審（2026-12-28）**：PASS WITH WARNINGS，P2 三項、P3 兩項，沒有阻擋項（`reviews/20261228-round23-spec-review-2.md`）。審查者認為可以開始 T358～T362，OD-39 必須在合併前答覆。處理如下，沒有再送複審，T363 會再看一次。
+  - SPEC23-015：開頭拿掉「解讀」；規則檔補上 SC-020 的詞彙。
+  - SPEC23-016：補上投資、商品與老師、科學或通靈、就醫四類，並加寬時間、死亡、疾病、婚姻與斷言的樣式；對照句增為 30 句。
+  - SPEC23-017：FR-092 的「可能」限定在不好的一面；華蓋、魁罡、羊刃、桃花補上。
+  - SPEC23-018：R-47 與 OD-39 附上 003 憲法 3.0.0 的條文；改字時版本加一並重新送核准。
+  - SPEC23-019：學堂、德秀、天官的條件寫清楚；規則檔寫明切句方式；追溯表與 quickstart 補正。
+- **T358～T361（2026-12-28，實作代理執行）**：
+  - 後端紅線測試先用空的檢查函式執行：33 失敗、8 通過。失敗的是對照句 30、例外 1、與頁面掃描詞彙的涵蓋 2；補上檢查後 41 項全過。
+  - 元件：71 失敗、1,451 通過，都是斷言失敗（`ShenshaNotes` 64、`PillarsTable` 4、文字 2、需求對照表 1）；原有測試沒有失敗。
+  - E2E 只跑相關的 15 項：11 失敗（區塊不存在），4 項原有測試通過。其中 1 項起初是逾時，補上斷言後重跑為斷言失敗。
+- **T362（2026-12-28）**：新增 `labels/shenshaNotes.ts`、`ShenshaNotes.vue`，`PillarsTable.vue` 放入新元件。後端產品程式與 API 沒有改動。
+  - 第一次完整 E2E 有 2 項失敗：360 px、文字兩倍時，一行文字超出區塊 8 px，原因是沿用的 `text-wrap: pretty`。改為 `wrap` 後全過。
+  - 不在計畫清單的檔案：`e2e/responsive.spec.ts` 的名詞說明選擇器縮小到 `.pillars-tools`（頁面多了其他 `<details>`），預期不變；三個版面函式移到 `e2e/support.ts` 共用；`component/requirements-map.spec.ts` 加一項。
+  - 主對話讀過產品與測試的差異並重跑全部檢查，結果見 `verification-report.md` 第 19 節。
+- **T363（2026-12-28～29）**：獨立審查 PASS WITH WARNINGS，P2 兩項、P3 四項，沒有阻擋項（`reviews/20261228-round23-code-qa-review.md`）。主對話核對後全部修正，沒有再送獨立複審。
+  - R23-001：後端測試寫死 15 個類別、各類的重要詞、必備項目與 5 筆例外，規則檔改鬆就會失敗。
+  - R23-002：八項「好的一面」補上「象徵」或「書上說」；主對話另外補上將星。桃花的外表依《三命通會》卷二〈論咸池〉「生旺則美容儀」。JSON 版本升為 2。
+  - R23-003：測試記下版本與內容雜湊，文字變了而版本沒變就失敗。
+  - R23-004：補上常見說法；比對前去掉空白、換行與零寬字元；對照句增為 39 句。
+  - R23-005：「正對面」與「合」補上解釋。
+  - R23-006：區塊寬 15em 以上用 `text-wrap: pretty`，更窄（多半是放大文字時）用 `wrap`。360 px 末行只剩一兩字的段落由 13 段變 0 段，1280 px 由 2 段變 0 段。
+  - 審查者的暫存副本曾共用 `frontend/node_modules`，套件連結一度改指暫存區，審查者以 `--frozen-lockfile --offline` 還原。主對話確認 661 個連結都在專案內、沒有斷掉，鎖定檔沒有變動。
+- **OD-38（2026-12-29）**：主對話提供預覽頁（1280 與 360 px 的截圖、40 項全文）並請專案負責人確認畫面與文字，答覆「感覺不錯 先這樣吧」。OD-38 的內容核准，並同意把第二十二、二十三輪一起提交到本機分支。這不包含合併；OD-39 與合併核准（T356、T365）仍待答覆。

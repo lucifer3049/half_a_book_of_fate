@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 四柱表（tasks T129、T149、T220、T276、T301、T329；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
- * FR-068、FR-074、FR-080、FR-085、FR-086、FR-090；contracts/ui-content.md §3、§8、§10）。
+ * 四柱表（tasks T129、T149、T220、T276、T301、T329、T362；FR-037、FR-055、FR-058、FR-060、FR-065、FR-067、
+ * FR-068、FR-074、FR-080、FR-085、FR-086、FR-090、FR-092；contracts/ui-content.md §3、§8、§10、§11）。
  * 僅做代碼對照與排版，具備欄列標頭（th scope）。無法判定的柱合併成一格留白並寫原因，
  * 不顯示假設的干支；容器窄時縮小欄寬與字，四柱不必捲動就能全部看到。
  * 天干、地支依五行上色，下方都寫出陰陽與五行；大運、流年的標頭另寫年份。
@@ -33,6 +33,7 @@ import {
 } from '../../labels';
 import { useChartScope } from './chartScope';
 import type { LuckColumn } from './luckSelection';
+import ShenshaNotes from './ShenshaNotes.vue';
 import { uncountedSelfSeatFlags } from './shenshaSelfSeat';
 import Undetermined from './Undetermined.vue';
 
@@ -577,6 +578,8 @@ function formatXunVoid(xun: XunVoid): string {
           </p>
         </template>
       </div>
+
+      <ShenshaNotes v-if="shensha" :shensha="shensha" />
 
       <div v-if="voidResult" class="foot wrap-by-clause">
         <p v-for="xun in XUN_ORDER" :key="xun">

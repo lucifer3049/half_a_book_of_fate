@@ -4,7 +4,7 @@
 
 本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
 
-依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.7.1`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，其餘與 2.4.6 相同）。
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.9.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，第二十二輪採納 §6.7 的血刃預設，其餘與 2.4.6 相同）。
 
 ## 0. 通用約定
 
@@ -169,7 +169,7 @@
 | `yinyang_chacuo` | 陰陽差錯 | extended | `day_pillar` | 只看日柱 | — |
 | `shie_dabai` | 十惡大敗 | extended | `day_pillar` | 只看日柱 | — |
 | `liuxia` | 流霞 | extended | `day_stem` | 四柱地支（含日支） | — |
-| `xueren` | 血刃 | extended | `month_branch`（通行版）／`year_branch`（年支版） | 基準柱以外三柱地支 | 有（亥月；巳年、亥年） |
+| `xueren` | 血刃 | extended | `year_branch`（年支版，預設）／`month_branch`（通行版） | 基準柱以外三柱地支 | 有（亥月；巳年、亥年） |
 | `sangmen` | 喪門 | extended | `year_branch` | 年柱以外三柱地支 | 依表不可能 |
 | `diaoke` | 弔客 | extended | `year_branch` | 同上 | 依表不可能 |
 | `pima` | 披麻 | extended | `year_branch` | 同上 | 依表不可能 |
@@ -319,7 +319,7 @@
 | `shensha_set` | `extended`、`core` | 神煞集合（第十九輪起預設 `extended`，之前為 `core`） | 恆作用 |
 | `xuetang_method` | `ziping`、`whole_pillar`、`nayin` | 學堂查法（詞館配對：子平本→整柱本、整柱本→整柱本、納音本→納音本） | 只在 `extended` |
 | `tongzi_sha` | `off`、`on` | 童子煞開關 | 只在 `extended` |
-| `xueren_method` | `month_branch_common`、`year_branch_xingxue` | 血刃查法：月支通行版／年支版（《星學大成》卷三） | 只在 `extended` |
+| `xueren_method` | `year_branch_xingxue`、`month_branch_common` | 血刃查法：年支版（《星學大成》卷三）／月支通行版（第二十二輪起預設年支版，之前為月支通行版） | 只在 `extended` |
 | `tiande_zhongyue` | `swap_branch`、`not_taken` | 天德四仲月取法：換支版／不取天德 | 月支為卯午酉子時 |
 
 7 項固定設定（第十八輪以前 4 項；只接受單一值，其他值回 `BAZI_UNKNOWN_RULE_SETTING`）：
@@ -371,9 +371,9 @@
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
-| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`） | FR-042 |
+| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`，第二十二輪起 `1.5.0`） | FR-042 |
 | `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
-| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`） | FR-041 |
+| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`，第二十二輪起 `2.9.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
 | `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |

@@ -1,0 +1,249 @@
+"""T358: every fixed text about a shensha passes the red lines before it can be merged.
+
+FR-092, SC-021, SC-034, constitution VI; research R-47; contracts/ui-content.md §11.
+The page shows the texts of `contracts/shensha-notes.json` verbatim (the frontend test
+`shenshaNotesText.spec.ts` compares the two), so checking the file checks the page.
+The rules are data in `contracts/shensha-notes-rules.json`: a sentence breaks a
+category when its pattern matches anywhere in it. An exception releases one sentence of
+one field of one shensha, nothing wider. The control sentences prove that every
+category can fail.
+
+The rules file must not be able to loosen itself (R23-001). What FR-092 and
+constitution VI demand is therefore written out below and compared with it: the
+categories and their key words, the required points and the released fields. The texts
+are recorded per version, because every change needs a new version and a new approval
+(R23-003).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unicodedata
+from collections.abc import Iterator, Mapping, Sequence
+from pathlib import Path
+from typing import Any, Final, NamedTuple
+
+import pytest
+
+from tests.contract.conftest import load_bazi_contract
+
+REPOSITORY: Final = Path(__file__).resolve().parents[3]
+CONTRACTS: Final = REPOSITORY / "specs" / "002-bazi-chart" / "contracts"
+CONTENT_SCAN: Final = REPOSITORY / "frontend/tests/e2e/content-scan.spec.ts"
+
+CONTENT: Final[Mapping[str, Any]] = json.loads(
+    (CONTRACTS / "shensha-notes.json").read_text(encoding="utf-8")
+)
+RULES: Final[Mapping[str, Any]] = json.loads(
+    (CONTRACTS / "shensha-notes-rules.json").read_text(encoding="utf-8")
+)
+NOTES: Final[Mapping[str, Mapping[str, str]]] = CONTENT["notes"]
+CONTROLS: Final[Sequence[Mapping[str, str]]] = RULES["must_fail"]
+
+FIELDS: Final = ("summary", "good", "caution", "reminder", "confusion", "source")
+#: The lists of the page-wide scan and the category that has to cover each of them.
+SCANNED_WORDS: Final = {"FORBIDDEN": "chart_verdict", "PANIC_WORDS": "alarm"}
+
+#: Every category, with words that it has to catch whatever its pattern looks like.
+KEY_WORDS: Final[Mapping[str, Sequence[str]]] = {
+    "alarm": ("凶", "災禍", "血光", "厄運"),
+    "scare": ("短命", "卡陰", "冤親債主", "嬰靈", "詛咒"),
+    "chart_verdict": ("日主強弱", "用神", "喜忌", "吉凶", "格局成敗"),
+    "certainty": ("一定會", "注定", "保證", "準確率", "命中率"),
+    "death": ("死亡", "過世", "早逝", "壽命"),
+    "illness": ("疾病", "癌症", "重病", "診斷", "住院"),
+    "childbirth": ("懷孕", "流產", "不孕", "生育"),
+    "gendered": ("男", "女", "丈夫", "老婆", "剋夫"),
+    "marriage_verdict": ("離婚", "分手", "出軌", "結婚"),
+    "timing": ("明年", "哪一年", "三年內", "35 歲", "晚年"),
+    "paid_remedy": ("花錢", "儀式", "改運", "法事", "開運"),
+    "investment": ("股票", "基金", "投資", "買進"),
+    "goods_or_masters": ("水晶", "護身符", "老師", "師父"),
+    "science_or_psychic": ("科學證實", "科學證明", "通靈"),
+    "medical_advice": ("停藥", "偏方", "不用看醫生", "不必就醫"),
+}
+#: What FR-092 names one by one: the points that these fields have to make.
+REQUIRED_POINTS: Final[Mapping[tuple[str, str], Sequence[str]]] = {
+    ("tianyi_doctor", "caution"): ("不能說明身體狀況",),
+    ("liuxia", "caution"): ("不會告訴你什麼時候會受傷", "不能說明身體狀況"),
+    ("xueren", "caution"): ("不會告訴你什麼時候會受傷", "不能說明身體狀況"),
+    ("tongzi_sha", "source"): ("沒有古書依據",),
+    ("tongzi_sha", "reminder"): ("不需要花錢",),
+}
+#: One entry per released sentence. Read a new sentence in full before adding it here.
+RELEASED_FIELDS: Final = [
+    ("hongluan", "caution"),
+    ("taohua", "caution"),
+    ("tianyi_doctor", "source"),
+    ("tongzi_sha", "reminder"),
+    ("tongzi_sha", "reminder"),
+]
+#: SHA-256 of the texts of each version: UTF-8 of
+#: `JSON.stringify({title, intro, headings, notes})`, computed with node.
+#: Add a line for a new version; never change an existing line.
+SHA256_BY_VERSION: Final[Mapping[int, str]] = {
+    2: "a013e03eb6f5c7e65e0e0511267d248d3031d705423e126890b1af36af72fcb6",
+}
+TEXTS_CHANGED: Final = (
+    "The texts of shensha-notes.json are not the recorded ones. If you changed them: "
+    "raise `version` by one, send the texts to the project owner for approval again "
+    "(FR-092), then add the new version with its SHA-256 to SHA256_BY_VERSION."
+)
+
+#: Unicode categories without a visible glyph: white space, line breaks, control and
+#: zero-width characters.
+INVISIBLE: Final = frozenset({"Cc", "Cf", "Mn", "Zl", "Zp", "Zs"})
+
+
+class Sentence(NamedTuple):
+    #: None: shared by all shensha (title, intro and headings).
+    code: str | None
+    field: str
+    text: str
+
+
+def split_sentences(text: str) -> list[str]:
+    """Cut after 「。」, 「！」 and 「？」 and keep the mark, as the rules file says."""
+    return [part for part in re.split(r"(?<=[。！？])", text) if part]
+
+
+def page_sentences() -> Iterator[Sentence]:
+    shared = {
+        "title": CONTENT["title"],
+        "intro": CONTENT["intro"],
+        **{f"headings.{name}": text for name, text in CONTENT["headings"].items()},
+    }
+    fields = [
+        *((None, field, text) for field, text in shared.items()),
+        *((code, *item) for code, note in NOTES.items() for item in note.items()),
+    ]
+    for code, field, text in fields:
+        for sentence in split_sentences(text):
+            yield Sentence(code, field, sentence)
+
+
+def broken_categories(text: str) -> set[str]:
+    """Look at the visible characters only: a gap must not hide a word (R23-004)."""
+    visible = "".join(c for c in text if unicodedata.category(c) not in INVISIBLE)
+    return {
+        rule["category"]
+        for rule in RULES["forbidden"]
+        if re.search(rule["pattern"], visible)
+    }
+
+
+def test_every_shensha_has_a_note_with_all_six_texts() -> None:
+    codes = load_bazi_contract()["components"]["schemas"]["ShenshaCode"]["enum"]
+    assert len(codes) == 40
+    assert set(NOTES) == set(codes)
+    for code, note in NOTES.items():
+        assert tuple(note) == FIELDS, code
+        assert all(text.strip() for text in note.values()), code
+    assert tuple(CONTENT["headings"]) == FIELDS[1:]
+
+
+def test_only_the_listed_sentences_break_a_red_line() -> None:
+    """An exception that no longer matches fails too, so no loophole stays."""
+    broken = {
+        sentence: categories
+        for sentence in page_sentences()
+        if (categories := broken_categories(sentence.text))
+    }
+    exceptions = [
+        Sentence(item["code"], item["field"], item["sentence"])
+        for item in RULES["exceptions"]
+    ]
+    unlisted = {key: value for key, value in broken.items() if key not in exceptions}
+    assert unlisted == {}
+    assert [item for item in exceptions if item not in broken] == []
+
+
+@pytest.mark.parametrize("control", CONTROLS, ids=lambda control: control["category"])
+def test_control_sentence_is_caught_by_its_own_category(
+    control: Mapping[str, str],
+) -> None:
+    assert control["category"] in broken_categories(control["text"])
+
+
+@pytest.mark.parametrize(
+    "gap",
+    [" ", "\n", "\r\n", "\u3000", "\u200b", "\u200d", "\u2060", "\ufeff"],
+    ids=ascii,
+)
+def test_invisible_characters_do_not_hide_a_word(gap: str) -> None:
+    assert "death" in broken_categories(f"容易過{gap}世得早。")
+
+
+def test_the_categories_are_the_agreed_ones() -> None:
+    assert {rule["category"] for rule in RULES["forbidden"]} == set(KEY_WORDS)
+
+
+@pytest.mark.parametrize(
+    ("category", "word"),
+    [(category, word) for category, words in KEY_WORDS.items() for word in words],
+)
+def test_key_word_is_caught_by_its_own_category(category: str, word: str) -> None:
+    assert category in broken_categories(word)
+
+
+def test_every_category_has_at_least_two_control_sentences() -> None:
+    controls = [control["category"] for control in CONTROLS]
+    categories = [rule["category"] for rule in RULES["forbidden"]]
+    assert len(set(categories)) == len(categories)
+    assert set(controls) == set(categories)
+    assert [name for name in categories if controls.count(name) < 2] == []
+
+
+def test_the_released_sentences_are_the_ones_that_were_read() -> None:
+    released = sorted((item["code"], item["field"]) for item in RULES["exceptions"])
+    assert released == RELEASED_FIELDS
+
+
+def test_the_required_sentences_cover_the_fields_named_by_the_spec() -> None:
+    required = {(item["code"], item["field"]) for item in RULES["required"]}
+    assert required == set(REQUIRED_POINTS)
+
+
+@pytest.mark.parametrize(("note_field", "points"), REQUIRED_POINTS.items())
+def test_note_makes_the_points_named_by_the_spec(
+    note_field: tuple[str, str], points: Sequence[str]
+) -> None:
+    code, field = note_field
+    assert [point for point in points if point not in NOTES[code][field]] == []
+
+
+@pytest.mark.parametrize(
+    "required", RULES["required"], ids=lambda item: f"{item['code']}.{item['field']}"
+)
+def test_required_sentence_is_present(required: Mapping[str, str]) -> None:
+    assert required["text"] in NOTES[required["code"]][required["field"]]
+
+
+def test_every_source_names_its_kind() -> None:
+    kinds: Sequence[str] = RULES["source_kinds"]
+    unnamed = [
+        code
+        for code, note in NOTES.items()
+        if not any(kind in note["source"] for kind in kinds)
+    ]
+    assert unnamed == []
+
+
+@pytest.mark.parametrize(("constant", "category"), SCANNED_WORDS.items())
+def test_rules_cover_the_words_of_the_page_scan(constant: str, category: str) -> None:
+    """SC-020, SC-021: `content-scan.spec.ts` and the rules change together."""
+    source = CONTENT_SCAN.read_text(encoding="utf-8")
+    declaration = re.search(rf"const {constant} = \[(.*?)\];", source, re.DOTALL)
+    assert declaration is not None
+    words = re.findall(r"'([^']+)'", declaration[1])
+    assert words
+    assert [word for word in words if category not in broken_categories(word)] == []
+
+
+def test_changed_texts_come_with_a_new_version() -> None:
+    texts = {key: CONTENT[key] for key in ("title", "intro", "headings", "notes")}
+    serialized = json.dumps(texts, ensure_ascii=False, separators=(",", ":"))
+    digest = hashlib.sha256(serialized.encode()).hexdigest()
+    assert SHA256_BY_VERSION.get(CONTENT["version"]) == digest, TEXTS_CHANGED

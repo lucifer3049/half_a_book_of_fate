@@ -59,7 +59,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.4.0"（第十九輪 "1.3.0"、第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
+    def rule_version(self) -> str: ...                    # "1.5.0"（第二十輪 "1.4.0"、第十九輪 "1.3.0"、第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
     def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
@@ -246,3 +246,8 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 
 - **值改變**：`TenGodStatus.is_hidden_only` 在 `count` 為 0 時一律為 `False`；以前只要同五行的藏干使它有根就是 `True`。`roots`、`is_floating` 與其餘欄位不變。
 - `BAZI_RULE_VERSION` 升為 `1.4.0`，`BAZI_MATERIAL_VERSION` 升為 `2.7.1`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。
+
+## 12. 第二十二輪的增補（2026-12-28；research R-46）
+
+- **預設值改變**：`BaziRuleSettings.xueren_method` 的預設由 `month_branch_common` 改為 `year_branch_xingxue`。需要舊結果的呼叫端 `MUST` 明確傳入 `month_branch_common`。
+- `BAZI_RULE_VERSION` 升為 `1.5.0`，`BAZI_MATERIAL_VERSION` 升為 `2.9.0`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。
