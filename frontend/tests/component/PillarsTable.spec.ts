@@ -23,6 +23,9 @@
  *
  * T359 (FR-074, FR-092; US4 #16; contracts/ui-content.md §11): where the shensha notes sit in the area
  * below the table. The notes themselves are tested in ShenshaNotes.spec.ts.
+ *
+ * T369 (FR-065, FR-093; SC-021; US2 #9, #15; US4 #1, #11): 災煞 in the shensha row, looking like every
+ * other name. On §18.1 the day branch 辰 finds 午 in the year pillar.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -31,6 +34,8 @@ import type { components } from '../../src/api/schema.gen';
 import PillarsTable from '../../src/components/bazi/PillarsTable.vue';
 import defaultFixtureJson from '../fixtures/bazi-18-1-default.json';
 import lateZiFixtureJson from '../fixtures/bazi-late-zi-2024-02-10.json';
+import { panicWordsIn, placedTexts } from '../panicWords';
+import { PANIC_WORDS } from './panic-words-support';
 import {
   AFTER_LICHUN,
   CLOCK_CHANGE_DAY,
@@ -272,7 +277,7 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
   it('puts extended hits on their own line labelled 擴充, each name once', () => {
     const wrapper = mountChart(loadFixture('bazi-18-1-extended-tongzi'), pinia);
     const [year, month, day, hour] = shenshaCells(wrapper);
-    expect(year).toBe('月德貴人擴充福星貴人德秀貴人');
+    expect(year).toBe('月德貴人擴充福星貴人德秀貴人災煞');
     expect(month).toBe('劫煞亡神天德貴人擴充學堂德秀貴人');
     expect(day).toBe(
       '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客童子煞德秀貴人',
@@ -285,12 +290,39 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
 
   it('lists the extended set without 童子煞 by default (US2 #9)', () => {
     expect(shenshaCells(mountCase(COMPLETE, pinia).scope)).toEqual([
-      '月德貴人擴充福星貴人德秀貴人',
+      '月德貴人擴充福星貴人德秀貴人災煞',
       '劫煞亡神天德貴人擴充學堂德秀貴人',
       '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人',
       '劫煞亡神天德貴人擴充學堂德秀貴人',
     ]);
   });
+
+  it('lists 災煞 last in the year and hour pillars, looking like every other name (US2 #15)', () => {
+    const cells = pillarCells(
+      mountChart(loadFixture('bazi-us2-15-extended-shensha'), pinia),
+      '神煞',
+    );
+    const names = cells.map((cell) => cell.findAll('[data-shensha-set="extended"] span').slice(1));
+    expect(names.map((pillar) => pillar.map((name) => name.text()).indexOf('災煞'))).toEqual([
+      names[0]!.length - 1,
+      -1,
+      -1,
+      names[3]!.length - 1,
+    ]);
+    for (const name of names.flat()) {
+      expect([name.classes(), name.attributes('style')], name.text()).toEqual([[], undefined]);
+    }
+  });
+
+  it.each(['bazi-18-1-extended-tongzi', 'bazi-us2-15-extended-shensha'])(
+    'has no icons or alarming words: %s (SC-021)',
+    (fixture) => {
+      for (const cell of pillarCells(mountChart(loadFixture(fixture), pinia), '神煞')) {
+        expect(cell.findAll('svg, img, [role="img"]')).toHaveLength(0);
+        expect(panicWordsIn(placedTexts(cell.element), PANIC_WORDS)).toEqual([]);
+      }
+    },
+  );
 
   it('keeps self-seat flags out of the row and lists them below the table', () => {
     const pillars = section(mountCase(COMPLETE, pinia).scope, 'pillars-title');
@@ -689,7 +721,7 @@ describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)',
   it('lists 將星 and 華蓋 as ordinary hits; nothing on the page calls them uncounted', () => {
     const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia);
     const [year, , day] = pillarCells(scope, '神煞').map((cell) => squash(cell.text()));
-    expect(year).toBe('將星月德貴人擴充福星貴人德秀貴人');
+    expect(year).toBe('將星月德貴人擴充福星貴人德秀貴人災煞');
     expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人');
     expect(selfSeatLine(scope)).toBeNull();
     for (const text of ['不算命中', '未計為命中', '神煞自坐']) expectNoText(scope, text);

@@ -101,7 +101,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'shensha',
     sc015: '神煞與自坐旗標',
-    item: '神煞、來源組、日上見、口徑註記、落在本柱、擴充集（含第十九輪十項）與童子煞（FR-058、FR-065、FR-086、FR-087；US4 #11；US7 #3）',
+    item: '神煞、來源組、日上見、口徑註記、落在本柱、擴充集（含第十九輪十項與第二十四輪的災煞）與童子煞（FR-058、FR-065、FR-086、FR-087、FR-093；US4 #11；US7 #3）',
     tests: ['tests/component/ShenshaList.spec.ts'],
     status: '已涵蓋',
   },

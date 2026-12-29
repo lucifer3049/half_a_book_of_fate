@@ -13,6 +13,9 @@
  *
  * T323（FR-090；SC-032；US4 #13）：天干、地支的五行與陰陽，供四柱表的大運、流年兩欄對照。字面量是
  * 固定的對照（甲為陽木、巳為陰火），另與全部頁面 fixture 中後端給四柱的值核對。
+ *
+ * T369（FR-065、FR-087、FR-093；SC-021）：災煞的名稱與天官貴人的兩則口徑註記，文字抄自 ui-content §8。
+ * 恐慌用語改用共用的比對，只有神煞的名稱算名稱節點。
  */
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +52,8 @@ import {
   sunSignName,
   zodiacName,
 } from '../../src/labels';
+import { panicWordsIn, type PlacedText } from '../panicWords';
+import { PANIC_WORDS } from './panic-words-support';
 
 /** 解析 schema.gen.ts，收集每個字串列舉：鍵為 schema 名稱或 `Schema.欄位`。 */
 function collectEnums(source: string): Map<string, string[]> {
@@ -113,7 +118,7 @@ function collectEnums(source: string): Map<string, string[]> {
 const ENUMS = collectEnums(schemaSource);
 const CJK = /[㐀-鿿]/;
 
-// spec FR-059、SC-020、SC-021：畫面上不得出現的判斷層與恐慌用語。
+// spec FR-059、SC-020：畫面上不得出現的判斷層用語；恐慌用語（SC-021）另用 `panicWordsIn` 檢查。
 const FORBIDDEN_TERMS = [
   '日主強弱',
   '用神',
@@ -123,12 +128,6 @@ const FORBIDDEN_TERMS = [
   '吉凶',
   '成敗',
   '清濁',
-  '凶',
-  '災',
-  '血光',
-  '危險',
-  '小心',
-  '厄運',
 ] as const;
 
 // spec FR-050、FR-066、US4 #7：002 端點 16 碼＋001 專屬 CAL_RATE_LIMITED。
@@ -221,7 +220,7 @@ const CHART_FIXTURES = import.meta.glob<components['schemas']['BaziChartResponse
 describe('schema.gen.ts 的代碼列舉都有繁中名稱', () => {
   it('解析出代碼列舉（自檢）', () => {
     expect(ENUMS.get('TenGod')).toHaveLength(10);
-    expect(ENUMS.get('ShenshaCode')).toHaveLength(40);
+    expect(ENUMS.get('ShenshaCode')).toHaveLength(41);
     expect(ENUMS.get('ShichenResult.zi_part')).toEqual(['early', 'late']);
     expect(ENUMS.has('DayPillarAnchor.date')).toBe(false); // @constant
     expect(ENUMS.size).toBeGreaterThan(80);
@@ -242,18 +241,24 @@ describe('schema.gen.ts 的代碼列舉都有繁中名稱', () => {
   });
 
   it('所有名稱與說明都不含判斷層或恐慌用語', () => {
-    const texts = [
-      ...Object.values(CODE_LABELS).flatMap((table) => Object.values(table)),
+    const { ShenshaCode: shenshaNames, ...otherTables } = CODE_LABELS;
+    const others = [
+      ...Object.values(otherTables).flatMap((table) => Object.values(table)),
       ...Object.values(AFFECTED_FIELD_LABELS),
       ...Object.values(ERROR_LABELS).flatMap((e) => [e.title, e.description, e.remedy]),
       GENERIC_ERROR_LABEL.title,
       GENERIC_ERROR_LABEL.description,
       GENERIC_ERROR_LABEL.remedy,
     ];
-    for (const text of texts) {
+    const texts: PlacedText[] = [
+      ...Object.values(shenshaNames ?? {}).map((text) => ({ place: 'name' as const, text })),
+      ...others.map((text) => ({ place: 'other' as const, text })),
+    ];
+    for (const placed of texts) {
       for (const term of FORBIDDEN_TERMS) {
-        expect(text, text).not.toContain(term);
+        expect(placed.text, placed.text).not.toContain(term);
       }
+      expect(panicWordsIn([placed], PANIC_WORDS), placed.text).toEqual([]);
     }
   });
 });
@@ -503,6 +508,7 @@ describe('素材代碼表（data-model §1）', () => {
       bazhuan_ri: '八專日',
       goujiao_sha: '勾絞煞',
       liue: '六厄',
+      zaisha: '災煞',
     });
   });
 
@@ -515,8 +521,18 @@ describe('素材代碼表（data-model §1）', () => {
     expect(CODE_LABELS.ShenshaNoteCode).toMatchObject({
       FUXING_MAO_COMMON_TABLE: '歌訣只有丑，卯是通行表加上的。',
       HONGYAN_YI_ALT_SHEN: '乙日另有一說是申。',
-      TIANGUAN_COMMON_TABLE: '依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。',
     });
+  });
+
+  it('天官貴人的口徑註記：丁、己、壬一則，戊一則（T369；FR-087；ui-content §8）', () => {
+    expect(CODE_LABELS.ShenshaNoteCode).toMatchObject({
+      TIANGUAN_CLASSICAL_TABLE: '依《五行精紀》的歌訣；部分網站用的是另一個地支。',
+      TIANGUAN_WU_ALT_CHOU: '戊取卯；《五行精紀》的歌訣寫丑，部分網站寫戌。',
+    });
+  });
+
+  it('通行表的舊註記已移除（T369）', () => {
+    expect(CODE_LABELS.ShenshaNoteCode).not.toHaveProperty('TIANGUAN_COMMON_TABLE');
   });
 
   it('設定名稱與值不以「自坐」稱呼神煞（T298；FR-086；ui-content §8 改字一覽）', () => {

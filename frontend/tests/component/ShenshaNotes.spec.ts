@@ -6,15 +6,20 @@
  *   預期值依各 fixture 對應的規格案例手寫：§18.1 為 US2 #1、#9、#10；「不算命中」的篩選為 ui-content §8。
  * - 每項預設收合、各自開合，不受「全部展開」控制，不送出請求；重新排盤後一律收合。
  * - 文字取自 `contracts/shensha-notes.json`，不因四柱、柱位、性別或設定而變。
+ *
+ * T369（FR-093；US2 #9、#15、#16；US4 #16）：加入災煞，排在擴充集命中的最後；恐慌用語改用共用的比對。
  */
 import { flushPromises, mount, type DOMWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/api/schema.gen';
 import ShenshaNotes from '../../src/components/bazi/ShenshaNotes.vue';
+import { SHENSHA_NOTES } from '../../src/labels';
 import BaziPage from '../../src/pages/BaziPage.vue';
 import { useChartStore } from '../../src/stores/chart';
 import contract from '../../../specs/002-bazi-chart/contracts/shensha-notes.json';
+import { panicWordsIn, placedTexts } from '../panicWords';
+import { PANIC_WORDS } from './panic-words-support';
 import {
   AFTER_LICHUN,
   BEFORE_LICHUN,
@@ -64,6 +69,7 @@ const EXTENDED_ITEMS = [
   '弔客日柱',
   '福星貴人年柱',
   '德秀貴人年柱、月柱、日柱、時柱',
+  '災煞年柱',
 ];
 
 let pinia: Pinia;
@@ -154,6 +160,13 @@ describe('列哪些（US4 #16；ui-content §11）', () => {
     expect(titlesOf(mountNotes(shenshaOf(CORE_SET.fixture)))).toEqual(CORE_ITEMS);
   });
 
+  it.each([
+    ['甲子 癸酉 甲寅 庚午（US2 #15）', 'bazi-us2-15-extended-shensha', '災煞年柱、時柱'],
+    ['甲子 癸酉 甲寅 辛未（US2 #16）', 'bazi-us2-16-tianguan', '災煞年柱'],
+  ])('災煞接在六厄之後：%s', (_pillars, fixture, title) => {
+    expect(titlesOf(mountNotes(shenshaOf(fixture))).slice(-2)).toEqual(['六厄月柱', title]);
+  });
+
   it('擴充集只落在本柱的排在最後', () => {
     // 合成：血刃只落在本柱（例如年支版的巳年見巳，spec Edge Cases）。
     const shensha = shenshaOf(COMPLETE.fixture, (result) => {
@@ -239,7 +252,7 @@ describe('列哪些（US4 #16；ui-content §11）', () => {
 
 describe('部分命盤與候選命盤（spec Edge Cases「神煞說明與部分命盤」）', () => {
   it('時辰不詳：只列已知的三柱查到的，不補時柱', () => {
-    // 丙子 甲午 丙戌（US5 #1）。
+    // 丙子 甲午 丙戌（US5 #1）。災煞依 FR-093：日支戌（寅午戌）→ 子在年柱，年支子（申子辰）→ 午在月柱。
     expect(titlesOf(mountCase(HOUR_UNKNOWN, pinia).scope)).toEqual([
       '羊刃月柱',
       '將星月柱；年柱（落在本柱，不算命中）',
@@ -252,6 +265,7 @@ describe('部分命盤與候選命盤（spec Edge Cases「神煞說明與部分�
       '德秀貴人年柱、日柱',
       '飛刃年柱',
       '六甲空亡月柱',
+      '災煞年柱、月柱',
     ]);
   });
 
@@ -293,6 +307,7 @@ describe('文字（US4 #16、#17；SC-034）', () => {
   });
 
   it.each(NOTE_CODES)('%s：六段文字與中性說明依序排列，與契約檔逐字相同', (code) => {
+    expect(SHENSHA_NOTES).toHaveProperty(code);
     const shensha = shenshaOf(COMPLETE.fixture, (result) => {
       result.self_seat_flags = [];
       result.hits = [syntheticHit(code, 'core', 'day')];
@@ -440,9 +455,10 @@ describe('呈現方式一致（FR-065；SC-021）', () => {
       expect(
         notes.findAll('[class*="warn"], [class*="danger"], [class*="alert"], [class*="error"]'),
       ).toHaveLength(0);
-      for (const word of ['凶', '災', '血光', '危險', '小心', '厄運', '⚠', '❗', '🚨', '❌']) {
-        expect(notes.text(), word).not.toContain(word);
+      for (const symbol of ['⚠', '❗', '🚨', '❌']) {
+        expect(notes.text(), symbol).not.toContain(symbol);
       }
+      expect(panicWordsIn(placedTexts(notes.element), PANIC_WORDS)).toEqual([]);
     },
   );
 });

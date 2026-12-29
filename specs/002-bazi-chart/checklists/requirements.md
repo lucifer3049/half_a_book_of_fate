@@ -151,6 +151,6 @@
   - 共 92 項 FR、34 項 SC、10 個故事、130 個驗收情境。
   - plan（v1.9.0）、research R-47、contracts、quickstart 與 tasks（T357～T365）已同步。獨立設計審查首輪 FAIL（`reviews/20261228-round23-spec-review.md`），修正後複審 PASS WITH WARNINGS（`reviews/20261228-round23-spec-review-2.md`），已再修正；內容已於 2026-12-29 核准（OD-38，免責聲明為 OD-40），憲法適用方式依 3.0.0 處理（OD-39），合併於 2026-12-29 核准，同日以 PR #16 合併。
 - 驗證第二十四輪（2026-12-29；專案負責人同意天官貴人改依古籍、新增災煞；八字素材 2.11.0）。規格無 `[NEEDS CLARIFICATION]` 標記。
-  - 新增 FR-093、SC-035、US2 #19、#20；修改 FR-020、FR-040、FR-041、FR-065、FR-087、FR-092、SC-021、SC-023、SC-029、SC-034、US2 #9、#15、#16、#18、US4 #1、#11、US7 #7，以及「擴充神煞與部分命盤」「擴充神煞查到自身柱」邊界條款。
+  - 新增 FR-093、SC-035、US2 #19、#20；修改 FR-020、FR-040、FR-041、FR-065、FR-087、FR-092、SC-021、SC-023、SC-029、SC-034、US2 #9、#15、#16、#18、US4 #1、#11、US5 #1、US7 #7，以及「擴充神煞與部分命盤」「擴充神煞查到自身柱」邊界條款。
   - 共 93 項 FR、35 項 SC、10 個故事、132 個驗收情境。
   - plan（v1.10.0）、research R-48、data-model、contracts、quickstart 與 tasks（T366～T376）已同步。獨立設計審查首輪 PASS WITH WARNINGS、複審 PASS（`reviews/20261229-round24-spec-review.md`），agy 與 Codex 交互審查的問題已處理（tasks 第二十四輪紀錄）；OD-43～OD-45 已於 2026-12-29 核准。

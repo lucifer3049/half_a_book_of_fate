@@ -419,7 +419,7 @@ def test_scanned_results_are_the_intended_kinds(
     assert shensha["set"] == "extended"
     assert "extended" in {hit["set"] for hit in shensha["hits"]}
     assert results["core", "male"]["chart"]["shensha"]["set"] == "core"
-    r19_codes = {
+    added_codes = {
         hit["code"]
         for name in ("us2-15", "us2-16")
         for hit in results[name, "male"]["chart"]["shensha"]["hits"]
@@ -435,7 +435,8 @@ def test_scanned_results_are_the_intended_kinds(
         "bazhuan_ri",
         "goujiao_sha",
         "liue",
-    } <= r19_codes
+        "zaisha",
+    } <= added_codes
 
 
 @pytest.mark.parametrize("gender", GENDERS)

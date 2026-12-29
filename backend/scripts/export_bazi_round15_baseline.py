@@ -72,7 +72,7 @@ _VERSION_FIELDS: Final = (
     "material_version",
     "bazi_version_summary_code",
 )
-# The ten extended Shensha of round 19 (R-41).
+# The ten extended Shensha of round 19 (R-41) and the one of round 24 (R-48).
 _NEW_SHENSHA_CODES: Final = frozenset(
     {
         "fuxing_guiren",
@@ -85,6 +85,7 @@ _NEW_SHENSHA_CODES: Final = frozenset(
         "bazhuan_ri",
         "goujiao_sha",
         "liue",
+        "zaisha",
     }
 )
 
@@ -126,7 +127,7 @@ def _normalise_chart(chart: dict[str, Any]) -> None:
 
 
 def normalised_response(payload: bytes) -> str:
-    """The response without what rounds 16, 18 and 19 add or re-version.
+    """The response without what rounds 16, 18, 19 and 24 add or re-version.
 
     The one value that round 20 changed is put back: `is_hidden_only` of a ten god that
     does not occur (R-42).

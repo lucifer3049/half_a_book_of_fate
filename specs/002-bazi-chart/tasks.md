@@ -3543,22 +3543,22 @@ T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
 
 ### 測試（先寫，確認 Red）⚠️
 
-- [ ] T368 [P] [US2] 後端八字（`backend/tests/`）。〔FR-020、FR-040～FR-042、FR-087、FR-093；SC-023、SC-029、SC-035；US2 #9～#11、#13、#15、#16、#18～#20，US7 #7〕
+- [x] T368 [P] [US2] 後端八字（`backend/tests/`）。〔FR-020、FR-040～FR-042、FR-087、FR-093；SC-023、SC-029、SC-035；US2 #9～#11、#13、#15、#16、#18～#20，US7 #7〕
   - 全表：`unit/bazi/test_shensha_round19.py` 的天官貴人 10 干 × 12 支 × 年干與日干（240 組）改用新表與註記；新增 `unit/bazi/test_shensha_round24.py`，災煞 12 支 × 12 支 × 三種基準、核心集不輸出、同柱合併。
   - 部分命盤（同一個新檔）：三種基準 × 缺年柱、缺日柱六格，災煞與六厄都測，各格寫明有沒有命中；「只年」缺年柱與「只日」缺日柱都不查。命盤要選「改用另一柱就會命中」的，錯誤的實作才會失敗；US2 #15 缺年柱時目標正好在缺的那一柱，不適用。缺時柱時時柱標為不可判定，其他柱照常查（以 US2 #15 的命盤檢查年支仍成立）。
   - 情境與設定：`reference/bazi_material_cases.py`（逐字引用 US2 #15 的開頭，一起改）、`test_bazi_fixture_provenance.py`、`test_bazi_settings_reference.py`、`unit/bazi/{test_shensha_extended,test_settings_effects}.py`、`integration/test_bazi_ui_fixtures_drift.py`。US2 #10、#11、#13 的條文不變，但測試比對完整清單，會多出災煞。
   - 契約與版本：列舉、註記代碼、兩個版本號、版本摘要與常數快照：`unit/bazi/{test_codes,test_rule_version,test_chart_invariants,test_chart_meta,test_public_interface}.py`、`contract/{test_contract_bazi_chart,test_contract_bazi_content}.py`。
   - 回歸（實作前就會通過，不算 Red）：`scripts/export_bazi_round15_baseline.py` 把 `zaisha` 加入比對前移除的項目，供 `integration/test_bazi_round15_baseline.py` 使用，基準 JSON 不動；六厄的六格；災煞的「不成立」與「核心集不輸出」（以字串 `zaisha` 比對，才不會因列舉還沒有這個成員而出錯）；天官貴人另外六干查到的位置。六干的註記不是回歸：現在十個天干都附舊註記，改後六干不附。
-- [ ] T369 [P] [US4] 說明文字與前端。〔FR-065、FR-092；SC-021、SC-034、SC-035；US4 #1、#11、#16〕
+- [x] T369 [P] [US4] 說明文字與前端。〔FR-065、FR-092；SC-021、SC-034、SC-035；US4 #1、#11、#16〕
   - `contract/test_shensha_notes_redlines.py`：41 項、版本 4 的雜湊、例外多一筆（災煞的篇名）、災煞的必備句子。天官貴人改寫後的重點另寫一個測試，不放進 `REQUIRED_POINTS`（它必須和規則檔的 `required` 相同）。回歸：故意寫入「災」的其他用法時仍會失敗。
   - `component/labels.spec.ts`：災煞的名稱、兩個新註記的逐字文字、`TIANGUAN_COMMON_TABLE` 已移除。`component/{shenshaNotesText,ShenshaList,ShenshaNotes,PillarsTable,VersionSummary}.spec.ts`；其中災煞要附固定的中性說明，顏色、字重與圖示和其他神煞相同。`ExpertSettings.spec.ts` 斷言完整的新文字「三合系神煞基準；含六厄、災煞」。`tests/requirements-map.ts` 補上災煞與 FR-093。
   - 恐慌用語的掃描（規則見 ui-content.md §11）：先把現有的比對抽成 `tests/panicWords.ts`，行為不變、不放行任何字，輸入是附位置（名稱、出處、其他）的文字節點；`labels`、`ShenshaList`、`ShenshaNotes` 三個元件測試與 `e2e/content-scan.spec.ts` 改用它。`PANIC_WORDS` 留在 `content-scan.spec.ts`，因為後端測試會讀它。
     - 再寫 `component/panicWords.spec.ts`。新行為：名稱節點的「災煞」與出處的篇名那一句要放行。回歸：同樣兩段文字放在一般段落、名稱節點寫「災煞臨門」，以及「命中帶有災煞就容易出事」「天災」「火災煞」都要被抓到。
   - `e2e/flows.spec.ts`：四柱表、進階資料與說明列出災煞。
-- [ ] T370 [P] 003 的測試（`backend/tests/unit/explain/`）。
+- [x] T370 [P] 003 的測試（`backend/tests/unit/explain/`）。
   - 新行為：`test_labels.py` 的名稱對照表明寫含 `zaisha`＝「災煞」；`test_changes.py` 寫死的兩個提示詞版本代碼改為新值，並在說明寫明付費評估還沒有對新版本做過（OD-45）。新值以「現有提示詞插入一行名稱」另外計算，不抄程式的輸出；003 的後續分支合併後要重算。
   - 回歸（實作前就會通過，不算 Red）：`test_prompt.py` 以列舉末十項取「沒有意象的神煞」，改為十一項，福星貴人才不會漏掉；AI 自己寫出「災煞」會被抓到；「火災」「天災」「消災」不會被當成寫出神煞（它們可能因其他規則被擋，只斷言前者）；用災煞預告後果會被擋；事實文字「年柱的神煞：災煞」通過共用紅線檢查。
-- [ ] T371 執行 T368～T370，依斷言分四類記錄：新行為的失敗（Red）、實作前就通過的回歸、合約已先改所以直接通過的檢查（例如 JSON 有 41 項）、合約與舊程式不一致的失敗（`test_shensha_notes_redlines.py`、`test_codes.py`、`shenshaNotesText.spec.ts` 目前就有）。檔案載入失敗不算 Red，要先修到能執行；型別檢查留到 T373。⛔
+- [x] T371 執行 T368～T370，依斷言分四類記錄：新行為的失敗（Red）、實作前就通過的回歸、合約已先改所以直接通過的檢查（例如 JSON 有 41 項）、合約與舊程式不一致的失敗（`test_shensha_notes_redlines.py`、`test_codes.py`、`shenshaNotesText.spec.ts` 目前就有）。檔案載入失敗不算 Red，要先修到能執行；型別檢查留到 T373。⛔
 
 ### 實作
 
@@ -3585,12 +3585,23 @@ T340、T341 改同一個檔案，由同一人依序修改；T339 可平行。
 | SC-035 | T368、T369、T372、T373、T374 |
 | US2 #9～#11、#13、#15、#16、#18～#20 | T368、T372 |
 | US4 #1、#11、#16 | T369、T373 |
+| US5 #1 | T368、T369、T372 |
 | US7 #7 | T368、T372、T374 |
 | 003 的神煞名稱與用語 | T370、T372、T374 |
 | OD-41～OD-45 | T366、T367 |
 
 ## 第二十四輪紀錄（實作時填寫；不得捏造）
 
+- **T368～T371（2026-12-29，兩個實作代理撰寫，主對話讀過差異並重跑）**：產品程式沒有改動；沒有檔案載入失敗。
+  - 後端 139 項失敗。新行為（Red）124 項：121 項是斷言，3 項在 `test_rule_version.py`，因為新的查表常數還不存在，在測試函式內出現 `AttributeError`。合約與舊程式不一致 15 項：`test_codes.py` 2、`test_contract_bazi_content.py` 11、`test_contract_bazi_settings.py` 1、`test_contract_site.py` 1（最後一項代理沒有回報，主對話重跑時發現，內容是神煞代碼 41 對 40）。
+  - 前端 28 項失敗、394 項通過，都是斷言。新行為 25 項；合約與舊程式不一致 3 項（`shenshaNotesText` 1、`ShenshaNotes` 的 `tianguan_guiren` 與 `zaisha` 各 1）。
+  - 實作前就通過的回歸：天官甲、乙、丙、庚、辛、癸六干的位置，六厄在部分命盤的六格，災煞「不查」的兩格，US2 #19、#20 沒有災煞，核心集不輸出，基準比對（移除清單已加 `zaisha`），`panicWords` 既有行為 27 項，003 提示詞的神煞意象與火災等一般用語。
+  - 合約已先改所以直接通過：`test_shensha_notes_redlines.py`（改測試前 4 項失敗）、`test_bazi_fixture_provenance.py`（改測試前 2 項失敗）。
+  - 測試裡的雜湊由字面 JSON 以三種工具各算一次，結果相同；同一算法能重現第二十三輪的舊值。
+  - 查表常數的名稱由測試訂定：`ZAISHA_TARGETS`、`TIANGUAN_CLASSICAL_NOTED_STEMS`、`TIANGUAN_ALT_CHOU_NOTED_STEM`。
+  - 兩個代理都在暫存副本套過試作的實作，測試可以全部通過；故意寫錯的規則會被抓到（缺柱時改用另一柱、放行所有「災煞」、刪除而不留分隔符等）。
+  - 四柱表的神煞列依 ui-content §11 屬於恐慌用語的掃描範圍，但原本的 E2E 沒有掃，這次補上。
+- **條文補漏（2026-12-29）**：寫 T369 時發現 US5 #1（丙子 甲午 丙戌，時辰不詳）列的是完整清單，依 FR-093 會多出年柱與月柱的災煞，設計審查沒有發現。條文已補上，規則不變。
 - **範圍（2026-12-29）**：主對話在 PR #16 合併後詢問是否開始天官貴人與災煞，專案負責人答覆「好 開始吧 然後你搭配agy跟codex一起做 然後交互審查」。
 - **查證更正（2026-12-29）**：草稿寫「《五行精紀》的電子版沒有『災煞』一詞」。重查時發現該書寫作「災殺」，卷廿八與卷卅四兩處都和《三命通會》相同，所以災煞有兩本古籍可以互證。
 - **T367（2026-12-29）**：主對話列出災煞放在擴充集、兩項說明與兩則註記的全文，以及 003 付費評估留到下次一起做，專案負責人答覆「同意」，核准 OD-43～OD-45。

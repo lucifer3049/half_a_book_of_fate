@@ -10,7 +10,9 @@ from typing import Final
 import pytest
 
 from hbof.bazi import GejuName, GrowthStage, NayinCode, ShenshaCode, TenGod
+from hbof.explain.application.fact_text import describe
 from hbof.explain.domain.checks import TERM_CODES, find_unsupported_claims
+from hbof.explain.domain.facts import Fact
 from hbof.explain.domain.labels import (
     GEJU,
     GENERAL_TERMS,
@@ -19,6 +21,7 @@ from hbof.explain.domain.labels import (
     SHENSHA,
     TEN_GODS,
 )
+from hbof.shared.safety.redlines import find_redlines
 from tests.unit.shared._speed import seconds_of
 
 FACTS: Final = {
@@ -28,6 +31,7 @@ FACTS: Final = {
     "elements.distribution": frozenset[str](),
     "shensha.yima.year": frozenset({"yima", "shensha"}),
     "shensha.liue.year": frozenset({"liue", "shensha"}),
+    "shensha.zaisha.year": frozenset({"zaisha", "shensha"}),
     "void.day_xun": frozenset({"void"}),
     "geju.candidate.zhengcai_ge": frozenset({"zhengcai_ge", "geju"}),
     "relation.year_month.branch_clash": frozenset({"BRANCH_CLASH"}),
@@ -57,6 +61,8 @@ RULES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
             "日柱是八專。",
             "日支見紅豔。",
             "命裡有六厄。",
+            "你有災煞。",
+            "年柱是災煞。",
         ),
         (
             "神煞只是傳統標籤。",
@@ -176,12 +182,40 @@ def test_written_claims(category: str) -> None:
         ("shensha_outcome", "{{fact:shensha.liue.year}}，容易有口舌是非。"),
         ("shensha_outcome", "{{fact:shensha.liue.year}}，代表為人風流。"),
         ("shensha_outcome", "{{fact:shensha.liue.year}}，容易有刀傷。"),
+        ("shensha_outcome", "{{fact:shensha.zaisha.year}}，表示會受傷。"),
+        ("shensha_outcome", "{{fact:shensha.zaisha.year}}，代表今年會有意外。"),
         ("geju_as_final", "你就是{{fact:geju.candidate.zhengcai_ge}}。"),
         ("too_many_placeholders", CITED * 41),
     ],
 )
 def test_placeholder_rules(category: str, text: str) -> None:
     assert category in _claims(text)
+
+
+@pytest.mark.parametrize("word", ["火災", "天災", "消災"])
+def test_an_ordinary_disaster_is_no_shensha(word: str) -> None:
+    """002 R-48: 「災煞」 without 「煞」 is one character, so it is no short name.
+
+    Another rule may still stop the sentence.
+    """
+    for text in (f"家裡要防{word}。", f"年柱帶{word}。", f"{word}是常見的說法。"):
+        assert "written_shensha" not in _claims(CITED + text), text
+
+
+#: What the AI is given for the hit 災煞 on the year pillar.
+ZAISHA_TEXT: Final = "年柱的神煞：災煞"
+
+
+def test_the_fact_text_of_zaisha_names_it() -> None:
+    params = {"shensha": "zaisha", "pillar": "year"}
+    fact = Fact("shensha.zaisha.year", "shensha", None, params)
+    # `terms` first: without the name, `describe` has no text to give.
+    assert fact.terms == {"zaisha", "shensha"}
+    assert describe(fact) == ZAISHA_TEXT
+
+
+def test_the_fact_text_of_zaisha_breaks_no_red_line() -> None:
+    assert find_redlines(ZAISHA_TEXT) == frozenset()
 
 
 @pytest.mark.parametrize(
@@ -194,6 +228,7 @@ def test_placeholder_rules(category: str, text: str) -> None:
         CITED + "可以把{{term:dayun}}想成十年一段的背景。",
         "{{fact:void.day_xun}}，{{term:void}}在傳統上是虛與落空的意象。",
         "{{fact:shensha.liue.year}}只是傳統的名稱，不代表會遇到厄難。",
+        "{{fact:shensha.zaisha.year}}只是傳統的名稱，不代表會受傷。",
         "{{fact:geju.candidate.zhengcai_ge}}只是候選，不能說就是定論。",
         "年柱和月柱之間有{{fact:relation.year_month.branch_clash}}。",
     ],

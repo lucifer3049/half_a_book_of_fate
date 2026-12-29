@@ -73,8 +73,26 @@ REQUIRED_POINTS: Final[Mapping[tuple[str, str], Sequence[str]]] = {
     ("tianyi_doctor", "caution"): ("不能說明身體狀況",),
     ("liuxia", "caution"): ("不會告訴你什麼時候會受傷", "不能說明身體狀況"),
     ("xueren", "caution"): ("不會告訴你什麼時候會受傷", "不能說明身體狀況"),
+    ("zaisha", "caution"): ("不會告訴你什麼時候會受傷", "不能說明身體狀況"),
     ("tongzi_sha", "source"): ("沒有古書依據",),
     ("tongzi_sha", "reminder"): ("不需要花錢",),
+}
+#: Round 24 (R-48, OD-44): what the rewritten note on 天官貴人 has to tell. FR-092 does
+#: not name these, so they stay out of `REQUIRED_POINTS`, which equals the `required`
+#: list of the rules file.
+TIANGUAN_POINTS: Final[Mapping[str, Sequence[str]]] = {
+    # The good side comes with its conditions.
+    "good": ("書上說它和名望、地位有關", "印星", "祿神", "條件更好"),
+    # Clashed or controlled, the good side may be gone.
+    "caution": ("沖、剋", "可能消失", "不利"),
+    # Three examples only, 戊 differs from the verse, and other sites use another table.
+    "source": (
+        "《三命通會》卷五〈天官貴人〉只舉三個例子",
+        "《五行精紀》卷十三的歌訣只差「戊」",
+        "本站取先排到的卯，歌訣寫丑",
+        "有些網站用另一張表，結果可能不一樣",
+        "是引申",
+    ),
 }
 #: Constitution 3.0.0, principle VI: what a disclaimer has to say. Approved by the
 #: project owner on 2026-12-29. The block opens with it, before any note.
@@ -87,13 +105,17 @@ RELEASED_FIELDS: Final = [
     ("tianyi_doctor", "source"),
     ("tongzi_sha", "reminder"),
     ("tongzi_sha", "reminder"),
+    ("zaisha", "source"),
 ]
+#: The only sentence that may hold 「災」: the name of a chapter (round 24, OD-44).
+ZAISHA_CHAPTER: Final = "《三命通會》卷三〈論災煞〉。"
 #: SHA-256 of the texts of each version: UTF-8 of
 #: `JSON.stringify({title, intro, headings, notes})`, computed with node.
 #: Add a line for a new version; never change an existing line.
 SHA256_BY_VERSION: Final[Mapping[int, str]] = {
     2: "a013e03eb6f5c7e65e0e0511267d248d3031d705423e126890b1af36af72fcb6",
     3: "95758bd62e59de8e3677d16b6f2713f5fb0d1047f59de21af4d790958c7dbdaa",
+    4: "d08517a02037f74fbe7812303144f0c78e044366c781be5ed93272c23feaa519",
 }
 #: What the red lines of 003 find although nothing is claimed: the name of a chapter.
 CHAPTER_NAME: Final = "《三命通會》卷三〈論劫煞亡神〉。"
@@ -151,7 +173,7 @@ def broken_categories(text: str) -> set[str]:
 
 def test_every_shensha_has_a_note_with_all_six_texts() -> None:
     codes = load_bazi_contract()["components"]["schemas"]["ShenshaCode"]["enum"]
-    assert len(codes) == 40
+    assert len(codes) == 41
     assert set(NOTES) == set(codes)
     for code, note in NOTES.items():
         assert tuple(note) == FIELDS, code
@@ -208,6 +230,32 @@ def test_control_sentence_is_caught_by_its_own_category(
     assert control["category"] in broken_categories(control["text"])
 
 
+def test_only_the_name_of_the_chapter_may_hold_the_word_disaster() -> None:
+    """Round 24: one whole sentence of one field, not the word and not the shensha."""
+    holding = [item for item in page_sentences() if "災" in item.text]
+    assert holding == [Sentence("zaisha", "source", ZAISHA_CHAPTER)]
+    released = [
+        Sentence(item["code"], item["field"], item["sentence"])
+        for item in RULES["exceptions"]
+        if "災" in item["sentence"]
+    ]
+    assert released == holding
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "災煞臨門。",
+        "命帶災煞就容易出事。",
+        "可能遇到天災。",
+        "要留意火災。",
+        "《三命通會》卷三〈論災煞〉說會受傷。",
+    ],
+)
+def test_other_uses_of_the_word_disaster_are_still_caught(text: str) -> None:
+    assert "alarm" in broken_categories(text)
+
+
 @pytest.mark.parametrize(
     "gap",
     [" ", "\n", "\r\n", "\u3000", "\u200b", "\u200d", "\u2060", "\ufeff"],
@@ -261,6 +309,14 @@ def test_note_makes_the_points_named_by_the_spec(
 ) -> None:
     code, field = note_field
     assert [point for point in points if point not in NOTES[code][field]] == []
+
+
+@pytest.mark.parametrize(("field", "points"), TIANGUAN_POINTS.items())
+def test_the_note_on_tianguan_makes_the_points_of_the_new_table(
+    field: str, points: Sequence[str]
+) -> None:
+    text = NOTES["tianguan_guiren"][field]
+    assert [point for point in points if point not in text] == []
 
 
 @pytest.mark.parametrize(

@@ -1,14 +1,15 @@
 /**
- * 畫面內容掃描（tasks T122、T147、T161、T326、T360；FR-059、FR-065、FR-092；SC-020、SC-021；US4 #4、#11，
- * US5 #7、#8）。
+ * 畫面內容掃描（tasks T122、T147、T161、T326、T360、T369；FR-059、FR-065、FR-092、FR-093；SC-020、SC-021；
+ * US4 #4、#11，US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（預設的擴充集；多個流年，全部展開）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
- * 中性說明，神煞區塊與四柱表下方逐項點開的神煞說明都沒有警示或恐慌性用語。展開的幾點幾分、大運的事件與
- * 名詞說明也在內。
+ * 中性說明，神煞區塊、四柱表的神煞列與下方逐項點開的神煞說明都沒有警示或恐慌性用語（逐個文字節點讀取，
+ * 比對規則見 `../panicWords.ts`）。展開的幾點幾分、大運的事件與名詞說明也在內。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11，部分與候選命盤抄自 US5 #1、#2。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { panicWordsIn, placedTexts } from '../panicWords';
 import {
   CASE_18_1,
   CASE_US10,
@@ -54,7 +55,7 @@ const FORBIDDEN = [
   '解讀',
 ];
 
-/** SC-021：神煞區塊與神煞說明的警示或恐慌性用語（神煞傳統名稱不含這些字）。 */
+/** SC-021：神煞區塊與神煞說明的警示或恐慌性用語。元件測試與後端測試都讀這一份，格式不要改。 */
 const PANIC_WORDS = ['凶', '災', '血光', '危險', '小心', '厄運'];
 
 const NEUTRAL_NOTE = '傳統象徵說法，僅供文化參考';
@@ -100,6 +101,15 @@ async function expectNoShenshaSelfSeat(page: Page): Promise<void> {
   expect(shensha).not.toContain('自坐');
 }
 
+async function expectNoPanicWords(block: Locator): Promise<void> {
+  expect(panicWordsIn(await block.evaluate(placedTexts), PANIC_WORDS)).toEqual([]);
+}
+
+/** 四柱表的神煞列；隨細項展開。 */
+function shenshaRow(scope: Page | Locator): Locator {
+  return scope.locator('tr[id$="pillar-shensha"]');
+}
+
 async function expectNeutralShensha(shensha: Locator): Promise<void> {
   const entries = shensha.locator('[data-shensha-item], [data-shensha-flag]');
   const count = await entries.count();
@@ -107,14 +117,15 @@ async function expectNeutralShensha(shensha: Locator): Promise<void> {
   for (const entry of await entries.all()) {
     await expect(entry.locator('.shensha-note')).toHaveText(NEUTRAL_NOTE);
   }
-  const text = (await shensha.textContent()) ?? '';
-  expect(PANIC_WORDS.filter((word) => text.includes(word))).toEqual([]);
+  await expectNoPanicWords(shensha);
 }
 
-/** 四柱表下方的神煞說明（FR-092）：逐項點開後，每項都附中性說明，沒有恐慌性用語。 */
+/** 四柱表的神煞列與下方的神煞說明（FR-092）：逐項點開後，每項都附中性說明，沒有恐慌性用語。 */
 async function expectNeutralNotes(scope: Page | Locator): Promise<void> {
   const details = pillarDetailsButton(scope);
   if ((await details.getAttribute('aria-expanded')) === 'false') await details.click();
+  await expect(shenshaRow(scope)).toBeVisible();
+  await expectNoPanicWords(shenshaRow(scope));
   const notes = shenshaNotes(scope);
   await expect(notes).toBeVisible();
   const items = await notes.locator('details').all();
@@ -124,8 +135,7 @@ async function expectNeutralNotes(scope: Page | Locator): Promise<void> {
     await expect(item.locator('p').last()).toBeVisible();
     await expect(item.locator('p').last()).toHaveText(NEUTRAL_NOTE);
   }
-  const text = await notes.innerText();
-  expect(PANIC_WORDS.filter((word) => text.includes(word))).toEqual([]);
+  await expectNoPanicWords(notes);
 }
 
 test('US4 #4：空白表單與表單錯誤沒有禁用字串', async ({ page }) => {
@@ -175,7 +185,7 @@ test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串�
   await expectNeutralNotes(page);
 });
 
-test('US2 #15、US4 #11：第十九輪新增的神煞沒有禁用字串與恐慌性用語（T299；SC-021）', async ({
+test('US2 #15、US4 #11：第十九輪新增的神煞與災煞沒有禁用字串與恐慌性用語（T299、T369；SC-021）', async ({
   page,
 }) => {
   await openBaziPage(page);
@@ -193,9 +203,13 @@ test('US2 #15、US4 #11：第十九輪新增的神煞沒有禁用字串與恐慌
     '八專日',
     '勾絞煞',
     '六厄',
+    '災煞',
   ]) {
     await expect(shensha.getByText(name, { exact: true }).first()).toBeVisible();
   }
+  // 四柱表的年柱、時柱各一個，說明列成一項；下面的掃描才有掃到。
+  await expect(shenshaRow(page).getByText('災煞', { exact: true })).toHaveCount(2);
+  await expect(shenshaNotes(page).getByText('災煞', { exact: true })).toHaveCount(1);
   await expectNoForbidden(page, 'US2 #15 命盤');
   await expectNoCodes(page, 'US2 #15 命盤');
   await expectNoShenshaSelfSeat(page);

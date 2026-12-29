@@ -68,7 +68,7 @@ export const CASE_US10: BirthInput = {
   gender: 'male',
 };
 
-/** 甲子 癸酉 甲寅 庚午：第十九輪新增的神煞成立九項（spec US2 #15）。 */
+/** 甲子 癸酉 甲寅 庚午：第十九輪新增的神煞成立九項，另有災煞（spec US2 #15）。 */
 export const CASE_US2_15: BirthInput = {
   year: '1984',
   month: '9',

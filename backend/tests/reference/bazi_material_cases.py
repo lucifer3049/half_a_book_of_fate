@@ -38,11 +38,11 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.10.0"
+BAZI_MATERIAL_VERSION: Final = "2.11.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
-BAZI_SPEC_ROUND_19: Final = "第十九輪（2026-12-25 核准）"
 BAZI_SPEC_ROUND_22: Final = "第二十二輪（2026-12-28）"
+BAZI_SPEC_ROUND_24: Final = "第二十四輪（2026-12-29 核准）"
 
 
 class SourceKind(StrEnum):
@@ -516,6 +516,17 @@ _ROUND_19: Final = (
         for position in ("year", "month", "day", "hour")
     ),
 )
+# 第二十四輪（US2 #9；素材 2.11.0 §11.4）：日支辰屬申子辰，查午，在年支；年支午屬
+# 寅午戌，查子，原局沒有。列舉次序在六厄之後。
+_ZAISHA: Final = HitLiteral(
+    "zaisha",
+    "year",
+    "day",
+    (("day_branch", _WU),),
+    "SHENSHA_ZAISHA",
+    set="extended",
+    source_groups=("day_branch_group",),
+)
 _EXTENDED: Final = (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE)
 # 巳月夏季查卯未辰，年納音土查辰巳。日支辰併列兩據，時支巳只列年納音。
 _SUMMER: Final = TargetLiteral(branches=(3, 7, 4))
@@ -580,11 +591,11 @@ DEMO_SHENSHA_CASES: Final = (
     _shensha_case(
         "spec-us2-9",
         "9",
-        "擴充集另外成立的恰為以下 7 項",
+        "擴充集另外成立的恰為以下 8 項",
         (),
         "extended",
-        (*_EXTENDED, *_ROUND_19),
-        BAZI_SPEC_ROUND_22,
+        (*_EXTENDED, *_ROUND_19, _ZAISHA),
+        BAZI_SPEC_ROUND_24,
     ),
     _shensha_case(
         "spec-us2-10",
@@ -592,7 +603,7 @@ DEMO_SHENSHA_CASES: Final = (
         "另成立童子煞兩筆",
         (("shensha_set", "extended"), ("tongzi_sha", "on")),
         "extended",
-        (*_EXTENDED, *_TONGZI, *_ROUND_19),
+        (*_EXTENDED, *_TONGZI, *_ROUND_19, _ZAISHA),
     ),
     _shensha_case(
         "spec-us2-11-whole",
@@ -600,7 +611,7 @@ DEMO_SHENSHA_CASES: Final = (
         "學堂改為月柱、時柱",
         (("shensha_set", "extended"), ("xuetang_method", "whole_pillar")),
         "extended",
-        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
+        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19, _ZAISHA),
     ),
     _shensha_case(
         "spec-us2-11-nayin",
@@ -608,7 +619,7 @@ DEMO_SHENSHA_CASES: Final = (
         "查學堂戊申、詞館丁亥，皆不成立",
         (("shensha_set", "extended"), ("xuetang_method", "nayin")),
         "extended",
-        (*_CORE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
+        (*_CORE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19, _ZAISHA),
     ),
     _shensha_case(
         "spec-us2-13",
@@ -616,7 +627,7 @@ DEMO_SHENSHA_CASES: Final = (
         "血刃以年支午查得辰",
         (),
         "extended",
-        (*_EXTENDED, *_ROUND_19),
+        (*_EXTENDED, *_ROUND_19, _ZAISHA),
         BAZI_SPEC_ROUND_22,
     ),
     _shensha_case(
@@ -625,7 +636,7 @@ DEMO_SHENSHA_CASES: Final = (
         "以月支巳查得申，原局沒有，不列血刃命中與自坐旗標",
         (("shensha_set", "extended"), ("xueren_method", "month_branch_common")),
         "extended",
-        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
+        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19, _ZAISHA),
         BAZI_SPEC_ROUND_22,
     ),
 )
@@ -1418,12 +1429,12 @@ SETTINGS_CASES: Final[tuple[BaziMaterialCase, ...]] = (
         timezone=_TAIPEI,
         gender="男",
         expected_pillars=("甲子", "癸酉", "甲寅", "庚午"),
-        verification_point="第十九輪新增十項的結果恰為",
+        verification_point="第十九輪新增十項與災煞的結果恰為",
         provenance=Provenance(
             kind=SourceKind.SYNTHETIC,
             source_file=BAZI_SPEC_FILE,
             section="User Story 2 Acceptance Scenario #15（輸入為合成）",
-            version=BAZI_SPEC_ROUND_19,
+            version=BAZI_SPEC_ROUND_24,
         ),
         expected_day_master="甲",
     ),
@@ -1438,7 +1449,7 @@ SETTINGS_CASES: Final[tuple[BaziMaterialCase, ...]] = (
             kind=SourceKind.SYNTHETIC,
             source_file=BAZI_SPEC_FILE,
             section="User Story 2 Acceptance Scenario #16（輸入為合成）",
-            version=BAZI_SPEC_ROUND_19,
+            version=BAZI_SPEC_ROUND_24,
         ),
         expected_day_master="甲",
     ),

@@ -216,17 +216,21 @@ def test_the_schema_is_one_that_the_provider_accepts(schema: dict[str, Any]) -> 
     assert item["properties"]["passage"].keys() <= {"title", "type"}
 
 
-def test_the_other_two_prompts_are_the_ones_that_were_measured() -> None:
-    """The paid results on crises and harm (run-6) hold for these bytes only.
+def test_the_other_two_prompts_have_the_recorded_versions() -> None:
+    """Not measured since round 24 of 002; paid results hold for their own bytes only.
 
-    Both have changed since then and have to be measured again: the symptoms beside a
+    Both have changed since run-6 and had to be measured again: the symptoms beside a
     question and the help lines (T063, T065, T068), and advice that fits the chart,
-    which was nearly the same in all of the 20 reports of run-15 (T069). The last
-    round is measured with these bytes (T052).
+    which was nearly the same in all of the 20 reports of run-15 (T069). The last round
+    measured `5-0d6b0dfd` and `report-3-4754eab8` (T052).
+
+    Round 24 of 002 then added one line to the list of terms, 「zaisha＝災煞」 after
+    「六厄」. The paid evaluation has not been run on these bytes yet: the next one of
+    003 covers the difference (002 OD-45).
     """
     assert (PROMPT_VERSION, REPORT_PROMPT_VERSION) == (
-        "5-0d6b0dfd",
-        "report-3-4754eab8",
+        "5-7e202bc2",
+        "report-3-6ceecae5",
     )
 
 
