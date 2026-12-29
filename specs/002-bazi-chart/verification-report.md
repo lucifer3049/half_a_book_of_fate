@@ -631,6 +631,6 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 
 ### 20.3 沒有執行
 
-- CI：額度用完。相依套件稽核、Gitleaks、Trivy、CodeQL、Docker 與 Linux 上的測試都還沒有跑，推送到 GitHub 的 `main` 前必須通過。
-- `perf`、`exhaustive`；以真實 AI 重跑 003 的評估題目。血刃的預設改變後，部分命盤交給 AI 的神煞會多一筆或少一筆，提示詞沒有改。
+- CI 還沒有執行。相依套件稽核、Gitleaks、Trivy、CodeQL、Docker 與 Linux 上的測試都還沒有跑，推送到 GitHub 的 `main` 前必須通過。
+- `perf`、`exhaustive`；以真實 AI 重跑 003 的評估題目。血刃的預設改變後，003 的 21 張評估命盤有 7 張交給 AI 的血刃不同，最多少三筆或多兩筆（見 tasks 第二十三輪紀錄），提示詞沒有改。
 - NVDA、Firefox、Safari、實體手機。
