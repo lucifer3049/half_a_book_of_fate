@@ -296,7 +296,6 @@ const TOPIC_RULES: Readonly<Record<string, (topic: string) => Rule>> = {
   }),
   years: (topic) => ({ name: `${topic}的年份依據` }),
 };
-const CAUTION = /^(\w+)\.years\.caution$/;
 
 function ruleOf(code: string): Rule | null {
   if (Object.hasOwn(RULES, code)) return RULES[code]!;
@@ -392,14 +391,6 @@ function describe(fact: ExplainFact): Finding | null {
   const { params } = fact;
   const [, year, code = ''] = FINDING_ID.exec(fact.id) ?? [];
   const chart = chartOf(fact);
-
-  const cautioned = nameIn(TOPIC_NAMES, CAUTION.exec(code)?.[1] ?? '');
-  const years = listOf(params.years).join('、');
-  if (cautioned && years) {
-    const statement = `從命盤看，接下來十年這方面比較需要留意的年份：${years} 年。想知道原因和做法，可以接著問。`;
-    const names = [`${cautioned}要留意的年份`];
-    return { ...NOTHING_MORE, hasConclusion: true, chart, names, statement };
-  }
 
   const rule = ruleOf(code);
   if (!rule) return null;
@@ -543,7 +534,7 @@ export function fixedNotes(
   terms: readonly string[],
 ): readonly string[] {
   const findings = facts.filter(({ id }) => isFinding(id));
-  const hasYears = findings.some(({ id }) => /signal\.y\d{4}\.|\.years\.caution$/.test(id));
+  const hasYears = findings.some(({ id }) => /signal\.y\d{4}\./.test(id));
   const hasShensha =
     terms.some((code) => code === 'shensha' || Object.hasOwn(SHENSHA_LABELS, code)) ||
     facts

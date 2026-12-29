@@ -115,18 +115,10 @@ def uncited_in_section(
 
 
 def uncited_in_answer(
-    text: str, *, topics: Collection[str], asks_time: bool, facts: Iterable[Fact]
+    text: str, *, topics: Collection[str], facts: Iterable[Fact]
 ) -> dict[str, tuple[str, ...]]:
-    """The same for an answer: every year too, once the time is asked for or told."""
-    told = {_topic_of(code) for code in _cited(text) if re.search(r"\.y\d{4}\.", code)}
-    dated = set(topics) if asks_time else set(topics) & told
-    due = [
-        fact
-        for fact in facts
-        if _is_natal(fact, topics)
-        or ("year" in fact.params and _topic_of(fact.id) in dated)
-    ]
-    return _uncited(text, due)
+    """The same for an answer: every year too, whether the time is asked for or not."""
+    return _uncited(text, [fact for fact in facts if _topic_of(fact.id) in topics])
 
 
 #: The system always shows the findings on health itself (FR-040).

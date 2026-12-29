@@ -498,8 +498,7 @@ def luck_context(
         f for section in sections for f in (*section.basis, *section.added_signals)
     ]
     names_years = any(
-        fact.category in _YEARS or fact.params.keys() & {"year", "years"}
-        for fact in facts
+        fact.category in _YEARS or "year" in fact.params for fact in facts
     )
     is_dated = names_years or any(fact.category == "dayun" for fact in facts)
     return (

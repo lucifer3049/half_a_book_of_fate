@@ -7,7 +7,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  CAUTION,
   COMPILED,
   CONCLUSIONS,
   HEALTH,
@@ -22,7 +21,6 @@ import {
   WARNINGS,
   YEARS_NONE,
   YEAR_STARTS,
-  caution,
   conclusion,
   healthFinding,
   inYear,
@@ -200,18 +198,18 @@ describe('同一項有多個年份（FR-038）', () => {
   });
 });
 
-describe('沒有問到時間：列出要留意的年份（§16.10.6 `years.caution`）', () => {
-  it('一句話列出全部年份，並說明每一年從立春開始', async () => {
-    const { card } = await openAnswer({
-      ...aiText(TEXT),
-      added_signals: [caution('money', [2027, 2030, 2034])],
-    });
-    const text = squash(card.text());
-    const [before, after] = CAUTION.map(squash);
-    expect(text).toContain(before);
-    const listed = text.slice(text.indexOf(before!) + before!.length, text.indexOf(after!));
-    expect(listed.match(/\d+/g)).toEqual(['2027', '2030', '2034']);
-    expectInTheOpen(card, [CAUTION[1], YEAR_STARTS]);
+describe('沒有問到時間：要留意的年份也寫出說明與做法（FR-038、OD-15；§16.10.5）', () => {
+  it('只有不利的年份時，說明是什麼與做法，並說明每一年從立春開始', async () => {
+    const { card, items } = await openAdded(
+      inYear(2028, 'love.day_combine_mixed'),
+      inYear(2031, 'love.day_clash'),
+    );
+    expect(items).toHaveLength(2);
+    const [mixed, clash] = items.map((item) => item.text());
+    expectInOrder(mixed!, ['2028', '好壞都有', yearText('love.day_combine_mixed')]);
+    expectInOrder(clash!, ['2031', '不利', yearText('love.day_clash')]);
+    for (const text of [mixed!, clash!]) expect(timesSaid(text, '做法：')).toBe(1);
+    expectInTheOpen(card, [yearText('love.day_clash'), YEAR_STARTS]);
     expectNoCodes(card.text());
   });
 
@@ -219,25 +217,19 @@ describe('沒有問到時間：列出要留意的年份（§16.10.6 `years.cauti
     const { card, items } = await openAdded(
       inYear(2028, 'money.output_wealth'),
       inYear(2029, 'money.output_wealth'),
-      caution('money', [2027, 2030]),
+      inYear(2027, 'money.peer_rob'),
+      inYear(2030, 'money.peer_rob'),
     );
     expect(items).toHaveLength(2);
     expect(items[0]!.text()).toContain(yearText('money.output_wealth'));
     expect(items[0]!.text()).toMatch(/有利/);
     expect(items[0]!.text()).toMatch(/2028.*2029/s);
     expect(items[0]!.text()).not.toMatch(/2027|2030/);
-    expect(squash(items[1]!.text())).toContain(squash(CAUTION[0]!));
+    expect(items[1]!.text()).toContain(yearText('money.peer_rob'));
+    expect(items[1]!.text()).toMatch(/不利/);
     expect(items[1]!.text()).toMatch(/2027.*2030/s);
     expect(items[1]!.text()).not.toMatch(/2028|2029/);
     expectNoCodes(card.text());
-  });
-
-  it('兩個主題都有時，看得出哪一句說的是哪個主題', async () => {
-    const { card } = await openAnswer({
-      ...aiText(TEXT),
-      added_signals: [caution('money', [2027]), caution('love', [2031])],
-    });
-    expect(squash(card.text())).toMatch(/(?:金錢|財).*2027.*感情.*2031/);
   });
 });
 

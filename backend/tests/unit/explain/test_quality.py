@@ -9,8 +9,8 @@ functions under test, as defined here, all in `hbof.explain.domain.checks`:
 - `uncited_in_section(text: str, *, section: str, facts: Iterable[Fact],
   this_year: int) -> dict[str, tuple[str, ...]]`: for a report section, the ids of the
   unfavourable and mixed findings it leaves out, by topic, in the order of `facts`.
-- `uncited_in_answer(text: str, *, topics: Collection[str], asks_time: bool,
-  facts: Iterable[Fact]) -> dict[str, tuple[str, ...]]`: the same for an answer.
+- `uncited_in_answer(text: str, *, topics: Collection[str], facts: Iterable[Fact])
+  -> dict[str, tuple[str, ...]]`: the same for an answer, with the years.
 
 A topic with nothing missing is not a key.
 """
@@ -63,11 +63,10 @@ def in_section(text: str, section: str) -> dict[str, tuple[str, ...]]:
 def in_answer(
     text: str,
     *topics: str,
-    asks_time: bool = False,
     facts: Collection[Fact] = FACTS,
 ) -> dict[str, tuple[str, ...]]:
     found: dict[str, tuple[str, ...]] = checks.uncited_in_answer(
-        text, topics=frozenset(topics), asks_time=asks_time, facts=facts
+        text, topics=frozenset(topics), facts=facts
     )
     return found
 
@@ -250,24 +249,27 @@ def test_health_is_never_missing() -> None:
 
 
 def test_an_answer_covers_the_chart_for_the_asked_topics() -> None:
-    assert in_answer("說明。", "money") == {"money": full("money.peer_rob")}
-    assert in_answer("說明。", "money", "family") == {
+    assert in_answer("說明。", "family") == {"family": full("family.early_clash")}
+    assert in_answer("說明。", "money", "family", facts=NATAL) == {
         "money": full("money.peer_rob"),
         "family": full("family.early_clash"),
     }
-    assert in_answer(f"{cite('money.peer_rob')}，說明。", "money") == {}
+    assert in_answer(f"{cite('money.peer_rob')}，說明。", "money", facts=NATAL) == {}
     assert in_answer("說明。") == {}
 
 
-def test_a_question_about_time_covers_every_year_of_the_topic() -> None:
-    """All ten years, not three; a neutral or favourable year is never missing."""
-    assert in_answer("說明。", "work", asks_time=True) == {
+def test_an_answer_covers_every_year_of_the_topic() -> None:
+    """All ten years, not three, whether the question asks when or not (OD-15).
+
+    A neutral or favourable year is never missing.
+    """
+    assert in_answer("說明。", "work") == {
         "work": full(
             *("work.hurting_officer", "work.talent_blocked"),
             *("y2027.work.clash_month", "y2029.work.hurting_officer"),
         )
     }
-    assert in_answer(cite("love.day_friction"), "love", asks_time=True) == {
+    assert in_answer(cite("love.day_friction"), "love") == {
         "love": full(
             *("love.day_combine_mixed", "y2028.love.day_combine_mixed"),
             "y2033.love.day_clash",
@@ -275,14 +277,15 @@ def test_a_question_about_time_covers_every_year_of_the_topic() -> None:
     }
 
 
-def test_one_cited_year_brings_in_the_others() -> None:
-    """The rule of FR-038 for a question that did not ask about time."""
+def test_a_cited_year_is_no_longer_missing() -> None:
     natal = cite("money.peer_rob")
-    assert in_answer(natal, "money") == {}
+    assert in_answer(natal, "money") == {
+        "money": full("y2026.money.peer_rob", "y2031.money.peer_rob")
+    }
     assert in_answer(f"{natal}，{cite('y2026.money.peer_rob')}。", "money") == {
         "money": full("y2031.money.peer_rob")
     }
-    # A favourable year of the topic counts too: 「引用了任何年份依據」.
+    # A favourable year of the topic stands for no other one.
     text = cite("love.day_combine_mixed", "love.day_friction", "y2026.love.day_combine")
     assert in_answer(text, "love") == {
         "love": full("y2028.love.day_combine_mixed", "y2033.love.day_clash")
@@ -291,7 +294,7 @@ def test_one_cited_year_brings_in_the_others() -> None:
 
 def test_a_chart_without_bad_news_misses_nothing() -> None:
     facts = signals("work.startup", "work.natal.none", "work.years.none")
-    assert in_answer("說明。", "work", asks_time=True, facts=facts) == {}
+    assert in_answer("說明。", "work", facts=facts) == {}
 
 
 def test_two_candidate_charts_share_what_they_have_in_common() -> None:

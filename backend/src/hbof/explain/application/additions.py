@@ -89,7 +89,8 @@ def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:
             # the good half of one that nobody named. A story around the question does
             # not count, but any word on health brings the notice (FR-040).
             mentioned = asked.topics & {"health"}
-            return asked.about(answer.topics) | mentioned | _opened_by(answer.sections)
+            opened = _opened_by(answer.sections) | _warned_of(answer, asked)
+            return asked.about(answer.topics) | mentioned | opened
         case AnswerKind.LIMITED if answer.sections:
             return frozenset[Topic]({"money"}) | _opened_by(answer.sections)
         case _:
@@ -100,6 +101,19 @@ def _opened_by(sections: Collection[Section]) -> frozenset[Topic]:
     """The topics a text says something good about, or something on a year."""
     basis = [fact for section in sections for fact in section.basis]
     return _topics_of(filter(_is_good, basis)) | _dated_topics(basis)
+
+
+def _warned_of(answer: Answer, asked: Asked) -> frozenset[Topic]:
+    """The topics a text says something bad about, where the whole chart is asked for.
+
+    Nobody named one, so its bad news is the answer. Beside any other question it would
+    lead away from that (FR-038, OD-15). Never health: beside a miscarriage its notice
+    would read as the reason, and our words do not know every such case (FR-040).
+    """
+    if not asked.is_on_whole_chart or answer.is_on_investment:
+        return frozenset()
+    basis = [fact for section in answer.sections for fact in section.basis]
+    return _topics_of(filter(_is_warning, basis))
 
 
 def _is_good(fact: Fact) -> bool:
@@ -167,28 +181,28 @@ def _missing_in_answer(
     sheet: FactSheet,
 ) -> tuple[Fact, ...]:
     text, basis = content.text, content.basis
-    left_out = uncited_in_answer(
-        text, topics=topics, asks_time=asked.asks_time, facts=sheet.facts
-    )
+    # Every bad year too, also those of an investment.
+    left_out = uncited_in_answer(text, topics=topics, facts=sheet.facts)
     missing = [
         *_named(left_out, sheet),
         *_missing_conclusions(text, basis, topics, sheet),
     ]
-    if not asked.asks_time:
-        to_watch = [*_years_to_watch(basis, topics, sheet)]
-        warned = _dated_topics(filter(_is_warning, (*basis, *missing)))
-        # A bad year never comes without the good ones of its topic (FR-038, OD-14).
-        both = (warned | _topics_of(to_watch)) & topics - _without_good_years(answer)
-        missing += filter(_is_good, _missing_years(basis, both, sheet))
-        ordered = _in_order(missing, is_on_business=asked.is_on_business)
-        return (*ordered, *to_watch)
-    # The bad years of an investment are in `left_out`.
     years = [*_missing_years(basis, topics - _without_good_years(answer), sheet)]
     is_open = answer.kind in (AnswerKind.ANSWER, AnswerKind.NOT_AVAILABLE)
-    if is_open and not asked.about(answer.topics):
+    if not asked.asks_time:
+        # A bad year never comes without the good ones of its topic (FR-038, OD-14).
+        warned = _dated_topics(filter(_is_warning, (*basis, *missing)))
+        both = warned | _warned_of(answer, asked)
+        years = [f for f in years if _is_good_or_bad_year(f) and _topics_of([f]) & both]
+    elif is_open and not asked.about(answer.topics):
         # 「今年運勢如何」 opens no topic: it gets the years alone (FR-039).
         years += _missing_years(basis, _TOPICS, sheet, only_year=asked.only_year)
     return _in_order([*years, *missing], is_on_business=asked.is_on_business)
+
+
+def _is_good_or_bad_year(fact: Fact) -> bool:
+    """Not one that only describes, nor that there is none."""
+    return "year" in fact.params and (_is_good(fact) or _is_warning(fact))
 
 
 def _without_good_years(answer: Answer) -> frozenset[Topic]:
@@ -337,34 +351,6 @@ def _missing_years(
                 )
                 if is_asked_for and not is_said(fact, basis):
                     yield fact
-
-
-def _years_to_watch(
-    basis: Collection[Fact], topics: Collection[Topic], sheet: FactSheet
-) -> Iterator[Fact]:
-    """The years with something unfavourable, for whoever did not ask about time.
-
-    Only the page knows this id: the AI never gets it.
-    """
-    told = _dated_topics(basis)
-    for topic in _TOPICS:
-        if topic not in topics or topic in told:
-            continue
-        for candidate in _candidates(sheet):
-            years = {
-                year
-                for fact in _findings(sheet, topic, candidate)
-                if _is_warning(fact)
-                and isinstance(year := fact.params.get("year"), int)
-            }
-            if years:
-                prefix = f"{candidate}." if candidate else ""
-                yield Fact(
-                    f"{prefix}signal.{topic}.years.caution",
-                    "signal",
-                    candidate,
-                    {"years": tuple(sorted(years))},
-                )
 
 
 def _candidates(sheet: FactSheet) -> tuple[Candidate, ...]:

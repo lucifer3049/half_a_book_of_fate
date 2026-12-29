@@ -859,8 +859,8 @@ def test_bazi_rule_version_is_1_5_0_semver() -> None:
     assert SEMVER.fullmatch(BAZI_RULE_VERSION)
 
 
-def test_bazi_material_version_is_2_10_0() -> None:
-    assert BAZI_MATERIAL_VERSION == "2.10.0"
+def test_bazi_material_version_is_2_10_1() -> None:
+    assert BAZI_MATERIAL_VERSION == "2.10.1"
     assert SEMVER.fullmatch(BAZI_MATERIAL_VERSION)
 
 
@@ -1000,7 +1000,7 @@ def test_summary_is_64_lowercase_hex() -> None:
 
 #: The snapshot below belongs to this rule version and domain-document edition.
 SNAPSHOT_RULE_VERSION: Final = "1.5.0"
-SNAPSHOT_MATERIAL_VERSION: Final = "2.10.0"
+SNAPSHOT_MATERIAL_VERSION: Final = "2.10.1"
 #: `sha256sum` of DEFAULT_JSON above (FR-040 defaults, all 20 settings).
 GOLDEN_DEFAULT_DIGEST: Final = (
     "be5b774c52a300a9c96f2b257c8e0db894350c655133b55ae36d3cf81631ce86"

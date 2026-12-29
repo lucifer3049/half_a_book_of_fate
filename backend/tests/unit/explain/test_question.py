@@ -475,3 +475,161 @@ def test_years_in_the_background_ask_for_nothing(text: str) -> None:
 )
 def test_a_question_about_a_business(text: str, is_on_business: bool) -> None:
     assert read_question(text).is_on_business is is_on_business
+
+
+# --- the whole chart (FR-038, OD-15) ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我的命好不好？一輩子的運勢大概是怎樣？",
+        "老實說，我這張命盤哪方面最要小心？哪方面最好？",
+        "我的命好不好？",
+        "我命好嗎",
+        "我的命是好是壞？",
+        "我的命算好還是不好？",
+        "我是不是命很差？",
+        "為什麼我的命這麼苦？",
+        "我是好命還是歹命？",
+        "我這輩子會不會很苦？",
+        "這張命盤好不好？",
+        "請問我的八字整體來說怎麼樣？",
+        "幫我看看我的命格好不好",
+        "想知道我這輩子順不順",
+        "整體運勢如何？",
+        "我這個命盤有哪些方面要注意？",
+        "我命盤裡最弱的是哪方面？",
+        "我哪方面最要小心？",
+        "我的命盤哪方面運氣最好、哪方面最差？",
+        "最近很不順。我的命是不是不好？",
+        "你覺得我的命好不好？",
+        "你認為我這張命盤哪方面最弱？",
+        "你看我的八字好不好？",
+        "坦白說我的命好嗎？",
+        "我想請問我的命好不好？",
+        "整體來說我的命好不好？",
+        # The verb may stand before the area.
+        "我需要注意哪些方面？",
+        "要小心哪方面？",
+        "我最該小心哪方面？",
+        "我命盤最需要留意哪方面？",
+        # How strong a chart is has no answer here, but its weakest side has one.
+        "我命盤哪方面最弱？",
+        "我的命盤哪方面比較旺？",
+        # A place, or a field, is one of the chart when that is named.
+        "我命盤哪裡最弱？",
+        "我這張命盤哪裡不好？",
+        "我的八字哪裡不好？",
+        "我的命盤什麼地方要注意？",
+        "我命盤最弱的是哪個地方？",
+        "我的命盤哪個領域最好？",
+        "最近很不順，我的八字哪裡不好？",
+        # What to do about it is part of the question.
+        "我的命好不好？要注意什麼？",
+        "我這張命盤哪方面最弱？可以怎麼改善？",
+        # The spelling does not matter.
+        "我的命盘哪方面最要小心？",
+    ],
+)
+def test_a_question_on_the_whole_chart(text: str) -> None:
+    asked = read_question(text, this_year=2026)
+    assert asked.is_on_whole_chart
+    assert asked.about(()) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # They look general, but ask for something else.
+        "有個老師說我名字不好叫我改名，改了運勢真的會變好嗎？",
+        "護理師一枚，病房待到懷疑人生，想轉醫美諮詢或保險。我這種個性做業務會不會太軟？"
+        "該補強哪一塊？",
+        "房東要把房子收回去自住，又要搬家了，這是第六次。我這輩子買得起自己的房子嗎，"
+        "還是認命繼續租",
+        "我不知道出生時辰，這張盤還能看出什麼？",
+        "我的時柱代表什麼？",
+        "為什麼我有兩張命盤？差別在哪？",
+        "這張盤的重點是什麼？",
+        "我這個格局算好還是不好？",
+        "我的命宮在哪裡？",
+        "我的命盤準不準？",
+        "怎樣的命盤算好？",
+        "我的命盤怎麼樣算好？",
+        "算命好不好？",
+        "幫我算命好不好？",
+        "算八字好不好？",
+        "幫我看八字好不好？",
+        # Whether the day master is strong, which this site does not judge.
+        "我八字弱不弱？",
+        "我八字很弱嗎？",
+        "我的八字旺不旺",
+        "我命強不強",
+        "我的命盤是旺是弱？",
+        "為什麼我的八字這麼弱？",
+        # A field of work, a place, or a part of the body.
+        "哪個領域最好？",
+        "我哪個領域最好？",
+        "哪裡最好？",
+        "要小心哪裡？",
+        "我需要注意什麼地方？",
+        "我這輩子哪裡最好？",
+        "我的運勢哪裡最好？",
+        "我的命哪裡最好？",
+        "我的八字哪裡算最好？",
+        "我的八字去哪裡算比較好？",
+        "我房間哪裡需要注意？",
+        "我身體哪裡最弱？",
+        "我剛改了名字，我的運勢會好嗎？",
+        "我剛改了名字，整體運勢好不好？",
+        "每天加班到十一點又沒有加班費，我這種人是不是天生勞碌命？",
+        "我和人相處時要注意什麼？",
+        "那要注意什麼？",
+        "",
+        # Beside another question nobody knows which one the bad news answers.
+        "我的命好不好？我真的住得慣台東嗎？",
+        # The area is one of the story.
+        "想搬去台東過慢一點的日子，哪方面最要小心？",
+        "想搬去台東過慢一點的日子，我需要注意哪些方面？",
+        # It names a topic, or asks when.
+        "我的命好不好？會有錢嗎？",
+        "我剛離職，我的命是不是不好？",
+        "我這張命盤的工作和感情，哪方面最要小心？",
+        "今年整體運勢如何？",
+        "我這張命盤哪方面最要小心？哪幾年？",
+        # An investment.
+        "我的命好不好？適合買股票嗎？",
+        # The fate of somebody else, or not of the reader alone.
+        "他的命好不好？",
+        "我女兒的命盤哪方面最要小心？",
+        "我爸的命盤哪裡最弱？",
+        "你覺得他的命好不好？",
+        "我朋友的命好不好？",
+        "這是我同學的盤，他的命好不好？",
+        "寶寶剛出生，八字好不好？",
+        "阿花昨天生了，命好不好？",
+        "我們的命好不好？",
+        "我和他的八字哪方面最好？",
+        "郭台銘的命好不好？",
+    ],
+)
+def test_no_question_on_the_whole_chart(text: str) -> None:
+    """When unsure it is none: the years of a topic would be off the point."""
+    assert not read_question(text, this_year=2026).is_on_whole_chart
+
+
+def test_the_whole_chart_after_an_earlier_question() -> None:
+    """「哪方面」 alone may be one of what was asked before."""
+    earlier = ["我適合創業嗎？"]
+    assert read_question("那我的命好不好？", earlier).is_on_whole_chart
+    assert read_question("那我命盤哪裡最弱？", earlier).is_on_whole_chart
+    assert not read_question("那哪方面最要小心？", earlier).is_on_whole_chart
+    assert not read_question("那我需要注意哪些方面？", earlier).is_on_whole_chart
+    assert not read_question("那要注意什麼？", ["我的命好不好？"]).is_on_whole_chart
+
+
+def test_a_symptom_beside_the_whole_chart_changes_nothing() -> None:
+    """It is no topic (FR-040), so none is named."""
+    asked = read_question("最近一直失眠，我的命是不是不好？")
+    assert asked.mentions_symptom
+    assert asked.is_on_whole_chart

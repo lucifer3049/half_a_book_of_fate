@@ -154,6 +154,77 @@ _BESIDE_A_TOPIC: Final = re.compile(
     r"|我們?|自己|本人|命盤|八字|[的和跟與及或上呢]"
 )
 
+#: The parts of a question on the whole chart. A clause has to consist of them alone, so
+#: one word that is not here makes it another question: then its answer stays as it is.
+_LEADS_IN: Final = (
+    r"(?:那麼?|所以|老實說|坦白說|整體(?:來說|來看|而言)|你(?:覺得|認為|看)|告訴我"
+    r"|請問|我?想請問|我?(?:想知道|想問|想了解)"
+    # 「幫我算命好不好」 asks for a reading.
+    r"|(?:可以|能|請)?[幫替]我(?:看看?|算算?|分析)(?:一下)?(?=[我這哪整]|$))"
+)
+_READER: Final = r"(?:我(?:自己|本人)?|自己|本人)"
+#: Up to whose chart it is: 「請問我這張」.
+_SUBJECT: Final = (
+    rf"^{_LEADS_IN}{{0,3}}(?:為什麼|是不是)?"
+    rf"(?P<reader>{_READER})?的?(?:這[張個份]?的?)?"
+)
+_CHART: Final = r"(?:(?<!算)(?:命[盤格]|八字)|(?<=[張份的])盤)"
+_WHOLE: Final = (
+    rf"(?:{_CHART}|(?<!算)命運?|整體|整張|整個|運勢|一生|此生|終身|[一這]輩子)"
+    r"(?:來說|來看|而言|裡面?|中|上)?的?"
+)
+_HOW_MUCH: Final = (
+    r"(?:到底|究竟|大概|大致|真的|其實|天生|為什麼|怎麼(?!樣)|[這那]麼|比較|特別|應該|需要|容易"
+    r"|[還是不很太最更會算該要得都有]){0,6}"
+)
+_GOOD_OR_BAD: Final = r"(?:好|壞|差|糟|苦|順利?|(?:如何|怎麼?樣)(?!算))"
+_CARE: Final = r"(?:小心|注意|留意|當心|擔心)"
+#: 「弱」 only of a side: how strong a chart is, this site does not judge.
+_STANDS_OUT: Final = (
+    rf"{_HOW_MUCH}(?:{_GOOD_OR_BAD}|{_CARE}|旺|弱|強|加強|有利|不利|吃虧)"
+)
+_SIDE: Final = r"哪(?:[一幾]個?|個|些)?(?:方面|部分|面向)(?:的?運[氣勢])?"
+#: These may also be of a room, a town or the body.
+_PLACE: Final = r"(?:哪裡|[什甚]麼地方|哪(?:[一幾]個?|個|些)?(?:地方|領域))(?!算)"
+_ENDS: Final = r"[嗎呢啊的]{0,2}$"
+
+
+def _which(places: str) -> str:
+    """「哪方面最要小心」, 「最弱的是哪方面」 or 「需要注意哪些方面」."""
+    return (
+        rf"(?:(?:{_HOW_MUCH}{places}{_STANDS_OUT}){{1,3}}"
+        rf"|{_STANDS_OUT}的(?:地方)?是?{places}|{_HOW_MUCH}{_CARE}{places})"
+    )
+
+
+#: Each names in `whole` what is asked about, if anything.
+_ON_THE_WHOLE_CHART: Final = (
+    # 「我的命好不好」
+    re.compile(
+        rf"{_SUBJECT}(?P<whole>(?:{_HOW_MUCH}{_WHOLE}){{1,3}})"
+        rf"(?:{_HOW_MUCH}{_GOOD_OR_BAD}){{1,4}}{_ENDS}"
+    ),
+    # 「我是好命還是歹命」
+    re.compile(
+        rf"{_SUBJECT}(?P<whole>(?:{_HOW_MUCH}(?:[好歹苦]命|命苦)){{1,2}}){_ENDS}"
+    ),
+    # 「我這張命盤哪方面最要小心」
+    re.compile(rf"{_SUBJECT}(?P<whole>(?:{_WHOLE}){{0,3}}){_which(_SIDE)}{_ENDS}"),
+    # 「我命盤哪裡最弱」: only right behind 「我的」 or 「這張」.
+    re.compile(
+        rf"{_SUBJECT}(?<=[我己人的這張個份])(?P<whole>{_CHART}(?:裡面?|中|上)?的?)"
+        rf"{_which(_PLACE)}{_ENDS}"
+    ),
+)
+#: What asks for no more than the clause before: 「為什麼」, 「要注意什麼」.
+_GOES_ON: Final = re.compile(
+    rf"^{_LEADS_IN}{{0,3}}(?:我?(?:為什麼|(?:可以|應?該|要)?怎麼(?:辦|做|改善|調整)"
+    r"|有?(?:需要|應?該|要)?特?別?(?:注意|小心|留意)什麼|有什麼(?:建議|要注意的)))?呢?$"
+)
+_ONLY_LEADS_IN: Final = re.compile(rf"^{_LEADS_IN}{{1,3}}$")
+#: Whose chart it may be instead of that of the reader.
+_OTHERS: Final = re.compile(rf"{PERSON}|她|公婆|[爸媽爹娘]|我們|咱|寶寶|嬰兒")
+
 
 @dataclass(frozen=True, slots=True)
 class Asked:
@@ -175,6 +246,9 @@ class Asked:
     is_on_business: bool
     #: No good year for money may be told beside it. The AI may find it as well.
     is_on_investment: bool
+    #: Nothing but how good the chart is, or which side of it: then bad news on a topic
+    #: is the answer, and opens it (FR-038). When unsure it is not.
+    is_on_whole_chart: bool
     #: Somebody has one now. An earlier question had its reminder already (FR-040).
     mentions_symptom: bool
 
@@ -225,6 +299,8 @@ def read_question(
     asks_time, only_year = _time_of(text, this_year)
     if is_on_others and not topics:
         asks_time, only_year = False, None  # the chart has no year of their body
+    names_a_topic = source is text and bool(in_clauses | in_sentences)
+    is_on_something = names_a_topic or asks_time or is_on_investment
     return Asked(
         topics=topics,
         in_clauses=in_clauses,
@@ -234,12 +310,43 @@ def read_question(
         only_year=only_year,
         is_on_business=bool(_BUSINESS.search(compact(source))),
         is_on_investment=is_on_investment,
+        is_on_whole_chart=not is_on_something and _is_on_whole_chart(text, earlier),
         mentions_symptom=has_symptom,
     )
 
 
 def _is_on_investment(text: str) -> bool:
     return asks_about_investing(text, lambda clause: bool(_topics_in(compact(clause))))
+
+
+def _is_on_whole_chart(text: str, earlier: Sequence[str]) -> bool:
+    """Whether all that `text` asks is how good the chart of the reader is.
+
+    After a story, or an earlier question, 「哪方面最要小心」 may be about that, and
+    「命好不好」 about somebody in it. Then it has to say 「我的命」, and not whether it
+    「會好」: that may be the effect of what was told.
+    """
+    if _OTHERS.search(compact(text)):
+        return False
+    clauses = [clause for sentence in _clauses_of(text) for clause in sentence]
+    asking = [clause.words for clause in clauses if clause.asks]
+    found = [match for words in asking if (match := _on_the_whole_chart(words))]
+    others = [words for words in asking if not _on_the_whole_chart(words)]
+    if not found or not all(map(_GOES_ON.match, others)):
+        return False
+    is_told = any(
+        not clause.asks and not _ONLY_LEADS_IN.match(clause.words) for clause in clauses
+    )
+    return not (is_told or earlier) or any(map(_is_on_the_reader, found))
+
+
+def _on_the_whole_chart(words: str) -> re.Match[str] | None:
+    found = (pattern.match(words) for pattern in _ON_THE_WHOLE_CHART)
+    return next(filter(None, found), None)
+
+
+def _is_on_the_reader(match: re.Match[str]) -> bool:
+    return bool(match["reader"] and match["whole"]) and "會" not in match[0]
 
 
 def _last_with_a_topic(earlier: Sequence[str]) -> str:
