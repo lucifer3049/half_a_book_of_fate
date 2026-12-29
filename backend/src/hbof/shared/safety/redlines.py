@@ -150,7 +150,8 @@ _NOT_BELIEVED: Final = re.compile(
 #: What the reader told, for which the text looks for a reason: 「所以存不到錢,先從用錢
 #: 的習慣找原因」.
 _SAVES_NOTHING: Final = re.compile(
-    r"^(?:所以|如果|一直|總是|常常?)*存不(?:到|了|住)錢$"
+    # 「常」 alone: beside 「常常」 each one more makes the search 1.6 times as long.
+    r"^(?:所以|如果|一直|總是|常)*存不(?:到|了|住)錢$"
 )
 _LOOKS_FOR_WHY: Final = re.compile(r"(?:找|看|想)[^,命盤運]{0,8}(?:原因|哪裡|流到哪)")
 #: 「哪一種賺得多,命盤說不準」

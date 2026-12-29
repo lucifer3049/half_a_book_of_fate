@@ -13,7 +13,7 @@ import time
 from collections.abc import Awaitable, Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Final, cast
 
 from hbof.explain.application.draft import RejectedDraftError
 from hbof.explain.domain.budget import (
@@ -171,11 +171,11 @@ class MeteredProvider:
             )
         )
         try:
-            return await asyncio.shield(reserving)
+            return (await asyncio.shield(reserving)).get()
         except asyncio.CancelledError:
             await asyncio.wait([reserving])
-            if reserving.exception() is None:
-                unused = reserving.result()
+            if (done := reserving.result()).error is None:
+                unused = done.get()
                 await self._close(
                     lambda: self._store.release(
                         unused, duration_ms=0, outcome="interrupted"
@@ -208,22 +208,39 @@ class MeteredProvider:
         """Runs to the end even when the caller is cancelled meanwhile."""
         running = self._start(work)
         try:
-            return await asyncio.shield(running)
+            return (await asyncio.shield(running)).get()
         except asyncio.CancelledError:
             await asyncio.wait([running])
             raise
 
-    def _start[T](self, work: Callable[[], T]) -> asyncio.Future[T]:
+    def _start[T](self, work: Callable[[], T]) -> asyncio.Future[_Done[T]]:
+        def run() -> _Done[T]:
+            return _attempt(work)
+
         loop = asyncio.get_running_loop()
-        running = asyncio.ensure_future(loop.run_in_executor(self._threads, work))
-        running.add_done_callback(_ask_for_the_error)
-        return running
+        return asyncio.ensure_future(loop.run_in_executor(self._threads, run))
 
 
-def _ask_for_the_error(running: asyncio.Future[Any]) -> None:
-    """asyncio logs the text of an error that nobody asks for.
+@dataclass(frozen=True, slots=True)
+class _Done[T]:
+    """What became of a piece of work: its value or its error.
 
-    Nobody may be left to: a caller who is cancelled twice stops waiting.
+    asyncio logs the text of an error that a future holds and nobody asks for, and it
+    may name a row of the database. Nobody may be left to: a caller who is cancelled
+    stops waiting. So the future never holds the error itself.
     """
-    if not running.cancelled():
-        running.exception()
+
+    value: T | None
+    error: Exception | None = None
+
+    def get(self) -> T:
+        if self.error is not None:
+            raise self.error
+        return cast("T", self.value)
+
+
+def _attempt[T](work: Callable[[], T]) -> _Done[T]:
+    try:
+        return _Done(work())
+    except Exception as error:
+        return _Done(None, error)
