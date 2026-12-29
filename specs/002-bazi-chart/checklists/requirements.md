@@ -149,4 +149,4 @@
 - 驗證第二十三輪（2026-12-28；專案負責人同意替 40 項神煞加上點開才顯示的說明）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 新增 FR-092、SC-034、US4 #16～#18；修改 FR-024、FR-047、FR-055、FR-058、FR-059、FR-065、FR-074、FR-087、SC-021、SC-030，並新增「神煞說明與部分命盤」邊界條款。
   - 共 92 項 FR、34 項 SC、10 個故事、130 個驗收情境。
-  - plan（v1.9.0）、research R-47、contracts、quickstart 與 tasks（T357～T365）已同步。獨立設計審查首輪 FAIL（`reviews/20261228-round23-spec-review.md`），修正後複審 PASS WITH WARNINGS（`reviews/20261228-round23-spec-review-2.md`），已再修正；內容已於 2026-12-29 核准（OD-38），憲法適用方式依 3.0.0 處理（OD-39），合併於 2026-12-29 核准；CI 還沒有執行。
+  - plan（v1.9.0）、research R-47、contracts、quickstart 與 tasks（T357～T365）已同步。獨立設計審查首輪 FAIL（`reviews/20261228-round23-spec-review.md`），修正後複審 PASS WITH WARNINGS（`reviews/20261228-round23-spec-review-2.md`），已再修正；內容已於 2026-12-29 核准（OD-38，免責聲明為 OD-40），憲法適用方式依 3.0.0 處理（OD-39），合併於 2026-12-29 核准；CI 還沒有執行。
