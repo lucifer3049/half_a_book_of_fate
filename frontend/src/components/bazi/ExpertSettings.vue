@@ -95,7 +95,7 @@ const SETTINGS: Readonly<Record<ExpertKey, ExpertSetting>> = {
   xueren_method: {
     name: '「血刃」從哪一柱找',
     hint: '血刃查法',
-    options: { month_branch_common: '月柱', year_branch_xingxue: '年柱' },
+    options: { year_branch_xingxue: '年柱', month_branch_common: '月柱' },
   },
   tongzi_sha: {
     name: '要不要列「童子煞」',

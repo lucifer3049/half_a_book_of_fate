@@ -34,11 +34,13 @@ import {
   chartView,
   chooseTime,
   chooseYear,
+  cutTexts,
   errorPanel,
   expandAll,
   expectText,
   fillBirthForm,
   holdNextChartRequest,
+  layoutReport,
   liunianDetail,
   openComparisonOptions,
   openBaziPage,
@@ -47,6 +49,7 @@ import {
   pillarDetailsButton,
   previousSettingsNote,
   rewriteChartRequest,
+  scaleText,
   sectionOf,
   showCandidateCharts,
   showPartialChart,
@@ -54,42 +57,6 @@ import {
   submitAndWaitForChart,
   submitButton,
 } from './support';
-
-interface LayoutReport {
-  viewportWidth: number;
-  pageScrollWidth: number;
-  offenders: string[];
-}
-
-async function layoutReport(page: Page): Promise<LayoutReport> {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    const viewportWidth = root.clientWidth;
-    const offenders: string[] = [];
-    const insideScroller = (el: Element): boolean => {
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        const overflowX = getComputedStyle(p).overflowX;
-        if (overflowX === 'auto' || overflowX === 'scroll') return true;
-      }
-      return false;
-    };
-    for (const el of Array.from(document.body.querySelectorAll('*'))) {
-      const style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') continue;
-      if (el.closest('.sr-only')) continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) continue;
-      if (insideScroller(el)) continue;
-      if (rect.right > viewportWidth + 1 || rect.left < -1) {
-        const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}.${String(
-          el.getAttribute('class') ?? '',
-        )}`;
-        offenders.push(`${name} [${Math.round(rect.left)}, ${Math.round(rect.right)}]`);
-      }
-    }
-    return { viewportWidth, pageScrollWidth: root.scrollWidth, offenders };
-  });
-}
 
 async function expectNoHorizontalOverflow(page: Page, state: string): Promise<void> {
   await expectWithinViewport(page, `${state}（收合）`);
@@ -149,12 +116,12 @@ for (const width of [360, 1280]) {
       await submitAndWaitForChart(page);
       await chooseYear(page, '1994');
       await expect(liunianDetail(page)).toContainText('1994 年・甲戌');
-      const guide = page.locator('.pillars-panel summary');
+      const guide = page.locator('.pillars-tools summary');
       await guide.focus();
       await guide.press('Enter');
-      await expect(page.locator('.pillars-panel dl')).toContainText('十二長生');
+      await expect(page.locator('.pillars-tools dl')).toContainText('十二長生');
       await guide.press('Space');
-      await expect(page.locator('.pillars-panel dl')).toBeHidden();
+      await expect(page.locator('.pillars-tools dl')).toBeHidden();
       if (width === 360) {
         const first = page.locator('.dayun__table tbody th').first();
         const before = await edgesOf(first);
@@ -175,7 +142,7 @@ for (const width of [360, 1280]) {
 
     for (const { name, birth, longest } of [
       {
-        name: '§18.1 開童子煞（日柱 10 筆）',
+        name: '§18.1 開童子煞（日柱 11 筆）',
         birth: { ...CASE_18_1, tongziSha: true },
         longest: ['童子煞', '月德貴人（日上見）'],
       },
@@ -413,22 +380,6 @@ async function expectEqualTracks(page: Page, charts: number): Promise<void> {
 }
 
 /**
- * 只放大文字、不放大版面，像瀏覽器的「只縮放文字」；`factor` 為 1 時縮回原本的大小。
- * 全部讀完才改，字級不會隨上層重複放大。
- */
-async function scaleText(page: Page, factor: number): Promise<void> {
-  await page.evaluate((factor) => {
-    const elements = Array.from(document.body.querySelectorAll<HTMLElement>('*'));
-    for (const el of elements) el.style.fontSize = '';
-    if (factor === 1) return;
-    const scaled = elements.map(
-      (el) => [el, factor * parseFloat(getComputedStyle(el).fontSize)] as const,
-    );
-    for (const [el, size] of scaled) el.style.fontSize = `${size}px`;
-  }, factor);
-}
-
-/**
  * 還沒占滿一整列，就在中間換行的日期時間與年齡（約定 ui-partial-candidates §6）；資料格看整格的寬度，流年
  * 未定段看起訖時刻自己的。
  */
@@ -544,39 +495,6 @@ async function splitDateTimes(page: Page): Promise<string[]> {
       ({ lines, width, room }) =>
         `${lines.join('｜')}（一行要 ${width.toFixed(2)} px，有 ${room.toFixed(2)} px）`,
     );
-}
-
-/** 超出自己的資料格，或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
-async function cutTexts(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const isOutside = (text: DOMRect, box: DOMRect) =>
-      text.left < box.left - 1 ||
-      text.right > box.right + 1 ||
-      text.top < box.top - 1 ||
-      text.bottom > box.bottom + 1;
-    const cut: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const parent = node.parentElement!;
-      const isShown = parent.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-      if (!node.textContent!.trim() || !isShown || parent.closest('.sr-only')) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const text = range.getBoundingClientRect();
-      for (let box = parent; box !== document.body; box = box.parentElement!) {
-        const { overflowX } = getComputedStyle(box);
-        if (overflowX === 'auto' || overflowX === 'scroll') break;
-        const isBound =
-          box.matches('.facts > div') || overflowX === 'hidden' || overflowX === 'clip';
-        if (isBound && isOutside(text, box.getBoundingClientRect())) {
-          cut.push(`${node.textContent!.trim()}（${box.className || box.tagName}）`);
-          break;
-        }
-      }
-    }
-    return cut;
-  });
 }
 
 /** 捲到區塊中段，用來確認這時仍看得出是哪一張。 */

@@ -149,7 +149,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/bazi/chart `
   -ContentType "application/json" -Body $body
 ```
 
-預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 6 項（第十九輪起預設擴充集；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.8.0`、`meta.bazi_rule_version = 1.4.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
+預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 7 項（第十九輪起預設擴充集，第二十二輪起多了血刃；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.10.0`、`meta.bazi_rule_version = 1.5.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
 
 ### 5.2 API：部分、候選與邊界
 
@@ -273,6 +273,20 @@ docker compose -f compose.yaml down
 7. 1996-06-18、不知道時間、台北、男，展開「大運與流年」，選「全部」與流年 2002；視窗寬 360 px、文字放大到 200% → 整頁不能左右捲動，起訖時刻放不下才換行。
 8. 平常字級：2024-02-04、不知道時間，視窗寬 393、412、430 px → 開頭說明句的「2024-02-04 16:27」在同一行。2024-02-19 午時，360 px → 命宮標題的「2024-02-19 12:13」在同一行。
 
+### 5.11 第二十二輪的手動驗證
+
+1. 1990-05-15 10:30、台北、男 → 神煞的日柱多了血刃，寫明「年支版（《星學大成》卷三）」；其他神煞與第二十一輪相同。
+2. 「流派細項」的「血刃」從哪一柱找，預設是年柱。改成月柱 → 只送出一次請求，血刃消失，旁註「已改 1 項」；按「全部改回預設」→ 血刃恢復。
+
+### 5.12 第二十三輪的手動驗證
+
+1. 1990-05-15 10:30、台北、男 → 展開四柱表的細項，神煞列下方有「這張命盤的神煞說明」，每項一行、全部收合。
+2. 點開「血刃」→ 六段文字與「傳統象徵說法，僅供文化參考」；網路面板沒有新的請求。
+3. 按「全部展開」→ 個別說明仍是收合的。
+4. 只用 Tab 與 Enter 逐項開合；360 px 寬時沒有水平捲動。
+5. 點開幾項後改一個流派設定 → 重新排盤，全部收合。
+6. 時辰不確定而出現兩張候選命盤時 → 每張各有自己的說明區塊，互不影響。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -282,9 +296,9 @@ docker compose -f compose.yaml down
 | 前端 API 型別 | `corepack pnpm run gen:api`（在 `frontend/`，呼叫隔離的 `frontend/tools/openapi/`：`openapi-typescript@7.13.0`＋`typescript@5.9.3`） | 契約變更後重新產生並提交；CI 檢查漂移 |
 | 輔助干支交叉 fixture `bazi_auxiliary_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_auxiliary_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；只收未過中氣的合成輸入（research R-23） |
 | 小運交叉 fixture `bazi_xiaoyun_lunar_python.csv` | `uv run --group tools python tests/reference/tools/build_bazi_xiaoyun.py`（在 `backend/`） | 工具不得 import `hbof`；兩個性別、順逆各半；兩邊起運算法不同，只比對虛歲與干支，不比對列到哪一年（R-35） |
-| 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24；第十九、二十輪的比對方式見 R-41、R-42） |
+| 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24；第十九、二十、二十二輪的比對方式見 R-41、R-42、R-46） |
 | 規則常數 golden snapshot | 測試失敗訊息指示 | 只在升 `BAZI_RULE_VERSION` 時更新，並附回歸測試（FR-042） |
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-033 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-034 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

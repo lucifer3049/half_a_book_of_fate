@@ -446,7 +446,7 @@ export interface components {
              */
             tongzi_sha: string | null;
             /**
-             * @description 血刃查法（只在 extended 作用）；允許值 ['month_branch_common', 'year_branch_xingxue']，預設 `month_branch_common`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
+             * @description 血刃查法（只在 extended 作用）；允許值 ['month_branch_common', 'year_branch_xingxue']，預設 `year_branch_xingxue`；其他值回 BAZI_UNKNOWN_RULE_SETTING（領域驗證）
              * @default null
              */
             xueren_method: string | null;

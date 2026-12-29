@@ -409,3 +409,93 @@ export function appliedSetting(page: Page, name: string): Locator {
     .filter({ has: page.locator('dt').getByText(name, { exact: true }) })
     .locator('dd');
 }
+
+/** 四柱表下方的神煞說明（ui-content §11），每一項是一個 `<details>`；隨四柱表的細項顯示。 */
+export function shenshaNotes(scope: Page | Locator): Locator {
+  return scope.getByTestId('shensha-notes');
+}
+
+export interface LayoutReport {
+  viewportWidth: number;
+  pageScrollWidth: number;
+  offenders: string[];
+}
+
+export async function layoutReport(page: Page): Promise<LayoutReport> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const viewportWidth = root.clientWidth;
+    const offenders: string[] = [];
+    const insideScroller = (el: Element): boolean => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const overflowX = getComputedStyle(p).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll') return true;
+      }
+      return false;
+    };
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      if (el.closest('.sr-only')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (insideScroller(el)) continue;
+      if (rect.right > viewportWidth + 1 || rect.left < -1) {
+        const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}.${String(
+          el.getAttribute('class') ?? '',
+        )}`;
+        offenders.push(`${name} [${Math.round(rect.left)}, ${Math.round(rect.right)}]`);
+      }
+    }
+    return { viewportWidth, pageScrollWidth: root.scrollWidth, offenders };
+  });
+}
+
+/**
+ * 只放大文字、不放大版面，像瀏覽器的「只縮放文字」；`factor` 為 1 時縮回原本的大小。
+ * 全部讀完才改，字級不會隨上層重複放大。
+ */
+export async function scaleText(page: Page, factor: number): Promise<void> {
+  await page.evaluate((factor) => {
+    const elements = Array.from(document.body.querySelectorAll<HTMLElement>('*'));
+    for (const el of elements) el.style.fontSize = '';
+    if (factor === 1) return;
+    const scaled = elements.map(
+      (el) => [el, factor * parseFloat(getComputedStyle(el).fontSize)] as const,
+    );
+    for (const [el, size] of scaled) el.style.fontSize = `${size}px`;
+  }, factor);
+}
+
+/** 超出自己的資料格，或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
+export async function cutTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const isOutside = (text: DOMRect, box: DOMRect) =>
+      text.left < box.left - 1 ||
+      text.right > box.right + 1 ||
+      text.top < box.top - 1 ||
+      text.bottom > box.bottom + 1;
+    const cut: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement!;
+      const isShown = parent.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      if (!node.textContent!.trim() || !isShown || parent.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      for (let box = parent; box !== document.body; box = box.parentElement!) {
+        const { overflowX } = getComputedStyle(box);
+        if (overflowX === 'auto' || overflowX === 'scroll') break;
+        const isBound =
+          box.matches('.facts > div') || overflowX === 'hidden' || overflowX === 'clip';
+        if (isBound && isOutside(text, box.getBoundingClientRect())) {
+          cut.push(`${node.textContent!.trim()}（${box.className || box.tagName}）`);
+          break;
+        }
+      }
+    }
+    return cut;
+  });
+}

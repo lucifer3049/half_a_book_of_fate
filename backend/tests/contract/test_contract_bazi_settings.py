@@ -10,13 +10,18 @@ FR-040, FR-041, FR-050; SC-008; US7 #8; research R-05; data-model §1.18.
   JSON order; an unknown name takes its place by its original spelling but is masked
   as `<unknown>` and never echoed (R-05, FR-051).
 - Every supported alternative answers 200 and is listed in `settings_applied`.
+- The defaults and the material version written in the contract's descriptions are
+  those of the code: the contract is hand-written, and the schema comparison ignores
+  descriptions (T349).
 
 Allowed values are literals copied from data-model §1.18. Input is material §18.1.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import re
 from collections.abc import Mapping
 from typing import Any, Final
 
@@ -24,17 +29,20 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hbof.bazi.api.schemas import BaziChartResponse
+from hbof.bazi.domain.rule_version import BAZI_MATERIAL_VERSION
+from hbof.bazi.domain.settings import default_bazi_settings
 from hbof.calendar import CalendarService
 from hbof.main import create_app
 from hbof.shared.config import AppSettings, Environment
 from hbof.shared.errors import ErrorResponse
-from tests.contract.conftest import validate_response_body
+from tests.contract.conftest import load_bazi_contract, validate_response_body
 
 CHART_PATH: Final = "/api/v1/bazi/chart"
 INPUT_ECHOES: Final = ("1990-05-15", "10:30", "Asia/Taipei")
 
 # data-model §1.18: 13 switchable settings and 7 fixed ones, in enum order.
-# The default is the first value, except that of `shensha_set` (OD-20).
+# The default is the first value, except those of `shensha_set` (OD-20) and
+# `xueren_method` (OD-37).
 ALLOWED_VALUES: Final[dict[str, list[str]]] = {
     "earth_growth": ["fire_earth", "water_earth"],
     "yangren_method": ["lu_next", "diwang", "yang_stem_only"],
@@ -60,6 +68,7 @@ ALLOWED_VALUES: Final[dict[str, list[str]]] = {
 DEFAULTS: Final = {
     **{name: values[0] for name, values in ALLOWED_VALUES.items()},
     "shensha_set": "extended",
+    "xueren_method": "year_branch_xingxue",
 }
 UNKNOWN_DETAILS: Final = {
     "field": "<unknown>",
@@ -309,3 +318,22 @@ def test_supported_alternative_is_listed_as_applied(
     assert before["settings_applied"] == DEFAULTS
     assert meta["settings_applied"] == {**DEFAULTS, name: value}
     assert meta["bazi_version_summary_code"] != before["bazi_version_summary_code"]
+
+
+# --- FR-040, FR-041: values written in the contract's descriptions -------------------
+
+
+def test_contract_descriptions_state_the_defaults_of_the_code() -> None:
+    schemas = load_bazi_contract()["components"]["schemas"]
+    stated = {
+        name: re.findall(r"預設 `([^`]+)`", schema["description"])
+        for name, schema in schemas["BaziRuleSettingsInput"]["properties"].items()
+    }
+    defaults = dataclasses.asdict(default_bazi_settings())
+    assert stated == {name: [value.value] for name, value in defaults.items()}
+
+
+def test_contract_description_states_the_material_version_of_the_code() -> None:
+    meta = load_bazi_contract()["components"]["schemas"]["BaziMeta"]
+    description = meta["properties"]["material_version"]["description"]
+    assert re.findall(r"目前 (\d+\.\d+\.\d+)", description) == [BAZI_MATERIAL_VERSION]

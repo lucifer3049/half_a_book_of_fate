@@ -1,8 +1,9 @@
-"""T064（FR-019～FR-024、FR-040；SC-002；US2 #9–#14；SPEC-003）。
+"""T064、T349（FR-019～FR-024、FR-037、FR-040；SC-002；US2 #9–#14；SPEC-003）。
 
 來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §11.4（擴充集查法、
-學堂詞館三套與配對、血刃年支版表）、§5.2（納音）、§18.1；spec US2 #9–#14、
-Edge Cases「擴充神煞的設定組合」「擴充神煞查到自身柱」；data-model §1.8、§2.15。
+學堂詞館三套與配對、血刃年支版表）、§5.2（納音）、§18.1；v2.9.0 §6.7（血刃的預設）；
+spec US2 #9–#14、Edge Cases「擴充神煞的設定組合」「擴充神煞與部分命盤」「擴充神煞查到
+自身柱」；data-model §1.8、§2.15；research R-46。
 
 預期值全部是字面量：查法表逐格從 §11.4 抄成字串；喪門、弔客、披麻依「前二辰、
 後二辰、後三辰」逐格手寫；§18.1 與合成命盤的命中、自坐旗標逐筆手寫。參數化只
@@ -252,6 +253,17 @@ SHIE_DABAI_DEMO: Final = _hit(
 )
 # 流霞：日干庚 → 辰；日支。
 LIUXIA_DEMO: Final = _hit(C.LIUXIA, DS, D, D, CHEN, "SHENSHA_LIUXIA")
+# 血刃（第二十二輪起預設年支版；US2 #9、#13）：年支午 → 辰；日支。
+XUEREN_DEMO: Final = _hit(
+    C.XUEREN,
+    YB,
+    Y,
+    D,
+    CHEN,
+    "SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
+    method=MV.YEAR_BRANCH_XINGXUE,
+    notes=(NOTE.XUEREN_XINGXUE_DAQUAN_VOL3,),
+)
 # 弔客：年支午後二辰 → 辰；日支。
 DIAOKE_DEMO: Final = _hit(C.DIAOKE, YB, Y, D, CHEN, "SHENSHA_DIAOKE")
 # 第十九輪（US2 #9）：§18.1 另成立福星貴人（年日同見，庚→午，年支）
@@ -279,7 +291,7 @@ ROUND19_DEMO: Final = (FUXING_DEMO, *DEXIU_DEMO)
 
 
 def test_demo_extended_default() -> None:
-    """US2 #9：預設設定即為擴充集；核心 8 項與 2 旗標不變，擴充另成立恰 6 項。"""
+    """US2 #9：預設設定即為擴充集；核心 8 項與 2 旗標不變，擴充另成立恰 7 項。"""
     result = build_shensha(
         year=_p("庚午"),
         month=_p("辛巳"),
@@ -293,6 +305,7 @@ def test_demo_extended_default() -> None:
         *XUETANG_ZIPING_DEMO,
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
+        XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
     )
@@ -301,18 +314,18 @@ def test_demo_extended_default() -> None:
         C.XUETANG,
         C.SHIE_DABAI,
         C.LIUXIA,
+        C.XUEREN,
         C.DIAOKE,
         C.FUXING_GUIREN,
         C.DEXIU_GUIREN,
     }
-    # 不成立：詞館（整柱本壬申）、陰陽差錯、血刃（通行版申）、喪門（申）、
-    # 披麻（卯）、童子煞與其餘 8 項第十九輪神煞。
+    # 不成立：詞館（整柱本壬申）、陰陽差錯、喪門（申）、披麻（卯）、童子煞與
+    # 其餘 8 項第十九輪神煞。
     assert (
         _of(
             result,
             C.CIGUAN,
             C.YINYANG_CHACUO,
-            C.XUEREN,
             C.SANGMEN,
             C.PIMA,
             C.TONGZI_SHA,
@@ -355,6 +368,7 @@ def test_demo_tongzi_on() -> None:
         *XUETANG_ZIPING_DEMO,
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
+        XUEREN_DEMO,
         DIAOKE_DEMO,
         *tongzi,
         *ROUND19_DEMO,
@@ -390,6 +404,7 @@ def test_demo_xuetang_whole_pillar_and_nayin() -> None:
         *_of(whole, C.XUETANG),
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
+        XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
     ]
@@ -400,35 +415,72 @@ def test_demo_xuetang_whole_pillar_and_nayin() -> None:
     assert _ext_hits(nayin) == [
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
+        XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
     ]
     assert nayin.self_seat_flags == DEMO_FLAGS
 
 
-def test_demo_xueren_year_branch_version() -> None:
-    """US2 #13：血刃年支版午 → 辰，成立於日支；不輸出通行版結果；其餘同情境 9。"""
-    result = _chart(DEMO, xueren_method=XuerenMethod.YEAR_BRANCH_XINGXUE)
-    xueren = _hit(
-        C.XUEREN,
-        YB,
-        Y,
-        D,
-        CHEN,
-        "SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
-        method=MV.YEAR_BRANCH_XINGXUE,
-        notes=(NOTE.XUEREN_XINGXUE_DAQUAN_VOL3,),
-    )
-    assert result.hits == (
+def test_demo_xueren_default_and_month_branch_version() -> None:
+    """US2 #13：預設年支版午 → 辰，成立於日支；改月支通行版時巳 → 申，原局沒有，
+    不列命中與自坐旗標，也不輸出年支版結果；其餘同情境 9。"""
+    default = _chart(DEMO)
+    explicit = _chart(DEMO, xueren_method=XuerenMethod.YEAR_BRANCH_XINGXUE)
+    assert _of(default, C.XUEREN) == [XUEREN_DEMO]
+    assert explicit == default
+
+    month = _chart(DEMO, xueren_method=XuerenMethod.MONTH_BRANCH_COMMON)
+    assert month.hits == (
         *DEMO_CORE_HITS,
         *XUETANG_ZIPING_DEMO,
         SHIE_DABAI_DEMO,
         LIUXIA_DEMO,
-        xueren,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
     )
-    assert result.self_seat_flags == DEMO_FLAGS
+    assert month.self_seat_flags == default.self_seat_flags == DEMO_FLAGS
+
+
+@pytest.mark.parametrize(
+    ("month", "day", "month_version"),
+    [
+        # 只剩月柱（US5 #3 的形狀）：丙寅 → 丑，原局沒有。
+        ("丙寅", None, ([], [])),
+        # 合成：丙寅 → 丑，月支版會命中日支乙丑。
+        ("丙寅", "乙丑", ([D], [])),
+        # 合成：己亥 → 亥，月支版會標月支自坐。
+        ("己亥", None, ([], [M])),
+    ],
+    ids=["month-only", "month-version-hit", "month-version-self-seat"],
+)
+def test_xueren_default_needs_the_year_pillar(
+    month: str,
+    day: str | None,
+    month_version: tuple[list[PillarPosition], list[PillarPosition]],
+) -> None:
+    """Edge Case「擴充神煞與部分命盤」、R-46：年柱不可判定而月柱已知時，預設不查血刃，
+    不列命中也不列旗標；明確指定月支通行版時照常查月支。"""
+
+    def run(**changes: object) -> ShenshaResult:
+        return build_shensha(
+            year=None,
+            month=_p(month),
+            day=None if day is None else _p(day),
+            hour=None,
+            settings=dataclasses.replace(DEFAULT_BAZI_SETTINGS, **changes),
+        )
+
+    default = run()
+    assert Y in default.undetermined_positions and M in default.basis_positions
+    assert _of(default, C.XUEREN) == []
+    assert _flags_of(default, C.XUEREN) == []
+
+    common = run(xueren_method=XuerenMethod.MONTH_BRANCH_COMMON)
+    assert (
+        [hit.position for hit in _of(common, C.XUEREN)],
+        [flag.basis_position for flag in _flags_of(common, C.XUEREN)],
+    ) == month_version
 
 
 def test_core_set_records_extended_settings_without_output() -> None:
@@ -439,7 +491,7 @@ def test_core_set_records_extended_settings_without_output() -> None:
         shensha_set=CORE,
         xuetang_method=XuetangMethod.NAYIN,
         tongzi_sha=TongziSha.ON,
-        xueren_method=XuerenMethod.YEAR_BRANCH_XINGXUE,
+        xueren_method=XuerenMethod.MONTH_BRANCH_COMMON,
     )
     assert changed == baseline
     assert changed.set is CORE
@@ -467,12 +519,20 @@ def test_xueren_month_self_seat_and_nayin_xuetang_year_self_seat() -> None:
         ),
     ]
     codes = (C.XUETANG, C.CIGUAN, C.XUEREN)
-    excluded = _chart(SELF_SEAT_CHART, xuetang_method=XuetangMethod.NAYIN)
+    month_version = XuerenMethod.MONTH_BRANCH_COMMON
+    excluded = _chart(
+        SELF_SEAT_CHART,
+        xuetang_method=XuetangMethod.NAYIN,
+        xueren_method=month_version,
+    )
     assert _of(excluded, *codes) == []
     assert _flags_of(excluded, *codes) == flags
 
     included = _chart(
-        SELF_SEAT_CHART, xuetang_method=XuetangMethod.NAYIN, shensha_self_seat=INCLUDE
+        SELF_SEAT_CHART,
+        xuetang_method=XuetangMethod.NAYIN,
+        xueren_method=month_version,
+        shensha_self_seat=INCLUDE,
     )
     assert _of(included, *codes) == [
         _hit(
@@ -968,7 +1028,7 @@ def test_xueren_versions_never_both_output() -> None:
     # 庚午 戊子 庚申 丙子：通行版子月 → 午（年支非基準柱，命中）；
     # 年支版午 → 辰（無）。
     text = "庚午 戊子 庚申 丙子"
-    common = _of(_chart(text), C.XUEREN)
+    common = _of(_chart(text, xueren_method=XuerenMethod.MONTH_BRANCH_COMMON), C.XUEREN)
     assert [(h.position, h.method_version) for h in common] == [
         (Y, MV.MONTH_BRANCH_COMMON)
     ]

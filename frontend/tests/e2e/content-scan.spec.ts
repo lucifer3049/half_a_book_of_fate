@@ -1,8 +1,10 @@
 /**
- * 畫面內容掃描（tasks T122、T147、T161、T326；FR-059、FR-065；SC-020、SC-021；US4 #4、#11，US5 #7、#8）。
+ * 畫面內容掃描（tasks T122、T147、T161、T326、T360；FR-059、FR-065、FR-092；SC-020、SC-021；US4 #4、#11，
+ * US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（預設的擴充集；多個流年，全部展開）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
- * 中性說明，神煞區塊沒有警示或恐慌性用語。展開的幾點幾分、大運的事件與名詞說明也在內。
+ * 中性說明，神煞區塊與四柱表下方逐項點開的神煞說明都沒有警示或恐慌性用語。展開的幾點幾分、大運的事件與
+ * 名詞說明也在內。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11，部分與候選命盤抄自 US5 #1、#2。
  */
@@ -23,7 +25,9 @@ import {
   liunianDetail,
   openBaziPage,
   openComparisonOptions,
+  pillarDetailsButton,
   sectionOf,
+  shenshaNotes,
   showCandidateCharts,
   showPartialChart,
   submitAndWait,
@@ -50,7 +54,7 @@ const FORBIDDEN = [
   '解讀',
 ];
 
-/** SC-021：神煞區塊的警示或恐慌性用語（神煞傳統名稱不含這些字）。 */
+/** SC-021：神煞區塊與神煞說明的警示或恐慌性用語（神煞傳統名稱不含這些字）。 */
 const PANIC_WORDS = ['凶', '災', '血光', '危險', '小心', '厄運'];
 
 const NEUTRAL_NOTE = '傳統象徵說法，僅供文化參考';
@@ -107,6 +111,23 @@ async function expectNeutralShensha(shensha: Locator): Promise<void> {
   expect(PANIC_WORDS.filter((word) => text.includes(word))).toEqual([]);
 }
 
+/** 四柱表下方的神煞說明（FR-092）：逐項點開後，每項都附中性說明，沒有恐慌性用語。 */
+async function expectNeutralNotes(scope: Page | Locator): Promise<void> {
+  const details = pillarDetailsButton(scope);
+  if ((await details.getAttribute('aria-expanded')) === 'false') await details.click();
+  const notes = shenshaNotes(scope);
+  await expect(notes).toBeVisible();
+  const items = await notes.locator('details').all();
+  expect(items.length).toBeGreaterThan(0);
+  for (const item of items) {
+    if ((await item.getAttribute('open')) === null) await item.locator('summary').click();
+    await expect(item.locator('p').last()).toBeVisible();
+    await expect(item.locator('p').last()).toHaveText(NEUTRAL_NOTE);
+  }
+  const text = await notes.innerText();
+  expect(PANIC_WORDS.filter((word) => text.includes(word))).toEqual([]);
+}
+
 test('US4 #4：空白表單與表單錯誤沒有禁用字串', async ({ page }) => {
   await openBaziPage(page);
   // 只填幾點幾分：四題的說明都照常顯示，連同流派細項一起掃描。
@@ -151,6 +172,7 @@ test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串�
   await expectNoCodes(page, '完整命盤（全部展開）');
   await expectNoShenshaSelfSeat(page);
   await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
+  await expectNeutralNotes(page);
 });
 
 test('US2 #15、US4 #11：第十九輪新增的神煞沒有禁用字串與恐慌性用語（T299；SC-021）', async ({
@@ -178,6 +200,7 @@ test('US2 #15、US4 #11：第十九輪新增的神煞沒有禁用字串與恐慌
   await expectNoCodes(page, 'US2 #15 命盤');
   await expectNoShenshaSelfSeat(page);
   await expectNeutralShensha(shensha);
+  await expectNeutralNotes(page);
 });
 
 test('US4 #11：擴充集＋童子煞命盤沒有禁用字串與恐慌性用語，每項神煞附中性說明', async ({
@@ -188,6 +211,7 @@ test('US4 #11：擴充集＋童子煞命盤沒有禁用字串與恐慌性用語�
   await submitAndWaitForChart(page);
   await expectNoForbidden(page, '擴充集命盤');
   await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
+  await expectNeutralNotes(page);
 });
 
 test('US5 #7：部分命盤（多個流年）沒有禁用字串與代碼，神煞皆附中性說明', async ({ page }) => {
@@ -201,6 +225,7 @@ test('US5 #7：部分命盤（多個流年）沒有禁用字串與代碼，神�
     await expectNoCodes(page, `部分命盤，流年 ${year}`);
   }
   await expectNeutralShensha(sectionOf(page, 'shensha-title'));
+  await expectNeutralNotes(page);
 });
 
 test('US5 #8：候選命盤（多個流年）沒有禁用字串與代碼，兩張的神煞皆附中性說明', async ({ page }) => {
@@ -221,6 +246,8 @@ test('US5 #8：候選命盤（多個流年）沒有禁用字串與代碼，兩�
   }
   await expectNeutralShensha(sectionOf(page, 'before-shensha-title'));
   await expectNeutralShensha(sectionOf(page, 'after-shensha-title'));
+  await expectNeutralNotes(before);
+  await expectNeutralNotes(after);
 });
 
 test('US7 #9、US9 #9：兩層對照選項與年界說明沒有禁用字串與代碼', async ({ page }) => {

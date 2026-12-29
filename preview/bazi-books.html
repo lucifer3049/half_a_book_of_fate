@@ -1,0 +1,143 @@
+<main class="mod full books" id="main">
+  <div class="mod-head"><div class="mod-title"><div>
+    <h1 tabindex="-1">同一張命盤，各家怎麼看</h1>
+    <p>四柱、藏干、十神和大運只有一份。各書說法不同的地方，才分開看。</p>
+  </div></div></div>
+
+  <div class="bk-layout">
+    <aside class="panel bk-shared" aria-labelledby="bk-shared-title">
+      <div class="panel-head"><h2 id="bk-shared-title">共用的命盤</h2><span>日主 <b class="e3">庚金</b></span></div>
+      <table class="pt">
+        <caption class="sr">四柱、十神與藏干</caption>
+        <thead><tr><th v-for="p in pillars" scope="col">{{p.pos}}</th></tr></thead>
+        <tbody>
+          <tr><td v-for="p in pillars" :class="{day:p.id==='d'}"><span :class="{dm:p.id==='d'}">{{p.god}}</span></td></tr>
+          <tr><td v-for="p in pillars" :class="{day:p.id==='d'}"><b class="gz"><span class="ring" :class="{on:isMarked(p.id+'g')}">{{p.g}}</span></b></td></tr>
+          <tr><td v-for="p in pillars" :class="{day:p.id==='d'}"><b class="gz"><span class="ring" :class="{on:isMarked(p.id+'z')}">{{p.z}}</span></b></td></tr>
+          <tr><td v-for="p in pillars" :class="{day:p.id==='d'}"><ul><li v-for="h in p.hid"><b :class="'e'+h[1]"><span class="ring small" :class="{on:isMarked(p.id+'h'+h[0])}">{{h[0]}}</span></b><span>{{h[2]}}</span></li></ul></td></tr>
+        </tbody>
+      </table>
+      <p class="bk-legend" aria-live="polite">{{tab.legend || '點一本書，這裡會圈出那本書用到的字。'}}</p>
+      <ol class="bk-steps" aria-label="大運">
+        <li v-for="s in steps" :class="{now:s[0]==='甲申'}"><b>{{s[0]}}</b><small>{{s[1]}}</small></li>
+      </ol>
+      <p class="foot">目前大運甲申，今年流年丙午。</p>
+      <p class="foot">虛構案例：1990 年 5 月 15 日上午 10:30，男。</p>
+    </aside>
+
+    <section class="bk-main" aria-label="各家說法">
+      <div class="bk-tabs" role="tablist" aria-label="選一本書" @keydown="onKey">
+        <button v-for="t in tabs" :id="'bk-tab-'+t.id" type="button" role="tab" :class="['bk-tab','c-'+t.id]" :aria-selected="active===t.id" :aria-controls="'bk-panel-'+t.id" :tabindex="active===t.id?0:-1" @click="open(t.id,false)">
+          <span class="slip">{{t.slip}}</span><small>{{t.hint}}</small>
+        </button>
+      </div>
+
+      <div class="bk-panel" :class="'c-'+active" role="tabpanel" :id="'bk-panel-'+active" :aria-labelledby="'bk-tab-'+active" tabindex="0">
+
+        <template v-if="active==='all'">
+          <ul class="bk-lines">
+            <li v-for="x in lines" :class="'c-'+x.id">
+              <button type="button" @click="open(x.id)"><b>{{x.name}}</b><span>{{x.says}}</span><icon name="chev"/></button>
+            </li>
+          </ul>
+
+          <h3>同樣是水、火、土，三本書的看法</h3>
+          <table class="bk-matrix">
+            <thead><tr><td></td><th scope="col">窮通寶鑑</th><th scope="col">子平真詮</th><th scope="col">滴天髓</th></tr></thead>
+            <tbody>
+              <tr v-for="m in matrix">
+                <th scope="row"><b>{{m.topic}}</b><em :class="{same:m.same}">{{m.tag}}</em><small>{{m.chart}}</small></th>
+                <td v-for="(c,i) in m.cells" :data-book="['窮通寶鑑','子平真詮','滴天髓'][i]"><span>{{c.say}}</span><q>{{c.quote}}</q></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="foot">《三命通會》在這一頁只用來查神煞，所以沒有列進表裡。</p>
+
+          <h3>說法一致的，不重複寫</h3>
+          <dl class="bk-agreed"><div v-for="a in agreed"><dt>{{a[0]}}</dt><dd>{{a[1]}}</dd></div></dl>
+          <p class="notice">這些書的看法本來就不同，本站不替你決定哪一本對。</p>
+        </template>
+
+        <template v-else-if="active==='qt'">
+          <div class="bk-head"><h2>窮通寶鑑</h2><p>清代余春台編。看出生月份的冷熱，再看缺什麼來調和。</p></div>
+          <p class="bk-say">初夏的庚金，最先要壬水。這張盤沒有壬。</p>
+          <ul class="bk-needs">
+            <li v-for="n in qiongtong.needs"><b>{{n.what}}</b><small>{{n.role}}</small><em :class="n.state">{{STATE_NAMES[n.state]}}</em><span>{{n.where}}</span></li>
+          </ul>
+          <h3>書上怎麼寫</h3>
+          <figure class="bk-quote">
+            <blockquote class="leaf"><p v-for="q in qiongtong.quotes">{{q.text}}</p></blockquote>
+            <figcaption><small>白話</small><p v-for="q in qiongtong.quotes">{{q.plain}}</p></figcaption>
+          </figure>
+          <p class="foot">出處：〈論庚金・三夏庚金〉。同一段還有「一派丙火」和「支成金局」兩種情況，這張盤不符合，所以沒有列。</p>
+        </template>
+
+        <template v-else-if="active==='zp'">
+          <div class="bk-head"><h2>子平真詮</h2><p>清代沈孝瞻著，民國徐樂吾評註。先看月支定格局，再看有沒有配合。</p></div>
+          <p class="bk-say">月支巳裡最主要的是丙火，對庚金是七殺，所以是七殺格。</p>
+          <h3>七殺要先管得住，書上有兩種做法</h3>
+          <div class="bk-paths">
+            <section v-for="p in ziping.paths">
+              <h4>{{p.name}}</h4>
+              <p><em :class="p.state">{{STATE_NAMES[p.state]}}</em>{{p.need}}</p>
+              <p class="cond">條件：{{p.cond}}</p>
+              <blockquote class="leaf"><p>{{p.quote.text}}</p></blockquote>
+              <small>{{p.quote.by}}</small>
+              <p>{{p.quote.plain}}</p>
+              <p class="gloss"><small>{{p.note.by}}</small>{{p.note.text}}</p>
+            </section>
+          </div>
+          <p>第一種缺材料，第二種有材料但都藏著。哪一種成立，還要看日主強弱；本站目前不判斷這一項，所以不下結論。</p>
+          <h3>要留意的一句</h3>
+          <figure class="bk-quote short">
+            <blockquote class="leaf"><p>{{ziping.bad.text}}</p></blockquote>
+            <figcaption><small>{{ziping.bad.by}}</small><p>{{ziping.bad.plain}}</p></figcaption>
+          </figure>
+          <p class="foot">出處：〈論偏官〉〈論用神成敗救應〉。「煞」就是七殺。</p>
+        </template>
+
+        <template v-else-if="active==='dt'">
+          <div class="bk-head"><h2>滴天髓</h2><p>舊題明代劉基，清代任鐵樵註（《滴天髓闡微》）。看日主在整張盤裡有多少支撐。</p></div>
+          <p class="bk-say">月份不幫庚金，但根和幫手都有。</p>
+          <dl class="bk-facts"><div v-for="f in ditian.facts" :class="{good:f.good}"><dt>{{f.name}}</dt><dd><b>{{f.value}}</b><span>{{f.where}}</span></dd></div></dl>
+          <p class="gloss"><small>{{ditian.note.by}}</small>{{ditian.note.text}}</p>
+          <p>{{ditian.note.plain}}所以這裡只列事實，不寫「身強」或「身弱」：各書的標準不同，本站試過的算法也還不夠準。</p>
+          <h3>書上怎麼寫庚金</h3>
+          <figure class="bk-quote">
+            <blockquote class="leaf"><p>{{ditian.verse.text}}</p></blockquote>
+            <figcaption><small>白話</small><p>{{ditian.verse.plain}}</p>
+              <ul class="bk-needs brief">
+                <li v-for="n in ditian.likes"><b>{{n.what}}</b><em :class="n.state">{{STATE_NAMES[n.state]}}</em><span>{{n.where}}</span></li>
+              </ul>
+            </figcaption>
+          </figure>
+          <p class="foot">水指壬、火指丁，是任鐵樵的註。出處：〈天干〉〈衰旺〉。</p>
+        </template>
+
+        <template v-else>
+          <div class="bk-head"><h2>三命通會</h2><p>明代萬民英編。收了很多神煞，這裡只用它查神煞。</p></div>
+          <p class="bk-say">查到天德、月德，也查到劫煞、亡神、寡宿。</p>
+          <table class="bk-stars">
+            <thead><tr><th scope="col">神煞</th><th scope="col">落在哪裡</th><th scope="col">怎麼查</th></tr></thead>
+            <tbody><tr v-for="s in sanming.stars"><th scope="row">{{s.name}}</th><td>{{s.where}}</td><td>{{s.rule}}</td></tr></tbody>
+          </table>
+          <p class="foot">神煞是傳統象徵說法，僅供文化參考。</p>
+          <figure class="bk-quote short">
+            <blockquote class="leaf"><p>{{sanming.virtue.text}}</p></blockquote>
+            <figcaption><small>{{sanming.virtue.by}}</small><p>{{sanming.virtue.plain}}</p></figcaption>
+          </figure>
+          <h3>同一個神煞，算不算有兩種說法</h3>
+          <div class="bk-disputes">
+            <section v-for="d in sanming.disputes">
+              <h4>{{d.name}}<small>{{d.where}}</small></h4>
+              <dl><div v-for="s in [d.a,d.b]"><dt><em :class="s.yes?'out':'none'">{{s.yes?'算':'不算'}}</em>{{s.who}}</dt><dd>{{s.text}}</dd></div></dl>
+            </section>
+          </div>
+          <p class="foot">命盤另外查到{{sanming.others}}，還沒有逐項對到這本書的原文，所以先不列在這裡。出處：卷三。</p>
+        </template>
+
+      </div>
+      <p class="foot">設計原型。原文讀自電子版，沒有和紙本核對。傳統命理僅供文化參考與自我探索。</p>
+    </section>
+  </div>
+</main>

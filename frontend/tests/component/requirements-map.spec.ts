@@ -94,6 +94,11 @@ describe('SC-015 需求對照表', () => {
     }
   });
 
+  it('第二十三輪的需求有對應列（T359）', () => {
+    const rows = REQUIREMENTS_MAP.filter((row) => row.item.includes('FR-092'));
+    expect(rows).not.toHaveLength(0);
+  });
+
   it('沒有「待補」殘留（US7 結束時才全綠）', () => {
     const pending = REQUIREMENTS_MAP.filter((row) => row.status === '待補').map(
       (row) => `${row.id}（${row.pendingStory ?? '?'}）`,

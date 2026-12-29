@@ -1,12 +1,14 @@
 /**
- * 端對端流程（tasks T120、T147、T161、T326；FR-055、FR-060～FR-063、FR-089～FR-091；SC-016、SC-032；
- * US4 #1–#3、#6、#7、#11、#13、#14；US5 #1、#2、#6–#8；US7 #4、#9、#10）。
+ * 端對端流程（tasks T120、T147、T161、T326、T350、T360；FR-055、FR-060～FR-063、FR-089～FR-092；SC-016、SC-032、
+ * SC-034；US4 #1–#3、#6、#7、#11、#13、#14、#16～#18；US5 #1、#2、#6–#8；US7 #4、#9、#10）。
  * 對真實後端執行：`vite preview` 代理 `/api` 到 FastAPI（playwright.config.ts 的 webServer）。
- * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11、#13、#14，US1 #3（晚子時），US2 #1、#9、#10，
+ * 預期值抄自 spec.md US4 #1–#3、#6、#7、#11、#13、#14，US1 #3（晚子時），US2 #1、#9、#10、#13，
  * US3 #11、#12，US5 #1、#2、#6，US7 #4、#9；規格沒有直接寫出的值依規格的規則手算，算式註明在該值旁。
- * 事件、固定說明與閘門名稱的文字抄自 contracts/ui-content.md §10。
+ * 事件、固定說明與閘門名稱的文字抄自 contracts/ui-content.md §10；神煞說明的文字取自
+ * contracts/shensha-notes.json。
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import contract from '../../../specs/002-bazi-chart/contracts/shensha-notes.json' with { type: 'json' };
 import {
   CASE_18_1,
   CASE_CLOCK_CHANGE_DAY,
@@ -15,16 +17,19 @@ import {
   CASE_SHICHEN_CLOCK_CHANGE,
   CASE_YEAR_BOUNDARY,
   CHART_TIMEOUT,
+  PRO_SETTINGS_SUMMARY,
   appliedSetting,
   candidateChart,
   chartAnnouncement,
   chartView,
   chooseYear,
+  cutTexts,
   errorPanel,
   expandAll,
   expectText,
   fillBirthForm,
   holdNextChartRequest,
+  layoutReport,
   liunianDetail,
   chooseOption,
   openComparisonOptions,
@@ -37,7 +42,9 @@ import {
   readDayunSteps,
   readPillars,
   rewriteChartRequest,
+  scaleText,
   sectionOf,
+  shenshaNotes,
   showCandidateCharts,
   showPartialChart,
   submitAndWait,
@@ -159,12 +166,12 @@ test.describe('八字命盤頁流程（T120）', () => {
     await expect(view.locator('#version-title')).not.toBeVisible();
     await openFolds(view, 'advanced');
     const shensha = view.locator('section[aria-labelledby="shensha-title"]');
-    // US4 #1：核心恰為 8 項（US2 #1），擴充恰為 6 項（US2 #9）；同一項落在兩柱時逐柱列出。
+    // US4 #1：核心恰為 8 項（US2 #1），擴充恰為 7 項（US2 #9）；同一項落在兩柱時逐柱列出。
     expect(await distinctShenshaNames(shensha.locator('[data-shensha-group="core"]'))).toEqual(
       CORE_SHENSHA,
     );
     expect(await distinctShenshaNames(shensha.locator('[data-shensha-group="extended"]'))).toEqual(
-      ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人'].sort(),
+      ['學堂', '十惡大敗', '流霞', '血刃', '弔客', '福星貴人', '德秀貴人'].sort(),
     );
     await expect(shensha.locator('[data-shensha-flag]')).toHaveCount(2);
     await expect(
@@ -319,7 +326,16 @@ test.describe('八字命盤頁流程（T120）', () => {
     await submitAndWaitForChart(page);
     await expandAll(page);
     const shensha = page.locator('section[aria-labelledby="shensha-title"]');
-    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人', '童子煞']) {
+    for (const name of [
+      '學堂',
+      '十惡大敗',
+      '流霞',
+      '血刃',
+      '弔客',
+      '福星貴人',
+      '德秀貴人',
+      '童子煞',
+    ]) {
       const items = shensha.locator('[data-shensha-item]', {
         has: page.locator('[data-shensha-name]', { hasText: name }),
       });
@@ -335,13 +351,14 @@ test.describe('八字命盤頁流程（T120）', () => {
     for (const item of await tongzi.all()) {
       await expect(item).toContainText('民間說法');
     }
-    // 擴充集另成立 6 項＋童子煞，核心 8 項不變（US2 #9、#10）。
+    // 擴充集另成立 7 項＋童子煞，核心 8 項不變（US2 #9、#10）。
     expect(await distinctShenshaNames(shensha)).toEqual(
       [
         ...CORE_SHENSHA,
         '學堂',
         '十惡大敗',
         '流霞',
+        '血刃',
         '弔客',
         '福星貴人',
         '德秀貴人',
@@ -894,6 +911,40 @@ test.describe('流派設定（T161）', () => {
     expect(await elementScores(page)).toEqual(SOFTWARE_SCORES);
   });
 
+  test('US2 #13：血刃預設看年柱；改成月柱只送出一次請求，血刃消失，其他神煞不變', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await openFolds(page, 'advanced');
+    const shensha = sectionOf(page, 'shensha-title');
+    const xueren = shensha.locator('[data-shensha-item]', {
+      has: page.locator('[data-shensha-name]', { hasText: '血刃' }),
+    });
+    await expect(xueren).toHaveCount(1);
+    await expectText(xueren, '日柱', '年支版（《星學大成》卷三）', '傳統象徵說法，僅供文化參考');
+    const others = (await distinctShenshaNames(shensha)).filter((name) => name !== '血刃');
+
+    await openComparisonOptions(page);
+    await openExpertSettings(page);
+    const method = page.getByLabel('「血刃」從哪一柱找');
+    await expect(method).toHaveValue('year_branch_xingxue');
+    const chartRequests = watchChartRequests(page);
+    await method.selectOption('month_branch_common');
+    await expectApplied(page, '血刃查法', '月支通行版');
+    await expect(xueren).toHaveCount(0);
+    expect(await distinctShenshaNames(shensha)).toEqual(others);
+    await expectText(page.locator(PRO_SETTINGS_SUMMARY), '已改 1 項');
+    expect(chartRequests.count()).toBe(1);
+
+    await page.getByRole('button', { name: '全部改回預設' }).click();
+    await expectApplied(page, '血刃查法', '年支版（《星學大成》卷三）');
+    await expect(xueren).toHaveCount(1);
+    await expect(method).toHaveValue('year_branch_xingxue');
+    expect(chartRequests.count()).toBe(2);
+  });
+
   test('US7 #9：2025-01-30 的年界說明；改採農曆年界後年柱、大運方向與說明一起改變', async ({
     page,
   }) => {
@@ -927,5 +978,270 @@ test.describe('流派設定（T161）', () => {
     await expectText(lichun, '甲辰年');
     await expect(lichun).not.toContainText('本盤採用');
     await expectText(note, '紫微斗數預設以農曆正月初一換年，與本盤相同');
+  });
+});
+
+/** 每項說明標題列的名稱與柱位，依畫面次序。 */
+async function noteTitles(notes: Locator): Promise<string[]> {
+  const titles = await notes.locator('summary').allInnerTexts();
+  return titles.map((title) => title.replace(/\s+/g, ''));
+}
+
+function noteOf(notes: Locator, name: string): Locator {
+  return notes.locator('details', { has: notes.page().locator('summary', { hasText: name }) });
+}
+
+/** 一項說明點開後的文字，依畫面次序；不含標題列。 */
+function noteBody(note: Locator): Locator {
+  return note.locator('p, dt, dd');
+}
+
+/** 血刃點開後依序看到的文字（US4 #16）。 */
+const XUEREN_BODY = [
+  contract.notes.xueren.summary,
+  '好的一面',
+  contract.notes.xueren.good,
+  '要留意的',
+  contract.notes.xueren.caution,
+  '本站的提醒',
+  contract.notes.xueren.reminder,
+  '容易搞混',
+  contract.notes.xueren.confusion,
+  '出處',
+  contract.notes.xueren.source,
+  '傳統象徵說法，僅供文化參考',
+];
+
+/** 輔助科技讀到的開合狀態，依畫面次序；瀏覽器把 `<summary>` 讀成可展開的項目。 */
+async function announcedStates(page: Page, names: string[]): Promise<unknown[]> {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  return nodes
+    .filter((node) => node.role?.value === 'DisclosureTriangle')
+    .filter((node) => names.includes(String(node.name?.value).replace(/\s+/g, '')))
+    .map((node) => node.properties?.find(({ name }) => name === 'expanded')?.value.value);
+}
+
+/** 每一項實際顯示的顏色、字重與記號；標題列與內容一起比。 */
+async function noteLooks(notes: Locator): Promise<string[]> {
+  return notes.locator('details').evaluateAll((items) =>
+    items.map((item) =>
+      JSON.stringify(
+        [item, ...Array.from(item.querySelectorAll('*'))].map((el) =>
+          [null, '::marker', '::before', '::after'].map((pseudo) => {
+            const style = getComputedStyle(el, pseudo);
+            const { color, backgroundColor, backgroundImage, borderColor, fontWeight, content } =
+              style;
+            return { color, backgroundColor, backgroundImage, borderColor, fontWeight, content };
+          }),
+        ),
+      ),
+    ),
+  );
+}
+
+/** 標題列至少 44 px 高；內容在區塊內，小標與內容在寬的區塊並排、窄的（小於 480 px）上下排列。 */
+async function expectReadableNotes(notes: Locator, state: string): Promise<void> {
+  const { width, contentWidth, summaryHeights, rows } = await notes.evaluate((block) => ({
+    width: block.clientWidth,
+    contentWidth: block.scrollWidth,
+    summaryHeights: Array.from(
+      block.querySelectorAll('summary'),
+      (summary) => summary.getBoundingClientRect().height,
+    ),
+    rows: Array.from(block.querySelectorAll('dt'), (term) => {
+      const heading = term.getBoundingClientRect();
+      const text = term.nextElementSibling!.getBoundingClientRect();
+      return { isBeside: text.left >= heading.right, isBelow: text.top >= heading.bottom };
+    }),
+  }));
+  expect.soft(contentWidth, `${state}：區塊的內容寬度`).toBeLessThanOrEqual(width);
+  expect.soft(Math.min(...summaryHeights), `${state}：標題列高度`).toBeGreaterThanOrEqual(44);
+  const isNarrow = width < 480;
+  expect
+    .soft(
+      rows.filter(({ isBeside, isBelow }) => isBeside === isNarrow || isBelow !== isNarrow),
+      `${state}（區塊寬 ${width} px）：小標與內容的排列`,
+    )
+    .toEqual([]);
+}
+
+test.describe('神煞說明（T360；FR-092；SC-034）', () => {
+  test('US4 #16：每項一行、全部收合；點開血刃只開那一項，不送出請求；重新排盤後收合', async ({
+    page,
+  }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    const chartRequests = watchChartRequests(page);
+    const notes = shenshaNotes(page);
+    const open = notes.locator('details[open]');
+    await expect(notes).toBeHidden();
+    await pillarDetailsButton(page).click();
+    await expect(notes).toBeVisible();
+    await expect(notes.getByRole('heading', { level: 3 })).toHaveText('這張命盤的神煞說明');
+    await expect(notes.locator('> p')).toHaveText(contract.intro);
+    // 核心集 8 項（US2 #1）、只落在本柱的 2 項、擴充集 7 項（US2 #9）。
+    expect(await noteTitles(notes)).toEqual([
+      '國印貴人日柱',
+      '劫煞月柱、時柱',
+      '亡神月柱、時柱',
+      '寡宿日柱',
+      '天德貴人月柱、時柱',
+      '月德貴人年柱、日柱',
+      '天醫日柱',
+      '魁罡日柱',
+      '華蓋日柱（落在本柱，不算命中）',
+      '將星年柱（落在本柱，不算命中）',
+      '學堂月柱、時柱',
+      '十惡大敗日柱',
+      '流霞日柱',
+      '血刃日柱',
+      '弔客日柱',
+      '福星貴人年柱',
+      '德秀貴人年柱、月柱、日柱、時柱',
+    ]);
+    await expect(open).toHaveCount(0);
+
+    await page.getByRole('button', { name: '全部展開', exact: true }).click();
+    await expect(page.locator('details[data-section]:not([open])')).toHaveCount(0);
+    await expect(notes).toBeVisible();
+    await expect(open).toHaveCount(0);
+
+    const xueren = noteOf(notes, '血刃');
+    await expect(noteBody(xueren).first()).toBeHidden();
+    await xueren.locator('summary').click();
+    await expect(open).toHaveCount(1);
+    await expect(noteBody(xueren)).toHaveText(XUEREN_BODY);
+    for (const text of await noteBody(xueren).all()) await expect(text).toBeVisible();
+    expect(chartRequests.count()).toBe(0);
+
+    await noteOf(notes, '華蓋').locator('summary').click();
+    await expect(open).toHaveCount(2);
+    await openComparisonOptions(page);
+    await chooseOption(page, 'shensha_set', 'core');
+    await expect(notes.locator('details')).toHaveCount(10);
+    await expect(notes).toBeVisible();
+    await expect(open).toHaveCount(0);
+    expect(chartRequests.count()).toBe(1);
+  });
+
+  test('US4 #17：四柱、柱位、性別不同時，同一項的說明完全相同，沒有合起來的結論', async ({
+    page,
+  }) => {
+    for (const { birth, title } of [
+      { birth: CASE_18_1, title: '血刃日柱' },
+      {
+        birth: {
+          ...CASE_LICHUN_DAY,
+          unknownTime: false,
+          shichen: 'wei',
+          gender: 'female' as const,
+        },
+        title: '血刃時柱',
+      },
+    ]) {
+      await openBaziPage(page);
+      await fillBirthForm(page, birth);
+      await submitAndWaitForChart(page);
+      await pillarDetailsButton(page).click();
+      const notes = shenshaNotes(page);
+      expect(await noteTitles(notes)).toContain(title);
+      await noteOf(notes, '血刃').locator('summary').click();
+      await expect(noteBody(noteOf(notes, '血刃'))).toHaveText(XUEREN_BODY);
+      const others = notes.locator('> :not(h3, details)');
+      await expect(others).toHaveText([contract.intro]);
+    }
+  });
+
+  test('US4 #18：只用鍵盤逐項到達、開合，讀得出開合狀態', async ({ page }) => {
+    await openBaziPage(page);
+    await fillBirthForm(page, CASE_18_1);
+    await submitAndWaitForChart(page);
+    await pillarDetailsButton(page).focus();
+    await page.keyboard.press('Enter');
+    const notes = shenshaNotes(page);
+    await expect(notes).toBeVisible();
+    const titles = await noteTitles(notes);
+    const summaries = await notes.locator('summary').all();
+    expect(summaries.length).toBeGreaterThan(1);
+    const isFocused = (target: Locator) =>
+      target.evaluate((element) => element === document.activeElement);
+    // 按鈕與第一項之間只有四柱表自己的控制項。
+    for (let i = 0; i < 10 && !(await isFocused(summaries[0]!)); i += 1) {
+      await page.keyboard.press('Tab');
+    }
+    for (const [index, summary] of summaries.entries()) {
+      await expect(summary).toBeFocused();
+      const item = notes.locator('details').nth(index);
+      await page.keyboard.press('Enter');
+      await expect(item).toHaveAttribute('open');
+      await page.keyboard.press('Space');
+      await expect(item).not.toHaveAttribute('open');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+    }
+    expect(await announcedStates(page, titles)).toEqual(titles.map(() => true));
+    await noteOf(notes, '血刃').locator('summary').press('Enter');
+    expect(await announcedStates(page, titles)).toEqual(
+      titles.map((title) => title !== '血刃日柱'),
+    );
+  });
+
+  for (const { name, birth, charts } of [
+    { name: '§18.1', birth: CASE_18_1, charts: 1 },
+    { name: '兩張候選命盤', birth: CASE_LICHUN_DAY, charts: 2 },
+  ]) {
+    test(`US4 #18：320～1280 px、文字放大到 200% 時放得下，各項外觀相同：${name}`, async ({
+      page,
+    }) => {
+      await openBaziPage(page);
+      await fillBirthForm(page, birth);
+      await submitAndWaitForChart(page);
+      for (const button of await pillarDetailsButton(page).all()) await button.click();
+      const blocks = shenshaNotes(page);
+      await expect(blocks).toHaveCount(charts);
+      for (const notes of await blocks.all()) {
+        const closed = await noteLooks(notes);
+        expect(closed, '收合時各項的外觀').toEqual(closed.map(() => closed[0]));
+        for (const summary of await notes.locator('summary').all()) await summary.click();
+        // 滑鼠停在最後點的那一項，移開才比外觀。
+        await page.mouse.move(0, 0);
+        const opened = await noteLooks(notes);
+        expect(opened, '點開後各項的外觀').toEqual(opened.map(() => opened[0]));
+        await expect(notes.locator('svg, img, [role="img"]')).toHaveCount(0);
+      }
+      for (const width of [320, 360, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const factor of [1, 2]) {
+          await scaleText(page, factor);
+          const state = `${width} px，文字 ${factor} 倍`;
+          for (const notes of await blocks.all()) await expectReadableNotes(notes, state);
+          expect.soft(await cutTexts(page), `${state}：被切掉的文字`).toEqual([]);
+          const { pageScrollWidth, viewportWidth } = await layoutReport(page);
+          expect.soft(pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
+        }
+      }
+    });
+  }
+
+  test('兩張候選命盤各有自己的說明，開合互不影響（FR-061）', async ({ page }) => {
+    await showCandidateCharts(page);
+    const before = candidateChart(page, 'before_transition');
+    const after = candidateChart(page, 'after_transition');
+    for (const chart of [before, after]) {
+      await pillarDetailsButton(chart).click();
+      await expect(shenshaNotes(chart)).toBeVisible();
+    }
+    await noteOf(shenshaNotes(before), '魁罡').locator('summary').click();
+    await expect(shenshaNotes(before).locator('details[open]')).toHaveCount(1);
+    await expect(shenshaNotes(after).locator('details[open]')).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: '交接前 這張命盤的神煞說明', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: '交接後 這張命盤的神煞說明', exact: true }),
+    ).toBeVisible();
   });
 });

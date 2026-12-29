@@ -13,6 +13,7 @@ import ziweiTemplate from './ziwei.html'
 import yuanchenTemplate from './yuanchen.html'
 import * as E from './eastern'
 import { BaziFull } from './bazi-full'
+import { BaziBooks } from './bazi-books'
 
 const paths = [
   {
@@ -36,8 +37,8 @@ const paths = [
 ]
 const looks = ['水墨長卷','星夜觀象','彩繪小誌']
 const routes = ['bazi','ziwei','yuanchen'] as const
-// bazi-old：2026-12-16 的八字原型，留作對照；bazi-full：2026-12-25 的內容補充版
-const extraRoutes = ['bazi-old','bazi-full'] as const
+// bazi-old：2026-12-16 的八字原型，留作對照；bazi-full：2026-12-25 的內容補充版；bazi-books：2026-12-27 的各家說法頁籤
+const extraRoutes = ['bazi-old','bazi-full','bazi-books'] as const
 type Route = 'home' | typeof extraRoutes[number] | typeof routes[number]
 const parseRoute = ():Route => {
   const r=location.hash.replace(/^#\/?/,'')
@@ -362,4 +363,4 @@ const app = createApp({
 })
 app.component('medallion',{props:{index:Number},template:medallion})
   .component('icon',Icon).component('mod-head',ModHead).component('birth-form',BirthForm)
-  .component('bazi-page',BaziPage).component('report-page',ReportPage).component('bazi-full',BaziFull).component('ask-ai',AskAi).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')
+  .component('bazi-page',BaziPage).component('report-page',ReportPage).component('bazi-full',BaziFull).component('bazi-books',BaziBooks).component('ask-ai',AskAi).component('ziwei-page',ZiweiPage).component('yuanchen-page',YuanchenPage).component('switcher',Switcher).use(createPinia()).mount('#app')

@@ -512,6 +512,18 @@ def _ziping_to_whole_pillar(position: str) -> Changes:
 
 
 _DAY_CHEN: Final = _branch_target(4)
+# 素材 §11.4 年支版：午 → 辰。
+_XUEREN_YEAR_HIT: Final = _hit(
+    "xueren",
+    "year_branch",
+    "year",
+    "day",
+    _DAY_CHEN,
+    set="extended",
+    method_version="year_branch_xingxue",
+    note_codes=["XUEREN_XINGXUE_DAQUAN_VOL3"],
+    rule_code="SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
+)
 _TONGZI_NAYIN: Final = {"basis": "year_nayin", "target": _branch_target(4, 5)}
 _TONGZI_SEASON: Final = {"basis": "month_season", "target": _branch_target(3, 7, 4)}
 
@@ -905,7 +917,8 @@ CASES: Final = (
         "not_taken",
         {},
     ),
-    # US2 #9（第十九輪預設改為擴充集）：切回核心集時移除全部 10 筆擴充命中，核心集不變。
+    # US2 #9（第十九輪預設改為擴充集，第二十二輪起多一筆血刃）：切回核心集時移除全部
+    # 11 筆擴充命中，核心集不變。
     Case(
         "shensha-core",
         "demo",
@@ -931,6 +944,7 @@ CASES: Final = (
                 _hit("liuxia", "day_stem", "day", "day", _DAY_CHEN, set="extended"),
                 ABSENT,
             ),
+            f"{_HITS}/xueren@day": (_XUEREN_YEAR_HIT, ABSENT),
             f"{_HITS}/diaoke@day": (
                 _hit("diaoke", "year_branch", "year", "day", _DAY_CHEN, set="extended"),
                 ABSENT,
@@ -1023,29 +1037,14 @@ CASES: Final = (
             ),
         },
     ),
-    # US2 #13：年支版午查辰；通行版巳月查申，原本就沒有命中。
+    # US2 #13（第二十二輪預設改為年支版）：年支版午查辰；通行版巳月查申，沒有命中。
     Case(
-        "xueren-year-branch",
+        "xueren-month-branch",
         "demo",
         "xueren_method",
-        "month_branch_common",
         "year_branch_xingxue",
-        {
-            f"{_HITS}/xueren@day": (
-                ABSENT,
-                _hit(
-                    "xueren",
-                    "year_branch",
-                    "year",
-                    "day",
-                    _DAY_CHEN,
-                    set="extended",
-                    method_version="year_branch_xingxue",
-                    note_codes=["XUEREN_XINGXUE_DAQUAN_VOL3"],
-                    rule_code="SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
-                ),
-            )
-        },
+        "month_branch_common",
+        {f"{_HITS}/xueren@day": (_XUEREN_YEAR_HIT, ABSENT)},
     ),
     # FR-040「設定只在相關時作用」：核心集下照常記錄，不產生任何輸出。
     *(
@@ -1062,7 +1061,7 @@ CASES: Final = (
             ("xuetang_method", "ziping", "whole_pillar"),
             ("xuetang_method", "ziping", "nayin"),
             ("tongzi_sha", "off", "on"),
-            ("xueren_method", "month_branch_common", "year_branch_xingxue"),
+            ("xueren_method", "year_branch_xingxue", "month_branch_common"),
         )
     ),
 )
@@ -1104,7 +1103,7 @@ def test_cases_cover_every_alternative_value() -> None:
         ("xuetang_method", "whole_pillar"),
         ("xuetang_method", "nayin"),
         ("tongzi_sha", "on"),
-        ("xueren_method", "year_branch_xingxue"),
+        ("xueren_method", "month_branch_common"),
         ("tiande_zhongyue", "not_taken"),
     }
 

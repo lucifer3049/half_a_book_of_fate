@@ -38,10 +38,11 @@ from enum import StrEnum
 from typing import Final, NamedTuple
 
 BAZI_MATERIAL_FILE: Final = "專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md"
-BAZI_MATERIAL_VERSION: Final = "2.8.0"
+BAZI_MATERIAL_VERSION: Final = "2.10.0"
 BAZI_SPEC_FILE: Final = "specs/002-bazi-chart/spec.md"
 BAZI_SPEC_VERSION: Final = "Draft（第十五輪裁決後）"
 BAZI_SPEC_ROUND_19: Final = "第十九輪（2026-12-25 核准）"
+BAZI_SPEC_ROUND_22: Final = "第二十二輪（2026-12-28）"
 
 
 class SourceKind(StrEnum):
@@ -238,12 +239,12 @@ def _material(section: str) -> Provenance:
     )
 
 
-def _spec(section: str) -> Provenance:
+def _spec(section: str, version: str = BAZI_SPEC_VERSION) -> Provenance:
     return Provenance(
         kind=SourceKind.SPEC_SCENARIO,
         source_file=BAZI_SPEC_FILE,
         section=section,
-        version=BAZI_SPEC_VERSION,
+        version=version,
     )
 
 
@@ -472,6 +473,18 @@ _SHIE_AND_LIUXIA: Final = (
         "liuxia", "day", "day", (("day_stem", _CHEN),), "SHENSHA_LIUXIA", set="extended"
     ),
 )
+# 第二十二輪起預設為年支版（US2 #9、#13；素材 2.9.0 §6.7、§11.4）：年支午查辰，在日支。
+# 月支通行版以月支巳查申，原局沒有。
+_XUEREN: Final = HitLiteral(
+    "xueren",
+    "day",
+    "year",
+    (("year_branch", _CHEN),),
+    "SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
+    set="extended",
+    method_version="year_branch_xingxue",
+    note_codes=("XUEREN_XINGXUE_DAQUAN_VOL3",),
+)
 _DIAOKE: Final = HitLiteral(
     "diaoke", "day", "year", (("year_branch", _CHEN),), "SHENSHA_DIAOKE", set="extended"
 )
@@ -503,17 +516,7 @@ _ROUND_19: Final = (
         for position in ("year", "month", "day", "hour")
     ),
 )
-_EXTENDED: Final = (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE)
-_XUEREN: Final = HitLiteral(
-    "xueren",
-    "day",
-    "year",
-    (("year_branch", _CHEN),),
-    "SHENSHA_XUEREN_YEAR_BRANCH_XINGXUE",
-    set="extended",
-    method_version="year_branch_xingxue",
-    note_codes=("XUEREN_XINGXUE_DAQUAN_VOL3",),
-)
+_EXTENDED: Final = (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE)
 # 巳月夏季查卯未辰，年納音土查辰巳。日支辰併列兩據，時支巳只列年納音。
 _SUMMER: Final = TargetLiteral(branches=(3, 7, 4))
 _YEAR_EARTH: Final = TargetLiteral(branches=(4, 5))
@@ -546,6 +549,7 @@ def _shensha_case(
     settings: tuple[tuple[str, str], ...],
     expected_set: str,
     hits: tuple[HitLiteral, ...],
+    spec_version: str = BAZI_SPEC_VERSION,
 ) -> BaziMaterialCase:
     return BaziMaterialCase(
         case_id=case_id,
@@ -555,7 +559,8 @@ def _shensha_case(
         expected_pillars=("庚午", "辛巳", "庚辰", "辛巳"),
         verification_point=verification_point,
         provenance=_spec(
-            f"User Story 2 Acceptance Scenario #{scenario}（輸入同 US1 #1）"
+            f"User Story 2 Acceptance Scenario #{scenario}（輸入同 US1 #1）",
+            spec_version,
         ),
         bazi_settings=settings,
         expected_shensha_set=expected_set,
@@ -575,10 +580,11 @@ DEMO_SHENSHA_CASES: Final = (
     _shensha_case(
         "spec-us2-9",
         "9",
-        "擴充集另外成立的恰為以下 6 項",
+        "擴充集另外成立的恰為以下 7 項",
         (),
         "extended",
         (*_EXTENDED, *_ROUND_19),
+        BAZI_SPEC_ROUND_22,
     ),
     _shensha_case(
         "spec-us2-10",
@@ -594,7 +600,7 @@ DEMO_SHENSHA_CASES: Final = (
         "學堂改為月柱、時柱",
         (("shensha_set", "extended"), ("xuetang_method", "whole_pillar")),
         "extended",
-        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
+        (*_CORE, *_WHOLE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-11-nayin",
@@ -602,15 +608,25 @@ DEMO_SHENSHA_CASES: Final = (
         "查學堂戊申、詞館丁亥，皆不成立",
         (("shensha_set", "extended"), ("xuetang_method", "nayin")),
         "extended",
-        (*_CORE, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
+        (*_CORE, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
     ),
     _shensha_case(
         "spec-us2-13",
         "13",
-        "血刃改以年支午查得辰",
-        (("shensha_set", "extended"), ("xueren_method", "year_branch_xingxue")),
+        "血刃以年支午查得辰",
+        (),
         "extended",
-        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _XUEREN, _DIAOKE, *_ROUND_19),
+        (*_EXTENDED, *_ROUND_19),
+        BAZI_SPEC_ROUND_22,
+    ),
+    _shensha_case(
+        "spec-us2-13-month",
+        "13",
+        "以月支巳查得申，原局沒有，不列血刃命中與自坐旗標",
+        (("shensha_set", "extended"), ("xueren_method", "month_branch_common")),
+        "extended",
+        (*_CORE, *_ZIPING, *_SHIE_AND_LIUXIA, _DIAOKE, *_ROUND_19),
+        BAZI_SPEC_ROUND_22,
     ),
 )
 

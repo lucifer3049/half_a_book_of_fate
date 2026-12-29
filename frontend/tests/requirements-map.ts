@@ -106,6 +106,17 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     status: '已涵蓋',
   },
   {
+    id: 'shensha-notes',
+    sc015: '神煞與自坐旗標',
+    item: '四柱表下方點開才顯示的神煞說明：每項一行、固定文字、不受「全部展開」控制（FR-059、FR-065、FR-074、FR-092；US4 #16、#17）；鍵盤、寬度與文字放大由 E2E `flows.spec.ts` 檢查（US4 #18）',
+    tests: [
+      'tests/component/ShenshaNotes.spec.ts',
+      'tests/component/shenshaNotesText.spec.ts',
+      'tests/component/PillarsTable.spec.ts',
+    ],
+    status: '已涵蓋',
+  },
+  {
     id: 'term-guides',
     sc015: '其他展示區塊與互動',
     item: '名詞說明與固定說明，干支關係的說明涵蓋沖、刑、害、破（FR-074、FR-088；US4 #14；US10 #10）',

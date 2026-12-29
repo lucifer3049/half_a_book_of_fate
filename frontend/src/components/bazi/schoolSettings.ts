@@ -24,7 +24,7 @@ const DEFAULTS: { readonly [K in SettingKey]: NonNullable<SchoolSettings[K]> } =
   shensha_set: 'extended',
   xuetang_method: 'ziping',
   tongzi_sha: 'off',
-  xueren_method: 'month_branch_common',
+  xueren_method: 'year_branch_xingxue',
   tiande_zhongyue: 'swap_branch',
 };
 

@@ -3,7 +3,7 @@
  *
  * Test data provenance:
  * - bazi-us2-1-core-shensha.json: BaZi material §18.1 core set (12 hit entries across 8 shensha + 2 self-seat flags).
- * - bazi-18-1-extended-tongzi.json: BaZi material v2.7.0 §18.1 extended set + tongzi_sha (12 core + 12 extended
+ * - bazi-18-1-extended-tongzi.json: BaZi material v2.9.0 §18.1 extended set + tongzi_sha (12 core + 13 extended
  *   hits; US2 #9, #10).
  * - bazi-us7-3-self-seat-include.json: the same chart with self-seated shensha counted as hits (US7 #3).
  * - bazi-us2-15-extended-shensha.json, bazi-us2-16-tianguan.json: synthetic charts of US2 #15 and #16.
@@ -113,16 +113,38 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     const coreItems = coreGroup.findAll('[data-shensha-item]');
     const extendedItems = extendedGroup.findAll('[data-shensha-item]');
     expect(coreItems).toHaveLength(12);
-    expect(extendedItems).toHaveLength(12);
+    expect(extendedItems).toHaveLength(13);
 
     const extendedText = extendedGroup.text();
-    for (const name of ['學堂', '十惡大敗', '流霞', '弔客', '福星貴人', '德秀貴人', '童子煞']) {
+    for (const name of [
+      '學堂',
+      '十惡大敗',
+      '流霞',
+      '血刃',
+      '弔客',
+      '福星貴人',
+      '德秀貴人',
+      '童子煞',
+    ]) {
       expect(extendedText).toContain(name);
     }
 
     // Method version on xuetang (ziping -> 子平本)
     const xuetangItem = extendedItems.find((item) => item.text().includes('學堂'))!;
     expect(xuetangItem.text()).toContain('子平本');
+
+    // Xueren by the year branch, the default: only the day pillar, with its version and source note
+    // (T350; US2 #9, #13)
+    const xuerenItems = extendedItems.filter((item) => item.text().includes('血刃'));
+    expect(xuerenItems).toHaveLength(1);
+    for (const text of [
+      '日柱',
+      '以年支查',
+      '年支版（《星學大成》卷三）',
+      '出自《星學大成》卷三；查其餘三柱為本系統口徑，原書論行限',
+    ]) {
+      expect(xuerenItems[0]!.text()).toContain(text);
+    }
 
     // Every extended item carries the fixed neutral note
     for (const item of extendedItems) {

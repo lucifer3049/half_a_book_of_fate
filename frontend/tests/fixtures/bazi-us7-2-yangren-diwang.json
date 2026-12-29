@@ -192,7 +192,7 @@
       "shensha_set": "extended",
       "xuetang_method": "ziping",
       "tongzi_sha": "off",
-      "xueren_method": "month_branch_common",
+      "xueren_method": "year_branch_xingxue",
       "tiande_zhongyue": "swap_branch",
       "xiaoyun": "after_hour_pillar",
       "fuyin_scope": "natal_included",
@@ -202,9 +202,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.4.0",
-    "bazi_version_summary_code": "3b7196645b35a3b3e0bbef993117b5e908c72d8cc2c97e9e598359ee5b1c0814",
-    "material_version": "2.8.0",
+    "bazi_rule_version": "1.5.0",
+    "bazi_version_summary_code": "7c4e23d925936ebc5ff3976921fd897937a572da2e6dda0018e19bb25e3970da",
+    "material_version": "2.10.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
