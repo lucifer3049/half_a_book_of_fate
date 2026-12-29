@@ -43,7 +43,6 @@ from tests.integration.explain_support import (
     added,
     ask,
     ask_report,
-    cautions,
     changes_reply,
     every_section,
     explain_app,
@@ -451,13 +450,12 @@ def test_a_question_on_this_year_keeps_the_year_of_every_topic(
 
 
 @pytest.mark.parametrize("topics", [[], ["money"]])
-def test_a_bad_year_is_among_the_years_to_watch(
+def test_a_bad_year_is_told_where_nobody_asked_about_the_time(
     calendar_service: CalendarService, topics: list[str]
 ) -> None:
     response = without(calendar_service, "signal.y2027.money.peer_rob", topics=topics)
     (section,) = response.json()["sections"]
-    (hint,) = [f for f in cautions(section) if f["id"].startswith("signal.money.")]
-    assert 2027 in hint["params"]["years"]
+    assert "y2027.money.peer_rob" in added(section)
     assert response.json()["reference_date"] is not None
 
 

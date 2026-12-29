@@ -27,8 +27,6 @@ TOPICS: Final[Mapping[str, str]] = {
 LUCK_SECTION: Final = "current_luck"
 #: FR-038: a report speaks of the years from this one on; the rest is for questions.
 REPORT_YEARS: Final = 3
-#: Only the system writes this list of years, whatever the AI wrote.
-_CAUTION: Final = "years.caution"
 _NO_YEARS: Final = "years.none"
 _WARNINGS: Final = frozenset({"unfavorable", "mixed"})
 
@@ -77,6 +75,11 @@ class Signal:
     def is_good(self) -> bool:
         return self.params.get("direction") == "favorable"
 
+    @property
+    def is_on_years(self) -> bool:
+        """One of them, or that there is none or that nobody can tell."""
+        return self.year is not None or self.rule in ("years", _NO_YEARS)
+
 
 def signals_in(facts: Iterable[Json]) -> list[Signal]:
     found: list[Signal] = []
@@ -94,7 +97,7 @@ def is_report(answer: Json) -> bool:
 
 def additions(section: Json) -> list[Signal]:
     """What the system added because the AI left it out."""
-    return [s for s in signals_in(section["added_signals"]) if s.rule != _CAUTION]
+    return signals_in(section["added_signals"])
 
 
 def is_written(section: Json) -> bool:
@@ -123,12 +126,14 @@ def unseen(
     asks_time: bool,
     years_ahead: Sequence[int] = (),
     is_on_investment: bool = False,
+    is_on_whole_chart: bool = False,
 ) -> Iterator[tuple[str, str]]:
     """The section and the code of everything the reader should see and cannot.
 
     `topic` and what follows are what the author of a question says about it; the
     sections of a report have a topic of their own. As in the backend, a topic counts as
-    well when the AI names it, or when a text praises it or gives a year for it.
+    well when the AI names it, or when a text praises it or gives a year for it. On the
+    whole chart, bad news is enough (FR-038, OD-15).
     """
     response, chart = answer["response"], signals_in(answer["signals"])
     if not _is_checked(response):
@@ -137,20 +142,24 @@ def unseen(
         sections: Sequence[Json] = response["sections"]
         named = {TOPICS[topic]} if topic else set[str]()
         named |= {*answer.get("topics", ())}
-        opened = named | _opened_by(sections)
+        warned = set[str]()
+        if is_on_whole_chart and not is_on_investment and response["kind"] != "limited":
+            # Not health: only the question and the AI open it (FR-040).
+            warned = {s.topic for s in _cited(sections) if s.is_warning} - {"health"}
+        opened = named | _opened_by(sections) | warned
         if response.get("see_doctor"):  # older runs do not have it
             opened -= {"health"}  # the page names a doctor instead (FR-040)
         missing = [
             code
             for name in sorted(opened)
-            for code in _unseen_in_question(sections, chart, name, asks_time)
+            for code in _unseen_in_question(sections, chart, name)
         ]
         # Beside an investment a good year would tell when to invest (FR-032).
         if response["kind"] != "limited":
             due = (
                 _all_years(chart, opened)
                 if asks_time
-                else _good_beside_bad(sections, chart, opened)
+                else _good_beside_bad(sections, chart, opened, warned)
             )
             if asks_time and not named:
                 years = {answer["this_year"] + ahead for ahead in years_ahead}
@@ -165,32 +174,37 @@ def unseen(
     last_year = answer["this_year"] + REPORT_YEARS - 1
     told = {TOPICS.get(s["key"]) for s in filter(is_written, response["sections"])}
     for section in filter(is_written, response["sections"]):
-        key, shown = section["key"], _shown([section])
+        key = section["key"]
         if key in TOPICS:
-            missing = _unseen_in_topic(shown, chart, TOPICS[key])
+            missing = _unseen_in_topic([section], chart, TOPICS[key])
         elif key == LUCK_SECTION:
             missing = [
                 signal.code
                 for signal in _warnings(chart)
                 if signal.year is not None and signal.year <= last_year
-                if signal.key not in {each.key for each in shown}
+                if signal.key not in {each.key for each in _shown([section])}
             ]
         else:
             # The section on that topic tells the rest, unless there is none.
             missing = [
                 code
                 for name in sorted(_opened_by([section]) - told)
-                for code in _unseen_in_topic(shown, chart, name)
+                for code in _unseen_in_topic([section], chart, name)
             ]
         yield from ((key, code) for code in dict.fromkeys(missing))
 
 
 def _opened_by(sections: Iterable[Json]) -> set[str]:
     """The topics the AI tells something good about, or something on a year."""
-    cited = signals_in(fact for section in sections for fact in section["basis"])
     return {
-        signal.topic for signal in cited if signal.year is not None or signal.is_good
+        signal.topic
+        for signal in _cited(sections)
+        if signal.year is not None or signal.is_good
     }
+
+
+def _cited(sections: Iterable[Json]) -> list[Signal]:
+    return signals_in(fact for section in sections for fact in section["basis"])
 
 
 def _shown(sections: Iterable[Json]) -> list[Signal]:
@@ -208,54 +222,52 @@ def _warnings(chart: Iterable[Signal]) -> Iterator[Signal]:
 
 
 def _unseen_in_topic(
-    shown: Iterable[Signal], chart: Sequence[Signal], topic: str
+    sections: Sequence[Json], chart: Sequence[Signal], topic: str
 ) -> list[str]:
     """What the chart itself says about the topic."""
-    conclusions = {s.key for s in shown if s.topic == topic and s.rule != _CAUTION}
+    shown = [signal for signal in _shown(sections) if signal.topic == topic]
+    seen = {signal.key for signal in shown}
     missing = [
         signal.code
         for signal in _warnings(chart)
         if signal.topic == topic and signal.year is None
-        if signal.key not in conclusions
+        if signal.key not in seen
     ]
-    if not conclusions and any(signal.topic == topic for signal in chart):
+    findings = [signal for signal in chart if signal.topic == topic]
+    is_cited = any(signal.topic == topic for signal in _cited(sections))
+    if not is_cited and not all(signal.is_on_years for signal in findings):
+        # The years that the system adds stand beside a conclusion, not for it.
+        shown = [signal for signal in shown if not signal.is_on_years]
+    if findings and not shown:
         missing.append(f"{topic}：沒有任何結論")
     return missing
 
 
 def _unseen_in_question(
-    sections: Sequence[Json], chart: Sequence[Signal], topic: str, asks_time: bool
+    sections: Sequence[Json], chart: Sequence[Signal], topic: str
 ) -> list[str]:
-    shown = _shown(sections)
-    cited = signals_in(fact for section in sections for fact in section["basis"])
-    seen_years = {signal.key for signal in shown}
-    if not asks_time and not any(s.year for s in cited if s.topic == topic):
-        # Then a list of the years is enough.
-        listed = {
-            year
-            for signal in shown
-            if (signal.topic, signal.rule) == (topic, _CAUTION)
-            for year in signal.params["years"]
-        }
-        seen_years |= {s.key for s in chart if s.year in listed}
-    return _unseen_in_topic(shown, chart, topic) + [
+    seen = {signal.key for signal in _shown(sections)}
+    return _unseen_in_topic(sections, chart, topic) + [
         signal.code
         for signal in _warnings(chart)
         if signal.topic == topic and signal.year is not None
-        if signal.key not in seen_years
+        if signal.key not in seen
     ]
 
 
 def _good_beside_bad(
-    sections: Sequence[Json], chart: Iterable[Signal], topics: Collection[str]
+    sections: Sequence[Json],
+    chart: Iterable[Signal],
+    topics: Collection[str],
+    warned: Collection[str],
 ) -> list[Signal]:
-    """The good years of each topic of which a bad year is told (FR-038, OD-14)."""
-    told = {
-        s.topic
-        for s in _shown(sections)
-        if s.rule == _CAUTION or (s.year is not None and s.is_warning)
-    }
-    return [s for s in _all_years(chart, told.intersection(topics)) if s.is_good]
+    """The good years of each topic of which a bad year is told (FR-038, OD-14).
+
+    On the whole chart any bad news of the AI is enough: the `warned` topics (OD-15).
+    """
+    told = {s.topic for s in _shown(sections) if s.year is not None and s.is_warning}
+    due = told.intersection(topics).union(warned)
+    return [s for s in _all_years(chart, due) if s.is_good]
 
 
 def _all_years(chart: Iterable[Signal], topics: Collection[str]) -> list[Signal]:

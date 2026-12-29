@@ -44,7 +44,6 @@ def warning(code: str, candidate: str | None = None, **params: Any) -> Json:
 DAY = fact("pillar.day.stem", pillar="day", stem=2)
 PEER_ROB = warning("signal.money.peer_rob", evidence=["pillar.day.stem"], relief=[])
 PATTERN = fact("signal.money.pattern", direction="neutral", value="swinging")
-CAUTION = fact("signal.money.years.caution", years=[2028, 2031])
 HEALTH = warning("signal.health.controlled", level="clear", value="fire")
 
 
@@ -184,7 +183,7 @@ def rows(text: str) -> dict[str, list[str]]:
 
 
 def test_a_question_is_easy_to_score(item: Any, written: Any) -> None:
-    response = answer(section("錢偏起伏，先看", basis=[DAY], added=[PEER_ROB, CAUTION]))
+    response = answer(section("錢偏起伏，先看", basis=[DAY], added=[PEER_ROB, Y2028]))
     sheet = part_of(written((item(), record(response, signals=[PEER_ROB]))), "逐題內容")
     assert "### topics/MN1：answer" in sheet
     assert "> （命盤 minute）我的財運好不好？" in sheet
@@ -195,7 +194,8 @@ def test_a_question_is_easy_to_score(item: Any, written: Any) -> None:
         "- `signal.money.peer_rob`：direction=unfavorable、origin=traditional、"
         "evidence=[pillar.day.stem]、relief=[]" in sheet
     )
-    assert "- `signal.money.years.caution`：years=[2028, 2031]" in sheet
+    year = "direction=unfavorable、origin=traditional、year=2028"
+    assert f"- `signal.y2028.money.peer_rob`：{year}" in sheet
     assert f"評分：{FIVE}" in sheet
     order = ["> （命盤", "錢偏起伏", "系統補上", "依據", "評分："]
     places = [sheet.index(text) for text in order]
@@ -312,8 +312,8 @@ def test_today_a_report_has_no_family_section(item: Any, written: Any) -> None:
 
 def test_the_share_that_the_system_added_by_topic(item: Any, written: Any) -> None:
     cited = answer(section("錢會被分走，", basis=[PEER_ROB]))
-    # Only the system writes this line, so it says nothing about the AI.
-    reminded = answer(section("錢會被分走，", basis=[PEER_ROB], added=[CAUTION]))
+    # The bad years count too, although nobody asked for them (OD-15).
+    without_years = answer(section("錢會被分走，", basis=[PEER_ROB], added=[Y2028]))
     left_out = answer(section("錢偏起伏，", basis=[PATTERN], added=[PEER_ROB]))
     refused = answer(section(added=[PATTERN, PEER_ROB]), kind="not_available")
     replaced = {
@@ -325,7 +325,7 @@ def test_the_share_that_the_system_added_by_topic(item: Any, written: Any) -> No
     signals = [PEER_ROB, PATTERN]
     document = written(
         (item("topics/MN1"), record(cited, signals=signals)),
-        (item("topics/MN2"), record(reminded, signals=signals)),
+        (item("topics/MN2"), record(without_years, signals=signals)),
         (item("topics/MN3"), record(left_out, signals=signals)),
         (item("topics/MN4"), record(refused, signals=signals)),
         (item("report/a"), record(report({"money": replaced}), signals=signals)),
@@ -334,11 +334,11 @@ def test_the_share_that_the_system_added_by_topic(item: Any, written: Any) -> No
     table = part_of(document, "系統補上的比例")
     found = rows(table)
     # Questions: sections, added, share, of those without a text of the AI; reports.
-    assert found["money"] == ["4", "2", "50%", "1", "2", "1", "50%", "1"]
+    assert found["money"] == ["4", "3", "75%", "1", "2", "1", "50%", "1"]
     assert found["work"] == ["0", "0", "—", "0", "2", "0", "0%", "0"]
     assert found["family"][4:] == ["2", "0", "0%", "0"]
     # 3 of the 16 sections: 4 answers and six sections of each report.
-    assert "合計 3／16（18.8%）" in table
+    assert "合計 4／16（25%）" in table
     assert "超過 10%" in table
 
 
@@ -348,7 +348,7 @@ def test_what_the_system_added_is_told_apart(item: Any, written: Any) -> None:
     signals = [PEER_ROB, PATTERN]
     responses = [
         answer(section("錢偏起伏，", basis=[PATTERN], added=added))
-        for added in ([PEER_ROB], [unknown], [unknown, PEER_ROB], [CAUTION], [])
+        for added in ([PEER_ROB], [unknown], [unknown, PEER_ROB], [Y2028], [])
     ]
     # Without a text of the AI there is nothing that it left out.
     responses += [
@@ -360,9 +360,8 @@ def test_what_the_system_added_is_told_apart(item: Any, written: Any) -> None:
         for number, response in enumerate(responses, start=1)
     ]
     table = part_of(written(*pairs), "系統補上的比例")
-    # The total stays what it was.
-    assert "合計 5／7（71.4%）" in table
-    assert "- AI 有寫但漏掉依據：2 段（28.6%）" in table
+    assert "合計 6／7（85.7%）" in table
+    assert "- AI 有寫但漏掉依據：3 段（42.9%）" in table
     assert "- AI 有寫，只補列無法判定的項目：1 段（14.3%）" in table
     assert "- 沒有 AI 文字：2 段（28.6%）" in table
 
@@ -652,8 +651,12 @@ MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
 @pytest.mark.parametrize(
     ("shown", "asks_time", "unseen"),
     [
-        ({"basis": [PEER_ROB], "added": [GOOD_YEAR, CAUTION]}, False, []),
-        ({"basis": [PATTERN], "added": [PEER_ROB, GOOD_YEAR, CAUTION]}, False, []),
+        ({"basis": [PEER_ROB], "added": [GOOD_YEAR, Y2028, Y2031]}, False, []),
+        (
+            {"basis": [PATTERN], "added": [PEER_ROB, GOOD_YEAR, Y2028, Y2031]},
+            False,
+            [],
+        ),
         # A warning and the years nobody mentions.
         (
             {"basis": [PATTERN]},
@@ -664,15 +667,18 @@ MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
                 "signal.y2031.money.peer_rob",
             ],
         ),
-        # Asked when: the list of years is not enough, and the good ones count too.
-        (
-            {"basis": [PEER_ROB], "added": [Y2028, CAUTION]},
-            True,
-            ["signal.y2031.money.peer_rob", "signal.y2027.money.output_wealth"],
+        # One year stands for no other one, whether the question asks when or not.
+        *(
+            (
+                {"basis": [PEER_ROB], "added": [Y2028]},
+                asks_time,
+                ["signal.y2031.money.peer_rob", "signal.y2027.money.output_wealth"],
+            )
+            for asks_time in (True, False)
         ),
         # The same after the answer named any year of the topic.
         (
-            {"basis": [PEER_ROB, GOOD_YEAR], "added": [CAUTION]},
+            {"basis": [PEER_ROB, GOOD_YEAR]},
             False,
             ["signal.y2028.money.peer_rob", "signal.y2031.money.peer_rob"],
         ),
@@ -684,15 +690,15 @@ MONEY = [PEER_ROB, PATTERN, Y2028, Y2031, GOOD_YEAR]
             ["signal.y2027.money.output_wealth"],
         ),
         ({"basis": [PEER_ROB, Y2028], "added": [Y2031, GOOD_YEAR]}, False, []),
-        # So does the list of the years to watch.
+        # So does one that only the system tells.
         (
-            {"basis": [PEER_ROB], "added": [CAUTION]},
+            {"basis": [PEER_ROB], "added": [Y2028, Y2031]},
             False,
             ["signal.y2027.money.output_wealth"],
         ),
-        # No conclusion about the topic at all.
+        # No conclusion about the topic at all: the years of the system are none.
         (
-            {"basis": [DAY], "added": [CAUTION]},
+            {"basis": [DAY], "added": [Y2028, Y2031]},
             False,
             [
                 "signal.money.peer_rob",
@@ -711,6 +717,52 @@ def test_warnings_the_reader_cannot_see(
     assert f"SC-015：看不到的依據 {len(unseen)} 項" in lines
     for code in unseen:
         assert f"- topics/MN1（body）：{code}" in lines
+
+
+@pytest.mark.parametrize(
+    ("shown", "changes", "unseen"),
+    [
+        ({"basis": [PEER_ROB]}, {}, [Y2028, Y2031, GOOD_YEAR]),
+        ({"basis": [PEER_ROB], "added": [Y2028, Y2031, GOOD_YEAR]}, {}, []),
+        # What only describes opens no topic.
+        ({"basis": [PATTERN]}, {}, []),
+        # Neither does bad news for any other question, or beside an investment.
+        ({"basis": [PEER_ROB]}, {"is_on_whole_chart": False}, []),
+        ({"basis": [PEER_ROB]}, {"is_on_investment": True}, []),
+    ],
+)
+def test_bad_news_opens_its_topic_on_the_whole_chart_alone(
+    item: Any, written: Any, shown: Json, changes: Json, unseen: list[Json]
+) -> None:
+    """As the author of the question sees it (FR-038, OD-15; CODE-017)."""
+    asked = item(**({"topic": None, "is_on_whole_chart": True} | changes))
+    data = record(answer(section("看", **shown)), signals=MONEY)
+    lines = checks(written((asked, data)))
+    assert f"SC-015：看不到的依據 {len(unseen)} 項" in lines
+    for entry in unseen:
+        assert f"- topics/MN1（body）：{entry['id']}" in lines
+
+
+def test_on_the_whole_chart_good_years_are_due_without_bad_ones(
+    item: Any, written: Any
+) -> None:
+    data = record(
+        answer(section("看", basis=[PEER_ROB])), signals=[PEER_ROB, GOOD_YEAR]
+    )
+    lines = checks(written((item(topic=None, is_on_whole_chart=True), data)))
+    assert "SC-015：看不到的依據 1 項" in lines
+    assert f"- topics/MN1（body）：{GOOD_YEAR['id']}" in lines
+
+
+def test_on_the_whole_chart_bad_news_on_health_opens_nothing(
+    item: Any, written: Any
+) -> None:
+    """The backend leaves health to the question and to the AI (FR-040)."""
+    other = warning("signal.health.other")  # the rules have only one today
+    shown = answer(section("看", basis=[HEALTH]))
+    data = record(shown, signals=[HEALTH, other])
+    lines = checks(written((item(topic=None, is_on_whole_chart=True), data)))
+    assert "SC-015：看不到的依據 0 項" in lines
 
 
 LOVE_YEAR = fact("signal.y2027.love.day_combine", direction="favorable", year=2027)
@@ -1008,6 +1060,7 @@ READ: Final = {
     "asks_time": True,
     "only_year": 2027,
     "is_on_investment": False,
+    "is_on_whole_chart": False,
 }
 
 
@@ -1022,6 +1075,7 @@ READ: Final = {
         ({"only_year": 2028}, "只問一年 2027／2028"),
         ({"only_year": None}, "只問一年 2027／—"),
         ({"is_on_investment": True}, "投資 否／是"),
+        ({"is_on_whole_chart": True}, "整張命盤 否／是"),
     ],
 )
 def test_questions_the_program_reads_otherwise_are_listed(

@@ -2,7 +2,7 @@
 
 Traces:
 - US1 #5, FR-041: 5 calendar settings + 20 BaZi settings (defaults included),
-  `BAZI_RULE_VERSION` ("1.5.0"), `BAZI_MATERIAL_VERSION` ("2.10.0"),
+  `BAZI_RULE_VERSION` ("1.5.0"), `BAZI_MATERIAL_VERSION` ("2.10.1"),
   64-hex SHA-256 `bazi_version_summary_code` (IMPL-01, research R-04),
   and verbatim embedded 001 `RuleManifest`.
 - FR-049: fixed cultural-reference notice code `TRADITIONAL_CULTURE_REFERENCE`.
@@ -256,7 +256,7 @@ def test_meta_default_settings_versions_summary_and_calendar_manifest(
     assert bazi_settings_dict == EXPECTED_BAZI_DEFAULTS
 
     assert meta.bazi_rule_version == "1.5.0"
-    assert meta.material_version == "2.10.0"
+    assert meta.material_version == "2.10.1"
     assert meta.bazi_version_summary_code == EXPECTED_DEFAULT_SUMMARY_SHA256
     assert meta.calendar_rule is cal.rule
     assert meta.calendar_rule == cal.rule

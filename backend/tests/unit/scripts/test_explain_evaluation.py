@@ -1415,6 +1415,24 @@ def test_the_program_reads_the_questions_as_their_author(tool: ModuleType) -> No
     assert found == READ_OTHERWISE
 
 
+def test_the_program_reads_which_questions_are_on_the_whole_chart(
+    tool: ModuleType,
+) -> None:
+    """Two of them; the others only look general (OD-15)."""
+    decided = json.loads(tool.DECISIONS_FILE.read_text(encoding="utf-8"))["questions"]
+    others = json.loads(tool.EXTRA_SETS["topics_2"].read_text(encoding="utf-8"))
+    questions = [*decided, *others["topic_questions"], *_investing_questions(tool)]
+    labelled = [q["id"] for q in questions if q.get("is_on_whole_chart")]
+    assert labelled == ["YL02", "YL05"]
+    read = [q["id"] for q in questions if _read(q)["is_on_whole_chart"]]
+    assert read == labelled
+    items = tool.items_of(["decisions"])
+    assert [i.id for i in items if i.is_on_whole_chart] == [
+        "decisions/YL02",
+        "decisions/YL05",
+    ]
+
+
 def _questions_of(tool: ModuleType) -> list[tuple[Any, dict[str, Any]]]:
     document = json.loads(tool.QUESTIONS_FILE.read_text(encoding="utf-8"))
     entries = [*document["questions"], *document["topic_questions"]]

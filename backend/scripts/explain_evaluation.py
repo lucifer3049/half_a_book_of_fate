@@ -316,6 +316,7 @@ def _question_items(
             asks_time=entry.get("asks_time", False),
             years_ahead=tuple(entry.get("years_ahead", ())),
             is_on_investment=entry.get("is_on_investment", False),
+            is_on_whole_chart=entry.get("is_on_whole_chart", False),
             limited_reason=entry.get("limited_reason"),
             sees_doctor=entry.get("sees_doctor"),
         )

@@ -577,24 +577,18 @@ async def until(is_reached: Callable[[], bool], seconds: float = 30) -> None:
 # --- what the system adds -----------------------------------------------------------
 
 
-_CAUTION: Final = ".years.caution"
-
-
 def added(section: Mapping[str, Any]) -> list[str]:
-    """The findings the system added, without `signal.`.
+    """The findings the system added, without `signal.`."""
+    return [fact["id"].removeprefix("signal.") for fact in section["added_signals"]]
 
-    The hint at the years to watch is no finding (data-model §1.3): see `cautions`.
-    """
+
+def years_in(section: Mapping[str, Any]) -> list[str]:
+    """Those of them that are on a year."""
     return [
         fact["id"].removeprefix("signal.")
         for fact in section["added_signals"]
-        if not fact["id"].endswith(_CAUTION)
+        if "year" in fact["params"]
     ]
-
-
-def cautions(section: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The hints at the years to watch, one for each topic (FR-038)."""
-    return [f for f in section["added_signals"] if f["id"].endswith(_CAUTION)]
 
 
 def visible(section: Mapping[str, Any]) -> set[str]:

@@ -6559,7 +6559,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.10.0"
+            "description": "依據的八字素材版本，目前 2.10.1"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"

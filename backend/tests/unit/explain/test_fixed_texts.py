@@ -75,9 +75,11 @@ LEFT_OUT: Final = _rows("2.5")
 CONCLUSIONS: Final = _rows("2.6")
 # This row says to show the two texts above it, so it is not a text itself.
 _BOTH_SEALS: Final = CONCLUSIONS.pop("`work.officer_seal` 官印與殺印都有")
+#: Material 2.10.1 took this one out: each bad year has its own text (OD-15).
+WITHDRAWN: Final = CONCLUSIONS.pop("`years.caution`")
 
 #: What the system fills in, with a value as it would.
-_GAPS: Final = {"（特質）": TRAITS["正官"], "（年份）": "2027、2029 年"}
+_GAPS: Final = {"（特質）": TRAITS["正官"]}
 _GAP: Final = re.compile("|".join(_GAPS))
 
 
@@ -118,11 +120,9 @@ def test_every_conclusion_of_the_document_is_read() -> None:
     assert _BOTH_SEALS == "上面兩句都顯示；年份的也一樣。"
     assert sum(name.startswith("`work.startup`") for name in names) == 8
     assert sum(name.startswith("年份 ") for name in names) == 5
-    assert len(names) == 34
-    assert [name for name in names if _GAP.search(CONCLUSIONS[name])] == [
-        "`love.partner_type`",
-        "`years.caution`",
-    ]
+    assert len(names) == 33
+    with_a_gap = [name for name in names if _GAP.search(CONCLUSIONS[name])]
+    assert with_a_gap == ["`love.partner_type`"]
 
 
 @pytest.mark.parametrize("name", CONCLUSIONS)
@@ -200,3 +200,12 @@ def test_the_page_shows_the_approved_texts(texts: dict[str, str]) -> None:
         if not all(piece in labels for piece in _GAP.split(text))
     ]
     assert missing == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md", "frontend/src/labels/findings.ts"],
+)
+def test_nobody_shows_the_text_that_was_taken_out(path: str) -> None:
+    text = (ROOT / path).read_text(encoding="utf-8")
+    assert [p for p in WITHDRAWN.split("（年份）") if p in text] == []

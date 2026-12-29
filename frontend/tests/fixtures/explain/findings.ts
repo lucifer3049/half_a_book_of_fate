@@ -55,11 +55,6 @@ export const RELIEF = {
 export const UNDETERMINED = '資料不足，這一項無法判定。';
 export const NATAL_NONE = '從命盤本身看不出這方面有明顯的有利或不利。';
 export const YEARS_NONE = '接下來十年，沒有這方面的年份依據。';
-/** `years.caution` 在年份前後的文字。 */
-export const CAUTION = [
-  '從命盤看，接下來十年這方面比較需要留意的年份：',
-  '。想知道原因和做法，可以接著問。',
-] as const;
 
 // --- 每個代碼與值 ----------------------------------------------------------------------
 
@@ -392,10 +387,6 @@ export function yearText(id: string, value?: string): string {
 /** 無法判定：只有原因代碼（data-model §1.3）。 */
 export function undetermined(id: string, reason: string): Fact {
   return { id: `signal.${id}`, candidate: null, params: { reason } };
-}
-
-export function caution(topic: string, years: number[]): Fact {
-  return { id: `signal.${topic}.years.caution`, candidate: null, params: { years } };
 }
 
 /** 其中一張候選命盤的依據；`evidence` 的代碼也帶前綴。 */

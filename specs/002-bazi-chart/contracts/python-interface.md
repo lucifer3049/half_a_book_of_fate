@@ -254,4 +254,4 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 ## 13. 第二十二輪的增補（2026-12-28；research R-46）
 
 - **預設值改變**：`BaziRuleSettings.xueren_method` 的預設由 `month_branch_common` 改為 `year_branch_xingxue`。需要舊結果的呼叫端 `MUST` 明確傳入 `month_branch_common`。
-- `BAZI_RULE_VERSION` 升為 `1.5.0`，`BAZI_MATERIAL_VERSION` 升為 `2.9.0`；2026-12-29 與 `2.8.0` 合併後為 `2.10.0`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。
+- `BAZI_RULE_VERSION` 升為 `1.5.0`，`BAZI_MATERIAL_VERSION` 升為 `2.9.0`；2026-12-29 與 `2.8.0` 合併後為 `2.10.0`，同日 Feature 003 修訂顯示方式後為 `2.10.1`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。

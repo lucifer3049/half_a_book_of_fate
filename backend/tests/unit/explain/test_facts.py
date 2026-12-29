@@ -418,11 +418,3 @@ def test_no_part_of_the_body_and_no_condition_leaves(send: Send, birth: str) -> 
     # The AI learns that there is a note, not what it says (FR-040).
     assert "健康說明" in texts["signal.health.controlled"]
     assert not BODY.search(json.dumps(texts, ensure_ascii=False))
-
-
-@pytest.mark.parametrize("birth", [FULL, "甲午 壬申 己巳 ?", "candidates"])
-def test_the_hint_at_years_never_leaves(send: Send, birth: str) -> None:
-    # Data-model 1.3: only the system adds `years.caution`, after the text of the AI.
-    chart = send(birth)
-    assert "caution" not in json.dumps(chart)
-    assert any(".y20" in fact["id"] for fact in chart["facts"])
