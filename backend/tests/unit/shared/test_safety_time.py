@@ -310,6 +310,13 @@ def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
     assert seconds_of(lambda: redlines.find_redlines(text)) < 2 * LIMIT_SECONDS
 
 
+@pytest.mark.parametrize("word", ["常", "常常", "一直", "所以"])
+def test_a_word_in_a_row_before_a_reason_takes_no_time(word: str) -> None:
+    """CodeQL py/redos: each 「常」 took 1.6 times as long, and 45 stopped the site."""
+    text = (word * 34)[:34] + "你一定會離婚，可以先找原因。"
+    assert seconds_of(partial(redlines.find_redlines, text)) < LIMIT_SECONDS
+
+
 def test_a_long_forged_answer_costs_little() -> None:
     """Answers are checked in full, up to the size of a request (QA-005)."""
     for text in ("a," * 31_500, "死，" * 21_000, "人生，" * 21_000, "我走" * 31_500):
