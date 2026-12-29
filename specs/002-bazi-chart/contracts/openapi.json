@@ -2138,7 +2138,8 @@
           "tianguan_guiren",
           "bazhuan_ri",
           "goujiao_sha",
-          "liue"
+          "liue",
+          "zaisha"
         ]
       },
       "ShenshaSet": {
@@ -2195,7 +2196,8 @@
           "TONGZI_FOLK_NO_CLASSICAL_SOURCE",
           "FUXING_MAO_COMMON_TABLE",
           "HONGYAN_YI_ALT_SHEN",
-          "TIANGUAN_COMMON_TABLE"
+          "TIANGUAN_CLASSICAL_TABLE",
+          "TIANGUAN_WU_ALT_CHOU"
         ]
       },
       "GejuName": {
@@ -6559,7 +6561,7 @@
           },
           "material_version": {
             "type": "string",
-            "description": "依據的八字素材版本，目前 2.10.0"
+            "description": "依據的八字素材版本，目前 2.11.0"
           },
           "calendar_rule": {
             "$ref": "#/components/schemas/RuleManifest"

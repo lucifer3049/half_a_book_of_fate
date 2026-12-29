@@ -121,6 +121,8 @@ Set-Location ..
 | SC-031 | `backend/tests/unit/bazi/test_shensha_round19.py`、`test_pillars.py`、`tests/reference/test_bazi_material_cases.py`、`frontend/tests/e2e/responsive.spec.ts` | 十項神煞全查表、US2 情境 9 與 15～18、柱空亡、版面 |
 | SC-032 | `backend/tests/unit/bazi/test_structure.py`、`tests/integration/test_bazi_round15_baseline.py`、`frontend/tests/component/eventText.spec.ts`、`labels.spec.ts`、`tests/e2e/{content,flows,simplified,responsive}.spec.ts` | 藏而不透的條件、各類事件的寫法、五行與陰陽對照、幾點幾分的位置、版面 |
 | SC-033 | `frontend/tests/component/birthTime.spec.ts`、`tests/e2e/{responsive,simplified}.spec.ts` | 已填的時刻、並列時逐列同高、放大文字時資料格不切字 |
+| SC-034 | `backend/tests/contract/test_shensha_notes_redlines.py`、`frontend/tests/component/{shenshaNotesText,ShenshaNotes}.spec.ts`、`tests/e2e/{content-scan,flows}.spec.ts` | 41 項神煞說明逐字相同、紅線檢查、點開才顯示 |
+| SC-035 | `backend/tests/unit/bazi/{test_shensha_round19,test_shensha_round24,test_shensha_extended,test_settings_effects}.py`、`tests/reference/test_bazi_material_cases.py`、`tests/integration/test_bazi_ui_fixtures_drift.py`、`frontend/tests/component/{ShenshaList,ShenshaNotes,PillarsTable}.spec.ts`、`tests/e2e/flows.spec.ts` | 天官貴人與災煞的全表、情境、三種基準與核心集；改版前後的 fixture 比對（T372 記錄） |
 
 ## 5. 啟動服務並手動驗證
 
@@ -149,7 +151,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/bazi/chart `
   -ContentType "application/json" -Body $body
 ```
 
-預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 7 項（第十九輪起預設擴充集，第二十二輪起多了血刃；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.10.0`、`meta.bazi_rule_version = 1.5.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
+預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 8 項（第十九輪起預設擴充集，第二十二輪起多了血刃，第二十四輪起多了災煞；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.11.0`、`meta.bazi_rule_version = 1.6.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
 
 ### 5.2 API：部分、候選與邊界
 
@@ -242,7 +244,7 @@ docker compose -f compose.yaml down
 
 1. 以 1990-05-15 10:30、台北、男送出並展開四柱表細項 → 依序有長生、自坐（沐浴、死、養、死）、納音、落空亡、柱空亡（戌亥、申酉、申酉、申酉）、神煞；大運與流年兩欄的自坐、落空亡、柱空亡為「—」。
 2. 同一張命盤的神煞：年柱有福星貴人，四柱都有德秀貴人，與 US2 情境 9 相同；沒有童子煞。表下寫「落在本柱（不算命中）：華蓋（日柱）、將星（年柱）」，全頁沒有把它稱為「自坐」。
-3. 以 1984-09-17 12:00、台北（合成案例，四柱甲子 癸酉 甲寅 庚午）送出 → 與 US2 情境 15 相同；改性別後神煞不變。改 14:00（時柱辛未）→ 時柱有天官貴人，進階資料有通行表的註記。
+3. 以 1984-09-17 12:00、台北（合成案例，四柱甲子 癸酉 甲寅 庚午）送出 → 與 US2 情境 15 相同；改性別後神煞不變。改 14:00（時柱辛未）→ 時柱有天官貴人，沒有口徑註記（第二十四輪改）。
 4. 對照選項第四題的預設是「多列一些」；選「只列常用的」→ 擴充項目消失，自坐與柱空亡不變。
 5. 流派細項把羊刃取法改為「帝旺的位置」→ 已改 1 項；甲日的飛刃不變（陽干三種取法相同）。
 6. 1996-06-18、不知道時間 → 時柱合併格標示無法判定，其餘三柱的柱空亡為申酉、辰巳、午未。
@@ -287,6 +289,13 @@ docker compose -f compose.yaml down
 5. 點開幾項後改一個流派設定 → 重新排盤，全部收合。
 6. 時辰不確定而出現兩張候選命盤時 → 每張各有自己的說明區塊，互不影響。
 
+### 5.13 第二十四輪的手動驗證
+
+1. 1990-05-15 10:30、台北、男 → 年柱多了災煞，進階資料寫「日支組」；其他神煞與第二十三輪相同。點開災煞的說明 → 六段文字與中性說明，樣式和其他項目相同。
+2. 1984-09-17 12:00、台北 → 年柱與時柱都有災煞。「桃花、驛馬等從哪一柱找」改成只看年 → 只剩時柱；改回預設後恢復。
+3. 以 US2 情境 19、20 的命盤（`bazi-us8-1-auxiliary-p1`、`bazi-us8-2-near-zhongqi` 的輸入）送出 → 天官貴人都在時柱，進階資料分別寫戊與丁的註記。
+4. 1984-09-17 14:00、台北 → 年柱有災煞，時柱有天官貴人。對照選項第四題選「只列常用的」→ 兩項都消失，核心項目不變。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -296,9 +305,9 @@ docker compose -f compose.yaml down
 | 前端 API 型別 | `corepack pnpm run gen:api`（在 `frontend/`，呼叫隔離的 `frontend/tools/openapi/`：`openapi-typescript@7.13.0`＋`typescript@5.9.3`） | 契約變更後重新產生並提交；CI 檢查漂移 |
 | 輔助干支交叉 fixture `bazi_auxiliary_shouxing.csv` | `uv run --group tools python tests/reference/tools/build_bazi_auxiliary_shouxing.py`（在 `backend/`） | 工具不得 import `hbof`；只收未過中氣的合成輸入（research R-23） |
 | 小運交叉 fixture `bazi_xiaoyun_lunar_python.csv` | `uv run --group tools python tests/reference/tools/build_bazi_xiaoyun.py`（在 `backend/`） | 工具不得 import `hbof`；兩個性別、順逆各半；兩邊起運算法不同，只比對虛歲與干支，不比對列到哪一年（R-35） |
-| 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24；第十九、二十、二十二輪的比對方式見 R-41、R-42、R-46） |
+| 第十五輪回歸基準 `bazi_round15_baseline.json` | `uv run python scripts/export_bazi_round15_baseline.py`（在 `backend/`） | 只在第十六輪實作前產生一次，之後 `MUST NOT` 重產（research R-24；第十九、二十、二十二、二十四輪的比對方式見 R-41、R-42、R-46、R-48） |
 | 規則常數 golden snapshot | 測試失敗訊息指示 | 只在升 `BAZI_RULE_VERSION` 時更新，並附回歸測試（FR-042） |
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-034 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-035 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

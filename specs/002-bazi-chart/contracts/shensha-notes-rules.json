@@ -1,6 +1,6 @@
 {
   "$comment": "002-bazi-chart FR-092：神煞說明的紅線規則。由 backend/tests/contract/test_shensha_notes_redlines.py 逐段檢查 shensha-notes.json。pattern 為正規表示式；例外必須寫明代碼、欄位與完整句子；code 為 null 表示全部神煞共用的文字。句子在「。！？」之後切開並保留標點；比對前先去掉空白、換行與零寬字元。每句對照句必須被自己那一類抓到。",
-  "version": 3,
+  "version": 4,
   "forbidden": [
     {
       "category": "alarm",
@@ -93,6 +93,11 @@
       "code": "tongzi_sha",
       "field": "reminder",
       "sentence": "有人因此要你付錢，請直接拒絕。"
+    },
+    {
+      "code": "zaisha",
+      "field": "source",
+      "sentence": "《三命通會》卷三〈論災煞〉。"
     }
   ],
   "required": [
@@ -110,6 +115,11 @@
       "code": "xueren",
       "field": "caution",
       "text": "它不會告訴你什麼時候會受傷，也不能說明身體狀況，或用來決定要不要看醫生、動手術。"
+    },
+    {
+      "code": "zaisha",
+      "field": "caution",
+      "text": "它不會告訴你什麼時候會受傷，也不能說明身體狀況。"
     },
     {
       "code": "tongzi_sha",
