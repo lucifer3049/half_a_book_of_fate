@@ -142,11 +142,11 @@
   - 新增 SC-033、US4 #15、US5 #10、US9 #12；修改 FR-060、FR-067、FR-076。
   - 共 91 項 FR、33 項 SC、10 個故事、127 個驗收情境。
   - plan（v1.7.0）、research R-45、contracts、quickstart 與 tasks（T338～T347）已同步；獨立設計審查（T338）與實作審查（T346）通過。專案負責人 2026-12-27 核准做法（plan OD-34～OD-36）與合併（T347；PR #14）。
-- 驗證第二十二輪（2026-12-28；專案負責人要求把血刃的預設改為年支版；八字素材 2.9.0）。規格無 `[NEEDS CLARIFICATION]` 標記。
+- 驗證第二十二輪（2026-12-28；專案負責人要求把血刃的預設改為年支版；八字素材 2.9.0，與 2.8.0 合併後為 2.10.0）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 修改 FR-022、FR-040、FR-041、SC-023、SC-029、US2 #9、#12、#13、US4 #1、#11 與「擴充神煞與部分命盤」邊界條款。沒有新增條文。
   - 共 91 項 FR、33 項 SC、10 個故事、127 個驗收情境。
   - plan（v1.8.0）、research R-46、data-model、contracts、quickstart 與 tasks（T348～T356）已同步；獨立設計審查 PASS WITH WARNINGS，問題均已修正。
 - 驗證第二十三輪（2026-12-28；專案負責人同意替 40 項神煞加上點開才顯示的說明）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 新增 FR-092、SC-034、US4 #16～#18；修改 FR-024、FR-047、FR-055、FR-058、FR-059、FR-065、FR-074、FR-087、SC-021、SC-030，並新增「神煞說明與部分命盤」邊界條款。
   - 共 92 項 FR、34 項 SC、10 個故事、130 個驗收情境。
-  - plan（v1.9.0）、research R-47、contracts、quickstart 與 tasks（T357～T365）已同步。獨立設計審查首輪 FAIL（`reviews/20261228-round23-spec-review.md`），修正後複審 PASS WITH WARNINGS（`reviews/20261228-round23-spec-review-2.md`），已再修正；內容已於 2026-12-29 核准（OD-38），等待憲法適用方式的確認（OD-39）與合併核准。
+  - plan（v1.9.0）、research R-47、contracts、quickstart 與 tasks（T357～T365）已同步。獨立設計審查首輪 FAIL（`reviews/20261228-round23-spec-review.md`），修正後複審 PASS WITH WARNINGS（`reviews/20261228-round23-spec-review-2.md`），已再修正；內容已於 2026-12-29 核准（OD-38），憲法適用方式依 3.0.0 處理（OD-39），合併於 2026-12-29 核准；CI 還沒有執行。

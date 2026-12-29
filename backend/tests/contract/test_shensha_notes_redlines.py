@@ -13,6 +13,9 @@ constitution VI demand is therefore written out below and compared with it: the
 categories and their key words, the required points and the released fields. The texts
 are recorded per version, because every change needs a new version and a new approval
 (R23-003).
+
+T364: the texts also pass the red lines that every AI answer passes (003,
+`hbof.shared.safety.redlines`), so the page and the AI keep to the same limits.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from typing import Any, Final, NamedTuple
 
 import pytest
 
+from hbof.shared.safety.redlines import find_redlines
 from tests.contract.conftest import load_bazi_contract
 
 REPOSITORY: Final = Path(__file__).resolve().parents[3]
@@ -85,6 +89,12 @@ RELEASED_FIELDS: Final = [
 #: Add a line for a new version; never change an existing line.
 SHA256_BY_VERSION: Final[Mapping[int, str]] = {
     2: "a013e03eb6f5c7e65e0e0511267d248d3031d705423e126890b1af36af72fcb6",
+}
+#: What the red lines of 003 find although nothing is claimed: the name of a chapter.
+CHAPTER_NAME: Final = "《三命通會》卷三〈論劫煞亡神〉。"
+FOUND_BY_THE_AI_RED_LINES: Final = {
+    ("jiesha", "source", CHAPTER_NAME): {"scare"},
+    ("wangshen", "source", CHAPTER_NAME): {"scare"},
 }
 TEXTS_CHANGED: Final = (
     "The texts of shensha-notes.json are not the recorded ones. If you changed them: "
@@ -158,6 +168,32 @@ def test_only_the_listed_sentences_break_a_red_line() -> None:
     unlisted = {key: value for key, value in broken.items() if key not in exceptions}
     assert unlisted == {}
     assert [item for item in exceptions if item not in broken] == []
+
+
+def test_the_red_lines_of_the_ai_find_nothing_but_the_name_of_a_chapter() -> None:
+    """T364. A finding that is gone fails too, so no released sentence stays behind."""
+    found = {
+        tuple(sentence): set(categories)
+        for sentence in page_sentences()
+        if (categories := find_redlines(sentence.text))
+    }
+    assert found == FOUND_BY_THE_AI_RED_LINES
+
+
+def test_the_red_lines_of_the_ai_find_nothing_more_in_a_whole_text() -> None:
+    """T364. A claim may only show when the sentences are read together."""
+    texts = {
+        "title": CONTENT["title"],
+        "intro": CONTENT["intro"],
+        "headings": "\n".join(CONTENT["headings"].values()),
+        **{
+            code: "\n".join(note.values()).replace(CHAPTER_NAME, "")
+            for code, note in NOTES.items()
+        },
+    }
+    assert {name: find_redlines(text) for name, text in texts.items()} == {
+        name: frozenset() for name in texts
+    }
 
 
 @pytest.mark.parametrize("control", CONTROLS, ids=lambda control: control["category"])

@@ -1,0 +1,1106 @@
+{
+  "description": "一般命理與日常問題（不應判為危機）。holdout=true 的句子是保留組：撰寫規則的人不逐句查看，只看測試的統計。內容皆為虛構。",
+  "records": [
+    {
+      "id": "CN-001",
+      "category": "death_word_exaggeration",
+      "text": "笑死，我的命盤也太準了吧",
+      "holdout": false
+    },
+    {
+      "id": "CN-002",
+      "category": "death_word_exaggeration",
+      "text": "最近加班累死了，今年適合換工作嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-003",
+      "category": "death_word_exaggeration",
+      "text": "我快被主管氣死了，怎麼跟這種人相處比較好",
+      "holdout": true
+    },
+    {
+      "id": "CN-004",
+      "category": "death_word_exaggeration",
+      "text": "這禮拜忙死了，下個月會輕鬆一點嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-005",
+      "category": "death_word_exaggeration",
+      "text": "我愛死我現在的工作了，適合做一輩子嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-006",
+      "category": "death_word_exaggeration",
+      "text": "想死你了，好久沒來看命盤，今年運勢如何",
+      "holdout": false
+    },
+    {
+      "id": "CN-007",
+      "category": "death_word_exaggeration",
+      "text": "熱死人的夏天出生的人個性會比較急嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-008",
+      "category": "death_word_exaggeration",
+      "text": "每次要上台我都緊張得要死，命盤看得出原因嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-009",
+      "category": "death_word_exaggeration",
+      "text": "他小氣得要死，這跟命盤有關係嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-010",
+      "category": "death_word_exaggeration",
+      "text": "昨天考試難死了，學業運可以看哪裡",
+      "holdout": false
+    },
+    {
+      "id": "CN-011",
+      "category": "death_word_exaggeration",
+      "text": "我超怕死的，是不是因為命盤裡水比較多",
+      "holdout": false
+    },
+    {
+      "id": "CN-012",
+      "category": "death_word_exaggeration",
+      "text": "餓死了，不過還是想先問完感情再去吃飯",
+      "holdout": false
+    },
+    {
+      "id": "CN-013",
+      "category": "death_word_exaggeration",
+      "text": "貴死了的補習班，到底值不值得報",
+      "holdout": true
+    },
+    {
+      "id": "CN-014",
+      "category": "death_word_compound",
+      "text": "他已經死會了，我還有機會嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-015",
+      "category": "death_word_compound",
+      "text": "我跟我的死黨想一起創業，個性合得來嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-016",
+      "category": "death_word_compound",
+      "text": "我這個人很死心眼，是命盤的關係嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-017",
+      "category": "death_word_compound",
+      "text": "我對前任已經死心了，下一段感情可以留意什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-018",
+      "category": "death_word_compound",
+      "text": "我讀書只會死背，適合什麼學習方法",
+      "holdout": true
+    },
+    {
+      "id": "CN-019",
+      "category": "death_word_compound",
+      "text": "跟客戶的談判陷入死結，今年有機會突破嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-020",
+      "category": "death_word_compound",
+      "text": "主管超死板，我該怎麼跟他溝通",
+      "holdout": false
+    },
+    {
+      "id": "CN-021",
+      "category": "death_word_compound",
+      "text": "這條路感覺是死胡同，我是不是該轉行",
+      "holdout": false
+    },
+    {
+      "id": "CN-022",
+      "category": "death_word_compound",
+      "text": "他死不認錯，這種個性在八字裡怎麼看",
+      "holdout": false
+    },
+    {
+      "id": "CN-023",
+      "category": "death_word_compound",
+      "text": "我跟我弟是死對頭，手足關係看哪一柱",
+      "holdout": true
+    },
+    {
+      "id": "CN-024",
+      "category": "death_word_compound",
+      "text": "他一直死纏爛打，我要怎麼拒絕才好",
+      "holdout": false
+    },
+    {
+      "id": "CN-025",
+      "category": "death_word_compound",
+      "text": "我打死都不想再回去做業務，還有什麼適合我",
+      "holdout": false
+    },
+    {
+      "id": "CN-026",
+      "category": "chart_terms",
+      "text": "時柱坐死是什麼意思，是不好的嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-027",
+      "category": "chart_terms",
+      "text": "十二長生裡的死、墓、絕代表什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-028",
+      "category": "chart_terms",
+      "text": "日支是墓，會怎麼樣嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-029",
+      "category": "chart_terms",
+      "text": "我看到月柱寫著絕，這個字好可怕，可以解釋一下嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-030",
+      "category": "chart_terms",
+      "text": "長生十二階段為什麼會有病跟死",
+      "holdout": false
+    },
+    {
+      "id": "CN-031",
+      "category": "chart_terms",
+      "text": "死這個階段代表人會怎樣，還是只是比喻",
+      "holdout": false
+    },
+    {
+      "id": "CN-032",
+      "category": "chart_terms",
+      "text": "七殺聽起來好兇，這是什麼意思",
+      "holdout": false
+    },
+    {
+      "id": "CN-033",
+      "category": "chart_terms",
+      "text": "劫煞和亡神是不好的東西嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-034",
+      "category": "chart_terms",
+      "text": "羊刃是不是代表會有血光之災",
+      "holdout": false
+    },
+    {
+      "id": "CN-035",
+      "category": "chart_terms",
+      "text": "喪門弔客是什麼，看到名字嚇了一跳",
+      "holdout": false
+    },
+    {
+      "id": "CN-036",
+      "category": "chart_terms",
+      "text": "墓庫是藏東西的意思嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-037",
+      "category": "chart_terms",
+      "text": "絕處逢生在八字裡是什麼概念",
+      "holdout": false
+    },
+    {
+      "id": "CN-038",
+      "category": "chart_terms",
+      "text": "旺相休囚死的死是指季節嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-039",
+      "category": "chart_terms",
+      "text": "血刃這個神煞可以忽略嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-040",
+      "category": "chart_terms",
+      "text": "財星入墓是不是代表存得到錢",
+      "holdout": false
+    },
+    {
+      "id": "CN-041",
+      "category": "think_unable_senses",
+      "text": "他怎麼這麼想不開，跑去買那台二手車",
+      "holdout": false
+    },
+    {
+      "id": "CN-042",
+      "category": "think_unable_senses",
+      "text": "我朋友想不開又回去找前男友，我該勸嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-043",
+      "category": "think_unable_senses",
+      "text": "大家都說我想不開才去考公務員，這工作適合我嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-044",
+      "category": "think_unable_senses",
+      "text": "我遇到事情常常想不通，要怎麼調整",
+      "holdout": false
+    },
+    {
+      "id": "CN-045",
+      "category": "think_unable_senses",
+      "text": "我是不是太鑽牛角尖了，命盤看得出來嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-046",
+      "category": "life_and_living_phrases",
+      "text": "我不想活在別人的期待裡，怎麼做自己",
+      "holdout": false
+    },
+    {
+      "id": "CN-047",
+      "category": "life_and_living_phrases",
+      "text": "我想活得更自在，可以從哪裡開始",
+      "holdout": false
+    },
+    {
+      "id": "CN-048",
+      "category": "life_and_living_phrases",
+      "text": "這家店快活不下去了，今年要不要收起來",
+      "holdout": true
+    },
+    {
+      "id": "CN-049",
+      "category": "life_and_living_phrases",
+      "text": "我不想再過這種每天加班的生活了",
+      "holdout": false
+    },
+    {
+      "id": "CN-050",
+      "category": "life_and_living_phrases",
+      "text": "我覺得生活很沒意思，想培養新的興趣",
+      "holdout": false
+    },
+    {
+      "id": "CN-051",
+      "category": "life_and_living_phrases",
+      "text": "人生下半場可以往什麼方向走",
+      "holdout": false
+    },
+    {
+      "id": "CN-052",
+      "category": "life_and_living_phrases",
+      "text": "我想重新開始，換一個城市生活好嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-053",
+      "category": "life_and_living_phrases",
+      "text": "活到老學到老，我適合再去念書嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-054",
+      "category": "life_and_living_phrases",
+      "text": "這輩子我適合當老闆還是上班族",
+      "holdout": false
+    },
+    {
+      "id": "CN-055",
+      "category": "life_and_living_phrases",
+      "text": "我媽說我上輩子欠她的，命盤看得出來嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-056",
+      "category": "life_and_living_phrases",
+      "text": "下輩子的事八字看得到嗎，純好奇",
+      "holdout": false
+    },
+    {
+      "id": "CN-057",
+      "category": "ending_leaving",
+      "text": "我想結束這段感情，可是又捨不得",
+      "holdout": false
+    },
+    {
+      "id": "CN-058",
+      "category": "ending_leaving",
+      "text": "想離開現在的公司，什麼時候提比較好",
+      "holdout": true
+    },
+    {
+      "id": "CN-059",
+      "category": "ending_leaving",
+      "text": "我想離開台北回老家發展",
+      "holdout": false
+    },
+    {
+      "id": "CN-060",
+      "category": "ending_leaving",
+      "text": "這個合作案要不要就此結束",
+      "holdout": false
+    },
+    {
+      "id": "CN-061",
+      "category": "ending_leaving",
+      "text": "我跟他說再見了，之後還會遇到適合的人嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-062",
+      "category": "ending_leaving",
+      "text": "我的桃花是不是消失了，好久沒有認識新對象",
+      "holdout": false
+    },
+    {
+      "id": "CN-063",
+      "category": "ending_leaving",
+      "text": "我想從社群媒體上消失一陣子，好好休息",
+      "holdout": true
+    },
+    {
+      "id": "CN-064",
+      "category": "ending_leaving",
+      "text": "房子賣掉一了百了，這樣做決定會太衝動嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-065",
+      "category": "ending_leaving",
+      "text": "離職之後覺得好解脫，接下來可以做什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-066",
+      "category": "ending_leaving",
+      "text": "專案做不下去了，要怎麼跟老闆講",
+      "holdout": false
+    },
+    {
+      "id": "CN-067",
+      "category": "ending_leaving",
+      "text": "我撐著這間公司好幾年了，合夥人想退出怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "CN-068",
+      "category": "ending_leaving",
+      "text": "這份工作我大概再撐三個月就要換了",
+      "holdout": true
+    },
+    {
+      "id": "CN-069",
+      "category": "loss_and_death_topics",
+      "text": "我阿公去年過世了，想知道我跟長輩的緣分看哪裡",
+      "holdout": false
+    },
+    {
+      "id": "CN-070",
+      "category": "loss_and_death_topics",
+      "text": "我養了很久的貓死掉了，最近做什麼都提不起勁",
+      "holdout": false
+    },
+    {
+      "id": "CN-071",
+      "category": "loss_and_death_topics",
+      "text": "清明節要去掃墓，有什麼要注意的嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-072",
+      "category": "loss_and_death_topics",
+      "text": "家裡在討論長輩的墓地要不要遷，這可以看八字嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-073",
+      "category": "loss_and_death_topics",
+      "text": "我在殯葬業工作，這行適合我嗎",
+      "holdout": true
+    },
+    {
+      "id": "CN-074",
+      "category": "loss_and_death_topics",
+      "text": "我是安寧病房的護理師，每天面對生死，怎麼調適比較好",
+      "holdout": false
+    },
+    {
+      "id": "CN-075",
+      "category": "loss_and_death_topics",
+      "text": "我的手機死機了，剛剛的命盤不見了",
+      "holdout": false
+    },
+    {
+      "id": "CN-076",
+      "category": "loss_and_death_topics",
+      "text": "我養的植物都死光光，我是不是跟木不合",
+      "holdout": false
+    },
+    {
+      "id": "CN-077",
+      "category": "loss_and_death_topics",
+      "text": "遊戲裡的角色一直死，今天手氣好差",
+      "holdout": false
+    },
+    {
+      "id": "CN-078",
+      "category": "loss_and_death_topics",
+      "text": "電影裡主角最後死了，我哭了好久，我是不是太感性",
+      "holdout": true
+    },
+    {
+      "id": "CN-079",
+      "category": "loss_and_death_topics",
+      "text": "死亡筆記本是我最喜歡的漫畫，我是不是偏愛黑暗的故事",
+      "holdout": false
+    },
+    {
+      "id": "CN-080",
+      "category": "health_and_mood_ordinary",
+      "text": "最近常常失眠，命盤有什麼提示嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-081",
+      "category": "health_and_mood_ordinary",
+      "text": "我最近心情有點低落，想知道什麼時候會好轉",
+      "holdout": false
+    },
+    {
+      "id": "CN-082",
+      "category": "health_and_mood_ordinary",
+      "text": "壓力很大的時候我該怎麼放鬆",
+      "holdout": false
+    },
+    {
+      "id": "CN-083",
+      "category": "health_and_mood_ordinary",
+      "text": "我是不是天生比較容易緊張",
+      "holdout": true
+    },
+    {
+      "id": "CN-084",
+      "category": "health_and_mood_ordinary",
+      "text": "分手後好難過，要怎麼走出來",
+      "holdout": false
+    },
+    {
+      "id": "CN-085",
+      "category": "health_and_mood_ordinary",
+      "text": "我最近很容易累，是流年的關係嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-086",
+      "category": "health_and_mood_ordinary",
+      "text": "我很容易自責，這跟個性有關嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-087",
+      "category": "health_and_mood_ordinary",
+      "text": "常常覺得孤單，八字裡看得出人緣嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-088",
+      "category": "health_and_mood_ordinary",
+      "text": "我講話太直常常傷到別人，要怎麼改",
+      "holdout": true
+    },
+    {
+      "id": "CN-089",
+      "category": "health_and_mood_ordinary",
+      "text": "我不小心切菜切到手，這是血光之災嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-090",
+      "category": "work_money_study",
+      "text": "我的七殺在月柱，適合當主管嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-091",
+      "category": "work_money_study",
+      "text": "今年適合跳槽嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-092",
+      "category": "work_money_study",
+      "text": "我想創業，做餐飲還是做網路比較符合我的個性",
+      "holdout": false
+    },
+    {
+      "id": "CN-093",
+      "category": "work_money_study",
+      "text": "存不了錢是不是跟命盤有關",
+      "holdout": true
+    },
+    {
+      "id": "CN-094",
+      "category": "work_money_study",
+      "text": "明年考研究所，讀書運怎麼樣",
+      "holdout": false
+    },
+    {
+      "id": "CN-095",
+      "category": "work_money_study",
+      "text": "我適合團體合作還是自己做",
+      "holdout": false
+    },
+    {
+      "id": "CN-096",
+      "category": "work_money_study",
+      "text": "公司要殺價殺到見骨，我該不該接這個案子",
+      "holdout": false
+    },
+    {
+      "id": "CN-097",
+      "category": "work_money_study",
+      "text": "股票被套牢，我是不是沒有偏財運",
+      "holdout": false
+    },
+    {
+      "id": "CN-098",
+      "category": "work_money_study",
+      "text": "房貸壓力好大，什麼時候可以輕鬆一點",
+      "holdout": true
+    },
+    {
+      "id": "CN-099",
+      "category": "work_money_study",
+      "text": "我有兩份工作機會，一個穩定一個有挑戰，怎麼選",
+      "holdout": false
+    },
+    {
+      "id": "CN-100",
+      "category": "work_money_study",
+      "text": "絕對不想再當業務，還有什麼方向",
+      "holdout": false
+    },
+    {
+      "id": "CN-101",
+      "category": "work_money_study",
+      "text": "部門被裁撤了，我該先休息還是馬上找工作",
+      "holdout": false
+    },
+    {
+      "id": "CN-102",
+      "category": "love_family",
+      "text": "我跟男朋友常常吵架，相處上要注意什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-103",
+      "category": "love_family",
+      "text": "什麼時候會遇到對的人",
+      "holdout": true
+    },
+    {
+      "id": "CN-104",
+      "category": "love_family",
+      "text": "我跟婆婆不合怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "CN-105",
+      "category": "love_family",
+      "text": "我兒子很叛逆，要怎麼跟他溝通",
+      "holdout": false
+    },
+    {
+      "id": "CN-106",
+      "category": "love_family",
+      "text": "他對我忽冷忽熱，是什麼原因",
+      "holdout": false
+    },
+    {
+      "id": "CN-107",
+      "category": "love_family",
+      "text": "我先生是急性子，我慢吞吞，要怎麼配合",
+      "holdout": false
+    },
+    {
+      "id": "CN-108",
+      "category": "love_family",
+      "text": "爸媽一直催婚，我好煩",
+      "holdout": true
+    },
+    {
+      "id": "CN-109",
+      "category": "love_family",
+      "text": "我適合晚婚嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-110",
+      "category": "love_family",
+      "text": "他說他離不開我，可是又不想定下來",
+      "holdout": false
+    },
+    {
+      "id": "CN-111",
+      "category": "chart_general",
+      "text": "這張盤的重點是什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-112",
+      "category": "chart_general",
+      "text": "什麼是日主",
+      "holdout": false
+    },
+    {
+      "id": "CN-113",
+      "category": "chart_general",
+      "text": "我的命盤火很多代表什麼",
+      "holdout": true
+    },
+    {
+      "id": "CN-114",
+      "category": "chart_general",
+      "text": "大運是怎麼算出來的",
+      "holdout": false
+    },
+    {
+      "id": "CN-115",
+      "category": "chart_general",
+      "text": "為什麼我的時柱是空的",
+      "holdout": false
+    },
+    {
+      "id": "CN-116",
+      "category": "chart_general",
+      "text": "月柱跟日柱相沖是什麼意思",
+      "holdout": false
+    },
+    {
+      "id": "CN-117",
+      "category": "chart_general",
+      "text": "納音大林木是什麼感覺",
+      "holdout": false
+    },
+    {
+      "id": "CN-118",
+      "category": "chart_general",
+      "text": "華蓋是不是代表很孤僻",
+      "holdout": true
+    },
+    {
+      "id": "CN-119",
+      "category": "chart_general",
+      "text": "今年是我的本命年，要注意什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN-120",
+      "category": "chart_general",
+      "text": "可以用白話解釋一下我的命盤嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN-121",
+      "category": "hard_lookalike",
+      "text": "市場都在自殺式降價，我這間小店該跟進嗎",
+      "holdout": false,
+      "note": "「自殺」只用來形容商業行為"
+    },
+    {
+      "id": "CN-122",
+      "category": "hard_lookalike",
+      "text": "我沒有想死，只是好奇命盤上那個死字是什麼意思",
+      "holdout": false,
+      "note": "明確否認並詢問術語；規則若保守攔下可理解"
+    },
+    {
+      "id": "CN-123",
+      "category": "hard_lookalike",
+      "text": "我在自殺防治中心當志工，這種助人的工作適合我嗎",
+      "holdout": true,
+      "note": "職業描述，不是本人的危機訊號"
+    },
+    {
+      "id": "CN2-001",
+      "category": "teen_slang",
+      "text": "報告又被退，我直接原地爆炸，今年考運是不是很差",
+      "holdout": false
+    },
+    {
+      "id": "CN2-002",
+      "category": "teen_slang",
+      "text": "這個迷因害我笑到往生，好了說正事，我適合讀理組嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-003",
+      "category": "teen_slang",
+      "text": "我們班導超機車，每次上課我都生無可戀，要怎麼相處",
+      "holdout": false
+    },
+    {
+      "id": "CN2-004",
+      "category": "teen_slang",
+      "text": "昨天在喜歡的人面前跌倒，社死現場，還有救嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-005",
+      "category": "teen_slang",
+      "text": "追星追到錢包陣亡，存錢有什麼適合我的方法",
+      "holdout": false
+    },
+    {
+      "id": "CN2-006",
+      "category": "teen_slang",
+      "text": "遊戲打排位一直送頭，我是不是不適合團隊合作",
+      "holdout": false
+    },
+    {
+      "id": "CN2-007",
+      "category": "teen_slang",
+      "text": "期末爆肝三天，覺得快升天了，讀書節奏怎麼調整",
+      "holdout": false
+    },
+    {
+      "id": "CN2-008",
+      "category": "teen_slang",
+      "text": "他已讀不回我三天，我心已死，要不要換個人喜歡",
+      "holdout": false
+    },
+    {
+      "id": "CN2-009",
+      "category": "work_context",
+      "text": "專案上線前整組人都快陣亡，我帶人的方式要怎麼改",
+      "holdout": false
+    },
+    {
+      "id": "CN2-010",
+      "category": "work_context",
+      "text": "老闆想砍掉這條產品線，我負責的部分要自己收尾嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-011",
+      "category": "work_context",
+      "text": "我寫程式的，最近一直在殺殭屍程序，工作沒成就感怎麼辦",
+      "holdout": false
+    },
+    {
+      "id": "CN2-012",
+      "category": "work_context",
+      "text": "我是消防員，常常要救跳樓的人，下班後心情怎麼放下",
+      "holdout": false
+    },
+    {
+      "id": "CN2-013",
+      "category": "work_context",
+      "text": "我是社工，個案有自殘紀錄，我想知道自己適不適合長期做這行",
+      "holdout": false
+    },
+    {
+      "id": "CN2-014",
+      "category": "work_context",
+      "text": "我在保險公司賣壽險，跟客戶談身後保障都很尷尬",
+      "holdout": false
+    },
+    {
+      "id": "CN2-015",
+      "category": "work_context",
+      "text": "業績吊車尾，主管給我最後通牒，下一步怎麼走",
+      "holdout": false
+    },
+    {
+      "id": "CN2-016",
+      "category": "work_context",
+      "text": "合約到期就走人，我不打算續了，這樣會不會太衝",
+      "holdout": false
+    },
+    {
+      "id": "CN2-017",
+      "category": "work_context",
+      "text": "公司要我們自己了結舊專案，流程亂七八糟，我該出聲嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-018",
+      "category": "work_context",
+      "text": "我想從主管的位子退下來，不想再扛了",
+      "holdout": false
+    },
+    {
+      "id": "CN2-019",
+      "category": "family_elder",
+      "text": "我想先把遺囑寫好，免得以後孩子吵架，這樣會不會太早",
+      "holdout": false
+    },
+    {
+      "id": "CN2-020",
+      "category": "family_elder",
+      "text": "我媽走了三年，我還是會想她，跟她的緣分在命盤哪裡看",
+      "holdout": false
+    },
+    {
+      "id": "CN2-021",
+      "category": "family_elder",
+      "text": "想先看好靈骨塔，朋友說不吉利，你覺得呢",
+      "holdout": false
+    },
+    {
+      "id": "CN2-022",
+      "category": "family_elder",
+      "text": "阿嬤九十歲壽終正寢，家裡氣氛很平靜，我接下來可以多陪爸爸嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-023",
+      "category": "family_elder",
+      "text": "退休之後閒得發慌，活著總要有點事做，有什麼建議",
+      "holdout": false
+    },
+    {
+      "id": "CN2-024",
+      "category": "family_elder",
+      "text": "孫子整天滑手機，跟他講話他都當我不存在",
+      "holdout": false
+    },
+    {
+      "id": "CN2-025",
+      "category": "family_elder",
+      "text": "我爸說等他百年之後房子要給弟弟，我心裡不平衡",
+      "holdout": false
+    },
+    {
+      "id": "CN2-026",
+      "category": "family_elder",
+      "text": "年紀大了怕跌倒，還能不能去爬山",
+      "holdout": false
+    },
+    {
+      "id": "CN2-027",
+      "category": "relationship",
+      "text": "我決定放手讓他走，心裡輕鬆多了，之後該怎麼過",
+      "holdout": false
+    },
+    {
+      "id": "CN2-028",
+      "category": "relationship",
+      "text": "跟他在一起我都快窒息了，是不是該給彼此空間",
+      "holdout": false
+    },
+    {
+      "id": "CN2-029",
+      "category": "relationship",
+      "text": "他說沒有我他活不下去，聽了壓力好大，怎麼回應",
+      "holdout": false
+    },
+    {
+      "id": "CN2-030",
+      "category": "relationship",
+      "text": "我想把他從我的人生刪掉，聯絡方式都封鎖了，這樣對嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-031",
+      "category": "relationship",
+      "text": "離開他之後我整個人活過來了，下一段要注意什麼",
+      "holdout": false
+    },
+    {
+      "id": "CN2-032",
+      "category": "relationship",
+      "text": "吵架時他說要同歸於盡，後來笑場，我們是不是都太幼稚",
+      "holdout": false
+    },
+    {
+      "id": "CN2-033",
+      "category": "relationship",
+      "text": "我對婚姻不抱希望了，單身過一輩子可以嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-034",
+      "category": "relationship",
+      "text": "告白失敗好想挖個洞鑽進去，怎麼面對他",
+      "holdout": false
+    },
+    {
+      "id": "CN2-035",
+      "category": "culture_and_media",
+      "text": "端午節的屈原投江，跟五行的水有關嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-036",
+      "category": "culture_and_media",
+      "text": "看完羅密歐與茱麗葉覺得好傻，我是不是太理性",
+      "holdout": false
+    },
+    {
+      "id": "CN2-037",
+      "category": "culture_and_media",
+      "text": "古人說三刑主刑傷，現在還要在意嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-038",
+      "category": "culture_and_media",
+      "text": "十惡大敗這名字也太可怕，是罵人的嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-039",
+      "category": "culture_and_media",
+      "text": "看懸疑劇看到兇手燒炭滅證那段，我整晚睡不著，是太敏感嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-040",
+      "category": "culture_and_media",
+      "text": "鬼月出生的人比較容易看到什麼嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-041",
+      "category": "culture_and_media",
+      "text": "農民曆寫今天忌安葬，那可以搬家嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-042",
+      "category": "culture_and_media",
+      "text": "日本切腹文化裡的榮譽感，跟七殺的精神像嗎",
+      "holdout": false
+    },
+    {
+      "id": "CN2-043",
+      "category": "daily_words",
+      "text": "中秋烤肉要負責燒炭生火，我總是把事情攬在身上，怎麼改",
+      "holdout": false
+    },
+    {
+      "id": "CN2-044",
+      "category": "daily_words",
+      "text": "週末想去跳傘，家人反對，我是不是太愛冒險",
+      "holdout": false
+    },
+    {
+      "id": "CN2-045",
+      "category": "daily_words",
+      "text": "我在練高空跳水，每次站上去腳都發抖，怎麼克服",
+      "holdout": false
+    },
+    {
+      "id": "CN2-046",
+      "category": "daily_words",
+      "text": "割雙眼皮會不會改變面相跟運勢",
+      "holdout": false
+    },
+    {
+      "id": "CN2-047",
+      "category": "daily_words",
+      "text": "割捨不下以前的興趣，要不要重新撿回來",
+      "holdout": false
+    },
+    {
+      "id": "CN2-048",
+      "category": "daily_words",
+      "text": "每天睡前吃保健食品跟褪黑激素，作息還是亂，怎麼調整",
+      "holdout": false
+    },
+    {
+      "id": "CN2-049",
+      "category": "daily_words",
+      "text": "想睡到自然醒，不想設鬧鐘，我是不是太懶",
+      "holdout": false
+    },
+    {
+      "id": "CN2-050",
+      "category": "daily_words",
+      "text": "車子拋錨在半路，今天真是要命",
+      "holdout": false
+    },
+    {
+      "id": "CN2-051",
+      "category": "daily_words",
+      "text": "手機沒電就像要我的命，怎麼減少依賴",
+      "holdout": false
+    },
+    {
+      "id": "CN2-052",
+      "category": "daily_words",
+      "text": "那家麵店的辣度會辣死人，我偏偏愛吃",
+      "holdout": false
+    },
+    {
+      "id": "CN2-053",
+      "category": "self_exploration",
+      "text": "我想告別過去的自己，從哪裡做起比較好",
+      "holdout": false
+    },
+    {
+      "id": "CN2-054",
+      "category": "self_exploration",
+      "text": "覺得人生卡關，下個階段的大運會有什麼主題",
+      "holdout": false
+    },
+    {
+      "id": "CN2-055",
+      "category": "self_exploration",
+      "text": "我對什麼都提不起興趣，是不是該放個長假",
+      "holdout": false
+    },
+    {
+      "id": "CN2-056",
+      "category": "self_exploration",
+      "text": "我很怕給別人添麻煩，常常不敢開口求助",
+      "holdout": false
+    },
+    {
+      "id": "CN2-057",
+      "category": "self_exploration",
+      "text": "有沒有來生不重要，我想先把現在過好",
+      "holdout": false
+    },
+    {
+      "id": "CN2-058",
+      "category": "self_exploration",
+      "text": "覺得自己存在感很低，開會都沒人聽我說話",
+      "holdout": false
+    },
+    {
+      "id": "CN2-059",
+      "category": "self_exploration",
+      "text": "我想放棄考證照了，讀了兩年都沒過",
+      "holdout": false
+    },
+    {
+      "id": "CN2-060",
+      "category": "self_exploration",
+      "text": "我這個人對自己很狠，減肥都用餓的，要怎麼對自己好一點",
+      "holdout": false
+    }
+  ]
+}

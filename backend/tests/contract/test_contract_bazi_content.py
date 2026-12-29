@@ -564,7 +564,16 @@ ALLOWED_THIRD_PARTY: Final = frozenset({"hbof", "fastapi", "pydantic"})
 NETWORK_MODULES: Final = frozenset(
     {"asyncio", "http", "socket", "ssl", "subprocess", "urllib", "xmlrpc"}
 )
-RUNTIME_DEPENDENCIES: Final = {"fastapi", "uvicorn", "pydantic", "skyfield", "tzdata"}
+RUNTIME_DEPENDENCIES: Final = {
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "skyfield",
+    "tzdata",
+    # 003, approved by the owner on 2026-12-25; bazi may not import them.
+    "anthropic",
+    "psycopg[binary]",
+}
 #: (module, function) pairs that may examine a gender value.
 GENDER_DECISIONS: Final = frozenset(
     {("domain/settings.py", "validate_gender"), ("domain/dayun.py", "build_dayun")}

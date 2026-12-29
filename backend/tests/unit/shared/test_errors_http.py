@@ -26,7 +26,12 @@ from hbof.shared.errors import (
     install_exception_handlers,
     message_for,
 )
-from tests.contract.conftest import load_bazi_contract, load_contract, normalize_schema
+from tests.contract.conftest import (
+    load_bazi_contract,
+    load_contract,
+    load_explain_contract,
+    normalize_schema,
+)
 from tests.unit.shared.support import (
     CANARY_DATETIME,
     CANARY_KEY,
@@ -141,8 +146,12 @@ def test_error_code_enum_matches_contract_exactly() -> None:
     assert len(contract_codes) == len(EXPECTED_STATUS) == 21
     assert [code for code in codes if code in contract_codes] == contract_codes
     assert contract_codes == list(EXPECTED_STATUS)
-    assert len(ErrorCode) == 25
-    assert codes == load_bazi_contract()["components"]["schemas"]["ErrorCode"]["enum"]
+    assert len(ErrorCode) == 34
+    bazi = load_bazi_contract()["components"]["schemas"]["ErrorCode"]["enum"]
+    assert len(bazi) == 25
+    assert [code for code in codes if code in bazi] == bazi
+    explain = load_explain_contract()["components"]["schemas"]
+    assert codes == explain["ErrorCode"]["enum"]
 
 
 @pytest.mark.parametrize(
@@ -179,7 +188,7 @@ def test_error_models_match_contract_components() -> None:
     )
     generated = top["$defs"]
     contract = load_contract()["components"]["schemas"]
-    site = load_bazi_contract()["components"]["schemas"]
+    site = load_explain_contract()["components"]["schemas"]
     for name in ("ErrorCode", "ErrorDetails"):
         assert normalize_schema(generated[name]) == normalize_schema(site[name]), name
     assert set(contract["ErrorCode"]["enum"]) <= set(generated["ErrorCode"]["enum"])

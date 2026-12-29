@@ -149,7 +149,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/bazi/chart `
   -ContentType "application/json" -Body $body
 ```
 
-預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 7 項（第十九輪起預設擴充集，第二十二輪起多了血刃；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.9.0`、`meta.bazi_rule_version = 1.5.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
+預期：`result_kind = chart`；四柱庚午、辛巳、庚辰、辛巳；神煞核心 8 項、擴充 7 項（第十九輪起預設擴充集，第二十二輪起多了血刃；US2 情境 9）與 2 個自坐旗標（將星年支、華蓋日支）；自坐沐浴、死、養、死，柱空亡戌亥、申酉、申酉、申酉；原局伏吟月–時；五行分佈 木 5、火 35、土 22.5、金 52.5、水 3；格局七殺格、從格判定不入從（F 2.3、火 E 3.0）；大運順行壬午起 10 步；`meta.material_version = 2.10.0`、`meta.bazi_rule_version = 1.5.0`；`meta.notice_codes` 含 `TRADITIONAL_CULTURE_REFERENCE`。
 
 ### 5.2 API：部分、候選與邊界
 

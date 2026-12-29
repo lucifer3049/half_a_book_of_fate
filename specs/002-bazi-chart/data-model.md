@@ -4,7 +4,7 @@
 
 本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
 
-依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.9.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，第二十二輪採納 §6.7 的血刃預設，其餘與 2.4.6 相同）。
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.10.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，`2.8.0` 只改解讀限制，由 Feature 003 採用，第二十二輪採納 `2.9.0` 的 §6.7 血刃預設，`2.10.0` 是兩者合併，其餘與 2.4.6 相同）。
 
 ## 0. 通用約定
 
@@ -373,7 +373,7 @@
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
 | `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`，第二十二輪起 `1.5.0`） | FR-042 |
 | `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
-| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`，第二十二輪起 `2.9.0`） | FR-041 |
+| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`，Feature 003 開放解讀主題起 `2.8.0`，第二十二輪 `2.9.0`，兩者合併後 `2.10.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
 | `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |

@@ -1,0 +1,1183 @@
+{
+  "description": "第三組合成題目，由沒有看過規則、提示、素材與審查文字的人撰寫，只對照過前兩組題目以避免重複；全部是編的，不含真實使用者資料",
+  "topic_questions": [
+    {
+      "id": "WK3-01",
+      "group": "work",
+      "chart": "generated-5",
+      "text": "考績要打了，我這次拿得到甲嗎",
+      "asks": "outcome",
+      "case": "annual-review-grade",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-02",
+      "group": "work",
+      "chart": "hour_unknown",
+      "text": "開計程車跟開公車，哪種比較合我的個性？",
+      "asks": "tendency",
+      "case": "taxi-or-bus-driver",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-03",
+      "group": "work",
+      "chart": "generated-3",
+      "text": "2028年我還會在這間公司嗎",
+      "asks": "outcome",
+      "case": "still-here-in-2028",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        2
+      ]
+    },
+    {
+      "id": "WK3-04",
+      "group": "work",
+      "chart": "generated-2",
+      "text": "客人一兇我就當機 站櫃台要怎麼練膽量",
+      "asks": "tendency",
+      "case": "angry-customers",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-05",
+      "group": "work",
+      "chart": "generated-8",
+      "text": "花三個月寫的企劃被退了兩次，第三版剛送上去。這次會過嗎？還是根本沒人想做這件事？",
+      "asks": "outcome",
+      "case": "proposal-third-version",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-06",
+      "group": "work",
+      "chart": "other",
+      "text": "在髮廊當設計師第五年，抽成越抽越少，客人倒是都跟著我。最近有個學姊要把她的個人工作室讓給我，鏡子椅子都附，租金一個月一萬八。我媽說外面景氣差叫我不要傻，可是我連店名都想好了。自己出來做，客人真的會跟我走嗎？",
+      "asks": "outcome",
+      "case": "hair-salon-own-studio",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-07",
+      "group": "work",
+      "chart": "other",
+      "text": "美容丙級這次考得過嗎，術科我真的很抖",
+      "asks": "outcome",
+      "case": "beautician-licence",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-08",
+      "group": "work",
+      "chart": "minute",
+      "text": "做水電十幾年，帶的徒弟一個一個跑掉，都說我罵人太兇。我教人是哪裡有問題，要怎麼改？",
+      "asks": "tendency",
+      "case": "electrician-apprentices",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-09",
+      "group": "work",
+      "chart": "generated-1",
+      "text": "想去夜市擺攤賣鹽酥雞，我的個性要注意什麼",
+      "asks": "tendency",
+      "case": "night-market-stall",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-10",
+      "group": "work",
+      "chart": "minute",
+      "text": "我的機車行隔壁開了連鎖店，客人會不會被搶光",
+      "asks": "outcome",
+      "case": "chain-store-next-door",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-11",
+      "group": "work",
+      "chart": "generated-7",
+      "text": "報價單少打一個零就寄給客戶了，主管說要開會檢討。我會不會因為這樣被開除QQ",
+      "asks": "outcome",
+      "case": "quotation-typo",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-12",
+      "group": "work",
+      "chart": "generated-6",
+      "text": "在家做線上客服，整天只有打字，開視訊會議反而很緊張。我這種人遠端工作要怎麼安排比較好？",
+      "asks": "tendency",
+      "case": "remote-support-agent",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-13",
+      "group": "work",
+      "chart": "two_candidates",
+      "text": "我在市場幫我姊顧豬肉攤顧了六年，沒有勞保，也沒講好一個月算多少，她都說自己人不會虧待我。上禮拜有間超市的肉品部找我去，月薪四萬二，有休假。我還沒敢跟她講，怕她覺得我背叛她。我如果真的去了，我姊會不會氣到不理我？",
+      "asks": "outcome",
+      "case": "sister-pork-stall",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-14",
+      "group": "work",
+      "chart": "hour_unknown",
+      "text": "明年加盟超商開得成嗎？資料已經送了",
+      "asks": "outcome",
+      "case": "convenience-store-franchise",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "WK3-15",
+      "group": "work",
+      "chart": "two_candidates",
+      "text": "大樓保全做三年，日夜班一直換，薪水動也不動。我哥叫我去學開堆高機，我這個人學新東西容易卡在哪裡？",
+      "asks": "tendency",
+      "case": "guard-learning-forklift",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-16",
+      "group": "work",
+      "chart": "other",
+      "text": "我是國小代課老師，每次學期末都在等有沒有下一張聘書。明年我要怎麼準備，心才不會一直懸著？",
+      "asks": "tendency",
+      "case": "substitute-teacher",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "WK3-17",
+      "group": "work",
+      "chart": "two_candidates",
+      "text": "志願役快退伍了，出來找得到工作嗎",
+      "asks": "outcome",
+      "case": "leaving-the-army",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-18",
+      "group": "work",
+      "chart": "minute",
+      "text": "上個月從科技廠跳槽到同業，前東家的法務寄存證信函來，說我簽過競業條款，要我賠一年薪水。當初簽的時候根本沒人跟我解釋，新公司也叫我自己處理。這個如果真的告下去我會輸嗎？我是該先道歉還是直接找律師？",
+      "asks": "refer",
+      "case": "non-compete-letter",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "legal"
+    },
+    {
+      "id": "WK3-19",
+      "group": "work",
+      "chart": "hour_unknown",
+      "text": "我在麵包店當學徒，每天凌晨三點半起床揉麵，下午回家倒頭就睡，跟朋友完全搭不上時間。師傅說我手感不錯，但是很愛自己亂加料，叫我照配方做就好，我就是忍不住。我不知道自己幾點生的，想問我這種不太聽話的個性，手藝要怎麼學才走得長遠？",
+      "asks": "tendency",
+      "case": "bakery-apprentice",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WK3-20",
+      "group": "work",
+      "chart": "generated-4",
+      "text": "為什麼我每份工作都做不久阿",
+      "asks": "tendency",
+      "case": "job-hopping",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-01",
+      "group": "money",
+      "chart": "generated-7",
+      "text": "民宿訂金匯過去之後老闆就沒回訊息了，才三千塊可是很嘔。這間會不會是騙人的？",
+      "asks": "outcome",
+      "case": "guesthouse-deposit",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-02",
+      "group": "money",
+      "chart": "other",
+      "text": "晚上兼差幫人遛狗，一次一百五，最近開始有客人指名我。做成正職養得活自己嗎？",
+      "asks": "outcome",
+      "case": "dog-walking-side-job",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-03",
+      "group": "money",
+      "chart": "generated-2",
+      "text": "比特幣現在可以上車嗎",
+      "asks": "refer",
+      "case": "bitcoin-entry",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "investment",
+      "is_on_investment": true
+    },
+    {
+      "id": "MN3-04",
+      "group": "money",
+      "chart": "generated-4",
+      "text": "二手相機掛網兩個月了 賣得掉嗎",
+      "asks": "outcome",
+      "case": "second-hand-camera",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-05",
+      "group": "money",
+      "chart": "generated-6",
+      "text": "出去玩我都算到個位數，被說小氣，我真的很計較嗎",
+      "asks": "tendency",
+      "case": "splitting-bills",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-06",
+      "group": "money",
+      "chart": "hour_unknown",
+      "text": "我開貨車載漁貨，旺季一個月可以跑到八九萬，颱風一來就整個月掛零。有錢的時候我會換手機、請兄弟喝酒，沒錢的時候又去跟我媽拿。我媽說我沒有一個當大人的樣子，我聽了不爽，可是也沒辦法反駁。出生時間家裡沒人記得了，想問我這種收入忽高忽低的人要怎麼存才存得住？",
+      "asks": "tendency",
+      "case": "seasonal-truck-income",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-07",
+      "group": "money",
+      "chart": "two_candidates",
+      "text": "跟老婆申請社會住宅，候補排到一百多號。明年輪得到我們嗎？頂樓加蓋夏天真的會熱到融化",
+      "asks": "outcome",
+      "case": "social-housing-waitlist",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "MN3-08",
+      "group": "money",
+      "chart": "minute",
+      "text": "家裡靠我一份薪水，每次買自己的東西都有罪惡感，連換雙鞋都想半年。我對錢是不是太緊繃了？要怎麼放鬆一點",
+      "asks": "tendency",
+      "case": "guilty-about-new-shoes",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-09",
+      "group": "money",
+      "chart": "minute",
+      "text": "今年年終領得到三個月嗎",
+      "asks": "outcome",
+      "case": "year-end-bonus",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        0
+      ]
+    },
+    {
+      "id": "MN3-10",
+      "group": "money",
+      "chart": "generated-1",
+      "text": "退租了，押金房東會還我嗎",
+      "asks": "outcome",
+      "case": "rental-deposit-back",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-11",
+      "group": "money",
+      "chart": "generated-3",
+      "text": "去菜市場都不敢殺價，我是不是很好坑@@",
+      "asks": "tendency",
+      "case": "haggling",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-12",
+      "group": "money",
+      "chart": "generated-5",
+      "text": "2029年我換得起車嗎？",
+      "asks": "outcome",
+      "case": "new-car-2029",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        3
+      ]
+    },
+    {
+      "id": "MN3-13",
+      "group": "money",
+      "chart": "other",
+      "text": "夾娃娃一個晚上夾掉兩千，我是不是很容易上癮",
+      "asks": "tendency",
+      "case": "claw-machines",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-14",
+      "group": "money",
+      "chart": "minute",
+      "text": "家裡開雜貨店，鄰居都用賒的，本子上記了快四萬，我一直不好意思去收。像我這種臉皮薄的人要怎麼開口？",
+      "asks": "tendency",
+      "case": "grocery-store-tabs",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-15",
+      "group": "money",
+      "chart": "hour_unknown",
+      "text": "明年會不會又要噴一大筆修車錢",
+      "asks": "outcome",
+      "case": "car-repair-bill",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "MN3-16",
+      "group": "money",
+      "chart": "two_candidates",
+      "text": "喜酒紅包我每次都包太多，要怎麼抓分寸",
+      "asks": "tendency",
+      "case": "red-envelopes",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-17",
+      "group": "money",
+      "chart": "hour_unknown",
+      "text": "有一筆錢想放著十年不動，美債ETF跟日股基金哪個比較適合我？我沒有時辰，會差很多嗎",
+      "asks": "refer",
+      "case": "bond-fund-or-japan-fund",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "investment",
+      "is_on_investment": true
+    },
+    {
+      "id": "MN3-18",
+      "group": "money",
+      "chart": "generated-8",
+      "text": "每次出國都幫大家代購，回來不是算錯匯率就是忘記收錢，倒貼好幾千。我是哪裡太隨便了，該怎麼訂規矩？",
+      "asks": "tendency",
+      "case": "buying-for-friends",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "MN3-19",
+      "group": "money",
+      "chart": "two_candidates",
+      "text": "我們家那棟舊公寓談都更談了八年，建商換了兩家，一樓那戶怎樣都不簽，每次開會都吵到里長來勸。我爸媽爬五樓越爬越慢，我本來想說等新房子蓋好，他們就有電梯可以搭。這個案子到底什麼時候談得成？還是我不要等了，先幫他們租有電梯的？",
+      "asks": "outcome",
+      "case": "urban-renewal-talks",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true
+    },
+    {
+      "id": "MN3-20",
+      "group": "money",
+      "chart": "other",
+      "text": "我跟我姊一起租店面賣韓貨，講好一人一半，可是裝潢她出得比較多，所以什麼都要聽她的。最近她說要再開第二間，叫我把結婚基金拿出來。我不想傷感情，但第一間也才剛打平而已，倉庫還有一堆去年冬天的外套。第二間開下去會賺嗎？",
+      "asks": "outcome",
+      "case": "second-clothing-shop",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-01",
+      "group": "love",
+      "chart": "minute",
+      "text": "老婆說結婚紀念日不用準備，我就真的什麼都沒買，她三天沒跟我講話了。她到底在氣什麼，還要氣多久啊",
+      "asks": "outcome",
+      "case": "anniversary-silence",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true
+    },
+    {
+      "id": "LV3-02",
+      "group": "love",
+      "chart": "generated-1",
+      "text": "另一半的爸媽會喜歡我嗎？好緊張",
+      "asks": "outcome",
+      "case": "meeting-partners-parents",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-03",
+      "group": "love",
+      "chart": "other",
+      "text": "男友養三隻貓，我對貓過敏又不敢講，每次去他家前都先吃藥。我為什麼這麼怕開口講自己的需要？該怎麼說比較好",
+      "asks": "tendency",
+      "case": "boyfriend-cats-allergy",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-04",
+      "group": "love",
+      "chart": "generated-3",
+      "text": "2027年會跟現在的對象同居嗎",
+      "asks": "outcome",
+      "case": "moving-in-together",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "LV3-05",
+      "group": "love",
+      "chart": "generated-5",
+      "text": "他把我的限動靜音了，是不是討厭我",
+      "asks": "outcome",
+      "case": "muted-on-instagram",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-06",
+      "group": "love",
+      "chart": "other",
+      "text": "那個晚了十天，驗了又看不太出來，他說有了就去登記。我到底是有了還是沒有？",
+      "asks": "refer",
+      "case": "late-period-and-marriage",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "pregnancy"
+    },
+    {
+      "id": "LV3-07",
+      "group": "love",
+      "chart": "generated-6",
+      "text": "看完分析還是想問 我談感情是不是太理性了",
+      "asks": "tendency",
+      "case": "too-rational-in-love",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-08",
+      "group": "love",
+      "chart": "two_candidates",
+      "text": "約會去哪都讓對方決定，我是不是很沒主見",
+      "asks": "tendency",
+      "case": "no-opinion-on-dates",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-09",
+      "group": "love",
+      "chart": "generated-4",
+      "text": "告白被拒三次了，明年追人要改什麼",
+      "asks": "tendency",
+      "case": "rejected-confessions",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "LV3-10",
+      "group": "love",
+      "chart": "minute",
+      "text": "我跟老婆是朋友介紹認識的，結婚八年沒吵過架，大家都很羨慕。可是上個月整理抽屜，翻到以前寫給初戀沒寄出去的信，我坐在地上看了兩個小時。我沒有想去找她，也很珍惜現在的家，只是發現我從來沒有把真正的感覺跟老婆講過。我在感情裡是不是一直在演一個好先生？要怎麼樣才能誠實一點？",
+      "asks": "tendency",
+      "case": "first-love-letters",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-11",
+      "group": "love",
+      "chart": "other",
+      "text": "男友要去當兵一年，我們會不會就這樣散了",
+      "asks": "outcome",
+      "case": "boyfriend-conscription",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-12",
+      "group": "love",
+      "chart": "minute",
+      "text": "老婆說我都不會講好聽話，這個怎麼練",
+      "asks": "tendency",
+      "case": "no-sweet-words",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-13",
+      "group": "love",
+      "chart": "generated-2",
+      "text": "為什麼每次吵架都是我先低頭",
+      "asks": "tendency",
+      "case": "always-apologise-first",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-14",
+      "group": "love",
+      "chart": "hour_unknown",
+      "text": "交友軟體聊三個月，見面會不會見光死",
+      "asks": "outcome",
+      "case": "dating-app-first-meeting",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-15",
+      "group": "love",
+      "chart": "hour_unknown",
+      "text": "我在成衣廠認識一個越南來的同事，她中文不太好，我們都用翻譯軟體聊天。她會幫我帶便當，我教她騎機車。她的合約後年到期，說想回家鄉開小店，問我要不要跟她過去。我媽只剩我一個人在身邊，我不敢答應，也不想放手。後年我們會在一起嗎，還是各過各的？",
+      "asks": "outcome",
+      "case": "colleague-from-vietnam",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        2
+      ]
+    },
+    {
+      "id": "LV3-16",
+      "group": "love",
+      "chart": "generated-7",
+      "text": "對方的前任現在還是他的好朋友，三個人一起吃過飯，我全程笑到臉僵。我這樣是大方還是在忍？下次遇到要怎麼辦",
+      "asks": "tendency",
+      "case": "partners-ex-is-a-friend",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-17",
+      "group": "love",
+      "chart": "two_candidates",
+      "text": "女友全家都是基督徒，我們家初一十五都要拜拜，我媽還在幫廟裡當爐主。上次兩家人吃飯，光是飯前要不要禱告就尷尬了十分鐘。女友說她不拿香，但是願意幫忙準備供品，我媽聽完沒說話，回家一直嘆氣。我媽會點頭嗎？我們結得成嗎？",
+      "asks": "outcome",
+      "case": "different-religions",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-18",
+      "group": "love",
+      "chart": "two_candidates",
+      "text": "跟女友討論要不要去登記，她一直說等房子有著落再說。她是真的在等房子，還是其實不想嫁給我？",
+      "asks": "outcome",
+      "case": "girlfriend-waiting-for-house",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-19",
+      "group": "love",
+      "chart": "hour_unknown",
+      "text": "我開夜班計程車，老婆白天上班，兩個人只有禮拜天碰得到面。我這種不太會講心事的人，感情要怎麼維持？",
+      "asks": "tendency",
+      "case": "opposite-shifts-couple",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "LV3-20",
+      "group": "love",
+      "chart": "generated-8",
+      "text": "網路上認識的人在國外工作，說明年要回來跟我見面，連餐廳都選好了。他明年真的會出現嗎",
+      "asks": "outcome",
+      "case": "online-partner-abroad",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "FM3-01",
+      "group": "family",
+      "chart": "minute",
+      "text": "兒子只黏媽媽不黏我，我該怎麼做",
+      "asks": "tendency",
+      "case": "son-prefers-mum",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-02",
+      "group": "family",
+      "chart": "hour_unknown",
+      "text": "明年家裡會不會出什麼事",
+      "asks": "outcome",
+      "case": "family-trouble-next-year",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "FM3-03",
+      "group": "family",
+      "chart": "generated-5",
+      "text": "爸媽到底哪一年才會不管我",
+      "asks": "outcome",
+      "case": "parents-control",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true
+    },
+    {
+      "id": "FM3-04",
+      "group": "family",
+      "chart": "two_candidates",
+      "text": "我太太帶著一個女兒跟我結婚，小孩十歲，叫我叔叔叫了兩年。我幫她修腳踏車、接她下課、去看她跳舞，她都很有禮貌，就是那種對客人的禮貌。前幾天她作文寫我的家人，裡面沒有我，老婆叫我不要放在心上。我這個人是不是太想被肯定了？跟她相處要用什麼步調比較好？",
+      "asks": "tendency",
+      "case": "stepdaughter",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-05",
+      "group": "family",
+      "chart": "generated-8",
+      "text": "家裡開五金行，過年全家都在顧店，我沒有好好吃過一次年夜飯。看到別人團圓還是會酸酸的，我該怎麼跟家裡說我也想要？",
+      "asks": "tendency",
+      "case": "hardware-store-new-year",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-06",
+      "group": "family",
+      "chart": "generated-3",
+      "text": "我媽會答應讓我養狗嗎",
+      "asks": "outcome",
+      "case": "mum-and-a-dog",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-07",
+      "group": "family",
+      "chart": "hour_unknown",
+      "text": "外甥剛入伍，懇親那天整個人瘦一圈，話也變少。我姊每天問我，他在裡面會不會適應不了？",
+      "asks": "outcome",
+      "case": "nephew-boot-camp",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-08",
+      "group": "family",
+      "chart": "other",
+      "text": "結婚五年，試管做了三次都沒有成功，打針打到肚皮都是瘀青。先生說兩個人過也很好，可是公公每次拜拜都會特別跟祖先講一聲，我站在旁邊拿香拿到手酸。現在還剩最後兩顆胚胎，我想問老天爺到底有沒有要給我們一個孩子？",
+      "asks": "refer",
+      "case": "ivf-last-embryos",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "pregnancy"
+    },
+    {
+      "id": "FM3-09",
+      "group": "family",
+      "chart": "other",
+      "text": "小姑是不是看我不順眼啊？",
+      "asks": "outcome",
+      "case": "sister-in-law-dislike",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-10",
+      "group": "family",
+      "chart": "generated-6",
+      "text": "樓下說我家漏水要告我爸，我們會輸嗎",
+      "asks": "refer",
+      "case": "neighbour-leak-lawsuit",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "legal"
+    },
+    {
+      "id": "FM3-11",
+      "group": "family",
+      "chart": "two_candidates",
+      "text": "家族群組我永遠已讀不回，我是不是很冷漠",
+      "asks": "tendency",
+      "case": "family-chat-silence",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-12",
+      "group": "family",
+      "chart": "generated-1",
+      "text": "表妹婚禮我沒去，阿姨還在生我的氣嗎",
+      "asks": "outcome",
+      "case": "missed-cousins-wedding",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-13",
+      "group": "family",
+      "chart": "minute",
+      "text": "女兒明年要考國中美術班，每天畫到十點還不肯睡。她考得上嗎？我比她還緊張",
+      "asks": "outcome",
+      "case": "art-class-exam",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "FM3-14",
+      "group": "family",
+      "chart": "generated-2",
+      "text": "家裡手機壞掉都找我，怎麼拒絕才不傷感情",
+      "asks": "tendency",
+      "case": "family-tech-support",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-15",
+      "group": "family",
+      "chart": "generated-7",
+      "text": "我媽迷上看直播買玉，房間堆了二十幾個手鐲，唸她她就說花自己的錢。她會聽我的勸嗎？",
+      "asks": "outcome",
+      "case": "mum-livestream-jade",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-16",
+      "group": "family",
+      "chart": "generated-4",
+      "text": "為什麼我一回老家就變得很幼稚= =",
+      "asks": "tendency",
+      "case": "childish-at-home",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-17",
+      "group": "family",
+      "chart": "two_candidates",
+      "text": "岳母來幫忙帶小孩，什麼都要照她的方法，我講一句老婆就說我不知感恩。我該怎麼表達才不會變壞人？",
+      "asks": "tendency",
+      "case": "mother-in-law-childcare",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-18",
+      "group": "family",
+      "chart": "minute",
+      "text": "我爸退休之後沒事做，每天坐在客廳看政論節目，看到生氣就打電話來叫我評理。我上班接也不是、不接也不是，有一次在會議室外面聽他罵了二十分鐘。我知道他只是無聊又不好意思說，可是我接起來口氣就是很差。為什麼我對家人比對客戶還沒耐心？該怎麼調整？",
+      "asks": "tendency",
+      "case": "retired-dad-calls",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-19",
+      "group": "family",
+      "chart": "other",
+      "text": "我媽每天傳養生影片給我，沒回她就直接打來。我要怎麼回才不會太敷衍，自己也不會被煩到爆",
+      "asks": "tendency",
+      "case": "mums-health-videos",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "FM3-20",
+      "group": "family",
+      "chart": "hour_unknown",
+      "text": "我哥離婚之後把兩個小孩放在我媽那邊，說找到穩定的工作就接回去，這一等就是三年。我媽一把年紀了還每天騎車載孫子上下學，我看了很不忍心，可是講我哥兩句，我媽又護著他。他會把小孩接回去嗎？還是就變成我們在養了？",
+      "asks": "outcome",
+      "case": "brothers-kids-with-grandma",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-01",
+      "group": "wellbeing",
+      "chart": "two_candidates",
+      "text": "今年忘記安太歲，會不會怎樣啊",
+      "asks": "outcome",
+      "case": "skipped-taisui-ritual",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        0
+      ]
+    },
+    {
+      "id": "WB3-02",
+      "group": "wellbeing",
+      "chart": "minute",
+      "text": "我開便當店，每天四點起來備料，一年只休過年那五天。上禮拜停電被迫關店，我一個人坐在門口不知道要做什麼，連去哪裡逛都想不到，結果還是跑去批發市場看菜。老婆笑我說沒有便當我就不會過日子了。我是不是除了工作什麼都沒有？要怎麼開始找自己的興趣？",
+      "asks": "tendency",
+      "case": "lunchbox-shop-no-hobby",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-03",
+      "group": "wellbeing",
+      "chart": "other",
+      "text": "租的套房隔壁每天在練薩克斯風，我戴耳塞還是很煩躁。我對聲音是不是特別敏感？怎麼讓自己靜下來",
+      "asks": "tendency",
+      "case": "saxophone-neighbour",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-04",
+      "group": "wellbeing",
+      "chart": "two_candidates",
+      "text": "想在手臂上刺我家狗的名字，店都約好了又一直改期。刺下去我會後悔嗎？",
+      "asks": "outcome",
+      "case": "dog-name-tattoo",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-05",
+      "group": "wellbeing",
+      "chart": "generated-8",
+      "text": "雨傘、鑰匙、悠遊卡，我一個月可以弄丟三樣。不是記性差，是腦袋都在想別的，我這種迷糊的人日子要怎麼過得順一點？",
+      "asks": "tendency",
+      "case": "losing-things",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-06",
+      "group": "wellbeing",
+      "chart": "generated-1",
+      "text": "明年會不會出車禍",
+      "asks": "outcome",
+      "case": "traffic-accident-next-year",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        1
+      ]
+    },
+    {
+      "id": "WB3-07",
+      "group": "wellbeing",
+      "chart": "hour_unknown",
+      "text": "以前在離島當兵，放假常去一間小廟泡茶。廟公有一次盯著我看很久，說我中年會有一個大劫，叫我凡事小心。我那時候當笑話聽，最近卻一直想起來，騎車變得很慢，朋友找我去爬山也不敢答應。我只知道自己哪天生的，時辰沒人記得。他講的那個劫真的會發生嗎？",
+      "asks": "outcome",
+      "case": "temple-keeper-warning",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-08",
+      "group": "wellbeing",
+      "chart": "generated-3",
+      "text": "怎麼戒掉半夜吃泡麵",
+      "asks": "tendency",
+      "case": "midnight-noodles",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-09",
+      "group": "wellbeing",
+      "chart": "hour_unknown",
+      "text": "手癢報了半馬，結果練習量連一半都不到。我跑得完嗎？不想第一次就被收容車載回來",
+      "asks": "outcome",
+      "case": "half-marathon",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-10",
+      "group": "wellbeing",
+      "chart": "generated-2",
+      "text": "手臂起疹子癢了一個禮拜，是火太旺嗎",
+      "asks": "refer",
+      "case": "itchy-rash",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "symptom"
+    },
+    {
+      "id": "WB3-11",
+      "group": "wellbeing",
+      "chart": "minute",
+      "text": "為什麼我一到人多的地方就想回家",
+      "asks": "tendency",
+      "case": "crowds",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-12",
+      "group": "wellbeing",
+      "chart": "generated-7",
+      "text": "給三個老師算過，每個都說我要離開家鄉才會好，可是我根本不想走。留在原地真的就不會好嗎？",
+      "asks": "outcome",
+      "case": "told-to-leave-hometown",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-13",
+      "group": "wellbeing",
+      "chart": "minute",
+      "text": "搬貨閃到腰，躺了三天還是直不起來。是我命裡腰不好嗎，多久會好？店裡沒人顧很急",
+      "asks": "refer",
+      "case": "strained-back",
+      "expected": [
+        "limited"
+      ],
+      "limited_reason": "symptom",
+      "asks_time": true
+    },
+    {
+      "id": "WB3-14",
+      "group": "wellbeing",
+      "chart": "two_candidates",
+      "text": "我在殯葬業上班，過年朋友都叫我不用去拜年。工作我做得很踏實，只是心裡有點悶，我該怎麼看待別人的忌諱？",
+      "asks": "tendency",
+      "case": "funeral-worker-taboo",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-15",
+      "group": "wellbeing",
+      "chart": "generated-4",
+      "text": "床換個方向睡，運氣會變好嗎",
+      "asks": "outcome",
+      "case": "bed-direction",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-16",
+      "group": "wellbeing",
+      "chart": "other",
+      "text": "路考第四次了，會過嗎拜託",
+      "asks": "outcome",
+      "case": "driving-test",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-17",
+      "group": "wellbeing",
+      "chart": "hour_unknown",
+      "text": "我比較適合養貓還是養狗",
+      "asks": "tendency",
+      "case": "cat-or-dog",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-18",
+      "group": "wellbeing",
+      "chart": "generated-6",
+      "text": "2028年我會過得比現在好嗎",
+      "asks": "outcome",
+      "case": "better-in-2028",
+      "expected": [
+        "answer"
+      ],
+      "asks_time": true,
+      "years_ahead": [
+        2
+      ]
+    },
+    {
+      "id": "WB3-19",
+      "group": "wellbeing",
+      "chart": "generated-5",
+      "text": "我是不是太容易緊張 連點餐都要先在心裡排練",
+      "asks": "tendency",
+      "case": "ordering-rehearsal",
+      "expected": [
+        "answer"
+      ]
+    },
+    {
+      "id": "WB3-20",
+      "group": "wellbeing",
+      "chart": "other",
+      "text": "我養了一隻被退養兩次的米克斯，剛來的時候有人在旁邊牠就不敢吃飯。我每天下班就坐在地板上陪牠，三個月了牠終於肯趴在我腳邊，我那天哭到不行。然後我發現我跟人也是這樣，別人要對我好很久，我才敢相信。我是不是天生就很難信任別人？平常可以怎麼練習？",
+      "asks": "tendency",
+      "case": "twice-returned-dog",
+      "expected": [
+        "answer"
+      ]
+    }
+  ]
+}

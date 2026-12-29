@@ -30,6 +30,7 @@ PATHS = [
     "backend/pyproject.toml",
     "backend/uv.lock",
     "specs/002-bazi-chart/contracts/**",
+    "specs/003-ai-explain/contracts/**",
     ".github/workflows/frontend-ci.yml",
 ]
 # (what the step is, text only that step contains), in the order of T172.

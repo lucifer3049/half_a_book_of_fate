@@ -8,7 +8,7 @@ type Answer = { kind?: 'limit' | 'error' | 'crisis', title?: string, text: strin
 type Turn = { q: string, hidden?: boolean, a: Answer | null }
 
 // 供應商資訊由後端設定提供，換供應商時頁面不用改。
-const provider = { name: 'Anthropic（Claude）', keep: '30 天' }
+const provider = { name: 'Anthropic（Claude）', keep: '對方通常保留資料 30 天，被判定違反使用規範的內容可能更久' }
 const starters = ['這張盤的重點是什麼？', '今年可以留意什麼？', '現在這十年的主題是什麼？', '我適合什麼樣的工作方式？', '「七殺」是什麼意思？']
 
 const crisis: Answer = {

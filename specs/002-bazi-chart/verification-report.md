@@ -601,4 +601,36 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 
 - NVDA、Firefox、Safari、實體手機。開合狀態只查了瀏覽器的無障礙樹。
 - `perf`、`exhaustive`、相依套件稽核、Gitleaks、Trivy、CodeQL、Docker 與 Linux 上的 E2E，留給 CI。
-- 003 的共用紅線檢查（T364，等 003 合併）。
+- 003 的共用紅線檢查當時還沒合併；2026-12-29 已執行，見第 20 節。
+
+## 20. 第二十二、二十三輪與 Feature 003 合併（T364，2026-12-29）
+
+把本機的 `main`（`99ec2e3`，含 003 第一階段）併入 `002-classics-tabs-drafts`（`5252086`）之後，在 Windows 10 執行。AI 一律用模擬供應商，沒有使用 API key。
+
+### 20.1 檢查
+
+| 項目 | 結果 |
+|---|---|
+| 後端 `ruff check`、`ruff format --check`、`pyright` | 通過，0 錯誤 |
+| 後端 `pytest`（unit、reference、contract、integration，分五組同時跑） | 23,361 通過、1 略過（只適用於 Linux 的檔案權限） |
+| 其中的資料庫測試（臨時 PostgreSQL 16，用完即停） | 三個檔案 113 通過，沒有略過；32 項已計入上一列 |
+| 前端 `lint`、`typecheck`、`build` | 通過 |
+| 前端 `test` | 1,924 通過 |
+| 前端 `test:e2e`（Windows、Chromium） | 199 通過 |
+
+- 資料庫測試第一次有 32 項連線錯誤：預定的連接埠已經被別的程式使用，臨時資料庫沒有啟動。換連接埠後重跑通過，程式沒有修改。
+
+### 20.2 合併結果
+
+| 項目 | 結果 |
+|---|---|
+| 版本 | 八字規則 `1.5.0`、素材 `2.10.0` |
+| 28 份頁面 fixture | 和第二十二輪相比，只差 `material_version` |
+| 產生的型別 | `schema.gen.ts` 只差素材版本的說明；`explain.gen.ts` 只差血刃預設的說明 |
+| 003 的 `find_redlines` 檢查 40 項說明 | 只有兩處篇名〈論劫煞亡神〉的誤判，已列為例外 |
+
+### 20.3 沒有執行
+
+- CI：額度用完。相依套件稽核、Gitleaks、Trivy、CodeQL、Docker 與 Linux 上的測試都還沒有跑，推送到 GitHub 的 `main` 前必須通過。
+- `perf`、`exhaustive`；以真實 AI 重跑 003 的評估題目。血刃的預設改變後，部分命盤交給 AI 的神煞會多一筆或少一筆，提示詞沒有改。
+- NVDA、Firefox、Safari、實體手機。

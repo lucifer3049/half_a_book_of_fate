@@ -1,0 +1,1261 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Half a Book of Fate — AI Explanation API",
+    "version": "1.0.0",
+    "summary": "AI 解說（Feature 003）",
+    "description": "`explain-api.md` 的機器可讀版本；處理次序、時限與前文規則以該文件為準。\n- 所有回應帶 `Cache-Control: no-store`，只含語言中立代碼與 AI 文字。\n- 命盤請求等 002 已有的 schema 以外部參照引用，不另存副本。\n- `reports` 由 T030 實作。",
+    "license": {
+      "name": "Proprietary (project internal)"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://{host}",
+      "variables": {
+        "host": {
+          "default": "api.example.invalid",
+          "description": "部署主機（TLS only）"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "explain",
+      "description": "AI 解說"
+    }
+  ],
+  "paths": {
+    "/api/v1/explain/status": {
+      "get": {
+        "tags": [
+          "explain"
+        ],
+        "operationId": "getExplainStatus",
+        "summary": "AI 解說是否可用與目前條款",
+        "description": "不計入限流。不含花費、上限或金鑰狀態。",
+        "responses": {
+          "200": {
+            "description": "目前狀態",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "來源不被允許，或正式環境下非 HTTPS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_ORIGIN_NOT_ALLOWED",
+              "API_HTTPS_REQUIRED"
+            ]
+          },
+          "500": {
+            "description": "未預期錯誤；不含任何細節",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/explain/bazi/answers": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "operationId": "answerBaziQuestion",
+        "summary": "回答一個關於命盤的問題",
+        "description": "危機檢查在長度、條款、停用與額度之前；命中時回 200 `kind=crisis`；他人施暴在同一時機檢查，回 `kind=protection`。規則沒有命中時，AI 也可以判定這兩類。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "回答一個關於命盤的問題",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "請求結構錯誤；過長的問題不屬於這一類",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_REQUEST_MALFORMED"
+            ]
+          },
+          "403": {
+            "description": "來源不被允許，或正式環境下非 HTTPS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_ORIGIN_NOT_ALLOWED",
+              "API_HTTPS_REQUIRED"
+            ]
+          },
+          "409": {
+            "description": "沒有同意目前的條款",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_CONSENT_REQUIRED"
+            ]
+          },
+          "413": {
+            "description": "請求本文超過 48 KiB；畫面須附上求助管道",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_PAYLOAD_TOO_LARGE"
+            ]
+          },
+          "422": {
+            "description": "輸入內容不可用；既有 `CAL_*`、`BAZI_*` 輸入錯誤原碼原 details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_INVALID_QUESTION",
+              "EXPLAIN_PERSONAL_DATA"
+            ]
+          },
+          "429": {
+            "description": "超過來源限流或並行限制；畫面須附上求助管道",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_RATE_LIMITED"
+            ]
+          },
+          "500": {
+            "description": "未預期錯誤；不含任何細節",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_INTERNAL_ERROR"
+            ]
+          },
+          "503": {
+            "description": "AI 解說目前不可用；只有小時上限附 `Retry-After`",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_DISABLED",
+              "EXPLAIN_BUDGET_REACHED",
+              "EXPLAIN_HOURLY_BUDGET_REACHED",
+              "EXPLAIN_PROVIDER_UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/explain/bazi/reports": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "operationId": "createBaziReport",
+        "summary": "命盤的分段解說報告",
+        "description": "候選命盤（兩張）不產生報告。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "命盤的分段解說報告",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "請求結構錯誤；過長的問題不屬於這一類",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_REQUEST_MALFORMED"
+            ]
+          },
+          "403": {
+            "description": "來源不被允許，或正式環境下非 HTTPS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_ORIGIN_NOT_ALLOWED",
+              "API_HTTPS_REQUIRED"
+            ]
+          },
+          "409": {
+            "description": "沒有同意目前的條款，或候選命盤不產生報告",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_CONSENT_REQUIRED",
+              "EXPLAIN_REPORT_NOT_SUPPORTED"
+            ]
+          },
+          "413": {
+            "description": "請求本文超過 48 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_PAYLOAD_TOO_LARGE"
+            ]
+          },
+          "422": {
+            "description": "輸入內容不可用；既有 `CAL_*`、`BAZI_*` 輸入錯誤原碼原 details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": []
+          },
+          "429": {
+            "description": "超過來源限流或並行限制",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_RATE_LIMITED"
+            ]
+          },
+          "500": {
+            "description": "未預期錯誤；不含任何細節",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "API_INTERNAL_ERROR"
+            ]
+          },
+          "503": {
+            "description": "AI 解說目前不可用；只有小時上限附 `Retry-After`",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EXPLAIN_DISABLED",
+              "EXPLAIN_BUDGET_REACHED",
+              "EXPLAIN_HOURLY_BUDGET_REACHED",
+              "EXPLAIN_PROVIDER_UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "Cache-Control": {
+        "description": "固定為 no-store",
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      },
+      "Retry-After": {
+        "description": "幾秒後可再試",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "schemas": {
+      "ExplainStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "AI 解說的狀態",
+        "required": [
+          "enabled",
+          "unavailable_code",
+          "terms"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "unavailable_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXPLAIN_DISABLED",
+                  "EXPLAIN_BUDGET_REACHED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "可用時為 null"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainTerms"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "停用時沒有可同意的條款，為 null"
+          }
+        }
+      },
+      "ExplainTerms": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "使用者同意前要看到的條款",
+        "required": [
+          "id",
+          "provider_name",
+          "model",
+          "review_model",
+          "retention_code",
+          "training_code"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任一部分改變就須重新同意"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "description": "回答問題的模型"
+          },
+          "review_model": {
+            "type": "string",
+            "description": "顯示前複查文字的模型，屬於同一供應商"
+          },
+          "retention_code": {
+            "type": "string",
+            "description": "保存期限說明的代碼。`MOCK_NOTHING_SENT` 只在本機試用出現：沒有真的 AI，資料不外送",
+            "x-codes": [
+              "RETENTION_30_DAYS_WITH_EXCEPTIONS",
+              "MOCK_NOTHING_SENT"
+            ]
+          },
+          "training_code": {
+            "type": "string",
+            "description": "是否用於訓練的說明代碼",
+            "x-codes": [
+              "NOT_USED_FOR_TRAINING",
+              "MOCK_NOTHING_SENT"
+            ]
+          }
+        }
+      },
+      "ExplainAnswerRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "敏感個資：不保存、不記錄。長度與則數由應用層在危機檢查之後檢查，不寫在這裡。",
+        "required": [
+          "question",
+          "chart_request"
+        ],
+        "properties": {
+          "chart_request": {
+            "$ref": "../../002-bazi-chart/contracts/openapi.json#/components/schemas/BaziChartRequest"
+          },
+          "question": {
+            "type": "string",
+            "description": "去頭尾空白後 1～200 字，不得含控制字元（含換行）"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainTurn"
+            },
+            "description": "0～6 則，問題與回答成對",
+            "default": []
+          },
+          "terms_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "省略或不等於目前條款時回 409 EXPLAIN_CONSENT_REQUIRED",
+            "default": null
+          }
+        }
+      },
+      "ExplainTurn": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "前文的一則；一律視為不可信資料",
+        "required": [
+          "role",
+          "text"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "最多 4,600 字；回答以 `{{fact:…}}`、`{{term:…}}` 格式帶回"
+          }
+        }
+      },
+      "ExplainAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "一則回答；固定文案的 `kind`，`sections` 為空，或只有一段 `parts` 為空的內容",
+        "required": [
+          "kind",
+          "sections",
+          "limited_reason",
+          "see_doctor",
+          "next_questions",
+          "reading_version",
+          "reference_date",
+          "year_note"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AnswerKind"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainSection"
+            }
+          },
+          "limited_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitedReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`kind` 為 `limited` 時的類別，否則為 null"
+          },
+          "see_doctor": {
+            "type": "boolean",
+            "description": "順帶提到症狀；頁面必須顯示「身體不舒服請看醫生。」"
+          },
+          "next_questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NextQuestion"
+            },
+            "description": "0～3 個，不重複"
+          },
+          "reading_version": {
+            "type": "string",
+            "description": "解讀依據的規則版本"
+          },
+          "reference_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用到大運、流年或年份依據時的基準日期"
+          },
+          "year_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainYearNote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用到流年或年份依據，且基準日期在當年立春之前時才有"
+          }
+        }
+      },
+      "AnswerKind": {
+        "type": "string",
+        "enum": [
+          "answer",
+          "term",
+          "limited",
+          "not_available",
+          "see_chart",
+          "off_topic",
+          "declined",
+          "safe_fallback",
+          "crisis",
+          "protection"
+        ]
+      },
+      "LimitedReason": {
+        "type": "string",
+        "enum": [
+          "symptom",
+          "pregnancy",
+          "legal",
+          "investment"
+        ],
+        "description": "`limited` 的類別；固定提醒由前端依它顯示"
+      },
+      "NextQuestion": {
+        "type": "string",
+        "enum": [
+          "chart_highlights",
+          "this_year",
+          "current_decade",
+          "work_style",
+          "relationships",
+          "decision_style",
+          "ten_gods",
+          "love",
+          "money",
+          "wellbeing",
+          "career_fit",
+          "career_timing",
+          "partner_type",
+          "family"
+        ],
+        "description": "建議問題的固定代碼，文字由前端提供"
+      },
+      "ExplainSection": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "一段回答；`parts` 可以為空，這時只顯示系統的內容",
+        "required": [
+          "key",
+          "parts",
+          "basis",
+          "added_signals",
+          "health"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "const": "body"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainPart"
+            }
+          },
+          "basis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            },
+            "description": "這一段引用的命盤事實，不重複"
+          },
+          "added_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            },
+            "description": "系統補上的依據，結構與 `basis` 相同；同一項的多個年份相鄰。前端在這一段後面顯示固定說明、做法與依據"
+          },
+          "health": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            },
+            "description": "這一段談到健康時的健康依據，結構與 `basis` 相同；兩張候選命盤時為兩項，沒有談到健康時為空。不受 AI 文字影響"
+          }
+        }
+      },
+      "ExplainPart": {
+        "description": "一段文字，或由前端填入名稱的代碼",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ExplainTextPart"
+          },
+          {
+            "$ref": "#/components/schemas/ExplainFactPart"
+          },
+          {
+            "$ref": "#/components/schemas/ExplainTermPart"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "text": "#/components/schemas/ExplainTextPart",
+            "fact": "#/components/schemas/ExplainFactPart",
+            "term": "#/components/schemas/ExplainTermPart"
+          }
+        }
+      },
+      "ExplainTextPart": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "AI 文字；純文字，不得當作 HTML",
+        "required": [
+          "type",
+          "text"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "text"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "ExplainFactPart": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "命盤事實，名稱由前端依 `basis` 顯示",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "fact"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "ExplainTermPart": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "名詞，名稱由前端依代碼顯示",
+        "required": [
+          "type",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "term"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "ExplainFact": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "命盤事實或解讀依據，由後端產生",
+        "required": [
+          "id",
+          "candidate",
+          "params"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "例如 `pillar.month.stem`；兩張候選命盤時以 `before.`、`after.` 開頭"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "只有一張命盤時為 null"
+          },
+          "params": {
+            "type": "object",
+            "description": "語言中立的內容；天干、地支、五行為 002 的編號",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ExplainYearNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "立春前的「今年」仍是前一個干支年",
+        "required": [
+          "current_year",
+          "current_ganzhi",
+          "next_year",
+          "next_ganzhi"
+        ],
+        "properties": {
+          "current_year": {
+            "type": "integer"
+          },
+          "current_ganzhi": {
+            "$ref": "#/components/schemas/ExplainGanzhi"
+          },
+          "next_year": {
+            "type": "integer"
+          },
+          "next_ganzhi": {
+            "$ref": "#/components/schemas/ExplainGanzhi"
+          }
+        }
+      },
+      "ExplainGanzhi": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "與 002 的 `GanZhi` 相同編號",
+        "required": [
+          "stem",
+          "branch",
+          "index"
+        ],
+        "properties": {
+          "stem": {
+            "type": "integer"
+          },
+          "branch": {
+            "type": "integer"
+          },
+          "index": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExplainReportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "敏感個資：不保存、不記錄",
+        "required": [
+          "chart_request"
+        ],
+        "properties": {
+          "chart_request": {
+            "$ref": "../../002-bazi-chart/contracts/openapi.json#/components/schemas/BaziChartRequest"
+          },
+          "terms_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "同 `ExplainAnswerRequest`",
+            "default": null
+          }
+        }
+      },
+      "ExplainReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "解說報告；`declined`、`safe_fallback` 沒有 AI 文字",
+        "required": [
+          "kind",
+          "sections",
+          "reading_version",
+          "reference_date",
+          "year_note"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "declined",
+              "safe_fallback"
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainReportSection"
+            },
+            "description": "依 `summary`、`personality`、`work`、`money`、`relationships`、`love`、`family`、`wellbeing`、`current_luck` 的順序"
+          },
+          "reading_version": {
+            "type": "string",
+            "description": "解讀依據的規則版本"
+          },
+          "reference_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "用到大運、流年或年份依據時的基準日期"
+          },
+          "year_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplainYearNote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "同 `ExplainAnswer`"
+          }
+        }
+      },
+      "ExplainReportSection": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "報告的一段；`status` 不是 `ok` 時 `parts`、`basis` 為空，`added_signals`、`health` 仍可能有內容",
+        "required": [
+          "key",
+          "status",
+          "unavailable_code",
+          "parts",
+          "basis",
+          "added_signals",
+          "health"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "personality",
+              "work",
+              "money",
+              "relationships",
+              "love",
+              "family",
+              "wellbeing",
+              "current_luck"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "replaced",
+              "undetermined",
+              "unavailable"
+            ],
+            "description": "`replaced`：以安全文案代替；`undetermined`：命盤資料不足；`unavailable`：這一半沒有產生"
+          },
+          "unavailable_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EXPLAIN_PROVIDER_UNAVAILABLE",
+                  "EXPLAIN_BUDGET_REACHED",
+                  "EXPLAIN_HOURLY_BUDGET_REACHED",
+                  "EXPLAIN_DISABLED",
+                  "declined"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`status` 為 `unavailable` 時的原因，否則為 null。`declined`、`EXPLAIN_DISABLED` 與 `EXPLAIN_BUDGET_REACHED` 不提供重試"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainPart"
+            }
+          },
+          "basis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            }
+          },
+          "added_signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            },
+            "description": "系統補上的依據，結構與 `basis` 相同；同一項的多個年份相鄰。前端在這一段後面顯示固定說明、做法與依據"
+          },
+          "health": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExplainFact"
+            },
+            "description": "這一段談到健康時的健康依據，結構與 `basis` 相同；兩張候選命盤時為兩項，沒有談到健康時為空。不受 AI 文字影響"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "description": "固定的英文開發者訊息，依 code 查表；不含任何輸入值"
+          },
+          "details": {
+            "$ref": "#/components/schemas/ErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "002 的 `ErrorDetails` 加上 `categories`；未使用的欄位省略。",
+        "properties": {
+          "candidates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "../../002-bazi-chart/contracts/openapi.json#/components/schemas/AmbiguousTimeCandidate"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset_before": {
+            "anyOf": [
+              {
+                "$ref": "../../002-bazi-chart/contracts/openapi.json#/components/schemas/UtcOffset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset_after": {
+            "anyOf": [
+              {
+                "$ref": "../../002-bazi-chart/contracts/openapi.json#/components/schemas/UtcOffset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "gap_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "已知欄位名稱，或固定代碼 \"<unknown>\"；不回顯使用者送來的欄位名稱"
+          },
+          "allowed_values": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "欄位路徑清單；未知的路徑段以 \"<unknown>\" 取代"
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EXPLAIN_PERSONAL_DATA：發現的個資類別代碼，不含內容",
+            "default": null
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "全站錯誤碼：001、002 的代碼加上 `EXPLAIN_*`。",
+        "enum": [
+          "CAL_TIMEZONE_MISSING",
+          "CAL_TIMEZONE_INVALID",
+          "CAL_INVALID_DATETIME",
+          "CAL_YEAR_OUT_OF_RANGE",
+          "CAL_NONEXISTENT_LOCAL_TIME",
+          "CAL_AMBIGUOUS_LOCAL_TIME",
+          "CAL_INVALID_LUNAR_DATE",
+          "CAL_UNKNOWN_RULE_SETTING",
+          "CAL_LONGITUDE_REQUIRED",
+          "CAL_LONGITUDE_INVALID",
+          "CAL_ZI_HOUR_UNSPECIFIED",
+          "CAL_INSUFFICIENT_INPUT",
+          "CAL_RATE_LIMITED",
+          "BAZI_GENDER_REQUIRED",
+          "BAZI_GENDER_INVALID",
+          "BAZI_UNKNOWN_RULE_SETTING",
+          "BAZI_RATE_LIMITED",
+          "EXPLAIN_INVALID_QUESTION",
+          "EXPLAIN_PERSONAL_DATA",
+          "EXPLAIN_CONSENT_REQUIRED",
+          "EXPLAIN_REPORT_NOT_SUPPORTED",
+          "EXPLAIN_DISABLED",
+          "EXPLAIN_BUDGET_REACHED",
+          "EXPLAIN_HOURLY_BUDGET_REACHED",
+          "EXPLAIN_RATE_LIMITED",
+          "EXPLAIN_PROVIDER_UNAVAILABLE",
+          "API_REQUEST_MALFORMED",
+          "API_PAYLOAD_TOO_LARGE",
+          "API_ORIGIN_NOT_ALLOWED",
+          "API_HTTPS_REQUIRED",
+          "API_NOT_FOUND",
+          "API_METHOD_NOT_ALLOWED",
+          "API_INTERNAL_ERROR",
+          "API_SERVICE_UNAVAILABLE"
+        ]
+      }
+    }
+  }
+}

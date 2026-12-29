@@ -10,6 +10,11 @@ dependencies = [
     "pydantic==2.14.4",
     "skyfield==1.55",
     "tzdata==2026.6",
+    # 003 T005 (2026-12-25; plan OD-02, OD-03): released 2026-12-10 and 2026-12-08, newer releases
+    # were less than two weeks old. psycopg / psycopg-binary are LGPL-3.0-only: used unmodified as
+    # ordinary dependencies, approved by the owner on 2026-12-25.
+    "anthropic==2.20.0",
+    "psycopg[binary]==3.3.10",
 ]
 
 [dependency-groups]

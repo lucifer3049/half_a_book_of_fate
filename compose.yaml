@@ -8,6 +8,10 @@
 #
 # HBOF_TRUSTED_PROXIES stays unset: the backend ignores forwarded headers and sees nginx
 # as the only client, so all requests through :8080 share one rate-limit bucket here.
+#
+# AI explanation (003 T016): off unless HBOF_AI_ENABLED=true. The `database` service only
+# starts with `--profile ai`. Put the values in the untracked file `.env` next to this
+# one, never in this file; the steps are in backend/migrations/README.md.
 name: hbof
 
 services:
@@ -21,6 +25,13 @@ services:
     environment:
       HBOF_ENV: development
       HBOF_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:8080,http://localhost:8080
+      HBOF_AI_ENABLED: ${HBOF_AI_ENABLED:-false}
+      HBOF_AI_PROVIDER: ${HBOF_AI_PROVIDER:-anthropic}
+      HBOF_AI_MODEL: ${HBOF_AI_MODEL:-claude-opus-5-6}
+      HBOF_AI_MONTHLY_CAP_USD: ${HBOF_AI_MONTHLY_CAP_USD:-100}
+      HBOF_AI_HOURLY_CAP_USD: ${HBOF_AI_HOURLY_CAP_USD:-10}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HBOF_DATABASE_URL: ${HBOF_DATABASE_URL:-}
     read_only: true
     tmpfs:
       - /tmp
@@ -49,3 +60,28 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: "no"
+
+  database:
+    profiles:
+      - ai
+    image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
+    environment:
+      POSTGRES_USER: hbof_owner
+      POSTGRES_DB: hbof
+      POSTGRES_PASSWORD: ${HBOF_DB_OWNER_PASSWORD:-} # the image refuses to start when empty
+      HBOF_DB_APP_PASSWORD: ${HBOF_DB_APP_PASSWORD:-}
+    volumes:
+      - database:/var/lib/postgresql/data
+      # Creates the least-privilege runtime account on the first start.
+      - ./backend/migrations/app_role.sql:/docker-entrypoint-initdb.d/app_role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hbof_owner", "-d", "hbof"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+volumes:
+  database:
