@@ -341,7 +341,7 @@
 
 ## 11. 第二十三輪：神煞說明（FR-092）
 
-**狀態**：設計審查通過，已實作；內容由專案負責人於 2026-12-29 核准（版本 3，開頭加上免責聲明）。第二十四輪新增災煞、改寫天官貴人的四段（版本 4），等待核准。文字全部在 [shensha-notes.json](./shensha-notes.json)，紅線規則在 [shensha-notes-rules.json](./shensha-notes-rules.json)，本節只寫版面與規則。
+**狀態**：設計審查通過，已實作；內容由專案負責人於 2026-12-29 核准（版本 3，開頭加上免責聲明）。第二十四輪新增災煞、改寫天官貴人的四段（版本 4），內容由專案負責人於 2026-12-29 核准。文字全部在 [shensha-notes.json](./shensha-notes.json)，紅線規則在 [shensha-notes-rules.json](./shensha-notes-rules.json)，本節只寫版面與規則。
 
 ### 位置
 
