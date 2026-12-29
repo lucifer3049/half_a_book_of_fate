@@ -1,6 +1,6 @@
 {
-  "$comment": "002-bazi-chart FR-092：神煞說明的紅線規則。由 backend/tests/contract/test_shensha_notes_redlines.py 逐段檢查 shensha-notes.json。pattern 為正規表示式；例外必須寫明代碼、欄位與完整句子。句子在「。！？」之後切開並保留標點；比對前先去掉空白、換行與零寬字元。每句對照句必須被自己那一類抓到。",
-  "version": 2,
+  "$comment": "002-bazi-chart FR-092：神煞說明的紅線規則。由 backend/tests/contract/test_shensha_notes_redlines.py 逐段檢查 shensha-notes.json。pattern 為正規表示式；例外必須寫明代碼、欄位與完整句子；code 為 null 表示全部神煞共用的文字。句子在「。！？」之後切開並保留標點；比對前先去掉空白、換行與零寬字元。每句對照句必須被自己那一類抓到。",
+  "version": 3,
   "forbidden": [
     {
       "category": "alarm",
@@ -64,6 +64,11 @@
     }
   ],
   "exceptions": [
+    {
+      "code": null,
+      "field": "intro",
+      "sentence": "以下說明僅供參考，不保證結果，也不能代替專業意見。"
+    },
     {
       "code": "hongluan",
       "field": "caution",

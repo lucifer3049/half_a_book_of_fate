@@ -76,8 +76,12 @@ REQUIRED_POINTS: Final[Mapping[tuple[str, str], Sequence[str]]] = {
     ("tongzi_sha", "source"): ("沒有古書依據",),
     ("tongzi_sha", "reminder"): ("不需要花錢",),
 }
+#: Constitution 3.0.0, principle VI: what a disclaimer has to say. Approved by the
+#: project owner on 2026-12-29. The block opens with it, before any note.
+DISCLAIMER: Final = "以下說明僅供參考，不保證結果，也不能代替專業意見。"
 #: One entry per released sentence. Read a new sentence in full before adding it here.
 RELEASED_FIELDS: Final = [
+    (None, "intro"),
     ("hongluan", "caution"),
     ("taohua", "caution"),
     ("tianyi_doctor", "source"),
@@ -89,6 +93,7 @@ RELEASED_FIELDS: Final = [
 #: Add a line for a new version; never change an existing line.
 SHA256_BY_VERSION: Final[Mapping[int, str]] = {
     2: "a013e03eb6f5c7e65e0e0511267d248d3031d705423e126890b1af36af72fcb6",
+    3: "95758bd62e59de8e3677d16b6f2713f5fb0d1047f59de21af4d790958c7dbdaa",
 }
 #: What the red lines of 003 find although nothing is claimed: the name of a chapter.
 CHAPTER_NAME: Final = "《三命通會》卷三〈論劫煞亡神〉。"
@@ -233,8 +238,16 @@ def test_every_category_has_at_least_two_control_sentences() -> None:
 
 
 def test_the_released_sentences_are_the_ones_that_were_read() -> None:
-    released = sorted((item["code"], item["field"]) for item in RULES["exceptions"])
-    assert released == RELEASED_FIELDS
+    released = [(item["code"], item["field"]) for item in RULES["exceptions"]]
+    assert (
+        sorted(released, key=lambda item: (item[0] or "", item[1])) == RELEASED_FIELDS
+    )
+
+
+def test_the_block_opens_with_the_disclaimer() -> None:
+    assert CONTENT["intro"].startswith(DISCLAIMER)
+    shared = [item for item in RULES["exceptions"] if item["code"] is None]
+    assert [item["sentence"] for item in shared] == [DISCLAIMER]
 
 
 def test_the_required_sentences_cover_the_fields_named_by_the_spec() -> None:
