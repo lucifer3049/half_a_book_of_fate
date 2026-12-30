@@ -321,15 +321,21 @@ def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
     assert seconds_of(lambda: redlines.find_redlines(text)) < 2 * LIMIT_SECONDS
 
 
-def test_a_clause_without_end_is_not_read_again_for_each_match() -> None:
-    """4,000 characters took 0.55 s on CI, and twice the text four times as long.
+@pytest.mark.parametrize("words", ["注意的做法是別出國念書", "不會二婚"])
+def test_a_clause_without_end_is_not_read_again_for_each_match(words: str) -> None:
+    """Four times the text takes about four times as long, where it took 8 to 10 times.
 
-    Twice that length within the same limit: a slow machine has room, and a time that
-    grows with the square of the length has none.
+    Two lengths and no limit in seconds: a slow machine is slow at both of them.
     """
-    text = ("注意的做法是別出國念書" * 8_000)[:8_000]
-    taken = seconds_of(partial(redlines.find_redlines, text), rounds=5)
-    assert taken < LIMIT_SECONDS
+
+    def seconds(length: int, rounds: int) -> float:
+        text = (words * length)[:length]
+        return seconds_of(partial(redlines.find_redlines, text), rounds)
+
+    # Rounds for the steps of the clock, and the best of three for a busy moment.
+    tries = [(seconds(2_000, 12), seconds(8_000, 3)) for _ in range(3)]
+    short, long = map(min, zip(*tries, strict=True))
+    assert long / short < 6.5
 
 
 def test_an_ending_is_looked_for_far_enough_back() -> None:
