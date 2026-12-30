@@ -1,5 +1,5 @@
 /**
- * T160（原 AdvancedSettings）、T237（ExpertSettings）、T350（血刃的預設）：13 項可切換設定與曆法層設定（FR-040、FR-056、
+ * T160（原 AdvancedSettings）、T237（ExpertSettings）、T350（血刃的預設）、T369（災煞）：13 項可切換設定與曆法層設定（FR-040、FR-056、
  * FR-067、FR-077；SC-015；US5 #9、US7；contracts/ui-easy-input.md §6.3）。
  *
  * - 設定與選項的值、預設值的字面值抄自 spec FR-040 與 `contracts/openapi.json` 的 enum；白話名稱、
@@ -117,7 +117,7 @@ const EXPERT_SETTINGS: readonly SettingCase[] = [
     key: 'sanhe_shensha_basis',
     id: 'bazi-sanhe-shensha-basis',
     label: '桃花、驛馬等從哪一柱找',
-    hint: '三合系神煞基準；含六厄',
+    hint: '三合系神煞基準；含六厄、災煞',
     options: [
       ['year_and_day', '年和日都看（年日兩支）'],
       ['year_only', '只看年（只看年支）'],

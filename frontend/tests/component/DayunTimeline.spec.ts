@@ -3,7 +3,7 @@
  *
  * - 顯示大運方向、起運標籤（精確實歲＋虛歲）、交運日期與童限列；童限列干支只標「童限」。
  * - US4 #2（第十六、二十輪改寫）：10 步一次列出，沒有步數切換；另有「全部」「童限」。選擇只改流年清單、
- *   選定的流年、四柱表兩欄與該步的事件，不呼叫 client（以 fetch 與 chart store 的 spy 驗證）、不改其他內容。
+ *   選定的流年、當步大運與流年，以及該步的事件，不呼叫 client（以 fetch 與 chart store 的 spy 驗證）、不改其他內容。
  * - 大運表有欄列標頭，寬表格只在自身容器內捲動。
  *
  * 資料來源：`bazi-18-1-default.json`（素材 2.4.6 §18.1 示範命盤，1990-05-15 10:30 Asia/Taipei 男）。
@@ -124,7 +124,7 @@ describe('DayunTimeline（T117）', () => {
     expect(rows[1]!.text()).toContain('2007-08-26 18:00');
   });
 
-  it('US4 #2：選擇一步只改流年、四柱表兩欄與該步的事件；大運內容不變，不呼叫 client', async () => {
+  it('US4 #2：選擇一步只改流年、當步大運與流年，以及該步的事件；大運內容不變，不呼叫 client', async () => {
     const chart = useChartStore();
     const spies = [vi.spyOn(chart, 'submit'), vi.spyOn(chart, 'applySettings')];
     const { scope } = mountCase(COMPLETE, pinia);

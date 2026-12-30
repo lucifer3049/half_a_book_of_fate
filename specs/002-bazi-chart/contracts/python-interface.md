@@ -59,7 +59,7 @@ def build_bazi_service(calendar: CalendarService) -> BaziService: ...
 ```python
 class BaziService:
     def chart(self, inp: BaziChartInput) -> BaziChartResult: ...
-    def rule_version(self) -> str: ...                    # "1.5.0"（第二十輪 "1.4.0"、第十九輪 "1.3.0"、第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
+    def rule_version(self) -> str: ...                    # "1.6.0"（第二十二輪 "1.5.0"、第二十輪 "1.4.0"、第十九輪 "1.3.0"、第十八輪 "1.2.0"、第十六輪 "1.1.0"、更早 "1.0.0"）
     def default_settings(self) -> BaziRuleSettings: ...  # 完整 20 項預設（第十六輪前 15 項、第十八輪前 17 項）
 ```
 
@@ -255,3 +255,9 @@ def moment_instants(self, inp: BirthMomentInput) -> tuple[MomentInstant, ...]: .
 
 - **預設值改變**：`BaziRuleSettings.xueren_method` 的預設由 `month_branch_common` 改為 `year_branch_xingxue`。需要舊結果的呼叫端 `MUST` 明確傳入 `month_branch_common`。
 - `BAZI_RULE_VERSION` 升為 `1.5.0`，`BAZI_MATERIAL_VERSION` 升為 `2.9.0`；2026-12-29 與 `2.8.0` 合併後為 `2.10.0`，同日 Feature 003 修訂顯示方式後為 `2.10.1`。沒有新的型別、欄位、設定或錯誤碼，方法簽章與匯出名單不變。
+
+## 14. 第二十四輪的增補（2026-12-29；research R-48）
+
+- `ShenshaCode` 新增 `ZAISHA = "zaisha"`（規則代碼 `SHENSHA_ZAISHA`），排在 `LIUE` 之後，屬擴充集。
+- `ShenshaNoteCode` 移除 `TIANGUAN_COMMON_TABLE`，同一位置改為 `TIANGUAN_CLASSICAL_TABLE`、`TIANGUAN_WU_ALT_CHOU`。
+- `BAZI_RULE_VERSION` 升為 `1.6.0`，`BAZI_MATERIAL_VERSION` 升為 `2.11.0`。沒有新的設定、欄位或錯誤碼，方法簽章與匯出名單不變。

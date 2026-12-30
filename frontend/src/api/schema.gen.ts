@@ -452,7 +452,7 @@ export interface components {
          * @description 神煞代碼：前 20 項為核心集（素材 §11.1），其後為擴充集（§11.4）；data-model §1.8。不含任何吉凶分類（FR-024）
          * @enum {string}
          */
-        ShenshaCode: "tianyi_guiren" | "wenchang_guiren" | "lushen" | "yangren" | "jinyu" | "guoyin_guiren" | "yima" | "taohua" | "huagai" | "jiangxing" | "jiesha" | "wangshen" | "hongluan" | "tianxi" | "guchen" | "guasu" | "tiande_guiren" | "yuede_guiren" | "tianyi_doctor" | "kuigang" | "xuetang" | "ciguan" | "yinyang_chacuo" | "shie_dabai" | "liuxia" | "xueren" | "sangmen" | "diaoke" | "pima" | "tongzi_sha" | "fuxing_guiren" | "dexiu_guiren" | "feiren" | "taiji_guiren" | "liujia_kongwang" | "hongyan_sha" | "tianguan_guiren" | "bazhuan_ri" | "goujiao_sha" | "liue";
+        ShenshaCode: "tianyi_guiren" | "wenchang_guiren" | "lushen" | "yangren" | "jinyu" | "guoyin_guiren" | "yima" | "taohua" | "huagai" | "jiangxing" | "jiesha" | "wangshen" | "hongluan" | "tianxi" | "guchen" | "guasu" | "tiande_guiren" | "yuede_guiren" | "tianyi_doctor" | "kuigang" | "xuetang" | "ciguan" | "yinyang_chacuo" | "shie_dabai" | "liuxia" | "xueren" | "sangmen" | "diaoke" | "pima" | "tongzi_sha" | "fuxing_guiren" | "dexiu_guiren" | "feiren" | "taiji_guiren" | "liujia_kongwang" | "hongyan_sha" | "tianguan_guiren" | "bazhuan_ri" | "goujiao_sha" | "liue" | "zaisha";
         /**
          * @description 神煞集合
          * @enum {string}
@@ -477,7 +477,7 @@ export interface components {
          * @description 口徑註記（data-model §1.8）
          * @enum {string}
          */
-        ShenshaNoteCode: "LIUXIA_XIN_SIKU_YIN" | "XUEREN_QIANJIN_BLOOD_TABOO" | "XUEREN_XINGXUE_DAQUAN_VOL3" | "PIMA_NO_CLASSICAL_SOURCE" | "TONGZI_FOLK_NO_CLASSICAL_SOURCE" | "FUXING_MAO_COMMON_TABLE" | "HONGYAN_YI_ALT_SHEN" | "TIANGUAN_COMMON_TABLE";
+        ShenshaNoteCode: "LIUXIA_XIN_SIKU_YIN" | "XUEREN_QIANJIN_BLOOD_TABOO" | "XUEREN_XINGXUE_DAQUAN_VOL3" | "PIMA_NO_CLASSICAL_SOURCE" | "TONGZI_FOLK_NO_CLASSICAL_SOURCE" | "FUXING_MAO_COMMON_TABLE" | "HONGYAN_YI_ALT_SHEN" | "TIANGUAN_CLASSICAL_TABLE" | "TIANGUAN_WU_ALT_CHOU";
         /**
          * @description 格局名稱（data-model §1.9）
          * @enum {string}
@@ -1649,7 +1649,7 @@ export interface components {
             bazi_rule_version: string;
             /** @description 八字規則版本＋完整八字層設定的摘要代碼（research R-04） */
             bazi_version_summary_code: string;
-            /** @description 依據的八字素材版本，目前 2.10.1 */
+            /** @description 依據的八字素材版本，目前 2.11.0 */
             material_version: string;
             calendar_rule: components["schemas"]["RuleManifest"];
             notice_codes: components["schemas"]["NoticeCode"][];

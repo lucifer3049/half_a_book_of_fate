@@ -478,14 +478,15 @@ export const SHENSHA_LABELS: Labels<S['ShenshaCode']> = {
   bazhuan_ri: '八專日',
   goujiao_sha: '勾絞煞',
   liue: '六厄',
+  zaisha: '災煞',
 };
 
 /** 每項神煞固定附的中性說明（FR-065、SC-021）。 */
 export const SHENSHA_NEUTRAL_NOTE = '傳統象徵說法，僅供文化參考';
 
 export const SHENSHA_SET_LABELS: Labels<S['ShenshaSet']> = {
-  core: '核心集',
-  extended: '擴充集',
+  core: '只列常用的',
+  extended: '多列一些',
 };
 
 export const SHENSHA_BASIS_LABELS: Labels<S['ShenshaBasis']> = {
@@ -523,7 +524,8 @@ export const SHENSHA_NOTE_LABELS: Labels<S['ShenshaNoteCode']> = {
   TONGZI_FOLK_NO_CLASSICAL_SOURCE: '民間說法，未見古籍出處',
   FUXING_MAO_COMMON_TABLE: '歌訣只有丑，卯是通行表加上的。',
   HONGYAN_YI_ALT_SHEN: '乙日另有一說是申。',
-  TIANGUAN_COMMON_TABLE: '依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。',
+  TIANGUAN_CLASSICAL_TABLE: '依《五行精紀》的歌訣；部分網站用的是另一個地支。',
+  TIANGUAN_WU_ALT_CHOU: '戊取卯；《五行精紀》的歌訣寫丑，部分網站寫戌。',
 };
 
 export const GEJU_NAME_LABELS: Labels<S['GejuName']> = {

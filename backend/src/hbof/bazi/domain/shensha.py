@@ -1,6 +1,6 @@
 """Shensha hits, self-seat flags and settings switches (tasks T071).
 
-FR-019–FR-024, FR-040, FR-044, FR-087; data-model §1.8, §2.15; SPEC-003.
+FR-019–FR-024, FR-040, FR-044, FR-087, FR-093; data-model §1.8, §2.15; SPEC-003.
 
 Every hit and flag carries codes only: rule code, lookup basis and basis pillar, the
 looked-up targets, the pillar found, source groups, method version and note codes
@@ -19,9 +19,9 @@ basis pillar, then source group. Finds of one code on one pillar merge into one 
 Settings alternatives (§6.7; tasks T106b, FR-040): `yangren_method` picks the Yangren
 table (rule code suffix `LU_NEXT`, `DIWANG` or `YANG_STEM_ONLY`; yin stems have no
 Yangren under yang-stem-only); `sanhe_shensha_basis` picks which source groups look up
-the Sanhe family and Liue (rule codes unchanged); `tiande_zhongyue=not_taken` looks up
-no Tiande in the four zhongyue months (no hit, no flag). Every setting is read as given;
-there is no fallback to the default. Feiren follows `yangren_method`.
+the Sanhe family, Liue and Zaisha (rule codes unchanged); `tiande_zhongyue=not_taken`
+looks up no Tiande in the four zhongyue months (no hit, no flag). Every setting is read
+as given; there is no fallback to the default. Feiren follows `yangren_method`.
 """
 
 from __future__ import annotations
@@ -534,6 +534,14 @@ def _tongzi_rules(year: GanZhi | None, month: GanZhi | None) -> list[_Rule]:
     ]
 
 
+def _tianguan_notes(stem: int) -> tuple[ShenshaNoteCode, ...]:
+    if stem in table.TIANGUAN_CLASSICAL_NOTED_STEMS:
+        return (ShenshaNoteCode.TIANGUAN_CLASSICAL_TABLE,)
+    if stem == table.TIANGUAN_ALT_CHOU_NOTED_STEM:
+        return (ShenshaNoteCode.TIANGUAN_WU_ALT_CHOU,)
+    return ()
+
+
 def _year_and_day_stem_rules(year: GanZhi | None, day: GanZhi | None) -> list[_Rule]:
     """Fuxing, Taiji and Tianguan: always from both stems, the year first (FR-087)."""
     sides = (
@@ -548,7 +556,7 @@ def _year_and_day_stem_rules(year: GanZhi | None, day: GanZhi | None) -> list[_R
             notes: tuple[ShenshaNoteCode, ...] = ()
             noted_branch: int | None = None
             if code is ShenshaCode.TIANGUAN_GUIREN:
-                notes = (ShenshaNoteCode.TIANGUAN_COMMON_TABLE,)
+                notes = _tianguan_notes(pillar.stem)
             elif (
                 code is ShenshaCode.FUXING_GUIREN
                 and pillar.stem in table.FUXING_NOTED_STEMS
@@ -646,7 +654,7 @@ def _goujiao_rule(year: GanZhi) -> _Rule:
     )
 
 
-def _liue_rules(
+def _liue_zaisha_rules(
     year: GanZhi | None, day: GanZhi | None, sanhe_basis: SanheShenshaBasis
 ) -> list[_Rule]:
     """Looked up like the Sanhe family of the core set, from the same source groups."""
@@ -656,16 +664,20 @@ def _liue_rules(
     )
     return [
         _Rule(
-            code=ShenshaCode.LIUE,
+            code=code,
             basis=basis,
             basis_position=basis_position,
-            target=_branches(table.LIUE_TARGETS[table.SANHE_GROUP[pillar.branch]]),
-            rule_code=_rule_code(ShenshaCode.LIUE),
+            target=_branches(targets[table.SANHE_GROUP[pillar.branch]]),
+            rule_code=_rule_code(code),
             excludes_basis=True,
             source_group=group,
         )
         for pillar, basis, basis_position, group in sides
         if pillar is not None and group in _SANHE_GROUPS[sanhe_basis]
+        for code, targets in (
+            (ShenshaCode.LIUE, table.LIUE_TARGETS),
+            (ShenshaCode.ZAISHA, table.ZAISHA_TARGETS),
+        )
     ]
 
 
@@ -715,7 +727,7 @@ def _extended_rules(
         rules.append(_dexiu_rule(month))
     rules += _year_and_day_stem_rules(year, day)
     rules += _liujia_kongwang_rules(pillars)
-    rules += _liue_rules(year, day, settings.sanhe_shensha_basis)
+    rules += _liue_zaisha_rules(year, day, settings.sanhe_shensha_basis)
     if settings.tongzi_sha is TongziSha.ON:
         rules += _tongzi_rules(year, month)
     return rules

@@ -131,13 +131,14 @@ def test_excerpts_name_an_existing_section_and_hold_no_removed_content() -> None
 
 
 def test_only_shensha_with_a_meaning_in_the_material_are_explained() -> None:
-    # Section 11.4 gives the ten names of rule version 1.3.0 a lookup and a source but
-    # no meaning; 六甲空亡 is the old name of the void by the day's xun (11.3).
+    # Section 11.4 gives the ten names of rule version 1.3.0 and 災煞 of 1.6.0 a lookup
+    # and a source but no meaning; 六甲空亡 is the old name of the void by the day's xun
+    # (11.3).
     text = next(e.text for e in EXCERPTS if e.sections[0] == "11.1")
     meanings, _, names_only = text.partition("其他神煞")
     assert "不解釋意象，也不要從字面猜" in names_only
     assert "六甲空亡是日旬空亡的古稱，不是另一個神煞" in names_only
-    for code in list(ShenshaCode)[-10:]:
+    for code in list(ShenshaCode)[-11:]:
         assert SHENSHA[code] not in meanings
 
 

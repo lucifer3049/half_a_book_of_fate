@@ -61,16 +61,29 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'pillars',
     sc015: '四柱表',
-    item: '四柱表：天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、落空亡、柱空亡、神煞（FR-058、FR-074、FR-080、FR-085、FR-086；US4 #1；US10 #4）',
+    item: '四柱表：只列四柱，沒有開關；天干、地支、五行、十神、藏干與十神，以及收合的長生、自坐、納音、落空亡、柱空亡、神煞（FR-058、FR-074、FR-080、FR-085、FR-086；US4 #1、#12；US10 #4）',
     tests: ['tests/component/PillarsTable.spec.ts'],
+    status: '已涵蓋',
+  },
+  {
+    id: 'current-luck',
+    sc015: '大運 10 步與選擇',
+    item: '四柱下方的當步大運與流年：位置與標題、跟著選擇而變、沒有單一干支或無法判定時的寫法、整段無法判定時不出現（FR-062、FR-074、FR-090；US4 #2；US9 #6）；寬度、文字放大與並列對齊由 E2E `responsive.spec.ts` 檢查（US5 #10）',
+    tests: [
+      'tests/component/CurrentLuck.spec.ts',
+      'tests/component/LiunianViewer.spec.ts',
+      'tests/component/CandidateCharts.spec.ts',
+      'tests/component/ChartView.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
     id: 'pillar-marks',
     sc015: '四柱表',
-    item: '大字與五行文字同色；大運、流年兩欄的陰陽五行與標頭的年份；造別的年干陰陽（FR-090；US4 #13）',
+    item: '大字與五行文字同色；當步大運與流年的陰陽五行與標題的年份；造別的年干陰陽（FR-090；US4 #13）',
     tests: [
       'tests/component/PillarsTable.spec.ts',
+      'tests/component/CurrentLuck.spec.ts',
       'tests/component/labels.spec.ts',
       'tests/component/BirthSummary.spec.ts',
       'tests/component/ChartView.spec.ts',
@@ -101,8 +114,13 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'shensha',
     sc015: '神煞與自坐旗標',
-    item: '神煞、來源組、日上見、口徑註記、落在本柱、擴充集（含第十九輪十項）與童子煞（FR-058、FR-065、FR-086、FR-087；US4 #11；US7 #3）',
-    tests: ['tests/component/ShenshaList.spec.ts'],
+    item: '神煞、來源組、日上見、口徑註記、落在本柱、常用的與其他的兩組（頁面不寫「擴充」「核心集」；其他的含第十九輪十項與第二十四輪的災煞與童子煞）（FR-058、FR-065、FR-086、FR-087、FR-093；US4 #11；US7 #3）',
+    tests: [
+      'tests/component/ShenshaList.spec.ts',
+      'tests/component/PillarsTable.spec.ts',
+      'tests/component/VersionSummary.spec.ts',
+      'tests/component/ChartView.spec.ts',
+    ],
     status: '已涵蓋',
   },
   {
@@ -157,7 +175,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     tests: [
       'tests/component/DayunTimeline.spec.ts',
       'tests/component/LiunianViewer.spec.ts',
-      'tests/component/PillarsTable.spec.ts',
+      'tests/component/CurrentLuck.spec.ts',
       'tests/component/stores.spec.ts',
     ],
     status: '已涵蓋',
@@ -204,7 +222,7 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
   {
     id: 'candidates',
     sc015: '候選命盤',
-    item: '候選命盤並列、各自標明分歧條件與交接時刻，不預選、不合併；並列時四柱表逐列同高，由 E2E `responsive.spec.ts` 檢查（FR-060；US5 #8、#10）',
+    item: '候選命盤並列、各自標明分歧條件與交接時刻，不預選、不合併；並列時四柱表逐列同高、同名區塊上緣對齊，由 E2E `responsive.spec.ts` 檢查（FR-060；US5 #8、#10）',
     tests: [
       'tests/component/CandidateCharts.spec.ts',
       'tests/component/PartialNotice.spec.ts',

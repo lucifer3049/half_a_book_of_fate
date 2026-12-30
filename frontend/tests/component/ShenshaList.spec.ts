@@ -3,10 +3,17 @@
  *
  * Test data provenance:
  * - bazi-us2-1-core-shensha.json: BaZi material §18.1 core set (12 hit entries across 8 shensha + 2 self-seat flags).
- * - bazi-18-1-extended-tongzi.json: BaZi material v2.9.0 §18.1 extended set + tongzi_sha (12 core + 13 extended
+ * - bazi-18-1-extended-tongzi.json: BaZi material v2.11.0 §18.1 extended set + tongzi_sha (12 core + 14 extended
  *   hits; US2 #9, #10).
  * - bazi-us7-3-self-seat-include.json: the same chart with self-seated shensha counted as hits (US7 #3).
  * - bazi-us2-15-extended-shensha.json, bazi-us2-16-tianguan.json: synthetic charts of US2 #15 and #16.
+ * - bazi-us8-1-auxiliary-p1.json, bazi-us8-2-near-zhongqi.json: their pillars are those of US2 #19 and #20.
+ *
+ * T369 (FR-065, FR-087, FR-093; SC-021; US2 #9, #15, #16, #19, #20): 災煞 and the notes on 天官貴人. The
+ * alarming words are matched by tests/panicWords.ts.
+ *
+ * T378 (FR-086; contracts/ui-content.md §12): the names of the two groups, of an empty group and of the
+ * applied set. The page never writes the internal names 核心集 and 擴充集.
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +21,8 @@ import type { components } from '../../src/api/schema.gen';
 import ShenshaList from '../../src/components/bazi/ShenshaList.vue';
 import extendedFixtureJson from '../fixtures/bazi-18-1-extended-tongzi.json';
 import coreFixtureJson from '../fixtures/bazi-us2-1-core-shensha.json';
+import { panicWordsIn, placedTexts } from '../panicWords';
+import { PANIC_WORDS } from './panic-words-support';
 import { loadFixture, squash } from './us5-support';
 
 type BaziChartResponse = components['schemas']['BaziChartResponse'];
@@ -113,7 +122,7 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     const coreItems = coreGroup.findAll('[data-shensha-item]');
     const extendedItems = extendedGroup.findAll('[data-shensha-item]');
     expect(coreItems).toHaveLength(12);
-    expect(extendedItems).toHaveLength(13);
+    expect(extendedItems).toHaveLength(14);
 
     const extendedText = extendedGroup.text();
     for (const name of [
@@ -124,6 +133,7 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
       '弔客',
       '福星貴人',
       '德秀貴人',
+      '災煞',
       '童子煞',
     ]) {
       expect(extendedText).toContain(name);
@@ -235,19 +245,10 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
         for (const warningSymbol of ['⚠', '❗', '🚨', '❌']) {
           expect(fullText).not.toContain(warningSymbol);
         }
-        for (const forbidden of [
-          '凶',
-          '災',
-          '血光',
-          '危險',
-          '小心',
-          '厄運',
-          '吉凶',
-          '用神',
-          '喜忌',
-        ]) {
+        for (const forbidden of ['吉凶', '用神', '喜忌']) {
           expect(fullText).not.toContain(forbidden);
         }
+        expect(panicWordsIn(placedTexts(wrapper.element), PANIC_WORDS)).toEqual([]);
       } finally {
         wrapper.unmount();
       }
@@ -320,6 +321,36 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
   });
 });
 
+describe('names of the two groups (T378 / FR-086; ui-content §12)', () => {
+  type ShenshaResult = components['schemas']['ShenshaResult'];
+
+  function mountEdited(source: ShenshaResult, hits = source.hits) {
+    return mount(ShenshaList, { props: { shensha: { ...source, hits } } });
+  }
+
+  it('calls them 常用的神煞 and 其他神煞, and names the applied set like the form does', () => {
+    const wrapper = mountEdited(extendedChart.shensha);
+    const titleOf = (group: string) => wrapper.get(`[data-shensha-group="${group}"] h3`).text();
+    expect(titleOf('core')).toBe('常用的神煞');
+    expect(titleOf('extended')).toBe('其他神煞');
+    expect(squash(wrapper.get('.panel-head').text())).toBe('神煞傳統說法・多列一些');
+  });
+
+  it('has only the first group when the applied set is core', () => {
+    const wrapper = mountEdited(coreChart.shensha);
+    expect(wrapper.findAll('[data-shensha-group] h3').map((title) => title.text())).toEqual([
+      '常用的神煞',
+    ]);
+    expect(squash(wrapper.get('.panel-head').text())).toBe('神煞傳統說法・只列常用的');
+  });
+
+  it('writes which group is empty', () => {
+    const wrapper = mountEdited(extendedChart.shensha, []);
+    const texts = wrapper.findAll('[data-shensha-group] .empty-note').map((note) => note.text());
+    expect(texts).toEqual(['無常用的神煞', '無其他神煞']);
+  });
+});
+
 describe('落在本柱 (T298 / FR-086; US7 #3; ui-content §8)', () => {
   type ShenshaResult = components['schemas']['ShenshaResult'];
 
@@ -375,7 +406,7 @@ describe('落在本柱 (T298 / FR-086; US7 #3; ui-content §8)', () => {
   });
 });
 
-describe('the ten shensha of round 19 (T298 / FR-065, FR-087; US2 #15, #16)', () => {
+describe('the shensha of rounds 19 and 24 (T298, T369 / FR-065, FR-087, FR-093; US2 #15, #16, #19, #20)', () => {
   /** Name, pillar and lookup details of the extended items called `name`. */
   function itemsOf(fixture: string, name: string): string[] {
     const { shensha } = loadFixture(fixture).chart!;
@@ -397,15 +428,52 @@ describe('the ten shensha of round 19 (T298 / FR-065, FR-087; US2 #15, #16)', ()
     ['八專日', ['八專日日柱看日柱']],
     ['勾絞煞', ['勾絞煞月柱以年支查']],
     ['六厄', ['六厄月柱以日支查日支組']],
+    ['災煞', ['災煞年柱以日支查日支組', '災煞時柱以年支查年支組']],
   ])('%s on 甲子 癸酉 甲寅 庚午', (name, expected) => {
     expect(itemsOf('bazi-us2-15-extended-shensha', name)).toEqual(expected);
   });
 
-  it('天官貴人 on 甲子 癸酉 甲寅 辛未 carries the note on its table', () => {
-    expect(itemsOf('bazi-us2-16-tianguan', '天官貴人')).toEqual([
-      `天官貴人時柱${BOTH_STEMS}依通行表；丁以後沒有找到古籍列表，庚另有丑的寫法。`,
-    ]);
+  it('災煞 comes after 六厄, with the neutral note and the same look (US4 #11)', () => {
+    const { shensha } = loadFixture('bazi-us2-15-extended-shensha').chart!;
+    const items = mount(ShenshaList, { props: { shensha } }).findAll(
+      '[data-shensha-group="extended"] [data-shensha-item]',
+    );
+    const names = items.map((item) => item.find('[data-shensha-name]').text());
+    expect(names.slice(-3)).toEqual(['六厄', '災煞', '災煞']);
+    const looks = items.slice(-3).map((item) => {
+      expect(item.find('[data-shensha-note]').text()).toBe(NEUTRAL_NOTE);
+      expect(item.findAll('svg, img, [role="img"]')).toHaveLength(0);
+      return [item, ...item.findAll('*')].map((element) => [
+        element.element.tagName,
+        element.classes().join(' '),
+        element.attributes('style'),
+      ]);
+    });
+    for (const look of looks) expect(look).toEqual(looks[0]);
   });
+
+  it.each([
+    ['US2 #16, 甲 finds 未 without a note', 'bazi-us2-16-tianguan', BOTH_STEMS],
+    [
+      'US2 #19, 戊 finds 卯',
+      'bazi-us8-1-auxiliary-p1',
+      '以年干查年干組戊取卯；《五行精紀》的歌訣寫丑，部分網站寫戌。',
+    ],
+    [
+      'US2 #20, 丁 finds 寅',
+      'bazi-us8-2-near-zhongqi',
+      '以日干查日干組依《五行精紀》的歌訣；部分網站用的是另一個地支。',
+    ],
+  ])('天官貴人 is only in the hour pillar: %s', (_case, fixture, details) => {
+    expect(itemsOf(fixture, '天官貴人')).toEqual([`天官貴人時柱${details}`]);
+  });
+
+  it.each(['bazi-us8-1-auxiliary-p1', 'bazi-us8-2-near-zhongqi'])(
+    'no 災煞 on %s (US2 #19, #20)',
+    (fixture) => {
+      expect(itemsOf(fixture, '災煞')).toEqual([]);
+    },
+  );
 
   it('names a single stem as its source group', () => {
     // 1988-04-25: 戊 finds 辰、戌、丑、未; the day stem 庚 finds 寅、亥.

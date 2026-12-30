@@ -20,6 +20,9 @@
  *
  * T323、T324（FR-079、FR-088、FR-090；US4 #13、#14；contracts/ui-content.md §10）：造別的年干陰陽，以及
  * 「干支關係名詞說明」的十則與改寫的「神煞」「行運伏吟」。
+ *
+ * T378（FR-074、FR-086；US4 #12、US9 #6；contracts/ui-content.md §12）：四柱之後接「當步大運與流年」；
+ * 命盤與表單都不寫「擴充」與「核心集」。
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -51,6 +54,7 @@ import {
   COMMANDER_CHANGE,
   COMPLETE,
   COMPLETE_TRUE_CONG,
+  CURRENT_LUCK,
   DAY_UNDETERMINED,
   DIGEST_CASE,
   FOLDS,
@@ -109,6 +113,8 @@ const FORBIDDEN = [
   '怎麼看這張盤',
 ];
 const NOTICE_TEXT = '傳統命理僅供文化參考與自我探索，結果為傾向而非斷言';
+/** 神煞兩組的內部名稱，頁面不寫（第二十五輪；ui-content §12）。 */
+const INTERNAL_SET_NAMES = ['擴充', '核心集'];
 
 let pinia: Pinia;
 
@@ -197,6 +203,16 @@ describe('ChartView（T118）', () => {
     },
   );
 
+  it.each(Object.keys(CHARTS))(
+    '%s 的文字與標籤都沒有「擴充」「核心集」（T378；FR-086）',
+    (path) => {
+      // 收合的內容也在 DOM 裡；`html()` 連同 aria-label、title 等屬性一起看。
+      const html = mountChart(CHARTS[path]!).html();
+      expect(html).toContain('傳統說法・');
+      for (const name of INTERNAL_SET_NAMES) expect(html).not.toContain(name);
+    },
+  );
+
   it('渲染命盤不發出任何請求', () => {
     mountChart(DEFAULT);
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -234,7 +250,7 @@ const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, strin
       ['柱空亡', '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。'],
       [
         '神煞',
-        '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人屬擴充項目，多數命盤都會出現，不是稀有的標記。',
+        '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人（選「多列一些」才會列出）在多數命盤都會出現，不是稀有的標記。',
       ],
     ],
   ],
@@ -310,6 +326,7 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
       section(wrapper, 'boundary-title'),
       must(wrapper, DIGEST),
       section(wrapper, 'pillars-title'),
+      section(wrapper, CURRENT_LUCK.titleId),
       must(wrapper, MORE),
       ...FOLDS.map(({ name }) => fold(wrapper, name)),
       must(wrapper, NOTICE),
@@ -835,6 +852,14 @@ describe('BaziPage 組合（T133）', () => {
     wrapper.findComponent(BirthForm).vm.$emit('submit', {});
     await wrapper.vm.$nextTick();
     expect(openParts(wrapper)).toEqual([]);
+  });
+
+  it('表單、對照選項與流派細項都沒有「擴充」「核心集」（T378；FR-086）', () => {
+    const wrapper = mountPage();
+    // 神煞的題目與只在「多列一些」時出現的細項都在，才不會空掃。
+    must(wrapper, 'input[name="shensha_set"][value="extended"]');
+    must(wrapper, '#bazi-tongzi-sha');
+    for (const name of INTERNAL_SET_NAMES) expect(wrapper.html()).not.toContain(name);
   });
 
   it('頁面說明資料不會被保存', () => {

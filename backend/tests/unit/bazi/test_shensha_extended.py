@@ -2,6 +2,7 @@
 
 來源：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` v2.5.0 §11.4（擴充集查法、
 學堂詞館三套與配對、血刃年支版表）、§5.2（納音）、§18.1；v2.9.0 §6.7（血刃的預設）；
+v2.11.0 §11.4（災煞）；
 spec US2 #9–#14、Edge Cases「擴充神煞的設定組合」「擴充神煞與部分命盤」「擴充神煞查到
 自身柱」；data-model §1.8、§2.15；research R-46。
 
@@ -27,7 +28,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 from collections.abc import Collection
-from typing import Final
+from typing import Final, cast
 
 import pytest
 
@@ -288,10 +289,14 @@ DEXIU_DEMO: Final = tuple(
     for pos in (Y, M, D, H)
 )
 ROUND19_DEMO: Final = (FUXING_DEMO, *DEXIU_DEMO)
+# 第二十四輪（US2 #9）：災煞，日支組辰（申子辰）→ 午，年支；年支組午 → 子，原局沒有。
+# The member comes with the implementation; a StrEnum member equals its value.
+ZAISHA: Final = cast(ShenshaCode, "zaisha")
+ZAISHA_DEMO: Final = _hit(ZAISHA, DB, D, Y, _WU, "SHENSHA_ZAISHA", source_groups=(DG,))
 
 
 def test_demo_extended_default() -> None:
-    """US2 #9：預設設定即為擴充集；核心 8 項與 2 旗標不變，擴充另成立恰 7 項。"""
+    """US2 #9：預設設定即為擴充集；核心 8 項與 2 旗標不變，擴充另成立恰 8 項。"""
     result = build_shensha(
         year=_p("庚午"),
         month=_p("辛巳"),
@@ -308,6 +313,7 @@ def test_demo_extended_default() -> None:
         XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
+        ZAISHA_DEMO,
     )
     assert result.self_seat_flags == DEMO_FLAGS
     assert {h.code for h in _ext_hits(result)} == {
@@ -318,6 +324,7 @@ def test_demo_extended_default() -> None:
         C.DIAOKE,
         C.FUXING_GUIREN,
         C.DEXIU_GUIREN,
+        ZAISHA,
     }
     # 不成立：詞館（整柱本壬申）、陰陽差錯、喪門（申）、披麻（卯）、童子煞與
     # 其餘 8 項第十九輪神煞。
@@ -372,6 +379,7 @@ def test_demo_tongzi_on() -> None:
         DIAOKE_DEMO,
         *tongzi,
         *ROUND19_DEMO,
+        ZAISHA_DEMO,
     )
     assert result.self_seat_flags == DEMO_FLAGS
 
@@ -407,6 +415,7 @@ def test_demo_xuetang_whole_pillar_and_nayin() -> None:
         XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
+        ZAISHA_DEMO,
     ]
     # 納音本：年柱庚午路旁土（土）→ 學堂戊申、詞館丁亥，原局皆無。
     nayin = _chart(DEMO, xuetang_method=XuetangMethod.NAYIN)
@@ -418,6 +427,7 @@ def test_demo_xuetang_whole_pillar_and_nayin() -> None:
         XUEREN_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
+        ZAISHA_DEMO,
     ]
     assert nayin.self_seat_flags == DEMO_FLAGS
 
@@ -438,6 +448,7 @@ def test_demo_xueren_default_and_month_branch_version() -> None:
         LIUXIA_DEMO,
         DIAOKE_DEMO,
         *ROUND19_DEMO,
+        ZAISHA_DEMO,
     )
     assert month.self_seat_flags == default.self_seat_flags == DEMO_FLAGS
 

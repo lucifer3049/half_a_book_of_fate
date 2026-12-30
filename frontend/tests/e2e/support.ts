@@ -68,7 +68,7 @@ export const CASE_US10: BirthInput = {
   gender: 'male',
 };
 
-/** 甲子 癸酉 甲寅 庚午：第十九輪新增的神煞成立九項（spec US2 #15）。 */
+/** 甲子 癸酉 甲寅 庚午：第十九輪新增的神煞成立九項，另有災煞（spec US2 #15）。 */
 export const CASE_US2_15: BirthInput = {
   year: '1984',
   month: '9',
@@ -278,12 +278,22 @@ export async function showCandidateCharts(page: Page, input = CASE_LICHUN_DAY): 
   await expect(page.getByTestId('candidate-chart')).toHaveCount(2, { timeout: RENDER_TIMEOUT });
 }
 
-/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字，不含大運、流年兩欄）；無法判定的柱不列。 */
+/** 四柱表依年、月、日、時順序讀出干支（只讀畫面文字）；無法判定的柱不列。 */
 export async function readPillars(scope: Page | Locator): Promise<string[]> {
   const rows = scope.locator('table.pillars-table tbody tr');
-  const stems = await rows.nth(1).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
-  const branches = await rows.nth(2).locator('td:not([data-luck]) .ganzhi-char').allInnerTexts();
+  const stems = await rows.nth(1).locator('td .ganzhi-char').allInnerTexts();
+  const branches = await rows.nth(2).locator('td .ganzhi-char').allInnerTexts();
   return stems.map((stem, i) => `${stem.trim()}${(branches[i] ?? '').trim()}`);
+}
+
+/** 四柱下方的「當步大運與流年」（ui-content §12）；候選命盤每張各一塊。 */
+export function currentLuck(scope: Page | Locator): Locator {
+  return scope.locator('section[aria-labelledby$="current-luck-title"]');
+}
+
+/** 「當步大運與流年」的一格。 */
+export function luckCard(scope: Page | Locator, column: 'dayun' | 'liunian'): Locator {
+  return currentLuck(scope).locator(`[data-luck="${column}"]`);
 }
 
 /** 大運表各步（不含童限列）的干支；大運與流年沒有展開時先點開。 */
@@ -467,7 +477,7 @@ export async function scaleText(page: Page, factor: number): Promise<void> {
   }, factor);
 }
 
-/** 超出自己的資料格，或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
+/** 超出自己的資料格（含四柱表的格子與「當步大運與流年」的兩格），或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
 export async function cutTexts(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const isOutside = (text: DOMRect, box: DOMRect) =>
@@ -489,7 +499,9 @@ export async function cutTexts(page: Page): Promise<string[]> {
         const { overflowX } = getComputedStyle(box);
         if (overflowX === 'auto' || overflowX === 'scroll') break;
         const isBound =
-          box.matches('.facts > div') || overflowX === 'hidden' || overflowX === 'clip';
+          box.matches('.facts > div, .pillars-table :is(th, td), [data-luck]') ||
+          overflowX === 'hidden' ||
+          overflowX === 'clip';
         if (isBound && isOutside(text, box.getBoundingClientRect())) {
           cut.push(`${node.textContent!.trim()}（${box.className || box.tagName}）`);
           break;

@@ -430,15 +430,14 @@ describe('chart store 的設定（T211；data-model §2.28；R-27）', () => {
 
 describe('viewPrefs store', () => {
   const NO_LUCK = { single: null, before_transition: null, after_transition: null };
+  /** 能選的只有大運與流年，沒有別的顯示開關（T378；FR-074）。 */
+  const DEFAULTS = { selectedLuck: NO_LUCK, selectedLiunianYear: null };
 
-  it('預設顯示大運、流年兩欄，未選大運與流年（data-model §2.29）', () => {
-    const prefs = useViewPrefsStore();
-    expect(prefs.showLuckColumns).toBe(true);
-    expect(prefs.selectedLuck).toEqual(NO_LUCK);
-    expect(prefs.selectedLiunianYear).toBeNull();
+  it('預設未選大運與流年，沒有其他開關（data-model §2.29）', () => {
+    expect(useViewPrefsStore().$state).toEqual(DEFAULTS);
   });
 
-  it('大運每張命盤一份；選擇大運、流年與兩欄只改顯示偏好，不發請求（FR-062）', () => {
+  it('大運每張命盤一份；選擇大運與流年只改顯示偏好，不發請求（FR-062）', () => {
     const prefs = useViewPrefsStore();
     prefs.selectLuck('before_transition', 3);
     prefs.selectLuck('after_transition', 'childhood');
@@ -447,8 +446,6 @@ describe('viewPrefs store', () => {
       before_transition: 3,
       after_transition: 'childhood',
     });
-    prefs.showLuckColumns = false;
-    expect(prefs.showLuckColumns).toBe(false);
     prefs.selectLiunianYear(2006);
     expect(prefs.selectedLiunianYear).toBe(2006);
     prefs.selectLiunianYear(null);
@@ -459,12 +456,9 @@ describe('viewPrefs store', () => {
   it('reset() 回到預設；重新建立後也是預設', () => {
     const prefs = useViewPrefsStore();
     prefs.selectLuck('single', 3);
-    prefs.showLuckColumns = false;
     prefs.selectLiunianYear(1994);
     prefs.reset();
-    expect(prefs.selectedLuck).toEqual(NO_LUCK);
-    expect(prefs.showLuckColumns).toBe(true);
-    expect(prefs.selectedLiunianYear).toBeNull();
+    expect(prefs.$state).toEqual(DEFAULTS);
 
     prefs.selectLuck('single', 3);
     setActivePinia(createPinia());

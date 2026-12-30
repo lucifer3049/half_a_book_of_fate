@@ -125,6 +125,12 @@ _NOT_COMMON: Final = (
 _SHORT_SHENSHA: Final = _names(
     re.sub(r"(?:貴人|煞|日)$", "", name) for name in SHENSHA.values()
 )
+# 防災煞費苦心 and 火災煞車 do not name 災煞: a word on each side takes one character.
+# 提防災煞車禍 and 屬火災煞住在年柱 do.
+_DISASTER_THEN_SHA: Final = (
+    r"(?<=[天火水旱風震防救消賑])災煞(?:車(?![關禍輛])|費(?:苦心|周[章折]|心[思機])"
+    r"|住(?![在於年月日時家宅])|風景|有[其介]事)"
+)
 _STAGE: Final = "".join(name for name in GROWTH_STAGES.values() if len(name) == 1)
 
 _WRITTEN_FACTS: Final = tuple(
@@ -136,7 +142,7 @@ _WRITTEN_FACTS: Final = tuple(
             r"|財官|殺印",
         ),
         "written_shensha": (
-            rf"(?:{_names(SHENSHA.values())})(?!源)",
+            rf"(?!{_DISASTER_THEN_SHA})(?:{_names(SHENSHA.values())})(?!源)",
             rf"(?:{_NOT_COMMON}){{2}}貴人|(?<![神抹羨惡吉凶])煞(?![車費風有住到])",
             rf"(?:(?<!生)命[中裡]?[帶有]"
             rf"|{_POSITION}的?{_OWNS}{{1,2}}著?)(?:{_SHORT_SHENSHA})",

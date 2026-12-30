@@ -1,6 +1,6 @@
-"""Shensha lookup tables, core and extended sets (tasks T070; FR-019–FR-023, FR-087).
+"""Shensha lookup tables, core and extended sets (T070; FR-019–FR-023, FR-087, FR-093).
 
-BaZi material v2.7.0 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
+BaZi material v2.11.0 §11.1 (core) and §11.4 (extended). Stems count from 甲 = 0,
 branches from 子 = 0, sexagenary indices from 甲子 = 0 (data-model §0). Every target
 tuple keeps the order the material lists it in. Settings alternatives of §6.7 (tasks
 T106b): Yangren methods (`YANGREN_TARGETS`) and the Tiande zhongyue months.
@@ -198,17 +198,17 @@ YEAR_AND_DAY_STEM_TARGETS: Final[Mapping[ShenshaCode, tuple[tuple[int, ...], ...
                 (5, 8),
                 (5, 8),
             ),
-            # 甲未、乙辰、丙巳、丁酉、戊戌、己卯、庚亥、辛申、壬寅、癸午
+            # 甲未、乙辰、丙巳、丁寅、戊卯、己戌、庚亥、辛申、壬酉、癸午
             ShenshaCode.TIANGUAN_GUIREN: (
                 (7,),
                 (4,),
                 (5,),
-                (9,),
-                (10,),
+                (2,),
                 (3,),
+                (10,),
                 (11,),
                 (8,),
-                (2,),
+                (9,),
                 (6,),
             ),
         }
@@ -217,6 +217,10 @@ YEAR_AND_DAY_STEM_TARGETS: Final[Mapping[ShenshaCode, tuple[tuple[int, ...], ...
 # 乙 and 癸 finding 卯 follow the common table; the material notes the other reading.
 FUXING_NOTED_STEMS: Final = (1, 9)
 FUXING_NOTED_BRANCH: Final = 3
+# 丁, 己 and 壬 follow the classical verse, unlike the common table; for 戊 the verse
+# reads 丑.
+TIANGUAN_CLASSICAL_NOTED_STEMS: Final = (3, 5, 8)
+TIANGUAN_ALT_CHOU_NOTED_STEM: Final = 4
 
 # Day stem → Hongyan branch:
 # 甲午、乙午、丙寅、丁未、戊辰、己辰、庚戌、辛酉、壬子、癸申
@@ -239,8 +243,9 @@ SANHE_TARGETS: Final[Mapping[ShenshaCode, tuple[int, int, int, int]]] = (
         }
     )
 )
-# Liue (§11.4; extended set), by the same groups: 卯酉子午
+# Liue and Zaisha (§11.4; extended set), by the same groups: 卯酉子午; 午子卯酉
 LIUE_TARGETS: Final = (3, 9, 0, 6)
+ZAISHA_TARGETS: Final = (6, 0, 3, 9)
 
 # --- Year branch → target branch (§11.1; §11.4) --------------------------------------
 

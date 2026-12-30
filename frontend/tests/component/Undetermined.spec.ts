@@ -304,13 +304,13 @@ describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7�
 
   it.each(PARTIAL_CASES)('$title：值為 null 的格子不留空白，也不只寫「—」', (testCase) => {
     const { scope } = mountCase(testCase, pinia);
-    // 落空亡列、神煞列的「—」表示已判定而沒有（另在四柱表核對）；童限列的「—」是不適用；
-    // 大運、流年兩欄的「—」是後端不提供（契約 ui-simplified-page §3）。
+    // 落空亡列、神煞列的「—」表示已判定而沒有（另在四柱表核對）；童限列的「—」是不適用。
     const pillarRows = section(scope, 'pillars-title')
       .findAll('tbody tr')
       .filter((row) => !['落空亡', '神煞'].includes(row.find('th').text()));
     const cells = [
-      ...pillarRows.flatMap((row) => row.findAll('td:not([data-luck])')),
+      ...pillarRows.flatMap((row) => row.findAll('td')),
+      ...scope.findAll('[data-luck] :is(dd, p)'),
       ...scope.findAll('tr[data-step] td'),
       ...scope.findAll('[data-testid="liunian-detail"] dd'),
     ];

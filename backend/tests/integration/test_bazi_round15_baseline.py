@@ -1,7 +1,7 @@
-"""T198, T263, T289, T314, T349: responses differ from the baseline only as listed here.
+"""T198, T263, T289, T314, T349, T368: responses differ from the baseline only as here.
 
-SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42 and
-R-46.
+SC-006, SC-023, SC-029, SC-032; FR-014, FR-042, FR-072, FR-084; R-24, R-41, R-42, R-46
+and R-48.
 
 `bazi_round15_baseline.json` holds 534 requests and the SHA-256 of the response that
 the backend of commit `c364dec` gave, without what later rounds add or re-version. The
@@ -396,6 +396,18 @@ def test_only_round_19_additions_are_removed(
 
     chart["shensha"]["hits"].append({"code": "diaoke", "position": "year"})
     assert script.response_digest(json.dumps(body).encode()) != digest
+
+
+def test_the_shensha_of_round_24_is_removed(
+    script: ModuleType, planted_case: tuple[bytes, str]
+) -> None:
+    """R-48: 災煞 joins the codes of round 19, whichever pillar it is in."""
+    payload, digest = planted_case
+    body = json.loads(payload)
+    body["chart"]["shensha"]["hits"] += [
+        {"code": "zaisha", "position": position} for position in ("year", "hour")
+    ]
+    assert script.response_digest(json.dumps(body).encode()) == digest
 
 
 def test_only_the_round_20_value_is_put_back(

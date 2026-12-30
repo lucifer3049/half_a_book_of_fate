@@ -130,6 +130,16 @@ export const ADVANCED_SECTIONS = [
 /** 每張命盤的全部區塊，依閱讀次序（FR-058）。 */
 export const CHART_SECTIONS = [...MAIN_SECTIONS, ...ADVANCED_SECTIONS] as const;
 
+/** 四柱之後的當步大運與流年（ui-content §12）；大運或流年整段無法判定時沒有這一塊。 */
+export const CURRENT_LUCK = {
+  titleId: 'current-luck-title',
+  heading: '當步大運與流年',
+} as const;
+
+const [PILLARS_SECTION, ...LATER_SECTIONS] = CHART_SECTIONS;
+/** 大運與流年可判定的命盤的全部區塊，依閱讀次序。 */
+export const SECTIONS_WITH_LUCK = [PILLARS_SECTION, CURRENT_LUCK, ...LATER_SECTIONS] as const;
+
 /** FR-059、US4 #4：畫面不得出現的判斷層字樣（與 ChartView.spec.ts 相同）。 */
 export const FORBIDDEN_WORDS = [
   '日主強弱',
@@ -240,12 +250,32 @@ export function factOf(scope: Scope, term: string): DOMWrapper<Element> {
   return must(row!, 'dd');
 }
 
-/** 四柱表中列標頭為 `heading` 的四柱格子（不含列標頭與大運、流年兩欄）。 */
+/** 四柱表中列標頭為 `heading` 的那一列，除了列標頭以外的每一格。 */
 export function pillarCells(scope: Scope, heading: string): DOMWrapper<Element>[] {
   const rows = section(scope, 'pillars-title').findAll('tbody tr');
   const row = rows.find((item) => item.find('th').text() === heading);
   expect(row, `四柱表應有「${heading}」列`).toBeDefined();
-  return row!.findAll('td:not([data-luck])');
+  return row!.findAll('td');
+}
+
+/** 「當步大運與流年」的一格。 */
+export function luckCard(scope: Scope, column: 'dayun' | 'liunian'): DOMWrapper<Element> {
+  return must(section(scope, CURRENT_LUCK.titleId), `[data-luck="${column}"]`);
+}
+
+/** 兩格的標題，大運在前；有年份的連年份。 */
+export function luckHeadings(scope: Scope): string[] {
+  const cards = section(scope, CURRENT_LUCK.titleId).findAll('[data-luck]');
+  return cards.map((card) => squash(must(card, 'h3').text()));
+}
+
+/** 一格標題以下的文字：四項的內容以「|」相隔，或沒有單一干支的原因。 */
+export function luckText(scope: Scope, column: 'dayun' | 'liunian'): string {
+  const card = luckCard(scope, column);
+  const values = card.findAll('dd');
+  const shown = values.length > 0 ? values : card.findAll('p');
+  expect(shown.length).toBeGreaterThan(0);
+  return shown.map((item) => squash(item.text())).join('|');
 }
 
 /** 四柱表「天干」或「地支」列依柱位次序的字；缺少的柱不佔字。 */

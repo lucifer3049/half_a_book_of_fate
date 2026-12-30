@@ -1,6 +1,6 @@
 /**
- * 響應式版面（tasks T121、T147、T149、T161、T326、T335、T336、T340、T341；FR-060、FR-067、FR-068；
- * SC-018、SC-032、SC-033；US4 #9、#13、#15，US5 #8、#10）。
+ * 響應式版面（tasks T121、T147、T149、T161、T326、T335、T336、T340、T341、T378；FR-060、FR-067、FR-068；
+ * SC-018、SC-032、SC-033；US4 #9、#12、#13、#15，US5 #8、#10）。
  * 360 px 與 1280 px 下，空白表單、表單錯誤、完整命盤（含大運與流年明細）、部分命盤與
  * 候選命盤（含歸屬未定段）、錯誤畫面，收合區收起與展開時都沒有整頁水平捲動；除了自身可水平捲動的
  * 容器（寬表格）內部，任何可見元素都不超出視窗。
@@ -8,8 +8,9 @@
  * 第一眼就要看得到的內容（約定 §6）：十神計數表與 1280 px 單張命盤的大運表不必水平捲動；五行
  * 分佈各列長條的滿格寬度相同；1920 px 的候選命盤每欄夠寬、標題不顯示第二次；固定列不蓋到卡片。
  * 1920 px 的候選命盤再次排盤時，頁面不左右跳動：請求進行中隱藏舊命盤（FR-063），寬度不變。
- * 選了一步大運（FR-089～FR-091）：四柱表多出陰陽五行與年份仍不必捲動，事件與通根欄不撐寬頁面；
- * 候選命盤並列時，兩張四柱表的標頭同高，每一列才對得齊。
+ * 選了一步大運（FR-089～FR-091）：四柱表仍不必捲動，事件與通根欄不撐寬頁面。
+ * 當步大運與流年（ui-content §12）：320、360、1280 px 與文字放大到兩倍時，文字不超出兩格，也沒有整頁水平
+ * 捲動；候選命盤並列時，兩張的這一塊同高，只有一張有這一塊時，後面的區塊仍對齊。
  * 候選命盤並列時，兩張四柱表都有的列一樣高，內容變矮時跟著變矮；依序排列時各列維持自己的高度。
  * 從候選命盤改排另一個生日時，沒有頁面錯誤。
  * 360、320 px 只把文字放大到兩倍時，沒有整頁水平捲動，五行分佈與十神透藏狀態不超出區塊（FR-067）；
@@ -24,6 +25,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
   CASE_HOUR_UNKNOWN,
+  CASE_CLOCK_CHANGE_DAY,
   CASE_LICHUN_DAY,
   CASE_US2_15,
   CASE_YEAR_BOUNDARY,
@@ -34,14 +36,17 @@ import {
   chartView,
   chooseTime,
   chooseYear,
+  currentLuck,
   cutTexts,
   errorPanel,
   expandAll,
   expectText,
   fillBirthForm,
+  foldOf,
   holdNextChartRequest,
   layoutReport,
   liunianDetail,
+  luckCard,
   openComparisonOptions,
   openBaziPage,
   openFolds,
@@ -56,6 +61,7 @@ import {
   submitAndWait,
   submitAndWaitForChart,
   submitButton,
+  type FoldName,
 } from './support';
 
 async function expectNoHorizontalOverflow(page: Page, state: string): Promise<void> {
@@ -164,7 +170,7 @@ for (const width of [360, 1280]) {
       });
     }
 
-    test('選一步大運：四柱表標出運年，列出事件與通根欄（T326；FR-089～FR-091）', async ({
+    test('選一步大運：四柱下方標出運年，列出事件與通根欄（T326；FR-089～FR-091）', async ({
       page,
     }) => {
       await openBaziPage(page);
@@ -173,8 +179,9 @@ for (const width of [360, 1280]) {
       await openFolds(page, 'luck');
       await page.locator('input[name="dayun-choice"][value="3"]').check();
       await expect(page.getByTestId('dayun-step-events')).toBeVisible();
-      await expectText(dayunHeader(page), '大運 2017 起');
+      await expectText(dayunHeading(page), '大運 2017 起');
       await expectPillarsFit(page, 1);
+      await expectLuckFits(page, 1, '一步大運');
       await expectNoHorizontalOverflow(page, '一步大運的事件');
       const status = sectionOf(page, 'ten-god-status-title');
       await expect(status.getByRole('columnheader', { name: '通根', exact: true })).toBeVisible();
@@ -217,15 +224,57 @@ async function expectStacked(first: Locator, second: Locator): Promise<void> {
   expect(b.top, '依序排列：前一塊結束後才是下一塊').toBeGreaterThanOrEqual(a.bottom);
 }
 
-/** 四柱表「大運」欄的標頭，連同年份。 */
-function dayunHeader(scope: Page | Locator): Locator {
-  return scope.locator('table.pillars-table').getByRole('columnheader', { name: /^大運/ });
+/** 「當步大運與流年」大運那一格的標題，連同年份。 */
+function dayunHeading(scope: Page | Locator): Locator {
+  return luckCard(scope, 'dayun').getByRole('heading', { level: 3 });
 }
 
-/** 四柱表標頭那一列的高度；年份換行時會多一行。 */
-async function headerHeight(chart: Locator): Promise<number> {
-  const { top, bottom } = await edgesOf(chart.locator('table.pillars-table thead tr'));
-  return bottom - top;
+/**
+ * 「當步大運與流年」恰有 `blocks` 塊，每塊兩格左右並排；每一行文字都在自己那一格的外框之內（容許半像素的
+ * 進位），區塊的內容不比區塊寬。
+ */
+async function expectLuckFits(page: Page, blocks: number, state: string): Promise<void> {
+  await expect(currentLuck(page)).toHaveCount(blocks);
+  for (const block of await currentLuck(page).all()) {
+    const { overflow, cards, outside } = await block.evaluate((el) => {
+      const cards = Array.from(el.querySelectorAll('[data-luck]'));
+      const range = document.createRange();
+      const outside = cards.flatMap((card) => {
+        const box = card.getBoundingClientRect();
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        const cut: string[] = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode.textContent!.trim();
+          if (text === '') continue;
+          range.selectNodeContents(walker.currentNode);
+          const isInside = Array.from(range.getClientRects()).every(
+            (line) =>
+              line.left >= box.left - 0.5 &&
+              line.right <= box.right + 0.5 &&
+              line.top >= box.top - 0.5 &&
+              line.bottom <= box.bottom + 0.5,
+          );
+          if (!isInside) cut.push(text);
+        }
+        return cut;
+      });
+      return {
+        overflow: el.scrollWidth - el.clientWidth,
+        cards: cards.map((card) => {
+          const { left, right, top, height } = card.getBoundingClientRect();
+          return { left, right, top, height };
+        }),
+        outside,
+      };
+    });
+    expect.soft(overflow, `${state}：區塊的內容比區塊寬`).toBeLessThanOrEqual(0);
+    expect.soft(outside, `${state}：超出格子的文字`).toEqual([]);
+    const [dayun, liunian] = cards;
+    expect(cards, `${state}：大運、流年各一格`).toHaveLength(2);
+    expect.soft(liunian!.left, `${state}：兩格不重疊`).toBeGreaterThanOrEqual(dayun!.right);
+    expect.soft(Math.abs(liunian!.top - dayun!.top), `${state}：兩格同高`).toBeLessThan(1);
+    expect.soft(Math.abs(liunian!.height - dayun!.height), `${state}：兩格同高`).toBeLessThan(1);
+  }
 }
 
 /** 四柱表看得到的一列。 */
@@ -515,10 +564,24 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
   expect(shown.equals(await card.screenshot()), '固定列蓋到第一張卡片').toBe(true);
 }
 
-/** 每張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
+/** 可展開的九個區塊，依閱讀次序（ui-content §1）。 */
+const FOLD_NAMES: readonly FoldName[] = [
+  'luck',
+  'elements',
+  'commander',
+  'ten-gods',
+  'relations',
+  'geju',
+  'auxiliary',
+  'basics',
+  'advanced',
+];
+
+/** 兩張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
 const SECTION_TITLE_IDS = [
   'digest-title',
   'pillars-title',
+  'current-luck-title',
   'dayun-title',
   'liunian-title',
   'five-elements-title',
@@ -616,9 +679,10 @@ for (const { width, expectArranged, expectOriented } of [
       await after.locator('input[name="after-dayun-choice"][value="1"]').check();
       await expect(page.getByTestId('dayun-step-events')).toHaveCount(2);
       // 首步交運：交接前只會在 2033 年；交接後可能在 2033 或 2034 年，取最早的一年。
-      await expectText(dayunHeader(before), '大運 2033 起');
-      await expectText(dayunHeader(after), '大運 約 2033 起');
+      await expectText(dayunHeading(before), '大運 2033 起');
+      await expectText(dayunHeading(after), '大運 約 2033 起');
       await expectPillarsFit(page, 2);
+      await expectLuckFits(page, 2, '兩張都選第 1 步');
       await expectNoHorizontalOverflow(page, '候選命盤，兩張都列出事件');
       await expectPillarsFit(page, 2);
 
@@ -630,7 +694,7 @@ for (const { width, expectArranged, expectOriented } of [
   });
 }
 
-test('候選命盤並列：只有一張的年份寫「約」，兩張四柱表的標頭仍同高（QA20-001；FR-090）', async ({
+test('候選命盤並列：只有一張的年份寫「約」，兩張的當步大運與流年仍同高（QA20-001、T378；FR-090）', async ({
   page,
 }) => {
   await showCandidateCharts(page);
@@ -644,16 +708,126 @@ test('候選命盤並列：只有一張的年份寫「約」，兩張四柱表�
   await openFolds(after, 'luck');
   await before.locator('input[name="before-dayun-choice"][value="2"]').check();
   await after.locator('input[name="after-dayun-choice"][value="2"]').check();
-  await expectText(dayunHeader(before), '大運 2043 起');
-  await expectText(dayunHeader(after), '大運 約 2043 起');
-  // 在這三個寬度，空格不縮短就放不下；1265 px 是 1280 px 的視窗扣掉捲軸。
+  await expectText(dayunHeading(before), '大運 2043 起');
+  await expectText(dayunHeading(after), '大運 約 2043 起');
+  // 1265 px 是 1280 px 的視窗扣掉捲軸。
   for (const width of [880, 1265, 1535]) {
     await page.setViewportSize({ width, height: 900 });
     await expectSideBySide(before, after);
-    const difference = Math.abs((await headerHeight(before)) - (await headerHeight(after)));
-    expect.soft(difference, `${width} px：標頭高度的差`).toBeLessThanOrEqual(0.5);
+    await expectLuckFits(page, 2, `${width} px`);
+    for (const [name, left, right] of [
+      ['標題', dayunHeading(before), dayunHeading(after)],
+      ['整塊', currentLuck(before), currentLuck(after)],
+    ] as const) {
+      const [a, b] = [await edgesOf(left), await edgesOf(right)];
+      expect.soft(Math.abs(a.top - b.top), `${width} px，${name}：上緣`).toBeLessThanOrEqual(0.5);
+      expect
+        .soft(Math.abs(a.bottom - b.bottom), `${width} px，${name}：下緣`)
+        .toBeLessThanOrEqual(0.5);
+    }
   }
 });
+
+/** 把後端回應的一張候選命盤改成大運、流年無法判定（合成複本；真實的日期很難只讓一張如此）。 */
+async function withoutLuck(page: Page, condition: 'before_transition' | 'after_transition') {
+  await page.route(`**${CHART_PATH}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const { chart } = body.candidates.find(
+      (candidate: { condition: string }) => candidate.condition === condition,
+    );
+    Object.assign(chart, { dayun: null, liunian: null });
+    for (const path of ['/dayun', '/liunian']) {
+      chart.undetermined_fields.push({
+        path,
+        reason: 'DAYUN_DIRECTION_UNDETERMINED',
+        upstream_code: 'DATE_AMBIGUOUS_UNDER_DST',
+      });
+    }
+    await route.fulfill({ response, json: body });
+  });
+}
+
+/** 每張命盤的區塊依序往下排，下一塊的上緣不高於上一塊的下緣（容許半像素的進位）。 */
+async function expectNoOverlap(page: Page, state: string): Promise<void> {
+  for (const chart of await page.getByTestId('candidate-chart').all()) {
+    const overlaps = await chart.evaluate((el) => {
+      const blocks = Array.from(el.children)
+        .map((child) => ({ name: child.className, box: child.getBoundingClientRect() }))
+        .filter(({ box }) => box.height > 0);
+      return blocks.flatMap(({ name, box }, i) => {
+        const previous = blocks[i - 1];
+        return previous && box.top < previous.box.bottom - 0.5 ? [`${previous.name}／${name}`] : [];
+      });
+    });
+    expect.soft(overlaps, `${state}：重疊的區塊`).toEqual([]);
+  }
+}
+
+// 並列時共用的列數要和區塊數一樣，少一列時最後兩塊會疊在一起；有邊界說明的命盤多一塊。
+for (const { name, birth, boundaries } of [
+  { name: '沒有邊界說明', birth: CASE_LICHUN_DAY, boundaries: 0 },
+  { name: '有邊界說明', birth: CASE_CLOCK_CHANGE_DAY, boundaries: 2 },
+]) {
+  test(`候選命盤並列：每張的區塊依序排列，不互相重疊：${name}（T380；US5 #10）`, async ({
+    page,
+  }) => {
+    await showCandidateCharts(page, birth);
+    await expect(page.locator('.candidate > .boundary')).toHaveCount(boundaries);
+    for (const state of ['收合', '全部展開']) {
+      if (state === '全部展開') await expandAll(page);
+      for (const width of [880, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expectSideBySide(
+          candidateChart(page, 'before_transition'),
+          candidateChart(page, 'after_transition'),
+        );
+        await expectNoOverlap(page, `${width} px，${state}`);
+      }
+    }
+  });
+}
+
+for (const condition of ['before_transition', 'after_transition'] as const) {
+  test(`候選命盤並列：${condition} 那一張沒有當步大運與流年時，後面的區塊仍對齊（合成；T378；US5 #10）`, async ({
+    page,
+  }) => {
+    await withoutLuck(page, condition);
+    await showCandidateCharts(page);
+    const before = candidateChart(page, 'before_transition');
+    const after = candidateChart(page, 'after_transition');
+    const other = condition === 'before_transition' ? after : before;
+    await expect(currentLuck(candidateChart(page, condition))).toHaveCount(0);
+    await expect(currentLuck(other)).toHaveCount(1);
+
+    const blocks = [
+      ['摘要', (chart: Locator) => chart.getByTestId('chart-digest')],
+      ['四柱', (chart: Locator) => chart.locator('section.pillars-panel')],
+      ['想看更多', (chart: Locator) => chart.getByTestId('chart-more')],
+      ...FOLD_NAMES.map((name) => [name, (chart: Locator) => foldOf(chart, name)] as const),
+    ] as const;
+    for (const width of [880, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectSideBySide(before, after);
+      for (const [name, blockOf] of blocks) {
+        const gap = (await edgesOf(blockOf(before))).top - (await edgesOf(blockOf(after))).top;
+        expect.soft(Math.abs(gap), `${width} px，${name}：上緣對齊`).toBeLessThanOrEqual(1);
+      }
+      // 少一塊的那一張由四柱補滿，不留空白。
+      const pillars = await edgesOf(candidateChart(page, condition).locator('.pillars-panel'));
+      const luck = await edgesOf(currentLuck(other));
+      expect
+        .soft(Math.abs(pillars.bottom - luck.bottom), `${width} px：下緣`)
+        .toBeLessThanOrEqual(1);
+      await expectNoOverlap(page, `${width} px`);
+      await expectWithinViewport(page, `${width} px`);
+    }
+    // 依序排列時沒有列要補，各自維持自己的高度。
+    await page.setViewportSize({ width: 360, height: 900 });
+    await expectStacked(before, after);
+    await expectWithinViewport(page, '360 px');
+  });
+}
 
 test.describe('候選命盤：兩張四柱表逐列同高（T340；US5 #10；SC-033）', () => {
   const ALL_ROWS = [...BASE_ROWS, ...DETAIL_ROWS];
@@ -703,7 +877,6 @@ test.describe('候選命盤：兩張四柱表逐列同高（T340；US5 #10；SC-
 
     test(`${name}：內容變矮時，表格跟著變矮`, async ({ page }) => {
       await showCandidateCharts(page, birth);
-      const luckToggles = page.getByRole('checkbox', { name: '顯示大運與流年' });
       for (const width of [1265, 1535]) {
         await page.setViewportSize({ width, height: 900 });
         const collapsed = await tableHeights(page);
@@ -720,11 +893,6 @@ test.describe('候選命盤：兩張四柱表逐列同高（T340；US5 #10；SC-
           `${width} px，文字縮回：和放大前相同`,
         );
         await expectFreshHeights(page, `${width} px，文字縮回`);
-
-        for (const toggle of await luckToggles.all()) await toggle.uncheck();
-        await expectEqualRows(page, ALL_ROWS, `${width} px，關掉大運與流年`);
-        await expectFreshHeights(page, `${width} px，關掉大運與流年`);
-        for (const toggle of await luckToggles.all()) await toggle.check();
 
         await toggleBothDetails(page);
         await expectEqualRows(page, BASE_ROWS, `${width} px，收起細項`);
@@ -935,6 +1103,77 @@ test.describe('360 px 完整命盤（T147）', () => {
     }
   });
 });
+
+/**
+ * 「當步大運與流年」最寬的幾種內容：四項都有而且藏干三個、只寫原因、日主無法判定而十神寫原因，以及兩張
+ * 候選命盤（一張寫「約」）。日柱無法判定的命盤是合成的，同「1280 px 最寬的大運表」。
+ */
+for (const { name, birth, blocks, choices, calendarSettings } of [
+  {
+    name: '§18.1',
+    birth: CASE_18_1,
+    blocks: 1,
+    choices: [
+      { luck: '3', year: '2025', dayun: '大運 2017 起 十神 偏財' },
+      { luck: 'all', year: '2027', dayun: '大運 此年換運' },
+      { luck: 'childhood', year: '1994', dayun: '大運 童限' },
+    ],
+    calendarSettings: {},
+  },
+  {
+    name: '日主無法判定',
+    birth: { ...CASE_HOUR_UNKNOWN, year: '1979', month: '7', day: '3', gender: 'female' as const },
+    blocks: 1,
+    choices: [{ luck: '1', year: '1990', dayun: '十神 無法判定（夏令時間使日期不唯一）' }],
+    calendarSettings: { late_zi_day: 'no_advance' },
+  },
+  {
+    name: '兩張候選命盤',
+    birth: CASE_LICHUN_DAY,
+    blocks: 2,
+    choices: [{ luck: '2', year: '2045', dayun: '2043 起' }],
+    calendarSettings: {},
+  },
+]) {
+  test(`當步大運與流年：320、360、1280 px，文字放大到 200% 時都在格子內，整頁不左右捲動：${name}（T378；FR-067、FR-068）`, async ({
+    page,
+  }) => {
+    await rewriteChartRequest(page, (body) => ({
+      ...body,
+      calendar_settings: { ...(body.calendar_settings as object), ...calendarSettings },
+    }));
+    await openBaziPage(page);
+    await fillBirthForm(page, birth);
+    await submitAndWaitForChart(page);
+    for (const fold of await page.locator('details[data-section="luck"] > summary').all()) {
+      await fold.click();
+    }
+    for (const { luck, year, dayun } of choices) {
+      await scaleText(page, 1);
+      for (const radio of await page
+        .locator(`input[name$="dayun-choice"][value="${luck}"]`)
+        .all()) {
+        await radio.check();
+      }
+      // 流年由候選命盤的兩張共用，選一次就好。
+      await page.getByLabel('選擇流年').first().selectOption(year);
+      await expectText(luckCard(page, 'dayun').last(), dayun);
+      await expectText(luckCard(page, 'liunian').last(), `流年 ${year}`);
+      for (const width of [320, 360, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const factor of [1, 2]) {
+          await scaleText(page, factor);
+          const state = `${dayun}，${width} px，文字 ${factor} 倍`;
+          await expectLuckFits(page, blocks, state);
+          expect.soft(await cutTexts(page), `${state}：被切掉的文字`).toEqual([]);
+          const { pageScrollWidth, viewportWidth, offenders } = await layoutReport(page);
+          expect.soft(pageScrollWidth, `${state}：整頁水平捲動`).toBeLessThanOrEqual(viewportWidth);
+          expect.soft(offenders, `${state}：超出視窗的元素`).toEqual([]);
+        }
+      }
+    }
+  });
+}
 
 /**
  * 選第一步大運與交運的那一年：流年的起訖時刻最多，逐年的表與大運事件也都顯示，而且不隨執行的日期改變。

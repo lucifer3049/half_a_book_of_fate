@@ -1,6 +1,6 @@
 /**
  * 顯示偏好（tasks T126、T216a、T276；FR-062、FR-074；data-model §2.29；research R-25）：選擇的大運、
- * 選定流年、是否顯示大運與流年兩欄，以及展開了哪些區塊。只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
+ * 選定流年，以及展開了哪些區塊。只影響顯示，不送往後端、不觸發請求、不保存（只存在頁面記憶體）。
  */
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
@@ -53,7 +53,6 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
   const selectedLuck = ref<SelectedLuck>(NO_LUCK);
   /** 候選命盤共用。 */
   const selectedLiunianYear = ref<number | null>(null);
-  const showLuckColumns = ref(true);
   /** 每張命盤一份；只改設定而重排時維持，重新送出表單才清空。 */
   const openParts = ref<OpenParts>(NONE_OPEN);
 
@@ -96,14 +95,12 @@ export const useViewPrefsStore = defineStore('viewPrefs', () => {
   function reset(): void {
     selectedLuck.value = NO_LUCK;
     selectedLiunianYear.value = null;
-    showLuckColumns.value = true;
     openParts.value = NONE_OPEN;
   }
 
   return {
     selectedLuck,
     selectedLiunianYear,
-    showLuckColumns,
     selectLuck,
     selectLiunianYear,
     preselectLiunianYear,

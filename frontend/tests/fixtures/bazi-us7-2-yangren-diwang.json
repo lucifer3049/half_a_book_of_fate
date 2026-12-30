@@ -202,9 +202,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.5.0",
-    "bazi_version_summary_code": "7c4e23d925936ebc5ff3976921fd897937a572da2e6dda0018e19bb25e3970da",
-    "material_version": "2.10.1",
+    "bazi_rule_version": "1.6.0",
+    "bazi_version_summary_code": "102e9d2537112088b9309d37ce2d04227cf9a3b26223a1c6ef9f637e28e50549",
+    "material_version": "2.11.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -1492,7 +1492,7 @@
           ],
           "is_self_seat": false,
           "is_day_stem_hit": false,
-          "note_codes": ["TIANGUAN_COMMON_TABLE"],
+          "note_codes": [],
           "rule_code": "SHENSHA_TIANGUAN_GUIREN"
         },
         {
