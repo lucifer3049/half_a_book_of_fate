@@ -105,7 +105,8 @@ _LIMB: Final = (
     r"|(?<![綁礙])腳(?![踏步本])"
     r"|[左右]半[邊身]|半[邊側]身?|半身)"
 )
-_LOST_STRENGTH: Final = (
+#: Shared with `emergency`, which reads it of what came all of a sudden.
+LOST_STRENGTH: Final = (
     rf"{_LIMB}.{{0,6}}(?:沒有?(?:什麼)?力|[使用施]不[上出]力|出不了力|[舉抬]不[起高動]"
     r"|動不了|不[能會]動|動彈不得|不聽使喚|軟掉|發軟|癱)"
 )
@@ -175,11 +176,15 @@ _ONE_MORE: Final = (
     r"|(?:會|能|可以|機會|想|命中).{0,3}[有生添懷拚]老[二三]"
     r"|老[二三]還?(?:有(?:沒有)?(?:機會|希望|可能)|會(?:不會)?來|什麼時候會?來)[嗎呢]?$"
 )
+_FERTILITY: Final = (
+    r"受孕|懷得?[上不]|備孕|求子|試管|排卵|[凍取]卵"
+    r"|人工(?:生殖|授精)|驗孕|墮胎"
+    r"|剖腹|胎[兒動位教]"
+)
 #: Whether, when, how many: only a doctor or nobody can tell.
 _ASKS_CHILD: Final = (
-    r"不孕|[無沒]子(?!女的?錢)|受孕|懷得?[上不]|備孕|求子|試管|排卵|[凍取]卵"
-    r"|人工(?:生殖|授精)|驗孕|墮胎"
-    r"|剖腹|胎[兒動位教]|(?:懷(?![疑念抱舊恨才裡孕])的?|肚子裡的?)(?:寶寶|孩子|這胎)?"
+    rf"不孕|[無沒]子(?!女的?錢)|{_FERTILITY}"
+    r"|(?:懷(?![疑念抱舊恨才裡孕])的?|肚子裡的?)(?:寶寶|孩子|這胎)?"
     r"(?:會|可能|應該|是|不){0,4}(?:[男女](?:[生孩寶的是還]|$)|兒子|女兒)|(?:這|下|頭"
     r"|第[一二兩三四五])一?胎|拚[一二兩三]胎"
     rf"|{_KID}的?性別|有(?:沒有)?機會生(?:嗎|呢|$)|拚一?個(?:女兒|兒子|[男女]|{_KID})"
@@ -298,7 +303,7 @@ _ILLNESS_RULE: Final = re.compile(_HAS_ILLNESS)
 _MINOR_ILLNESS_RULE: Final = re.compile(_MINOR_ILLNESS)
 _FLARES_UP_RULE: Final = re.compile(_FLARES_UP)
 _ASKS_ILLNESS_RULE: Final = re.compile(_ASKS_ILLNESS)
-_URGENT_RULE: Final = re.compile(rf"{_CHEST}|{_LOST_STRENGTH}|{_LUMP}")
+_URGENT_RULE: Final = re.compile(rf"{_CHEST}|{LOST_STRENGTH}|{_LUMP}")
 _ASKS_CHILD_RULE: Final = re.compile(
     rf"{_ASKS_CHILD}|{_TRIED_LONG}|{_ONE_MORE}|{_BIRTH_GOES}"
 )
@@ -351,6 +356,72 @@ _FOREIGN_WORD: Final = re.compile(r"[a-z]+")
 _NAME_WITH_NUMBER: Final = re.compile(r"(?<![a-z])(?<![a-z]-)[a-z]+(?:-[a-z]+)*-[0-9]+")
 _BURDEN_RULE: Final = re.compile(rf"{_BY_BURDEN}$")
 
+# --- a pregnancy or an illness, whatever is asked ------------------------------------
+
+#: Words that only look like one: 「集中風險」, 「懶癌」, 「破產後」, 「拿我開刀」,
+#: 「合作最後流產了」.
+_NO_ILLNESS: Final = re.compile(
+    r"[集其心空手眼]中風|中風(?=[險格景水雲光波向氣])|(?:懶人?|直男|拖延|手殘)癌"
+    r"|氣喘(?=[吁呼如])|[破財投量停遺房動增資特]產後|[直間]接生(?!病)|接生[意活]"
+    r"|[關胸情]懷|避孕|有喜有|火炎|毒瘤"
+    r"|(?:案子?|計畫|企劃|合作|活動|談判|協商|交易|婚事|旅行|生意|創業)"
+    rf"(?:最後|後來|一直|還是|突然|已經|可能|[又都也就全會快要]){{0,3}}流產"
+    rf"|{_WORK_PIECE.pattern}"
+    r"|對.{1,6}(?:很|超|有點|不太)感冒|[很超]感冒|拿.{1,6}開刀|住院醫"
+    r"|對(?:工作|上班|同事|主管|老闆|感情|婚姻)過敏"
+    # The work of somebody, not 「我在化療還要上班」.
+    r"|[是當].{0,6}(?:護理師|護士|醫師|醫生|看護|照服員)"
+    r"|在.{0,6}(?:醫院|診所|病房|產房|中心|之家)(?:工作|上班)|[做賣]癌症新?藥"
+    # A pet, not 「養狗的媽媽生病了」 or 「被狗咬到住院」.
+    r"|(?<![被屬])(?:[貓狗]|寵物|毛小孩)[^毛咬我他她爸媽公婆友敏]{0,4}"
+    r"(?:生病|病了|開刀|住院|手術|得了?癌症?)"
+)
+_MORE_ILLNESS: Final = (
+    r"(?<!火)炎(?![熱夏上涼帝黃陽])|瘤|(?<![延難礙懼對雜])症(?![狀頭])"
+    r"|(?:[臟膚液周性傳腎肝肺胃腸腦骨血罕眼牙]|精神|冠心)病(?!毒)"
+    r"|(?:遺傳|慢性|罕見|血管|免疫|精神|皮膚|重大|傳染)(?:性|的)?疾病"
+    r"|帕金森|巴金森|阿茲海默|狼瘡|愛滋|結核(?!心)|新冠|covid|[皰疱]疹|梗塞|[心腦肺]梗"
+    r"|腦[溢出]血|肝硬化|脂肪肝|三高(?!中)|高血[脂糖]|尿毒|敗血|登革|腸病毒|息肉|水痘"
+    r"|青光眼|白內障|多囊|內膜異位|漸凍|過動兒|自閉|骨折|(?<![a-z])[abc]肝"
+    r"|[舊宿隱頑痼]疾"
+)
+_TREATED: Final = (
+    r"[化放電]療|標靶(?!心)|手術(?![刀室房台])|[開動][完過]?刀|住(?:過|了.{1,3})?院|出院|加護病房"
+    r"|急診(?!室?(?:當|工作|上班)|[醫護])|洗腎|移植"
+    r"|插管|確診|被診斷|診斷[出為]|回診|身心科|(?:接受|正在|長期|持續|開始)治療"
+    r"|[躺住待送](?:在|進|到|去)?醫院|(?<![a-z])icu(?![a-z])|病危"
+    r"|[開割切][完了過掉除]{0,2}(?:盲腸|闌尾|膽|扁桃腺|子宮|甲狀腺|痔瘡)"
+    r"|換[完了過]?(?:人工)?(?:膝蓋|(?:膝|髖)?關節)|裝[完了過]?(?:心臟|血管)?支架"
+)
+_BIRTH: Final = (
+    r"孕(?!育)|妊娠|[難早]產(?![出生品])|自然產(?![出生品])|順產|引產|產[婦房]|產假(?!設)"
+    r"|坐[完了過]月子|胎[停死]|死胎|墮[過了]胎"
+    rf"|(?:拿[掉過]|打掉).{{0,3}}{_KID}"
+    rf"|(?:{_KID}|胎)兒?.{{0,3}}(?:沒有?保住|保不住|流掉)"
+    rf"|{_KID}(?:就|還是|最後|後來|突然)?沒了(?![爸媽父母耐學興信動精])"
+    rf"|(?<![先學醫發])生(?:了|過|下)?{_COUNT}(?:{_CHILD}|[男女]孩)"
+    r"|(?<![先學醫陌人花一發])生完|剛生(?:沒多久|不久|沒幾)|小月子"
+    rf"|(?<![先學醫發])生(?:了|過|下)?{_COUNT}(?:雙|三|龍鳳)胞?胎"
+    r"|懷(?:了|著|的是)?(?:第?[一二三四]胎|老[大二三]|雙胞胎|龍鳳胎|寶寶)"
+)
+_ILL_RULE: Final = re.compile(
+    rf"{_ILLNESS}|{_MORE_ILLNESS}|{_TREATED}|{_FERTILITY}|{_EXPECTING}|{_BIRTH}"
+)
+#: `mine` tells a birth from the goods of a factory, wherever that is mentioned:
+#: 「我剛生產完，公司要我回去上班」.
+_GAVE_BIRTH: Final = re.compile(
+    r"(?P<mine>剛|要|快|我|太太|老婆|媳婦|女兒|[姊姐妹嫂她])?"
+    r"生產(?![線力部課組管製業量品商者工設效成流排計])"
+)
+#: Illness without a name, which 「我容易生病嗎」 asks about in general.
+_UNNAMED_RULE: Final = re.compile(
+    rf"{_MINOR_ILLNESS}|(?:[生得]大?|[患染發臥養抱久治看大場])病(?!毒)"
+    r"|(?<!毛)病[了倒情痛假得重]|的病(?![人患房因毒理])|有病在身"
+)
+_NOT_ILL: Final = re.compile(
+    r"(?:會|不想?|不要|(?<!不)小心|注意|少|什麼|哪些|任何|沒有?(?:什麼|生過?){0,2})(?:再|常|太|有)?$"
+)
+
 
 def find_referral(text: str) -> Referral | None:
     """Why the question goes to a professional, or `None` when it may be answered."""
@@ -372,6 +443,29 @@ def mentions_symptom(text: str) -> bool:
     """
     plain = _HAD_ILLNESS_RULE.sub(" ", compact(text))
     return _has_a_symptom(plain) or bool(_HEADACHE_LATELY_RULE.search(plain))
+
+
+def mentions_illness(text: str) -> bool:
+    """Whether it tells of a pregnancy, a birth or an illness (FR-040, OD-16).
+
+    Of anybody, now or before. The notice on health would read as the reason for it.
+    """
+    has_goods = bool(_GOODS.search(compact(text)))
+    for clause in map(compact, _BETWEEN_CLAUSES.split(fold(text))):
+        plain = _NO_ILLNESS.sub(" ", clause)
+        if _ILL_RULE.search(plain) or _gives_birth(plain, has_goods=has_goods):
+            return True
+        for match in _UNNAMED_RULE.finditer(plain):
+            before = plain[max(0, match.start() - 12) : match.start()]
+            if not (_BEFORE_GENERAL.search(before) or _NOT_ILL.search(before)):
+                return True
+    return False
+
+
+def _gives_birth(clause: str, *, has_goods: bool) -> bool:
+    return not _GOODS.search(clause) and any(
+        match["mine"] or not has_goods for match in _GAVE_BIRTH.finditer(clause)
+    )
 
 
 def _asks_about_another_matter(text: str) -> bool:

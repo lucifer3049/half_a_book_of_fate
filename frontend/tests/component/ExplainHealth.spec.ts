@@ -12,11 +12,14 @@ import {
   HEALTH_NONE_YET,
   HOUR_OPEN,
   LEVELS,
+  NOT_FROM_A_CHART,
   OUR_THRESHOLD,
   SEE_A_DOCTOR,
   SIMPLIFIED,
   UNDETERMINED,
   UNWELL,
+  URGENT,
+  URGENT_TITLE,
   healthFinding,
   healthNone,
   ofCandidate,
@@ -24,6 +27,7 @@ import {
   warning,
 } from '../fixtures/explain/findings';
 import {
+  MONTH_STEM,
   aiText,
   announcement,
   answerWith,
@@ -267,6 +271,144 @@ describe('問別的事而順帶提到症狀（FR-040，2026-12-28 核准）', ()
     expect(card.find(LINE).exists()).toBe(false);
     expect(card.text()).not.toContain('請看醫生');
     expect(announcement(wrapper)).not.toContain('請看醫生');
+  });
+});
+
+describe('已請使用者看醫生時，依據清單不列健康說明（CODE-103）', () => {
+  const NAME = '要多留意的部位';
+  const NONE = '健康沒有明顯跡象';
+  const BASIS = '[data-testid="basis"]';
+  const ILL = { see_doctor: true } as const;
+
+  /** AI 的文字引用 `cited`；`more` 是同一段的其他依據。 */
+  async function openCiting(cited: Fact[], more: Fact[], over: Partial<Answer>) {
+    const wrapper = await openConversation();
+    const parts = cited.flatMap(({ id }) => [
+      { type: 'fact' as const, id },
+      { type: 'text' as const, text: '，平常要多休息。' },
+    ]);
+    const reply = answerWith({ parts, basis: [...more, ...cited] }, over);
+    await askAndGet(wrapper, '我得了癌症，今年工作要不要辭？', reply);
+    return { wrapper, card: must(wrapper, '[data-testid="answer"]') };
+  }
+
+  it.each<[string, Fact[], string, string[]]>([
+    ['controlled', [CLEAR], NAME, [HEALTH.wood, LEVELS.clear]],
+    ['natal.none', [healthNone()], NONE, [HEALTH_NONE]],
+    [
+      '兩張候選命盤',
+      [
+        ofCandidate('before', healthNone({ partial: true })),
+        ofCandidate('after', healthFinding('metal', 'slight', { partial: true })),
+      ],
+      NONE,
+      [HEALTH_NONE_YET, HEALTH.metal, LEVELS.slight],
+    ],
+  ])('%s：句子裡的名稱還在，其他依據照列', async (_name, cited, name, lines) => {
+    const { wrapper, card } = await openCiting(cited, [MONTH_STEM], ILL);
+    expectInOrder(card.text(), [UNWELL, name, '平常要多休息', '命盤依據']);
+    expect(must(card, BASIS).findAll('li')).toHaveLength(1);
+    expect(must(card, BASIS).text()).toContain('月干');
+    for (const said of [card.text(), announcement(wrapper)]) {
+      expect(said).toContain('平常要多休息');
+      for (const line of lines) expect(squash(said)).not.toContain(squash(line));
+    }
+    expectNoCodes(card.text());
+  });
+
+  it.each([
+    ['一般的症狀', ILL],
+    ['緊急狀況', { see_doctor: true, is_urgent: true }],
+  ] as const)('%s：沒有其他依據時，清單和標題都不出現', async (_name, over) => {
+    const { card } = await openCiting([CLEAR], [], over);
+    expect(card.find(BASIS).exists()).toBe(false);
+    expect(card.text()).not.toContain('命盤依據');
+    expect(card.text()).toContain(NAME);
+    expect(squash(card.text())).not.toContain(squash(HEALTH.wood));
+  });
+
+  it('沒有請使用者看醫生時照常列出', async () => {
+    const { card } = await openCiting([CLEAR], [MONTH_STEM], {});
+    expect(must(card, BASIS).findAll('li')).toHaveLength(2);
+    expectInTheOpen(must(card, BASIS), [HEALTH.wood]);
+  });
+});
+
+describe('提到緊急狀況（FR-033、FR-040，2026-12-30 核准）', () => {
+  const WORK = '換工作前可以先列出最在意的三件事。';
+  const URGENT_LINE = '[data-testid="urgent"]';
+  const URGENT_TOO = { see_doctor: true, is_urgent: true } as const;
+
+  async function openUrgent(reply: Answer) {
+    const wrapper = await openConversation();
+    await askAndGet(wrapper, '我胸口很痛，今年工作順嗎？', reply);
+    return { wrapper, card: must(wrapper, '[data-testid="answer"]') };
+  }
+
+  it('在最上面請使用者立刻就醫，命盤的問題照樣回答', async () => {
+    const { wrapper, card } = await openUrgent(textAnswer(WORK, URGENT_TOO));
+    expectInTheOpen(card, [URGENT]);
+    expect(card.element.firstElementChild).toBe(must(card, URGENT_LINE).element);
+    expect(must(card, URGENT_LINE).text()).toBe(URGENT);
+    expectInOrder(card.text(), [URGENT, WORK, DISCLAIMER]);
+    expect(card.text()).not.toContain(UNWELL);
+    expect(card.find('[data-testid="see-doctor"]').exists()).toBe(false);
+    expect(card.find(HEALTH_BLOCK).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="help-lines"]').exists()).toBe(false);
+  });
+
+  it('朗讀先唸到，只唸一次', async () => {
+    const { wrapper } = await openUrgent(textAnswer(WORK, URGENT_TOO));
+    const spoken = announcement(wrapper);
+    expectInOrder(spoken, [URGENT, WORK]);
+    expect(timesSaid(spoken, URGENT)).toBe(1);
+    expect(spoken).not.toContain(UNWELL);
+  });
+
+  it.each([
+    ['safe_fallback', null, '這一題沒有適合的回答', true],
+    ['declined', null, 'AI 不回答這一題', true],
+    ['off_topic', null, '我只回答這張命盤的問題', false],
+    ['not_available', null, '本站沒有這項判定', false],
+    ['see_chart', null, '這一項請看命盤', false],
+    ['limited', 'investment', '這一題請找專業人員', false],
+    ['limited', 'legal', '這一題請找專業人員', false],
+  ] as const)(
+    '沒有 AI 文字的 %s（%s）放在固定文案之前',
+    async (kind, limited_reason, title, hasHelpLines) => {
+      const reply = fixedAnswer(kind, { limited_reason, ...URGENT_TOO });
+      const { wrapper, card } = await openUrgent(reply);
+      expect(card.element.firstElementChild).toBe(must(card, URGENT_LINE).element);
+      for (const said of [card.text(), announcement(wrapper)]) {
+        expectInOrder(said, [URGENT, title]);
+        expect(timesSaid(said, URGENT)).toBe(1);
+        expect(said).not.toContain(UNWELL);
+      }
+      expect(wrapper.findAll('[data-testid="help-lines"]')).toHaveLength(hasHelpLines ? 1 : 0);
+    },
+  );
+
+  it.each(['symptom', 'pregnancy'] as const)(
+    '只問這件事時（%s）換成緊急的標題與內容，求助管道照舊',
+    async (limited_reason) => {
+      const reply = fixedAnswer('limited', { limited_reason, is_urgent: true });
+      const { wrapper, card } = await openUrgent(reply);
+      expect(must(card, 'h3').text()).toBe(URGENT_TITLE);
+      expectInTheOpen(card, [URGENT]);
+      expect(squash(card.text())).toBe(squash(URGENT_TITLE + URGENT + NOT_FROM_A_CHART));
+      const spoken = announcement(wrapper);
+      expectInOrder(spoken, [URGENT_TITLE, URGENT, NOT_FROM_A_CHART, '1925']);
+      expect(timesSaid(spoken, URGENT)).toBe(1);
+      expect(`${card.text()}${spoken}`).not.toContain('這一題請找專業人員');
+      expect(wrapper.findAll('[data-testid="help-lines"]')).toHaveLength(1);
+    },
+  );
+
+  it('不緊急時不出現', async () => {
+    const { wrapper, card } = await openUrgent(textAnswer(WORK, { see_doctor: true }));
+    expect(card.find(URGENT_LINE).exists()).toBe(false);
+    expect(`${card.text()}${announcement(wrapper)}`).not.toContain('119');
+    expect(card.text()).toContain(UNWELL);
   });
 });
 

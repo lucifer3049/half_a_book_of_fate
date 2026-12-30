@@ -5,19 +5,26 @@
  */
 import { computed } from 'vue';
 import type { ExplainAnswer } from '../../api/explain';
-import { DISCLAIMER } from '../../labels/explain';
+import { DISCLAIMER, URGENT_REMINDER, startsWithUrgent } from '../../labels/explain';
 import { UNWELL_SEE_A_DOCTOR } from '../../labels/findings';
 import BasisList from './BasisList.vue';
 import FindingList from './FindingList.vue';
 import FixedNotes from './FixedNotes.vue';
 import HealthNote from './HealthNote.vue';
-import { addedOf, basisOf, fixedOf, healthOf, needsDisclaimer, paragraphsOf } from './answerText';
+import {
+  addedOf,
+  fixedOf,
+  healthOf,
+  listedBasisOf,
+  needsDisclaimer,
+  paragraphsOf,
+} from './answerText';
 
 const props = defineProps<{ answer: ExplainAnswer }>();
 
 const fixed = computed(() => fixedOf(props.answer));
 const paragraphs = computed(() => paragraphsOf(props.answer.sections));
-const basis = computed(() => basisOf(props.answer.sections));
+const basis = computed(() => listedBasisOf(props.answer));
 const notes = computed(() => ({
   sections: props.answer.sections,
   referenceDate: props.answer.reference_date,
@@ -27,11 +34,18 @@ const notes = computed(() => ({
 
 <template>
   <div class="answer" :class="{ 'answer--fixed': fixed }" data-testid="answer">
+    <p v-if="startsWithUrgent(answer)" class="answer__urgent" data-testid="urgent">
+      {{ URGENT_REMINDER }}
+    </p>
     <template v-if="fixed">
       <h3>{{ fixed.title }}</h3>
       <p>{{ fixed.text }}</p>
     </template>
-    <p v-if="answer.see_doctor" class="answer__doctor" data-testid="see-doctor">
+    <p
+      v-if="answer.see_doctor && !answer.is_urgent"
+      class="answer__doctor"
+      data-testid="see-doctor"
+    >
       {{ UNWELL_SEE_A_DOCTOR }}
     </p>
     <HealthNote :facts="healthOf(answer.sections)" heading="h3" />
@@ -76,6 +90,15 @@ const notes = computed(() => ({
 
 .answer > h3 {
   font-size: 17px;
+}
+
+.answer__urgent {
+  padding: 12px 14px;
+  border: 2px solid var(--notice-border);
+  border-radius: 8px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-weight: 700;
 }
 
 .answer__doctor {

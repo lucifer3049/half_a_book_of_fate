@@ -430,6 +430,43 @@ def test_a_symptom_counts_only_in_the_question_as_it_stands() -> None:
     assert not read_question(work, [symptom]).mentions_symptom
 
 
+def test_an_urgent_state_is_a_symptom_of_the_question_as_it_stands() -> None:
+    """Our words for a symptom do not know this one (FR-040, T077)."""
+    urgent, work = "我先生嘴角突然歪一邊，今年工作順嗎？", "那明年呢？"
+    asked = read_question(urgent)
+    assert (asked.is_urgent, asked.mentions_symptom) == (True, True)
+    asked = read_question(work, [urgent])
+    assert (asked.is_urgent, asked.mentions_symptom) == (False, False)
+    asked = read_question("最近常頭痛，今年工作要不要換？")
+    assert (asked.is_urgent, asked.mentions_symptom) == (False, True)
+
+
+@pytest.mark.parametrize(
+    ("text", "earlier", "is_beside_illness"),
+    [
+        ("我得了癌症，今年工作要不要辭？", [], True),
+        ("太太懷孕了，我該換工作嗎？", [], True),
+        ("我容易生病嗎？", [], False),
+        ("最近常頭痛，今年工作要不要換？", [], False),
+        # It goes on about an earlier one until a question has a topic of its own.
+        ("為什麼會這樣？", ["我流產過兩次，是不是我的體質不好？"], True),
+        ("那明年呢？", ["我最近一直失眠，身體怎麼了？"], True),
+        ("那明年呢？", ["我先生嘴角突然歪一邊，身體怎麼了？"], True),
+        ("是命盤的關係嗎？", ["我剛流產，怎麼辦？", "為什麼？"], True),
+        ("那工作呢？", ["我流產過兩次，是不是我的體質不好？"], True),
+        ("為什麼？", ["我得了癌症，工作要不要辭？", "我的體質怎麼樣？"], False),
+        ("那明年呢？", ["哪一年比較容易生病？"], False),
+        ("那我要注意哪裡的健康？", ["我剛流產，感情怎麼辦？"], False),
+        ("為什麼會這樣？", [], False),
+    ],
+)
+def test_health_stands_beside_an_illness_also_after_one(
+    text: str, earlier: list[str], is_beside_illness: bool
+) -> None:
+    """The notice would read as the reason for it (FR-040, T076)."""
+    assert read_question(text, earlier).is_beside_illness == is_beside_illness
+
+
 def test_a_symptom_makes_no_question_on_health() -> None:
     """Else no year may stand in the answer to what is asked beside it (FR-039)."""
     asked = read_question("最近一直失眠，今年運勢如何？", this_year=2026)

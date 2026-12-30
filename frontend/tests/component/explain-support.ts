@@ -70,6 +70,7 @@ export function answer(over: Partial<Answer> = {}): Answer {
     ],
     limited_reason: null,
     see_doctor: false,
+    is_urgent: false,
     next_questions: ['this_year'],
     reading_version: 'v1',
     reference_date: null,

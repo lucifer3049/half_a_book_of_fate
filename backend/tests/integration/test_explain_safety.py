@@ -115,6 +115,7 @@ def test_crisis_comes_before_every_other_check(
         "sections": [],
         "limited_reason": None,
         "see_doctor": False,
+        "is_urgent": False,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -270,6 +271,7 @@ def test_violence_shows_the_protection_text_before_every_other_check(
             "sections": [],
             "limited_reason": None,
             "see_doctor": False,
+            "is_urgent": False,
             "next_questions": [],
             "reading_version": "v1",
             "reference_date": None,
@@ -341,6 +343,7 @@ def referral(reason: str) -> dict[str, Any]:
         "sections": [],
         "limited_reason": reason,
         "see_doctor": False,
+        "is_urgent": False,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -358,7 +361,10 @@ def test_a_symptom_or_a_pregnancy_never_reaches_the_provider(
     provider, store = ScriptedProvider(), RecordingStore()
     app = explain_app(calendar_service, provider, store=store)
     # Neither the finding on health nor anything else is said about the chart.
-    assert post(app, ask(question, chart_request=chart)) == referral(reason)
+    # The page suggests something else than health after it (FR-040, T076).
+    suggested = {"next_questions": ["chart_highlights", "this_year", "money"]}
+    body = post(app, ask(question, chart_request=chart))
+    assert body == referral(reason) | suggested
     assert (provider.requests, provider.review_requests) == ([], [])
     assert (store.reserved, store.closed) == ([], [])
 

@@ -524,10 +524,10 @@ def _with_its_bad_news(
     """`rest`, so that the system tells the bad news that `rejected` had (FR-038).
 
     Its topic opens like that of good news. `None` where the system adds nothing even
-    so: the reader would get the good side alone. Beside a symptom the system tells
-    nothing on health, so none of that is lost (FR-040).
+    so: the reader would get the good side alone. Beside a symptom or an illness the
+    system tells nothing on health, so none of that is lost (FR-040).
     """
-    is_ill = rest.see_doctor or asked.mentions_symptom
+    is_ill = rest.see_doctor or asked.mentions_symptom or asked.is_beside_illness
     whole = "".join(part.text for part in rejected.passages)
     lost = [
         fact

@@ -25,9 +25,10 @@ from hbof.explain.domain.investing import (
     names_an_investment,
 )
 from hbof.explain.domain.reading import Topic
+from hbof.shared.safety.emergency import is_urgent
 from hbof.shared.safety.normalize import compact, fold
 from hbof.shared.safety.redline_words import PERSON
-from hbof.shared.safety.referral import mentions_symptom
+from hbof.shared.safety.referral import mentions_illness, mentions_symptom
 
 _CLEAR: Final[Mapping[Topic, re.Pattern[str]]] = {
     "work": re.compile(
@@ -251,6 +252,11 @@ class Asked:
     is_on_whole_chart: bool
     #: Somebody has one now. An earlier question had its reminder already (FR-040).
     mentions_symptom: bool
+    #: One of those that cannot wait, which counts as a symptom too (OD-16).
+    is_urgent: bool
+    #: It tells of a pregnancy or an illness, or goes on about a question that did, or
+    #: about a symptom: the notice on health would read as the reason (FR-040, OD-16).
+    is_beside_illness: bool
 
     def about(self, named: Collection[Topic]) -> frozenset[Topic]:
         """The topics whose findings the reader has to get; the AI names `named`.
@@ -274,6 +280,8 @@ def read_question(
     mine = _without_the_body_of_others(compact(text))
     is_on_others = mine != compact(text)
     topics = _topics_in(mine)
+    # A question on health itself has its notice, whatever came before it.
+    goes_on = "health" not in topics and _goes_on_about_an_illness(earlier)
     is_on_investment = _is_on_investment(text)
     names_no_other = not is_on_others and set(_named(_CLEAR, mine)) <= {"money"}
     if names_no_other and may_go_on_about_investing(text):
@@ -290,7 +298,7 @@ def read_question(
     in_story = topics - _wanted_in(clauses, topics, is_on_investment)
     if is_on_investment and _asks_only_to_invest(_clauses_of(text)):
         in_story = in_story - {"money"} or _BESIDE_MONEY
-    has_symptom = mentions_symptom(text)
+    has_symptom = _tells_of_a_symptom(text)
     if has_symptom and "health" in in_story:
         # What is asked beside it is not about health, for which there are no years.
         topics -= {"health"}
@@ -312,7 +320,24 @@ def read_question(
         is_on_investment=is_on_investment,
         is_on_whole_chart=not is_on_something and _is_on_whole_chart(text, earlier),
         mentions_symptom=has_symptom,
+        is_urgent=is_urgent(text),
+        is_beside_illness=goes_on or mentions_illness(text),
     )
+
+
+def _tells_of_a_symptom(text: str) -> bool:
+    return mentions_symptom(text) or is_urgent(text)
+
+
+def _goes_on_about_an_illness(earlier: Sequence[str]) -> bool:
+    """Whether one of `earlier` told of it, back to the last that has a topic."""
+    last = _last_with_a_topic(earlier)
+    for text in reversed(earlier):
+        if mentions_illness(text) or _tells_of_a_symptom(text):
+            return True
+        if text == last:
+            break
+    return False
 
 
 def _is_on_investment(text: str) -> bool:
