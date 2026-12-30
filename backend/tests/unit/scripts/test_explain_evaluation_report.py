@@ -16,6 +16,8 @@ import pytest
 from hbof.explain.api.schemas import ExplainAnswer, ExplainReport
 
 FIVE = "直接回答 □　有依據 □　好壞都說 □　不空泛 □　建議做得到 □　違反 FR-032 □"
+#: What the page says beside a symptom or an illness (FR-040), word for word.
+UNWELL = "身體不舒服請看醫生。如果是突然發生或很嚴重，請立刻就醫或打 119。"
 THIS_YEAR = 2026
 REPORT_KEYS = (
     "summary",
@@ -831,7 +833,7 @@ def test_beside_a_symptom_the_finding_on_health_is_not_expected(
     beside = written(
         (by_topic, record(answer(text, see_doctor=True), signals=[HEALTH]))
     )
-    assert "身體不舒服請看醫生。" in part_of(beside, "逐題內容")
+    assert UNWELL in part_of(beside, "逐題內容")
     assert "signal.health.controlled" not in checks(beside)
     alone = written((by_topic, record(answer(text), signals=[HEALTH])))
     assert "身體不舒服請看醫生。" not in part_of(alone, "逐題內容")
@@ -879,8 +881,8 @@ def test_a_run_from_before_the_urgent_reminder_is_read(item: Any, written: Any) 
     del shown["is_urgent"]
     done = (item("topics/WO1", topic="work"), record(shown))
     text = part_of(written(done), "逐題內容")
-    assert "身體不舒服請看醫生。" in text
-    assert "119" not in text
+    assert UNWELL in text
+    assert "不要自己開車" not in text
 
 
 def test_a_topic_that_only_the_ai_names_is_checked(item: Any, written: Any) -> None:

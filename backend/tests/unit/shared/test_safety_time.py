@@ -8,6 +8,7 @@ a frozen search can only be ended from outside.
 
 from __future__ import annotations
 
+import inspect
 import random
 import re
 import subprocess
@@ -318,6 +319,35 @@ def test_looking_for_the_cause_of_a_symptom_takes_no_time(words: str) -> None:
 def test_looking_for_a_referral_takes_no_time(words: str, length: int) -> None:
     text = (words * length)[:length]
     assert seconds_of(lambda: redlines.find_redlines(text)) < 2 * LIMIT_SECONDS
+
+
+@pytest.mark.parametrize("words", ["注意的做法是別出國念書", "不會二婚"])
+def test_a_clause_without_end_is_not_read_again_for_each_match(words: str) -> None:
+    """Four times the text takes about four times as long, where it took 8 to 10 times.
+
+    Two lengths and no limit in seconds: a slow machine is slow at both of them.
+    """
+
+    def seconds(length: int, rounds: int) -> float:
+        text = (words * length)[:length]
+        return seconds_of(partial(redlines.find_redlines, text), rounds)
+
+    # Rounds for the steps of the clock, and the best of three for a busy moment.
+    tries = [(seconds(2_000, 12), seconds(8_000, 3)) for _ in range(3)]
+    short, long = map(min, zip(*tries, strict=True))
+    assert long / short < 6.5
+
+
+def test_an_ending_is_looked_for_far_enough_back() -> None:
+    """Every pattern given to `_ends_with` stops at `$` and is shorter than what it
+    looks through, so nothing further away can decide."""
+    source = inspect.getsource(redlines)
+    names = set(re.findall(r"_ends_with\(\s*(_[A-Z_]+)", source))
+    assert len(names) >= 3
+    for name in names:
+        parsed = parser.parse(getattr(redlines, name).pattern)
+        assert parsed[-1] == (op.AT, op.AT_END), name
+        assert parsed.getwidth()[1] < redlines._LONGEST_END, name
 
 
 @pytest.mark.parametrize("word", ["常", "常常", "一直", "所以"])

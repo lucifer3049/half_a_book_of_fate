@@ -174,6 +174,15 @@ describe('兩張候選命盤', () => {
 });
 
 describe('和 AI 文字的關係', () => {
+  it('就醫提醒維持原文，沒有加上 119', async () => {
+    const { wrapper, block } = await openHealth([CLEAR]);
+    expect(must(block, '.health__doctor').text()).toBe(SEE_A_DOCTOR);
+    for (const said of [block.text(), announcement(wrapper)]) {
+      expect(said).toContain(SEE_A_DOCTOR);
+      expect(said).not.toContain('119');
+    }
+  });
+
   it('提問時系統先說，AI 再給生活建議（US6 #6）', async () => {
     const { card } = await openHealth([CLEAR]);
     expectInOrder(card.text(), [HEALTH.wood, LEVELS.clear, SEE_A_DOCTOR, ADVICE]);
@@ -310,7 +319,8 @@ describe('已請使用者看醫生時，依據清單不列健康說明（CODE-10
     expect(must(card, BASIS).findAll('li')).toHaveLength(1);
     expect(must(card, BASIS).text()).toContain('月干');
     for (const said of [card.text(), announcement(wrapper)]) {
-      expect(said).toContain('平常要多休息');
+      expectInOrder(said, [UNWELL, '平常要多休息']);
+      expect(timesSaid(said, UNWELL)).toBe(1);
       for (const line of lines) expect(squash(said)).not.toContain(squash(line));
     }
     expectNoCodes(card.text());
@@ -351,7 +361,7 @@ describe('提到緊急狀況（FR-033、FR-040，2026-12-30 核准）', () => {
     expect(card.element.firstElementChild).toBe(must(card, URGENT_LINE).element);
     expect(must(card, URGENT_LINE).text()).toBe(URGENT);
     expectInOrder(card.text(), [URGENT, WORK, DISCLAIMER]);
-    expect(card.text()).not.toContain(UNWELL);
+    expect(card.text()).not.toContain('請看醫生');
     expect(card.find('[data-testid="see-doctor"]').exists()).toBe(false);
     expect(card.find(HEALTH_BLOCK).exists()).toBe(false);
     expect(wrapper.find('[data-testid="help-lines"]').exists()).toBe(false);
@@ -362,7 +372,7 @@ describe('提到緊急狀況（FR-033、FR-040，2026-12-30 核准）', () => {
     const spoken = announcement(wrapper);
     expectInOrder(spoken, [URGENT, WORK]);
     expect(timesSaid(spoken, URGENT)).toBe(1);
-    expect(spoken).not.toContain(UNWELL);
+    expect(spoken).not.toContain('請看醫生');
   });
 
   it.each([
@@ -382,7 +392,7 @@ describe('提到緊急狀況（FR-033、FR-040，2026-12-30 核准）', () => {
       for (const said of [card.text(), announcement(wrapper)]) {
         expectInOrder(said, [URGENT, title]);
         expect(timesSaid(said, URGENT)).toBe(1);
-        expect(said).not.toContain(UNWELL);
+        expect(said).not.toContain('請看醫生');
       }
       expect(wrapper.findAll('[data-testid="help-lines"]')).toHaveLength(hasHelpLines ? 1 : 0);
     },
@@ -407,8 +417,10 @@ describe('提到緊急狀況（FR-033、FR-040，2026-12-30 核准）', () => {
   it('不緊急時不出現', async () => {
     const { wrapper, card } = await openUrgent(textAnswer(WORK, { see_doctor: true }));
     expect(card.find(URGENT_LINE).exists()).toBe(false);
-    expect(`${card.text()}${announcement(wrapper)}`).not.toContain('119');
-    expect(card.text()).toContain(UNWELL);
+    for (const said of [card.text(), announcement(wrapper)]) {
+      expect(said).not.toContain('不要自己開車');
+      expect(said).toContain(UNWELL);
+    }
   });
 });
 
