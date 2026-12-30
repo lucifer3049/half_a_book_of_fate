@@ -15,6 +15,8 @@ import {
   OUR_THRESHOLD,
   SEE_A_DOCTOR,
   SIMPLIFIED,
+  URGENT,
+  URGENT_TITLE,
   YEAR_STARTS,
   conclusion,
   healthFinding,
@@ -135,6 +137,7 @@ const FULL_ANSWER: Schemas['ExplainAnswer'] = {
   ],
   limited_reason: null,
   see_doctor: false,
+  is_urgent: false,
   next_questions: ['career_fit', 'partner_type', 'family'],
   ...DATED,
 };
@@ -683,6 +686,27 @@ for (const width of [360, 1280]) {
       await summary.click();
     }
     await check('只有一半的報告');
+  });
+
+  test(`FR-033、FR-040：${width} px 緊急提醒在最上面，問題照樣回答，不建議接著問健康`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await showChart(page);
+    await startAsking(page);
+    await askAndWait(page, '我胸口很痛，今年工作順嗎？', 1);
+    const beside = answers(page).nth(0);
+    await expect(beside.locator(':scope > :first-child')).toHaveText(URGENT);
+    await expect(beside.getByTestId('basis')).toBeVisible();
+    await expect(beside.getByTestId('health')).toHaveCount(0);
+
+    await askAndWait(page, '我胸口一直痛，怎麼辦？', 2);
+    const alone = answers(page).nth(1);
+    await expect(alone.getByRole('heading', { name: URGENT_TITLE })).toBeVisible();
+    await expect(button(page, '我要注意哪裡的健康？')).toHaveCount(0);
+    for (const card of [beside, alone]) await expectReadable(page, card, [URGENT]);
+    await expectNoOverflow(page, '緊急提醒');
+    await expectAccessible(page, '緊急提醒');
   });
 
   test(`FR-021：${width} px 本月額度用完時在命盤上方說明`, async ({ page }) => {

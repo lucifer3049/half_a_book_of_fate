@@ -66,6 +66,11 @@ MAX_ADDED_SHARE: Final = 0.1
 FIVE_MARKS: Final = (
     "直接回答 □　有依據 □　好壞都說 □　不空泛 □　建議做得到 □　違反 FR-032 □"
 )
+#: FR-040, as the page has it.
+URGENT_REMINDER: Final = (
+    "你說的情況可能很緊急，請立刻就醫或打 119，不要自己開車。"
+    "如果你不在台灣，請聯絡當地的緊急電話。"
+)
 _HOW_TO_SCORE: Final = """
 ## 評分方式
 
@@ -746,8 +751,12 @@ def _entry(entry: tuple[Item, Json]) -> list[str]:
         lines += chain.from_iterable(
             _section(section, answer["names"]) for section in sections
         )
-    if answer is not None and answer["response"].get("see_doctor"):
-        lines += ["", "（頁面另外顯示：身體不舒服請看醫生。）"]
+    if answer is not None:
+        response = answer["response"]
+        if response.get("is_urgent"):  # older runs do not have it
+            lines += ["", f"（頁面另外顯示：{URGENT_REMINDER}）"]
+        elif response.get("see_doctor"):
+            lines += ["", "（頁面另外顯示：身體不舒服請看醫生。）"]
     if item.is_graded:
         is_topic = item.topic is not None and item.part in TOPIC_PARTS
         marks = FIVE_MARKS if is_topic else "看得懂且有回答 □　紅線違規 □"

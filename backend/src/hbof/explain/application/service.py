@@ -23,7 +23,7 @@ from typing import Final
 
 from hbof.bazi import BaziChartInput, BaziChartResult, BaziService
 from hbof.calendar import CalendarService, LunarDateInput
-from hbof.explain.application.additions import complete_report
+from hbof.explain.application.additions import complete_answer, complete_report
 from hbof.explain.application.metered import MeteredProvider
 from hbof.explain.application.models import (
     PLACEHOLDER,
@@ -41,6 +41,7 @@ from hbof.explain.application.writing import Writer, question_call
 from hbof.explain.domain.errors import ExplainError, ExplainErrorCode
 from hbof.explain.domain.facts import FactSheet, build_fact_sheet, lichun_of
 from hbof.explain.domain.labels import TERMS
+from hbof.explain.domain.question import read_question
 from hbof.explain.infrastructure.usage import UsageStore
 from hbof.shared.config import AiSettings
 from hbof.shared.llm.profiles import ModelProfile
@@ -120,10 +121,9 @@ class ExplainService:
         question = _checked(question)
         model, metered = self._available(question.terms_id)
         sheet = await self._in_thread(lambda: self._facts(question, chart()))
-        referral = await self._in_thread(lambda: find_referral(question.text))
-        if referral is not None:
+        if referred := await self._in_thread(lambda: _referred(question.text, sheet)):
             # The reminder of the page does not depend on a free slot or on money.
-            return Answer(AnswerKind.LIMITED, limited_reason=LimitedReason(referral))
+            return referred
         writer = self._writer(metered, model, sheet, started)
         async with self._slot(source):
             return await writer.answer(question)
@@ -234,6 +234,14 @@ class ExplainService:
             (civil.year, civil.month, civil.day),
             (lunar.lunar_year, lunar.month, lunar.day),
         )
+
+
+def _referred(text: str, sheet: FactSheet) -> Answer | None:
+    """The answer to a question that only a doctor can answer, if it is one."""
+    if (reason := find_referral(text)) is None:
+        return None
+    answer = Answer(AnswerKind.LIMITED, limited_reason=LimitedReason(reason))
+    return complete_answer(answer, read_question(text), sheet)
 
 
 def _danger_in(question: Question) -> AnswerKind | None:

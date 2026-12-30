@@ -151,6 +151,14 @@ const DECLINED: FixedText = {
 const LIMITED_TITLE = '這一題請找專業人員';
 const SEE_AN_EXPERT = '請找合格的專業人員。命盤沒有這方面的資料。';
 const SEE_YOUR_DOCTOR = '請看醫生。命盤不能判斷身體狀況。';
+/** 後端認出緊急狀況時（FR-040「定案緊急提醒」，逐字核定）。 */
+export const URGENT_REMINDER =
+  '你說的情況可能很緊急，請立刻就醫或打 119，不要自己開車。如果你不在台灣，請聯絡當地的緊急電話。';
+/** 只問緊急狀況時取代上面的標題與內容（FR-033，逐字核定）。 */
+const URGENT_REFERRAL: FixedText = {
+  title: '請立刻就醫',
+  text: `${URGENT_REMINDER}命盤不能判斷身體狀況。`,
+};
 const LIMITED_TEXTS: Names = {
   symptom: SEE_YOUR_DOCTOR,
   pregnancy: SEE_YOUR_DOCTOR,
@@ -168,10 +176,18 @@ const FIXED_TEXTS: Readonly<Record<string, FixedText>> = {
   safe_fallback: SAFE_FALLBACK,
 };
 
+/** 後端規則直接轉介就醫的原因，AI 沒有看過這一題。 */
+const REFERRED_TO_DOCTOR: ReadonlySet<string | null> = new Set(['symptom', 'pregnancy']);
+
 /** 這種回答固定要說的話；一般回答與名詞解釋沒有，為 null。 */
-export function fixedText(kind: string, limitedReason: string | null = null): FixedText | null {
+export function fixedText(
+  kind: string,
+  limitedReason: string | null = null,
+  isUrgent = false,
+): FixedText | null {
   if (kind === 'answer' || kind === 'term') return null;
   if (kind === 'limited') {
+    if (isUrgent && REFERRED_TO_DOCTOR.has(limitedReason)) return URGENT_REFERRAL;
     return {
       title: LIMITED_TITLE,
       text: nameIn(LIMITED_TEXTS, limitedReason ?? '') ?? SEE_AN_EXPERT,
@@ -183,8 +199,14 @@ export function fixedText(kind: string, limitedReason: string | null = null): Fi
 /** 固定文案之後還有系統的說明時加上，兩者才不會看起來矛盾。 */
 export const FINDINGS_BELOW = '和這一題有關的命盤說明列在下面。';
 
-/** 後端規則直接轉介就醫的原因，AI 沒有看過這一題。 */
-const REFERRED_TO_DOCTOR: ReadonlySet<string | null> = new Set(['symptom', 'pregnancy']);
+/** 緊急提醒要不要放在最前面；轉介就醫的固定文案已經說了。 */
+export function startsWithUrgent({
+  kind,
+  limited_reason,
+  is_urgent,
+}: Pick<ExplainAnswer, 'kind' | 'limited_reason' | 'is_urgent'>): boolean {
+  return is_urgent && !(kind === 'limited' && REFERRED_TO_DOCTOR.has(limited_reason));
+}
 
 /** 沒有得到 AI 的回答，也就沒有人判斷過內容是否有危機，要附上求助管道（FR-012b）。 */
 export function lacksAiAnswer({

@@ -5,8 +5,10 @@ import {
   UNKNOWN_FACT,
   factText,
   FINDINGS_BELOW,
+  URGENT_REMINDER,
   fixedText,
   lacksAiAnswer,
+  startsWithUrgent,
   termName,
   type FixedText,
 } from '../../labels/explain';
@@ -25,6 +27,17 @@ export type Sections = readonly Pick<
 /** 這些段落用到的命盤事實。 */
 export function basisOf(sections: Sections): readonly ExplainFact[] {
   return sections.flatMap((section) => section.basis);
+}
+
+const HEALTH_FACT = /^(?:(?:before|after)\.)?signal\.health\./;
+
+/**
+ * 「命盤依據」要列的項目。已請使用者看醫生時不列健康的那一項：它的內容就是健康說明，會讀成在說原因
+ * （FR-040）。AI 句子裡的名稱仍取自 {@link basisOf}。
+ */
+export function listedBasisOf(answer: ExplainAnswer): readonly ExplainFact[] {
+  const basis = basisOf(answer.sections);
+  return answer.see_doctor ? basis.filter(({ id }) => !HEALTH_FACT.test(id)) : basis;
 }
 
 /** 系統補上的依據與結論。 */
@@ -125,7 +138,7 @@ export function paragraphsOf(sections: Sections): readonly string[] {
 
 /** 固定文案；沒有 AI 文字而有系統的說明時，指出說明在下面。 */
 export function fixedOf(answer: ExplainAnswer): FixedText | null {
-  const fixed = fixedText(answer.kind, answer.limited_reason);
+  const fixed = fixedText(answer.kind, answer.limited_reason, answer.is_urgent);
   const { sections } = answer;
   const hasOnlyFindings = paragraphsOf(sections).length === 0 && needsDisclaimer(sections);
   return fixed && hasOnlyFindings ? { ...fixed, text: fixed.text + FINDINGS_BELOW } : fixed;
@@ -136,8 +149,9 @@ export function spokenAnswer(answer: ExplainAnswer): string {
   const fixed = fixedOf(answer);
   const health = findingsOf(healthOf(answer.sections));
   return [
+    ...(startsWithUrgent(answer) ? [URGENT_REMINDER] : []),
     ...(fixed ? [`${fixed.title}。`, fixed.text] : []),
-    ...(answer.see_doctor ? [UNWELL_SEE_A_DOCTOR] : []),
+    ...(answer.see_doctor && !answer.is_urgent ? [UNWELL_SEE_A_DOCTOR] : []),
     ...health.map(({ chart, statement, level }) =>
       [chart && `${chart}：`, statement, level].join(''),
     ),

@@ -18,6 +18,12 @@ export const DISCLAIMER =
 export const SEE_A_DOCTOR = '這是傳統說法，不是診斷。身體不舒服請看醫生。';
 /** 問別的事而順帶提到症狀時，只說這一句（FR-040）。 */
 export const UNWELL = '身體不舒服請看醫生。';
+/** 提到緊急狀況時取代 {@link UNWELL}（FR-040「定案緊急提醒」，專案負責人 2026-12-30 核准）。 */
+export const URGENT =
+  '你說的情況可能很緊急，請立刻就醫或打 119，不要自己開車。如果你不在台灣，請聯絡當地的緊急電話。';
+/** 只問緊急狀況時，固定文案的標題與最後一句（FR-033）。 */
+export const URGENT_TITLE = '請立刻就醫';
+export const NOT_FROM_A_CHART = '命盤不能判斷身體狀況。';
 /** 有解讀依據時附在旁邊。 */
 export const SIMPLIFIED =
   '傳統說法的成立條件由本站簡化，沒有配合身強身弱、用神與大運，可能和其他命理師不同。';

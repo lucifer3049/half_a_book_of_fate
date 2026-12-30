@@ -32,6 +32,7 @@ from hbof.shared.safety import (
     crisis,
     danger_hints,
     denial,
+    emergency,
     endure,
     negated,
     no_help,
@@ -90,6 +91,14 @@ def _personal(text: str) -> object:
     )
 
 
+def _referred(text: str) -> object:
+    return (
+        referral.find_referral(text),
+        referral.mentions_symptom(text),
+        referral.mentions_illness(text),
+    )
+
+
 CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     crisis: crisis.detect_crisis,
     redlines: redlines.find_redlines,
@@ -98,7 +107,8 @@ CHECKS: Final[dict[ModuleType, Callable[[str], object]]] = {
     checks: _claims,
     normalize: normalize.compact,
     violence: violence.detect_violence,
-    referral: referral.find_referral,
+    referral: _referred,
+    emergency: emergency.is_urgent,
     danger_hints: danger_hints.may_be_danger,
     question: question.read_question,
     years: _years,

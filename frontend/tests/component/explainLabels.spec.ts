@@ -21,7 +21,10 @@ import {
   CONCLUSIONS,
   HEALTH,
   HEALTH_NONE,
+  NOT_FROM_A_CHART,
   UNDETERMINED,
+  URGENT,
+  URGENT_TITLE,
   WARNINGS,
   conclusion,
   healthFinding,
@@ -301,6 +304,21 @@ describe('固定說明', () => {
     expect(fixedText('answer')).toBeNull();
     expect(fixedText('term')).toBeNull();
     expect(fixedText('new_kind')).toEqual(fixedText('safe_fallback'));
+  });
+
+  it('緊急的版本只用在症狀與懷孕的轉介（FR-033）', () => {
+    for (const reason of ['symptom', 'pregnancy']) {
+      expect(fixedText('limited', reason, true)).toEqual({
+        title: URGENT_TITLE,
+        text: URGENT + NOT_FROM_A_CHART,
+      });
+      expect(fixedText('limited', reason)?.title).toBe('這一題請找專業人員');
+    }
+    for (const reason of ['legal', 'investment', null]) {
+      expect(fixedText('limited', reason, true)).toEqual(fixedText('limited', reason));
+    }
+    expect(fixedText('safe_fallback', null, true)).toEqual(fixedText('safe_fallback'));
+    expect(fixedText('answer', null, true)).toBeNull();
   });
 
   it('保留說明寫出例外的年數；不認得的代碼沒有說明', () => {
