@@ -658,14 +658,20 @@ td:has(.cell-note) > .void-separator {
     padding: 8px 3px;
   }
 
+  /* 文字放大後欄寬放不下整個詞，才從中間折行。 */
+  .pillars-table :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+
   .pillars-table thead th {
     font-size: 13.5px;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: keep-all;
   }
 
   .seal-mini {
     padding-inline: 5px;
-    white-space: nowrap;
+    word-break: keep-all;
   }
 
   /* 320 px 時日柱欄最窄，內距讓給印章。 */
@@ -679,7 +685,7 @@ td:has(.cell-note) > .void-separator {
   }
 
   .pillars-table thead th.is-blank {
-    width: 42px;
+    width: min(3.11em, 23cqi);
   }
 
   /* 三個字的列名放不下，只在「空亡」之前換行。 */

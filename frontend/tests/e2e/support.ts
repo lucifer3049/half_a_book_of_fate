@@ -477,7 +477,7 @@ export async function scaleText(page: Page, factor: number): Promise<void> {
   }, factor);
 }
 
-/** 超出自己的資料格（含「當步大運與流年」的兩格），或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
+/** 超出自己的資料格（含四柱表的格子與「當步大運與流年」的兩格），或被外框裁掉的文字；看不見的，以及在容器內捲動的不算。 */
 export async function cutTexts(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const isOutside = (text: DOMRect, box: DOMRect) =>
@@ -499,7 +499,7 @@ export async function cutTexts(page: Page): Promise<string[]> {
         const { overflowX } = getComputedStyle(box);
         if (overflowX === 'auto' || overflowX === 'scroll') break;
         const isBound =
-          box.matches('.facts > div, [data-luck]') ||
+          box.matches('.facts > div, .pillars-table :is(th, td), [data-luck]') ||
           overflowX === 'hidden' ||
           overflowX === 'clip';
         if (isBound && isOutside(text, box.getBoundingClientRect())) {

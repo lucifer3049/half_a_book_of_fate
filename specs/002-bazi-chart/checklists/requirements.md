@@ -157,4 +157,4 @@
 - 驗證第二十五輪（2026-12-30；專案負責人要求大運、流年移出四柱表，頁面不寫「擴充」）。規格無 `[NEEDS CLARIFICATION]` 標記。
   - 沒有新增條文；修改 FR-062、FR-074、FR-086、FR-090、US4 #2、#12、#13、US5 #10、US9 #6、US10 #10、#11。
   - 共 93 項 FR、35 項 SC、10 個故事、132 個驗收情境（不變）。
-  - plan（v1.11.0）、research R-49、data-model §2.29、contracts、quickstart 與 tasks（T377～T381）已同步；畫面已於 2026-12-30 核准（OD-46、OD-47）。獨立設計審查 PASS WITH WARNINGS（`reviews/20261230-round25-spec-review.md`），已修正；先改頁面再補規格列為偏離，和 OD-48 一起待核准。已實作，獨立實作審查 PASS（`reviews/20261230-round25-code-qa-review.md`）。
+  - plan（v1.11.0）、research R-49、data-model §2.29、contracts、quickstart 與 tasks（T377～T381）已同步；畫面已於 2026-12-30 核准（OD-46、OD-47）。獨立設計審查 PASS WITH WARNINGS（`reviews/20261230-round25-spec-review.md`），已修正；先改頁面再補規格列為偏離，和 OD-48 一起在核准合併時處理（tasks T381）。已實作，獨立實作審查 PASS（`reviews/20261230-round25-code-qa-review.md`）。
