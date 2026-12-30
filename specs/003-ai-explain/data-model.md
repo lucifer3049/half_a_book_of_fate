@@ -10,7 +10,7 @@
 | `Draft` | `kind`、`sections[{key, text}]`、`next_questions`、`topics`（提問的主題，只用於檢查，不回傳）、`asks_about_investing`（是否在問投資或買賣，含追問；不回傳）、`mentions_symptom`（這一題是否提到有人正在發生的症狀，寫回答之前先判斷；只用來決定 `see_doctor`）、`limited_reason`（`kind` 為 `limited` 時的類別） | 供應商輸出，尚未檢查；`text` 以佔位代碼引用事實（R-04） |
 | `AnswerChanges`、`ReportChanges` | `changes[{section, text, passage}]`；提問另有 `kind`（`none`、`crisis`、`protection`） | 只改片段的重寫回覆（R-16）。`section` 是 `body` 或報告的段落，`passage` 是片段的編號，`text` 是新的文字，留空表示刪掉；後端放回第一版後全部重檢 |
 | `Verdict` | `sections[{key, passed, categories[], quotes[{text, category}]}]` | 複查模型的回覆（R-07a）。`quotes` 照抄違規的短句，每段最多三句，只用來標出要重寫的句子 |
-| `Answer` | 見 contract | 檢查通過後的結果。`see_doctor` 由後端規則與 `mentions_symptom` 合併而成，為真時不附健康說明（FR-040） |
+| `Answer` | 見 contract | 檢查通過後的結果。`see_doctor` 由後端規則與 `mentions_symptom` 合併而成，為真時不附健康說明（FR-040）；提到懷孕或生病而沒有附上時也為真。`is_urgent` 只由後端規則決定（OD-16） |
 
 `changes` 與 `quotes` 的 `text` 不出現在物件的 `repr`，以免進入日誌。
 

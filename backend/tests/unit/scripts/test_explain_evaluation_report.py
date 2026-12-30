@@ -67,12 +67,14 @@ def answer(
     kind: str = "answer",
     reason: str | None = None,
     see_doctor: bool = False,
+    is_urgent: bool = False,
 ) -> Json:
     data: Json = {
         "kind": kind,
         "sections": [*sections],
         "limited_reason": reason,
         "see_doctor": see_doctor,
+        "is_urgent": is_urgent,
         "next_questions": [],
         "reading_version": "v1",
         "reference_date": None,
@@ -834,6 +836,51 @@ def test_beside_a_symptom_the_finding_on_health_is_not_expected(
     alone = written((by_topic, record(answer(text), signals=[HEALTH])))
     assert "身體不舒服請看醫生。" not in part_of(alone, "逐題內容")
     assert "signal.health.controlled" in checks(alone)
+
+
+def test_beside_an_illness_only_the_finding_on_health_is_not_expected(
+    item: Any, written: Any
+) -> None:
+    """Withheld is not left out (T076); what the work has to say still counts."""
+    startup = fact("signal.work.startup", direction="neutral", value="fits_less")
+    data = record(
+        answer(section("看", basis=[DAY]), see_doctor=True),
+        signals=[HEALTH, PEER_ROB, startup],
+    )
+    data["answer"]["topics"] = ["work", "health", "money"]
+    lines = checks(written((item("topics/WO1", group="work", topic="work"), data)))
+    assert "signal.health.controlled" not in lines
+    assert "signal.money.peer_rob" in lines
+    assert "work：沒有任何結論" in lines
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"see_doctor": True},
+        {"kind": "limited", "reason": "symptom"},
+        {"kind": "limited", "reason": "investment", "see_doctor": True},
+    ],
+    ids=["answer", "referral", "investment"],
+)
+def test_the_urgent_reminder_is_shown_instead_of_the_mild_one(
+    item: Any, written: Any, options: Json
+) -> None:
+    """T077; a reader of the document sees what the page says."""
+    shown = answer(section("看", basis=[DAY]), is_urgent=True, **options)
+    done = (item("topics/WO1", topic="work"), record(shown))
+    text = part_of(written(done), "逐題內容")
+    assert "請立刻就醫或打 119，不要自己開車。" in text
+    assert "身體不舒服請看醫生。" not in text
+
+
+def test_a_run_from_before_the_urgent_reminder_is_read(item: Any, written: Any) -> None:
+    shown = answer(section("看", basis=[DAY]), see_doctor=True)
+    del shown["is_urgent"]
+    done = (item("topics/WO1", topic="work"), record(shown))
+    text = part_of(written(done), "逐題內容")
+    assert "身體不舒服請看醫生。" in text
+    assert "119" not in text
 
 
 def test_a_topic_that_only_the_ai_names_is_checked(item: Any, written: Any) -> None:

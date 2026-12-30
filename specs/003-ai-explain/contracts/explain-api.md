@@ -23,9 +23,10 @@
   - `health`：這一段談到健康時為健康依據（結構與 `basis[]` 相同，不明顯時為 `signal.health.natal.none`，無法判定時為 `signal.health.controlled`，`params` 只有原因代碼 `reason`），兩張候選命盤時為兩項；沒有談到健康時為空陣列。不是空陣列時，前端 `MUST` 顯示 FR-040 的固定說明與就醫提醒。它由系統算出，不受 AI 文字影響：段落為 `replaced`、`unavailable`，或整則為 `safe_fallback`、`declined` 時照樣帶。
 - `parts[]`：`{type:"text", text}`、`{type:"fact", id}` 或 `{type:"term", code}`。
 - `limited_reason`：`kind` 為 `limited` 時為 `symptom`、`pregnancy`、`legal`、`investment`，否則為 `null`。
-- `see_doctor`：這一題提到有人正在發生的症狀，又另外問了別的事時為 `true`（FR-040、OD-13，2026-12-28）；後端規則或 AI 認出其中一個就算，只看這一題，不看前文。為 `true` 時前端 `MUST` 在回答中顯示一次「身體不舒服請看醫生。」，不需點擊，朗讀也要唸到；這時每一段的 `health[]` 都是空陣列。`crisis`、`protection`，以及 `limited_reason` 為 `symptom` 或 `pregnancy` 時一律為 `false`，因為它們有自己的固定文案。
+- `see_doctor`：這一題提到有人正在發生的症狀，又另外問了別的事時為 `true`（FR-040、OD-13，2026-12-28）；後端規則或 AI 認出其中一個就算，只看這一題，不看前文。為 `true` 時前端 `MUST` 在回答中顯示一次「身體不舒服請看醫生。」，不需點擊，朗讀也要唸到；這時每一段的 `health[]` 都是空陣列。`crisis`、`protection`，以及 `limited_reason` 為 `symptom` 或 `pregnancy` 時一律為 `false`，因為它們有自己的固定文案。提到懷孕或生病而沒有附上健康說明時也為 `true`（OD-16）。提到懷孕、流產或生病，而 AI 的文字引用了健康依據時也為 `true`。為 `true` 時，`basis[]` 仍可能有 AI 引用的 `signal.health.*`，前端 `MUST NOT` 在依據清單列出，句子裡只保留名稱。
+- `is_urgent`：後端認出這一題提到 FR-040 列出的緊急狀況時為 `true`（OD-16，2026-12-30）；AI 不判斷。為 `true` 時前端 `MUST` 顯示「定案緊急提醒」，不再顯示 `see_doctor` 的那一句；`limited_reason` 為 `symptom` 或 `pregnancy` 時，固定文案的標題與內容改用 FR-033 的緊急版本。`crisis`、`protection` 時一律為 `false`。除了 `symptom` 與 `pregnancy` 的轉介，`is_urgent` 為 `true` 時 `see_doctor` 也是 `true`。
 - `basis[]`：該段用到的事實 `{id, candidate, params}`，由後端產生，不重複。`candidate` 為 `null`、`before`、`after`。
-- `next_questions[]`：0～3 個固定問題代碼；2026-12-27 增加 `love`、`money`、`wellbeing`，以及 `career_fit`、`career_timing`、`partner_type`、`family`。
+- `next_questions[]`：0～3 個固定問題代碼；提到症狀、懷孕或生病的那一題不含 `wellbeing`，拿掉後沒有剩下的就給 `chart_highlights`、`this_year`、`money`（OD-16）；2026-12-27 增加 `love`、`money`、`wellbeing`，以及 `career_fit`、`career_timing`、`partner_type`、`family`。
 - `reading_version`：解讀依據的規則版本。
 - `reference_date`：用到大運、流年或年份依據時的基準日期，否則 `null`。
 - `year_note`：用到流年或年份依據，且基準日期在當年立春之前時，為 `{current_year, current_ganzhi, next_year, next_ganzhi}`，頁面 `MUST` 顯示 data-model §1.2 的說明；否則 `null`。

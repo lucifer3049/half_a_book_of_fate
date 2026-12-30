@@ -155,6 +155,8 @@ class Answer:
     #: The question mentions a symptom beside what it asks (FR-040). A draft has only
     #: the word of the AI; `complete_answer` settles it.
     see_doctor: bool = False
+    #: It tells of a state that cannot wait, which only the backend decides (OD-16).
+    is_urgent: bool = False
     next_questions: tuple[NextQuestion, ...] = ()
     reference_date: dt.date | None = None
     year_note: YearNote | None = None

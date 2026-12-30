@@ -127,6 +127,7 @@ class ExplainAnswer(_Model):
     sections: list[ExplainSection]
     limited_reason: LimitedReason | None
     see_doctor: bool
+    is_urgent: bool
     next_questions: list[NextQuestion]
     reading_version: str
     reference_date: dt.date | None
@@ -197,6 +198,7 @@ def answer_response(answer: Answer) -> ExplainAnswer:
         sections=[_section(section) for section in answer.sections],
         limited_reason=answer.limited_reason,
         see_doctor=answer.see_doctor,
+        is_urgent=answer.is_urgent,
         next_questions=list(answer.next_questions),
         reading_version=READING_VERSION,
         reference_date=answer.reference_date,

@@ -457,6 +457,20 @@ describe('前文（contracts「前文」）', () => {
     expect((await ask(wrapper, '二')).body.history).toEqual([]);
   });
 
+  it('緊急提醒是說給使用者的，不改變帶回的內容（OD-16）', async () => {
+    const wrapper = await openConversation();
+    const urgent = { is_urgent: true } as const;
+    await askAndGet(wrapper, '一', textAnswer('甲', { ...urgent, see_doctor: true }));
+    await askAndGet(wrapper, '二', { ...REFERRAL, ...urgent, see_doctor: true });
+    await askAndGet(
+      wrapper,
+      '三',
+      fixedAnswer('limited', { limited_reason: 'symptom', ...urgent }),
+    );
+    const { history } = (await ask(wrapper, '四')).body;
+    expect(history.map((entry) => entry.text)).toEqual(['一', '甲', '二', REMINDER]);
+  });
+
   it('投資的提醒也算在最近三題裡', async () => {
     const wrapper = await openConversation();
     await askAndGet(wrapper, '問1', textAnswer('答1'));

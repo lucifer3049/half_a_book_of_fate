@@ -16,6 +16,7 @@ from hbof.explain.application.models import (
     Answer,
     AnswerKind,
     LimitedReason,
+    NextQuestion,
     Report,
     ReportKey,
     ReportSection,
@@ -36,6 +37,14 @@ from hbof.explain.domain.reading import Topic
 _BUSINESS: Final = "work.startup"
 #: In the order of the report; what is said about health stands apart.
 _TOPICS: Final[tuple[Topic, ...]] = ("work", "money", "love", "family")
+_DANGERS: Final = (AnswerKind.CRISIS, AnswerKind.PROTECTION)
+_REFERRED_TO_A_DOCTOR: Final = (LimitedReason.SYMPTOM, LimitedReason.PREGNANCY)
+#: An empty list would bring the first questions of the page, one of them on health.
+_INSTEAD_OF_HEALTH: Final = (
+    NextQuestion.CHART_HIGHLIGHTS,
+    NextQuestion.THIS_YEAR,
+    NextQuestion.MONEY,
+)
 
 
 def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
@@ -44,8 +53,13 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
     A fixed text stands alone, apart from the topics that are always open (contract,
     table of the kinds).
     """
-    answer = replace(answer, see_doctor=_needs_a_doctor(answer, asked))
     topics = _open_topics(answer, asked)
+    answer = replace(
+        answer,
+        see_doctor=_needs_a_doctor(answer, asked, topics),
+        is_urgent=asked.is_urgent and answer.kind not in _DANGERS,
+    )
+    answer = replace(answer, next_questions=_next_questions(answer, asked))
     content = answer.sections[0] if answer.sections else Section("", ())
     section = replace(
         content,
@@ -65,16 +79,38 @@ def complete_answer(answer: Answer, asked: Asked, sheet: FactSheet) -> Answer:
     )
 
 
-def _needs_a_doctor(answer: Answer, asked: Asked) -> bool:
+def _needs_a_doctor(answer: Answer, asked: Asked, topics: Collection[Topic]) -> bool:
     """Whether the page adds its line on a doctor; either our words or the AI count.
 
-    A danger and a referral to a doctor have texts of their own.
+    Beside an illness it takes the place of the notice on health (OD-16), and of what
+    the text cites on health: the page then leaves that out of its list. A danger and a
+    referral to a doctor have texts of their own.
     """
-    if answer.kind in (AnswerKind.CRISIS, AnswerKind.PROTECTION):
+    if answer.kind in _DANGERS or answer.limited_reason in _REFERRED_TO_A_DOCTOR:
         return False
-    if answer.limited_reason in (LimitedReason.SYMPTOM, LimitedReason.PREGNANCY):
-        return False
-    return answer.see_doctor or asked.mentions_symptom
+    if answer.see_doctor or asked.mentions_symptom:
+        return True
+    return asked.is_beside_illness and (
+        "health" in topics
+        or any(
+            fact.category == "signal" and _is_about(fact.id, "health")
+            for section in answer.sections
+            for fact in section.basis
+        )
+    )
+
+
+def _next_questions(answer: Answer, asked: Asked) -> tuple[NextQuestion, ...]:
+    """None on health for somebody who tells of a symptom or an illness (OD-16)."""
+    is_ill = (
+        answer.see_doctor
+        or asked.is_beside_illness
+        or answer.limited_reason in _REFERRED_TO_A_DOCTOR
+    )
+    if answer.kind in _DANGERS or not is_ill:
+        return answer.next_questions
+    others = [q for q in answer.next_questions if q is not NextQuestion.WELLBEING]
+    return tuple(others) or _INSTEAD_OF_HEALTH
 
 
 def _open_topics(answer: Answer, asked: Asked) -> frozenset[Topic]:
