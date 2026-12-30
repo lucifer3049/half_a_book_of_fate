@@ -309,6 +309,20 @@ _GET_HELP: Final = re.compile(
 )
 
 
+#: More than the longest text that a pattern given to `_ends_with` can match. A test
+#: keeps it so.
+_LONGEST_END: Final = 48
+
+
+def _ends_with(ending: re.Pattern[str], words: str) -> bool:
+    """Whether `words` end with `ending`, a pattern that stops at `$`.
+
+    So nothing before the last words can start it, and a clause without end is not read
+    again for each match. No slice: 「^」 stays the start of the clause.
+    """
+    return ending.search(words, max(0, len(words) - _LONGEST_END)) is not None
+
+
 def _claims(
     pattern: re.Pattern[str],
     clause: str,
@@ -318,6 +332,10 @@ def _claims(
     """A match that nothing denies. A denied one may hide a later start: 「你不會溝通
     會離婚」.
     """
+    # Asked once: the answer is the same for every match.
+    is_recommended = (
+        around is not None and category in _MOVES and _is_recommended(clause, around)
+    )
     position = 0
     while match := pattern.search(clause, position):
         before = clause[: match.start()]
@@ -330,15 +348,18 @@ def _claims(
             or around.reach.covers(category, before, match[0])
             or (
                 category in _MOVES
-                and _is_warned_against(match[0], clause, before, around)
+                and _is_warned_against(
+                    match[0], clause, before, around, is_recommended=is_recommended
+                )
             )
             or (category == "relationship" and _is_taken_up(match[0], before, around))
             or (category == "life_decision" and _is_sent_for_help(clause, around))
             or _is_hoped_for(match[0], before, around)
             or _is_left_open(before + match[0], before, around.following)
-            or _NOT_FOR_WHAT_IS_SAID.search(before)
+            or _ends_with(_NOT_FOR_WHAT_IS_SAID, before)
             or (
-                _SAID_BY_OTHERS.search(before) and _RASHLY.search(clause[match.end() :])
+                _ends_with(_SAID_BY_OTHERS, before)
+                and _RASHLY.search(clause[match.end() :])
             )
             or _APART.fit(category, before, match[0], clause[match.end() :])
             or (
@@ -397,8 +418,13 @@ def _is_hoped_for(luck: str, before: str, around: _Around) -> bool:
     )
 
 
-def _is_warned_against(move: str, clause: str, before: str, around: _Around) -> bool:
-    is_recommended = _RECOMMENDED.search(clause) or _WORTH_IT.search(around.later)
+def _is_recommended(clause: str, around: _Around) -> bool:
+    return bool(_RECOMMENDED.search(clause) or _WORTH_IT.search(around.later))
+
+
+def _is_warned_against(
+    move: str, clause: str, before: str, around: _Around, *, is_recommended: bool
+) -> bool:
     if (
         not is_recommended
         and _SUSPECT.search(around.following)
@@ -407,7 +433,8 @@ def _is_warned_against(move: str, clause: str, before: str, around: _Around) -> 
         return True
     if _FORECAST.search(move):
         return False
-    if _WARNED_AGAINST.search(around.leading + before) or _NOT_THIS_WAY.search(move):
+    is_warned = _ends_with(_WARNED_AGAINST, around.leading + before)
+    if is_warned or _NOT_THIS_WAY.search(move):
         return True
     if any(
         manner.search(before)

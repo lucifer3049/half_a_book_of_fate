@@ -34,8 +34,9 @@ export const RELATION_NAMES: Names = {
 
 /** 緊接在健康說明之後（FR-033）。 */
 export const SEE_A_DOCTOR = '這是傳統說法，不是診斷。身體不舒服請看醫生。';
-/** 問別的事而順帶提到症狀時（FR-040，逐字核定）；這時沒有健康說明。 */
-export const UNWELL_SEE_A_DOCTOR = '身體不舒服請看醫生。';
+/** 問別的事而順帶提到症狀，或提到懷孕或生病時（FR-040，逐字核定）；這時沒有健康說明。 */
+export const UNWELL_SEE_A_DOCTOR =
+  '身體不舒服請看醫生。如果是突然發生或很嚴重，請立刻就醫或打 119。';
 /** 程度的句子旁（素材 §16.10.4）。 */
 export const HEALTH_THRESHOLD_NOTE = '程度的門檻由本站訂定。';
 const SIMPLIFIED_NOTE =

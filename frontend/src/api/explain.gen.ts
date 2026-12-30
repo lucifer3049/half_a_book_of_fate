@@ -119,7 +119,7 @@ export interface components {
             sections: components["schemas"]["ExplainSection"][];
             /** @description `kind` 為 `limited` 時的類別，否則為 null */
             limited_reason: components["schemas"]["LimitedReason"] | null;
-            /** @description 順帶提到症狀，或因為提到懷孕或生病而不附健康說明；頁面必須顯示「身體不舒服請看醫生。」，`is_urgent` 為 true 時改顯示緊急提醒 */
+            /** @description 順帶提到症狀，或因為提到懷孕或生病而不附健康說明；頁面必須顯示「身體不舒服請看醫生。如果是突然發生或很嚴重，請立刻就醫或打 119。」，`is_urgent` 為 true 時改顯示緊急提醒 */
             see_doctor: boolean;
             /** @description 後端認出 FR-040 列出的緊急狀況；頁面必須先顯示緊急提醒 */
             is_urgent: boolean;
