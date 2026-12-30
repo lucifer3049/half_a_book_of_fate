@@ -2,7 +2,7 @@
 /**
  * 一張命盤的全部區塊（tasks T133、T149、T163、T219、T276、T328、T329；FR-058、FR-060、FR-061、FR-074；
  * contracts/ui-content.md §1）。單張命盤與兩張候選命盤共用同一份次序；只分派資料，不計算。
- * 一開始只見摘要卡、四柱與各區塊的標題，其餘內容各自收合。會改變命盤的旗標與限制說明直接顯示，
+ * 一開始只見摘要卡、四柱、當步大運與流年和各區塊的標題，其餘內容各自收合。會改變命盤的旗標與限制說明直接顯示，
  * 其餘放進階資料。
  */
 import { computed, nextTick } from 'vue';
@@ -14,6 +14,7 @@ import AuxiliaryPillars from './AuxiliaryPillars.vue';
 import BoundaryNotices from './BoundaryNotices.vue';
 import ChartDigest from './ChartDigest.vue';
 import ChartFold from './ChartFold.vue';
+import CurrentLuck from './CurrentLuck.vue';
 import DayunTimeline from './DayunTimeline.vue';
 import FiveElementDistribution from './FiveElementDistribution.vue';
 import GejuPanel from './GejuPanel.vue';
@@ -146,13 +147,16 @@ const notices = computed(() => {
   <ChartDigest :chart="chart" />
   <PillarsTable
     v-bind="partial"
-    v-model:show-luck-columns="prefs.showLuckColumns"
     v-model:show-details="showPillarDetails"
     :pillars="chart.pillars"
     :void-result="chart.void"
     :day-master="chart.day_master"
     :shensha="chart.shensha"
+  />
+  <CurrentLuck
+    v-if="columns.length > 0"
     :luck-columns="columns"
+    :undetermined-fields="chart.undetermined_fields"
   />
   <div class="fold-bar" data-testid="chart-more">
     <h2 class="sec-title">想看更多</h2>

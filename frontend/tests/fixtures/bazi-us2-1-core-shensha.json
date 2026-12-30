@@ -188,9 +188,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.5.0",
-    "bazi_version_summary_code": "89a95b5ad0b4cf1bb095b4bccc05105133d4e5f97c9da8d1f6124eeb7c1ea740",
-    "material_version": "2.10.1",
+    "bazi_rule_version": "1.6.0",
+    "bazi_version_summary_code": "1fe3ccc5c4bb0110ab1f598781b9d291402026ea5df98967fba7560f09093b4d",
+    "material_version": "2.11.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",

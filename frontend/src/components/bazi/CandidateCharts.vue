@@ -335,16 +335,21 @@ function yearAndMonth({ year, month }: S['Pillars']): string {
     row-gap: 22px;
   }
 
-  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明、摘要、四柱、「想看更多」與九個收合區塊，共 14 列。 */
+  /* 兩張共用列高，同名區塊才會對齊：條件、部分判定說明、摘要、四柱、當步大運與流年、「想看更多」與九個收合區塊，共 15 列。 */
   .candidate {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
-    grid-row: span calc(14 + var(--luck-rows, 0));
+    grid-row: span calc(15 + var(--luck-rows, 0));
   }
 
   .candidate:has(> .boundary) {
-    grid-row: span calc(15 + var(--luck-rows, 0));
+    grid-row: span calc(16 + var(--luck-rows, 0));
+  }
+
+  /* 大運無法判定的候選沒有當步大運與流年，由四柱補滿那一列。 */
+  .candidate:not(:has(> .current-luck)) :deep(> .pillars-panel) {
+    grid-row: span 2;
   }
 
   /*

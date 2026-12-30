@@ -188,9 +188,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.5.0",
-    "bazi_version_summary_code": "14c5363e3ba4c73d36899b1ec3c4066ee331a10b2f18177e6b13cf7d16ee8917",
-    "material_version": "2.10.1",
+    "bazi_rule_version": "1.6.0",
+    "bazi_version_summary_code": "dccb23273c56d8328e5552c4a288828bf37241f3c7f3f20ed3fcc32289b5d232",
+    "material_version": "2.11.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -1597,6 +1597,35 @@
           "is_day_stem_hit": false,
           "note_codes": [],
           "rule_code": "SHENSHA_DEXIU_GUIREN"
+        },
+        {
+          "code": "zaisha",
+          "set": "extended",
+          "basis": "day_branch",
+          "basis_position": "day",
+          "source_groups": ["day_branch_group"],
+          "year_day_both": false,
+          "method_version": null,
+          "target": {
+            "stems": [],
+            "branches": [6],
+            "ganzhi_indices": []
+          },
+          "position": "year",
+          "grounds": [
+            {
+              "basis": "day_branch",
+              "target": {
+                "stems": [],
+                "branches": [6],
+                "ganzhi_indices": []
+              }
+            }
+          ],
+          "is_self_seat": false,
+          "is_day_stem_hit": false,
+          "note_codes": [],
+          "rule_code": "SHENSHA_ZAISHA"
         }
       ],
       "self_seat_flags": [

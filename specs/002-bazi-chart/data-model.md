@@ -4,7 +4,7 @@
 
 本文件定義八字層的核心領域模型（純資料、語言中立）與頁面的前端狀態。本功能無狀態、不持久化（FR-051），沒有資料庫 schema 或 migration。領域模型以 Python `@dataclass(frozen=True, slots=True)` 與 `enum.StrEnum` 實作，放在 `backend/src/hbof/bazi/domain/`；HTTP 層的 Pydantic schema（`bazi/api/schemas.py`）與 [contracts/openapi.json](./contracts/openapi.json) 一一對應。曆法層的模型（`GanZhi`、`CalendarResult`、`BoundaryFlag`、`LimitationCode` 等）沿用 001 [data-model.md](../001-calendar-foundation/data-model.md)，本文不重複定義。
 
-依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.10.1`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，`2.8.0` 只改解讀限制，由 Feature 003 採用，第二十二輪採納 `2.9.0` 的 §6.7 血刃預設，`2.10.0` 是兩者合併，`2.10.1` 只改 §16.10 的顯示方式，由 Feature 003 採用，其餘與 2.4.6 相同）。
+依據素材：`專案素材/ba-zi-kai-fa-zi-liao-gui-ge-shu.md` `version: 2.11.0`（§17.1 欄位、§17.2 代碼對照；第十六輪採納 §6.9，第十八輪採納 `2.6.0` 的修訂，第十九輪採納 §6.8 柱空亡、§11.4 十項神煞與 §6.7 預設，第二十輪採納 §7.2 的藏而不透條件，`2.8.0` 只改解讀限制，由 Feature 003 採用，第二十二輪採納 `2.9.0` 的 §6.7 血刃預設，`2.10.0` 是兩者合併，`2.10.1` 只改 §16.10 的顯示方式，由 Feature 003 採用，第二十四輪採納 `2.11.0` 的 §11.4 天官貴人改表與災煞，其餘與 2.4.6 相同）。
 
 ## 0. 通用約定
 
@@ -184,15 +184,16 @@
 | `bazhuan_ri` | 八專日 | extended | `day_pillar` | 只看日柱 | — |
 | `goujiao_sha` | 勾絞煞 | extended | `year_branch` | 年柱以外三柱地支 | 依表不可能 |
 | `liue` | 六厄 | extended | `year_branch`／`day_branch`（三合系） | 其餘三柱地支 | 依表不可能 |
+| `zaisha` | 災煞 | extended | `year_branch`／`day_branch`（三合系） | 其餘三柱地支；目標為將星的六沖支 | 依表不可能 |
 
-- 後十項為第十九輪新增（FR-087），附加在列舉最後，既有代碼的次序不動。查表值見 spec FR-087 與素材 §11.4。
+- `fuxing_guiren` 到 `liue` 十項為第十九輪新增（FR-087），`zaisha` 為第二十四輪新增（FR-093），都附加在列舉最後，既有代碼的次序不動。查表值見 spec FR-087、FR-093 與素材 §11.4。
 - 空亡（`void`，素材 §17.2）以 §2.11 `VoidResult` 輸出。第十九輪起，擴充集另以 `liujia_kongwang` 在日柱旬空落入的每一柱各列一筆命中；它由 `VoidResult` 轉出，不是另一套計算：`build_shensha` 以同一組四柱呼叫既有的 `build_void`，取 `day_xun`，函式簽章不變。年柱旬空不列入命中清單。
 - 勾絞煞不輸出「勾」「絞」之分：那取決於性別，而性別只能影響大運方向（FR-048）。
 - `ShenshaSet`：`core`、`extended`。
 - `ShenshaBasis`：`day_stem`、`year_branch`、`day_branch`、`month_branch`、`day_pillar`、`year_nayin`、`month_season`、`year_stem`（第十九輪）。
 - `SourceGroup`（來源組）：三合系 `year_branch_group`、`day_branch_group`；年干與日干並取的福星、太極、天官貴人用 `year_stem_group`、`day_stem_group`（第十九輪），固定兩組都查，不受 `sanhe_shensha_basis` 影響。同柱同神煞被兩組查到時合併一筆、`source_groups` 兩個都列且 `year_day_both = true`（「年日同見」）。
 - `ShenshaMethodVersion`（查法版本）：學堂與詞館 `ziping`、`whole_pillar`、`nayin`；血刃 `month_branch_common`、`year_branch_xingxue`。
-- `ShenshaNoteCode`（口徑註記）：`LIUXIA_XIN_SIKU_YIN`（辛採卯，四庫本作寅）、`XUEREN_QIANJIN_BLOOD_TABOO`（源《千金要方》血忌表）、`XUEREN_XINGXUE_DAQUAN_VOL3`（出《星學大成》卷三；查其餘三柱為實作口徑，原書論行限）、`PIMA_NO_CLASSICAL_SOURCE`（未見古籍出處）、`TONGZI_FOLK_NO_CLASSICAL_SOURCE`（民間說法、無古籍依據）；第十九輪新增 `FUXING_MAO_COMMON_TABLE`（乙、癸查得卯：歌訣只有丑，卯為通行表所加）、`HONGYAN_YI_ALT_SHEN`（乙日：另有一說為申）、`TIANGUAN_COMMON_TABLE`（通行表，丁以後查無古籍列表；庚另有丑的寫法）。
+- `ShenshaNoteCode`（口徑註記）：`LIUXIA_XIN_SIKU_YIN`（辛採卯，四庫本作寅）、`XUEREN_QIANJIN_BLOOD_TABOO`（源《千金要方》血忌表）、`XUEREN_XINGXUE_DAQUAN_VOL3`（出《星學大成》卷三；查其餘三柱為實作口徑，原書論行限）、`PIMA_NO_CLASSICAL_SOURCE`（未見古籍出處）、`TONGZI_FOLK_NO_CLASSICAL_SOURCE`（民間說法、無古籍依據）；第十九輪新增 `FUXING_MAO_COMMON_TABLE`（乙、癸查得卯：歌訣只有丑，卯為通行表所加）、`HONGYAN_YI_ALT_SHEN`（乙日：另有一說為申）、天官貴人原附 `TIANGUAN_COMMON_TABLE`，第二十四輪移除，改為 `TIANGUAN_CLASSICAL_TABLE`（丁、己、壬查得：依古籍，和部分網站不同）與 `TIANGUAN_WU_ALT_CHOU`（戊查得：取卯，古籍歌訣作丑）；其他六干查得時不附註記。
 - 神煞與自坐旗標 `MUST NOT` 帶吉凶、強弱、喜忌或吉煞／凶煞分類（FR-024、SC-021）。
 
 ### 1.9 格局名稱 `GejuName`（素材 §14.1、§14.2；FR-025、FR-026）
@@ -312,7 +313,7 @@
 | `yangren_method` | `lu_next`、`diwang`、`yang_stem_only` | 羊刃取法（神煞標籤）：祿前一位／帝旺說／僅陽干。擴充集的飛刃隨之取六沖支 | 恆作用；不影響月刃格與閘門 |
 | `hidden_stem_order` | `software`、`book` | 藏干順序：巳丙庚戊／巳丙戊庚 | 恆作用 |
 | `shensha_self_seat` | `exclude_with_flag`、`include` | 神煞自坐：排除基準柱＋自坐旗標／計入自坐 | 恆作用 |
-| `sanhe_shensha_basis` | `year_and_day`、`year_only`、`day_only` | 三合系神煞基準；也適用擴充集的六厄 | 恆作用 |
+| `sanhe_shensha_basis` | `year_and_day`、`year_only`、`day_only` | 三合系神煞基準；也適用擴充集的六厄與災煞 | 恆作用 |
 | `wu_wei_combination` | `earth`、`fire` | 午未合化：化土／化火（只影響化五行候選標籤） | 恆作用 |
 | `qiyun_conversion` | `minute`、`shichen` | 起運折算法：分鐘法／時辰法 | 恆作用 |
 | `qiyun_display` | `exact_with_virtual_age`、`with_whole_year_shorthand` | 起運顯示：精確實歲＋虛歲區間／另附整歲簡法標籤 | 恆作用（只影響標籤） |
@@ -371,9 +372,9 @@
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `settings_applied` | `BaziRuleSettings` | 含預設值 |
-| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`，第二十二輪起 `1.5.0`） | FR-042 |
+| `bazi_rule_version` | `str`（SemVer；第十五輪以前 `1.0.0`，第十六輪起 `1.1.0`，第十八輪起 `1.2.0`，第十九輪起 `1.3.0`，第二十輪起 `1.4.0`，第二十二輪起 `1.5.0`，第二十四輪起 `1.6.0`） | FR-042 |
 | `bazi_version_summary_code` | `str` | 八字規則版本＋完整八字層設定（20 項，含預設與固定設定）的正規化 JSON 之 SHA-256，64 字元小寫十六進位；正規化規則見 research R-04（2026-12-20 負責人裁決；與 001 可讀字串格式不同） |
-| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`，Feature 003 開放解讀主題起 `2.8.0`，第二十二輪 `2.9.0`，兩者合併後 `2.10.0`，Feature 003 修訂顯示方式後 `2.10.1`） | FR-041 |
+| `material_version` | `str`（第十六輪起 `2.5.0`，第十八輪起 `2.6.0`，第十九輪起 `2.7.0`，第二十輪起 `2.7.1`，Feature 003 開放解讀主題起 `2.8.0`，第二十二輪 `2.9.0`，兩者合併後 `2.10.0`，Feature 003 修訂顯示方式後 `2.10.1`，第二十四輪起 `2.11.0`） | FR-041 |
 | `calendar_rule` | 001 `RuleManifest` | 與 `calendar.rule` 相同，便於版本摘要顯示 |
 | `notice_codes` | `[TRADITIONAL_CULTURE_REFERENCE]` | 固定 |
 | `gender` | `Gender` | 只供大運方向證據（FR-044、FR-048） |
@@ -1155,7 +1156,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
 
-第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第十八輪加 `open_sections`（已展開區塊的集合，鍵為命盤鍵加區塊名，四柱表細項也算一個）：命盤元件在每次重排後會重建，所以存在這裡；送出表單時與其他偏好一起清空，只改設定時保留。
+第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第二十五輪取消 `show_luck_columns`：大運、流年移出四柱表，不再有開關（research R-49）。第十八輪加 `open_sections`（已展開區塊的集合，鍵為命盤鍵加區塊名，四柱表細項也算一個）：命盤元件在每次重排後會重建，所以存在這裡；送出表單時與其他偏好一起清空，只改設定時保留。
 
 ### 2.30 `AuxiliaryPillars`（胎元、胎息、命宮、身宮；第十六輪，FR-070～FR-073；research R-23）
 
@@ -1277,7 +1278,7 @@ response(m) 或 error(m)，m < latest ──▶ 丟棄（AbortController 已中�
 ```
 
 - `success` 時一次替換所有區塊；`MUST NOT` 出現新舊設定混合的畫面。
-- 選擇大運、流年與開關大運流年欄只改 `ChartViewPreferences`，不觸發請求（FR-062）。
+- 選擇大運與流年只改 `ChartViewPreferences`，不觸發請求（FR-062）。
 
 ### 3.3 流年段狀態（FR-034）
 

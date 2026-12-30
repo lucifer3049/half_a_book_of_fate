@@ -5,6 +5,7 @@
  * #5、#8～#10；FR-076、FR-077；SC-025；contracts/ui-easy-input.md）。
  * T326（第二十輪）：幾點幾分是出生時間組內預設收合的一行（US9 #1、#8、#11；SC-032）。
  * T339（第二十一輪）：那一行收合時，標題旁寫已填的時刻（US9 #12；SC-033）。
+ * T378（第二十五輪）：四柱下方直接看得到當步大運與流年，沒有開關（US9 #6；ui-content §12）。
  *
  * 合成案例 1988-04-25、台中市、男；預期值抄自素材 §19.0 的 P1（胎元丁未、胎息乙卯、命宮辛酉、
  * 身宮今法辛酉與古法乙卯）與 spec 的 US9 #3（06:58 是卯時，換成太陽時間是辰時）。
@@ -21,6 +22,7 @@ import {
   expectText,
   fillBirthForm,
   liunianDetail,
+  luckCard,
   chooseOption,
   chooseTime,
   EXACT_CLOCK_SUMMARY,
@@ -93,12 +95,15 @@ for (const width of [360, 1280]) {
       expect(await readDayunSteps(page)).toHaveLength(10);
 
       const requests = watchChartRequests(page);
-      const luckCells = page.locator('table.pillars-table td[data-luck]');
-      await expect(luckCells.first()).toBeVisible();
+      await expect(page.locator('table.pillars-table thead th')).toHaveCount(5);
+      await expect(page.locator('.chart-view input[type="checkbox"]')).toHaveCount(0);
+      for (const column of ['dayun', 'liunian'] as const) {
+        await expect(luckCard(page, column)).toBeVisible();
+      }
       await page.locator('input[name="dayun-choice"][value="2"]').check();
       await expect(liunianDetail(page)).toBeVisible();
-      await page.getByRole('checkbox', { name: '顯示大運與流年' }).uncheck();
-      await expect(luckCells).toHaveCount(0);
+      // 庚辰日、陽男順行，丙辰月之後第 1 步丁巳、第 2 步戊午（素材 §19.0 的 P1）。
+      await expect(luckCard(page, 'dayun').locator('.ganzhi-char')).toHaveText(['戊', '午']);
       expect(requests.count()).toBe(0);
     });
 
@@ -453,7 +458,7 @@ test('US9 #10：改過數項設定後按「全部改回預設」，只送出一�
   const summary = page.locator(PRO_SETTINGS_SUMMARY);
   await openComparisonOptions(page);
   await chooseOption(page, 'shensha_set', 'core');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的');
   await chooseOption(page, 'true_solar_time', 'on');
   await expectText(summary, '已改 2 項');
   await expect(page.getByTestId('previous-settings-note')).toHaveCount(0, {
@@ -465,7 +470,9 @@ test('US9 #10：改過數項設定後按「全部改回預設」，只送出一�
     if (new URL(request.url()).pathname === CHART_PATH) requests.push(request);
   });
   await page.getByRole('button', { name: '全部改回預設' }).press('Enter');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('擴充集', { timeout: CHART_TIMEOUT });
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('多列一些', {
+    timeout: CHART_TIMEOUT,
+  });
   await expect(page.getByTestId('previous-settings-note')).toHaveCount(0);
   await expect(summary).toBeFocused();
   await expectText(summary, '不用動，也能排盤');

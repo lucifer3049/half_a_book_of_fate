@@ -74,7 +74,7 @@ const SETTINGS: Readonly<Record<ExpertKey, ExpertSetting>> = {
   },
   sanhe_shensha_basis: {
     name: '桃花、驛馬等從哪一柱找',
-    hint: '三合系神煞基準；含六厄',
+    hint: '三合系神煞基準；含六厄、災煞',
     options: { year_and_day: '年和日都看', year_only: '只看年', day_only: '只看日' },
   },
   shensha_self_seat: {

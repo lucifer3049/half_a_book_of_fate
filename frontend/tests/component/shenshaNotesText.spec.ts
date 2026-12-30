@@ -3,7 +3,7 @@
  * contracts/ui-content.md §11）。
  *
  * 文字的唯一來源是 `contracts/shensha-notes.json`。後端測試 `test_shensha_notes_redlines.py` 逐句檢查
- * 同一份檔案的紅線；這裡相同，頁面上的每一句就都檢查過。
+ * 同一份檔案的紅線；這裡相同，頁面上的每一句就都檢查過。第二十四輪加入災煞，共 41 項（T369）。
  */
 import { expect, it } from 'vitest';
 import {
@@ -14,8 +14,8 @@ import {
 } from '../../src/labels';
 import contract from '../../../specs/002-bazi-chart/contracts/shensha-notes.json';
 
-it('40 項說明的六段文字與契約檔逐字相同', () => {
-  expect(Object.keys(contract.notes)).toHaveLength(40);
+it('41 項說明的六段文字與契約檔逐字相同', () => {
+  expect(Object.keys(contract.notes)).toHaveLength(41);
   expect(SHENSHA_NOTES).toEqual(contract.notes);
 });
 

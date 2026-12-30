@@ -168,7 +168,10 @@ class FuyinType(StrEnum):
 
 
 class ShenshaCode(StrEnum):
-    """Core (20) and extended (20) Shensha codes (data-model §1.8; FR-019–FR-023)."""
+    """Core (20) and extended (21) Shensha codes.
+
+    Data-model §1.8; FR-019–FR-023, FR-087, FR-093.
+    """
 
     TIANYI_GUIREN = "tianyi_guiren"
     WENCHANG_GUIREN = "wenchang_guiren"
@@ -210,6 +213,7 @@ class ShenshaCode(StrEnum):
     BAZHUAN_RI = "bazhuan_ri"
     GOUJIAO_SHA = "goujiao_sha"
     LIUE = "liue"
+    ZAISHA = "zaisha"
 
 
 class ShenshaSet(StrEnum):
@@ -261,7 +265,8 @@ class ShenshaNoteCode(StrEnum):
     TONGZI_FOLK_NO_CLASSICAL_SOURCE = "TONGZI_FOLK_NO_CLASSICAL_SOURCE"
     FUXING_MAO_COMMON_TABLE = "FUXING_MAO_COMMON_TABLE"
     HONGYAN_YI_ALT_SHEN = "HONGYAN_YI_ALT_SHEN"
-    TIANGUAN_COMMON_TABLE = "TIANGUAN_COMMON_TABLE"
+    TIANGUAN_CLASSICAL_TABLE = "TIANGUAN_CLASSICAL_TABLE"
+    TIANGUAN_WU_ALT_CHOU = "TIANGUAN_WU_ALT_CHOU"
 
 
 class GejuName(StrEnum):

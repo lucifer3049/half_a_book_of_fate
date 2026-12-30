@@ -21,6 +21,9 @@
  *
  * T322（FR-060、FR-062、FR-089；contracts/ui-content.md §10）：兩張各自列出選定的那一步與原局的事件。依素材
  * 的合沖刑害破對照手算，見測試內註解；兩張都沒有時柱，所以先寫只依已知的柱。
+ *
+ * T378（FR-060、FR-062、FR-067、FR-074；contracts/ui-content.md §12）：「當步大運與流年」也是每張各一塊，
+ * 編號與名稱分得出是哪一張；大運各看自己選的那一步。
  */
 import { mount, type DOMWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -30,10 +33,11 @@ import { useChartStore } from '../../src/stores/chart';
 import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 import {
   BEFORE_LICHUN,
-  CHART_SECTIONS,
   CLOCK_CHANGE_DAY,
+  CURRENT_LUCK,
   FORBIDDEN_WORDS,
   HOUR_UNKNOWN,
+  SECTIONS_WITH_LUCK,
   candidateChart,
   chooseLuck,
   chooseYear,
@@ -44,6 +48,8 @@ import {
   fold,
   factOf,
   loadFixture,
+  luckHeadings,
+  luckText,
   mountChart,
   must,
   pillarCells,
@@ -283,10 +289,10 @@ describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
     const { wrapper, before, after } = mountCandidates();
     for (const chart of [before, after]) {
       expectAllSections(chart);
-      const sections = CHART_SECTIONS.map(({ titleId }) => section(chart, titleId));
+      const sections = SECTIONS_WITH_LUCK.map(({ titleId }) => section(chart, titleId));
       sections.slice(1).forEach((current, index) => expectBefore(sections[index]!, current));
     }
-    for (const { titleId } of CHART_SECTIONS) {
+    for (const { titleId } of SECTIONS_WITH_LUCK) {
       expect(wrapper.findAll(`section[aria-labelledby$="${titleId}"]`), titleId).toHaveLength(2);
     }
   });
@@ -306,17 +312,16 @@ describe('兩張各自完整，不混成一張（FR-039、FR-060）', () => {
     const { root, before, after } = mountCandidates();
     expectAllSections(before);
     expectAllSections(after);
-    // 每張只有「選擇大運」的 12 個單選鈕（全部、童限、10 步）與「顯示大運與流年」的開關。
+    // 每張只有「選擇大運」的 12 個單選鈕（全部、童限、10 步），沒有別的開關。
     for (const [chart, name] of [
       [before, 'before-dayun-choice'],
       [after, 'after-dayun-choice'],
     ] as const) {
       const radios = chart.findAll('input[type="radio"]').map((input) => input.attributes('name'));
       expect(radios).toEqual(Array.from({ length: 12 }, () => name));
-      expect(chart.findAll('input:not([type="radio"])')).toHaveLength(1);
-      must(chart, 'input[type="checkbox"]');
+      expect(chart.findAll('input:not([type="radio"])')).toHaveLength(0);
     }
-    expect(root.findAll('input')).toHaveLength(26);
+    expect(root.findAll('input')).toHaveLength(24);
     // 大運十年表的年份按鈕選的是流年，不是命盤（ui-content §4），不在此列。
     const marked = root
       .findAll(
@@ -468,6 +473,37 @@ describe('選定流年由兩張共用、大運各自選擇（FR-062；data-model
     },
   );
 
+  it('四柱下方各寫自己選的那一步；在一張改選，另一張的大運不變（T378；FR-062、FR-074）', async () => {
+    const { before, after } = mountCandidates();
+    await chooseLuck(before, '1');
+    await chooseLuck(after, '1');
+    // 交接前逆行到甲子，交接後順行到丁卯；選的都是首步，流年共用 2033 癸丑。
+    expect(luckHeadings(before)).toEqual(['大運2033起', '流年2033']);
+    expect(luckHeadings(after)).toEqual(['大運約2033起', '流年2033']);
+    expect(luckText(before, 'dayun')).toMatch(/^七殺\|甲陽木\|子陽水\|/);
+    expect(luckText(after, 'dayun')).toMatch(/^正印\|丁陰火\|卯陰木\|/);
+    const liunian = luckText(after, 'liunian');
+    expect(liunian).toMatch(/^正財\|癸陰水\|丑陰土\|/);
+    expect(luckText(before, 'liunian')).toBe(liunian);
+
+    const shown = section(after, CURRENT_LUCK.titleId).html();
+    await chooseLuck(before, 'childhood');
+    expect(luckText(before, 'dayun')).toBe('童限');
+    await chooseYear(before, 2033);
+    expect(section(after, CURRENT_LUCK.titleId).html()).toBe(shown);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('只有一張無法判定大運時，只有那一張沒有「當步大運與流年」（合成；ui-content §12）', () => {
+    const { before, after } = mountCandidates((response) => {
+      Object.assign(response.candidates![0]!.chart, { dayun: null, liunian: null });
+    });
+    expectAllSections(before);
+    expect(before.findAll('[data-luck]')).toHaveLength(0);
+    expectNoText(before, CURRENT_LUCK.heading);
+    expect(luckHeadings(after)).toHaveLength(2);
+  });
+
   it('在一張改選童限，另一張的大運事件不變（T322；FR-062）', async () => {
     const { before, after } = mountCandidates();
     await chooseLuck(before, '1');
@@ -592,7 +628,7 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
   it('id 全頁不重複；兩張的 id 各加前綴', async () => {
     const page = await mountCandidatePage();
     const ids = idsOf(page);
-    const expected = [...CHART_SECTIONS.map(({ titleId }) => titleId), 'liunian-year'];
+    const expected = [...SECTIONS_WITH_LUCK.map(({ titleId }) => titleId), 'liunian-year'];
     for (const id of expected) {
       expect(ids).toContain(`before-${id}`);
       expect(ids).toContain(`after-${id}`);
@@ -636,7 +672,7 @@ describe('整頁的編號、標籤與名稱（FR-067、FR-068）', () => {
     const names = blockNames(page);
     for (const title of ['交接前', '交接後']) {
       expect(names).toContain(title);
-      for (const { heading } of CHART_SECTIONS) expect(names).toContain(`${title}${heading}`);
+      for (const { heading } of SECTIONS_WITH_LUCK) expect(names).toContain(`${title}${heading}`);
       for (const table of ['四柱表', '十神計數表', '大運表']) {
         expect(names).toContain(`${title}${table}（可水平捲動）`);
       }

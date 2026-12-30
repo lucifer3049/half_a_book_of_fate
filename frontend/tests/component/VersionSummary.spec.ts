@@ -2,9 +2,10 @@
  * T118（VersionSummary）：版本摘要列出素材版本、八字與曆法規則版本，以及採用設定（FR-061；SC-015）。
  *
  * 資料來源：`bazi-18-1-default.json`（預設設定）與 `bazi-18-1-extended-tongzi.json`（神煞擴充集、
- * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.10.1 與八字規則版本 1.5.0
+ * 童子煞開啟）的 `meta` 與 `calendar.settings_applied`。預期值：素材版本 2.11.0 與八字規則版本 1.6.0
  * 取自 FR-041；八字版本摘要代碼是後端 `test_rule_version.py` 手寫的正規化 JSON（預設設定）的 SHA-256，
  * 不抄 fixture；其餘是曆法規則版本 1.0.1、tzdb 2026f 與設定代碼的繁中名稱。
+ * 神煞集合的名稱和對照選項第四題相同（T378；ui-content §12）。
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -39,8 +40,8 @@ function settingValue(wrapper: ReturnType<typeof mountSummary>, name: string): s
 describe('VersionSummary（T118）', () => {
   it('列出素材版本、八字規則版本與曆法規則版本', () => {
     const wrapper = mountSummary(DEFAULT);
-    expect(settingValue(wrapper, '素材版本')).toContain('2.10.1');
-    expect(settingValue(wrapper, '八字規則版本')).toContain('1.5.0');
+    expect(settingValue(wrapper, '素材版本')).toContain('2.11.0');
+    expect(settingValue(wrapper, '八字規則版本')).toContain('1.6.0');
     expect(settingValue(wrapper, '曆法規則版本')).toContain('1.0.1');
     expect(wrapper.text()).toContain('2026f');
   });
@@ -56,7 +57,7 @@ describe('VersionSummary（T118）', () => {
       午未合化: '化土',
       起運折算法: '分鐘法',
       起運顯示: '精確實歲＋虛歲區間',
-      神煞集合: '擴充集',
+      神煞集合: '多列一些',
       學堂查法: '子平本',
       童子煞: '關閉',
       血刃查法: '年支版（《星學大成》卷三）',
@@ -86,15 +87,15 @@ describe('VersionSummary（T118）', () => {
 
   it('依後端採用設定顯示，非預設設定也如實呈現（擴充集、童子煞開啟）', () => {
     const wrapper = mountSummary(EXTENDED);
-    expect(settingValue(wrapper, '神煞集合')).toBe('擴充集');
+    expect(settingValue(wrapper, '神煞集合')).toBe('多列一些');
     expect(settingValue(wrapper, '童子煞')).toBe('開啟');
-    expect(settingValue(mountSummary(CORE), '神煞集合')).toBe('核心集');
+    expect(settingValue(mountSummary(CORE), '神煞集合')).toBe('只列常用的');
     expect(settingValue(mountSummary(INCLUDED), '神煞落在本柱')).toBe('計入命中');
   });
 
   it('顯示八字與曆法的版本摘要代碼', () => {
     const text = mountSummary(DEFAULT).text();
-    expect(text).toContain('be5b774c52a300a9c96f2b257c8e0db894350c655133b55ae36d3cf81631ce86');
+    expect(text).toContain('c2876ffe63de308328f615b2e33b42f9755581ababddc74af8385ea938ddf583');
     expect(text).toContain('1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8');
   });
 });

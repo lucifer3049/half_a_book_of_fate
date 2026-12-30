@@ -1,5 +1,5 @@
 /**
- * 摘要卡、收合區塊與新內容的端對端流程（tasks T274、T326；FR-058、FR-061、FR-062、FR-074、FR-078～FR-084、
+ * 摘要卡、收合區塊與新內容的端對端流程（tasks T274、T326、T378；FR-058、FR-061、FR-062、FR-074、FR-078～FR-084、
  * FR-089；SC-030、SC-032；US10 #3、#5～#12；contracts/ui-content.md）。對真實後端執行，資料皆為合成。
  *
  * 預期值抄自 spec US10 與 quickstart §5.7。裝置時間固定為 2026-12-25，摘要卡的目前大運與今年流年
@@ -17,8 +17,10 @@ import {
   expandAll,
   expectText,
   fillBirthForm,
+  currentLuck,
   foldOf,
   liunianDetail,
+  luckCard,
   openBaziPage,
   openComparisonOptions,
   openFolds,
@@ -101,12 +103,12 @@ function watchApi(page: Page): { count: () => number } {
   return { count: () => count };
 }
 
-/** 四柱表某一列各柱的文字，不含大運、流年兩欄。 */
+/** 四柱表某一列各柱的文字。 */
 async function pillarRow(scope: Page | Locator, heading: string): Promise<string[]> {
   const row = scope
     .locator('table.pillars-table tbody tr')
     .filter({ has: scope.getByRole('rowheader', { name: heading, exact: true }) });
-  return (await row.locator('td:not([data-luck])').allInnerTexts()).map(squash);
+  return (await row.locator('td').allInnerTexts()).map(squash);
 }
 
 /** 大運十年表各列，欄位以空白相隔。 */
@@ -128,7 +130,7 @@ for (const width of [360, 1280]) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test('US10 #5、#10：首次只看到摘要、四柱與標題；全部展開後都看得到，不發請求', async ({
+    test('US10 #5、#10：首次只看到摘要、四柱、當步大運與流年和標題；全部展開後都看得到，不發請求', async ({
       page,
     }) => {
       await show(page, CASE_US10);
@@ -143,8 +145,24 @@ for (const width of [360, 1280]) {
         '今年流年丙午2026年，立春起',
       ]);
       const headings = view.locator('h2, h3');
-      const firstHeadings = ['摘要', '四柱', '想看更多', ...FOLDS.map(([, heading]) => heading)];
-      expect(await visibleTexts(headings)).toEqual(firstHeadings);
+      const shownHeadings = async () => (await visibleTexts(headings)).map(squash);
+      const firstHeadings = [
+        '摘要',
+        '四柱',
+        '當步大運與流年',
+        '大運2021起',
+        '流年2026',
+        '想看更多',
+        ...FOLDS.map(([, heading]) => heading),
+      ];
+      expect(await shownHeadings()).toEqual(firstHeadings);
+      // 日主庚：庚申比肩，藏庚壬戊；丙午七殺，藏丁己（手查藏干與十神）。
+      await expect(currentLuck(page)).toBeVisible();
+      await expectText(luckCard(page, 'dayun'), '十神比肩天干庚陽金地支申陽金');
+      await expectText(luckCard(page, 'dayun'), '藏干庚金比肩壬水食神戊土偏印');
+      await expectText(luckCard(page, 'liunian'), '十神七殺天干丙陽火地支午陽火');
+      await expectText(luckCard(page, 'liunian'), '藏干丁火正官己土正印');
+      await expect(view.getByRole('checkbox')).toHaveCount(0);
       expect(await visibleTexts(view.locator('table.pillars-table tbody th'))).toEqual([
         '十神',
         '天干',
@@ -191,7 +209,7 @@ for (const width of [360, 1280]) {
       expect(await pillarRow(page, '柱空亡')).toEqual(['戌亥', '子丑', '寅卯', '申酉']);
 
       await moreButton(page, '全部收起').click();
-      expect(await visibleTexts(headings)).toEqual(firstHeadings);
+      expect(await shownHeadings()).toEqual(firstHeadings);
       expect(requests.count()).toBe(0);
     });
 
@@ -201,6 +219,7 @@ for (const width of [360, 1280]) {
       await openFolds(page, 'luck');
       const luck = (value: string) => page.locator(`input[name="dayun-choice"][value="${value}"]`);
       await luck('4').check();
+      const pillars = await page.locator('table.pillars-table').innerText();
       const rows = await luckYears(page);
       expect(rows).toHaveLength(10);
       expect(rows[0]).toMatch(/^2021辛丑 /);
@@ -214,7 +233,8 @@ for (const width of [360, 1280]) {
       const year2025 = page.getByTestId('luck-years').getByRole('button', { name: /2025/ });
       await year2025.click();
       await expect(year2025).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.locator('td[data-luck="liunian"] .ganzhi-char')).toHaveText(['乙', '巳']);
+      await expect(luckCard(page, 'liunian').locator('.ganzhi-char')).toHaveText(['乙', '巳']);
+      await expectText(luckCard(page, 'liunian').getByRole('heading'), '流年 2025');
       await expect(page.getByLabel('選擇流年')).toHaveValue('2025');
       await expect(liunianDetail(page)).toContainText('2025 年・乙巳');
 
@@ -225,8 +245,10 @@ for (const width of [360, 1280]) {
         '1990庚午 比肩 3 壬午食神',
         '1991辛未 劫財 4 癸未傷官',
       ]);
+      await expectText(luckCard(page, 'dayun'), '大運 童限');
       await luck('all').check();
       await expect(page.getByTestId('luck-years')).toHaveCount(0);
+      expect(await page.locator('table.pillars-table').innerText(), '四柱表不變').toBe(pillars);
       expect(requests.count()).toBe(0);
     });
   });
@@ -356,7 +378,7 @@ test('只改設定時維持開合，重新送出表單才全部收合；會改�
   await pillarDetailsButton(page).click();
   await openComparisonOptions(page);
   await chooseOption(page, 'shensha_set', 'core');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的');
   await expect(foldOf(page, 'elements')).toHaveAttribute('open');
   await expect(foldOf(page, 'luck')).not.toHaveAttribute('open');
   await expect(pillarDetailsButton(page)).toHaveAttribute('aria-expanded', 'true');
@@ -373,7 +395,7 @@ test('候選命盤：共用的進階資料改設定時維持開合，重新送�
   await expect(page.locator('#version-title')).toBeVisible();
   await openComparisonOptions(page);
   await chooseOption(page, 'shensha_set', 'core');
-  await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集');
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的');
   await expect(shared).toHaveAttribute('open');
   await submitAndWaitForChart(page);
   await expect(shared).not.toHaveAttribute('open');

@@ -1,7 +1,7 @@
 """T286（FR-020、FR-024、FR-048、FR-087；US2 #15～#18；US7 #2、#7；SC-031）。
 
 第十九輪新增十項神煞的全查表與整合測試。預期值為素材 2.7.0 §11.4、§11.3 與 spec
-FR-087 的字面量，不取產品的查表常數：
+FR-087 的字面量，不取產品的查表常數（天官貴人依素材 2.11.0，第二十四輪改表）：
 
 - 福星、太極、天官（10×12，年干與日干並查、合併標「年日同見」、口徑註記）；
 - 德秀（12×10，查四柱天干，藏干不算，不標「日上見」）；
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Collection
-from typing import Final
+from typing import Final, cast
 
 import pytest
 
@@ -525,14 +525,32 @@ def test_hongyan_sha_full_10x12_table_and_yi_note(stem: int) -> None:
             assert hits == []
 
 
-# --- 7. 天官貴人（10×12，年干、日干並查，全面附註記） ---------------------------------
+# --- 7. 天官貴人（10×12，年干、日干並查；丁己壬與戊附註記） ---------------------------
 
-# 甲未、乙辰、丙巳、丁酉、戊戌、己卯、庚亥、辛申、壬寅、癸午
-_TIANGUAN_TABLE: Final = "未辰巳酉戌卯亥申寅午"
+# 甲未、乙辰、丙巳、丁寅、戊卯、己戌、庚亥、辛申、壬酉、癸午（素材 2.11.0 §11.4）
+_TIANGUAN_TABLE: Final = "未辰巳寅卯戌亥申酉午"
+
+# Round 24 (FR-087). The two members come with the implementation; a StrEnum member
+# equals its value, so the comparisons below hold either way.
+_CLASSICAL_NOTE: Final = cast(ShenshaNoteCode, "TIANGUAN_CLASSICAL_TABLE")
+_WU_NOTE: Final = cast(ShenshaNoteCode, "TIANGUAN_WU_ALT_CHOU")
+_TIANGUAN_NOTES: Final[dict[str, tuple[ShenshaNoteCode, ...]]] = {
+    "丁": (_CLASSICAL_NOTE,),
+    "戊": (_WU_NOTE,),
+    "己": (_CLASSICAL_NOTE,),
+    "壬": (_CLASSICAL_NOTE,),
+}
+
+
+def _without_notes(res: ShenshaResult) -> list[ShenshaHit]:
+    """天官貴人在時柱的命中，拿掉口徑註記。"""
+    hits = [h for h in _of(res, C.TIANGUAN_GUIREN) if h.position is H]
+    return [dataclasses.replace(h, note_codes=()) for h in hits]
 
 
 @pytest.mark.parametrize("stem", range(10), ids=list(_STEMS))
 def test_tianguan_guiren_full_10x12_year_and_day_stem(stem: int) -> None:
+    """每個天干查到的地支與整筆命中；口徑註記由下一個測試檢查。"""
     expected_b = _BRANCHES.index(_TIANGUAN_TABLE[stem])
     expected_target = _target(branches=(expected_b,))
     non_hit_b = _free_branch(stem % 2, (expected_b,))
@@ -540,9 +558,9 @@ def test_tianguan_guiren_full_10x12_year_and_day_stem(stem: int) -> None:
     for branch in range(12):
         hour = _with_branch(branch)
         res_y = _run(basis_pillar, None, None, hour)
-        hits_y = [h for h in _of(res_y, C.TIANGUAN_GUIREN) if h.position is H]
+        hits_y = _without_notes(res_y)
         res_d = _run(None, None, basis_pillar, hour)
-        hits_d = [h for h in _of(res_d, C.TIANGUAN_GUIREN) if h.position is H]
+        hits_d = _without_notes(res_d)
         if branch == expected_b:
             assert hits_y == [
                 _hit(
@@ -553,7 +571,6 @@ def test_tianguan_guiren_full_10x12_year_and_day_stem(stem: int) -> None:
                     expected_target,
                     "SHENSHA_TIANGUAN_GUIREN",
                     source_groups=(YSG,),
-                    note_codes=(NOTE.TIANGUAN_COMMON_TABLE,),
                 )
             ]
             assert hits_d == [
@@ -565,12 +582,25 @@ def test_tianguan_guiren_full_10x12_year_and_day_stem(stem: int) -> None:
                     expected_target,
                     "SHENSHA_TIANGUAN_GUIREN",
                     source_groups=(DSG,),
-                    note_codes=(NOTE.TIANGUAN_COMMON_TABLE,),
                 )
             ]
         else:
             assert hits_y == []
             assert hits_d == []
+
+
+@pytest.mark.parametrize("stem", range(10), ids=list(_STEMS))
+def test_tianguan_notes_name_only_the_stems_that_differ(stem: int) -> None:
+    """FR-087：丁、己、壬與通行表不同，戊另有「丑」的說法；其他六干不附註記。"""
+    expected_b = _BRANCHES.index(_TIANGUAN_TABLE[stem])
+    basis_pillar = _gz(stem, _free_branch(stem % 2, (expected_b,)))
+    hour = _with_branch(expected_b)
+    for res in (
+        _run(basis_pillar, None, None, hour),
+        _run(None, None, basis_pillar, hour),
+    ):
+        notes = [h.note_codes for h in _of(res, C.TIANGUAN_GUIREN)]
+        assert notes == [_TIANGUAN_NOTES.get(_STEMS[stem], ())]
 
 
 # --- 8. 八專日（60 日柱） ------------------------------------------------------------
@@ -842,7 +872,7 @@ def test_us2_scenario_15_exact_round19_hits() -> None:
 
 
 def test_us2_scenario_16_tianguan_guiren_and_differences() -> None:
-    """US2 #16：甲子 癸酉 甲寅 辛未，天官貴人成立於時支並標年日同見與通行表註記。"""
+    """US2 #16：甲子 癸酉 甲寅 辛未，天官貴人成立於時支並標年日同見，不附口徑註記。"""
     res = _chart(US2_16)
     wei = _target(branches=(7,))
     assert _of(res, C.TIANGUAN_GUIREN) == [
@@ -856,7 +886,6 @@ def test_us2_scenario_16_tianguan_guiren_and_differences() -> None:
             source_groups=(YSG, DSG),
             year_day_both=True,
             grounds=(ShenshaGround(YS, wei), ShenshaGround(DS, wei)),
-            note_codes=(NOTE.TIANGUAN_COMMON_TABLE,),
         )
     ]
     assert _of(res, C.DEXIU_GUIREN) == [

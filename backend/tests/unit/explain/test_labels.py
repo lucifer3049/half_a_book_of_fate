@@ -118,6 +118,11 @@ def test_every_code_of_002_has_a_name(enum: type, table: Mapping[str, str]) -> N
     assert set(enum) == set(table)
 
 
+def test_zaisha_has_its_one_name() -> None:
+    """002 FR-093 (round 24): 「災煞」 only; the material lists no other name."""
+    assert labels.SHENSHA.get("zaisha") == "災煞"
+
+
 def test_no_code_means_two_things() -> None:
     tables = [
         labels.GENERAL_TERMS,

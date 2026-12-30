@@ -1,10 +1,11 @@
 /**
- * 無障礙（tasks T121、T147、T161；FR-067；SC-017；US4 #8、US5 #7、#8）。
+ * 無障礙（tasks T121、T147、T161、T378；FR-067；SC-017；US4 #8、US5 #7、#8）。
  * - axe 掃描空白表單、表單錯誤、完整命盤、部分命盤、候選命盤、錯誤畫面六種狀態，
  *   收合區收起與展開時，critical／serious 違規都為 0（T214）；另掃描展開的幾點幾分、
  *   一步大運的事件與干支關係名詞說明（T326）。
  * - 只用鍵盤完成「填表 → 送出 → 選擇大運 → 檢視流年」，焦點可見、依 DOM 順序前進，
  *   且不被固定列遮住；生日與時間都以按鍵輸入（T238），包括展開後填幾點幾分（T326）。
+ * - 當步大運與流年的區塊名稱與標題層級（ui-content §12）；axe 掃描有命盤的三種狀態時都含這一塊。
  * - 候選命盤的編號不重複，區塊名稱分得出是哪一張；左右並列與依序排列兩種版面，
  *   鍵盤往前、往回走都符合上一項的焦點要求。
  * - `prefers-reduced-motion: reduce` 時所有元素與偽元素沒有轉場或動畫。
@@ -25,6 +26,7 @@ import {
   candidateChart,
   chartView,
   chooseYear,
+  currentLuck,
   errorPanel,
   expandAll,
   fillBirthForm,
@@ -201,7 +203,42 @@ test('US5 #8：候選命盤的編號不重複，區塊名稱分得出是哪一�
     await expect(candidateChart(page, condition).getByRole('region', { name: title })).toHaveCount(
       await regions.count(),
     );
+    const luck = candidateChart(page, condition).getByRole('region', {
+      name: `${title} 當步大運與流年`,
+      exact: true,
+    });
+    await expect(luck).toHaveCount(1);
   }
+});
+
+test('當步大運與流年：讀得出區塊名稱，標題層級接在四柱之後（T378；ui-content §12）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_18_1);
+  await submitAndWaitForChart(page);
+  await chooseYear(page, '2025');
+  const region = page.getByRole('region', { name: '當步大運與流年', exact: true });
+  await expect(region).toBeVisible();
+  await expect(region.getByRole('heading', { level: 2 })).toHaveText(['當步大運與流年']);
+  await expect(region.getByRole('heading', { level: 3 })).toHaveText([
+    /大運\s*2017 起/,
+    /流年\s*2025/,
+  ]);
+  // 螢幕閱讀器逐項讀到名稱與內容，各四項。
+  await expect(region.getByRole('term')).toHaveText(
+    [...Array(2)].flatMap(() => ['十神', '天干', '地支', '藏干']),
+  );
+  const levels = await chartView(page)
+    .locator('h1, h2, h3, h4, h5, h6')
+    .evaluateAll((all) =>
+      all
+        .filter((heading) => heading.checkVisibility())
+        .map((heading) => Number(heading.tagName[1])),
+    );
+  const skipped = levels.filter((level, i) => i > 0 && level > levels[i - 1]! + 1);
+  expect(skipped, '跳過一層的標題').toEqual([]);
+  await expect(currentLuck(page).locator('a, button, input, select, [tabindex]')).toHaveCount(0);
 });
 
 interface FocusInfo {

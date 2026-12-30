@@ -513,7 +513,8 @@ def test_absent_ten_gods_fixture_has_exactly_two_without_any_count() -> None:
 
 def _new_shensha(case_id: str) -> list[tuple[str, str]]:
     hits = _settings_fixture(case_id)["chart"]["shensha"]["hits"]
-    return [(h["code"], h["position"]) for h in hits if h["code"] in ROUND_19_CODES]
+    codes = {*ROUND_19_CODES, "zaisha"}  # 災煞 since round 24
+    return [(h["code"], h["position"]) for h in hits if h["code"] in codes]
 
 
 ROUND_19_CODES: Final = frozenset(
@@ -525,7 +526,7 @@ ROUND_19_CODES: Final = frozenset(
 
 
 def test_round_19_fixtures_have_the_scenario_shensha() -> None:
-    """US2 #15 and #16 word by word (T295a); each void is that of §11.3."""
+    """US2 #15 and #16 word by word (T295a, T368); each void is that of §11.3."""
     assert _new_shensha("spec-us2-15") == [
         ("fuxing_guiren", "year"),
         ("fuxing_guiren", "day"),
@@ -538,6 +539,8 @@ def test_round_19_fixtures_have_the_scenario_shensha() -> None:
         ("bazhuan_ri", "day"),
         ("goujiao_sha", "month"),
         ("liue", "month"),
+        ("zaisha", "year"),
+        ("zaisha", "hour"),
     ]
     pillars = _settings_fixture("spec-us2-15")["chart"]["pillars"]
     assert [
@@ -548,7 +551,8 @@ def test_round_19_fixtures_have_the_scenario_shensha() -> None:
     tianguan = [hit for hit in hits if hit["code"] == "tianguan_guiren"]
     assert [
         (hit["position"], hit["year_day_both"], hit["note_codes"]) for hit in tianguan
-    ] == [("hour", True, ["TIANGUAN_COMMON_TABLE"])]
+    ] == [("hour", True, [])]
+    assert [hit["position"] for hit in hits if hit["code"] == "zaisha"] == ["year"]
 
 
 def test_self_seat_fixture_lists_the_two_self_seats_as_hits() -> None:

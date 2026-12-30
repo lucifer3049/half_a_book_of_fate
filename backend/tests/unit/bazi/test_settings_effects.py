@@ -787,7 +787,7 @@ CASES: Final = (
             )
         },
     ),
-    # US7 #7：§18.1 劫煞只由日支辰查得，亡神只由年支午查得（US2 #1）。
+    # US7 #7：§18.1 劫煞、災煞只由日支辰查得，亡神只由年支午查得（US2 #1、#9）。
     Case(
         "sanhe-year-only-demo",
         "demo",
@@ -797,6 +797,10 @@ CASES: Final = (
         {
             f"{_HITS}/jiesha@month": (_sanhe_hit("jiesha", "day", "month", 5), ABSENT),
             f"{_HITS}/jiesha@hour": (_sanhe_hit("jiesha", "day", "hour", 5), ABSENT),
+            f"{_HITS}/zaisha@year": (
+                _sanhe_extended_hit("zaisha", "day", "year", 6),
+                ABSENT,
+            ),
             f"{_FLAGS}/huagai@day@day_branch_group": (
                 _sanhe_flag("huagai", "day"),
                 ABSENT,
@@ -917,8 +921,8 @@ CASES: Final = (
         "not_taken",
         {},
     ),
-    # US2 #9（第十九輪預設改為擴充集，第二十二輪起多一筆血刃）：切回核心集時移除全部
-    # 11 筆擴充命中，核心集不變。
+    # US2 #9（第十九輪預設改為擴充集，第二十二輪起多一筆血刃，第二十四輪起多一筆災煞）：
+    # 切回核心集時移除全部 12 筆擴充命中，核心集不變。
     Case(
         "shensha-core",
         "demo",
@@ -980,6 +984,10 @@ CASES: Final = (
                 )
                 for pos in PILLARS
             },
+            f"{_HITS}/zaisha@year": (
+                _sanhe_extended_hit("zaisha", "day", "year", 6),
+                ABSENT,
+            ),
         },
     ),
     # US2 #11：整柱本查辛巳；納音本路旁土查戊申，不成立（預設已是擴充集）。

@@ -184,9 +184,9 @@
       "seasonal_earth_months": "whole_month",
       "month_commander_method": "xu_lewu_elapsed"
     },
-    "bazi_rule_version": "1.5.0",
-    "bazi_version_summary_code": "a5645cb59d2d4d4f7cfc72e8d366470821de22738702c50bc77130e29e0fe7b6",
-    "material_version": "2.10.1",
+    "bazi_rule_version": "1.6.0",
+    "bazi_version_summary_code": "dc0ccb60f5d042ff3fb296fc421d15fa7df3dbceacefcc43536ab76989952c8b",
+    "material_version": "2.11.0",
     "calendar_rule": {
       "calendar_rule_version": "1.0.1",
       "version_summary_code": "1.0.1|YB:LICHUN|LZ:ADVANCE|LZS:FOLLOW_DAY_PILLAR|TST:OFF|LT:UTC8",
@@ -1533,23 +1533,23 @@
           "method_version": null,
           "target": {
             "stems": [],
-            "branches": [10],
+            "branches": [3],
             "ganzhi_indices": []
           },
-          "position": "day",
+          "position": "year",
           "grounds": [
             {
               "basis": "day_stem",
               "target": {
                 "stems": [],
-                "branches": [10],
+                "branches": [3],
                 "ganzhi_indices": []
               }
             }
           ],
           "is_self_seat": false,
           "is_day_stem_hit": false,
-          "note_codes": ["TIANGUAN_COMMON_TABLE"],
+          "note_codes": ["TIANGUAN_WU_ALT_CHOU"],
           "rule_code": "SHENSHA_TIANGUAN_GUIREN"
         },
         {
