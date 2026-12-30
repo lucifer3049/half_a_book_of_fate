@@ -11,6 +11,9 @@
  *
  * T369 (FR-065, FR-087, FR-093; SC-021; US2 #9, #15, #16, #19, #20): 災煞 and the notes on 天官貴人. The
  * alarming words are matched by tests/panicWords.ts.
+ *
+ * T378 (FR-086; contracts/ui-content.md §12): the names of the two groups, of an empty group and of the
+ * applied set. The page never writes the internal names 核心集 and 擴充集.
  */
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
@@ -315,6 +318,36 @@ describe('ShenshaList (T115 / FR-058, FR-064, FR-065, SC-021)', () => {
     expect(flags).toHaveLength(2);
     for (const flag of flags) expect(flag.text()).toContain('落在本柱（未計為命中）');
     expect(wrapper.text()).not.toContain('自坐');
+  });
+});
+
+describe('names of the two groups (T378 / FR-086; ui-content §12)', () => {
+  type ShenshaResult = components['schemas']['ShenshaResult'];
+
+  function mountEdited(source: ShenshaResult, hits = source.hits) {
+    return mount(ShenshaList, { props: { shensha: { ...source, hits } } });
+  }
+
+  it('calls them 常用的神煞 and 其他神煞, and names the applied set like the form does', () => {
+    const wrapper = mountEdited(extendedChart.shensha);
+    const titleOf = (group: string) => wrapper.get(`[data-shensha-group="${group}"] h3`).text();
+    expect(titleOf('core')).toBe('常用的神煞');
+    expect(titleOf('extended')).toBe('其他神煞');
+    expect(squash(wrapper.get('.panel-head').text())).toBe('神煞傳統說法・多列一些');
+  });
+
+  it('has only the first group when the applied set is core', () => {
+    const wrapper = mountEdited(coreChart.shensha);
+    expect(wrapper.findAll('[data-shensha-group] h3').map((title) => title.text())).toEqual([
+      '常用的神煞',
+    ]);
+    expect(squash(wrapper.get('.panel-head').text())).toBe('神煞傳統說法・只列常用的');
+  });
+
+  it('writes which group is empty', () => {
+    const wrapper = mountEdited(extendedChart.shensha, []);
+    const texts = wrapper.findAll('[data-shensha-group] .empty-note').map((note) => note.text());
+    expect(texts).toEqual(['無常用的神煞', '無其他神煞']);
   });
 });
 

@@ -5,10 +5,10 @@
  * - bazi-18-1-default.json: BaZi material v2.4.6 §18.1 benchmark case (庚午 辛巳 庚辰 辛巳).
  * - bazi-late-zi-2024-02-10.json: synthetic late-zi case with month pillar hitting void (寅、卯空亡).
  *
- * T211 (FR-058, FR-065, FR-074; US9 #6; contracts/ui-simplified-page.md §3): shensha row and the
- * dayun and liunian columns, mounted through ChartView. Shensha expectations are the §18.1 lists of
- * the material (core, extended and tongzi_sha). T350: 血刃 is looked up by the year branch by default,
- * so 午 finds 辰 in the day pillar (US2 #9, #13).
+ * T211 (FR-058, FR-065, FR-074; US9 #6; contracts/ui-simplified-page.md §3): shensha row, mounted
+ * through ChartView. Shensha expectations are the §18.1 lists of the material (core, extended and
+ * tongzi_sha). T350: 血刃 is looked up by the year branch by default, so 午 finds 辰 in the day pillar
+ * (US2 #9, #13).
  *
  * T272 (FR-074, FR-080; US10 #4; contracts/ui-content.md §3): collapsed detail rows and 自坐. The
  * 自坐 values of 1988-04-25 are copied from quickstart §5.7: 冠帶、冠帶、衰、病.
@@ -17,15 +17,17 @@
  * term guide and 落在本柱. 柱空亡 values are copied from the spec or looked up by hand in the six xun.
  *
  * T323 (FR-055, FR-067, FR-090; US4 #13; contracts/ui-content.md §10): element colors of the big
- * characters, element and yin-yang of the dayun and liunian columns, and the years in their headers.
- * §18.1 step 3 is 甲申, from 2017-08-26; 2025 is 乙巳. 甲 is yang wood, 申 yang metal, 乙 yin wood and
- * 巳 yin fire.
+ * characters.
  *
  * T359 (FR-074, FR-092; US4 #16; contracts/ui-content.md §11): where the shensha notes sit in the area
  * below the table. The notes themselves are tested in ShenshaNotes.spec.ts.
  *
  * T369 (FR-065, FR-093; SC-021; US2 #9, #15; US4 #1, #11): 災煞 in the shensha row, looking like every
  * other name. On §18.1 the day branch 辰 finds 午 in the year pillar.
+ *
+ * T378 (FR-058, FR-074, FR-086; US4 #12; contracts/ui-content.md §12): only the four pillars, and the
+ * shensha of a pillar in one line, core first. The dayun and the liunian are tested in
+ * CurrentLuck.spec.ts.
  */
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -38,18 +40,15 @@ import { panicWordsIn, placedTexts } from '../panicWords';
 import { PANIC_WORDS } from './panic-words-support';
 import {
   AFTER_LICHUN,
-  CLOCK_CHANGE_DAY,
   COMPLETE,
   CORE_SET,
   DAY_UNDETERMINED,
   DIGEST_CASE,
   HOUR_UNKNOWN,
   COMPLETE_TRUE_CONG,
+  MONTH_PILLAR_ONLY,
   SELF_SEAT_INCLUDED,
   SHICHEN_ONLY,
-  candidateChart,
-  chooseLuck,
-  chooseYear,
   expectBefore,
   expectNoText,
   expectText,
@@ -61,7 +60,6 @@ import {
   section,
   setToday,
   squash,
-  type BaziChart,
   type Scope,
 } from './us5-support';
 
@@ -274,26 +272,37 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
     expect(hour).toBe('劫煞亡神天德貴人');
   });
 
-  it('puts extended hits on their own line labelled 擴充, each name once', () => {
+  it('lists core and extended hits in one line, core first, each name once (T378; FR-086)', () => {
     const wrapper = mountChart(loadFixture('bazi-18-1-extended-tongzi'), pinia);
     const [year, month, day, hour] = shenshaCells(wrapper);
-    expect(year).toBe('月德貴人擴充福星貴人德秀貴人災煞');
-    expect(month).toBe('劫煞亡神天德貴人擴充學堂德秀貴人');
-    expect(day).toBe(
-      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客童子煞德秀貴人',
-    );
-    expect(hour).toBe('劫煞亡神天德貴人擴充學堂童子煞德秀貴人');
-    const lines = pillarCells(wrapper, '神煞')[2]!.findAll('[data-shensha-set]');
-    expect(lines.map((line) => line.attributes('data-shensha-set'))).toEqual(['core', 'extended']);
-    expect(lines[1]!.classes()).toEqual(lines[0]!.classes());
+    expect(year).toBe('月德貴人福星貴人德秀貴人災煞');
+    expect(month).toBe('劫煞亡神天德貴人學堂德秀貴人');
+    expect(day).toBe('國印貴人寡宿月德貴人（日上見）天醫魁罡十惡大敗流霞血刃弔客童子煞德秀貴人');
+    expect(hour).toBe('劫煞亡神天德貴人學堂童子煞德秀貴人');
+    for (const cell of pillarCells(wrapper, '神煞')) {
+      // Nothing in the cell tells the two sets apart.
+      expect(Array.from(cell.element.children, (child) => child.className)).toEqual([
+        'shensha-line',
+      ]);
+      expect(cell.findAll('[data-shensha-set]')).toHaveLength(0);
+    }
+  });
+
+  it('puts core hits first even when the backend sends an extended one before them', () => {
+    const { scope } = mountCase(COMPLETE, pinia, ({ shensha }) => {
+      shensha.hits.reverse();
+    });
+    // The order within each set follows the backend.
+    expect(shenshaCells(scope)[0]).toBe('月德貴人災煞德秀貴人福星貴人');
+    expect(shenshaCells(scope)[1]).toBe('天德貴人亡神劫煞德秀貴人學堂');
   });
 
   it('lists the extended set without 童子煞 by default (US2 #9)', () => {
     expect(shenshaCells(mountCase(COMPLETE, pinia).scope)).toEqual([
-      '月德貴人擴充福星貴人德秀貴人災煞',
-      '劫煞亡神天德貴人擴充學堂德秀貴人',
-      '國印貴人寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人',
-      '劫煞亡神天德貴人擴充學堂德秀貴人',
+      '月德貴人福星貴人德秀貴人災煞',
+      '劫煞亡神天德貴人學堂德秀貴人',
+      '國印貴人寡宿月德貴人（日上見）天醫魁罡十惡大敗流霞血刃弔客德秀貴人',
+      '劫煞亡神天德貴人學堂德秀貴人',
     ]);
   });
 
@@ -302,7 +311,8 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
       mountChart(loadFixture('bazi-us2-15-extended-shensha'), pinia),
       '神煞',
     );
-    const names = cells.map((cell) => cell.findAll('[data-shensha-set="extended"] span').slice(1));
+    const names = cells.map((cell) => cell.findAll('.shensha-line > *'));
+    for (const pillar of names) expect(pillar.length).toBeGreaterThan(0);
     expect(names.map((pillar) => pillar.map((name) => name.text()).indexOf('災煞'))).toEqual([
       names[0]!.length - 1,
       -1,
@@ -351,7 +361,9 @@ describe('shensha row (T211 / FR-058, FR-065, FR-074)', () => {
   });
 });
 
-describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
+describe('only the four pillars (T378 / FR-058, FR-074; US4 #12, US9 #6)', () => {
+  const LUCK_SWITCH = '顯示大運與流年';
+
   let pinia: Pinia;
 
   beforeEach(() => {
@@ -363,76 +375,49 @@ describe('dayun and liunian columns (T211 / FR-062, FR-074; US9 #6)', () => {
     vi.useRealTimers();
   });
 
-  function headers(scope: Scope): string[] {
-    return section(scope, 'pillars-title')
-      .findAll('thead th')
-      .map((header) => squash(header.text()));
-  }
+  it.each([COMPLETE, SHICHEN_ONLY, MONTH_PILLAR_ONLY])(
+    '$title: five headers, no cell for the dayun or the liunian, and no switch',
+    async (testCase) => {
+      setToday(2025, 6, 1);
+      const { scope } = mountCase(testCase, pinia);
+      const pillars = section(scope, 'pillars-title');
+      await must(pillars, 'button[aria-expanded]').trigger('click');
+      const headers = pillars.findAll('thead th').map((header) => squash(header.text()));
+      expect(headers).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
+      expect(pillars.findAll('[data-luck]')).toHaveLength(0);
+      expect(pillars.findAll('input')).toHaveLength(0);
+      expectNoText(scope, LUCK_SWITCH);
+      expect(scope.findAll('input[type="checkbox"]')).toHaveLength(0);
+    },
+  );
 
-  it('adds both columns after the four pillars by default; the switch hides and restores them', async () => {
-    setToday(2025, 6, 1);
+  it('gives every row of a complete chart one cell for each pillar, none of them a placeholder', () => {
     const { scope } = mountCase(COMPLETE, pinia);
-    expect(headers(scope)).toEqual([
-      '項目',
-      '年柱',
-      '月柱',
-      '日柱',
-      '時柱',
-      '大運2017起',
-      '流年2025',
-    ]);
-    const toggle = must(section(scope, 'pillars-title'), 'input[type="checkbox"]');
-    expectBefore(toggle, must(section(scope, 'pillars-title'), 'table'));
-    expect((toggle.element as HTMLInputElement).checked).toBe(true);
-    expectText(section(scope, 'pillars-title'), '顯示大運與流年');
-    await toggle.setValue(false);
-    expect(headers(scope)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
-    expect(section(scope, 'pillars-title').findAll('[data-luck]')).toHaveLength(0);
-    await toggle.setValue(true);
-    expect(headers(scope)).toHaveLength(7);
-  });
-
-  it('writes — labelled 不列 where the backend provides nothing', async () => {
-    const { scope } = mountCase(COMPLETE, pinia);
-    await chooseYear(scope, 2025);
-    const rows = section(scope, 'pillars-title').findAll('tbody tr');
-    for (const heading of ['長生', '自坐', '納音', '落空亡', '柱空亡', '神煞']) {
-      const row = rows.find((item) => item.find('th').text() === heading)!;
-      const cells = row.findAll('[data-luck]');
-      expect(cells, heading).toHaveLength(2);
-      for (const cell of cells) {
-        const mark = must(cell, '[aria-label="不列"]');
-        expect(mark.text(), heading).toBe('—');
-      }
+    for (const heading of [
+      '十神',
+      '天干',
+      '地支',
+      '藏干',
+      '長生',
+      '自坐',
+      '納音',
+      '落空亡',
+      '柱空亡',
+      '神煞',
+    ]) {
+      expect(pillarCells(scope, heading), heading).toHaveLength(4);
     }
-  });
-
-  it('omits both columns when the dayun direction is undetermined', () => {
-    const wrapper = mountChart(loadFixture('bazi-us5-3-month-pillar-only'), pinia);
-    expect(headers(wrapper)).toEqual(['項目', '年柱', '月柱', '日柱', '時柱']);
-    expect(section(wrapper, 'pillars-title').findAll('input')).toHaveLength(0);
+    expect(section(scope, 'pillars-title').findAll('[aria-label="不列"]')).toHaveLength(0);
   });
 });
 
-describe('element colors and years of the luck columns (T323 / FR-090; US4 #13)', () => {
+describe('element colors of the big characters (T323 / FR-090; US4 #13)', () => {
   let pinia: Pinia;
 
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);
   });
-
-  /** The dayun and the liunian cell of one row. */
-  function luckCells(scope: Scope, heading: string) {
-    const rows = section(scope, 'pillars-title').findAll('tbody tr');
-    return rows.find((row) => must(row, 'th').text() === heading)!.findAll('[data-luck]');
-  }
-
-  /** Headers of the dayun and the liunian column. */
-  function luckHeaders(scope: Scope): string[] {
-    const headers = section(scope, 'pillars-title').findAll('thead th').slice(-2);
-    return headers.map((header) => squash(header.text()));
-  }
 
   /** The colored texts of a cell with their element class, e.g. 「庚 e3」 and 「陽金 e3」. */
   function coloredTexts(cell: Scope): string[] {
@@ -456,85 +441,6 @@ describe('element colors and years of the luck columns (T323 / FR-090; US4 #13)'
       ['辰 e2', '陽土 e2'],
       ['巳 e1', '陰火 e1'],
     ]);
-  });
-
-  it('writes yin-yang and element in the dayun and liunian columns, in the same color', async () => {
-    const { scope } = mountCase(COMPLETE, pinia);
-    await chooseYear(scope, 2025);
-    await chooseLuck(scope, '3');
-    expect(luckCells(scope, '天干').map(coloredTexts)).toEqual([
-      ['甲 e0', '陽木 e0'],
-      ['乙 e0', '陰木 e0'],
-    ]);
-    expect(luckCells(scope, '地支').map(coloredTexts)).toEqual([
-      ['申 e3', '陽金 e3'],
-      ['巳 e1', '陰火 e1'],
-    ]);
-  });
-
-  it('writes the change year of the shown step and the selected year in the headers', async () => {
-    const { scope } = mountCase(COMPLETE, pinia);
-    // With 「全部」 the column shows the step that 2025 belongs to.
-    await chooseYear(scope, 2025);
-    expect(luckHeaders(scope)).toEqual(['大運2017起', '流年2025']);
-    await chooseLuck(scope, '3');
-    expect(luckHeaders(scope)).toEqual(['大運2017起', '流年2025']);
-    await chooseLuck(scope, '4');
-    expect(luckHeaders(scope)).toEqual(['大運2027起', '流年2027']);
-  });
-
-  it('writes 約 and the earliest year when the change year is not unique', async () => {
-    // Before the transition step 1 starts in 2033; after it, in 2033 or 2034.
-    const wrapper = mountChart(loadFixture(AFTER_LICHUN.fixture), pinia);
-    const before = candidateChart(wrapper, 'before_transition');
-    const after = candidateChart(wrapper, 'after_transition');
-    await chooseLuck(before, '1');
-    await chooseLuck(after, '1');
-    expect(luckHeaders(before)).toEqual(['大運2033起', '流年2033']);
-    expect(luckHeaders(after)).toEqual(['大運約2033起', '流年2033']);
-  });
-
-  it.each([
-    { message: '童限', testCase: COMPLETE, year: 1994, luck: 'childhood' },
-    { message: '此年換運', testCase: COMPLETE, year: 2027, luck: 'all' },
-    { message: '歸屬未定', testCase: SHICHEN_ONLY, year: 2024, luck: 'all' },
-    {
-      message: '已超出第 10 步大運',
-      testCase: COMPLETE,
-      year: 2097,
-      luck: 'all',
-      // Synthetic: the whole last year comes after step 10.
-      edit: ({ liunian }: BaziChart) => {
-        liunian!.at(-1)!.segments[0]!.attributions = [
-          {
-            condition: null,
-            attribution: { kind: 'out_of_range', step: null },
-            dayun_events: [],
-          },
-        ];
-      },
-    },
-  ])(
-    'writes no year above 「$message」; the liunian header keeps the selected year',
-    async ({ message, testCase, year, luck, edit }) => {
-      const { scope } = mountCase(testCase, pinia, edit);
-      await chooseYear(scope, year);
-      await chooseLuck(scope, luck);
-      expect(squash(luckCells(scope, '十神')[0]!.text())).toBe(squash(message));
-      expect(luckHeaders(scope)).toEqual(['大運', `流年${year}`]);
-    },
-  );
-
-  it('writes no year in either header when the chart does not have the selected one', async () => {
-    // The liunian range ends in 2103 before the transition and in 2093 after it.
-    const wrapper = mountChart(loadFixture(CLOCK_CHANGE_DAY.fixture), pinia);
-    await chooseYear(candidateChart(wrapper, 'before_transition'), 2103);
-    const after = candidateChart(wrapper, 'after_transition');
-    expect(luckCells(after, '十神').map((cell) => cell.text())).toEqual([
-      '這張命盤沒有這一年',
-      '這張命盤沒有這一年',
-    ]);
-    expect(luckHeaders(after)).toEqual(['大運', '流年']);
   });
 });
 
@@ -698,7 +604,7 @@ describe('落空亡, 柱空亡 and the term guide (T298 / FR-085, FR-086; ui-con
       '每十組干支為一旬，這一旬沒排到的兩個地支稱為空亡。日旬以日柱為準，年旬以年柱為準。',
       '這一柱的地支，是不是日旬或年旬的空亡地支。',
       '改用這一柱自己的干支找所屬的旬，得到的兩個空亡地支。只列出，不表示這一柱落空。',
-      '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人屬擴充項目，多數命盤都會出現，不是稀有的標記。',
+      '按干支組合查得的傳統名稱。「日上見」只標在日干查到的天德貴人、月德貴人。「落在本柱」指有些神煞通常不算作為依據的那一柱，卻剛好查到那裡。德秀貴人（選「多列一些」才會列出）在多數命盤都會出現，不是稀有的標記。',
     ]);
   });
 });
@@ -721,8 +627,8 @@ describe('落在本柱 counted as hits (T298 / FR-086; US7 #3; ui-content §8)',
   it('lists 將星 and 華蓋 as ordinary hits; nothing on the page calls them uncounted', () => {
     const { scope } = mountCase(SELF_SEAT_INCLUDED, pinia);
     const [year, , day] = pillarCells(scope, '神煞').map((cell) => squash(cell.text()));
-    expect(year).toBe('將星月德貴人擴充福星貴人德秀貴人災煞');
-    expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡擴充十惡大敗流霞血刃弔客德秀貴人');
+    expect(year).toBe('將星月德貴人福星貴人德秀貴人災煞');
+    expect(day).toBe('國印貴人華蓋寡宿月德貴人（日上見）天醫魁罡十惡大敗流霞血刃弔客德秀貴人');
     expect(selfSeatLine(scope)).toBeNull();
     for (const text of ['不算命中', '未計為命中', '神煞自坐']) expectNoText(scope, text);
   });

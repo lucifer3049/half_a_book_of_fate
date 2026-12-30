@@ -22,7 +22,9 @@
 
 > **第二十三輪修訂（plan v1.9.0，2026-12-28）**　四柱表的神煞列下方加上神煞說明，點開才顯示，內容在文末「第二十三輪增補」。**專案負責人 2026-12-28 同意做法；設計審查首輪未通過，修正後複審通過；實作完成並通過獨立審查（T363）；畫面、內容與合併 2026-12-29 核准（OD-38、T365）；已合併（PR #16）。**
 
-> **第二十四輪修訂（plan v1.10.0，2026-12-29）**　天官貴人的四個天干改依古籍，新增災煞與它的說明，內容在文末「第二十四輪增補」。**查法由專案負責人 2026-12-27 同意；設計已通過獨立審查，2026-12-29 核准，實作中。**
+> **第二十四輪修訂（plan v1.10.0，2026-12-29）**　天官貴人的四個天干改依古籍，新增災煞與它的說明，內容在文末「第二十四輪增補」。**查法由專案負責人 2026-12-27 同意；設計已通過獨立審查，2026-12-29 核准；已實作並通過獨立審查，等待核准合併。**
+
+> **第二十五輪修訂（plan v1.11.0，2026-12-30）**　大運、流年移出四柱表，在下方自成一塊；頁面不再寫「擴充」。內容在文末「第二十五輪增補」。**畫面由專案負責人 2026-12-30 看過截圖後核准；設計審查 PASS WITH WARNINGS，修正後沒有再送審；實作審查 PASS。先改頁面、後補規格的偏離與三句文字（OD-48）待負責人核准（tasks T381）；和第二十四輪一起合併。**
 
 **Phase 1 產出**: [research.md](./research.md)、[data-model.md](./data-model.md)、[contracts/openapi.json](./contracts/openapi.json)、[contracts/python-interface.md](./contracts/python-interface.md)、[quickstart.md](./quickstart.md)
 
@@ -322,7 +324,7 @@ compose.yaml                             # 擴充現有 calendar 服務所在檔
 
 | Deviated Clause | Why Needed | Impact & Risks | Simpler Alternative Rejected Because | Owner Approval (Approved/Pending + Date) |
 |---|---|---|---|---|
-| （無） | — | — | — | — |
+| 原則 I 與流程關卡 3(a)：先規格、獨立審查，再實作（只限第二十五輪；第二十四輪以前沒有偏離） | 本輪只調整版面與用語，主對話先改實際頁面的程式給負責人看，再補規格與設計審查，免得版面定案前反覆改規格 | 當時的規格仍寫著相反的內容，核准也早於設計審查。程式在審查前沒有提交；規格、測試與兩道審查都在合併前補齊，不涉及核心計算、安全防護或 API 契約 | 另做原型頁：要重做一份四柱表與候選命盤並列的排版，看到的也不是實際頁面 | Pending（和 T381 一起請負責人核准；這已晚於憲法要求的時間，也就是產生 tasks 之前） |
 
 TypeScript 鎖 6.0.3 而非最新 7.1.2、不採用 `SHOULD` 清單以外的 UI 框架，都在憲法「預設建議工具鏈」允許的範圍內並於 research R-15 說明理由，不屬偏離。
 
@@ -892,7 +894,7 @@ frontend/tests/e2e/content-scan.spec.ts                # 掃描全部點開的�
 
 ## 第二十四輪增補（plan v1.10.0，2026-12-29）
 
-**狀態**　設計已通過獨立審查（T366），由專案負責人於 2026-12-29 核准（T367），實作中。基準 commit：`7e6832b`（`main` 的 PR #16）。依據：spec 第二十四輪、八字素材 `2.11.0`、[drafts/round22-shensha-revision.md](./drafts/round22-shensha-revision.md)。
+**狀態**　設計已通過獨立審查（T366），由專案負責人於 2026-12-29 核准（T367）；已實作並通過獨立審查（T375），等待核准合併（T376）。基準 commit：`7e6832b`（`main` 的 PR #16）。依據：spec 第二十四輪、八字素材 `2.11.0`、[drafts/round22-shensha-revision.md](./drafts/round22-shensha-revision.md)。
 
 **由來**　和其他網站的神煞清單比對時，發現天官貴人有四個天干和古籍不同，也少了災煞。專案負責人 2026-12-27 同意兩項都改，並要求等 003 合併後再做；2026-12-29 開始。
 
@@ -959,3 +961,63 @@ specs/002-bazi-chart/contracts/{openapi,shensha-notes,shensha-notes-rules}.json
 | 放行「災煞」時把「災」字的檢查一起放鬆 | 說明逐句列例外；頁面掃描只放行整段文字恰為「災煞」的名稱與寫出篇名的那一句，不做全文取代；另有測試確認「災煞臨門」這類敘述與「災」的其他用法仍被抓到 |
 | 003 正在另一個工作目錄開發 | 只改 `labels.py` 一行、`facts.json` 的名詞清單與測試，不動 003 的工作目錄。003 的後續分支（`003-explain-the-years`，不是已合併的 PR #15）預定先合併；合併後本分支併入 `main`，重新產生型別與 fixture，並重算 003 的提示詞版本代碼（T374）；合併前告知並重跑 `explain` 的全部測試 |
 | 003 的評估題目用到的事實改變 | T374 比對 21 張評估命盤交給 AI 的神煞差異並記錄；不執行付費的 AI 測試，除非專案負責人另外同意 |
+
+## 第二十五輪增補（plan v1.11.0，2026-12-30）
+
+**狀態**　畫面由專案負責人於 2026-12-30 核准；設計審查 PASS WITH WARNINGS，已修正（T377）；已實作，實作審查 PASS（T380）；先改頁面、後補規格的偏離與三句文字（OD-48）待負責人核准（tasks T381）。基準 commit：`32f99f4`（同一分支的第二十四輪）。依據：spec 第二十五輪、[contracts/ui-content.md](./contracts/ui-content.md) §12。
+
+**由來**　專案負責人看過第二十四輪的畫面後要求：「擴充的字眼不要 然後大運跟流年另外放吧」。
+
+### 摘要
+
+- **前端**：新元件 `CurrentLuck.vue`；四柱表刪去大運、流年兩欄與開關；神煞格併成一串；四處用語改字。
+- **不變**：後端、契約、型別、fixture、規則版本、素材版本、送出的內容，以及大運與流年的選擇規則。
+
+取捨見 research R-49。數量不變：93 項 FR、35 項 SC、132 個驗收情境。
+
+### 檔案變動
+
+```text
+frontend/src/components/bazi/CurrentLuck.vue            # 新增
+frontend/src/components/bazi/PillarsTable.vue           # 刪兩欄與開關；神煞格一串
+frontend/src/components/bazi/ChartSections.vue          # 放進新元件
+frontend/src/components/bazi/CandidateCharts.vue        # 並列時共用 15 列
+frontend/src/components/bazi/ComparisonOptions.vue      # 「多列一些」的說明改字
+frontend/src/components/bazi/ShenshaList.vue            # 兩組的標題與空清單
+frontend/src/components/bazi/{luckSelection.ts,DayunTimeline.vue}  # 只改註解
+frontend/src/stores/viewPrefs.ts                        # 取消 showLuckColumns
+frontend/src/labels/codes.ts                            # 神煞集合的名稱
+frontend/tests/{component,e2e}/…、frontend/tests/requirements-map.ts
+```
+
+### Constitution Check（本輪；憲法 3.0.0）
+
+申請一項偏離：原則 I 與流程關卡 3(a) 的先後次序，見 Complexity Tracking。這兩項不是 `NON-NEGOTIABLE`。
+
+| 條款 | Pre | Post | 本輪的落實方式 |
+|---|---|---|---|
+| I 規格驅動 | ⚠️ | ⚠️ | 主對話先改實際頁面給負責人看，之後才補規格並送獨立審查；列為偏離，待負責人核准，合併前補齊 |
+| II 確定性、前端不計算（NON-NEGOTIABLE） | ✅ | ✅ | 只搬移既有的值；大運、流年沒有的項目不列，也不推算 |
+| III 參數化與版本化 | ✅ | ✅ | 沒有規則或設定改變，不升版 |
+| IV 可回溯、不確定就明說 | ✅ | ✅ | 童限、此年換運、歸屬未定等照樣寫明 |
+| V 測試先行（NON-NEGOTIABLE） | ✅ | ✅ | 本輪不涉及核心領域、演算法、安全防護或 API 契約；新測試寫在頁面程式之後，套在改版前的程式上執行並記錄失敗 |
+| VI 倫理紅線（NON-NEGOTIABLE） | ✅ | ✅ | 神煞的中性說明、樣式一致與說明文字不變 |
+| VII 隱私（NON-NEGOTIABLE 核心基線） | ✅ | ✅ | 沒有新的輸入、儲存或請求 |
+| VIII 簡單、單一實作 | ✅ | ✅ | 沿用同一份選擇結果；少一個開關與偏好 |
+| 兩道審查關卡 | ⚠️ | ⚠️ | T377（設計）晚於頁面程式，見偏離；T380（實作）在合併前。審查者不得是撰寫者 |
+
+### 需要負責人核准的事項
+
+| ID | 事項 | 核准狀態 |
+|---|---|---|
+| OD-46 | 大運、流年移出四柱表，在下方自成一塊「當步大運與流年」；取消「顯示大運與流年」的開關 | 專案負責人 2026-12-30 要求，看過改版前後的截圖與說明後核准（「可以畫面 這樣ok」） |
+| OD-47 | 頁面不寫「擴充」；進階資料改稱「常用的神煞」「其他神煞」，採用設定改用「只列常用的」「多列一些」 | 四柱表看過截圖；進階資料與採用設定的用語由文字說明告知，截圖沒有拍到。同一答覆核准 |
+| OD-48 | 設計審查後改的三句：新區塊下方的說明、名詞說明的德秀貴人、對照選項「多列一些」的說明 | 待負責人確認（T381） |
+
+### 風險
+
+| 風險 | 緩解 |
+|---|---|
+| 並列的候選命盤多一塊，各區塊錯開 | 共用列數改為 15；只有一張有這一塊時由四柱表補滿；E2E 比對各區塊的上緣 |
+| 原本對兩欄的檢查跟著消失 | 逐條搬到新元件，值不變；刪除的測試逐項寫明原因 |
+| 003 的分支也改到同一批檔案 | 已告知 003 的工作對話；它改的是 AI 說明的元件，合併時再確認 |

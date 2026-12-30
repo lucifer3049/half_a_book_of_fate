@@ -1,10 +1,11 @@
 /**
- * 畫面內容掃描（tasks T122、T147、T161、T326、T360、T369；FR-059、FR-065、FR-092、FR-093；SC-020、SC-021；
- * US4 #4、#11，US5 #7、#8）。
+ * 畫面內容掃描（tasks T122、T147、T161、T326、T360、T369、T378；FR-059、FR-065、FR-086、FR-092、FR-093；
+ * SC-020、SC-021；US4 #4、#11、#12，US5 #7、#8）。
  * 在空白表單、表單錯誤、完整命盤（預設的擴充集；多個流年，全部展開）、擴充集＋童子煞命盤、
  * 部分命盤與候選命盤（多個流年）、錯誤畫面中，禁用字串出現 0 次；每項神煞都附
  * 中性說明，神煞區塊、四柱表的神煞列與下方逐項點開的神煞說明都沒有警示或恐慌性用語（逐個文字節點讀取，
  * 比對規則見 `../panicWords.ts`）。展開的幾點幾分、大運的事件與名詞說明也在內。
+ * 同樣的畫面也不寫神煞兩組的內部名稱「擴充」「核心集」（ui-content §12）。
  * 掃描範圍：body 全部文字（含收合區塊）、可供輔助科技讀取的屬性與文件標題。
  * 對真實後端執行；§18.1 案例抄自 spec US4 #1、#11，部分與候選命盤抄自 US5 #1、#2。
  */
@@ -15,6 +16,7 @@ import {
   CASE_US10,
   CASE_US2_15,
   CASE_YEAR_BOUNDARY,
+  appliedSetting,
   candidateChart,
   chartView,
   chooseOption,
@@ -55,6 +57,9 @@ const FORBIDDEN = [
   '解讀',
 ];
 
+/** 神煞兩組的內部名稱：八字頁的固定文字都不寫，AI 說明的回答不在此限（FR-086；ui-content §12）。 */
+const INTERNAL_SET_NAMES = ['擴充', '核心集'];
+
 /** SC-021：神煞區塊與神煞說明的警示或恐慌性用語。元件測試與後端測試都讀這一份，格式不要改。 */
 const PANIC_WORDS = ['凶', '災', '血光', '危險', '小心', '厄運'];
 
@@ -78,6 +83,8 @@ async function expectNoForbidden(page: Page, state: string): Promise<void> {
   const text = await screenText(page);
   const hits = FORBIDDEN.filter((word) => text.includes(word));
   expect(hits, `${state}：禁用字串`).toEqual([]);
+  const names = INTERNAL_SET_NAMES.filter((word) => text.includes(word));
+  expect(names, `${state}：神煞兩組的內部名稱`).toEqual([]);
 }
 
 /**
@@ -181,8 +188,30 @@ test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串�
   await expectNoForbidden(page, '完整命盤（全部展開）');
   await expectNoCodes(page, '完整命盤（全部展開）');
   await expectNoShenshaSelfSeat(page);
-  await expectNeutralShensha(page.locator('section[aria-labelledby="shensha-title"]'));
+  // 兩組神煞與採用設定都在畫面上，也在上面掃描的範圍內。
+  const shensha = page.locator('section[aria-labelledby="shensha-title"]');
+  await expect(shensha.getByRole('heading', { level: 3 })).toHaveText([
+    '常用的神煞',
+    '其他神煞',
+    '落在本柱（不算命中）',
+  ]);
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('多列一些');
+  await expectNeutralShensha(shensha);
   await expectNeutralNotes(page);
+});
+
+test('US4 #12：神煞只列常用的時，命盤與採用設定也不寫內部名稱（T378；FR-086）', async ({
+  page,
+}) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_18_1);
+  await openComparisonOptions(page);
+  await chooseOption(page, 'shensha_set', 'core');
+  await submitAndWaitForChart(page);
+  await expandAll(page);
+  await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的');
+  await expect(page.locator('[data-shensha-group] h3')).toHaveText(['常用的神煞']);
+  await expectNoForbidden(page, '神煞只列常用的');
 });
 
 test('US2 #15、US4 #11：第十九輪新增的神煞與災煞沒有禁用字串與恐慌性用語（T299、T369；SC-021）', async ({

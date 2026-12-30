@@ -2,7 +2,7 @@
 /**
  * 神煞清單（tasks T130、T149、T301；FR-037、FR-058、FR-064、FR-065、FR-086；SC-021；
  * contracts/ui-content.md §8）。
- * 核心集與擴充集分組呈現，視覺樣式完全一致、無警示色與警告圖示；
+ * 常用的（核心集）與其他的（擴充集）分組呈現，視覺樣式完全一致、無警示色與警告圖示；
  * 落在本柱而不算命中的另列一區，該柱已有同一命中者不列，全部如此時整區不出現；每項固定附「傳統象徵說法，僅供文化參考」。
  */
 import { computed } from 'vue';
@@ -46,8 +46,8 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
   const groups: HitGroup[] = [
     {
       set: 'core',
-      title: SHENSHA_SET_LABELS.core,
-      emptyText: emptyListText('核心集命中', props.partialBasis),
+      title: '常用的神煞',
+      emptyText: emptyListText('常用的神煞', props.partialBasis),
       items: coreHits,
     },
   ];
@@ -55,8 +55,8 @@ const hitGroups = computed<readonly HitGroup[]>(() => {
     const extendedHits = props.shensha.hits.filter((hit) => hit.set === 'extended');
     groups.push({
       set: 'extended',
-      title: SHENSHA_SET_LABELS.extended,
-      emptyText: emptyListText('擴充集命中', props.partialBasis),
+      title: '其他神煞',
+      emptyText: emptyListText('其他神煞', props.partialBasis),
       items: extendedHits,
     });
   }

@@ -485,8 +485,8 @@ export const SHENSHA_LABELS: Labels<S['ShenshaCode']> = {
 export const SHENSHA_NEUTRAL_NOTE = '傳統象徵說法，僅供文化參考';
 
 export const SHENSHA_SET_LABELS: Labels<S['ShenshaSet']> = {
-  core: '核心集',
-  extended: '擴充集',
+  core: '只列常用的',
+  extended: '多列一些',
 };
 
 export const SHENSHA_BASIS_LABELS: Labels<S['ShenshaBasis']> = {

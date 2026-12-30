@@ -31,7 +31,10 @@ import {
   SELF_SEAT_INCLUDED,
   SHICHEN_ONLY,
   candidateChart,
+  chooseLuck,
+  chooseYear,
   loadFixture,
+  luckHeadings,
   mountCase,
   mountChart,
   must,
@@ -379,11 +382,13 @@ describe('開合（FR-074、FR-092；SC-034）', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it('選大運、開關大運與流年兩欄時，點開的說明不收合', async () => {
+  it('改選大運與流年時，點開的說明不收合', async () => {
     const wrapper = mountChart(loadFixture(COMPLETE.fixture), pinia);
     await must(itemOf(wrapper, '血刃'), 'summary').trigger('click');
-    await must(wrapper, 'input[name="dayun-choice"][value="3"]').setValue(true);
-    await must(wrapper, '.luck-toggle input').setValue(false);
+    await chooseLuck(wrapper, '3');
+    expect(luckHeadings(wrapper)[0]).toBe('大運2017起');
+    await chooseYear(wrapper, 2006);
+    expect(luckHeadings(wrapper)[1]).toBe('流年2006');
     expect(openTitles(wrapper)).toEqual(['血刃日柱']);
   });
 

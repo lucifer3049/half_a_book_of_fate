@@ -436,21 +436,21 @@ describe('缺柱時「沒有」不寫成確定沒有（FR-037；2026-12-22 裁�
       original: '無伏吟',
     },
     {
-      name: '核心集（複本清空）',
+      name: '常用的神煞（複本清空）',
       testCase: HOUR_UNKNOWN,
       selector: '[data-shensha-group="core"]',
-      text: '已知的柱沒有核心集命中',
-      original: '無核心集命中',
+      text: '已知的柱沒有常用的神煞',
+      original: '無常用的神煞',
       edit: (chart) => {
         chart.shensha.hits = [];
       },
     },
     {
-      name: '擴充集（複本移除擴充命中）',
+      name: '其他神煞（複本移除 extended 的命中）',
       testCase: HOUR_UNKNOWN,
       selector: '[data-shensha-group="extended"]',
-      text: '已知的柱沒有擴充集命中',
-      original: '無擴充集命中',
+      text: '已知的柱沒有其他神煞',
+      original: '無其他神煞',
       edit: (chart) => {
         chart.shensha.hits = chart.shensha.hits.filter((hit) => hit.set !== 'extended');
       },

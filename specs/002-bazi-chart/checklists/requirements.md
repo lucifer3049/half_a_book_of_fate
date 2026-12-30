@@ -154,3 +154,7 @@
   - 新增 FR-093、SC-035、US2 #19、#20；修改 FR-020、FR-040、FR-041、FR-065、FR-087、FR-092、SC-021、SC-023、SC-029、SC-034、US2 #9、#15、#16、#18、US4 #1、#11、US5 #1、US7 #7，以及「擴充神煞與部分命盤」「擴充神煞查到自身柱」邊界條款。
   - 共 93 項 FR、35 項 SC、10 個故事、132 個驗收情境。
   - plan（v1.10.0）、research R-48、data-model、contracts、quickstart 與 tasks（T366～T376）已同步。獨立設計審查首輪 PASS WITH WARNINGS、複審 PASS（`reviews/20261229-round24-spec-review.md`），agy 與 Codex 交互審查的問題已處理（tasks 第二十四輪紀錄）；OD-43～OD-45 已於 2026-12-29 核准。
+- 驗證第二十五輪（2026-12-30；專案負責人要求大運、流年移出四柱表，頁面不寫「擴充」）。規格無 `[NEEDS CLARIFICATION]` 標記。
+  - 沒有新增條文；修改 FR-062、FR-074、FR-086、FR-090、US4 #2、#12、#13、US5 #10、US9 #6、US10 #10、#11。
+  - 共 93 項 FR、35 項 SC、10 個故事、132 個驗收情境（不變）。
+  - plan（v1.11.0）、research R-49、data-model §2.29、contracts、quickstart 與 tasks（T377～T381）已同步；畫面已於 2026-12-30 核准（OD-46、OD-47）。獨立設計審查 PASS WITH WARNINGS（`reviews/20261230-round25-spec-review.md`），已修正；先改頁面再補規格列為偏離，和 OD-48 一起待核准。已實作，獨立實作審查 PASS（`reviews/20261230-round25-code-qa-review.md`）。

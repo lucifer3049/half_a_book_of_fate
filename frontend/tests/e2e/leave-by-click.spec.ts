@@ -116,7 +116,7 @@ for (const width of [360, 1280]) {
       const bodies = chartBodies(page);
       await typePlace(page, '高雄');
       await press(page, optionLabel(page, 'shensha_set', 'core'), 'top');
-      await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集', {
+      await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的', {
         timeout: CHART_TIMEOUT,
       });
       await expect(page.locator('#birth-place')).toHaveValue('高雄市');
@@ -159,7 +159,7 @@ for (const width of [360, 1280]) {
       const bodies = await fillAwaitedLongitude(page, '139.7');
       await press(page, optionLabel(page, 'shensha_set', 'core'), 'bottom');
       await expect(optionRadio(page, 'shensha_set', 'core')).toBeChecked();
-      await expect(appliedSetting(page, '神煞集合')).toHaveText('核心集', {
+      await expect(appliedSetting(page, '神煞集合')).toHaveText('只列常用的', {
         timeout: CHART_TIMEOUT,
       });
       await expectConverted(page);

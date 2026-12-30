@@ -14,12 +14,12 @@ type S = components['schemas'];
 type LiunianEntry = S['LiunianEntry'];
 type Attribution = S['Attribution'];
 
-/** 四柱表的大運欄或流年欄：一組干支，或說明為什麼沒有單一的干支。 */
+/** 四柱下方的大運或流年：一組干支，或說明為什麼沒有單一的干支。 */
 export type LuckColumn = { readonly column: 'dayun' | 'liunian' } & (
   | { readonly message: string }
   | {
       readonly message: null;
-      /** 欄標頭的年份，例如「2017 起」「約 2033 起」「2025」。 */
+      /** 標題的年份，例如「2017 起」「約 2033 起」「2025」。 */
       readonly year: string;
       readonly ganzhi: S['GanZhi'];
       readonly stemTenGod: S['TenGod'] | null;
@@ -150,7 +150,7 @@ export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
     };
   }
 
-  /** 選「全部」時，大運欄看選定的那一年屬於哪一步。 */
+  /** 選「全部」時，當步大運看選定的那一年屬於哪一步。 */
   function luckOfEntry(entry: LiunianEntry): LuckChoice | { readonly message: string } {
     if (luck.value !== 'all') return luck.value;
     if (entry.segments.some(({ status }) => status === 'undetermined')) {
@@ -184,7 +184,7 @@ export function useLuckSelection(chart: () => S['BaziChart'], key: ChartKey) {
     };
   }
 
-  /** 大運或流年整段無法判定時沒有這兩欄。 */
+  /** 大運或流年整段無法判定時，兩格都沒有。 */
   const columns = computed<readonly LuckColumn[]>(() => {
     if (!chart().dayun || entries.value.length === 0) return [];
     const entry = selectedEntry.value;

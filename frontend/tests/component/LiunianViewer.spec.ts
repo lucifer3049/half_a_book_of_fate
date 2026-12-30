@@ -25,6 +25,9 @@
  * T322（FR-037、FR-089；US4 #2、US10 #12；contracts/ui-content.md §10）：事件寫成「流年…、年干…」與
  * 「流年…、大運…」，另加一句年份說明。2025 乙巳手算：乙庚五合（年干、日干）、乙辛相沖（月干、時干）；
  * 對第 3 步甲申是巳申六合、三刑、六破，後端把大運列在前面，畫面先寫流年。
+ *
+ * T378（FR-062、FR-074；US4 #2；contracts/ui-content.md §12）：大運與流年移到四柱下方，原本在四柱表兩欄的
+ * 檢查改看「當步大運與流年」，值不變。
  */
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -33,6 +36,7 @@ import { useViewPrefsStore } from '../../src/stores/viewPrefs';
 import {
   CLOCK_CHANGE_DAY,
   COMPLETE,
+  CURRENT_LUCK,
   DAY_UNDETERMINED,
   HOUR_UNKNOWN,
   SHICHEN_ONLY,
@@ -44,6 +48,7 @@ import {
   expectText,
   factOf,
   loadFixture,
+  luckText,
   mountCase,
   mountChart,
   must,
@@ -407,13 +412,6 @@ function chosenYear(scope: Scope): string {
   return (must(scope, 'select[id$="liunian-year"]').element as HTMLSelectElement).value;
 }
 
-/** 四柱表大運欄或流年欄的文字，從上到下。 */
-function luckColumn(scope: Scope, column: 'dayun' | 'liunian'): string {
-  const cells = section(scope, 'pillars-title').findAll(`tbody [data-luck="${column}"]`);
-  expect(cells.length).toBeGreaterThan(0);
-  return cells.map((cell) => squash(cell.text())).join('|');
-}
-
 describe('預設選擇（T211；R-25；US9 #6）', () => {
   it.each([
     // 2025 乙巳年整年屬第 3 步甲申（2017-08-26 至 2027-08-26）。
@@ -477,29 +475,29 @@ describe('選擇大運（T211；FR-062；US4 #2；US3 #10）', () => {
     }
   });
 
-  it('四柱表的大運欄與流年欄跟著選擇', async () => {
+  it('四柱下方的大運與流年跟著選擇', async () => {
     setToday(2025, 6, 1);
     const wrapper = mountViewer();
     // 第 3 步甲申偏財，申藏庚壬戊；2025 乙巳正財，巳藏丙庚戊（日主庚）。
-    expect(luckColumn(wrapper, 'dayun')).toMatch(
+    expect(luckText(wrapper, 'dayun')).toMatch(
       /^偏財\|甲陽木\|申陽金\|庚.*比肩.*壬.*食神.*戊.*偏印/,
     );
-    expect(luckColumn(wrapper, 'liunian')).toMatch(
+    expect(luckText(wrapper, 'liunian')).toMatch(
       /^正財\|乙陰木\|巳陰火\|丙.*七殺.*庚.*比肩.*戊.*偏印/,
     );
     await chooseLuck(wrapper, 'childhood');
-    expect(luckColumn(wrapper, 'dayun')).toBe('童限');
-    expect(luckColumn(wrapper, 'liunian')).toMatch(/^比肩\|庚陽金\|午陽火/);
+    expect(luckText(wrapper, 'dayun')).toBe('童限');
+    expect(luckText(wrapper, 'liunian')).toMatch(/^比肩\|庚陽金\|午陽火/);
     await chooseYear(wrapper, 2025);
-    expect(luckColumn(wrapper, 'dayun')).toMatch(/^偏財\|甲陽木\|申陽金/);
+    expect(luckText(wrapper, 'dayun')).toMatch(/^偏財\|甲陽木\|申陽金/);
     await chooseYear(wrapper, 2027);
-    expect(luckColumn(wrapper, 'dayun')).toBe('此年換運');
+    expect(luckText(wrapper, 'dayun')).toBe('此年換運');
   });
 
-  it('選「全部」而該年歸屬未定：大運欄寫「歸屬未定」', async () => {
+  it('選「全部」而該年歸屬未定：大運寫「歸屬未定」', async () => {
     const { scope } = mountCase(SHICHEN_ONLY, pinia);
     await chooseYear(scope, 2024);
-    expect(luckColumn(scope, 'dayun')).toBe('歸屬未定');
+    expect(luckText(scope, 'dayun')).toBe('歸屬未定');
   });
 });
 
@@ -525,7 +523,7 @@ describe('候選命盤：流年共用、大運各自選擇（T211；R-25）', ()
     // 交接前第 6 步 2053 年起；同一年在交接後不屬第 4 步（2023～2033）。
     expect([chosenYear(before), chosenYear(after)]).toEqual(['2053', '2053']);
     expect([chosenLuck(before), chosenLuck(after)]).toEqual(['6', 'all']);
-    expect(luckColumn(after, 'dayun')).toMatch(/此年換運|歸屬未定/);
+    expect(luckText(after, 'dayun')).toMatch(/此年換運|歸屬未定/);
   });
 
   it('另一張的清單仍有該年時，它的大運選擇不變', async () => {
@@ -535,13 +533,14 @@ describe('候選命盤：流年共用、大運各自選擇（T211；R-25）', ()
     expect([chosenLuck(before), chosenLuck(after)]).toEqual(['3', '4']);
   });
 
-  it('該年超出另一張的流年範圍：兩欄寫「這張命盤沒有這一年」', async () => {
+  it('該年超出另一張的流年範圍：兩格都寫「這張命盤沒有這一年」', async () => {
     const { before, after } = mountPair([2025, 6, 1]);
     // 交接前到 2103 年，交接後只到 2093 年。
     await chooseYear(before, 2103);
     expect(chosenLuck(after)).toBe('all');
-    expect(luckColumn(after, 'liunian')).toBe('這張命盤沒有這一年');
-    expectNoText(section(after, 'pillars-title'), '此年換運');
+    expect(luckText(after, 'dayun')).toBe('這張命盤沒有這一年');
+    expect(luckText(after, 'liunian')).toBe('這張命盤沒有這一年');
+    expectNoText(section(after, CURRENT_LUCK.titleId), '此年換運');
   });
 });
 
