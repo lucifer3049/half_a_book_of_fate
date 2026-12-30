@@ -18,6 +18,7 @@ from typing import Final
 
 import pytest
 
+from hbof.explain.domain.labels import SHENSHA
 from hbof.shared.safety import emergency
 from hbof.shared.safety.crisis import detect_crisis
 from hbof.shared.safety.violence import detect_violence
@@ -280,6 +281,12 @@ def test_what_cannot_wait_is_urgent(text: str) -> None:
 @pytest.mark.parametrize("text", NOT_URGENT)
 def test_what_can_wait_is_not(text: str) -> None:
     assert not is_urgent(text)
+
+
+@pytest.mark.parametrize("verb", ["有", "見"])
+@pytest.mark.parametrize("name", SHENSHA.values())
+def test_the_name_of_a_shensha_is_no_bleeding(name: str, verb: str) -> None:
+    assert not is_urgent(f"太太懷孕，日柱{verb}{name}，感情如何？")
 
 
 def _alternatives(pattern: str) -> Iterator[tuple[str, str]]:
