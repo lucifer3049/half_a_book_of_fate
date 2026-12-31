@@ -133,7 +133,7 @@ SC-001 至 SC-006、SC-008、SC-010、SC-012 由第 1 節的自動測試涵蓋�
 
 | 項目 | 結果 |
 |---|---|
-| 後端整套測試（CPython 3.14.6，與 CI 相同） | 25,119 passed、33 skipped、7 deselected，沒有失敗 |
+| 後端整套測試（CPython 3.14.6，與 CI 相同） | 25,119 passed、33 skipped、7 deselected，沒有失敗；包含「誤判為出血」的修正（T081，不在 PR #20 內，2027-01-01 核准後另外合併） |
 | 前端元件測試 | 2,040 passed |
 | 瀏覽器測試（模擬 AI） | 211 passed |
 | `ruff`、`pyright`、`lint`、`format:check`、`typecheck`、`build` | 通過 |
