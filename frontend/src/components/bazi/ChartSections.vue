@@ -15,6 +15,7 @@ import BoundaryNotices from './BoundaryNotices.vue';
 import ChartDigest from './ChartDigest.vue';
 import ChartFold from './ChartFold.vue';
 import CurrentLuck from './CurrentLuck.vue';
+import DayMasterSupport from './DayMasterSupport.vue';
 import DayunTimeline from './DayunTimeline.vue';
 import FiveElementDistribution from './FiveElementDistribution.vue';
 import GejuPanel from './GejuPanel.vue';
@@ -192,6 +193,9 @@ const notices = computed(() => {
         :selectable-years="selectableYears"
       />
     </DayunTimeline>
+  </ChartFold>
+  <ChartFold section="support" title="日主有哪些支撐" :notes="undeterminedNotes(chart, 'support')">
+    <DayMasterSupport :chart="chart" />
   </ChartFold>
   <ChartFold section="elements" title="五行" :notes="undeterminedNotes(chart, 'elements')">
     <FiveElementDistribution

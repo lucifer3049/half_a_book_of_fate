@@ -158,3 +158,7 @@
   - 沒有新增條文；修改 FR-062、FR-074、FR-086、FR-090、US4 #2、#12、#13、US5 #10、US9 #6、US10 #10、#11。
   - 共 93 項 FR、35 項 SC、10 個故事、132 個驗收情境（不變）。
   - plan（v1.11.0）、research R-49、data-model §2.29、contracts、quickstart 與 tasks（T377～T381）已同步；畫面已於 2026-12-30 核准（OD-46、OD-47）。獨立設計審查 PASS WITH WARNINGS（`reviews/20261230-round25-spec-review.md`），已修正；先改頁面再補規格列為偏離，和 OD-48 一起在核准合併時處理（tasks T381）。已實作，獨立實作審查 PASS（`reviews/20261230-round25-code-qa-review.md`）。
+- 驗證第二十六輪（2027-01-01；專案負責人同意八字頁先列四項事實）。規格無 `[NEEDS CLARIFICATION]` 標記。
+  - 新增 FR-094、SC-036、US10 #13～#15；修改 FR-047、FR-055、FR-058、FR-059、FR-074、FR-080、FR-088，並新增「第二十六輪的讀法」。FR-045、FR-046、FR-048 與 SC-010、SC-020 不變。
+  - 共 94 項 FR、36 項 SC、10 個故事、135 個驗收情境。
+  - plan（v1.12.0）、research R-50、data-model、contracts、quickstart 與 tasks（T382～T390）已同步。獨立設計審查 PASS WITH WARNINGS（`reviews/20270101-round26-spec-review.md`），問題已修正；待專案負責人核准（OD-49～OD-51）。

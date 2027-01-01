@@ -104,9 +104,10 @@ export const MAIN_SECTIONS = [
   { titleId: 'auxiliary-title', heading: '胎元、胎息、命宮、身宮' },
 ] as const;
 
-/** 一開始收合的區塊，依閱讀次序；`titleIds` 是裡面既有的區塊（ui-content §1 第 5～13 列）。 */
+/** 一開始收合的區塊，依閱讀次序；`titleIds` 是裡面既有的區塊（ui-content §1 第 5～13 列，含 5-1）。 */
 export const FOLDS = [
   { name: 'luck', heading: '大運與流年', titleIds: ['dayun-title', 'liunian-title'] },
+  { name: 'support', heading: '日主有哪些支撐', titleIds: [] },
   { name: 'elements', heading: '五行', titleIds: ['five-elements-title'] },
   { name: 'commander', heading: '司令', titleIds: ['month-commander-title'] },
   { name: 'ten-gods', heading: '十神計數', titleIds: ['ten-god-counts-title'] },

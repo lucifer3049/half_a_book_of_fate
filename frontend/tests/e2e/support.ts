@@ -339,9 +339,10 @@ export async function openExpertSettings(page: Page): Promise<void> {
   await expect(page.getByTestId('expert-settings')).toHaveAttribute('open');
 }
 
-/** 命盤可展開的區塊（ui-content §1 第 5～13 列）。 */
+/** 命盤可展開的區塊（ui-content §1 第 5～13 列，含 5-1）。 */
 export type FoldName =
   | 'luck'
+  | 'support'
   | 'elements'
   | 'commander'
   | 'ten-gods'

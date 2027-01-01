@@ -80,6 +80,24 @@ async function expectAccessible(page: Page): Promise<void> {
   expect(await blockingViolations(page), '展開').toEqual([]);
 }
 
+test('T385：鍵盤展開支撐與名詞說明，axe 無違規', async ({ page }) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_US10);
+  await submitAndWaitForChart(page);
+  const block = page.locator('details[data-section="support"]');
+  await expect(block).toHaveCount(1);
+  await block.locator('> summary').press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(block.locator('.term-guide summary')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(block.locator('.term-guide dl')).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .include('[data-section="support"]')
+    .options(AXE_OPTIONS)
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test.describe('axe 掃描六種狀態（T121、T147）', () => {
   test('空白表單', async ({ page }) => {
     await openBaziPage(page);

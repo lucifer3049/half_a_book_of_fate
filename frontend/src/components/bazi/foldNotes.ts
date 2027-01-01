@@ -13,6 +13,7 @@ const PARTLY_UNDETERMINED = '部分無法判定';
 
 /** 各區塊顯示的欄位。從格、化氣的判定顯示在進階資料，不算格局名稱與候選。 */
 const SHOWN_FIELDS: Readonly<Record<Exclude<FoldName, 'luck'>, RegExp>> = {
+  support: /^\/(day_master|day_master_roots|seasonal_states)(\/|$)/,
   elements: /^\/(five_element_distribution|seasonal_states)(\/|$)/,
   commander: /^\/month_commander(\/|$)/,
   'ten-gods': /^\/ten_god_counts(\/|$)/,

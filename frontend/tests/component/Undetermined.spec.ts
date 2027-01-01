@@ -190,7 +190,7 @@ describe('Undetermined：以路徑查原因', () => {
 });
 
 describe('後端清單的每一筆都在畫面上寫出原因（FR-060、US5 #7）', () => {
-  /** 路徑第一段 → 欄位所屬的區塊。 */
+  /** 路徑第一段 → 欄位所屬的區塊。「日主有哪些支撐」沒有獨立標題編號，原因另由 DayMasterSupport.spec.ts 核對。 */
   const TITLE_IDS: Readonly<Record<string, string>> = {
     pillars: 'pillars-title',
     void: 'pillars-title',

@@ -66,6 +66,18 @@ export const REQUIREMENTS_MAP: readonly RequirementRow[] = [
     status: '已涵蓋',
   },
   {
+    id: 'day-master-support',
+    sc015: '其他展示區塊與互動',
+    item: '日主有哪些支撐，四項與缺柱、無法判定、候選、名詞說明（FR-094、FR-088；US10 #13～#15；SC-036）',
+    tests: [
+      'tests/component/DayMasterSupport.spec.ts',
+      'tests/component/ChartView.spec.ts',
+      'tests/component/CandidateCharts.spec.ts',
+      'tests/component/labels.spec.ts',
+    ],
+    status: '已涵蓋',
+  },
+  {
     id: 'current-luck',
     sc015: '大運 10 步與選擇',
     item: '四柱下方的當步大運與流年：位置與標題、跟著選擇而變、沒有單一干支或無法判定時的寫法、整段無法判定時不出現（FR-062、FR-074、FR-090；US4 #2；US9 #6）；寬度、文字放大與並列對齊由 E2E `responsive.spec.ts` 檢查（US5 #10）',

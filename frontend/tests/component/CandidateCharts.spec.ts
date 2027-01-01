@@ -119,6 +119,14 @@ function addBoundaryFlags(response: BaziChartResponse): void {
   ];
 }
 
+it('FR-094：兩張候選各自列支撐，月份結果可以相反，不重複編號', () => {
+  const { wrapper, before, after } = mountCandidates();
+  expectText(must(fold(before, 'support'), 'dd'), '幫戊土丑月土旺，和戊土同屬土');
+  expectText(must(fold(after, 'support'), 'dd'), '不幫戊土寅月木旺，木剋戊土');
+  const ids = wrapper.findAll('[id]').map((node) => node.element.id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
 describe('分歧條件與交接時刻（US5 #8）', () => {
   it('標題與說明：為何有兩張、不預先選定、顯示偏好共用', () => {
     const { root } = mountCandidates();

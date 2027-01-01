@@ -185,6 +185,10 @@ test('US4 #4：完整命盤（預設設定、多個流年）沒有禁用字串�
     sectionOf(page, 'relations-title').getByText('干支關係名詞說明', { exact: true }),
   ).toBeVisible();
   await expect(page.getByTestId('exact-clock').locator('#birth-time')).toBeVisible();
+  const support = page.locator('details[data-section="support"]');
+  await expect(support.locator('dl').first()).toBeVisible();
+  await support.locator('.term-guide summary').click();
+  await expect(support).not.toContainText(/強|弱|得令|失令|得地|得勢|得助|總數|分數/);
   await expectNoForbidden(page, '完整命盤（全部展開）');
   await expectNoCodes(page, '完整命盤（全部展開）');
   await expectNoShenshaSelfSeat(page);
