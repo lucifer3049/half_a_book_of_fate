@@ -794,3 +794,22 @@ code 與 qa 兩位審查者各做三次，報告在 `reviews/20261225-round17-*.
 - 修正後，320、360 px 配 1、1.5、2 倍的完整命盤與時辰不詳，看得見的文字都在格子內。
 - 文字 1 倍時，四張命盤在 320～1280 px 的六種寬度，各元素的位置與修正前相差不到 0.05 px。
 - E2E 的 `cutTexts` 加上四柱表的每一格；在修正前的程式上失敗。
+
+## 23. 第二十六輪「日主有哪些支撐」（T384～T388，2027-01-01）
+
+`002-round26-strength-facts`，基準與遠端 main 均為 `76155cb`。限前端，沿用後端與規則版本。以下指令在 `frontend/` 以 Node 24.18.1、pnpm 12.30.1 執行，本機 Windows、Chromium，AI 為 mock。
+
+| 指令（前綴 corepack pnpm） | 結果 |
+|---|---|
+| `test --maxWorkers=3` | exit 0，56 檔 2,080 通過。Red 與七檔重跑見 tasks T386、T387 |
+| `test --maxWorkers=4` | exit 0，56 檔 2,083 通過。再加上休、囚兩句逐字比對和整個月柱缺失的合成回歸。另跑 DayMasterSupport.spec.ts，40 通過 |
+| `run test:e2e --workers=4` | exit 0，214 通過，含 SC-017、SC-018、SC-020、SC-036 |
+| `lint`、`typecheck`、`build` | 均 exit 0。初次 lint 指出預覽腳本及 template 換行，移出暫存腳本並修正排版後重跑 lint 通過 |
+| `gen:api` | 002、003 重新產生，git diff --exit-code -- src/api 無差異 |
+| `audit --prod --audit-level high`、`--dir tools/openapi audit` | 均 exit 0，未報告已知漏洞 |
+| `format:check` | 本機 exit 1，唯一差異為原有且 Git 忽略的 tmp/reading.config.ts，未修改。另以 `exec prettier --check --ignore-path ../.gitignore --ignore-path .prettierignore .` 通過。將 git ls-files --cached --others --exclude-standard 的 248 個前端檔案複製到暫存目錄，用同一版 prettier --check . 再驗，exit 0 |
+
+- SC-036 的獨立查表只取四柱與藏干順序，28 份 fixture 共 30 張命盤全數相符。五個狀態與十個十神逐項驗，固定文案、未知原因、缺柱與專氣另測。
+- quickstart §5.15 以暫存 Playwright 腳本操作本機建置與後端，首次截取候選圖超出視窗，修正截圖座標範圍後重跑 1 通過。辰月顯示 1 處根、2 個幫手、3 處印星與月干丙七殺。巳月兩處根切換書本版後從中氣變成餘氣。時辰不詳顯示缺柱與「已知的柱裡沒有」。立春兩張分列幫戊土與不幫戊土，下一區塊對齊。截圖留在本機 tmp/round26/。
+- 瀏覽器測試核對開合無請求、鍵盤操作、展開名詞後 axe、320／360／1280 px 及文字放大兩倍。本機未執行 NVDA 與後端全套測試。T390 已於 2027-01-01 核准，合併以 GitHub CI 全部通過為條件。
+- T389 獨立審查已完成。[code 初審](reviews/20270101-code-codex.md) 的兩項 P2 已修正，[複審](reviews/20270101-code-codex-2.md) 與 [QA 審查](reviews/20270101-qa-codex.md) 均 PASS。QA 另跑七檔 489 項通過。

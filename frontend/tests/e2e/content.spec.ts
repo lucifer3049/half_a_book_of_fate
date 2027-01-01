@@ -8,6 +8,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CASE_18_1,
+  CASE_HOUR_UNKNOWN,
   CASE_US10,
   affectedFields,
   appliedSetting,
@@ -35,6 +36,7 @@ import {
 
 const FOLDS: readonly [name: FoldName, heading: string][] = [
   ['luck', '大運與流年'],
+  ['support', '日主有哪些支撐'],
   ['elements', '五行'],
   ['commander', '司令'],
   ['ten-gods', '十神計數'],
@@ -56,6 +58,36 @@ async function show(page: Page, input: BirthInput): Promise<void> {
   await fillBirthForm(page, input);
   await submitAndWaitForChart(page);
 }
+
+test('T385：US10 #13～15，開合不送請求，幫、不幫與沒有的樣式一致', async ({ page }) => {
+  const styles = [];
+  for (const [input, value] of [
+    [CASE_US10, '幫庚金'],
+    [CASE_18_1, '不幫庚金'],
+    [CASE_HOUR_UNKNOWN, '已知的柱裡沒有'],
+  ] as const) {
+    await show(page, input);
+    const block = foldOf(page, 'support');
+    await expect(block).toHaveCount(1);
+    await expect(block).not.toHaveAttribute('open');
+    const requests: string[] = [];
+    const record = (r: import('@playwright/test').Request) => requests.push(r.method());
+    page.on('request', record);
+    const summary = block.locator('> summary');
+    await summary.press('Enter');
+    const result = block.getByText(value, { exact: true });
+    await expect(result).toBeVisible();
+    styles.push(
+      await result.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).fontWeight]),
+    );
+    await summary.press('Space');
+    await expect(result).toBeHidden();
+    page.off('request', record);
+    expect(requests).toEqual([]);
+  }
+  expect(styles[1]).toEqual(styles[0]);
+  expect(styles[2]).toEqual(styles[0]);
+});
 
 function squash(text: string): string {
   return text.replace(/\s+/g, '');

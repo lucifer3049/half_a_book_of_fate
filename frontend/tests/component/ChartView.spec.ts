@@ -15,7 +15,7 @@
  * 「進階資料」預設收合，以及哪些旗標與限制說明不得收合。旗標與限制說明的全部代碼抄自
  * data-model §1.15 與 001 契約，以 fixture 複本逐一代入。
  *
- * T273（FR-061、FR-074；SC-015；US10 #8、#10；contracts/ui-content.md §1）：新的次序、九個收合區塊、
+ * T273（FR-061、FR-074；SC-015；US10 #8、#10；contracts/ui-content.md §1）：新的次序、十個收合區塊、
  * 全部展開、標題列的未定提示，以及改設定與重新送出時的開合。
  *
  * T323、T324（FR-079、FR-088、FR-090；US4 #13、#14；contracts/ui-content.md §10）：造別的年干陰陽，以及
@@ -222,8 +222,27 @@ describe('ChartView（T118）', () => {
 const DIGEST = '[data-testid="chart-digest"]';
 const MORE = '[data-testid="chart-more"]';
 
-/** contracts/ui-content.md §8～§10 的全部文字。 */
+/** contracts/ui-content.md §8～§10、§13 的全部文字。 */
 const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
+  [
+    '這四項是什麼？',
+    [
+      ['日主', '日柱的天干，八字用它代表本人。'],
+      [
+        '出生月份',
+        '月份的五行和日主相同，或生日主，就寫「幫」，其他寫「不幫」。這一項不看月支裡藏的其他天干，所以寫「不幫」的月支，也可能列在「地支的根」。辰、未、戌、丑月整月算土，是現代常見做法。',
+      ],
+      ['地支的根', '地支裡藏有和日主五行相同的天干，古書叫通根。'],
+      [
+        '天干的幫手',
+        '年、月、時的天干中，和日主五行相同的（比肩、劫財），或生日主的（正印、偏印）。',
+      ],
+      [
+        '地支裡的印星',
+        '地支裡藏有生日主的天干（正印、偏印），也幫日主。這裡只算藏在地支裡的，露在天干的列在「天干的幫手」。',
+      ],
+    ],
+  ],
   [
     '四柱名詞說明',
     [
@@ -303,6 +322,7 @@ const TERM_GUIDES: readonly (readonly [string, readonly (readonly [string, strin
   ],
 ];
 const FIXED_NOTES: readonly string[] = [
+  '這四項只列出盤上有什麼，不加總，也不下結論；多不一定好，少也不一定壞。各家古書看重的地方不同，干支相合、相沖帶來的變化也沒有算進去。',
   '地支的藏干中有與日主相同的五行，就稱為通根。本氣根稱為強根，中氣根和餘氣根稱為弱根。',
   '大運每十年一步。第一步開始時稱為起運，出生到起運前稱為童限。交運時間標示每一步從何時開始。',
   '「加權」欄中，天干每次計 1，藏干按權重計。「次數」欄中，每出現一次就計 1。日干不計入這兩欄。',
@@ -376,7 +396,7 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
     expectText(section(chart, 'geju-title'), '月柱的地支');
   });
 
-  it('名詞說明與固定說明逐字符合契約，名詞說明預設收合（T306、T324；FR-088；ui-content §8～§10）', () => {
+  it('名詞說明與固定說明逐字符合契約，名詞說明預設收合（T306、T324；FR-088；ui-content §8～§10、§13）', () => {
     const chart = mountChart(DEFAULT);
     const guides = chart.findAll('details.term-guide');
     const shown = guides.map((guide) => [
@@ -443,7 +463,7 @@ describe('區塊次序與收合（T212、T273；FR-074；US9 #7、US10 #10）', 
   });
 
   it.each([COMPLETE_TRUE_CONG, ...PARTIAL_CASES])(
-    '$title：摘要與四柱直接顯示，其餘九個區塊收合，內容各在自己的區塊',
+    '$title：摘要與四柱直接顯示，其餘十個區塊收合，內容各在自己的區塊',
     (testCase) => {
       const { scope } = mountCase(testCase, pinia);
       for (const shown of [must(scope, DIGEST), section(scope, 'pillars-title')]) {
@@ -753,6 +773,7 @@ describe('標題列的短字（T273；US10 #8；ui-content §1）', () => {
     {
       testCase: DAY_UNDETERMINED,
       notes: {
+        support: '部分無法判定',
         'ten-gods': '部分無法判定',
         geju: '部分無法判定',
         auxiliary: '部分無法判定',
@@ -764,6 +785,7 @@ describe('標題列的短字（T273；US10 #8；ui-content §1）', () => {
       testCase: MONTH_PILLAR_ONLY,
       notes: {
         luck: '部分無法判定',
+        support: '部分無法判定',
         'ten-gods': '部分無法判定',
         geju: '部分無法判定',
         auxiliary: '部分無法判定',

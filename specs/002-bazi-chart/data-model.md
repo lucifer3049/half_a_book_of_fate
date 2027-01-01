@@ -1156,7 +1156,7 @@ E9 展開為：`/pillars/year/{stem_ten_god, hidden_stems, growth_stage, growth_
 
 ### 2.29 前端：`ChartViewPreferences`（頁面顯示偏好，FR-062）
 
-第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第二十五輪取消 `show_luck_columns`：大運、流年移出四柱表，不再有開關（research R-49）。第十八輪加 `open_sections`（已展開區塊的集合，鍵為命盤鍵加區塊名，四柱表細項也算一個）：命盤元件在每次重排後會重建，所以存在這裡；送出表單時與其他偏好一起清空，只改設定時保留。
+第十六輪起：`selected_luck`（`all` \| `childhood` \| `1`～`10`，預設見 R-25）、`selected_liunian_year`（`int \| null`）、`show_luck_columns`（`bool`，預設 true）；預設選擇見 research R-25。取消 `dayun_steps_shown`。候選命盤共用 `selected_liunian_year` 與 `show_luck_columns`；`selected_luck` 每張一份，以 `single`、`before_transition`、`after_transition` 為鍵。只影響顯示，不送往後端、不保存。第二十五輪取消 `show_luck_columns`：大運、流年移出四柱表，不再有開關（research R-49）。第十八輪加 `open_sections`（已展開區塊的集合，鍵為命盤鍵加區塊名，四柱表細項也算一個）：命盤元件在每次重排後會重建，所以存在這裡；送出表單時與其他偏好一起清空，只改設定時保留。第二十六輪的區塊名加上 `support`。
 
 ### 2.30 `AuxiliaryPillars`（胎元、胎息、命宮、身宮；第十六輪，FR-070～FR-073；research R-23）
 
@@ -1345,10 +1345,11 @@ L == U 時不生未定段；恰在下界列兩種，恰在上界只列新運（U
 | FR-085 | §2.7 `pillar_void` |
 | FR-086 | contracts/ui-content.md §3、§8；contracts/ui-easy-input.md §6 |
 | FR-087 | §1.8；§2.15；§2.27 |
-| FR-088 | 無實體；contracts/ui-content.md §9、§10（固定文字） |
+| FR-088 | 無實體；contracts/ui-content.md §9、§10、§13（固定文字） |
 | FR-089 | §2.22 `events`；§2.23；contracts/ui-content.md §10 |
 | FR-090 | §2.7 `stem_yin_yang`；§2.22 `year_range`；contracts/ui-content.md §10 |
 | FR-091 | §2.6；§2.10；§2.18–§2.20；contracts/ui-content.md §10 |
+| FR-094 | 無新實體；§2.6、§2.7、§2.9、§2.34；contracts/ui-content.md §13 |
 
 ## 6. 區間與驗證規則（2026-12-19 修訂）
 

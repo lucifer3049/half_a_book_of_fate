@@ -564,9 +564,37 @@ async function expectCardUncovered(stickyBar: Locator, chart: Locator): Promise<
   expect(shown.equals(await card.screenshot()), '固定列蓋到第一張卡片').toBe(true);
 }
 
-/** 可展開的九個區塊，依閱讀次序（ui-content §1）。 */
+test('T385：日主支撐與名詞說明在窄螢幕與兩倍字級完整可讀', async ({ page }) => {
+  await openBaziPage(page);
+  await fillBirthForm(page, CASE_18_1);
+  await submitAndWaitForChart(page);
+  const block = foldOf(page, 'support');
+  await expect(block).toHaveCount(1);
+  await openFolds(page, 'support');
+  await block.locator('.term-guide summary').click();
+  for (const width of [320, 360, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const factor of [1, 2]) {
+      await scaleText(page, factor);
+      const state = width + ' px / ' + factor;
+      expect(await cutTexts(page), state).toEqual([]);
+      await expectWithinViewport(page, state);
+      expect(
+        await block.evaluate((el) =>
+          Array.from(el.querySelectorAll('dt,dd,p')).every(
+            (node) => node.scrollWidth <= node.clientWidth,
+          ),
+        ),
+        state,
+      ).toBe(true);
+    }
+  }
+});
+
+/** 可展開的十個區塊，依閱讀次序（ui-content §1）。 */
 const FOLD_NAMES: readonly FoldName[] = [
   'luck',
+  'support',
   'elements',
   'commander',
   'ten-gods',
@@ -578,6 +606,7 @@ const FOLD_NAMES: readonly FoldName[] = [
 ];
 
 /** 兩張命盤都有的區塊（約定 §5）；候選命盤的標題編號加 `before-`／`after-` 前綴。 */
+// 「日主有哪些支撐」只有收合標題，直接比對兩個 fold。
 const SECTION_TITLE_IDS = [
   'digest-title',
   'pillars-title',
@@ -597,6 +626,7 @@ const SECTION_TITLE_IDS = [
 async function expectAlignedColumns(page: Page, before: Locator, after: Locator): Promise<void> {
   const pairs = [
     ['部分判定說明', partialNotice(before), partialNotice(after)] as const,
+    ['日主有哪些支撐', foldOf(before, 'support'), foldOf(after, 'support')] as const,
     ...SECTION_TITLE_IDS.map(
       (id) => [id, sectionOf(page, `before-${id}`), sectionOf(page, `after-${id}`)] as const,
     ),
@@ -656,6 +686,7 @@ for (const { width, expectArranged, expectOriented } of [
       const before = candidateChart(page, 'before_transition');
       const after = candidateChart(page, 'after_transition');
       // 流年共用、大運各自選擇：後一張沒選「全部」，多一張各年的表，流年仍要同高。
+      await openFolds(before, 'support');
       await openFolds(after, 'luck');
       await expect(after.getByTestId('luck-years')).toBeVisible();
       await chooseYear(before, '2033');

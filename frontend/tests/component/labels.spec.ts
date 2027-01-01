@@ -55,6 +55,29 @@ import {
 import { panicWordsIn, type PlacedText } from '../panicWords';
 import { PANIC_WORDS } from './panic-words-support';
 
+it('FR-094：五種月份關係與十神分組（ui-content §13）', async () => {
+  const labels = await import('../../src/labels');
+  expect(labels.SUPPORT_MONTH).toEqual({
+    wang: '幫',
+    xiang: '幫',
+    xiu: '不幫',
+    qiu: '不幫',
+    si: '不幫',
+  });
+  expect(labels.SUPPORT_GROUP).toEqual({
+    bijian: 'peer',
+    jiecai: 'peer',
+    zhengyin: 'resource',
+    pianyin: 'resource',
+    shishen: 'other',
+    shangguan: 'other',
+    piancai: 'other',
+    zhengcai: 'other',
+    qisha: 'other',
+    zhengguan: 'other',
+  });
+});
+
 /** 解析 schema.gen.ts，收集每個字串列舉：鍵為 schema 名稱或 `Schema.欄位`。 */
 function collectEnums(source: string): Map<string, string[]> {
   const file = ts.createSourceFile('schema.gen.ts', source, ts.ScriptTarget.Latest, true);

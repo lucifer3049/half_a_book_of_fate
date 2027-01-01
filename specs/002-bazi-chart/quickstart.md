@@ -123,6 +123,7 @@ Set-Location ..
 | SC-033 | `frontend/tests/component/birthTime.spec.ts`、`tests/e2e/{responsive,simplified}.spec.ts` | 已填的時刻、並列時逐列同高、放大文字時資料格不切字 |
 | SC-034 | `backend/tests/contract/test_shensha_notes_redlines.py`、`frontend/tests/component/{shenshaNotesText,ShenshaNotes}.spec.ts`、`tests/e2e/{content-scan,flows}.spec.ts` | 41 項神煞說明逐字相同、紅線檢查、點開才顯示 |
 | SC-035 | `backend/tests/unit/bazi/{test_shensha_round19,test_shensha_round24,test_shensha_extended,test_settings_effects}.py`、`tests/reference/test_bazi_material_cases.py`、`tests/integration/test_bazi_ui_fixtures_drift.py`、`frontend/tests/component/{ShenshaList,ShenshaNotes,PillarsTable}.spec.ts`、`tests/e2e/flows.spec.ts` | 天官貴人與災煞的全表、情境、三種基準與核心集；改版前後的 fixture 比對（T372 記錄） |
+| SC-036 | `frontend/tests/component/{DayMasterSupport,labels,ChartView,CandidateCharts,stores}.spec.ts`、`tests/e2e/{content,content-scan,responsive}.spec.ts` | 四項支撐的分組、缺柱與無法判定、收合、版面 |
 
 ## 5. 啟動服務並手動驗證
 
@@ -304,6 +305,14 @@ docker compose -f compose.yaml down
 4. 2024-02-04、不知道時間、1280 px → 兩張命盤的「當步大運與流年」左右對齊，下面各區塊也對齊。
 5. 320、360 px，以及文字放大到 200% → 兩格的文字都在格子內，整頁不能左右捲動。
 
+### 5.15 第二十六輪的手動驗證
+
+1. 只知時辰的 1988-04-25 卯時、台中、男 → 「日主有哪些支撐」在「大運與流年」之後，預設收合。展開 → 幫庚金（辰月土旺，土生庚金）；根 1 處；幫手 2 個，另寫「不是幫手：月干丙（七殺）」；印星 3 處。
+2. 1990-05-15 10:30、台北、男 → 不幫庚金（巳月火旺，火剋庚金）；根 2 處、幫手 3 個、印星 4 處，沒有「不是幫手」那一行。流派細項的藏干順序改為書本版 → 兩處根改寫餘氣。
+3. 1996-06-18、不知道時間 → 開頭寫「僅依已知的柱判定，未含時柱。」；印星寫「已知的柱裡沒有」。
+4. 2024-02-04、不知道時間、1280 px → 兩張命盤各有自己的一份，下面各區塊仍然對齊。
+5. 展開與收合時沒有送出請求；區塊內沒有「強」「弱」「得令」與總數。320 px 與文字放大到 200% 時，整頁不能左右捲動。
+
 ## 7. Fixture 與產生檔的更新（只在資料來源、規則或契約改變時）
 
 | 產物 | 指令 | 規則 |
@@ -318,4 +327,4 @@ docker compose -f compose.yaml down
 
 ## 8. 驗收紀錄
 
-實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-035 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。
+實作完成後，比照 001 建立 `specs/002-bazi-chart/verification-report.md`：逐項列出 SC-001～SC-036 的測試指令、結束碼、通過數、警告與人工檢查（NVDA、實際操作）結果。未執行或未通過的項目照實記錄，不寫成通過。

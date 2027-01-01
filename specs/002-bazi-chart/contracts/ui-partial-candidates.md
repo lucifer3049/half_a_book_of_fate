@@ -64,6 +64,7 @@ export interface PartialNoticeProps {
   - 日主與通根、十神計數、十神透藏狀態、五行分佈、神煞：標題下各一則。
   - 干支關係與伏吟：`[data-relations-general]`、`[data-relations-fuyin]` 各一則。
   - 格局：月令格局（`data-testid="month-order"`）一則；有雜氣格候選時該區塊（`data-testid="zaqi"`）一則；從格判定標題下一則。
+  - 日主有哪些支撐：四項之前一則（第二十六輪）。
   - 流年：與原局的事件（`liunian-natal-events`）一則。
   - 大運：該步與原局的事件（`dayun-step-events`）一則（第二十輪）。
 - 缺柱時，「沒有」類文案改成不會讀成確定沒有的寫法；四柱齊全時沿用原文案：
@@ -71,6 +72,7 @@ export interface PartialNoticeProps {
   | 四柱齊全 | 缺柱 |
   |---|---|
   | 無通根 | 已知的柱沒有通根 |
+  | 沒有（日主的四項支撐，第二十六輪） | 已知的柱裡沒有 |
   | 無一般干支關係 | 已知的柱沒有一般干支關係 |
   | 無伏吟 | 已知的柱沒有伏吟 |
   | 無常用的神煞／無其他神煞（第二十五輪改字） | 已知的柱沒有常用的神煞／已知的柱沒有其他神煞 |

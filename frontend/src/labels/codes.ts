@@ -328,6 +328,28 @@ export const TEN_GOD_LABELS: Labels<S['TenGod']> = {
   zhengyin: '正印',
 };
 
+/** FR-094：僅將後端的月令狀態與十神換成顯示分組。通根另取 day_master_roots。 */
+export const SUPPORT_MONTH: Labels<S['SeasonalState']> = {
+  wang: '幫',
+  xiang: '幫',
+  xiu: '不幫',
+  qiu: '不幫',
+  si: '不幫',
+};
+
+export const SUPPORT_GROUP = {
+  bijian: 'peer',
+  jiecai: 'peer',
+  zhengyin: 'resource',
+  pianyin: 'resource',
+  shishen: 'other',
+  shangguan: 'other',
+  piancai: 'other',
+  zhengcai: 'other',
+  qisha: 'other',
+  zhengguan: 'other',
+} as const satisfies Record<S['TenGod'], 'peer' | 'resource' | 'other'>;
+
 export const STEM_TEN_GOD_LABELS: Labels<S['StemTenGod']> = {
   ...TEN_GOD_LABELS,
   day_master: '日主',

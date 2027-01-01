@@ -12,9 +12,10 @@ export type LuckChoice = 'all' | 'childhood' | components['schemas']['DayunStep'
 /** 單張命盤，或候選命盤的其中一張。 */
 export type ChartKey = 'single' | components['schemas']['ChartCandidate']['condition'];
 
-/** 可展開的區塊，依閱讀次序（contracts/ui-content.md §1 第 5～13 列）。 */
+/** 可展開的區塊，依閱讀次序（contracts/ui-content.md §1 第 5～13 列，含 5-1）。 */
 export type FoldName =
   | 'luck'
+  | 'support'
   | 'elements'
   | 'commander'
   | 'ten-gods'
@@ -30,6 +31,7 @@ export type OpenPart = FoldName | 'pillar-details';
 const OPEN_PARTS: readonly OpenPart[] = [
   'pillar-details',
   'luck',
+  'support',
   'elements',
   'commander',
   'ten-gods',

@@ -474,7 +474,7 @@ describe('viewPrefs store', () => {
     prefs.setAllOpen('after_transition', true);
     expect(prefs.isAllOpen('after_transition')).toBe(true);
     expect(prefs.isAllOpen('before_transition')).toBe(false);
-    for (const section of ['luck', 'advanced', 'pillar-details'] as const) {
+    for (const section of ['luck', 'support', 'advanced', 'pillar-details'] as const) {
       expect(prefs.isOpen('after_transition', section), section).toBe(true);
     }
     prefs.setOpen('after_transition', 'pillar-details', false);
